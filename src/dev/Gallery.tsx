@@ -16,24 +16,31 @@ import type { TableState } from '../game'
  * they are reached by pressing, so they are captured by driving the gesture.
  * `06n` is 06 with nothing to call, which is the only state where a knock is a
  * check — the gesture needs somewhere to be exercised.
+ *
+ * The state below is the Room's own `ClientState`: a screen added here cannot be
+ * given a field the server does not send.
  */
 const idle: TableState = {
   roomId: '7QF2',
   phase: 'preflop',
   seat: 3,
   holeCards: [
-    { rank: 'A', suit: 's' },
-    { rank: 'K', suit: 'h' },
+    { rank: 14, suit: 's' },
+    { rank: 13, suit: 'h' },
   ],
   stack: 1250,
   bet: 125,
   isTurn: false,
   callAmount: 250,
+  minBet: 500,
+  smallBlind: 25,
   bigBlind: 50,
   actionResult: null,
+  handName: null,
+  delta: 0,
 }
 
-const room: Room = { code: '7QF2', blinds: 25, bigBlind: 50, seats: 6 }
+const room: Room = { code: '7QF2', smallBlind: 25, bigBlind: 50, seats: 6 }
 
 const noop = () => undefined
 
@@ -55,7 +62,7 @@ const screens: Record<string, ReactNode> = {
   '06': <Table state={{ ...idle, isTurn: true }} showHint={false} onAction={(a, n) => console.log('action', a, n)} onHintDone={noop} />,
   '06n': (
     <Table
-      state={{ ...idle, isTurn: true, callAmount: 0 }}
+      state={{ ...idle, isTurn: true, callAmount: 0, minBet: 175 }}
       showHint={false}
       onAction={(a, n) => console.log('action', a, n)}
       onHintDone={noop}
@@ -67,7 +74,8 @@ const screens: Record<string, ReactNode> = {
         ...idle,
         phase: 'showdown',
         stack: 1875,
-        actionResult: { action: 'bet', hand: 'フラッシュ', delta: 375 },
+        handName: 'フラッシュ',
+        delta: 375,
       }}
     />
   ),

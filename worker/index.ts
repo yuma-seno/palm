@@ -1,12 +1,16 @@
 import { asAuthenticatedUser } from './auth/identity'
 import { handleAuthRequest } from './auth/routes'
-import { readSession } from './auth/token'
+import { readSession, type Session } from './auth/token'
 import type { Env } from './env'
 import { Room } from './room'
+import { createRoom } from './rooms'
 
 export { Room }
 
 const ROOM_SOCKET = /^\/api\/rooms\/([^/]+)\/ws$/
+
+/** What the request is for: a room being created, or one being joined. */
+type Target = { kind: 'create' } | { kind: 'room'; id: string }
 
 export default {
   async fetch(request, env) {
@@ -16,20 +20,31 @@ export default {
       return handleAuthRequest(request, env, url)
     }
 
-    const roomId = roomIdFromPath(url.pathname)
-    if (roomId === undefined) {
-      return new Response('Not found', { status: 404 })
-    }
+    // The path decides first: an address nobody meant is a 404 whether or not it
+    // carried a token.
+    const target = targetOf(request, url)
+    if (target === null) return new Response('Not found', { status: 404 })
 
-    const token = bearerToken(request) ?? url.searchParams.get('token')
-    const session = token === null ? null : await readSession(token, env.AUTH_SECRET)
-    if (session === null) {
-      return new Response('Unauthorized', { status: 401 })
-    }
+    const session = await sessionOf(request, env)
+    if (session === null) return new Response('Unauthorized', { status: 401 })
 
-    return env.ROOM.getByName(roomId).fetch(asAuthenticatedUser(request, session.userId))
+    if (target.kind === 'create') return createRoom(request, env)
+    return env.ROOM.getByName(target.id).fetch(asAuthenticatedUser(request, session.userId))
   },
 } satisfies ExportedHandler<Env>
+
+function targetOf(request: Request, url: URL): Target | null {
+  if (request.method === 'POST' && url.pathname === '/api/rooms') return { kind: 'create' }
+  const id = roomIdFromPath(url.pathname)
+  return id === undefined ? null : { kind: 'room', id }
+}
+
+/** The verified caller, from the token the request carries. */
+async function sessionOf(request: Request, env: Env): Promise<Session | null> {
+  const url = new URL(request.url)
+  const token = bearerToken(request) ?? url.searchParams.get('token')
+  return token === null ? null : readSession(token, env.AUTH_SECRET)
+}
 
 /** A malformed escape (`/api/rooms/%E0%A4%A/ws`) is a path nobody meant, not a server error. */
 function roomIdFromPath(pathname: string): string | undefined {

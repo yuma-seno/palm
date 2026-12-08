@@ -1,4 +1,5 @@
 import { useId } from 'react'
+import { rankLabel } from '../../game/cards'
 import type { Suit } from '../game'
 
 /** The design's suit outlines (lib.py), drawn in a 100x100 box. */
@@ -64,10 +65,11 @@ export function CardMark({
  * The face: ivory, rank and suit in the top-left and again turned 180° in the
  * bottom-right. Nothing in the middle — at 96px the rank reads from one place.
  */
-export function CardFace({ rank, suit, width }: { rank: string; suit: Suit; width: number }) {
+export function CardFace({ rank, suit, width }: { rank: number; suit: Suit; width: number }) {
+  const label = rankLabel(rank)
   const h = width * 1.44
   const r = width * 0.1
-  const rs = rank.length === 1 ? width * 0.25 : width * 0.195
+  const rs = label.length === 1 ? width * 0.25 : width * 0.195
   return (
     <svg width={width} height={h} viewBox={`0 0 ${width} ${h}`} aria-hidden="true">
       <rect width={width} height={h} rx={r} fill="#f2eddf" />
@@ -91,7 +93,7 @@ export function CardFace({ rank, suit, width }: { rank: string; suit: Suit; widt
             fill={INK}
             paintOrder="stroke"
           >
-            {rank}
+            {label}
           </text>
           <g transform={`translate(${width * 0.185 - (width * 0.155) / 2} ${h * 0.335 - (width * 0.155) / 2})`}>
             <SuitPath suit={suit} size={width * 0.155} />

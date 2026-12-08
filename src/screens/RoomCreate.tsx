@@ -138,7 +138,7 @@ export function RoomCreate({
             color: 'var(--ivory-50)',
           }}
         >
-          ブラインド {room.blinds} / {room.bigBlind} ・ {room.seats} 人まで
+          ブラインド {room.smallBlind} / {room.bigBlind} ・ {room.seats} 人まで
         </div>
       )}
 

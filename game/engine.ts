@@ -1,5 +1,5 @@
 import { createDeck, cryptoRandom, shuffle, type Card, type Random } from './cards'
-import { compare, evaluate, type HandValue } from './hand'
+import { compare, evaluate, handName, type HandValue } from './hand'
 
 /**
  * No-limit Texas hold'em for 2–9 players, as a pure module: no socket, no clock,
@@ -37,6 +37,8 @@ export interface Player {
   /** The verified identity that sat down, filled in by the Room; null in a test. */
   playerId: string | null
   stack: number
+  /** The stack held when the hand in progress was dealt: the hand's `delta` is measured from it. */
+  stackAtStart: number
   /** Dealt into the hand in progress. A player who sat down mid-hand waits for the next. */
   inHand: boolean
   hole: Card[]
@@ -49,6 +51,8 @@ export interface Player {
   /** Has acted since the last bet or raise. */
   acted: boolean
   result: ActionResult | null
+  /** The hand this player turned over at the showdown; null during a hand and after a fold. */
+  handName: string | null
 }
 
 /**
@@ -63,6 +67,8 @@ export interface Pot {
 
 export interface Game {
   roomId: string
+  /** How many seats this room has. Never more than `MAX_SEATS`. */
+  seats: number
   smallBlind: number
   bigBlind: number
   startingStack: number
@@ -89,6 +95,8 @@ export const DEFAULT_STACK = 2000
 
 export interface RoomConfig {
   roomId: string
+  /** The table's size, decided when the room is created. Defaults to every seat. */
+  seats?: number
   smallBlind?: number
   bigBlind?: number
   startingStack?: number
@@ -101,6 +109,7 @@ export function createGame(config: RoomConfig): Game {
   const bigBlind = config.bigBlind ?? DEFAULT_BIG_BLIND
   return {
     roomId: config.roomId,
+    seats: config.seats ?? MAX_SEATS,
     smallBlind,
     bigBlind,
     startingStack: config.startingStack ?? DEFAULT_STACK,
@@ -132,7 +141,7 @@ export function canDeal(game: Game): boolean {
 }
 
 export function joinSeat(game: Game, seat: number, playerId: string | null): Outcome {
-  if (!Number.isInteger(seat) || seat < 0 || seat >= MAX_SEATS) {
+  if (!Number.isInteger(seat) || seat < 0 || seat >= game.seats) {
     return { ok: false, code: 'seat_out_of_range' }
   }
   if (playerAt(game, seat) !== null) return { ok: false, code: 'seat_taken' }
@@ -141,6 +150,7 @@ export function joinSeat(game: Game, seat: number, playerId: string | null): Out
     seat,
     playerId,
     stack: next.startingStack,
+    stackAtStart: next.startingStack,
     inHand: false,
     hole: [],
     bet: 0,
@@ -149,6 +159,7 @@ export function joinSeat(game: Game, seat: number, playerId: string | null): Out
     allIn: false,
     acted: false,
     result: null,
+    handName: null,
   })
   next.players.sort((a, b) => a.seat - b.seat)
   return { ok: true, game: next }
@@ -185,6 +196,7 @@ export function startHand(game: Game, random: Random = cryptoRandom): Game {
 
   for (const player of next.players) {
     player.inHand = player.stack > 0
+    player.stackAtStart = player.stack
     player.hole = []
     player.bet = 0
     player.totalBet = 0
@@ -192,6 +204,7 @@ export function startHand(game: Game, random: Random = cryptoRandom): Game {
     player.allIn = false
     player.acted = false
     player.result = null
+    player.handName = null
   }
 
   const seated = next.players.filter((player) => player.inHand)
@@ -307,7 +320,18 @@ export interface ClientState {
   isTurn: boolean
   /** Chips this player still has to put in to call, capped at their stack. */
   callAmount: number
+  /**
+   * The smallest legal bet, as the total this player would have out this round —
+   * which is what a `bet` carries on the wire, not the chips being added.
+   */
+  minBet: number
+  smallBlind: number
+  bigBlind: number
   actionResult: ActionResult | null
+  /** The hand this player turned over at the showdown, named; null before then. */
+  handName: string | null
+  /** What the hand in progress has done to this player's stack, signed. */
+  delta: number
 }
 
 /**
@@ -330,7 +354,15 @@ export function viewFor(game: Game, seat: number | null): ClientState {
       player === null
         ? 0
         : Math.min(Math.max(game.currentBet - player.bet, 0), player.stack),
+    minBet:
+      player === null
+        ? 0
+        : Math.min(game.currentBet + game.lastRaise, player.stack + player.bet),
+    smallBlind: game.smallBlind,
+    bigBlind: game.bigBlind,
     actionResult: player === null ? null : player.result,
+    handName: player === null ? null : player.handName,
+    delta: player === null ? 0 : player.stack - player.stackAtStart,
   }
 }
 
@@ -446,6 +478,12 @@ function settle(game: Game, live: Player[]): void {
     // chips; they go to whoever is left rather than nowhere.
     const eligible = contenders.length > 0 ? contenders : live.map((player) => player.seat)
     award(game, pot, showdown ? bestSeats(eligible, values) : eligible.slice(0, 1))
+  }
+  // Only the player themselves is told this, and only their own hand: what the
+  // showdown screen shows is built here, where the cards were read.
+  for (const player of game.players) {
+    const value = values.get(player.seat)
+    player.handName = value === undefined ? null : handName(value)
   }
   game.phase = 'showdown'
 }

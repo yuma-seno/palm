@@ -1,48 +1,33 @@
 /**
- * What the UI knows about the table, and the arithmetic that turns a finger
+ * What the screen knows about the table, and the arithmetic that turns a finger
  * position into a number.
  *
- * The shape is #12's contract: the server filters every state to the player it
- * is sending to. There is no field here for another player's stack, the pot, or
- * anyone else's cards — the screen's rule ("your information only", spec §2) is
- * enforced by the type, not by remembering not to render something.
+ * The types are the room's own (`game/`), not a second declaration of them: the
+ * server filters every state to the player it is sending to, and there is no
+ * field for another player's stack, the pot, or anyone else's cards — the
+ * screen's rule ("your information only", spec §2) is enforced by the type, not
+ * by remembering not to render something.
  */
-export type Phase = 'waiting' | 'preflop' | 'flop' | 'turn' | 'river' | 'showdown'
-export type Action = 'check' | 'fold' | 'bet' | 'call' | 'allin'
-export type Suit = 's' | 'h' | 'd' | 'c'
+import { MAX_SEATS, type ActionType } from '../game/engine'
 
-export interface HoleCard {
-  rank: string
-  suit: Suit
-}
+export type {
+  ActionResult,
+  ActionType as Action,
+  ClientState as TableState,
+  Phase,
+} from '../game/engine'
+export type { Card, Suit } from '../game/cards'
 
-export interface ActionResult {
-  action: Action
-  amount?: number
-  /** The hand you finished with, named at the showdown. */
-  hand?: string
-  /** What the hand did to your stack, signed. */
-  delta?: number
-}
+/** How many seats a table has at most: the wire's seats are 0 to SEATS - 1. */
+export const SEATS = MAX_SEATS
 
-export interface TableState {
-  roomId: string
-  phase: Phase
-  seat: number | null
-  holeCards: HoleCard[]
-  stack: number
-  /** What you have already pushed out this round. */
-  bet: number
-  isTurn: boolean
-  callAmount: number
-  /** The room's big blind: the step a bet is counted in, and the smallest raise. */
-  bigBlind: number
-  /**
-   * Set false by the server while the room is short of players, which is what
-   * keeps "start" dark on screen 02. Absent means it has not said otherwise.
-   */
-  canStart?: boolean
-  actionResult: ActionResult | null
+/**
+ * The seat to ask for on the `attempt`-th try: 0 is the seat the player hoped
+ * for, and each refusal moves one seat round the table from there. Null once
+ * every seat has been refused, which is a full room.
+ */
+export function seatAt(start: number, attempt: number): number | null {
+  return attempt < SEATS ? (start + attempt) % SEATS : null
 }
 
 /** `1,250` — grouped, tabular at the call site, no currency sign: chips are count. */
@@ -62,7 +47,7 @@ export interface DragRange {
   startY: number
   /** Where the drag reaches all-in. */
   topY: number
-  /** The smallest legal raise. */
+  /** The smallest legal bet. */
   min: number
   /** The whole stack. */
   max: number
@@ -75,6 +60,10 @@ export interface DragRange {
  * been carried. Nothing at the start, the smallest raise as soon as they leave
  * the stack, all-in at the top, and always on a chip boundary so no bet is a
  * number the table cannot pay.
+ *
+ * The amount is what the round will hold once the chips land — the wire's `bet`
+ * is a total, not the chips being added — so the number under the finger is the
+ * number the table shows afterwards.
  */
 export function amountFromDrag(y: number, r: DragRange): number {
   const progress = clamp((r.startY - y) / (r.startY - r.topY), 0, 1)
@@ -85,6 +74,6 @@ export function amountFromDrag(y: number, r: DragRange): number {
 }
 
 /** Carrying the whole stack is an all-in, not a bet of the same size. */
-export function betAction(amount: number, stack: number): Action {
-  return amount >= stack ? 'allin' : 'bet'
+export function betAction(amount: number, allIn: number): ActionType {
+  return amount >= allIn ? 'allin' : 'bet'
 }

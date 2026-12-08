@@ -155,3 +155,25 @@ test(
   },
   30000,
 )
+
+test('a taken seat is refused, and the next one round the table is taken instead', async () => {
+  const alice = await register('Alice')
+  const bob = await register('Bob')
+
+  const first = await open(alice.body.token, 'fallback')
+  await until(first, (m) => m.type === 'state')
+  first.send({ type: 'join', seat: 0 })
+  await until(first, (m) => m.state?.seat === 0)
+
+  const second = await open(bob.body.token, 'fallback')
+  await until(second, (m) => m.type === 'state')
+  second.send({ type: 'join', seat: 0 })
+  // The word the screen acts on: it is the wire's, and it means "try the next".
+  expect(await until(second, (m) => m.type !== 'state')).toEqual({
+    type: 'error',
+    code: 'seat_taken',
+  })
+
+  second.send({ type: 'join', seat: 1 })
+  expect((await until(second, (m) => m.state?.seat === 1)).state).toMatchObject({ seat: 1 })
+})

@@ -1,20 +1,22 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { amountFromDrag, type Action } from '../game'
+import { amountFromDrag, betAction, type Action } from '../game'
 
 export interface DragView {
   kind: 'bet' | 'call' | 'allin'
   /** Where the chips are, in screen px. */
   x: number
   y: number
+  /** What the round holds once these chips land: the wire's `bet` is a total. */
   amount: number
   /** True once the chips are past the confirm line and would commit. */
   past: boolean
 }
 
 export interface DragConfig {
-  stack: number
-  /** The smallest legal raise. */
+  /** The smallest legal bet, as a total for the round. */
   min: number
+  /** All-in: the whole stack, plus what is already out this round. */
+  max: number
   /** Bets are counted in chips of this size. */
   step: number
   /** The confirm line, in screen px. */
@@ -48,21 +50,21 @@ export function useBetDrag(config: DragConfig) {
       const move = (pointer: PointerEvent) => {
         const current = drag$.current
         if (current === null) return
-        const { min, step, stack, lineY, onCross } = config$.current
+        const { min, max, step, lineY, onCross } = config$.current
         const next: DragView = {
           kind: current.kind,
           x: pointer.clientX,
           y: pointer.clientY,
           amount:
             current.kind === 'allin'
-              ? stack
+              ? max
               : current.kind === 'call'
                 ? current.amount
                 : amountFromDrag(pointer.clientY, {
                     startY: startY$.current,
                     topY: 60,
                     min,
-                    max: stack,
+                    max,
                     step,
                   }),
           past: pointer.clientY <= lineY,
@@ -78,9 +80,9 @@ export function useBetDrag(config: DragConfig) {
         const current = drag$.current
         apply(null)
         if (!commit || current === null || !current.past) return
-        if (current.kind === 'call') config$.current.onCommit('call', current.amount)
-        else if (current.amount >= config$.current.stack) config$.current.onCommit('allin', current.amount)
-        else config$.current.onCommit('bet', current.amount)
+        const action =
+          current.kind === 'call' ? 'call' : betAction(current.amount, config$.current.max)
+        config$.current.onCommit(action, current.amount)
       }
 
       const up = () => finish(true)
@@ -100,7 +102,7 @@ export function useBetDrag(config: DragConfig) {
     const current = drag$.current
     if (current === null || current.kind !== 'bet') return
     if (Math.abs(current.y - startY$.current) > 12) return
-    apply({ ...current, kind: 'allin', amount: config$.current.stack })
+    apply({ ...current, kind: 'allin', amount: config$.current.max })
   }, [apply])
 
   useEffect(() => () => apply(null), [apply])

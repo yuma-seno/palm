@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
-import { continueWithPasskey, createRoom, startRoom, type Room } from './api'
+import { continueWithPasskey, createRoom, type Room } from './api'
 import { go, path, useRoute } from './router'
 import { loadSession, saveSession, type Session } from './session'
 import { useRoom } from './useRoom'
@@ -82,7 +82,7 @@ function CreateRoute({ session }: { session: Session }) {
   const { state } = useRoom(room?.code ?? '', session.token)
 
   useEffect(() => {
-    createRoom({ blinds: 25, seats: 6 }, session.token)
+    createRoom({ smallBlind: 25, bigBlind: 50, seats: 6 }, session.token)
       .then(setRoom)
       .catch(() => setError('ルームを作れませんでした'))
   }, [session.token])
@@ -91,12 +91,13 @@ function CreateRoute({ session }: { session: Session }) {
     if (room !== null && state !== null && state.phase !== 'waiting') go(path.room(room.code))
   }, [room, state])
 
+  // The room deals itself once the table is full, so the pill takes the host to
+  // their seat rather than asking the server for a hand nobody else can see.
   const start = () => {
-    if (room === null) return
-    startRoom(room.code, session.token).catch(() => setError('まだ始められません'))
+    if (room !== null) go(path.room(room.code))
   }
 
-  const ready = room !== null && state?.seat != null && state.canStart !== false
+  const ready = room !== null && state?.seat != null
 
   return <RoomCreate room={room} ready={ready} error={error} onStart={start} />
 }

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { act, createGame, joinSeat, playerAt, startHand, viewFor, type Game } from './engine'
-import { cardSignatures, lowRandom } from './testing'
+import { cardSignatures, lowRandom, parseCards } from './testing'
 
 function table(seats: number[]): Game {
   let game = createGame({ roomId: 'room' })
@@ -47,12 +47,17 @@ describe('the state a client is sent', () => {
     expect(Object.keys(view).sort()).toEqual([
       'actionResult',
       'bet',
+      'bigBlind',
       'callAmount',
+      'delta',
+      'handName',
       'holeCards',
       'isTurn',
+      'minBet',
       'phase',
       'roomId',
       'seat',
+      'smallBlind',
       'stack',
     ])
   })
@@ -81,12 +86,60 @@ describe('the state a client is sent', () => {
       bet: 0,
       isTurn: false,
       callAmount: 0,
+      minBet: 0,
+      smallBlind: 10,
+      bigBlind: 20,
       actionResult: null,
+      handName: null,
+      delta: 0,
     })
 
     const joined = joinSeat(game, 2, null)
     if (!joined.ok) throw new Error(joined.code)
     game = joined.game
     expect(viewFor(game, 2)).toMatchObject({ seat: 2, holeCards: [], isTurn: false })
+  })
+})
+
+describe('the showdown a client is sent', () => {
+  /** Two players, the cards forced: seat 0 flushes and seat 1 holds a pair. */
+  function toShowdown(): Game {
+    let game = startHand(table([0, 1]), lowRandom)
+    // Popped from the end: 2h 9h Qh, then 3c, then 4d.
+    game.deck = parseCards('4d 3c Qh 9h 2h')
+    playerAt(game, 0)!.hole = parseCards('Ah Kh')
+    playerAt(game, 1)!.hole = parseCards('As Ad')
+    game = play(game, 0, { action: 'call' })
+    game = play(game, 1, { action: 'check' })
+    for (let street = 0; street < 3; street += 1) {
+      game = play(game, 1, { action: 'check' })
+      game = play(game, 0, { action: 'check' })
+    }
+    return game
+  }
+
+  it('names your own hand, and nobody else’s', () => {
+    const game = toShowdown()
+    expect(game.phase).toBe('showdown')
+    expect(viewFor(game, 0).handName).toBe('フラッシュ')
+    expect(viewFor(game, 1).handName).toBe('ワンペア')
+    expect(viewFor(game, null).handName).toBeNull()
+  })
+
+  it('measures what the hand did to your stack, and only yours', () => {
+    const game = toShowdown()
+    expect(viewFor(game, 0).delta).toBe(20)
+    expect(viewFor(game, 1).delta).toBe(-20)
+    expect(viewFor(game, 0).stack).toBe(2020)
+  })
+
+  it('has no hand to name when everyone else folded', () => {
+    let game = startHand(table([0, 1]), lowRandom)
+    game = play(game, 0, { action: 'fold' })
+    expect(game.phase).toBe('showdown')
+    expect(viewFor(game, 0).handName).toBeNull()
+    expect(viewFor(game, 1).handName).toBeNull()
+    expect(viewFor(game, 0).delta).toBe(-10)
+    expect(viewFor(game, 1).delta).toBe(10)
   })
 })

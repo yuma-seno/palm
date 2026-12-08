@@ -41,6 +41,13 @@ interface Stored {
   lastActivity: number
 }
 
+/** The settings a room takes when it is created: its blinds and its table size. */
+export interface RoomSettings {
+  smallBlind: number
+  bigBlind: number
+  seats: number
+}
+
 /**
  * One object per room, and the only authority over that room's state. The rules
  * live in `game/` and know nothing about sockets; this class decides who is
@@ -63,6 +70,10 @@ export class Room extends DurableObject<Env> {
   }
 
   async fetch(request: Request): Promise<Response> {
+    // The Worker creates a room by handing it its settings before anybody joins;
+    // every other request to this object is a socket.
+    if (new URL(request.url).pathname === '/init') return this.init(request)
+
     if (request.headers.get('Upgrade')?.toLowerCase() !== 'websocket') {
       return new Response('Expected a WebSocket upgrade', { status: 426 })
     }
@@ -73,7 +84,7 @@ export class Room extends DurableObject<Env> {
     const playerId = authenticatedUserId(request)
     if (playerId === null) return new Response('Unauthorized', { status: 401 })
 
-    const game = await this.openRoom(request)
+    const game = await this.openRoom()
     const pair = new WebSocketPair()
     // acceptWebSocket rather than server.accept() is what lets the object
     // hibernate between messages instead of billing for an idle room.
@@ -86,6 +97,23 @@ export class Room extends DurableObject<Env> {
     this.send(pair[1], viewFor(game, seat))
 
     return new Response(null, { status: 101, webSocket: pair[0] })
+  }
+
+  /**
+   * Take the settings the room was created with and make it playable. A room
+   * that already exists answers 409 rather than taking new blinds under the
+   * players who are sitting in it — which is also how a code collision is found.
+   */
+  private async init(request: Request): Promise<Response> {
+    if (this.room !== null) return Response.json({ error: 'room_exists' }, { status: 409 })
+    const settings = (await request.json()) as RoomSettings
+    const game = this.newGame(settings)
+    this.room = { game, lastActivity: Date.now() }
+    await this.persist()
+    return Response.json(
+      { code: game.roomId, smallBlind: game.smallBlind, bigBlind: game.bigBlind, seats: game.seats },
+      { status: 201 },
+    )
   }
 
   async webSocketMessage(socket: WebSocket, message: string | ArrayBuffer): Promise<void> {
@@ -124,22 +152,25 @@ export class Room extends DurableObject<Env> {
   }
 
   /**
-   * The game, created on the room's first connection. Blinds come from the
-   * query string of that first upgrade (`?sb=10&bb=20`) and are the room's for
-   * as long as it lives; later connections cannot change them.
+   * The game, created on the room's first connection. A room that was never
+   * created through the API is still playable, with the default blinds and every
+   * seat — a socket is not the place to refuse one.
    */
-  private async openRoom(request: Request): Promise<Game> {
+  private async openRoom(): Promise<Game> {
     if (this.room !== null) return this.room.game
-
-    const params = new URL(request.url).searchParams
-    const game = createGame({
-      roomId: this.ctx.id.name ?? '',
-      smallBlind: positiveInteger(params.get('sb')),
-      bigBlind: positiveInteger(params.get('bb')),
-    })
+    const game = this.newGame({})
     this.room = { game, lastActivity: Date.now() }
     await this.persist()
     return game
+  }
+
+  private newGame(settings: Partial<RoomSettings>): Game {
+    return createGame({
+      roomId: this.ctx.id.name ?? '',
+      seats: settings.seats,
+      smallBlind: settings.smallBlind,
+      bigBlind: settings.bigBlind,
+    })
   }
 
   private async join(room: Stored, socket: WebSocket, requested: unknown): Promise<void> {
@@ -263,10 +294,4 @@ function parseMessage(text: string): Record<string, unknown> | null {
   } catch {
     return null
   }
-}
-
-function positiveInteger(value: string | null): number | undefined {
-  if (value === null) return undefined
-  const parsed = Number(value)
-  return Number.isInteger(parsed) && parsed > 0 ? parsed : undefined
 }

@@ -1,7 +1,10 @@
+/** A playing card's suit: clubs, diamonds, hearts, spades. */
+export type Suit = 'c' | 'd' | 'h' | 's'
+
 /** A playing card. `rank` is 2–14 with the ace high. */
 export interface Card {
   readonly rank: number
-  readonly suit: 'c' | 'd' | 'h' | 's'
+  readonly suit: Suit
 }
 
 const RANKS = [2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14] as const
@@ -13,6 +16,13 @@ export function createDeck(): Card[] {
     for (const rank of RANKS) deck.push({ rank, suit })
   }
   return deck
+}
+
+const LABELS: Record<number, string> = { 11: 'J', 12: 'Q', 13: 'K', 14: 'A' }
+
+/** How a rank is written on a card: `2`–`10`, then `J Q K A`. */
+export function rankLabel(rank: number): string {
+  return LABELS[rank] ?? String(rank)
 }
 
 /** A uniform integer in `[0, max)`. Tests supply their own so a hand is repeatable. */

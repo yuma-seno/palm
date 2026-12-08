@@ -13,7 +13,7 @@ import { formatAmount, formatSigned, type TableState } from '../game'
  */
 export function Showdown({ state }: { state: TableState }) {
   const [first, second] = state.holeCards
-  const delta = state.actionResult?.delta ?? 0
+  const delta = state.delta
   return (
     <div className="screen">
       <Felt />
@@ -41,7 +41,7 @@ export function Showdown({ state }: { state: TableState }) {
           letterSpacing: '0.06em',
         }}
       >
-        {state.actionResult?.hand ?? ''}
+        {state.handName ?? ''}
       </div>
       <div
         className="num"

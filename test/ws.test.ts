@@ -41,7 +41,12 @@ test('a signed-in player reaches the room with the token in the query string', a
       bet: 0,
       isTurn: false,
       callAmount: 0,
+      minBet: 0,
+      smallBlind: 10,
+      bigBlind: 20,
       actionResult: null,
+      handName: null,
+      delta: 0,
     },
   })
 })

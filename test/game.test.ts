@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { amountFromDrag, betAction, formatAmount, formatSigned } from '../src/game'
+import { amountFromDrag, betAction, formatAmount, formatSigned, seatAt, SEATS } from '../src/game'
 import { backoff, decode, encode } from '../src/room'
 
 const range = { startY: 792, topY: 60, min: 300, max: 1250, step: 50 }
@@ -58,9 +58,9 @@ test('a state and an error are messages; anything else is dropped', () => {
     type: 'state',
     state: { roomId: '7QF2' },
   })
-  expect(decode('{"type":"error","code":"seat-taken"}')).toEqual({
+  expect(decode('{"type":"error","code":"seat_taken"}')).toEqual({
     type: 'error',
-    code: 'seat-taken',
+    code: 'seat_taken',
   })
   expect(decode('{"type":"state"}')).toBeNull()
   expect(decode('{"type":"other"}')).toBeNull()
@@ -69,4 +69,15 @@ test('a state and an error are messages; anything else is dropped', () => {
 
 test('reconnection backs off and then holds at eight seconds', () => {
   expect([0, 1, 2, 3, 4, 5, 6].map(backoff)).toEqual([500, 1000, 2000, 4000, 8000, 8000, 8000])
+})
+
+test('a seat that is taken moves the player one seat round the table, then the room is full', () => {
+  // 0 is the seat the player hoped for; each refusal is one seat further on.
+  expect(seatAt(0, 0)).toBe(0)
+  expect(seatAt(0, 1)).toBe(1)
+  expect(seatAt(8, 1)).toBe(0)
+  expect(seatAt(8, 2)).toBe(1)
+  // Nine seats: every one of them has been refused by the tenth try.
+  expect(seatAt(3, SEATS - 1)).toBe(2)
+  expect(seatAt(3, SEATS)).toBeNull()
 })

@@ -49,8 +49,8 @@ export function Table({
   useEffect(() => setFolded(false), [state.phase])
 
   const { drag, begin, promoteToAllIn } = useBetDrag({
-    stack: state.stack,
-    min: state.callAmount + state.bigBlind,
+    min: state.minBet,
+    max: state.stack + state.bet,
     step: state.bigBlind,
     lineY,
     onCross: () => {

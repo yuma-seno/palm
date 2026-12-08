@@ -259,3 +259,15 @@ describe('all-in', () => {
     expect(chipsInStacks(game)).toBe(3 * DEFAULT_STACK)
   })
 })
+
+it('a room seats no more than the table it was created with', () => {
+  let game = createGame({ roomId: 'room', seats: 2 })
+  for (const seat of [0, 1]) {
+    const joined = joinSeat(game, seat, null)
+    if (!joined.ok) throw new Error(`seat ${seat}: ${joined.code}`)
+    game = joined.game
+  }
+  const third = joinSeat(game, 2, null)
+  expect(third.ok).toBe(false)
+  if (!third.ok) expect(third.code).toBe('seat_out_of_range')
+})

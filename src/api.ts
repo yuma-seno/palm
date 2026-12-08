@@ -87,22 +87,16 @@ export async function continueWithPasskey(displayName?: string): Promise<Session
 export interface Room {
   /** The four characters the QR carries: `/r/<code>`. */
   code: string
-  blinds: number
+  smallBlind: number
   bigBlind: number
   seats: number
 }
 
 export async function createRoom(
-  settings: { blinds: number; seats: number },
+  settings: { smallBlind: number; bigBlind: number; seats: number },
   token: string,
 ): Promise<Room> {
   const response = await post('/api/rooms', settings, token)
   if (!response.ok) throw await failure(response)
   return (await response.json()) as Room
-}
-
-/** Deals the first hand. */
-export async function startRoom(code: string, token: string): Promise<void> {
-  const response = await post(`/api/rooms/${encodeURIComponent(code)}/start`, {}, token)
-  if (!response.ok) throw await failure(response)
 }
