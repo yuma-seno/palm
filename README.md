@@ -124,15 +124,16 @@ Worker は検証に通ったリクエストへ `X-User-Id` ヘッダを付けて
 
 ## デプロイ
 
-まだデプロイは設定していません（`config.yaml` の `deploy` は空です）。有効にするときは、次の準備が先に要ります。
+まだデプロイは設定していません（`config.yaml` の `deploy` は空です）。手順の全文は [`docs/deploy.md`](docs/deploy.md) にあります。要点は次のとおりです。
 
 1. Cloudflare アカウントで D1 データベースを作り、`wrangler.jsonc` の `d1_databases[0].database_id` を、`npx wrangler d1 create palm-poker` が表示する id に差し替える（今は `00000000-...` の仮の値です。ローカル開発はこのままで動きます）
 2. リポジトリのシークレット（Settings → Secrets and variables → Actions）に次を設定する
    - `CLOUDFLARE_API_TOKEN` — Workers と D1 を触れるトークン
    - `CLOUDFLARE_ACCOUNT_ID` — 対象のアカウント id
-3. `.github/atomaton/config.yaml` の `deploy.on_merge` に `npm run deploy` を足す
+   - `AUTH_SECRET` — `openssl rand -hex 32` の実行結果。パスキー認証のトークンに署名する鍵です
+3. `.github/atomaton/config.yaml` の `deploy.on_merge` に、`secrets:` で上の 3 つを名指ししたエントリと、`AUTH_SECRET` を Worker のシークレットとして設定するコマンド（`printf '%s' "$AUTH_SECRET" | npx wrangler secret put AUTH_SECRET`）を並べる。詳細は [`docs/deploy.md`](docs/deploy.md) の手順 5 です
 
-手元から出すなら `npx wrangler login` のあと `npm run deploy` です。`wrangler login` は対話式なので CI からは使えません。CI は上の 2 つのシークレットで認証します。
+手元から出すなら `npx wrangler login` のあと `npm run deploy` です。`wrangler login` は対話式なので CI からは使えません。CI は `deploy.on_merge` のエントリが名指ししたシークレットで認証します（名指ししないとシークレットは job に渡りません）。`AUTH_SECRET` は `wrangler deploy` では設定されないので、`wrangler secret put` が要ります。
 
 `wrangler deploy` は `vite build` が書き出す `dist/palm_poker/wrangler.json` を読んでデプロイします。このファイルが `assets` の `directory` を持つので、ビルドを飛ばすと `The assets property in your configuration is missing the required directory property.` で落ちます。`npm run deploy` はビルドを畳んであるので、CI でも手元でもこの 1 コマンドで足ります（`dist` はコミットしていないので、デプロイの job は必ずビルドから始まります）。
 

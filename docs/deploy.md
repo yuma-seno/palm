@@ -6,7 +6,7 @@
 
 - Cloudflare のアカウントがまだなければ https://dash.cloudflare.com/sign-up で作る。無料の Workers Free プランで足りる（この構成は無料枠に収まるよう設計した。根拠は Issue #4 の設計スレッド）
 - D1 の作成には wrangler が動く環境（プロジェクトのクローン、Node.js 22.12 以上）を使う
-- 作業場所は 2 つ: ターミナル（手順 1・4・5）と、ブラウザ（手順 2・3）
+- 作業場所は 2 つ: ターミナル（手順 1・5）と、ブラウザ（手順 2・3・4）
 
 ## 1. D1 データベースを作る
 
@@ -41,7 +41,7 @@ database_id = "3f2b1c9a-xxxx-xxxx-xxxx-xxxxxxxxxxxx"
 
 この 1 行の変更を main にコミット・プッシュする（Issue #4 に「設定した」と書けばエージェントが積むこともできる）。
 
-なお、ローカル開発はこの仮の値のままで動く。差し替えは最��のデプロイの前に必要になるだけである。
+なお、ローカル開発はこの仮の値のままで動く。差し替えは最初のデプロイの前に必要になるだけである。
 
 ## 2. API トークンを作る
 
@@ -53,6 +53,8 @@ database_id = "3f2b1c9a-xxxx-xxxx-xxxx-xxxxxxxxxxxx"
 4. 「Continue to summary」→「Create Token」
 
 トークンはこの画面で一度しか表示されないので、その場でコピーする。
+
+デプロイ時に「権限が足りない」系の 403 が出たら、D1 の編集権限がテンプレートに入っていない可能性がある。その場合はトークンの編集で `D1:Edit` を足す。
 
 ## 3. アカウント ID を調べる
 
@@ -68,7 +70,9 @@ https://github.com/yuma-seno/palm/settings/secrets/actions を開き、「New re
 | `CLOUDFLARE_ACCOUNT_ID` | 手順 3 のアカウント ID |
 | `AUTH_SECRET` | `openssl rand -hex 32` の実行結果（64 文字の英数字） |
 
-`AUTH_SECRET` はパスキー認証のトークンに署名する鍵である。��意の文字列でなく、このコマンドで作ったものを使うこと。
+`AUTH_SECRET` はパスキー認証のトークンに署名する鍵である。任意の文字列でなく、このコマンドで作ったものを使うこと。
+
+この鍵は GitHub のシークレットに登録しただけでは Worker には届かない。デプロイのときに Worker のシークレットとして設定するのが手順 5 である。
 
 ## 5. 自動デプロイを有効にする
 
@@ -78,22 +82,32 @@ https://github.com/yuma-seno/palm/settings/secrets/actions を開き、「New re
 deploy:
   on_merge:
     - name: production
-      commands: ["npm run deploy"]
+      secrets: [CLOUDFLARE_API_TOKEN, CLOUDFLARE_ACCOUNT_ID, AUTH_SECRET]
+      commands:
+        - printf '%s' "$AUTH_SECRET" | npx wrangler secret put AUTH_SECRET
+        - npm run deploy
 ```
+
+`secrets:` の行が要る。デプロイの job は、ここで名指ししたシークレットだけを環境変数に入れる。名指しがなければ `CLOUDFLARE_API_TOKEN` も `AUTH_SECRET` も渡らず、`wrangler deploy` は認証で止まる。
+
+1 つ目のコマンドは、GitHub のシークレットを Worker のシークレットとして設定するものである。`wrangler deploy` は Worker のシークレットを設定しないので、これが要る（初回の一度だけでよい。2 回目以降は同じ値を再設定するだけなので、そのまま並べておいて害はない）。
 
 このファイルは `.github/**` 配下の「governed path」で、エージェントがマージできない。変更を push すると PR が出るので、マージは人のクリック 1 つで行う。
 
 ## 6. 最初のデプロイ
 
-手順 5 の設定が main に入った直後から、main に何かがマージされるたびに `npm run deploy` が走る（中身は `npm run build && wrangler deploy`）。
+手順 5 の設定が main に入った直後から、main に何かがマージされるたびにデプロイが走る。
 
-手元で先に試すなら、`CLOUDFLARE_API_TOKEN` と `CLOUDFLARE_ACCOUNT_ID` を環境変数に置いて:
+手元で先に試すなら、環境変数に置いて:
 
 ```sh
 export CLOUDFLARE_API_TOKEN=（手順 2 のトークン）
 export CLOUDFLARE_ACCOUNT_ID=（手順 3 のアカウント ID）
+export AUTH_SECRET=$(openssl rand -hex 32)
 npm run deploy
 ```
+
+手元で試す場合、上の `wrangler secret put` も一度走らせておく（CI のデプロイはこれを毎回行うので、手元で済ませた場合も後から CI が走っても同じ値を設定するだけで壊れない）。
 
 成功すると `https://palm-poker.<あなたのサブドメイン>.workers.dev` が表示され、公開 URL が手に入る。
 
@@ -106,5 +120,5 @@ npm run deploy
 ## 困ったときに
 
 - `The assets property in your configuration is missing the required directory property.` が出たら、`npm run build` を飛ばして `wrangler deploy` だけを走らせている。`npm run deploy` はビルドを畳んであるので、この 1 コマンドで足りる
-- `AUTH_SECRET` がないと、デプロイした環境で認証 API もルームへの接続も 500 で止まる
+- デプロイした環境で認証 API もルームへの接続も 500 で止まるなら、`AUTH_SECRET` が Worker に届いていない。手順 5 の `wrangler secret put` が走っているか確認する
 - デプロイの job は GitHub Actions のログで確認できる（Settings → Secrets と同じ場所から Actions タブへ）
