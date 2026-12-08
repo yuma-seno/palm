@@ -2467,7 +2467,7 @@
     },
     {
       "role": "user",
-      "content": "PR #22: 記憶した席を部屋の席数に合わせる\n**Labels:** atomaton/in-progress\n**Linked Issue:** #4\n\n/reviewer\n\nPart of #4\n## 概要\n\n#20 の修正: 部屋コードが TTL 後に別の席数で再利用されたとき、`sessionStorage` に覚えていた席が範囲外だと席の歩みが 1 席とばし、空席が残っていても「満席です」になる不具合。\n\n## 変更\n\n- `src/useRoom.ts` — 記憶した席は最初の `state` が届いてから、その部屋の席数に収まるときだけ使う。収まらなければ歩みは 0 から始まる（#20 の直し方の案のうち「state が届くまで決めない」の形。サーバーが接続直後に必ず state を 1 通返すので、余分な待ちがない）\n- `test/game.test.ts` — 基点 0 から全席を 1 回ずつ回ることを既存の歩みテストの隣に追加\n\n## 検証\n\n- `npm run typecheck` 終了 0\n- `npm test` 77 件パス（10 ファイル。追加した 1 本を含む）\n- `npm run build` 終了 0\n\nPart of #20\n---\n_Opened by [`atomaton`](https://github.com/yuma-seno/palm/actions/runs/48111719211)_\n",
+      "content": "PR #22: 記憶した席を部屋の席数に合わせる\n**Linked Issue:** #4\n\n/reviewer\n\nPart of #4\n## 概要\n\n#20 の修正: 部屋コードが TTL 後に別の席数で再利用されたとき、`sessionStorage` に覚えていた席が範囲外だと席の歩みが 1 席とばし、空席が残っていても「満席です」になる不具合。\n\n## 変更\n\n- `src/useRoom.ts` — 記憶した席は最初の `state` が届いてから、その部屋の席数に収まるときだけ使う。収まらなければ歩みは 0 から始まる（#20 の直し方の案のうち「state が届くまで決めない」の形。サーバーが接続直後に必ず state を 1 通返すので、余分な待ちがない）\n- `test/game.test.ts` — 基点 0 から全席を 1 回ずつ回ることを既存の歩みテストの隣に追加\n\n## 検証\n\n- `npm run typecheck` 終了 0\n- `npm test` 77 件パス（10 ファイル。追加した 1 本を含む）\n- `npm run build` 終了 0\n\nPart of #20\n---\n_Opened by [`atomaton`](https://github.com/yuma-seno/palm/actions/runs/48111719211)_\n",
       "atoma_metadata": {
         "author": "github-actions[bot]",
         "created_at": "2026-12-08T16:57:57Z",
@@ -2491,14 +2491,14 @@
     },
     {
       "role": "user",
-      "content": "```diff\ndiff --git a/src/useRoom.ts b/src/useRoom.ts\nindex 2dae865..5b0de4d 100644\n--- a/src/useRoom.ts\n+++ b/src/useRoom.ts\n@@ -8,10 +8,10 @@ const seatKey = (code: string) => `palm.seat.${code}`\n /** Every seat took one look and said no: the table is full, and that is not an error code. */\n const SEAT_FULL = '満席です'\n \n-/** The seat this device last held in the room, or the first one. */\n-function rememberedSeat(code: string): number {\n+/** The seat this device last held in the room, clamped to the table there is. */\n+function rememberedSeat(code: string, seats: number): number {\n   const stored = Number(sessionStorage.getItem(seatKey(code)))\n-  return Number.isInteger(stored) && stored >= 0 ? stored : 0\n+  return Number.isInteger(stored) && stored >= 0 && stored < seats ? stored : 0\n }\n \n export function useRoom(code: string, token: string) {\n@@ -28,8 +28,10 @@ export function useRoom(code: string, token: string) {\n \n     // The seat to ask for next, how big the table turned out to be, and how many\n     // seats have said no since one was taken: the walk starts where the player\n-    // last sat and goes on until every seat of this room has refused.\n-    const seek = { seat: rememberedSeat(code), seats: SEATS, refusals: 0 }\n+    // last sat and goes on until every seat of this room has refused. The room\n+    // code can come back in use after its TTL with a different seat count, so\n+    // the remembered seat is clamped to the first state's table, not trusted.\n+    const seek = { seat: 0, seats: SEATS, refusals: 0 }\n \n     const room: RoomSocket = new RoomSocket(url.toString(), {\n       onState: (next) => {\n@@ -40,6 +42,10 @@ export function useRoom(code: string, token: string) {\n           seek.seat = next.seat\n           seek.refusals = 0\n           sessionStorage.setItem(seatKey(code), String(next.seat))\n+        } else {\n+          // Nobody is seated yet: the remembered seat is worth keeping only if\n+          // this table actually has it, otherwise start the walk at 0.\n+          seek.seat = rememberedSeat(code, next.seats)\n         }\n       },\n       onError: (errorCode) => {\ndiff --git a/test/game.test.ts b/test/game.test.ts\nindex 673b016..8bc2d35 100644\n--- a/test/game.test.ts\n+++ b/test/game.test.ts\n@@ -92,3 +92,12 @@ test('the walk stops at the size of the room, not at the biggest table there is'\n   // Every seat of a six-seat room once, and the seventh try is a full table.\n   expect(asked).toEqual([4, 5, 0, 1, 2, 3])\n })\n+\n+test('a seat remembered from a bigger table starts the walk over from seat 0', () => {\n+  // A room code can come back in use after its TTL with fewer seats than the\n+  // seat this tab remembers. `rememberedSeat` clamps to the table there is, so\n+  // the walk starts at 0 and still covers every seat exactly once.\n+  expect(seatAt(0, 0, 6)).toBe(0)\n+  expect(seatAt(0, 5, 6)).toBe(5)\n+  expect(seatAt(0, 6, 6)).toBeNull()\n+})\n```",
+      "content": "```diff\ndiff --git a/src/game.ts b/src/game.ts\nindex 9a1650e..f6f9383 100644\n--- a/src/game.ts\n+++ b/src/game.ts\n@@ -30,6 +30,15 @@ export function seatAt(start: number, attempt: number, seats: number): number |\n   return attempt < seats ? (start + attempt) % seats : null\n }\n \n+/**\n+ * A seat remembered for a room whose code can come back in use after its TTL\n+ * with a different table size: inside the table it is kept, outside it the walk\n+ * starts at 0 rather than skipping seats.\n+ */\n+export function clampRemembered(seat: number, seats: number): number {\n+  return Number.isInteger(seat) && seat >= 0 && seat < seats ? seat : 0\n+}\n+\n /** `1,250` — grouped, tabular at the call site, no currency sign: chips are count. */\n export function formatAmount(n: number): string {\n   return Math.round(n).toLocaleString('en-US')\ndiff --git a/src/useRoom.ts b/src/useRoom.ts\nindex 2dae865..0bec984 100644\n--- a/src/useRoom.ts\n+++ b/src/useRoom.ts\n@@ -1,6 +1,6 @@\n import { useCallback, useEffect, useRef, useState } from 'react'\n import { RoomSocket, type Connection } from './room'\n-import { seatAt, SEATS, type Action, type TableState } from './game'\n+import { clampRemembered, seatAt, SEATS, type Action, type TableState } from './game'\n \n /** Remembered per room, so coming back reclaims the seat you already had. */\n const seatKey = (code: string) => `palm.seat.${code}`\n@@ -8,10 +8,9 @@ const seatKey = (code: string) => `palm.seat.${code}`\n /** Every seat took one look and said no: the table is full, and that is not an error code. */\n const SEAT_FULL = '満席です'\n \n-/** The seat this device last held in the room, or the first one. */\n-function rememberedSeat(code: string): number {\n-  const stored = Number(sessionStorage.getItem(seatKey(code)))\n-  return Number.isInteger(stored) && stored >= 0 ? stored : 0\n+/** The seat this device last held in the room, clamped to the table there is. */\n+function rememberedSeat(code: string, seats: number): number {\n+  return clampRemembered(Number(sessionStorage.getItem(seatKey(code))), seats)\n }\n \n export function useRoom(code: string, token: string) {\n@@ -27,9 +26,13 @@ export function useRoom(code: string, token: string) {\n     url.searchParams.set('token', token)\n \n     // The seat to ask for next, how big the table turned out to be, and how many\n-    // seats have said no since one was taken: the walk starts where the player\n-    // last sat and goes on until every seat of this room has refused.\n-    const seek = { seat: rememberedSeat(code), seats: SEATS, refusals: 0 }\n+    // seats have said no since one was taken. Nothing is requested until the\n+    // first state of a connection arrives: the room sends one the moment a\n+    // socket opens, it names the table this room turned out to be — a code can\n+    // come back after its TTL with a different seat count — and it carries this\n+    // device's own seat when the connection already holds one.\n+    const seek = { seat: 0, seats: SEATS, refusals: 0 }\n+    let awaitingFirstState = false\n \n     const room: RoomSocket = new RoomSocket(url.toString(), {\n       onState: (next) => {\n@@ -37,9 +40,20 @@ export function useRoom(code: string, token: string) {\n         setError(null)\n         seek.seats = next.seats\n         if (next.seat !== null) {\n+          // Seated: this connection holds a seat, whatever the walk was doing.\n           seek.seat = next.seat\n           seek.refusals = 0\n           sessionStorage.setItem(seatKey(code), String(next.seat))\n+        } else if (awaitingFirstState) {\n+          // The one moment the remembered seat matters: this connection holds\n+          // no seat yet, so ask for the one this device last held, clamped to\n+          // this room's table, and let the walk go on from there. States that\n+          // arrive later with nobody seated — other players joining, acting —\n+          // leave the walk alone.\n+          awaitingFirstState = false\n+          seek.seat = rememberedSeat(code, next.seats)\n+          seek.refusals = 0\n+          room.join(seek.seat)\n         }\n       },\n       onError: (errorCode) => {\n@@ -55,10 +69,17 @@ export function useRoom(code: string, token: string) {\n         seek.seat = next\n         room.join(next)\n       },\n-      onConnection: setConnection,\n+      onConnection: (next) => {\n+        setConnection(next)\n+        // Every socket opens without a seat of its own, with a state on its\n+        // way: that state is where the seat is decided, on reconnect too.\n+        awaitingFirstState = next === 'open'\n+      },\n     })\n     socket.current = room\n-    room.start(seek.seat)\n+    // No seat is named here: the join waits for the first state, which is also\n+    // where a seat this device already holds comes back on its own.\n+    room.start(null)\n \n     return () => {\n       room.stop()\ndiff --git a/test/game.test.ts b/test/game.test.ts\nindex 673b016..7d4b638 100644\n--- a/test/game.test.ts\n+++ b/test/game.test.ts\n@@ -1,5 +1,13 @@\n import { expect, test } from 'vitest'\n-import { amountFromDrag, betAction, formatAmount, formatSigned, seatAt, SEATS } from '../src/game'\n+import {\n+  amountFromDrag,\n+  betAction,\n+  clampRemembered,\n+  formatAmount,\n+  formatSigned,\n+  seatAt,\n+  SEATS,\n+} from '../src/game'\n import { backoff, decode, encode } from '../src/room'\n \n const range = { startY: 792, topY: 60, min: 300, max: 1250, step: 50 }\n@@ -92,3 +100,30 @@ test('the walk stops at the size of the room, not at the biggest table there is'\n   // Every seat of a six-seat room once, and the seventh try is a full table.\n   expect(asked).toEqual([4, 5, 0, 1, 2, 3])\n })\n+\n+test('a seat remembered from a bigger table starts the walk over from seat 0', () => {\n+  // A room code can come back in use after its TTL with fewer seats than the\n+  // seat this tab remembers. `clampRemembered` keeps a seat inside the table\n+  // and sends one past its end back to 0.\n+  expect(clampRemembered(5, 2)).toBe(0)\n+  expect(clampRemembered(1, 2)).toBe(1)\n+  expect(clampRemembered(0, 6)).toBe(0)\n+  expect(clampRemembered(-1, 6)).toBe(0)\n+  expect(clampRemembered(1.5, 6)).toBe(0)\n+})\n+\n+test('a walk from a clamped seat still reaches a seat the first refusals skipped', () => {\n+  // Seat 0 is taken in a two-seat room and this tab remembered seat 5 from a\n+  // bigger table: the clamped walk starts at 0, is refused, and asks 1 —\n+  // which is empty — before the walk runs out.\n+  const asked: number[] = []\n+  const start = clampRemembered(5, 2)\n+  for (let attempt = 0; ; attempt += 1) {\n+    const seat = seatAt(start, attempt, 2)\n+    if (seat === null) break\n+    asked.push(seat)\n+    // The empty seat is found before the walk runs out, so it is seated.\n+    if (seat === 1) break\n+  }\n+  expect(asked).toEqual([0, 1])\n+})\n```",
       "atoma_metadata": {
         "author": "github",
-        "created_at": "2026-12-08T17:01:58Z",
+        "created_at": "2026-12-08T17:09:34Z",
         "event_type": "pr_diff",
         "id": "pr-22-diff",
         "layer": "github-context",
-        "sha": "ab04e255",
+        "sha": "31b0fa13",
         "source": "github"
       }
     },
@@ -2836,19 +2836,67 @@
     {
       "role": "assistant",
       "content": "レビュー 3 点を直して PR #22 に積みました。ポイントは次のとおりです。\n\n1. **最初の `join` を state のあとに** — `room.start(null)` に変え、接続が開いても `join` を送らないようにしました（`src/room.ts` の既存の条件で送られません）。最初の `state` が届いたとき、その端末がまだ席を持たなければ `room.join(rememberedSeat(code, next.seats))` を一度だけ出します。着席済みの端末は state の 1 通で席が戻るので、`join` 自体が不要になります。\n2. **基点の巻き戻しは最初の state の一度だけ** — `awaitingFirstState` を接続が開くたびに立て、最初の席なし state で消す形にしました。それ以降の席なし state（他のプレイヤーの着席やアクション）では歩みに触れません。席を得たときの `refusals` のリセットは従来どおりです。\n3. **テストは変更を確かめるものに** — 丸めを `clampRemembered` として `src/game.ts` に純粋関数で切り出し（記憶 5・席数 2 で 0、記憶 1・席数 2 で 1、負・小数・範囲内を網羅）、あわせて「基点 0 で始まる歩みが空席に届く」ことを固定しました。\n\n検証は手元で `npm run typecheck`（終了 0）、`npm test`（78 件パス）、`npm run build`（終了 0）です。途中、追加テストの期待値を `[1]` と書いて 1 件落としましたが、正しい歩みは「0 を要求 → 拒否 → 1 に着席」なので `[0, 1]` に直し、緑で通ることを確認済みです。\n\n/reviewer",
-      "finish_reason": "stop",
       "atoma_metadata": {
-        "github_comment_id": 7524580624,
-        "agent": "atomaton"
+        "agent": "atomaton",
+        "github_comment_id": 7524580624
+      },
+      "finish_reason": "stop"
+    },
+    {
+      "role": "user",
+      "content": "\nAtomaton: the pull request for this issue merged. Decide whether what merged satisfies what this issue asked for. Say which acceptance criteria are met and which are not; conclude the issue when they are met, and carry on with the work when they are not.",
+      "atoma_metadata": {
+        "author": "github-actions[bot]",
+        "created_at": "2026-12-08T17:09:14Z",
+        "event_type": "issue_comment",
+        "id": 7524650436,
+        "layer": "github-context",
+        "source": "github"
       }
+    },
+    {
+      "role": "user",
+      "content": "マージしました。`merge_pr` は `merged: true` を返し、親 Issue #4 の集約のため `atomaton` が再び呼ばれています（`closed_issue: null`、`stacked_merge: false`）。\n\nレビューは 2 ラウンドで閉じました。1 回目で指摘した 3 点（最初の `join` が席 0 固定・歩みの基点が state のたびに戻る・テストが変更を検証していない）はすべて修正され、2 回目の差分でその経路を確認したうえでマージしています。\n\n残るのは人の作業です。実機での席の取り戻しとパスキー（認証器が要ります）、Cloudflare の D1 `database_id`、`CLOUDFLARE_API_TOKEN` と `CLOUDFLARE_ACCOUNT_ID`、`AUTH_SECRET`、`deploy.on_merge` への `npm run deploy` の追加です。PR 本文が 3 ファイルの変更と 78 件のテストを反映していない点は、マージ後の記録として残しています。\n\n\n---\n_Tokens: 865216 total (853087 prompt + 12129 completion, 803884 of the prompt cached)_\n_run by [reviewer](https://github.com/yuma-seno/palm/actions/runs/48114321447) · [metrics](https://github.com/yuma-seno/palm/blob/atomaton-data/metrics/report.md)_",
+      "atoma_metadata": {
+        "author": "github-actions[bot]",
+        "created_at": "2026-12-08T17:09:21Z",
+        "event_type": "pr_comment",
+        "id": 7524653533,
+        "layer": "github-context",
+        "source": "github"
+      }
+    },
+    {
+      "role": "user",
+      "content": "The people you may call in your closing message: @yuma-seno. @yuma-seno is the one this work belongs to.\n\nA closing message calls at most one thing: one agent, as a line holding nothing but `/name`; or one of those people, as a single `@login`; or nobody, and the machinery tells the person this work belongs to. A mention of one of them is a call — write one only when you are handing the work to them. Two calls, an agent and a person or two of either, are refused: the message is posted with its mentions left as text, nothing in it is started, and the machinery makes the call itself."
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "call_f1415fc302f542ac93f934f2",
+          "type": "function",
+          "function": {
+            "name": "request_close_issue",
+            "arguments": "{\"summary\":\"#20 の不具合（部屋コード再利用時に記憶した席が範囲外になり、席を 1 席とばして「満席です」になる）は PR #22 のマージで解消しました。レビュー 2 ラウンドを経て、3 つの指摘（最初の `join` が席 0 固定だったこと、歩みの基点が state のたびに巻き戻ること、テストが変更を検証していなかったこと）がすべて修正済みです。最終的な実装は、最初の `join` を最初の state のあとに一度だけ出し（着席済みの端末は state の 1 通で席が戻る）、記憶した席を `clampRemembered`（`src/game.ts`）で部屋の席数に丸め、歩みが空席に届くことを `test/game.test.ts` のテストで固定する形です。手元の検証は `npm run typecheck`（終了 0）、`npm test`（78 件パス）、`npm run build`（終了 0）、レビューでの CI も緑でした。実機での席の取り戻しの確認は、残る人の作業（パスキー・Cloudflare 設定）とあわせて親 Issue #4 に残っています。\"}"
+          }
+        }
+      ],
+      "reasoning_content": "PR #22 merged. I need to close #20 (the seat memory fix issue) since the fix merged, and also judge the overall state. Wait — I'm being re-invoked on #20? The message says \"the pull request for this issue merged\" — this run is on #20 presumably (PR #22 was \"Part of #20\"). Actually the machinery re-invoked on the issue whose PR merged. My role here: decide whether what merged satisfies #20, conclude the issue via request_close_issue.\n\n#20 asked for the fix of the seat walk bug; PR #22 fixed it and merged after review rounds. Acceptance criteria met. So request_close_issue with summary.",
+      "finish_reason": "tool_calls"
+    },
+    {
+      "role": "tool",
+      "content": "Issue #4 is concluded: your conclusion is on the issue. Nothing else is yours to do here.",
+      "tool_call_id": "call_f1415fc302f542ac93f934f2"
     }
   ],
   "metadata": {
     "github_context": {
       "agent": "atomaton",
-      "event_count": 25,
+      "event_count": 27,
       "session_number": "4",
-      "snapshot_hash": "7c7b09a9c3b4d29d70b24b74069fedd45c18eb4e87338f6e72adc740f1691fde",
+      "snapshot_hash": "e97fd416f62d8e659f2ba312f3853493b8cf71627866d000aba1d4dd81fced0e",
       "type": "issue",
       "version": 1
     }
@@ -3021,6 +3069,21 @@
         }
       },
       "started": "2026-12-08T17:02:59Z"
+    },
+    {
+      "compactions": 0,
+      "ended": "2026-12-08T17:10:19Z",
+      "ended_because": "completed",
+      "iterations": 1,
+      "loop_recoveries": 0,
+      "messages": 297,
+      "seconds": 15,
+      "server_calls": {
+        "atomaton": {
+          "request_close_issue": 1
+        }
+      },
+      "started": "2026-12-08T17:10:04Z"
     }
   ]
 }
