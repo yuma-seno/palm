@@ -1,0 +1,261 @@
+import { describe, expect, it } from 'vitest'
+import {
+  act,
+  canDeal,
+  createGame,
+  DEFAULT_BIG_BLIND,
+  DEFAULT_SMALL_BLIND,
+  DEFAULT_STACK,
+  joinSeat,
+  playerAt,
+  startHand,
+  type ActionType,
+  type ErrorCode,
+  type Game,
+} from './engine'
+import { lowRandom, parseCards } from './testing'
+
+function table(seats: number[], stacks?: number[]): Game {
+  let game = createGame({ roomId: 'room' })
+  for (const [index, seat] of seats.entries()) {
+    const joined = joinSeat(game, seat, null)
+    if (!joined.ok) throw new Error(`seat ${seat}: ${joined.code}`)
+    game = joined.game
+    if (stacks !== undefined) game.players[index].stack = stacks[index]
+  }
+  return game
+}
+
+function play(game: Game, seat: number, action: { action: ActionType; amount?: number }): Game {
+  const outcome = act(game, seat, action)
+  if (!outcome.ok) throw new Error(`seat ${seat} ${action.action}: ${outcome.code}`)
+  return outcome.game
+}
+
+function reject(
+  game: Game,
+  seat: number,
+  action: { action: ActionType; amount?: number },
+): ErrorCode {
+  const outcome = act(game, seat, action)
+  if (outcome.ok) throw new Error(`seat ${seat} ${action.action} was accepted`)
+  return outcome.code
+}
+
+/** Chips still in the hand: in a stack, or committed to the pot. */
+function chipsInPlay(game: Game): number {
+  return game.players.reduce((sum, player) => sum + player.stack + player.totalBet, 0)
+}
+
+function chipsInStacks(game: Game): number {
+  return game.players.reduce((sum, player) => sum + player.stack, 0)
+}
+
+describe('the table', () => {
+  it('opens empty, with the default blinds and stack', () => {
+    const game = createGame({ roomId: 'room' })
+    expect(game.phase).toBe('waiting')
+    expect(game.smallBlind).toBe(DEFAULT_SMALL_BLIND)
+    expect(game.bigBlind).toBe(DEFAULT_BIG_BLIND)
+    expect(game.startingStack).toBe(DEFAULT_STACK)
+    expect(canDeal(game)).toBe(false)
+  })
+
+  it('refuses a seat that is taken or out of range', () => {
+    const game = table([0])
+    expect(joinSeat(game, 0, null)).toEqual({ ok: false, code: 'seat_taken' })
+    expect(joinSeat(game, 9, null)).toEqual({ ok: false, code: 'seat_out_of_range' })
+    expect(joinSeat(game, -1, null)).toEqual({ ok: false, code: 'seat_out_of_range' })
+    expect(joinSeat(game, 1.5, null)).toEqual({ ok: false, code: 'seat_out_of_range' })
+    expect(joinSeat(game, 8, null)).toMatchObject({ ok: true })
+  })
+
+  it('does not deal a player who sat down mid-hand', () => {
+    let game = startHand(table([0, 1]), lowRandom)
+    const joined = joinSeat(game, 2, null)
+    if (!joined.ok) throw new Error(joined.code)
+    game = joined.game
+    expect(playerAt(game, 2)).toMatchObject({ inHand: false, hole: [], stack: DEFAULT_STACK })
+  })
+
+  it('needs two players with chips before dealing', () => {
+    const alone = table([0])
+    expect(canDeal(alone)).toBe(false)
+    expect(canDeal(table([0, 1]))).toBe(true)
+  })
+})
+
+describe('blinds and the button', () => {
+  it('posts the blinds and gives the button the small blind heads-up', () => {
+    const game = startHand(table([0, 1]), lowRandom)
+    expect(game.phase).toBe('preflop')
+    expect(game.button).toBe(0)
+    expect(playerAt(game, 0)).toMatchObject({ bet: 10, stack: DEFAULT_STACK - 10 })
+    expect(playerAt(game, 1)).toMatchObject({ bet: 20, stack: DEFAULT_STACK - 20 })
+    expect(game.toAct).toBe(0)
+    expect(playerAt(game, 0)!.hole).toHaveLength(2)
+  })
+
+  it('puts the blinds left of the button and lets the button act first three-handed', () => {
+    const game = startHand(table([0, 1, 2]), lowRandom)
+    expect(game.button).toBe(0)
+    expect(playerAt(game, 1)!.bet).toBe(10)
+    expect(playerAt(game, 2)!.bet).toBe(20)
+    expect(game.toAct).toBe(0)
+  })
+
+  it('gives the first move after the flop to the player left of the button', () => {
+    let game = startHand(table([0, 1]), lowRandom)
+    game = play(game, 0, { action: 'call' })
+    game = play(game, 1, { action: 'check' })
+    expect(game.phase).toBe('flop')
+    expect(game.community).toHaveLength(3)
+    expect(game.toAct).toBe(1)
+    expect(playerAt(game, 0)!.bet).toBe(0)
+  })
+
+  it('moves the button every hand and skips a seat that busted out', () => {
+    let game = startHand(table([0, 1, 2]), lowRandom)
+    game = play(game, 0, { action: 'fold' })
+    game = play(game, 1, { action: 'fold' })
+    expect(game.phase).toBe('showdown')
+
+    const second = startHand(game, lowRandom)
+    expect(second.button).toBe(1)
+
+    playerAt(game, 1)!.stack = 0
+    const third = startHand(game, lowRandom)
+    expect(third.button).toBe(2)
+    expect(third.players.filter((player) => player.inHand).map((player) => player.seat)).toEqual([0, 2])
+  })
+})
+
+describe('betting', () => {
+  it('rejects an action that is not yours, not legal, or not in this phase', () => {
+    const preflop = startHand(table([0, 1, 2]), lowRandom)
+    expect(reject(preflop, 1, { action: 'call' })).toBe('not_your_turn')
+    expect(reject(preflop, 0, { action: 'check' })).toBe('cannot_check')
+    // The minimum raise is 40: the big blind plus a full raise.
+    expect(reject(preflop, 0, { action: 'bet', amount: 20 })).toBe('invalid_amount')
+    expect(reject(preflop, 0, { action: 'bet', amount: 41.5 })).toBe('invalid_amount')
+    expect(reject(preflop, 0, { action: 'bet', amount: 5000 })).toBe('not_enough_chips')
+    expect(reject(preflop, 0, { action: 'raise' as ActionType })).toBe('invalid_action')
+    expect(reject(createGame({ roomId: 'room' }), 0, { action: 'call' })).toBe('wrong_phase')
+
+    const called = play(preflop, 0, { action: 'call' })
+    const smallBlindCalled = play(called, 1, { action: 'call' })
+    expect(reject(smallBlindCalled, 2, { action: 'call' })).toBe('nothing_to_call')
+  })
+
+  it('leaves the state untouched when an action is refused', () => {
+    const game = startHand(table([0, 1, 2]), lowRandom)
+    const before = JSON.stringify(game)
+    reject(game, 2, { action: 'call' })
+    expect(JSON.stringify(game)).toBe(before)
+  })
+
+  it('a raise gives the players behind a new decision', () => {
+    let game = startHand(table([0, 1, 2]), lowRandom)
+    game = play(game, 0, { action: 'bet', amount: 40 })
+    game = play(game, 1, { action: 'bet', amount: 100 })
+    game = play(game, 2, { action: 'call' })
+    // The big blind has to act again because the bet was raised over it.
+    expect(game.toAct).toBe(0)
+    expect(playerAt(game, 2)!.stack).toBe(DEFAULT_STACK - 100)
+    game = play(game, 0, { action: 'call' })
+    expect(game.phase).toBe('flop')
+    expect(game.pots).toHaveLength(0)
+    expect(chipsInPlay(game)).toBe(3 * DEFAULT_STACK)
+    expect(chipsInStacks(game) + 300).toBe(3 * DEFAULT_STACK)
+  })
+
+  it('pays the pot to the last player when everyone else folds', () => {
+    let game = startHand(table([0, 1]), lowRandom)
+    game = play(game, 0, { action: 'fold' })
+    expect(game.phase).toBe('showdown')
+    // The small blind's 10 and the big blind's own 20: the uncalled half of the
+    // big blind is a pot of its own and comes back the same way.
+    expect(game.pots.reduce((sum, pot) => sum + pot.amount, 0)).toBe(30)
+    expect(game.pots.flatMap((pot) => pot.winners)).toEqual([1, 1])
+    expect(playerAt(game, 1)!.stack).toBe(DEFAULT_STACK + 10)
+    expect(playerAt(game, 0)!.stack).toBe(DEFAULT_STACK - 10)
+    expect(chipsInStacks(game)).toBe(2 * DEFAULT_STACK)
+  })
+
+  it('plays a hand from preflop through the showdown', () => {
+    let game = startHand(table([0, 1, 2], [1000, 1000, 1000]), lowRandom)
+    game = play(game, 0, { action: 'call' })
+    game = play(game, 1, { action: 'call' })
+    game = play(game, 2, { action: 'check' })
+
+    for (const phase of ['flop', 'turn', 'river'] as const) {
+      expect(game.phase).toBe(phase)
+      for (const seat of [1, 2, 0]) game = play(game, seat, { action: 'check' })
+    }
+
+    expect(game.phase).toBe('showdown')
+    expect(game.community).toHaveLength(5)
+    expect(game.pots.reduce((sum, pot) => sum + pot.amount, 0)).toBe(60)
+    expect(chipsInStacks(game)).toBe(3000)
+  })
+})
+
+describe('all-in', () => {
+  it('splits the pot into side pots when players are in for different amounts', () => {
+    let game = startHand(table([0, 1, 2], [1000, 500, 200]), lowRandom)
+    // Board and hands are set here so the payouts are arithmetic rather than luck.
+    game.deck = parseCards('4c 3h 9s 7d 2c') // popped from the end: 2c 7d 9s 3h 4c
+    playerAt(game, 0)!.hole = parseCards('Qh Qd')
+    playerAt(game, 1)!.hole = parseCards('Kh Kd')
+    playerAt(game, 2)!.hole = parseCards('Ah Ad')
+
+    game = play(game, 0, { action: 'allin' })
+    game = play(game, 1, { action: 'allin' })
+    game = play(game, 2, { action: 'allin' })
+
+    expect(game.phase).toBe('showdown')
+    expect(game.community).toHaveLength(5)
+    expect(game.pots.map((pot) => pot.amount)).toEqual([600, 600, 500])
+    expect(game.pots.map((pot) => pot.seats)).toEqual([
+      [0, 1, 2],
+      [0, 1],
+      [0],
+    ])
+    expect(game.pots.map((pot) => pot.winners)).toEqual([[2], [1], [0]])
+    expect(playerAt(game, 0)!.stack).toBe(500)
+    expect(playerAt(game, 1)!.stack).toBe(600)
+    expect(playerAt(game, 2)!.stack).toBe(600)
+    expect(chipsInStacks(game)).toBe(1700)
+  })
+
+  it('splits a tied pot and gives the odd chip to the first winner left of the button', () => {
+    let game = createGame({ roomId: 'room', smallBlind: 5, bigBlind: 10 })
+    for (const seat of [0, 1, 2]) {
+      const joined = joinSeat(game, seat, null)
+      if (!joined.ok) throw new Error(joined.code)
+      game = joined.game
+    }
+    game = startHand(game, lowRandom)
+    game = play(game, 0, { action: 'call' })
+    game = play(game, 1, { action: 'fold' })
+    // A royal flush on the board: the two players who stay in tie on it.
+    game.deck = parseCards('Th Jh Qh Kh Ah') // popped from the end: Ah Kh Qh Jh Th
+    game = play(game, 2, { action: 'check' })
+
+    expect(game.community).toEqual(parseCards('Ah Kh Qh'))
+    for (const phase of ['flop', 'turn', 'river'] as const) {
+      expect(game.phase).toBe(phase)
+      game = play(game, 2, { action: 'check' })
+      game = play(game, 0, { action: 'check' })
+    }
+
+    expect(game.phase).toBe('showdown')
+    expect(game.community).toEqual(parseCards('Ah Kh Qh Jh Th'))
+    // 25 in the pot: 15 in the main pot split 7/8 and 10 in the side pot split 5/5.
+    // The extra chip goes to seat 2, the first winner left of the button.
+    expect(playerAt(game, 0)!.stack).toBe(DEFAULT_STACK - 10 + 12)
+    expect(playerAt(game, 2)!.stack).toBe(DEFAULT_STACK - 10 + 13)
+    expect(playerAt(game, 1)!.stack).toBe(DEFAULT_STACK - 5)
+    expect(chipsInStacks(game)).toBe(3 * DEFAULT_STACK)
+  })
+})
