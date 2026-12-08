@@ -1,5 +1,13 @@
 import { expect, test } from 'vitest'
-import { amountFromDrag, betAction, formatAmount, formatSigned, seatAt, SEATS } from '../src/game'
+import {
+  amountFromDrag,
+  betAction,
+  clampRemembered,
+  formatAmount,
+  formatSigned,
+  seatAt,
+  SEATS,
+} from '../src/game'
 import { backoff, decode, encode } from '../src/room'
 
 const range = { startY: 792, topY: 60, min: 300, max: 1250, step: 50 }
@@ -95,9 +103,27 @@ test('the walk stops at the size of the room, not at the biggest table there is'
 
 test('a seat remembered from a bigger table starts the walk over from seat 0', () => {
   // A room code can come back in use after its TTL with fewer seats than the
-  // seat this tab remembers. `rememberedSeat` clamps to the table there is, so
-  // the walk starts at 0 and still covers every seat exactly once.
-  expect(seatAt(0, 0, 6)).toBe(0)
-  expect(seatAt(0, 5, 6)).toBe(5)
-  expect(seatAt(0, 6, 6)).toBeNull()
+  // seat this tab remembers. `clampRemembered` keeps a seat inside the table
+  // and sends one past its end back to 0.
+  expect(clampRemembered(5, 2)).toBe(0)
+  expect(clampRemembered(1, 2)).toBe(1)
+  expect(clampRemembered(0, 6)).toBe(0)
+  expect(clampRemembered(-1, 6)).toBe(0)
+  expect(clampRemembered(1.5, 6)).toBe(0)
+})
+
+test('a walk from a clamped seat still reaches a seat the first refusals skipped', () => {
+  // Seat 0 is taken in a two-seat room and this tab remembered seat 5 from a
+  // bigger table: the clamped walk starts at 0, is refused, and asks 1 —
+  // which is empty — before the walk runs out.
+  const asked: number[] = []
+  const start = clampRemembered(5, 2)
+  for (let attempt = 0; ; attempt += 1) {
+    const seat = seatAt(start, attempt, 2)
+    if (seat === null) break
+    asked.push(seat)
+    // The empty seat is found before the walk runs out, so it is seated.
+    if (seat === 1) break
+  }
+  expect(asked).toEqual([0, 1])
 })

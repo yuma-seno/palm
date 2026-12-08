@@ -30,6 +30,15 @@ export function seatAt(start: number, attempt: number, seats: number): number | 
   return attempt < seats ? (start + attempt) % seats : null
 }
 
+/**
+ * A seat remembered for a room whose code can come back in use after its TTL
+ * with a different table size: inside the table it is kept, outside it the walk
+ * starts at 0 rather than skipping seats.
+ */
+export function clampRemembered(seat: number, seats: number): number {
+  return Number.isInteger(seat) && seat >= 0 && seat < seats ? seat : 0
+}
+
 /** `1,250` — grouped, tabular at the call site, no currency sign: chips are count. */
 export function formatAmount(n: number): string {
   return Math.round(n).toLocaleString('en-US')
