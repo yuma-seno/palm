@@ -14,6 +14,8 @@ import type { TableState } from '../game'
  *
  * The two gesture screens, 07 (peek) and 08 (the chips carried), are not here:
  * they are reached by pressing, so they are captured by driving the gesture.
+ * `06n` is 06 with nothing to call, which is the only state where a knock is a
+ * check — the gesture needs somewhere to be exercised.
  */
 const idle: TableState = {
   roomId: '7QF2',
@@ -51,6 +53,14 @@ const screens: Record<string, ReactNode> = {
   '04': <SeatWait seat={3} onLeave={noop} />,
   '05': <Table state={idle} showHint={false} onAction={noop} onHintDone={noop} />,
   '06': <Table state={{ ...idle, isTurn: true }} showHint={false} onAction={(a, n) => console.log('action', a, n)} onHintDone={noop} />,
+  '06n': (
+    <Table
+      state={{ ...idle, isTurn: true, callAmount: 0 }}
+      showHint={false}
+      onAction={(a, n) => console.log('action', a, n)}
+      onHintDone={noop}
+    />
+  ),
   '09': (
     <Showdown
       state={{

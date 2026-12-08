@@ -134,7 +134,12 @@ export function Table({
 
       {(state.isTurn || drag !== null) && <CommitLine lit={drag?.past ?? false} />}
 
-      <Knock enabled={state.isTurn && drag === null} onCheck={checking} />
+      {/* A bet to call cannot be knocked past — chips are the only answer, so
+          the knock is off while one is on the table. */}
+      <Knock
+        enabled={state.isTurn && drag === null && state.callAmount === 0}
+        onCheck={checking}
+      />
 
       {state.isTurn && state.callAmount > 0 && drag === null && !peeking && (
         <CallChips amount={state.callAmount} onGrab={grabCall} />
@@ -144,7 +149,7 @@ export function Table({
 
       {peeking && <div className="layer" style={{ background: 'rgba(5,10,7,0.26)' }} />}
 
-      {!folded && state.holeCards.length > 0 && (
+      {state.holeCards.length > 0 && (
         <Hand
           cards={state.holeCards}
           folded={folded}

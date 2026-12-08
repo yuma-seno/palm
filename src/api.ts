@@ -60,6 +60,10 @@ async function verified(path: string, answer: unknown, challengeToken: string): 
  * same as having none, which is the one cost of putting both behind one button
  * — the next thing such a player sees is the registration prompt, and
  * cancelling again lands back on the button.
+ *
+ * The refusal arrives as simplewebauthn's own `WebAuthnError`, which keeps the
+ * spec's `name` but is not a `DOMException`: a check against that type would
+ * read as "never refused" and leave a new device with no way in.
  */
 export async function continueWithPasskey(displayName?: string): Promise<Session> {
   const login = await challenge<RequestOptions>('/api/auth/login/options', {})
@@ -68,7 +72,7 @@ export async function continueWithPasskey(displayName?: string): Promise<Session
   try {
     answer = await startAuthentication({ optionsJSON: login.options })
   } catch (error) {
-    if (!(error instanceof DOMException && error.name === 'NotAllowedError')) throw error
+    if (!(error instanceof Error && error.name === 'NotAllowedError')) throw error
     const registration = await challenge<CreationOptions>(
       '/api/auth/register/options',
       displayName === undefined ? {} : { displayName },

@@ -2,6 +2,7 @@ import { useRef, useState } from 'react'
 import { motion } from 'motion/react'
 import { CardBack, CardFace } from '../ui/Card'
 import { thumb, x, HAND_CY } from '../ui/design'
+import { usePrefersReducedMotion } from '../ui/usePrefersReducedMotion'
 import type { HoleCard } from '../game'
 
 const W = 96
@@ -35,6 +36,9 @@ export function Hand({
   onFold: () => void
 }) {
   const [peeking, setPeeking] = useState(false)
+  // Lifting a card is the one movement rule 6 replaces; the face still comes
+  // in on a 120ms crossfade, so pressing is as legible as it was.
+  const still = usePrefersReducedMotion()
   const origin = useRef<number | null>(null)
   const folded$ = useRef(false)
   folded$.current = folded
@@ -67,9 +71,10 @@ export function Hand({
 
   const target = (index: number) => {
     if (folded) {
+      if (still) return { ...REST[index], opacity: 0 }
       return { y: -320, rotate: index === 0 ? -22 : 20, scale: 1, opacity: 0 }
     }
-    if (peeking) return { ...PEEK[index], opacity: 1 }
+    if (peeking && !still) return { ...PEEK[index], opacity: 1 }
     return { ...REST[index], opacity: 1 }
   }
 
@@ -94,7 +99,7 @@ export function Hand({
           key={index}
           animate={target(index)}
           transition={{
-            duration: folded ? 0.22 : peeking ? 0.24 : 0.18,
+            duration: still ? 0.12 : folded ? 0.22 : peeking ? 0.24 : 0.18,
             ease: folded ? [0.4, 0, 0.7, 0.2] : [0.2, 0, 0, 1],
           }}
           style={{ position: 'absolute', left: index * 84, top: 0, width: W, height: H }}
