@@ -2,7 +2,7 @@
 
 全員のスマホを机に置いて対面で遊ぶ、リアルタイムポーカーの PWA です。
 
-このリポジトリはまだ土台だけです。ゲームのルール・画面・パスキー認証は入っていません。
+ゲームのルール・ルームの状態・パスキー認証と、対局の画面（デザイン 01〜10）・4 つのジェスチャー・ルームの WebSocket クライアント・PWA のシェルまでが入っています。画面が読む state はルームが送るものそのもので、形は `game/engine.ts` の `ClientState` に 1 つだけ書いてあります（`src/game.ts` はそれを `TableState` として読みます）。ルームは `POST /api/rooms` で作り、`/r/<code>` で入ります。
 
 ## 開発
 
@@ -18,25 +18,109 @@ npm run dev        # http://localhost:5173/
 | コマンド | 何をするか |
 | --- | --- |
 | `npm run dev` | 開発サーバー |
-| `npm run typecheck` | `tsc --noEmit`（`src` / `worker` / `vite.config.ts` の 3 つ） |
+| `npm test` | vitest（Worker ランタイム・D1・Durable Object をそのまま使う）。`test/` が Worker 本体、`game/` がポーカーのルール。`AUTH_SECRET` はテストが自分で与えるので `.dev.vars` は要りません |
+| `npm run typecheck` | `tsc --noEmit`（`src` / `worker` / `game` / 設定ファイル。`test` は `worker` 側で見ます） |
 | `npm run build` | `vite build`（`dist/client` と `dist/palm_poker`） |
 | `npm run deploy` | `npm run build` してから `wrangler deploy`（下の準備が要ります） |
 
 ### 置き場所
 
 - `src/` — 画面（React）
-- `worker/` — Cloudflare Worker 1 本。`worker/index.ts` が入口、`worker/room.ts` がルームごとの Durable Object `Room`
+- `game/` — ポーカーのルール。純 TS で、Worker にもソケットにもストレージにも依存しません（使うランタイムの機能は `crypto.getRandomValues` だけ）
+- `worker/` — Cloudflare Worker 1 本。`worker/index.ts` が入口、`worker/auth/` がパスキー認証、`worker/room.ts` がルームごとの Durable Object `Room`
 - `wrangler.jsonc` — Durable Object・D1・静的アセットのバインディング
 
-### ルームへの接続
+### 画面
 
-`GET /api/rooms/:roomId/ws` に WebSocket でつなぐと、`roomId` に対応する `Room` に届き、接続した直後に state が 1 通返ります。
+| 画面 | 場所 | 何が出るか |
+| --- | --- | --- |
+| 01 ホーム | `src/screens/Home.tsx` | パスキーで続ける |
+| 02 ルーム作成 | `src/screens/RoomCreate.tsx` | QR と 4 文字のコード、開始ボタン |
+| 03 参加 | `src/screens/JoinScan.tsx` | カメラで QR を読む／コードを手入力 |
+| 04 着席待ち | `src/screens/SeatWait.tsx` | 席に着くまでの待ち |
+| 05〜08 対局 | `src/screens/Table.tsx` | 状態・ベット・コミット・手札・スタックを 1 枚で兼ねる |
+| 09 ショーダウン | `src/screens/Showdown.tsx` | 役・収支・次の手 |
+| 10 初回ヒント | `src/table/FirstHint.tsx` | 初めての対局に重ねる 3 コマ |
+
+### ジェスチャー
+
+| 操作 | 何が起きるか |
+| --- | --- |
+| 手札を押さえる | めくる。離すと戻る（押下 240ms / 解放 180ms） |
+| 手札を上へ払う | フォールド。220ms |
+| スタックを上へ運ぶ | ベット。運んだ高さが額になり、上まで運ぶとオールイン（長押しでもオールイン） |
+| コールのチップを上へ運ぶ | コール |
+| 卓を 2 回叩く | チェック。2 打目が 320ms 以内のときだけ効きます |
+
+確定ラインを越えて指を離すと送信、越える前に離すとスタックへ戻ります（コミット後に跳ね返す動きはありません）。
+
+触覚（`navigator.vibrate`）は補助で、iOS では鳴りません。光・音・ラインの発光が確認の本体です（`src/haptics.ts` / `src/sound.ts`）。
+
+`prefers-reduced-motion: reduce` のときは、持ち上がりと落下をその場のクロスフェード（120ms）に置き換えます。ラインの光は残します（spec §5 ルール 6）。
+
+### 認証
+
+認証はパスキーだけで、パスワードもメールアドレスも持ちません。資格情報は D1 の `users` と `passkey_credentials` に保存します（`migrations/0001_auth.sql`）。確認が通ったあとは HMAC で署名したトークンを返し、サーバー側にセッションは保存しません。
+
+署名鍵は Worker シークレット `AUTH_SECRET` です。ローカルではリポジトリ直下の `.dev.vars` に置きます（`.dev.vars*` はコミットされません）。32 文字以上が要ります。
+
+```sh
+printf 'AUTH_SECRET=%s\n' "$(openssl rand -hex 32)" > .dev.vars
+```
+
+`AUTH_SECRET` がないと、認証 API もルームへの接続も 500 で止まります。
+
+登録とログインは同じ操作です。どちらも `options` で認証器への依頼を作り、`verify` でその答えをトークンと交換します。
+
+| エンドポイント | 本文 | 応答 |
+| --- | --- | --- |
+| `POST /api/auth/register/options` | `{ displayName? }`（省略できます） | `{ options, challengeToken }` |
+| `POST /api/auth/register/verify` | `{ response, challengeToken }` | `{ token, user: { id, displayName } }` |
+| `POST /api/auth/login/options` | なし | `{ options, challengeToken }` |
+| `POST /api/auth/login/verify` | `{ response, challengeToken }` | `{ token, user: { id, displayName } }` |
+
+`options` はそのまま `@simplewebauthn/browser` の `startRegistration` / `startAuthentication` に渡せます。`challengeToken` はチャレンジと有効期限を署名して持たせたもので、`verify` にそのまま返してください。
+
+ホーム画面には名前の入力欄がないので、`displayName` は省略できます。省略すると `Player 1A2B` のような名前になります。
+
+トークンの寿命は 1 時間、チャレンジは 5 分です。期限が切れたら、同じパスキーの操作でもう一度発行してください。
+
+### ルームと WebSocket
+
+`POST /api/rooms` に `{"smallBlind":25,"bigBlind":50,"seats":6}` を送ると、4 文字のコードとその設定が返ります（201）。トークンがないと 401、卓として成り立たない設定は 400 `invalid_settings` です。コードが既に使われていれば別のコードで作り直し、それが 8 回続けば 503 `no_room_code`、ルームを起動できなければ 502 `room_not_created` を返します。コードは `ABCDEFGHJKMNPQRSTUVWXYZ23456789` から 4 文字で、読み違えやすい `0`・`1`・`I`・`L`・`O` は入りません。画面はこのコードで `/r/<code>` を開き、そこから接続します。
+
+`GET /api/rooms/:roomId/ws` に WebSocket でつなぐと、`roomId` に対応する `Room` に届きます。トークンがない接続は 401 になります。トークンはクエリの `token` か、`Authorization: Bearer <token>` で渡します（ブラウザの WebSocket はハンドシェイクにヘッダを付けられないので、実際はクエリを使います）。
+
+プロトコルは JSON です。
+
+- 接続すると必ず 1 通 `{"type":"state","state":{...}}` が返ります。再接続の復帰はこの 1 通で完結します
+- 席に着くには `{"type":"join","seat":0}`（seat は 0〜8）。埋まっている席を頼むと `{"type":"error","code":"seat_taken"}` が返るので、次の席を頼み直します
+- アクションは `{"type":"action","action":"check|call|bet|fold|allin","amount":n}`。レイズは `bet` で、`amount` はそのラウンドで自分が置く合計額（例: 20 がベット済みのところで 60 に上げるなら `amount: 60`）
+- 不正なアクションには `{"type":"error","code":"..."}` が返り、状態は変わりません
+- 状態が変わるたび、各クライアントへ自分用に絞ったスナップショットが届きます。他人の手札が届くことはありません。盤面（コミュニティカード）は実物の卓を見るので、既定では配りません
+- state は画面がそのまま描くのに要るものを運びます。`smallBlind`・`bigBlind` はルームの設定、`seats` は席数、`minBet` はこのラウンドで出せる最小の合計額、`handName` はショーダウンでの自分の役、`delta` はそのハンドで自分のスタックがどう動いたかです
 
 ```js
-// ブラウザのコンソールで
-new WebSocket('ws://localhost:5173/api/rooms/demo/ws').onmessage = (e) => console.log(e.data)
-// {"type":"state","state":{"room":"demo"}}
+// ブラウザのコンソールで（token は /api/auth/*/verify が返したもの）
+const ws = new WebSocket(`ws://localhost:5173/api/rooms/demo/ws?token=${token}`)
+ws.onmessage = (e) => console.log(e.data)
+// {"type":"state","state":{"roomId":"demo","phase":"waiting","seat":null,"holeCards":[],...}}
+ws.onopen = () => ws.send(JSON.stringify({ type: 'join', seat: 0 }))
 ```
+
+Worker は検証に通ったリクエストへ `X-User-Id` ヘッダを付けてから `Room` に渡します。クライアントが同じ名前で送ってきたヘッダは捨てます。`Room` はそのヘッダだけを本人とみなすので、切断して戻ってきたプレイヤーは同じ席・同じ手札に戻ります。
+
+画面側は `src/room.ts` がこの socket を張ります。切断は 500ms から倍々で 8 秒頭打ちの間隔で繋ぎ直し、繋がったら `join` を送り直します（state は毎回まるごと来るので、取りこぼしの再生はしません）。
+
+ブラインドと席数は `POST /api/rooms` で決まり、以後そのルームの state が `smallBlind`・`bigBlind` として運びます（API を通さずに開いたルームは既定の 10/20・9 席で始まります）。2 人以上そろってから最後の変化が 5 秒続くと次のハンドが自動で始まり、誰も何もしないまま 6 時間たつとルームのストレージは消えます。
+
+### 開発用ギャラリー
+
+`npm run dev` のあと `/dev/?s=05` を開くと、固定のデータで 1 画面ずつ出せます。使えるのは `01`〜`06`・`06n`・`09`・`10` で、`05`・`06`・`10` は同じ対局画面（`06` は自分の番、`10` はヒントを重ねたところ、`06n` はコール額 0 でノックが効く状態）です。`07`（手札をめくったところ）と `08`（チップを運んでいるところ）は押して初めて出るので、ギャラリーではなくジェスチャーを動かして撮ります。開発ビルドにだけ入り、`vite build` の成果物には入りません。デザインのモックと同じセーフエリア（上 59px / 下 34px）を当ててあるので、スクリーンショットの比較に使えます。
+
+### オフライン
+
+`public/sw.js` はアプリのシェルだけをキャッシュします。`/api/*` と WebSocket は素通しで、オフラインのあいだは繋がりません（対局はサーバーが持つ状態なので、繋ぎ直すまで動きません）。`public/manifest.webmanifest` でホーム画面に追加できます。
 
 ## デプロイ
 

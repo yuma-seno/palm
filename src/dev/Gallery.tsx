@@ -1,0 +1,98 @@
+import { useEffect, type ReactNode } from 'react'
+import { Home } from '../screens/Home'
+import { JoinScan } from '../screens/JoinScan'
+import { RoomCreate } from '../screens/RoomCreate'
+import { SeatWait } from '../screens/SeatWait'
+import { Showdown } from '../screens/Showdown'
+import { Table } from '../screens/Table'
+import type { Room } from '../api'
+import type { TableState } from '../game'
+
+/**
+ * Dev only: one screen at a time with fixed data, so each can be laid against
+ * the design's SVG at 390x844 (issue #13's verification). `?s=05` picks one.
+ *
+ * The two gesture screens, 07 (peek) and 08 (the chips carried), are not here:
+ * they are reached by pressing, so they are captured by driving the gesture.
+ * `06n` is 06 with nothing to call, which is the only state where a knock is a
+ * check — the gesture needs somewhere to be exercised.
+ *
+ * The state below is the Room's own `ClientState`: a screen added here cannot be
+ * given a field the server does not send.
+ */
+const idle: TableState = {
+  roomId: '7QF2',
+  phase: 'preflop',
+  seat: 3,
+  seats: 6,
+  holeCards: [
+    { rank: 14, suit: 's' },
+    { rank: 13, suit: 'h' },
+  ],
+  stack: 1250,
+  bet: 125,
+  isTurn: false,
+  callAmount: 250,
+  minBet: 500,
+  smallBlind: 25,
+  bigBlind: 50,
+  actionResult: null,
+  handName: null,
+  delta: 0,
+}
+
+const room: Room = { code: '7QF2', smallBlind: 25, bigBlind: 50, seats: 6 }
+
+const noop = () => undefined
+
+const screens: Record<string, ReactNode> = {
+  '01': (
+    <Home
+      displayName={null}
+      busy={false}
+      error={null}
+      onContinue={noop}
+      onCreate={noop}
+      onScan={noop}
+    />
+  ),
+  '02': <RoomCreate room={room} ready={false} error={null} onStart={noop} />,
+  '03': <JoinScan onJoin={noop} onClose={noop} />,
+  '04': <SeatWait seat={3} onLeave={noop} />,
+  '05': <Table state={idle} showHint={false} onAction={noop} onHintDone={noop} />,
+  '06': <Table state={{ ...idle, isTurn: true }} showHint={false} onAction={(a, n) => console.log('action', a, n)} onHintDone={noop} />,
+  '06n': (
+    <Table
+      state={{ ...idle, isTurn: true, callAmount: 0, minBet: 175 }}
+      showHint={false}
+      onAction={(a, n) => console.log('action', a, n)}
+      onHintDone={noop}
+    />
+  ),
+  '09': (
+    <Showdown
+      state={{
+        ...idle,
+        phase: 'showdown',
+        stack: 1875,
+        handName: 'フラッシュ',
+        delta: 375,
+      }}
+    />
+  ),
+  '10': <Table state={{ ...idle, isTurn: true }} showHint onAction={noop} onHintDone={noop} />,
+}
+
+export function Gallery() {
+  const wanted = new URLSearchParams(window.location.search).get('s') ?? '01'
+
+  useEffect(() => {
+    // The mock-ups draw the iOS status bar and home indicator, so the frame
+    // being reproduced is a phone whose insets are 59 and 34.
+    const style = document.documentElement.style
+    style.setProperty('--safe-top', '59px')
+    style.setProperty('--safe-bottom', '34px')
+  }, [])
+
+  return screens[wanted] ?? screens['01']
+}
