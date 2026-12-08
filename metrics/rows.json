@@ -1147,37 +1147,37 @@
   {
     "path": "sessions/issue-4/atomaton.json",
     "agent": "atomaton",
-    "messages": 253,
-    "calls": 115,
-    "failed": 9,
+    "messages": 292,
+    "calls": 132,
+    "failed": 10,
     "refused": 1,
     "skills": [
       "japanese"
     ],
-    "reported": false,
+    "reported": true,
     "tools": {
       "load_skill": 1,
       "list": 2,
-      "read": 8,
+      "read": 10,
       "fetch": 63,
       "list_issues": 1,
-      "write": 1,
+      "write": 2,
       "get_issue_comments": 4,
       "get_issue": 6,
       "create_sub_issue": 6,
       "launch_sub_agent": 3,
-      "bash": 8,
+      "bash": 16,
       "create_pr": 4,
       "get_branch": 1,
       "sync_branch": 1,
-      "edit": 5,
-      "commit_and_push": 1
+      "edit": 10,
+      "commit_and_push": 2
     },
     "acts": {
       "other": 4,
-      "open": 1,
-      "search": 1,
-      "verify": 2
+      "open": 4,
+      "search": 2,
+      "verify": 6
     },
     "runs": [
       {
@@ -1324,6 +1324,29 @@
           }
         },
         "started": "2026-12-08T16:55:16Z"
+      },
+      {
+        "compactions": 0,
+        "ended": "2026-12-08T17:06:43Z",
+        "ended_because": "completed",
+        "iterations": 18,
+        "loop_recoveries": 0,
+        "messages": 292,
+        "seconds": 224,
+        "server_calls": {
+          "files": {
+            "edit": 5,
+            "read": 2,
+            "write": 1
+          },
+          "github": {
+            "commit_and_push": 1
+          },
+          "shell": {
+            "bash": 8
+          }
+        },
+        "started": "2026-12-08T17:02:59Z"
       }
     ]
   },
