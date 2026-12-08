@@ -35,10 +35,10 @@ index 0000000..ec87e50
 +*.local
 +.DS_Store
 diff --git a/README.md b/README.md
-index 08e45f9..bc20760 100644
+index 08e45f9..1efd147 100644
 --- a/README.md
 +++ b/README.md
-@@ -1,10 +1,66 @@
+@@ -1,10 +1,68 @@
 -# atomaton-template
 +# Palm Poker
 +
@@ -62,7 +62,7 @@ index 08e45f9..bc20760 100644
 +| `npm run dev` | 開発サーバー |
 +| `npm run typecheck` | `tsc --noEmit`（`src` / `worker` / `vite.config.ts` の 3 つ） |
 +| `npm run build` | `vite build`（`dist/client` と `dist/palm_poker`） |
-+| `npm run deploy` | `wrangler deploy`（下の準備が要ります） |
++| `npm run deploy` | `npm run build` してから `wrangler deploy`（下の準備が要ります） |
 +
 +### 置き場所
 +
@@ -88,9 +88,11 @@ index 08e45f9..bc20760 100644
 +2. リポジトリのシークレット（Settings → Secrets and variables → Actions）に次を設定する
 +   - `CLOUDFLARE_API_TOKEN` — Workers と D1 を触れるトークン
 +   - `CLOUDFLARE_ACCOUNT_ID` — 対象のアカウント id
-+3. `.github/atomaton/config.yaml` の `deploy.on_merge` に `wrangler deploy` を足す
++3. `.github/atomaton/config.yaml` の `deploy.on_merge` に `npm run deploy` を足す
 +
 +手元から出すなら `npx wrangler login` のあと `npm run deploy` です。`wrangler login` は対話式なので CI からは使えません。CI は上の 2 つのシークレットで認証します。
++
++`wrangler deploy` は `vite build` が書き出す `dist/palm_poker/wrangler.json` を読んでデプロイします。このファイルが `assets` の `directory` を持つので、ビルドを飛ばすと `The assets property in your configuration is missing the required directory property.` で落ちます。`npm run deploy` はビルドを畳んであるので、CI でも手元でもこの 1 コマンドで足ります（`dist` はコミットしていないので、デプロイの job は必ずビルドから始まります）。
 +
 +---
 +
@@ -108,7 +110,7 @@ index 08e45f9..bc20760 100644
  
  1. **シークレットを設定する**（Settings → Secrets and variables → Actions）
     - `ORCAROUTER_API_KEY` — エージェントの実行に必須
-@@ -20,11 +76,11 @@ atomaton（GitHub Actions で動くエージェント配布物）を導入済み
+@@ -20,11 +78,11 @@ atomaton（GitHub Actions で動くエージェント配布物）を導入済み
  3. **エージェントに初期設定を頼む**
     - 新しい Issue を作り、本文の先頭行に単独で `/atomaton` と書き、続けて「このプロジェクトに合わせて `environment.setup_commands` を設定して」など、やってほしいことを書く。エージェントが config を整えます
  
@@ -3806,7 +3808,7 @@ index 0000000..2356581
 +}
 diff --git a/package.json b/package.json
 new file mode 100644
-index 0000000..d47e857
+index 0000000..dadd129
 --- /dev/null
 +++ b/package.json
 @@ -0,0 +1,28 @@
@@ -3820,7 +3822,7 @@ index 0000000..d47e857
 +    "build": "vite build",
 +    "preview": "vite preview",
 +    "typecheck": "tsc --noEmit -p tsconfig.app.json && tsc --noEmit -p tsconfig.worker.json && tsc --noEmit -p tsconfig.node.json",
-+    "deploy": "wrangler deploy"
++    "deploy": "npm run build && wrangler deploy"
 +  },
 +  "dependencies": {
 +    "react": "^19.3.1",
