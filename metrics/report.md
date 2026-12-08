@@ -10,10 +10,10 @@ A session appears in a dated window only if it recorded when its runs ended. Ses
 
 | window | runs | gave up | median seconds | longest | median round trips | median seconds each |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| Last 7 days | 4 | 25% | 125 | 670 | 5 | 17.0 |
-| Last 30 days | 4 | 25% | 125 | 670 | 5 | 17.0 |
-| Last year | 4 | 25% | 125 | 670 | 5 | 17.0 |
-| All time | 4 | 25% | 125 | 670 | 5 | 17.0 |
+| Last 7 days | 5 | 20% | 125 | 670 | 5 | 25.0 |
+| Last 30 days | 5 | 20% | 125 | 670 | 5 | 25.0 |
+| Last year | 5 | 20% | 125 | 670 | 5 | 25.0 |
+| All time | 5 | 20% | 125 | 670 | 5 | 25.0 |
 
 **Gave up** is every ending that is not `completed` — a ceiling reached, a person asking, a provider hanging up, a loop cut short. Each one is a mechanism deciding the run should not continue, which is worth watching whether or not it was right.
 
@@ -21,14 +21,14 @@ What is left over is not the same as work delivered. `completed` is the core say
 
 | ended because | runs |
 | --- | ---: |
-| `completed` | 3 |
+| `completed` | 4 |
 | `failed` | 1 |
 
 ## Last 7 days
 
 3 sessions.
 
-**Ran to an end without a report:** 0 of 2 sessions whose last run the core recorded as `completed` — 0%. These are not runs that gave up: nothing stopped them, they simply ended without writing a closing line, so the work is in a saved session and nowhere a person or the next agent reads.
+**Ran to an end without a report:** 1 of 2 sessions whose last run the core recorded as `completed` — 50%. These are not runs that gave up: nothing stopped them, they simply ended without writing a closing line, so the work is in a saved session and nowhere a person or the next agent reads.
 
 **5,136,759 tokens** over 2 runs that reported them, **99.5% of it prompt** — what the agents were made to read, not what they wrote. Anything spent on making runs cheaper belongs on that side. No money here, deliberately: of the four providers only one reports a cost, and a price table goes quietly stale and then prints confident wrong numbers.
 
@@ -37,7 +37,7 @@ What is left over is not the same as work delivered. `completed` is the core say
 | | p50 | p90 | p99 | max | total |
 | --- | ---: | ---: | ---: | ---: | ---: |
 | tokens per run | 4,993,180 | 4,993,180 | 4,993,180 | 4,993,180 | 5,136,759 |
-| messages per session | 17 | 151 | 151 | 151 | 173 |
+| messages per session | 17 | 158 | 158 | 158 | 180 |
 
 | agent | sessions | share |
 | --- | ---: | ---: |
@@ -53,8 +53,10 @@ What is left over is not the same as work delivered. `completed` is the core say
 | `get_issue` | 3 | 0 | 0 | 0% |
 | `get_issue_comments` | 3 | 0 | 0 | 0% |
 | `list` | 3 | 0 | 0 | 0% |
+| `create_sub_issue` | 2 | 0 | 0 | 0% |
 | `list_issues` | 2 | 0 | 0 | 0% |
 | `load_skill` | 2 | 0 | 0 | 0% |
+| `launch_sub_agent` | 1 | 0 | 0 | 0% |
 | `write` | 1 | 0 | 0 | 0% |
 
 What the agents do when they reach for a shell. `search` without a matching `open` is the shape that produced this project's most expensive runs; `edit` against `verify` is the shape that turned out not to occur at all.
@@ -69,7 +71,7 @@ No act recorded.
 
 3 sessions.
 
-**Ran to an end without a report:** 0 of 2 sessions whose last run the core recorded as `completed` — 0%. These are not runs that gave up: nothing stopped them, they simply ended without writing a closing line, so the work is in a saved session and nowhere a person or the next agent reads.
+**Ran to an end without a report:** 1 of 2 sessions whose last run the core recorded as `completed` — 50%. These are not runs that gave up: nothing stopped them, they simply ended without writing a closing line, so the work is in a saved session and nowhere a person or the next agent reads.
 
 **5,136,759 tokens** over 2 runs that reported them, **99.5% of it prompt** — what the agents were made to read, not what they wrote. Anything spent on making runs cheaper belongs on that side. No money here, deliberately: of the four providers only one reports a cost, and a price table goes quietly stale and then prints confident wrong numbers.
 
@@ -78,7 +80,7 @@ No act recorded.
 | | p50 | p90 | p99 | max | total |
 | --- | ---: | ---: | ---: | ---: | ---: |
 | tokens per run | 4,993,180 | 4,993,180 | 4,993,180 | 4,993,180 | 5,136,759 |
-| messages per session | 17 | 151 | 151 | 151 | 173 |
+| messages per session | 17 | 158 | 158 | 158 | 180 |
 
 | agent | sessions | share |
 | --- | ---: | ---: |
@@ -94,8 +96,10 @@ No act recorded.
 | `get_issue` | 3 | 0 | 0 | 0% |
 | `get_issue_comments` | 3 | 0 | 0 | 0% |
 | `list` | 3 | 0 | 0 | 0% |
+| `create_sub_issue` | 2 | 0 | 0 | 0% |
 | `list_issues` | 2 | 0 | 0 | 0% |
 | `load_skill` | 2 | 0 | 0 | 0% |
+| `launch_sub_agent` | 1 | 0 | 0 | 0% |
 | `write` | 1 | 0 | 0 | 0% |
 
 What the agents do when they reach for a shell. `search` without a matching `open` is the shape that produced this project's most expensive runs; `edit` against `verify` is the shape that turned out not to occur at all.
@@ -110,7 +114,7 @@ No act recorded.
 
 3 sessions.
 
-**Ran to an end without a report:** 0 of 2 sessions whose last run the core recorded as `completed` — 0%. These are not runs that gave up: nothing stopped them, they simply ended without writing a closing line, so the work is in a saved session and nowhere a person or the next agent reads.
+**Ran to an end without a report:** 1 of 2 sessions whose last run the core recorded as `completed` — 50%. These are not runs that gave up: nothing stopped them, they simply ended without writing a closing line, so the work is in a saved session and nowhere a person or the next agent reads.
 
 **5,136,759 tokens** over 2 runs that reported them, **99.5% of it prompt** — what the agents were made to read, not what they wrote. Anything spent on making runs cheaper belongs on that side. No money here, deliberately: of the four providers only one reports a cost, and a price table goes quietly stale and then prints confident wrong numbers.
 
@@ -119,7 +123,7 @@ No act recorded.
 | | p50 | p90 | p99 | max | total |
 | --- | ---: | ---: | ---: | ---: | ---: |
 | tokens per run | 4,993,180 | 4,993,180 | 4,993,180 | 4,993,180 | 5,136,759 |
-| messages per session | 17 | 151 | 151 | 151 | 173 |
+| messages per session | 17 | 158 | 158 | 158 | 180 |
 
 | agent | sessions | share |
 | --- | ---: | ---: |
@@ -135,8 +139,10 @@ No act recorded.
 | `get_issue` | 3 | 0 | 0 | 0% |
 | `get_issue_comments` | 3 | 0 | 0 | 0% |
 | `list` | 3 | 0 | 0 | 0% |
+| `create_sub_issue` | 2 | 0 | 0 | 0% |
 | `list_issues` | 2 | 0 | 0 | 0% |
 | `load_skill` | 2 | 0 | 0 | 0% |
+| `launch_sub_agent` | 1 | 0 | 0 | 0% |
 | `write` | 1 | 0 | 0 | 0% |
 
 What the agents do when they reach for a shell. `search` without a matching `open` is the shape that produced this project's most expensive runs; `edit` against `verify` is the shape that turned out not to occur at all.
@@ -151,7 +157,7 @@ No act recorded.
 
 3 sessions.
 
-**Ran to an end without a report:** 0 of 2 sessions whose last run the core recorded as `completed` — 0%. These are not runs that gave up: nothing stopped them, they simply ended without writing a closing line, so the work is in a saved session and nowhere a person or the next agent reads.
+**Ran to an end without a report:** 1 of 2 sessions whose last run the core recorded as `completed` — 50%. These are not runs that gave up: nothing stopped them, they simply ended without writing a closing line, so the work is in a saved session and nowhere a person or the next agent reads.
 
 **5,136,759 tokens** over 2 runs that reported them, **99.5% of it prompt** — what the agents were made to read, not what they wrote. Anything spent on making runs cheaper belongs on that side. No money here, deliberately: of the four providers only one reports a cost, and a price table goes quietly stale and then prints confident wrong numbers.
 
@@ -160,7 +166,7 @@ No act recorded.
 | | p50 | p90 | p99 | max | total |
 | --- | ---: | ---: | ---: | ---: | ---: |
 | tokens per run | 4,993,180 | 4,993,180 | 4,993,180 | 4,993,180 | 5,136,759 |
-| messages per session | 17 | 151 | 151 | 151 | 173 |
+| messages per session | 17 | 158 | 158 | 158 | 180 |
 
 | agent | sessions | share |
 | --- | ---: | ---: |
@@ -176,8 +182,10 @@ No act recorded.
 | `get_issue` | 3 | 0 | 0 | 0% |
 | `get_issue_comments` | 3 | 0 | 0 | 0% |
 | `list` | 3 | 0 | 0 | 0% |
+| `create_sub_issue` | 2 | 0 | 0 | 0% |
 | `list_issues` | 2 | 0 | 0 | 0% |
 | `load_skill` | 2 | 0 | 0 | 0% |
+| `launch_sub_agent` | 1 | 0 | 0 | 0% |
 | `write` | 1 | 0 | 0 | 0% |
 
 What the agents do when they reach for a shell. `search` without a matching `open` is the shape that produced this project's most expensive runs; `edit` against `verify` is the shape that turned out not to occur at all.
