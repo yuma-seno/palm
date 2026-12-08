@@ -1,5 +1,5 @@
 diff --git a/README.md b/README.md
-index 480d5d7..12bcd7f 100644
+index 480d5d7..0c677bc 100644
 --- a/README.md
 +++ b/README.md
 @@ -2,7 +2,7 @@
@@ -15,7 +15,7 @@ index 480d5d7..12bcd7f 100644
  
  ### ルームと WebSocket
  
-+`POST /api/rooms` に `{"smallBlind":25,"bigBlind":50,"seats":6}` を送ると、4 文字のコードとその設定が返ります（201）。トークンがないと 401、卓として成り立たない設定は 400 `invalid_settings`、同じコードが既にあると 409 `room_exists` です。コードは `ABCDEFGHJKMNPQRSTUVWXYZ23456789` から 4 文字で、読み違えやすい `0`・`1`・`I`・`L`・`O` は入りません。画面はこのコードで `/r/<code>` を開き、そこから接続します。
++`POST /api/rooms` に `{"smallBlind":25,"bigBlind":50,"seats":6}` を送ると、4 文字のコードとその設定が返ります（201）。トークンがないと 401、卓として成り立たない設定は 400 `invalid_settings` です。コードが既に使われていれば別のコードで作り直し、それが 8 回続けば 503 `no_room_code`、ルームを起動できなければ 502 `room_not_created` を返します。コードは `ABCDEFGHJKMNPQRSTUVWXYZ23456789` から 4 文字で、読み違えやすい `0`・`1`・`I`・`L`・`O` は入りません。画面はこのコードで `/r/<code>` を開き、そこから接続します。
 +
  `GET /api/rooms/:roomId/ws` に WebSocket でつなぐと、`roomId` に対応する `Room` に届きます。トークンがない接続は 401 になります。トークンはクエリの `token` か、`Authorization: Bearer <token>` で渡します（ブラウザの WebSocket はハンドシェイクにヘッダを付けられないので、実際はクエリを使います）。
  
@@ -27,7 +27,7 @@ index 480d5d7..12bcd7f 100644
  - アクションは `{"type":"action","action":"check|call|bet|fold|allin","amount":n}`。レイズは `bet` で、`amount` はそのラウンドで自分が置く合計額（例: 20 がベット済みのところで 60 に上げるなら `amount: 60`）
  - 不正なアクションには `{"type":"error","code":"..."}` が返り、状態は変わりません
  - 状態が変わるたび、各クライアントへ自分用に絞ったスナップショットが届きます。他人の手札が届くことはありません。盤面（コミュニティカード）は実物の卓を見るので、既定では配りません
-+- state は画面がそのまま描くのに要るものを運びます。`smallBlind`・`bigBlind` はルームの設定、`minBet` はこのラウンドで出せる最小の合計額、`handName` はショーダウンでの自分の役、`delta` はそのハンドで自分のスタックがどう動いたかです
++- state は画面がそのまま描くのに要るものを運びます。`smallBlind`・`bigBlind` はルームの設定、`seats` は席数、`minBet` はこのラウンドで出せる最小の合計額、`handName` はショーダウンでの自分の役、`delta` はそのハンドで自分のスタックがどう動いたかです
  
  ```js
  // ブラウザのコンソールで（token は /api/auth/*/verify が返したもの）
@@ -91,7 +91,7 @@ index d2f5ef7..e5c2205 100644
 +  if (!third.ok) expect(third.code).toBe('seat_out_of_range')
 +})
 diff --git a/game/engine.ts b/game/engine.ts
-index 71909ba..b30c38d 100644
+index 71909ba..f6f54aa 100644
 --- a/game/engine.ts
 +++ b/game/engine.ts
 @@ -1,5 +1,5 @@
@@ -186,7 +186,16 @@ index 71909ba..b30c38d 100644
    }
  
    const seated = next.players.filter((player) => player.inHand)
-@@ -307,7 +320,18 @@ export interface ClientState {
+@@ -300,6 +313,8 @@ export interface ClientState {
+   roomId: string
+   phase: Phase
+   seat: number | null
++  /** How many seats this room has: the seat numbers this client may ask for. */
++  seats: number
+   holeCards: Card[]
+   stack: number
+   /** Chips this player has committed in the current round. */
+@@ -307,7 +322,18 @@ export interface ClientState {
    isTurn: boolean
    /** Chips this player still has to put in to call, capped at their stack. */
    callAmount: number
@@ -205,7 +214,15 @@ index 71909ba..b30c38d 100644
  }
  
  /**
-@@ -330,7 +354,15 @@ export function viewFor(game: Game, seat: number | null): ClientState {
+@@ -322,6 +348,7 @@ export function viewFor(game: Game, seat: number | null): ClientState {
+     roomId: game.roomId,
+     phase: game.phase,
+     seat: player === null ? null : player.seat,
++    seats: game.seats,
+     holeCards: player === null ? [] : [...player.hole],
+     stack: player === null ? 0 : player.stack,
+     bet: player === null ? 0 : player.bet,
+@@ -330,7 +357,15 @@ export function viewFor(game: Game, seat: number | null): ClientState {
        player === null
          ? 0
          : Math.min(Math.max(game.currentBet - player.bet, 0), player.stack),
@@ -221,7 +238,7 @@ index 71909ba..b30c38d 100644
    }
  }
  
-@@ -447,6 +479,12 @@ function settle(game: Game, live: Player[]): void {
+@@ -447,6 +482,12 @@ function settle(game: Game, live: Player[]): void {
      const eligible = contenders.length > 0 ? contenders : live.map((player) => player.seat)
      award(game, pot, showdown ? bestSeats(eligible, values) : eligible.slice(0, 1))
    }
@@ -264,7 +281,7 @@ index b1f466e..9afad17 100644
  export function evaluate(cards: readonly Card[]): HandValue {
    if (cards.length < 5) throw new Error('a hand needs at least five cards')
 diff --git a/game/view.test.ts b/game/view.test.ts
-index 25a4769..c35966d 100644
+index 25a4769..95b8c1f 100644
 --- a/game/view.test.ts
 +++ b/game/view.test.ts
 @@ -1,6 +1,6 @@
@@ -275,7 +292,7 @@ index 25a4769..c35966d 100644
  
  function table(seats: number[]): Game {
    let game = createGame({ roomId: 'room' })
-@@ -47,12 +47,17 @@ describe('the state a client is sent', () => {
+@@ -47,12 +47,18 @@ describe('the state a client is sent', () => {
      expect(Object.keys(view).sort()).toEqual([
        'actionResult',
        'bet',
@@ -289,11 +306,18 @@ index 25a4769..c35966d 100644
        'phase',
        'roomId',
        'seat',
++      'seats',
 +      'smallBlind',
        'stack',
      ])
    })
-@@ -81,7 +86,12 @@ describe('the state a client is sent', () => {
+@@ -76,12 +82,18 @@ describe('the state a client is sent', () => {
+       roomId: 'room',
+       phase: 'preflop',
+       seat: null,
++      seats: 9,
+       holeCards: [],
+       stack: 0,
        bet: 0,
        isTurn: false,
        callAmount: 0,
@@ -306,10 +330,16 @@ index 25a4769..c35966d 100644
      })
  
      const joined = joinSeat(game, 2, null)
-@@ -90,3 +100,46 @@ describe('the state a client is sent', () => {
+@@ -89,4 +101,52 @@ describe('the state a client is sent', () => {
+     game = joined.game
      expect(viewFor(game, 2)).toMatchObject({ seat: 2, holeCards: [], isTurn: false })
    })
- })
++
++  it('says how big the table is, so a player knows when it is full', () => {
++    const game = createGame({ roomId: 'room', seats: 4 })
++    expect(viewFor(game, null).seats).toBe(4)
++  })
++})
 +
 +describe('the showdown a client is sent', () => {
 +  /** Two players, the cards forced: seat 0 flushes and seat 1 holds a pair. */
@@ -352,9 +382,9 @@ index 25a4769..c35966d 100644
 +    expect(viewFor(game, 0).delta).toBe(-10)
 +    expect(viewFor(game, 1).delta).toBe(10)
 +  })
-+})
+ })
 diff --git a/src/App.tsx b/src/App.tsx
-index 5205918..854f021 100644
+index 5205918..f95718e 100644
 --- a/src/App.tsx
 +++ b/src/App.tsx
 @@ -1,5 +1,5 @@
@@ -364,7 +394,15 @@ index 5205918..854f021 100644
  import { go, path, useRoute } from './router'
  import { loadSession, saveSession, type Session } from './session'
  import { useRoom } from './useRoom'
-@@ -82,7 +82,7 @@ function CreateRoute({ session }: { session: Session }) {
+@@ -9,6 +9,7 @@ import { RoomCreate } from './screens/RoomCreate'
+ import { SeatWait } from './screens/SeatWait'
+ import { Showdown } from './screens/Showdown'
+ import { Table } from './screens/Table'
++import { y } from './ui/design'
+ import { Felt } from './ui/Felt'
+ import { LiveEdge } from './ui/LiveEdge'
+ import type { Action } from './game'
+@@ -82,7 +83,7 @@ function CreateRoute({ session }: { session: Session }) {
    const { state } = useRoom(room?.code ?? '', session.token)
  
    useEffect(() => {
@@ -373,7 +411,7 @@ index 5205918..854f021 100644
        .then(setRoom)
        .catch(() => setError('ルームを作れませんでした'))
    }, [session.token])
-@@ -91,12 +91,13 @@ function CreateRoute({ session }: { session: Session }) {
+@@ -91,12 +92,13 @@ function CreateRoute({ session }: { session: Session }) {
      if (room !== null && state !== null && state.phase !== 'waiting') go(path.room(room.code))
    }, [room, state])
  
@@ -390,11 +428,49 @@ index 5205918..854f021 100644
  
    return <RoomCreate room={room} ready={ready} error={error} onStart={start} />
  }
+@@ -137,6 +139,24 @@ function RoomRoute({
+           {connection === 'lost' ? 'つながりを待っています' : '着席しています…'}
+           {error !== null && connection !== 'lost' ? `（${error}）` : ''}
+         </div>
++        {/* A full room and a lost connection both end here, and neither is a
++            place to be stuck: the way out is the same one screen 04 offers. */}
++        <button
++          type="button"
++          onClick={onLeave}
++          style={{
++            position: 'absolute',
++            left: 0,
++            right: 0,
++            top: y(780),
++            textAlign: 'center',
++            fontSize: 13,
++            letterSpacing: '0.04em',
++            color: 'var(--ivory-50)',
++          }}
++        >
++          ルームを出る
++        </button>
+       </div>
+     )
+   }
 diff --git a/src/api.ts b/src/api.ts
-index 0f75c5c..5ac2a5a 100644
+index 0f75c5c..24878ac 100644
 --- a/src/api.ts
 +++ b/src/api.ts
-@@ -87,22 +87,16 @@ export async function continueWithPasskey(displayName?: string): Promise<Session
+@@ -3,10 +3,8 @@
+  *
+  * The passkey flow is #11's, exactly: `options` hands the authenticator a
+  * request and a signed `challengeToken`, and `verify` trades the answer for
+- * `{ token, user }`. The room calls are not settled yet — #12 owns the Durable
+- * Object and nothing says how a room is created or started — so they are three
+- * functions wide, in one place, for whichever issue settles that to change
+- * without touching a screen.
++ * `{ token, user }`. A room is created here and nowhere else; what it plays by
++ * is then the room's own state, not a second copy kept on this side.
+  */
+ import { startAuthentication, startRegistration } from '@simplewebauthn/browser'
+ import type { Session } from './session'
+@@ -87,22 +85,16 @@ export async function continueWithPasskey(displayName?: string): Promise<Session
  export interface Room {
    /** The four characters the QR carries: `/r/<code>`. */
    code: string
@@ -420,10 +496,10 @@ index 0f75c5c..5ac2a5a 100644
 -  if (!response.ok) throw await failure(response)
 -}
 diff --git a/src/dev/Gallery.tsx b/src/dev/Gallery.tsx
-index 14f43ae..ee8c3f7 100644
+index 14f43ae..ae4c1f5 100644
 --- a/src/dev/Gallery.tsx
 +++ b/src/dev/Gallery.tsx
-@@ -16,24 +16,31 @@ import type { TableState } from '../game'
+@@ -16,24 +16,32 @@ import type { TableState } from '../game'
   * they are reached by pressing, so they are captured by driving the gesture.
   * `06n` is 06 with nothing to call, which is the only state where a knock is a
   * check — the gesture needs somewhere to be exercised.
@@ -435,6 +511,7 @@ index 14f43ae..ee8c3f7 100644
    roomId: '7QF2',
    phase: 'preflop',
    seat: 3,
++  seats: 6,
    holeCards: [
 -    { rank: 'A', suit: 's' },
 -    { rank: 'K', suit: 'h' },
@@ -458,7 +535,7 @@ index 14f43ae..ee8c3f7 100644
  
  const noop = () => undefined
  
-@@ -55,7 +62,7 @@ const screens: Record<string, ReactNode> = {
+@@ -55,7 +63,7 @@ const screens: Record<string, ReactNode> = {
    '06': <Table state={{ ...idle, isTurn: true }} showHint={false} onAction={(a, n) => console.log('action', a, n)} onHintDone={noop} />,
    '06n': (
      <Table
@@ -467,7 +544,7 @@ index 14f43ae..ee8c3f7 100644
        showHint={false}
        onAction={(a, n) => console.log('action', a, n)}
        onHintDone={noop}
-@@ -67,7 +74,8 @@ const screens: Record<string, ReactNode> = {
+@@ -67,7 +75,8 @@ const screens: Record<string, ReactNode> = {
          ...idle,
          phase: 'showdown',
          stack: 1875,
@@ -478,7 +555,7 @@ index 14f43ae..ee8c3f7 100644
      />
    ),
 diff --git a/src/game.ts b/src/game.ts
-index 5b7ab27..29905a7 100644
+index 5b7ab27..9a1650e 100644
 --- a/src/game.ts
 +++ b/src/game.ts
 @@ -1,48 +1,33 @@
@@ -544,12 +621,12 @@ index 5b7ab27..29905a7 100644
 -  canStart?: boolean
 -  actionResult: ActionResult | null
 +/**
-+ * The seat to ask for on the `attempt`-th try: 0 is the seat the player hoped
-+ * for, and each refusal moves one seat round the table from there. Null once
-+ * every seat has been refused, which is a full room.
++ * The seat to ask for on the `attempt`-th try in a room with `seats` seats: 0 is
++ * the seat the player hoped for, and each refusal moves one seat round the table
++ * from there. Null once every seat has said no, which is a full room.
 + */
-+export function seatAt(start: number, attempt: number): number | null {
-+  return attempt < SEATS ? (start + attempt) % SEATS : null
++export function seatAt(start: number, attempt: number, seats: number): number | null {
++  return attempt < seats ? (start + attempt) % seats : null
  }
  
  /** `1,250` — grouped, tabular at the call site, no currency sign: chips are count. */
@@ -787,10 +864,10 @@ index 3d17bf6..2acf9c7 100644
            <g transform={`translate(${width * 0.185 - (width * 0.155) / 2} ${h * 0.335 - (width * 0.155) / 2})`}>
              <SuitPath suit={suit} size={width * 0.155} />
 diff --git a/src/useRoom.ts b/src/useRoom.ts
-index 0705088..950bb29 100644
+index 0705088..2dae865 100644
 --- a/src/useRoom.ts
 +++ b/src/useRoom.ts
-@@ -1,41 +1,60 @@
+@@ -1,41 +1,65 @@
  import { useCallback, useEffect, useRef, useState } from 'react'
  import { RoomSocket, type Connection } from './room'
 -import type { Action, TableState } from './game'
@@ -822,15 +899,17 @@ index 0705088..950bb29 100644
      url.searchParams.set('token', token)
 -    seat.current = Number(sessionStorage.getItem(seatKey(code))) || 1
 +
-+    // The seat to ask for next, and how many seats have said no since one was
-+    // taken: the walk round the table starts where the player last sat.
-+    const seek = { seat: rememberedSeat(code), refusals: 0 }
++    // The seat to ask for next, how big the table turned out to be, and how many
++    // seats have said no since one was taken: the walk starts where the player
++    // last sat and goes on until every seat of this room has refused.
++    const seek = { seat: rememberedSeat(code), seats: SEATS, refusals: 0 }
  
      const room: RoomSocket = new RoomSocket(url.toString(), {
        onState: (next) => {
          setState(next)
 -        if (next.seat !== null) sessionStorage.setItem(seatKey(code), String(next.seat))
 +        setError(null)
++        seek.seats = next.seats
 +        if (next.seat !== null) {
 +          seek.seat = next.seat
 +          seek.refusals = 0
@@ -843,13 +922,15 @@ index 0705088..950bb29 100644
 -        if (errorCode === 'seat-taken' && seat.current < 9) {
 -          seat.current += 1
 -          room.join(seat.current)
--        }
-+        // A seat somebody else holds is refused, not fatal: ask for the next one
-+        // round the table, and only give up once every seat has said no.
-+        if (errorCode !== 'seat_taken') return setError(errorCode)
++        // A seat somebody else holds, or one past the end of this table, is
++        // refused rather than fatal: ask for the next one round, and give up
++        // only once every seat has said no.
++        if (errorCode !== 'seat_taken' && errorCode !== 'seat_out_of_range') {
++          return setError(errorCode)
+         }
 +        seek.refusals += 1
-+        const next = seatAt(seek.seat, 1)
-+        if (next === null || seek.refusals >= SEATS) return setError(SEAT_FULL)
++        const next = seatAt(seek.seat, 1, seek.seats)
++        if (next === null || seek.refusals >= seek.seats) return setError(SEAT_FULL)
 +        seek.seat = next
 +        room.join(next)
        },
@@ -863,7 +944,7 @@ index 0705088..950bb29 100644
        room.stop()
        socket.current = null
 diff --git a/test/game.test.ts b/test/game.test.ts
-index 977a89f..2782c3f 100644
+index 977a89f..673b016 100644
 --- a/test/game.test.ts
 +++ b/test/game.test.ts
 @@ -1,5 +1,5 @@
@@ -885,26 +966,74 @@ index 977a89f..2782c3f 100644
    })
    expect(decode('{"type":"state"}')).toBeNull()
    expect(decode('{"type":"other"}')).toBeNull()
-@@ -70,3 +70,14 @@ test('a state and an error are messages; anything else is dropped', () => {
+@@ -70,3 +70,25 @@ test('a state and an error are messages; anything else is dropped', () => {
  test('reconnection backs off and then holds at eight seconds', () => {
    expect([0, 1, 2, 3, 4, 5, 6].map(backoff)).toEqual([500, 1000, 2000, 4000, 8000, 8000, 8000])
  })
 +
 +test('a seat that is taken moves the player one seat round the table, then the room is full', () => {
 +  // 0 is the seat the player hoped for; each refusal is one seat further on.
-+  expect(seatAt(0, 0)).toBe(0)
-+  expect(seatAt(0, 1)).toBe(1)
-+  expect(seatAt(8, 1)).toBe(0)
-+  expect(seatAt(8, 2)).toBe(1)
++  expect(seatAt(0, 0, SEATS)).toBe(0)
++  expect(seatAt(0, 1, SEATS)).toBe(1)
++  expect(seatAt(8, 1, SEATS)).toBe(0)
++  expect(seatAt(8, 2, SEATS)).toBe(1)
 +  // Nine seats: every one of them has been refused by the tenth try.
-+  expect(seatAt(3, SEATS - 1)).toBe(2)
-+  expect(seatAt(3, SEATS)).toBeNull()
++  expect(seatAt(3, SEATS - 1, SEATS)).toBe(2)
++  expect(seatAt(3, SEATS, SEATS)).toBeNull()
++})
++
++test('the walk stops at the size of the room, not at the biggest table there is', () => {
++  const asked: number[] = []
++  for (let attempt = 0; ; attempt += 1) {
++    const seat = seatAt(4, attempt, 6)
++    if (seat === null) break
++    asked.push(seat)
++  }
++  // Every seat of a six-seat room once, and the seventh try is a full table.
++  expect(asked).toEqual([4, 5, 0, 1, 2, 3])
 +})
 diff --git a/test/room.test.ts b/test/room.test.ts
-index 73f7199..feef08d 100644
+index 73f7199..ae9d562 100644
 --- a/test/room.test.ts
 +++ b/test/room.test.ts
-@@ -155,3 +155,25 @@ test(
+@@ -1,5 +1,6 @@
+ import { SELF } from 'cloudflare:test'
+ import { expect, test } from 'vitest'
++import { seatAt } from '../src/game'
+ import { ORIGIN, register } from './account'
+ 
+ interface Card {
+@@ -11,6 +12,7 @@ interface WireState {
+   roomId: string
+   phase: string
+   seat: number | null
++  seats: number
+   holeCards: Card[]
+   stack: number
+   bet: number
+@@ -25,6 +27,21 @@ interface Wire {
+   state?: WireState
+ }
+ 
++/** A room made the way the screen makes one: through the API, with its settings. */
++async function newRoom(
++  token: string,
++  settings: { smallBlind: number; bigBlind: number; seats: number },
++): Promise<string> {
++  const response = await SELF.fetch(`${ORIGIN}/api/rooms`, {
++    method: 'POST',
++    headers: { 'content-type': 'application/json', authorization: `Bearer ${token}` },
++    body: JSON.stringify(settings),
++  })
++  expect(response.status).toBe(201)
++  const room = (await response.json()) as { code: string }
++  return room.code
++}
++
+ /** A room socket that keeps everything it is sent, so a test can read back. */
+ async function open(token: string, room: string) {
+   const response = await SELF.fetch(`${ORIGIN}/api/rooms/${room}/ws?token=${token}`, {
+@@ -155,3 +172,61 @@ test(
    },
    30000,
  )
@@ -930,6 +1059,42 @@ index 73f7199..feef08d 100644
 +  second.send({ type: 'join', seat: 1 })
 +  expect((await until(second, (m) => m.state?.seat === 1)).state).toMatchObject({ seat: 1 })
 +})
++
++test('a full table refuses every seat, and the walk ends at the room\'s own size', async () => {
++  const abc = [await register('Alice'), await register('Bob'), await register('Carol')]
++  const code = await newRoom(abc[0].body.token, { smallBlind: 5, bigBlind: 10, seats: 2 })
++
++  // Two players take the two seats, so the room is full.
++  const seated: Client[] = []
++  for (const [seat, account] of abc.slice(0, 2).entries()) {
++    const client = await open(account.body.token, code)
++    await until(client, (m) => m.type === 'state')
++    client.send({ type: 'join', seat })
++    await until(client, (m) => m.state?.seat === seat)
++    seated.push(client)
++  }
++
++  // The third walks the table the way the screen does: the state says how many
++  // seats there are, and each refusal moves on until the walk returns nothing.
++  const last = await open(abc[2].body.token, code)
++  const first = await until(last, (m) => m.type === 'state')
++  expect(first.state?.seats).toBe(2)
++
++  let cursor = last.log.length
++  const refusals: string[] = []
++  for (let attempt = 0; ; attempt += 1) {
++    const seat = seatAt(0, attempt, first.state?.seats as number)
++    if (seat === null) break
++    last.send({ type: 'join', seat })
++    const refusal = await until(last, (m) => m.type !== 'state', cursor)
++    cursor = last.log.length
++    expect(refusal.type).toBe('error')
++    refusals.push(refusal.code as string)
++  }
++  // Both seats said no, and a third ask would have been past the table: the walk
++  // never reached it, because it stopped at the room's two seats.
++  expect(refusals).toEqual(['seat_taken', 'seat_taken'])
++}, 30000)
 diff --git a/test/rooms.test.ts b/test/rooms.test.ts
 new file mode 100644
 index 0000000..abd17ad
@@ -1018,10 +1183,16 @@ index 0000000..abd17ad
 +  }
 +})
 diff --git a/test/ws.test.ts b/test/ws.test.ts
-index c4fa581..c64ded8 100644
+index c4fa581..f739604 100644
 --- a/test/ws.test.ts
 +++ b/test/ws.test.ts
-@@ -41,7 +41,12 @@ test('a signed-in player reaches the room with the token in the query string', a
+@@ -36,12 +36,18 @@ test('a signed-in player reaches the room with the token in the query string', a
+       roomId: 'demo',
+       phase: 'waiting',
+       seat: null,
++      seats: 9,
+       holeCards: [],
+       stack: 0,
        bet: 0,
        isTurn: false,
        callAmount: 0,
