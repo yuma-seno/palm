@@ -1,0 +1,32 @@
+{
+  "messages": [
+    {
+      "role": "user",
+      "content": "Issue #13: 対局 UI とジェスチャーを実装する\n**Labels:** atomaton/sub-issue, atomaton/launched\n**Sub-issue of:** #4\n\n# 対局 UI とジェスチャーの実装\n\n**Sub-issue of:** #4\n\n## 背景\n\nビジュアルデザインは #6 で納品済み。参照物: `business-docs` ブランチの [`designs/6/spec.md`](https://github.com/yuma-seno/palm/blob/business-docs/designs/6/spec.md) と `designs/6/svg/`。画面の原則は「自分の情報だけ」（他人のスタック・ポット・コミュニティカードは出さない。同じ場にいるので実物を見る）。\n\n土台（Vite + React + Workers + Room DO + WS エンドポイント）はマージ済み。認証とゲームエンジンは並行で実装中だが、下の契約は固定済みなので並行で着手してよい。\n\n## スコープ\n\n1. 画面 01〜10 の実装 — spec.md のパレット・タイポグラフィ・SVG を参照に、React + Motion で組む。アニメーションの時間とイージングは spec の §5 に従う（覗く 240ms、フォールド 220ms、確定 160ms、戻り 200ms）\n2. ジェスチャー — 押して覗く（press & hold、離すと伏せる）、卓を 2 回タップでチェック、カードを上へスワイプでフォールド、チップを確定ライン越えまでドラッグでベット（手前で離すと戻る）、コールは必要額のチップが掴める状態から、オールインはスタック全体を長押しでつかむ\n3. WebSocket クライアント — 契約どおり `state` を受けて画面へ映し、`join` と `action` を送る。切れたら再接続し、スナップショットで復帰\n4. PWA の殻 — manifest、アイコン（spec の 192px 版を maskable のセーフゾーン縮尺で書き出す）、オフラインはシェルのみ。フルスクリーンは `viewport-fit=cover` とセーフエリア対応まで（beforeinstallprompt の扱いは Issue #2、全画面の検証は Issue #3 で行うため、この Issue ではやらない）\n\n## インターフェース契約（固定）\n\n- 認証: 登録・ログインは同一フローで `{ token, user: { id, displayName } }` を返す。以後の API・WS にトークンを付ける\n- WS: クライアント→ `{\"type\":\"join\",\"seat\":n}` / `{\"type\":\"action\",\"action\":\"check|fold|bet|call|allin\",\"amount\":n}`。サーバー→ `{\"type\":\"state\",\"state\":{...}}`（接続直後に必ず 1 通）と `{\"type\":\"error\",\"code\":\"...\"}`\n\n## 制約\n\n- 画面に出す情報は自分のことだけ。ポット総額・他人のスタック・コミュニティカードを映さない\n- iOS Safari で `navigator.vibrate` が使えないため、確定の知らせを触覚だけにしない（spec の記載どおり、視覚と音を主に）\n- 初回ヒント（画面 10）は 1 回だけ出す\n\n## 検証\n\n- `npm run dev` で画面 01 から 10 が design の SVG と照らして再現されていること（主要画面のスクリーンショットを PR に貼る）\n- ジェスチャーがブラウザ（DevTools のタッチエミュレーション）で動くこと\n- `tsc --noEmit` と `vite build` が通ること\n\n## 完了条件（close condition）\n\nPR が親ブランチへマージされ、上の検証が PR 上で示されていること。実機（iOS / Android）での操作感の確認は人の作業として残る。",
+      "atoma_metadata": {
+        "source": "github",
+        "layer": "github-context",
+        "event_type": "issue_opened",
+        "id": "issue-13",
+        "author": "github-actions[bot]",
+        "created_at": "2026-12-08T13:16:34Z"
+      }
+    },
+    {
+      "role": "user",
+      "content": "The people you may call in your closing message: @yuma-seno. @yuma-seno is the one this work belongs to.\n\nA closing message calls at most one thing: one agent, as a line holding nothing but `/name`; or one of those people, as a single `@login`; or nobody, and the machinery tells the person this work belongs to. A mention of one of them is a call — write one only when you are handing the work to them. Two calls, an agent and a person or two of either, are refused: the message is posted with its mentions left as text, nothing in it is started, and the machinery makes the call itself."
+    },
+    {
+      "role": "user",
+      "content": "This run was started by the `atomaton` agent, which is waiting on your result. When you finish, report back to it: end your response with a line holding nothing but `/atomaton`, followed by what you concluded and what it should do next. Do not end with a plain comment and no such line -- the agent that started you would never be told the work is done."
+    }
+  ],
+  "metadata": {
+    "github_context": {
+      "version": 1,
+      "snapshot_hash": "995c2ab4978ac16da9e87647d927c161b7eccf68a2056b1349785acbd29bf94c",
+      "event_count": 1,
+      "agent": "engineer"
+    }
+  }
+}
