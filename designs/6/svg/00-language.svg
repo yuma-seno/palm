@@ -1,0 +1,296 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 780 1560" width="780" height="1560" font-family="Noto Sans JP">
+<defs>
+<radialGradient id="lamp" cx="50%" cy="14%" r="82%">
+  <stop offset="0%" stop-color="#17291F"/>
+  <stop offset="42%" stop-color="#101A15"/>
+  <stop offset="100%" stop-color="#0B120F"/>
+</radialGradient>
+<radialGradient id="vig" cx="50%" cy="46%" r="72%">
+  <stop offset="58%" stop-color="#000000" stop-opacity="0"/>
+  <stop offset="100%" stop-color="#000000" stop-opacity="0.45"/>
+</radialGradient>
+<pattern id="weave" width="6" height="6" patternUnits="userSpaceOnUse">
+  <path d="M0 6 L6 0" stroke="#FFFFFF" stroke-opacity="0.022" stroke-width="1"/>
+  <path d="M0 0 L6 6" stroke="#000000" stroke-opacity="0.10" stroke-width="1"/>
+</pattern>
+<linearGradient id="edge" x1="0" y1="0" x2="1" y2="0">
+  <stop offset="0%" stop-color="#E0AE55" stop-opacity="0"/>
+  <stop offset="18%" stop-color="#E0AE55" stop-opacity="1"/>
+  <stop offset="82%" stop-color="#E0AE55" stop-opacity="1"/>
+  <stop offset="100%" stop-color="#E0AE55" stop-opacity="0"/>
+</linearGradient>
+<linearGradient id="edgeDim" x1="0" y1="0" x2="1" y2="0">
+  <stop offset="0%" stop-color="#6A5730" stop-opacity="0"/>
+  <stop offset="22%" stop-color="#6A5730" stop-opacity="1"/>
+  <stop offset="78%" stop-color="#6A5730" stop-opacity="1"/>
+  <stop offset="100%" stop-color="#6A5730" stop-opacity="0"/>
+</linearGradient>
+<linearGradient id="glowDown" x1="0" y1="0" x2="0" y2="1">
+  <stop offset="0%" stop-color="#E0AE55" stop-opacity="0.16"/>
+  <stop offset="100%" stop-color="#E0AE55" stop-opacity="0"/>
+</linearGradient>
+<linearGradient id="glowUp" x1="0" y1="0" x2="0" y2="1">
+  <stop offset="0%" stop-color="#E0AE55" stop-opacity="0"/>
+  <stop offset="100%" stop-color="#E0AE55" stop-opacity="0.12"/>
+</linearGradient>
+<linearGradient id="cardTop" x1="0" y1="0" x2="0" y2="1">
+  <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.10"/>
+  <stop offset="100%" stop-color="#FFFFFF" stop-opacity="0"/>
+</linearGradient>
+<radialGradient id="glowBrass">
+  <stop offset="0%" stop-color="#E0AE55" stop-opacity="0.22"/>
+  <stop offset="55%" stop-color="#E0AE55" stop-opacity="0.07"/>
+  <stop offset="100%" stop-color="#E0AE55" stop-opacity="0"/>
+</radialGradient>
+<radialGradient id="soft">
+  <stop offset="0%" stop-color="#000000" stop-opacity="0.55"/>
+  <stop offset="62%" stop-color="#000000" stop-opacity="0.28"/>
+  <stop offset="100%" stop-color="#000000" stop-opacity="0"/>
+</radialGradient>
+<linearGradient id="brassDisc" x1="0" y1="0" x2="0.4" y2="1">
+  <stop offset="0%" stop-color="#F0C677"/>
+  <stop offset="100%" stop-color="#C08F3C"/>
+</linearGradient>
+</defs>
+<rect width="780" height="1560" fill="#0B120F"/>
+<rect width="780" height="1560" fill="url(#lamp)"/>
+<rect width="780" height="1560" fill="url(#weave)"/>
+<rect width="780" height="1560" fill="url(#vig)"/>
+<rect width="780" height="1560" fill="#000000" fill-opacity="0.25"/>
+<text x="48" y="86" font-size="24" font-weight="700" fill="#F2EDDF" letter-spacing="0.02em">Palm Poker</text>
+<text x="48" y="114" font-size="13" font-weight="400" fill="#9FAB9F" letter-spacing="0.02em">ビジュアル言語 — パレット、タイポグラフィ、カードとチップ</text>
+<line x1="48" y1="140" x2="732" y2="140" stroke="#F2EDDF" stroke-opacity="0.10"/>
+<text x="48" y="180" font-size="13" font-weight="500" fill="#E0AE55" letter-spacing="0.18em">パレット</text>
+<rect x="48" y="200" width="90" height="72" rx="10" fill="#0B120F"/>
+<rect x="48.5" y="200.5" width="89" height="71" rx="9.5" fill="none" stroke="#F2EDDF" stroke-opacity="0.12"/>
+<text x="48" y="294" font-size="11" font-weight="500" fill="#F2EDDF">felt-900</text>
+<text x="48" y="310" font-size="10" font-weight="400" fill="#9FAB9F" letter-spacing="0.04em">#0B120F</text>
+<text x="48" y="326" font-size="10" font-weight="400" fill="#7E8B82">地 / 画面全体</text>
+<text x="48" y="342" font-size="10" font-weight="400" fill="#7E8B82">—</text>
+<rect x="148" y="200" width="90" height="72" rx="10" fill="#16241D"/>
+<rect x="148.5" y="200.5" width="89" height="71" rx="9.5" fill="none" stroke="#F2EDDF" stroke-opacity="0.12"/>
+<text x="148" y="294" font-size="11" font-weight="500" fill="#F2EDDF">felt-700</text>
+<text x="148" y="310" font-size="10" font-weight="400" fill="#9FAB9F" letter-spacing="0.04em">#16241D</text>
+<text x="148" y="326" font-size="10" font-weight="400" fill="#7E8B82">面 / パネル・座面</text>
+<text x="148" y="342" font-size="10" font-weight="400" fill="#7E8B82">—</text>
+<rect x="248" y="200" width="90" height="72" rx="10" fill="#F2EDDF"/>
+<rect x="248.5" y="200.5" width="89" height="71" rx="9.5" fill="none" stroke="#F2EDDF" stroke-opacity="0.12"/>
+<text x="248" y="294" font-size="11" font-weight="500" fill="#F2EDDF">ivory</text>
+<text x="248" y="310" font-size="10" font-weight="400" fill="#9FAB9F" letter-spacing="0.04em">#F2EDDF</text>
+<text x="248" y="326" font-size="10" font-weight="400" fill="#7E8B82">文字 / 本文・カード</text>
+<text x="248" y="342" font-size="10" font-weight="400" fill="#7E8B82">地に対して 15.2:1</text>
+<rect x="348" y="200" width="90" height="72" rx="10" fill="#9FAB9F"/>
+<rect x="348.5" y="200.5" width="89" height="71" rx="9.5" fill="none" stroke="#F2EDDF" stroke-opacity="0.12"/>
+<text x="348" y="294" font-size="11" font-weight="500" fill="#F2EDDF">ivory-64</text>
+<text x="348" y="310" font-size="10" font-weight="400" fill="#9FAB9F" letter-spacing="0.04em">#9FAB9F</text>
+<text x="348" y="326" font-size="10" font-weight="400" fill="#7E8B82">補助 / 副次テキスト</text>
+<text x="348" y="342" font-size="10" font-weight="400" fill="#7E8B82">地に対して 7.5:1</text>
+<rect x="448" y="200" width="90" height="72" rx="10" fill="#7E8B82"/>
+<rect x="448.5" y="200.5" width="89" height="71" rx="9.5" fill="none" stroke="#F2EDDF" stroke-opacity="0.12"/>
+<text x="448" y="294" font-size="11" font-weight="500" fill="#F2EDDF">ivory-50</text>
+<text x="448" y="310" font-size="10" font-weight="400" fill="#9FAB9F" letter-spacing="0.04em">#7E8B82</text>
+<text x="448" y="326" font-size="10" font-weight="400" fill="#7E8B82">第三 / 注記・無効</text>
+<text x="448" y="342" font-size="10" font-weight="400" fill="#7E8B82">地に対して 5.0:1</text>
+<rect x="548" y="200" width="90" height="72" rx="10" fill="#E0AE55"/>
+<rect x="548.5" y="200.5" width="89" height="71" rx="9.5" fill="none" stroke="#F2EDDF" stroke-opacity="0.12"/>
+<text x="548" y="294" font-size="11" font-weight="500" fill="#F2EDDF">brass</text>
+<text x="548" y="310" font-size="10" font-weight="400" fill="#9FAB9F" letter-spacing="0.04em">#E0AE55</text>
+<text x="548" y="326" font-size="10" font-weight="400" fill="#7E8B82">合図 / 手番・金額</text>
+<text x="548" y="342" font-size="10" font-weight="400" fill="#7E8B82">地に対して 8.8:1</text>
+<rect x="648" y="200" width="90" height="72" rx="10" fill="#C7453C"/>
+<rect x="648.5" y="200.5" width="89" height="71" rx="9.5" fill="none" stroke="#F2EDDF" stroke-opacity="0.12"/>
+<text x="648" y="294" font-size="11" font-weight="500" fill="#F2EDDF">red</text>
+<text x="648" y="310" font-size="10" font-weight="400" fill="#9FAB9F" letter-spacing="0.04em">#C7453C</text>
+<text x="648" y="326" font-size="10" font-weight="400" fill="#7E8B82">スート / ハート・ダイヤ</text>
+<text x="648" y="342" font-size="10" font-weight="400" fill="#7E8B82">地に対して 3.7:1</text>
+<line x1="48" y1="372" x2="732" y2="372" stroke="#F2EDDF" stroke-opacity="0.10"/>
+<text x="48" y="412" font-size="13" font-weight="500" fill="#E0AE55" letter-spacing="0.18em">タイポグラフィ</text>
+<text x="48" y="463.6" font-size="11" font-weight="400" fill="#7E8B82">金額</text>
+<text x="124" y="463.6" font-size="40" font-weight="700" fill="#F2EDDF">1,250</text>
+<text x="732" y="463.6" font-size="10" font-weight="400" fill="#7E8B82" text-anchor="end">40 / 700 / tabular</text>
+<text x="48" y="530.16" font-size="11" font-weight="400" fill="#7E8B82">見出し</text>
+<text x="124" y="530.16" font-size="24" font-weight="700" fill="#F2EDDF">ルームを作成しました</text>
+<text x="732" y="530.16" font-size="10" font-weight="400" fill="#7E8B82" text-anchor="end">24 / 700</text>
+<text x="48" y="583.78" font-size="11" font-weight="400" fill="#7E8B82">本文</text>
+<text x="124" y="583.78" font-size="17" font-weight="500" fill="#F2EDDF">3 番目に着席しました</text>
+<text x="732" y="583.78" font-size="10" font-weight="400" fill="#7E8B82" text-anchor="end">17 / 500</text>
+<text x="48" y="631.42" font-size="11" font-weight="400" fill="#7E8B82">補助</text>
+<text x="124" y="631.42" font-size="13" font-weight="400" fill="#9FAB9F">親がはじめるのを待っています</text>
+<text x="732" y="631.42" font-size="10" font-weight="400" fill="#7E8B82" text-anchor="end">13 / 400 / +0.02em</text>
+<text x="48" y="675.74" font-size="11" font-weight="400" fill="#7E8B82">ラベル</text>
+<text x="124" y="675.74" font-size="11" font-weight="500" fill="#E0AE55">あなたの番</text>
+<text x="732" y="675.74" font-size="10" font-weight="400" fill="#7E8B82" text-anchor="end">11 / 500 / +0.18em</text>
+<line x1="48" y1="721" x2="732" y2="721" stroke="#F2EDDF" stroke-opacity="0.10"/>
+<text x="48" y="761" font-size="13" font-weight="500" fill="#E0AE55" letter-spacing="0.18em">カード</text>
+<g transform="translate(107.00 867.96) rotate(0) translate(-59.00 -84.96)">
+<rect x="0" y="3.4" width="118" height="169.92" rx="11.8" fill="#000000" fill-opacity="0.42"/>
+<rect width="118" height="169.92" rx="11.8" fill="#F2EDDF"/>
+<rect x="0.5" y="0.5" width="117" height="168.92" rx="11.3" fill="none" stroke="#0F1A15" stroke-opacity="0.10"/>
+<text x="12.389999999999999" y="36.532799999999995" font-size="29.5" font-weight="700" fill="#0F1A15">A</text>
+<g transform="translate(12.68 47.78) scale(0.1829)"><path d="M50 8 C46 34 17 47 17 64 c0 11 8 19 18 19 3 0 6-1 8-3 l-5 16 h24 l-5-16 c2 2 5 3 8 3 10 0 18-8 18-19 0-17-29-30-33-56Z" fill="#0F1A15"/></g>
+<g transform="translate(118 169.92) rotate(180)">
+<text x="12.389999999999999" y="36.532799999999995" font-size="29.5" font-weight="700" fill="#0F1A15">A</text>
+<g transform="translate(12.68 47.78) scale(0.1829)"><path d="M50 8 C46 34 17 47 17 64 c0 11 8 19 18 19 3 0 6-1 8-3 l-5 16 h24 l-5-16 c2 2 5 3 8 3 10 0 18-8 18-19 0-17-29-30-33-56Z" fill="#0F1A15"/></g>
+</g></g>
+<g transform="translate(237.00 867.96) rotate(0) translate(-59.00 -84.96)">
+<rect x="0" y="3.4" width="118" height="169.92" rx="11.8" fill="#000000" fill-opacity="0.42"/>
+<rect width="118" height="169.92" rx="11.8" fill="#F2EDDF"/>
+<rect x="0.5" y="0.5" width="117" height="168.92" rx="11.3" fill="none" stroke="#0F1A15" stroke-opacity="0.10"/>
+<text x="12.389999999999999" y="36.532799999999995" font-size="23.01" font-weight="700" fill="#0F1A15">10</text>
+<g transform="translate(12.68 47.78) scale(0.1829)"><path d="M50 92 C20 69 8 53 8 35 8 20 19 9 32 9 c9 0 15 4 18 11 3-7 9-11 18-11 13 0 24 11 24 26 0 18-12 34-42 57Z" fill="#C7453C"/></g>
+<g transform="translate(118 169.92) rotate(180)">
+<text x="12.389999999999999" y="36.532799999999995" font-size="23.01" font-weight="700" fill="#0F1A15">10</text>
+<g transform="translate(12.68 47.78) scale(0.1829)"><path d="M50 92 C20 69 8 53 8 35 8 20 19 9 32 9 c9 0 15 4 18 11 3-7 9-11 18-11 13 0 24 11 24 26 0 18-12 34-42 57Z" fill="#C7453C"/></g>
+</g></g>
+<g transform="translate(367.00 867.96) rotate(0) translate(-59.00 -84.96)" opacity="1.0">
+<rect x="0" y="4.2" width="118" height="169.92" rx="11.8" fill="#000000" fill-opacity="0.5"/>
+<rect width="118" height="169.92" rx="11.8" fill="#16261F"/>
+<rect width="118" height="169.92" rx="11.8" fill="url(#weave)"/>
+<rect width="118" height="169.92" rx="11.8" fill="#000000" fill-opacity="0.00"/>
+<rect x="10.0" y="10.0" width="97.9" height="149.9" rx="7.1" fill="none" stroke="#E0AE55" stroke-opacity="0.30"/>
+<rect x="16.5" y="16.5" width="85.0" height="136.9" rx="5.3" fill="none" stroke="#E0AE55" stroke-opacity="0.12"/>
+<g transform="translate(35.40 61.36) scale(0.4720)" opacity="0.42"><path d="M12 22 a12 12 0 0 1 12 -12 h32 l24 24 v54 a12 12 0 0 1 -12 12 h-44 a12 12 0 0 1 -12 -12 Z" fill="#E0AE55"/><path d="M56 10 l24 24 h-14 a10 10 0 0 1 -10 -10 Z" fill="#E0AE55"/></g>
+<rect width="118" height="169.92" rx="11.8" fill="url(#cardTop)"/>
+</g>
+<text x="48" y="985" font-size="11" font-weight="400" fill="#9FAB9F">表: 象牙 #F2EDDF ・ 角丸 10%（118px で r12）・ ランクとスートは左上と右下のみ</text>
+<text x="48" y="1005" font-size="11" font-weight="400" fill="#9FAB9F">裏: フェルト #1A3128 ・ 真鍮の二重罫 ・ 中央にマーク 28%</text>
+<text x="48" y="1025" font-size="11" font-weight="400" fill="#9FAB9F">比率 1 : 1.44 ・ 手札は 96px 幅（390 幅で 2 枚が親指の届く範囲に収まる）</text>
+<g transform="translate(500.00 860.20) rotate(0) translate(-30.00 -43.20)">
+<rect x="0" y="1.7" width="60" height="86.39999999999999" rx="6.0" fill="#000000" fill-opacity="0.42"/>
+<rect width="60" height="86.39999999999999" rx="6.0" fill="#F2EDDF"/>
+<rect x="0.5" y="0.5" width="59" height="85.39999999999999" rx="5.5" fill="none" stroke="#0F1A15" stroke-opacity="0.10"/>
+<text x="6.3" y="18.575999999999997" font-size="15.0" font-weight="700" fill="#0F1A15">K</text>
+<g transform="translate(6.45 24.29) scale(0.0930)"><path d="M50 6 L87 50 L50 94 L13 50Z" fill="#C7453C"/></g>
+<g transform="translate(60 86.39999999999999) rotate(180)">
+<text x="6.3" y="18.575999999999997" font-size="15.0" font-weight="700" fill="#0F1A15">K</text>
+<g transform="translate(6.45 24.29) scale(0.0930)"><path d="M50 6 L87 50 L50 94 L13 50Z" fill="#C7453C"/></g>
+</g></g>
+<g transform="translate(568.00 864.68) rotate(0) translate(-22.00 -31.68)">
+<rect x="0" y="1.3" width="44" height="63.36" rx="4.4" fill="#000000" fill-opacity="0.42"/>
+<rect width="44" height="63.36" rx="4.4" fill="#F2EDDF"/>
+<rect x="0.5" y="0.5" width="43" height="62.36" rx="3.9" fill="none" stroke="#0F1A15" stroke-opacity="0.10"/>
+<text x="4.62" y="13.622399999999999" font-size="11.0" font-weight="700" fill="#0F1A15">7</text>
+<g transform="translate(4.73 17.82) scale(0.0682)" fill="#0F1A15"><g><circle cx="50" cy="31" r="17"/><circle cx="27" cy="60" r="17"/><circle cx="73" cy="60" r="17"/><path d="M42 62 l-6 32 h28 l-6-32 z"/></g></g>
+<g transform="translate(44 63.36) rotate(180)">
+<text x="4.62" y="13.622399999999999" font-size="11.0" font-weight="700" fill="#0F1A15">7</text>
+<g transform="translate(4.73 17.82) scale(0.0682)" fill="#0F1A15"><g><circle cx="50" cy="31" r="17"/><circle cx="27" cy="60" r="17"/><circle cx="73" cy="60" r="17"/><path d="M42 62 l-6 32 h28 l-6-32 z"/></g></g>
+</g></g>
+<g transform="translate(620.00 868.04) rotate(0) translate(-16.00 -23.04)">
+<rect x="0" y="0.9" width="32" height="46.08" rx="3.2" fill="#000000" fill-opacity="0.42"/>
+<rect width="32" height="46.08" rx="3.2" fill="#F2EDDF"/>
+<rect x="0.5" y="0.5" width="31" height="45.08" rx="2.7" fill="none" stroke="#0F1A15" stroke-opacity="0.10"/>
+<text x="3.36" y="9.9072" font-size="8.0" font-weight="700" fill="#0F1A15">A</text>
+<g transform="translate(3.44 12.96) scale(0.0496)"><path d="M50 8 C46 34 17 47 17 64 c0 11 8 19 18 19 3 0 6-1 8-3 l-5 16 h24 l-5-16 c2 2 5 3 8 3 10 0 18-8 18-19 0-17-29-30-33-56Z" fill="#0F1A15"/></g>
+<g transform="translate(32 46.08) rotate(180)">
+<text x="3.36" y="9.9072" font-size="8.0" font-weight="700" fill="#0F1A15">A</text>
+<g transform="translate(3.44 12.96) scale(0.0496)"><path d="M50 8 C46 34 17 47 17 64 c0 11 8 19 18 19 3 0 6-1 8-3 l-5 16 h24 l-5-16 c2 2 5 3 8 3 10 0 18-8 18-19 0-17-29-30-33-56Z" fill="#0F1A15"/></g>
+</g></g>
+<text x="470" y="961" font-size="11" font-weight="400" fill="#7E8B82">実寸 / 60 / 44 / 32 — 32 でもランクは読める</text>
+<line x1="48" y1="1053" x2="732" y2="1053" stroke="#F2EDDF" stroke-opacity="0.10"/>
+<text x="48" y="1095" font-size="13" font-weight="500" fill="#E0AE55" letter-spacing="0.18em">チップ</text>
+<g transform="translate(96 1149) rotate(0)">
+<circle r="34" fill="#000000" fill-opacity="0.45" cy="2"/>
+<circle r="34" fill="#2F6B4F"/>
+<rect x="-3.2" y="-33.5" width="6.4" height="10.2" rx="1.6" fill="#CFE3D2" fill-opacity="0.85" transform="rotate(0.0)"/>
+<rect x="-3.2" y="-33.5" width="6.4" height="10.2" rx="1.6" fill="#CFE3D2" fill-opacity="0.85" transform="rotate(45.0)"/>
+<rect x="-3.2" y="-33.5" width="6.4" height="10.2" rx="1.6" fill="#CFE3D2" fill-opacity="0.85" transform="rotate(90.0)"/>
+<rect x="-3.2" y="-33.5" width="6.4" height="10.2" rx="1.6" fill="#CFE3D2" fill-opacity="0.85" transform="rotate(135.0)"/>
+<rect x="-3.2" y="-33.5" width="6.4" height="10.2" rx="1.6" fill="#CFE3D2" fill-opacity="0.85" transform="rotate(180.0)"/>
+<rect x="-3.2" y="-33.5" width="6.4" height="10.2" rx="1.6" fill="#CFE3D2" fill-opacity="0.85" transform="rotate(225.0)"/>
+<rect x="-3.2" y="-33.5" width="6.4" height="10.2" rx="1.6" fill="#CFE3D2" fill-opacity="0.85" transform="rotate(270.0)"/>
+<rect x="-3.2" y="-33.5" width="6.4" height="10.2" rx="1.6" fill="#CFE3D2" fill-opacity="0.85" transform="rotate(315.0)"/>
+<circle r="20.4" fill="none" stroke="#000000" stroke-opacity="0.20"/>
+<circle r="34" fill="none" stroke="#FFFFFF" stroke-opacity="0.10"/>
+</g>
+<text x="96" y="1207" font-size="13" font-weight="500" fill="#F2EDDF" text-anchor="middle">25</text>
+<g transform="translate(214 1149) rotate(0)">
+<circle r="34" fill="#000000" fill-opacity="0.45" cy="2"/>
+<circle r="34" fill="#3B433F"/>
+<rect x="-3.2" y="-33.5" width="6.4" height="10.2" rx="1.6" fill="#D3D8CE" fill-opacity="0.85" transform="rotate(0.0)"/>
+<rect x="-3.2" y="-33.5" width="6.4" height="10.2" rx="1.6" fill="#D3D8CE" fill-opacity="0.85" transform="rotate(45.0)"/>
+<rect x="-3.2" y="-33.5" width="6.4" height="10.2" rx="1.6" fill="#D3D8CE" fill-opacity="0.85" transform="rotate(90.0)"/>
+<rect x="-3.2" y="-33.5" width="6.4" height="10.2" rx="1.6" fill="#D3D8CE" fill-opacity="0.85" transform="rotate(135.0)"/>
+<rect x="-3.2" y="-33.5" width="6.4" height="10.2" rx="1.6" fill="#D3D8CE" fill-opacity="0.85" transform="rotate(180.0)"/>
+<rect x="-3.2" y="-33.5" width="6.4" height="10.2" rx="1.6" fill="#D3D8CE" fill-opacity="0.85" transform="rotate(225.0)"/>
+<rect x="-3.2" y="-33.5" width="6.4" height="10.2" rx="1.6" fill="#D3D8CE" fill-opacity="0.85" transform="rotate(270.0)"/>
+<rect x="-3.2" y="-33.5" width="6.4" height="10.2" rx="1.6" fill="#D3D8CE" fill-opacity="0.85" transform="rotate(315.0)"/>
+<circle r="20.4" fill="none" stroke="#000000" stroke-opacity="0.20"/>
+<circle r="34" fill="none" stroke="#FFFFFF" stroke-opacity="0.10"/>
+</g>
+<text x="214" y="1207" font-size="13" font-weight="500" fill="#F2EDDF" text-anchor="middle">100</text>
+<g transform="translate(332 1149) rotate(0)">
+<circle r="34" fill="#000000" fill-opacity="0.45" cy="2"/>
+<circle r="34" fill="#B98C41"/>
+<rect x="-3.2" y="-33.5" width="6.4" height="10.2" rx="1.6" fill="#FBF1D8" fill-opacity="0.85" transform="rotate(0.0)"/>
+<rect x="-3.2" y="-33.5" width="6.4" height="10.2" rx="1.6" fill="#FBF1D8" fill-opacity="0.85" transform="rotate(45.0)"/>
+<rect x="-3.2" y="-33.5" width="6.4" height="10.2" rx="1.6" fill="#FBF1D8" fill-opacity="0.85" transform="rotate(90.0)"/>
+<rect x="-3.2" y="-33.5" width="6.4" height="10.2" rx="1.6" fill="#FBF1D8" fill-opacity="0.85" transform="rotate(135.0)"/>
+<rect x="-3.2" y="-33.5" width="6.4" height="10.2" rx="1.6" fill="#FBF1D8" fill-opacity="0.85" transform="rotate(180.0)"/>
+<rect x="-3.2" y="-33.5" width="6.4" height="10.2" rx="1.6" fill="#FBF1D8" fill-opacity="0.85" transform="rotate(225.0)"/>
+<rect x="-3.2" y="-33.5" width="6.4" height="10.2" rx="1.6" fill="#FBF1D8" fill-opacity="0.85" transform="rotate(270.0)"/>
+<rect x="-3.2" y="-33.5" width="6.4" height="10.2" rx="1.6" fill="#FBF1D8" fill-opacity="0.85" transform="rotate(315.0)"/>
+<circle r="20.4" fill="none" stroke="#000000" stroke-opacity="0.20"/>
+<circle r="34" fill="none" stroke="#FFFFFF" stroke-opacity="0.10"/>
+</g>
+<text x="332" y="1207" font-size="13" font-weight="500" fill="#F2EDDF" text-anchor="middle">500</text>
+<g transform="translate(450 1149) rotate(0)">
+<circle r="34" fill="#000000" fill-opacity="0.45" cy="2"/>
+<circle r="34" fill="#8C3A34"/>
+<rect x="-3.2" y="-33.5" width="6.4" height="10.2" rx="1.6" fill="#F0D9CF" fill-opacity="0.85" transform="rotate(0.0)"/>
+<rect x="-3.2" y="-33.5" width="6.4" height="10.2" rx="1.6" fill="#F0D9CF" fill-opacity="0.85" transform="rotate(45.0)"/>
+<rect x="-3.2" y="-33.5" width="6.4" height="10.2" rx="1.6" fill="#F0D9CF" fill-opacity="0.85" transform="rotate(90.0)"/>
+<rect x="-3.2" y="-33.5" width="6.4" height="10.2" rx="1.6" fill="#F0D9CF" fill-opacity="0.85" transform="rotate(135.0)"/>
+<rect x="-3.2" y="-33.5" width="6.4" height="10.2" rx="1.6" fill="#F0D9CF" fill-opacity="0.85" transform="rotate(180.0)"/>
+<rect x="-3.2" y="-33.5" width="6.4" height="10.2" rx="1.6" fill="#F0D9CF" fill-opacity="0.85" transform="rotate(225.0)"/>
+<rect x="-3.2" y="-33.5" width="6.4" height="10.2" rx="1.6" fill="#F0D9CF" fill-opacity="0.85" transform="rotate(270.0)"/>
+<rect x="-3.2" y="-33.5" width="6.4" height="10.2" rx="1.6" fill="#F0D9CF" fill-opacity="0.85" transform="rotate(315.0)"/>
+<circle r="20.4" fill="none" stroke="#000000" stroke-opacity="0.20"/>
+<circle r="34" fill="none" stroke="#FFFFFF" stroke-opacity="0.10"/>
+</g>
+<text x="450" y="1207" font-size="13" font-weight="500" fill="#F2EDDF" text-anchor="middle">1000</text>
+<g>
+<ellipse cx="600" cy="1194.6" rx="19.1" ry="8.6" fill="#000000" fill-opacity="0.42"/>
+<rect x="582.0" y="1165.4" width="36.0" height="21.6" fill="#B98C41"/>
+<rect x="582.0" y="1165.4" width="10.8" height="21.6" fill="#000000" fill-opacity="0.22"/>
+<rect x="607.6" y="1165.4" width="20.9" height="21.6" fill="#FFFFFF" fill-opacity="0.10"/>
+<ellipse cx="600" cy="1187.0" rx="18.0" ry="10.8" fill="#B98C41"/>
+<ellipse cx="600" cy="1187.0" rx="18.0" ry="10.8" fill="#000000" fill-opacity="0.28"/>
+<ellipse cx="600" cy="1179.8" rx="18.0" ry="10.8" fill="#B98C41"/>
+<path d="M582.0 1179.8 a18.0 10.8 0 0 0 36.0 0" fill="none" stroke="#000000" stroke-opacity="0.30"/>
+<path d="M582.0 1179.8 a18.0 10.8 0 0 1 36.0 0" fill="none" stroke="#FFFFFF" stroke-opacity="0.07"/>
+<ellipse cx="600" cy="1172.6" rx="18.0" ry="10.8" fill="#B98C41"/>
+<path d="M582.0 1172.6 a18.0 10.8 0 0 0 36.0 0" fill="none" stroke="#000000" stroke-opacity="0.30"/>
+<path d="M582.0 1172.6 a18.0 10.8 0 0 1 36.0 0" fill="none" stroke="#FFFFFF" stroke-opacity="0.07"/>
+<ellipse cx="600" cy="1165.4" rx="18.0" ry="10.8" fill="#B98C41"/>
+<path d="M582.0 1165.4 a18.0 10.8 0 0 0 36.0 0" fill="none" stroke="#000000" stroke-opacity="0.30"/>
+<path d="M582.0 1165.4 a18.0 10.8 0 0 1 36.0 0" fill="none" stroke="#FFFFFF" stroke-opacity="0.07"/>
+<ellipse cx="600" cy="1165.4" rx="18.0" ry="10.8" fill="#B98C41"/>
+<ellipse cx="609.66" cy="1168.75" rx="3.1" ry="2.0" fill="#FBF1D8" fill-opacity="0.9"/>
+<ellipse cx="600.00" cy="1172.10" rx="3.1" ry="2.0" fill="#FBF1D8" fill-opacity="0.9"/>
+<ellipse cx="590.34" cy="1168.75" rx="3.1" ry="2.0" fill="#FBF1D8" fill-opacity="0.9"/>
+<ellipse cx="590.34" cy="1162.05" rx="3.1" ry="2.0" fill="#FBF1D8" fill-opacity="0.9"/>
+<ellipse cx="600.00" cy="1158.70" rx="3.1" ry="2.0" fill="#FBF1D8" fill-opacity="0.9"/>
+<ellipse cx="609.66" cy="1162.05" rx="3.1" ry="2.0" fill="#FBF1D8" fill-opacity="0.9"/>
+<ellipse cx="600" cy="1165.4" rx="8.3" ry="5.0" fill="none" stroke="#000000" stroke-opacity="0.22"/>
+<ellipse cx="600" cy="1165.4" rx="18.0" ry="10.8" fill="none" stroke="#FFFFFF" stroke-opacity="0.12"/>
+</g>
+<text x="600" y="1207" font-size="11" font-weight="400" fill="#7E8B82" text-anchor="middle">スタック</text>
+<text x="48" y="1237" font-size="11" font-weight="400" fill="#9FAB9F">額は色と縁の点の数で二重に表す — 色だけに頼らない</text>
+<line x1="48" y1="1277" x2="732" y2="1277" stroke="#F2EDDF" stroke-opacity="0.10"/>
+<text x="48" y="1317" font-size="13" font-weight="500" fill="#E0AE55" letter-spacing="0.18em">余白と半径</text>
+<text x="48" y="1347" font-size="11" font-weight="400" fill="#7E8B82">外周</text>
+<text x="48" y="1373" font-size="17" font-weight="500" fill="#F2EDDF">24</text>
+<text x="188" y="1347" font-size="11" font-weight="400" fill="#7E8B82">行間</text>
+<text x="188" y="1373" font-size="17" font-weight="500" fill="#F2EDDF">8</text>
+<text x="328" y="1347" font-size="11" font-weight="400" fill="#7E8B82">パネル半径</text>
+<text x="328" y="1373" font-size="17" font-weight="500" fill="#F2EDDF">22</text>
+<text x="468" y="1347" font-size="11" font-weight="400" fill="#7E8B82">ピル半径</text>
+<text x="468" y="1373" font-size="17" font-weight="500" fill="#F2EDDF">28</text>
+<text x="608" y="1347" font-size="11" font-weight="400" fill="#7E8B82">カード半径</text>
+<text x="608" y="1373" font-size="17" font-weight="500" fill="#F2EDDF">10%</text>
+<text x="48" y="1429" font-size="13" font-weight="500" fill="#E0AE55" letter-spacing="0.06em">マーク — カードの角がめくれる。24px でも白い面と折れ角だけで読める</text>
+<g transform="translate(60.00 1455.00) scale(0.7200)" opacity="1.0"><path d="M12 22 a12 12 0 0 1 12 -12 h32 l24 24 v54 a12 12 0 0 1 -12 12 h-44 a12 12 0 0 1 -12 -12 Z" fill="#F2EDDF"/><path d="M56 10 l24 24 h-14 a10 10 0 0 1 -10 -10 Z" fill="#A9711F"/><g transform="translate(31 46) scale(0.34)"><path d="M50 8 C46 34 17 47 17 64 c0 11 8 19 18 19 3 0 6-1 8-3 l-5 16 h24 l-5-16 c2 2 5 3 8 3 10 0 18-8 18-19 0-17-29-30-33-56Z" fill="#0F1A15"/></g></g>
+<g transform="translate(172.00 1471.00) scale(0.4800)" opacity="1.0"><path d="M12 22 a12 12 0 0 1 12 -12 h32 l24 24 v54 a12 12 0 0 1 -12 12 h-44 a12 12 0 0 1 -12 -12 Z" fill="#F2EDDF"/><path d="M56 10 l24 24 h-14 a10 10 0 0 1 -10 -10 Z" fill="#A9711F"/><g transform="translate(31 46) scale(0.34)"><path d="M50 8 C46 34 17 47 17 64 c0 11 8 19 18 19 3 0 6-1 8-3 l-5 16 h24 l-5-16 c2 2 5 3 8 3 10 0 18-8 18-19 0-17-29-30-33-56Z" fill="#0F1A15"/></g></g>
+<g transform="translate(254.00 1485.00) scale(0.2400)" opacity="1.0"><path d="M12 22 a12 12 0 0 1 12 -12 h32 l24 24 v54 a12 12 0 0 1 -12 12 h-44 a12 12 0 0 1 -12 -12 Z" fill="#F2EDDF"/><path d="M56 10 l24 24 h-14 a10 10 0 0 1 -10 -10 Z" fill="#A9711F"/><g transform="translate(31 46) scale(0.34)"><path d="M50 8 C46 34 17 47 17 64 c0 11 8 19 18 19 3 0 6-1 8-3 l-5 16 h24 l-5-16 c2 2 5 3 8 3 10 0 18-8 18-19 0-17-29-30-33-56Z" fill="#0F1A15"/></g></g>
+<text x="320" y="1485" font-size="11" font-weight="400" fill="#7E8B82">72 / 48 / 24 — 実寸で確認済み（PWA アイコンは 192 を書き出し、24 で点検）</text>
+</svg>
