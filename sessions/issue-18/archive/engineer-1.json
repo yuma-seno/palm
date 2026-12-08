@@ -1,0 +1,32 @@
+{
+  "messages": [
+    {
+      "role": "user",
+      "content": "Issue #18: 画面とルームの state のずれを解消しルーム作成 API を足す（#17 の引き継ぎ）\n**Labels:** atomaton/sub-issue, atomaton/launched\n**Sub-issue of:** #4\n\n# 画面が読む state をルームの ClientState に揃える（#17 の引き継ぎ）\n\n**Sub-issue of:** #4\n\n## 背景\n\n#13 の UI（PR #16 マージ済み）と #12 のエンジン・ルーム（PR #15 マージ済み）のあいだで、クライアントが宣言する state の形と、socket から届く形にずれがある。詳細な調査結果は #17 に書いてある。この Issue はその作業を #4 の配下で実行するためのもの。作業の記録はこの Issue に書き、#17 は people が重複として閉じる判断をする。\n\n## ずれの内容（#17 からの引用）\n\n- カードのランク — `game/cards.ts` は `rank: number`（2〜14）、`src/game.ts` は `rank: string`（\"A\" \"K\"）\n- `ActionResult` — エンジンは `{ action, amount }` のみ。画面は `hand`（役名）と `delta`（収支）を描く。どこで作るかを決めて 1 か所に置く\n- `bigBlind` が state に無い — ブラインドは初回接続のクエリで決まる（既定 10/20）。state に載せるかルーム作成時に返すかを決める\n- `bet` の額の意味 — サーバーは「そのラウンドで置く合計額」。クライアントの useBetDrag は「これから置くチップ」。既に bet が出ている手では合計額と合わない\n- 席の範囲と error code — 席は 0〜8、クライアントは 1〜9 を走り、`seat-taken` を見ているが実際は `seat_taken`。埋まったら次の席へ進まない\n- `src/game.ts` の冒頭コメント「The shape is #12's contract」は現状不正確\n\n## スコープ\n\n1. ずれの吸収を 1 か所の変換に置くか、`src/game.ts` の型を `game/` の公開型（`ClientState`）に合わせる。wire の形を画面側に漏らさない\n2. 上の 5 点をすべて解消する\n3. 席が埋まっているとき次の席へ進むことをテストで担保\n4. ルーム作成 API（`POST /api/rooms`）を追加し、`/r/<code>` を通しで動かした記録を PR に載せる。コードは 4 文字（#6 のデザイン 02 が QR と併記するコードと同じ）。作成者はパスキーのトークンを要求する\n5. 役名と収支の生成場所を決めて実装する（エンジンがショーダウンで持っている情報から組み、ClientState に載せる。自分の分だけ）\n\n## 完了条件（close condition）\n\n- 実サーバー（`/api/rooms/<code>/ws`）の state で、#6 のデザインの絵がギャラリーと同じに出る記録が PR にあること\n- 席のフォールバックのテストが緑であること\n- `POST /api/rooms` → `/r/<code>` の通し動作の記録が PR にあること\n- PR が親ブランチ（`atomaton/issue-4`）へマージされ、typecheck / build / test が緑であること",
+      "atoma_metadata": {
+        "source": "github",
+        "layer": "github-context",
+        "event_type": "issue_opened",
+        "id": "issue-18",
+        "author": "github-actions[bot]",
+        "created_at": "2026-12-08T16:09:48Z"
+      }
+    },
+    {
+      "role": "user",
+      "content": "The people you may call in your closing message: @yuma-seno. @yuma-seno is the one this work belongs to.\n\nA closing message calls at most one thing: one agent, as a line holding nothing but `/name`; or one of those people, as a single `@login`; or nobody, and the machinery tells the person this work belongs to. A mention of one of them is a call — write one only when you are handing the work to them. Two calls, an agent and a person or two of either, are refused: the message is posted with its mentions left as text, nothing in it is started, and the machinery makes the call itself."
+    },
+    {
+      "role": "user",
+      "content": "This run was started by the `atomaton` agent, which is waiting on your result. When you finish, report back to it: end your response with a line holding nothing but `/atomaton`, followed by what you concluded and what it should do next. Do not end with a plain comment and no such line -- the agent that started you would never be told the work is done."
+    }
+  ],
+  "metadata": {
+    "github_context": {
+      "version": 1,
+      "snapshot_hash": "0a7d45cad48331054e0ce88f89f0c0fc2d6ba203f77f792acb8bb580902ca2c5",
+      "event_count": 1,
+      "agent": "engineer"
+    }
+  }
+}
