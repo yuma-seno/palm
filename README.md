@@ -20,7 +20,7 @@ npm run dev        # http://localhost:5173/
 | `npm run dev` | 開発サーバー |
 | `npm run typecheck` | `tsc --noEmit`（`src` / `worker` / `vite.config.ts` の 3 つ） |
 | `npm run build` | `vite build`（`dist/client` と `dist/palm_poker`） |
-| `npm run deploy` | `wrangler deploy`（下の準備が要ります） |
+| `npm run deploy` | `npm run build` してから `wrangler deploy`（下の準備が要ります） |
 
 ### 置き場所
 
@@ -46,9 +46,11 @@ new WebSocket('ws://localhost:5173/api/rooms/demo/ws').onmessage = (e) => consol
 2. リポジトリのシークレット（Settings → Secrets and variables → Actions）に次を設定する
    - `CLOUDFLARE_API_TOKEN` — Workers と D1 を触れるトークン
    - `CLOUDFLARE_ACCOUNT_ID` — 対象のアカウント id
-3. `.github/atomaton/config.yaml` の `deploy.on_merge` に `wrangler deploy` を足す
+3. `.github/atomaton/config.yaml` の `deploy.on_merge` に `npm run deploy` を足す
 
 手元から出すなら `npx wrangler login` のあと `npm run deploy` です。`wrangler login` は対話式なので CI からは使えません。CI は上の 2 つのシークレットで認証します。
+
+`wrangler deploy` は `vite build` が書き出す `dist/palm_poker/wrangler.json` を読んでデプロイします。このファイルが `assets` の `directory` を持つので、ビルドを飛ばすと `The assets property in your configuration is missing the required directory property.` で落ちます。`npm run deploy` はビルドを畳んであるので、CI でも手元でもこの 1 コマンドで足ります（`dist` はコミットしていないので、デプロイの job は必ずビルドから始まります）。
 
 ---
 
