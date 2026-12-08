@@ -1,18 +1,18 @@
 diff --git a/README.md b/README.md
-index 6254bd5..7232a55 100644
+index 7d5a47d..480d5d7 100644
 --- a/README.md
 +++ b/README.md
 @@ -2,7 +2,7 @@
  
  全員のスマホを机に置いて対面で遊ぶ、リアルタイムポーカーの PWA です。
  
--パスキー認証までは実装済みです。ゲームのルールと画面はまだ入っていません。
-+パスキー認証と、対局の画面（デザイン 01〜10）・4 つのジェスチャー・ルームの WebSocket クライアント・PWA のシェルまでが入っています。ルームの進行（ベットの裁定・ショーダウン）と、ルームを作る／始める API はまだ実装されていません。
+-ゲームのルール・ルームの状態・パスキー認証は入っています。画面とジェスチャーはまだ入っていません。
++ゲームのルール・ルームの状態・パスキー認証と、対局の画面（デザイン 01〜10）・4 つのジェスチャー・ルームの WebSocket クライアント・PWA のシェルまでが入っています。画面が読む state の形はまだルームが送るものと揃っていません（`worker/room.ts` の `ClientState` と `src/game.ts` の `TableState`）。ルームを作る／始める API もまだありません。
  
  ## 開発
  
-@@ -29,6 +29,32 @@ npm run dev        # http://localhost:5173/
- - `worker/` — Cloudflare Worker 1 本。`worker/index.ts` が入口、`worker/room.ts` がルームごとの Durable Object `Room`
+@@ -30,6 +30,34 @@ npm run dev        # http://localhost:5173/
+ - `worker/` — Cloudflare Worker 1 本。`worker/index.ts` が入口、`worker/auth/` がパスキー認証、`worker/room.ts` がルームごとの Durable Object `Room`
  - `wrangler.jsonc` — Durable Object・D1・静的アセットのバインディング
  
 +### 画面
@@ -41,26 +41,19 @@ index 6254bd5..7232a55 100644
 +
 +触覚（`navigator.vibrate`）は補助で、iOS では鳴りません。光・音・ラインの発光が確認の本体です（`src/haptics.ts` / `src/sound.ts`）。
 +
++`prefers-reduced-motion: reduce` のときは、持ち上がりと落下をその場のクロスフェード（120ms）に置き換えます。ラインの光は残します（spec §5 ルール 6）。
++
  ### 認証
  
  認証はパスキーだけで、パスワードもメールアドレスも持ちません。資格情報は D1 の `users` と `passkey_credentials` に保存します（`migrations/0001_auth.sql`）。確認が通ったあとは HMAC で署名したトークンを返し、サーバー側にセッションは保存しません。
-@@ -69,6 +95,27 @@ ws.onmessage = (e) => console.log(e.data)
+@@ -79,8 +107,18 @@ ws.onopen = () => ws.send(JSON.stringify({ type: 'join', seat: 0 }))
  
- Worker は検証に通ったリクエストへ `X-User-Id` ヘッダを付けてから `Room` に渡します。クライアントが同じ名前で送ってきたヘッダは捨てます。
+ Worker は検証に通ったリクエストへ `X-User-Id` ヘッダを付けてから `Room` に渡します。クライアントが同じ名前で送ってきたヘッダは捨てます。`Room` はそのヘッダだけを本人とみなすので、切断して戻ってきたプレイヤーは同じ席・同じ手札に戻ります。
  
-+### ルームのメッセージ
++画面側は `src/room.ts` がこの socket を張ります。切断は 500ms から倍々で 8 秒頭打ちの間隔で繋ぎ直し、繋がったら `join` を送り直します（state は毎回まるごと来るので、取りこぼしの再生はしません）。
 +
-+`src/room.ts` がその socket を張ります。こちらから送るのは 2 つだけです。
-+
-+```jsonc
-+{"type":"join","seat":3}
-+{"type":"action","action":"bet","amount":400}   // action は check / fold / bet / call / allin
-+```
-+
-+サーバーからは `{"type":"state","state":{…}}`（接続直後と、変わるたび）と `{"type":"error","code":"…"}` が来ます。state は「自分に見える分だけ」のスナップショットなので、切断しても繋ぎ直して `join` を送り直せば足ります（取りこぼしの再生はしません）。再接続は 500ms から倍々で、8 秒で頭打ちです。
-+
-+`TableState` の形は `src/game.ts` にあります。`bigBlind` と `canStart` も state で来る想定です。
-+
+ ブラインドは最初の接続のクエリで決まります（既定 10/20）。`ws://localhost:5173/api/rooms/demo/ws?token=...&sb=25&bb=50` のようにつなぐと、そのルームは 25/50 で続きます。2 人以上そろってから最後の変化が 5 秒続くと次のハンドが自動で始まり、誰も何もしないまま 6 時間たつとルームのストレージは消えます。
+ 
 +### 開発用ギャラリー
 +
 +`npm run dev` のあと `/dev/?s=05` を開くと、固定のデータで 1 画面ずつ出せます。使えるのは `01`〜`06`・`06n`・`09`・`10` で、`05`・`06`・`10` は同じ対局画面（`06` は自分の番、`10` はヒントを重ねたところ、`06n` はコール額 0 でノックが効く状態）です。`07`（手札をめくったところ）と `08`（チップを運んでいるところ）は押して初めて出るので、ギャラリーではなくジェスチャーを動かして撮ります。開発ビルドにだけ入り、`vite build` の成果物には入りません。デザインのモックと同じセーフエリア（上 59px / 下 34px）を当ててあるので、スクリーンショットの比較に使えます。
@@ -670,7 +663,7 @@ index b975c9e..4345adb 100644
        "version": "4.1.0-beta.10",
        "resolved": "https://registry.npmjs.org/youch/-/youch-4.1.0-beta.10.tgz",
 diff --git a/package.json b/package.json
-index 5d80b82..3a9b23c 100644
+index b1a15cd..8d596fb 100644
 --- a/package.json
 +++ b/package.json
 @@ -12,7 +12,10 @@
