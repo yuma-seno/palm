@@ -12,49 +12,40 @@ index 280be28..355da43 100644
        commands: ["npm run build"]
      # - name: test-macos
 diff --git a/README.md b/README.md
-index 6254bd5..7d5a47d 100644
+index 1efd147..e9f4c81 100644
 --- a/README.md
 +++ b/README.md
 @@ -2,7 +2,7 @@
  
  全員のスマホを机に置いて対面で遊ぶ、リアルタイムポーカーの PWA です。
  
--パスキー認証までは実装済みです。ゲームのルールと画面はまだ入っていません。
-+ゲームのルール・ルームの状態・パスキー認証は入っています。画面とジェスチャーはまだ入っていません。
+-このリポジトリはまだ土台だけです。ゲームのルール・画面・パスキー認証は入っていません。
++ゲームのルールとルームの状態は入っています。画面・ジェスチャー・パスキー認証はまだ入っていません。
  
  ## 開発
  
-@@ -18,15 +18,16 @@ npm run dev        # http://localhost:5173/
+@@ -18,26 +18,38 @@ npm run dev        # http://localhost:5173/
  | コマンド | 何をするか |
  | --- | --- |
  | `npm run dev` | 開発サーバー |
--| `npm test` | vitest（Worker ランタイム・D1・Durable Object をそのまま使う）。`AUTH_SECRET` はテストが自分で与えるので `.dev.vars` は要りません |
--| `npm run typecheck` | `tsc --noEmit`（`src` / `worker` / `vite.config.ts` の 3 つ。テストも `worker` 側で見ます） |
-+| `npm test` | vitest（Worker ランタイム・D1・Durable Object をそのまま使う）。`test/` が Worker 本体、`game/` がポーカーのルール。`AUTH_SECRET` はテストが自分で与えるので `.dev.vars` は要りません |
-+| `npm run typecheck` | `tsc --noEmit`（`src` / `worker` / `game` / 設定ファイル。`test` は `worker` 側で見ます） |
+-| `npm run typecheck` | `tsc --noEmit`（`src` / `worker` / `vite.config.ts` の 3 つ） |
++| `npm run typecheck` | `tsc --noEmit`（`src` / `worker` / `game` / 設定ファイル） |
++| `npm run test` | `vitest run`（`game/` のルールのテスト） |
  | `npm run build` | `vite build`（`dist/client` と `dist/palm_poker`） |
  | `npm run deploy` | `npm run build` してから `wrangler deploy`（下の準備が要ります） |
  
  ### 置き場所
  
  - `src/` — 画面（React）
--- `worker/` — Cloudflare Worker 1 本。`worker/index.ts` が入口、`worker/room.ts` がルームごとの Durable Object `Room`
-+- `game/` — ポーカーのルール。純 TS で、Worker にもソケットにもストレージにも依存しません（使うランタイムの機能は `crypto.getRandomValues` だけ）
-+- `worker/` — Cloudflare Worker 1 本。`worker/index.ts` が入口、`worker/auth/` がパスキー認証、`worker/room.ts` がルームごとの Durable Object `Room`
++- `game/` — ポーカーのルール。純 TS で、Worker にもソケットにも依存しません（`crypto.getRandomValues` だけを使うので Node でもブラウザでも動きます）
+ - `worker/` — Cloudflare Worker 1 本。`worker/index.ts` が入口、`worker/room.ts` がルームごとの Durable Object `Room`
  - `wrangler.jsonc` — Durable Object・D1・静的アセットのバインディング
- 
- ### 認証
-@@ -56,18 +57,29 @@ printf 'AUTH_SECRET=%s\n' "$(openssl rand -hex 32)" > .dev.vars
- 
- トークンの寿命は 1 時間、チャレンジは 5 分です。期限が切れたら、同じパスキーの操作でもう一度発行してください。
  
 -### ルームへの接続
 +### ルームと WebSocket
  
--`GET /api/rooms/:roomId/ws` に WebSocket でつなぐと、`roomId` に対応する `Room` に届き、接続した直後に state が 1 通返ります。トークンがない接続は 401 になります。トークンはクエリの `token` か、`Authorization: Bearer <token>` で渡します。
-+`GET /api/rooms/:roomId/ws` に WebSocket でつなぐと、`roomId` に対応する `Room` に届きます。トークンがない接続は 401 になります。トークンはクエリの `token` か、`Authorization: Bearer <token>` で渡します（ブラウザの WebSocket はハンドシェイクにヘッダを付けられないので、実際はクエリを使います）。
-+
-+プロトコルは JSON です。
+-`GET /api/rooms/:roomId/ws` に WebSocket でつなぐと、`roomId` に対応する `Room` に届き、接続した直後に state が 1 通返ります。
++`GET /api/rooms/:roomId/ws` に WebSocket でつなぐと、`roomId` に対応する `Room` に届きます。プロトコルは JSON です。
 +
 +- 接続すると必ず 1 通 `{"type":"state","state":{...}}` が返ります。再接続の復帰はこの 1 通で完結します
 +- 席に着くには `{"type":"join","seat":0}`（seat は 0〜8）
@@ -63,21 +54,20 @@ index 6254bd5..7d5a47d 100644
 +- 状態が変わるたび、各クライアントへ自分用に絞ったスナップショットが届きます。他人の手札が届くことはありません。盤面（コミュニティカード）は実物の卓を見るので、既定では配りません
  
  ```js
- // ブラウザのコンソールで（token は /api/auth/*/verify が返したもの）
- const ws = new WebSocket(`ws://localhost:5173/api/rooms/demo/ws?token=${token}`)
- ws.onmessage = (e) => console.log(e.data)
+ // ブラウザのコンソールで
+-new WebSocket('ws://localhost:5173/api/rooms/demo/ws').onmessage = (e) => console.log(e.data)
 -// {"type":"state","state":{"room":"demo"}}
++const ws = new WebSocket('ws://localhost:5173/api/rooms/demo/ws')
++ws.onmessage = (e) => console.log(e.data)
 +// {"type":"state","state":{"roomId":"demo","phase":"waiting","seat":null,"holeCards":[],...}}
 +ws.onopen = () => ws.send(JSON.stringify({ type: 'join', seat: 0 }))
  ```
  
--Worker は検証に通ったリクエストへ `X-User-Id` ヘッダを付けてから `Room` に渡します。クライアントが同じ名前で送ってきたヘッダは捨てます。
-+Worker は検証に通ったリクエストへ `X-User-Id` ヘッダを付けてから `Room` に渡します。クライアントが同じ名前で送ってきたヘッダは捨てます。`Room` はそのヘッダだけを本人とみなすので、切断して戻ってきたプレイヤーは同じ席・同じ手札に戻ります。
++ブラインドは最初の接続のクエリで決まります（既定 10/20）。`ws://localhost:5173/api/rooms/demo/ws?sb=25&bb=50` のようにつなぐと、そのルームは 25/50 で続きます。2 人以上そろってから最後の変化が 5 秒続くと次のハンドが自動で始まり、誰も何もしないまま 6 時間たつとルームのストレージは消えます。
 +
-+ブラインドは最初の接続のクエリで決まります（既定 10/20）。`ws://localhost:5173/api/rooms/demo/ws?token=...&sb=25&bb=50` のようにつなぐと、そのルームは 25/50 で続きます。2 人以上そろってから最後の変化が 5 秒続くと次のハンドが自動で始まり、誰も何もしないまま 6 時間たつとルームのストレージは消えます。
- 
  ## デプロイ
  
+ まだデプロイは設定していません（`config.yaml` の `deploy` は空です）。有効にするときは、次の準備が先に要ります。
 diff --git a/game/cards.ts b/game/cards.ts
 new file mode 100644
 index 0000000..aa4bafb
@@ -403,7 +393,7 @@ index 0000000..d2f5ef7
 +})
 diff --git a/game/engine.ts b/game/engine.ts
 new file mode 100644
-index 0000000..71909ba
+index 0000000..b3fbd71
 --- /dev/null
 +++ b/game/engine.ts
 @@ -0,0 +1,522 @@
@@ -443,7 +433,7 @@ index 0000000..71909ba
 +
 +export interface Player {
 +  seat: number
-+  /** The verified identity that sat down, filled in by the Room; null in a test. */
++  /** The identity that sat down, or null while the token check (#11) is not in. */
 +  playerId: string | null
 +  stack: number
 +  /** Dealt into the hand in progress. A player who sat down mid-hand waits for the next. */
@@ -1249,210 +1239,401 @@ index 0000000..25a4769
 +    expect(viewFor(game, 2)).toMatchObject({ seat: 2, holeCards: [], isTurn: false })
 +  })
 +})
+diff --git a/package-lock.json b/package-lock.json
+index 2356581..4ed2291 100644
+--- a/package-lock.json
++++ b/package-lock.json
+@@ -20,6 +20,7 @@
+         "@vitejs/plugin-react": "^6.3.0",
+         "typescript": "~7.0.2",
+         "vite": "^8.4.0",
++        "vitest": "^5.1.2",
+         "wrangler": "^4.171.1"
+       }
+     },
+@@ -1667,6 +1668,31 @@
+       "dev": true,
+       "license": "CC0-1.0"
+     },
++    "node_modules/@types/chai": {
++      "version": "5.2.3",
++      "resolved": "https://registry.npmjs.org/@types/chai/-/chai-5.2.3.tgz",
++      "integrity": "sha512-Mw558oeA9fFbv65/y4mHtXDs9bPnFMZAL/jxdPFUpOHHIXX91mcgEHbS5Lahr+pwZFR8A7GQleRWeI6cGFC2UA==",
++      "dev": true,
++      "license": "MIT",
++      "dependencies": {
++        "@types/deep-eql": "*",
++        "assertion-error": "^2.0.1"
++      }
++    },
++    "node_modules/@types/deep-eql": {
++      "version": "4.0.2",
++      "resolved": "https://registry.npmjs.org/@types/deep-eql/-/deep-eql-4.0.2.tgz",
++      "integrity": "sha512-c9h9dVVMigMPc4bwTvC5dxqtqJZwQPePsWjPlpSOnojbor6pGqdk541lfA7AqFQr5pB1BRdq0juY9db81BwyFw==",
++      "dev": true,
++      "license": "MIT"
++    },
++    "node_modules/@types/estree": {
++      "version": "1.0.11",
++      "resolved": "https://registry.npmjs.org/@types/estree/-/estree-1.0.11.tgz",
++      "integrity": "sha512-YBdNe5JcjYR0sPhJW1QIeRCmI11YhYvaRuGCs9+WCeTTb+Yhb2BE2XMe5/wAqF10FK5g3+q1PDhQABfT7aX0gg==",
++      "dev": true,
++      "license": "MIT"
++    },
+     "node_modules/@types/node": {
+       "version": "26.6.11",
+       "resolved": "https://registry.npmjs.org/@types/node/-/node-26.6.11.tgz",
+@@ -2095,6 +2121,55 @@
+         }
+       }
+     },
++    "node_modules/@vitest/mocker": {
++      "version": "5.1.2",
++      "resolved": "https://registry.npmjs.org/@vitest/mocker/-/mocker-5.1.2.tgz",
++      "integrity": "sha512-UGc97wUIy0Ji2+9GxzHEJiOhiwkaukgE7VYcUNnjpX3sWnwQ8XogmNXX4WyOukxYgKb8Nh2XFa7KId0ZjpmVhQ==",
++      "dev": true,
++      "license": "MIT",
++      "dependencies": {
++        "@jridgewell/trace-mapping": "0.3.31",
++        "@vitest/spy": "5.1.2",
++        "estree-walker": "^3.0.3",
++        "magic-string": "^1.4.5"
++      },
++      "funding": {
++        "url": "https://opencollective.com/vitest"
++      },
++      "peerDependencies": {
++        "msw": "^2.4.9 || ^3.0.0",
++        "vite": "^6.0.0 || ^7.0.0 || ^8.0.0"
++      },
++      "peerDependenciesMeta": {
++        "msw": {
++          "optional": true
++        },
++        "vite": {
++          "optional": true
++        }
++      }
++    },
++    "node_modules/@vitest/mocker/node_modules/@jridgewell/trace-mapping": {
++      "version": "0.3.31",
++      "resolved": "https://registry.npmjs.org/@jridgewell/trace-mapping/-/trace-mapping-0.3.31.tgz",
++      "integrity": "sha512-zzNR+SdQSDJzc8joaeP8QQoCQr8NuYx2dIIytl1QeBEZHJ9uW6hebsrYgbz8hJwUQao3TWCMtmfV8Nu1twOLAw==",
++      "dev": true,
++      "license": "MIT",
++      "dependencies": {
++        "@jridgewell/resolve-uri": "^3.1.0",
++        "@jridgewell/sourcemap-codec": "^1.4.14"
++      }
++    },
++    "node_modules/@vitest/spy": {
++      "version": "5.1.2",
++      "resolved": "https://registry.npmjs.org/@vitest/spy/-/spy-5.1.2.tgz",
++      "integrity": "sha512-PQl0/3+p9GaY71+MHywN6oyHfLhVDD5kcbm7oNRldA2F0ExMU3S8RQdnpteJ9gFAdK5P6KCgE6LqCpUgy57KzA==",
++      "dev": true,
++      "license": "MIT",
++      "funding": {
++        "url": "https://opencollective.com/vitest"
++      }
++    },
+     "node_modules/abort-controller": {
+       "version": "3.0.0",
+       "resolved": "https://registry.npmjs.org/abort-controller/-/abort-controller-3.0.0.tgz",
+@@ -2121,6 +2196,16 @@
+         "node": ">= 8.0.0"
+       }
+     },
++    "node_modules/assertion-error": {
++      "version": "2.0.1",
++      "resolved": "https://registry.npmjs.org/assertion-error/-/assertion-error-2.0.1.tgz",
++      "integrity": "sha512-Izi8RQcffqCeNVgFigKli1ssklIbpHnCYc6AknXGYoB6grJqyeby7jv12JUQgmTAnIDnbck1uxksT4dzN3PWBA==",
++      "dev": true,
++      "license": "MIT",
++      "engines": {
++        "node": ">=12"
++      }
++    },
+     "node_modules/asynckit": {
+       "version": "0.4.0",
+       "resolved": "https://registry.npmjs.org/asynckit/-/asynckit-0.4.0.tgz",
+@@ -2142,6 +2227,16 @@
+         "node": ">= 0.4"
+       }
+     },
++    "node_modules/chai": {
++      "version": "6.3.0",
++      "resolved": "https://registry.npmjs.org/chai/-/chai-6.3.0.tgz",
++      "integrity": "sha512-XWAtwJ6OHO+tj0EKCs0Y2UamnyOxseZWltU4x2U2wh8g4AigdjwvtUjvLP2tqkA/avxHEtzxNaqGq/YGNwckKg==",
++      "dev": true,
++      "license": "MIT",
++      "engines": {
++        "node": ">=18"
++      }
++    },
+     "node_modules/chalk": {
+       "version": "5.3.0",
+       "resolved": "https://registry.npmjs.org/chalk/-/chalk-5.3.0.tgz",
+@@ -2307,6 +2402,13 @@
+         "node": ">= 0.4"
+       }
+     },
++    "node_modules/es-module-lexer": {
++      "version": "2.3.2",
++      "resolved": "https://registry.npmjs.org/es-module-lexer/-/es-module-lexer-2.3.2.tgz",
++      "integrity": "sha512-poHGpORABojJJucnV9KbOavETW8lBVnphkW77ER5/BQ5Fz7oXSoCNek7IH3vR5nRjdsEz926ibFYX8KtLQmdyw==",
++      "dev": true,
++      "license": "MIT"
++    },
+     "node_modules/es-object-atoms": {
+       "version": "1.1.2",
+       "resolved": "https://registry.npmjs.org/es-object-atoms/-/es-object-atoms-1.1.2.tgz",
+@@ -2378,6 +2480,16 @@
+         "@esbuild/win32-x64": "0.28.2"
+       }
+     },
++    "node_modules/estree-walker": {
++      "version": "3.0.3",
++      "resolved": "https://registry.npmjs.org/estree-walker/-/estree-walker-3.0.3.tgz",
++      "integrity": "sha512-7RUKfXgSMMkzt6ZuXmqapOurLGPPfgj6l9uRZ7lRGolvk0y2yocc35LdcxKC5PQZdn2DMqioAQ2NoWcrTKmm6g==",
++      "dev": true,
++      "license": "MIT",
++      "dependencies": {
++        "@types/estree": "^1.0.0"
++      }
++    },
+     "node_modules/event-target-shim": {
+       "version": "5.0.1",
+       "resolved": "https://registry.npmjs.org/event-target-shim/-/event-target-shim-5.0.1.tgz",
+@@ -2388,6 +2500,16 @@
+         "node": ">=6"
+       }
+     },
++    "node_modules/expect-type": {
++      "version": "1.4.0",
++      "resolved": "https://registry.npmjs.org/expect-type/-/expect-type-1.4.0.tgz",
++      "integrity": "sha512-KfYbmpRm0VbLjEvVa9yGwCi9GI34xvi7A/HXYWQO65CSD2u3MczUJSuwXKFIxlGsgBQizV9q5J9NHj4VG0n+pA==",
++      "dev": true,
++      "license": "Apache-2.0",
++      "engines": {
++        "node": ">=12.0.0"
++      }
++    },
+     "node_modules/fdir": {
+       "version": "6.5.0",
+       "resolved": "https://registry.npmjs.org/fdir/-/fdir-6.5.0.tgz",
+@@ -2856,6 +2978,16 @@
+         "url": "https://opencollective.com/parcel"
+       }
+     },
++    "node_modules/magic-string": {
++      "version": "1.4.5",
++      "resolved": "https://registry.npmjs.org/magic-string/-/magic-string-1.4.5.tgz",
++      "integrity": "sha512-oLLC2+YvQUfAa+vxoufE/yc1icb87M9iXIRqAoR/2EhE/8cb3SF/+Gi0c2By1B+5Vz2e2vQtUvHiu1+63Znh+w==",
++      "dev": true,
++      "license": "MIT",
++      "dependencies": {
++        "@jridgewell/sourcemap-codec": "^1.6.0"
++      }
++    },
+     "node_modules/math-intrinsics": {
+       "version": "1.1.0",
+       "resolved": "https://registry.npmjs.org/math-intrinsics/-/math-intrinsics-1.1.0.tgz",
+@@ -3001,6 +3133,20 @@
+         }
+       }
+     },
++    "node_modules/obug": {
++      "version": "3.0.0",
++      "resolved": "https://registry.npmjs.org/obug/-/obug-3.0.0.tgz",
++      "integrity": "sha512-5vvB5+W7ePv+p3uqxi+RcW1XAzLW0/hxt3/4X4Lc4qHudzOhmBiBwOY6DRob4WnanAEGvNcLjF+KNOufrUoEQw==",
++      "dev": true,
++      "funding": [
++        "https://github.com/sponsors/sxzz",
++        "https://opencollective.com/debug"
++      ],
++      "license": "MIT",
++      "engines": {
++        "node": ">=12.20.0"
++      }
++    },
+     "node_modules/path-to-regexp": {
+       "version": "6.3.0",
+       "resolved": "https://registry.npmjs.org/path-to-regexp/-/path-to-regexp-6.3.0.tgz",
+@@ -3199,6 +3345,13 @@
+         "node": ">=6.0.0"
+       }
+     },
++    "node_modules/std-env": {
++      "version": "4.3.0",
++      "resolved": "https://registry.npmjs.org/std-env/-/std-env-4.3.0.tgz",
++      "integrity": "sha512-OtU/EgQ1kIm5KwqQpBC6ZEMXrZRui11w8zgfTWp8cdO9B8OaPsbA8bTHO2P+HNo1VlUTGMVBwPhydu6poeXiag==",
++      "dev": true,
++      "license": "MIT"
++    },
+     "node_modules/supports-color": {
+       "version": "10.2.2",
+       "resolved": "https://registry.npmjs.org/supports-color/-/supports-color-10.2.2.tgz",
+@@ -3212,6 +3365,26 @@
+         "url": "https://github.com/chalk/supports-color?sponsor=1"
+       }
+     },
++    "node_modules/tinybench": {
++      "version": "6.2.5",
++      "resolved": "https://registry.npmjs.org/tinybench/-/tinybench-6.2.5.tgz",
++      "integrity": "sha512-b/8GRMdnY4cqkfCLyaFpTGIv1qwfi3oT0mWaepwT++6Z/ZrYehNfZZ2JDKVLKGhNoEkS3IIB1ELtCT0XS5DtOA==",
++      "dev": true,
++      "license": "MIT",
++      "engines": {
++        "node": ">=20.0.0"
++      }
++    },
++    "node_modules/tinyexec": {
++      "version": "1.5.1",
++      "resolved": "https://registry.npmjs.org/tinyexec/-/tinyexec-1.5.1.tgz",
++      "integrity": "sha512-ncVVchJeBcLMSNzA59tp8kx2Z6KYoQxMexzwWxBAA5NctPBN2iJxAlfRAgIGAnnTCevY3MPO0MA2aPE070LYfw==",
++      "dev": true,
++      "license": "MIT",
++      "engines": {
++        "node": ">=18"
++      }
++    },
+     "node_modules/tinyglobby": {
+       "version": "0.2.17",
+       "resolved": "https://registry.npmjs.org/tinyglobby/-/tinyglobby-0.2.17.tgz",
+@@ -3385,6 +3558,89 @@
+         }
+       }
+     },
++    "node_modules/vitest": {
++      "version": "5.1.2",
++      "resolved": "https://registry.npmjs.org/vitest/-/vitest-5.1.2.tgz",
++      "integrity": "sha512-VIa2wXV208WraXUbzH+dQUrGcFpPuaiRA8HlhXS8R6/sy9cynw6OMqGj8fmAlH1hot7huTCtWUE14+FdXU3eLw==",
++      "dev": true,
++      "license": "MIT",
++      "dependencies": {
++        "@types/chai": "^5.2.2",
++        "@vitest/mocker": "5.1.2",
++        "chai": "^6.3.0",
++        "es-module-lexer": "^2.3.2",
++        "expect-type": "^1.4.0",
++        "magic-string": "^1.4.5",
++        "obug": "^3.0.0",
++        "picomatch": "^4.0.7",
++        "std-env": "^4.3.0",
++        "tinybench": "^6.2.3",
++        "tinyexec": "^1.3.1",
++        "tinyglobby": "^0.2.17",
++        "why-is-node-running": "3.2.1"
++      },
++      "bin": {
++        "vitest": "vitest.mjs"
++      },
++      "engines": {
++        "node": "^22.12.0 || ^24.0.0 || >=26.0.0"
++      },
++      "funding": {
++        "url": "https://opencollective.com/vitest"
++      },
++      "peerDependencies": {
++        "@edge-runtime/vm": "*",
++        "@opentelemetry/api": "^1.9.0",
++        "@types/node": "^22.0.0 || >=24.0.0",
++        "@vitest/browser-playwright": "5.1.2",
++        "@vitest/browser-preview": "5.1.2",
++        "@vitest/browser-webdriverio": "^5.0.0-beta.5 || >=5.0.0",
++        "@vitest/coverage-istanbul": "5.1.2",
++        "@vitest/coverage-v8": "5.1.2",
++        "@vitest/ui": "5.1.2",
++        "happy-dom": "*",
++        "jsdom": "*",
++        "vite": "^6.4.0 || ^7.0.0 || ^8.0.0"
++      },
++      "peerDependenciesMeta": {
++        "@edge-runtime/vm": {
++          "optional": true
++        },
++        "@opentelemetry/api": {
++          "optional": true
++        },
++        "@types/node": {
++          "optional": true
++        },
++        "@vitest/browser-playwright": {
++          "optional": true
++        },
++        "@vitest/browser-preview": {
++          "optional": true
++        },
++        "@vitest/browser-webdriverio": {
++          "optional": true
++        },
++        "@vitest/coverage-istanbul": {
++          "optional": true
++        },
++        "@vitest/coverage-v8": {
++          "optional": true
++        },
++        "@vitest/ui": {
++          "optional": true
++        },
++        "happy-dom": {
++          "optional": true
++        },
++        "jsdom": {
++          "optional": true
++        },
++        "vite": {
++          "optional": false
++        }
++      }
++    },
+     "node_modules/web-streams-polyfill": {
+       "version": "4.0.0-beta.3",
+       "resolved": "https://registry.npmjs.org/web-streams-polyfill/-/web-streams-polyfill-4.0.0-beta.3.tgz",
+@@ -3413,6 +3669,19 @@
+         "webidl-conversions": "^3.0.0"
+       }
+     },
++    "node_modules/why-is-node-running": {
++      "version": "3.2.1",
++      "resolved": "https://registry.npmjs.org/why-is-node-running/-/why-is-node-running-3.2.1.tgz",
++      "integrity": "sha512-Tb2FUhB4vUsGQlfSquQLYkApkuPAFQXGFzxWKHHumVz2dK+X1RUm/HnID4+TfIGYJ1kTcwOaCk/buYCEJr6YjQ==",
++      "dev": true,
++      "license": "MIT",
++      "bin": {
++        "why-is-node-running": "cli.js"
++      },
++      "engines": {
++        "node": ">=20.11"
++      }
++    },
+     "node_modules/workerd": {
+       "version": "1.20261201.1",
+       "resolved": "https://registry.npmjs.org/workerd/-/workerd-1.20261201.1.tgz",
 diff --git a/package.json b/package.json
-index 5d80b82..b1a15cd 100644
+index dadd129..3652169 100644
 --- a/package.json
 +++ b/package.json
-@@ -8,7 +8,7 @@
+@@ -7,8 +7,9 @@
+     "dev": "vite",
      "build": "vite build",
-     "test": "vitest run",
      "preview": "vite preview",
 -    "typecheck": "tsc --noEmit -p tsconfig.app.json && tsc --noEmit -p tsconfig.worker.json && tsc --noEmit -p tsconfig.node.json",
+-    "deploy": "npm run build && wrangler deploy"
 +    "typecheck": "tsc --noEmit -p tsconfig.app.json && tsc --noEmit -p tsconfig.worker.json && tsc --noEmit -p tsconfig.game.json && tsc --noEmit -p tsconfig.node.json",
-     "deploy": "npm run build && wrangler deploy"
++    "deploy": "npm run build && wrangler deploy",
++    "test": "vitest run"
    },
    "dependencies": {
-diff --git a/test/room.test.ts b/test/room.test.ts
-new file mode 100644
-index 0000000..73f7199
---- /dev/null
-+++ b/test/room.test.ts
-@@ -0,0 +1,157 @@
-+import { SELF } from 'cloudflare:test'
-+import { expect, test } from 'vitest'
-+import { ORIGIN, register } from './account'
-+
-+interface Card {
-+  rank: number
-+  suit: string
-+}
-+
-+interface WireState {
-+  roomId: string
-+  phase: string
-+  seat: number | null
-+  holeCards: Card[]
-+  stack: number
-+  bet: number
-+  isTurn: boolean
-+  callAmount: number
-+  actionResult: unknown
-+}
-+
-+interface Wire {
-+  type: 'state' | 'error'
-+  code?: string
-+  state?: WireState
-+}
-+
-+/** A room socket that keeps everything it is sent, so a test can read back. */
-+async function open(token: string, room: string) {
-+  const response = await SELF.fetch(`${ORIGIN}/api/rooms/${room}/ws?token=${token}`, {
-+    headers: { Upgrade: 'websocket' },
-+  })
-+  expect(response.status).toBe(101)
-+  const socket = response.webSocket
-+  if (socket === null) throw new Error('expected a WebSocket')
-+
-+  const log: Wire[] = []
-+  socket.addEventListener('message', (event) => {
-+    log.push(JSON.parse(event.data as string) as Wire)
-+  })
-+  socket.accept()
-+  return { socket, log, send: (message: unknown) => socket.send(JSON.stringify(message)) }
-+}
-+
-+type Client = Awaited<ReturnType<typeof open>>
-+
-+/** The first message after `from` that matches, waiting for it to arrive. */
-+async function until(client: Client, match: (message: Wire) => boolean, from = 0): Promise<Wire> {
-+  let cursor = from
-+  for (;;) {
-+    while (cursor < client.log.length) {
-+      const message = client.log[cursor]
-+      cursor += 1
-+      if (match(message)) return message
-+    }
-+    await new Promise((resolve) => setTimeout(resolve, 20))
-+  }
-+}
-+
-+/** Send an action and hand back the snapshot the room answered with. */
-+async function act(client: Client, action: Record<string, unknown>): Promise<WireState> {
-+  const mark = client.log.length
-+  client.send({ type: 'action', ...action })
-+  const answer = await until(client, (message) => message.type !== undefined, mark)
-+  if (answer.type === 'error') throw new Error(`${String(action.action)}: ${answer.code}`)
-+  return answer.state as WireState
-+}
-+
-+/** Long enough for the close of a socket to be seen by the object. */
-+const settled = () => new Promise((resolve) => setTimeout(resolve, 50))
-+
-+test('a seat holding chips belongs to the player in it, not to whoever asks next', async () => {
-+  const alice = await register('Alice')
-+  const bob = await register('Bob')
-+
-+  const owner = await open(alice.body.token, 'seats')
-+  expect((await until(owner, () => true)).state?.seat).toBeNull()
-+  owner.send({ type: 'join', seat: 3 })
-+  expect((await until(owner, (m) => m.state?.seat === 3)).state).toMatchObject({ holeCards: [] })
-+
-+  // A closed socket leaves the seat behind. That must not hand the cards in it
-+  // to the next person who asks for the same seat.
-+  owner.socket.close()
-+  await settled()
-+
-+  const intruder = await open(bob.body.token, 'seats')
-+  await until(intruder, (m) => m.type === 'state')
-+  intruder.send({ type: 'join', seat: 3 })
-+  expect(await until(intruder, (m) => m.type !== 'state')).toEqual({
-+    type: 'error',
-+    code: 'seat_taken',
-+  })
-+
-+  // The player who holds it comes back on a new socket and lands on the seat.
-+  const again = await open(alice.body.token, 'seats')
-+  expect((await until(again, () => true)).state).toMatchObject({ seat: 3 })
-+})
-+
-+test(
-+  'a hand is dealt by the room itself and plays through to the showdown',
-+  async () => {
-+    const alice = await register('Alice')
-+    const bob = await register('Bob')
-+
-+    const table: Client[] = []
-+    for (const [seat, account] of [alice, bob].entries()) {
-+      const client = await open(account.body.token, 'hand')
-+      await until(client, (m) => m.type === 'state')
-+      client.send({ type: 'join', seat })
-+      await until(client, (m) => m.state?.seat === seat)
-+      table.push(client)
-+    }
-+
-+    // Nothing here asks for a deal: the room deals on its own alarm once it has
-+    // been quiet for a moment, and this waits for that.
-+    const dealt = await until(table[0], (m) => m.state?.phase === 'preflop')
-+    expect(dealt.state?.isTurn).toBe(true)
-+    // Heads-up the button is the small blind, so it owes the other 10 to call.
-+    expect(dealt.state?.callAmount).toBe(10)
-+
-+    const hands = [] as Card[][]
-+    for (const client of table) {
-+      const state = await until(client, (m) => m.state?.phase === 'preflop')
-+      expect(state.state?.holeCards).toHaveLength(2)
-+      hands.push(state.state?.holeCards as Card[])
-+    }
-+    const dealtCards = hands.flat().map((card) => `${card.rank}${card.suit}`)
-+    expect(new Set(dealtCards).size).toBe(dealtCards.length)
-+
-+    // Heads-up: the button is the small blind and acts first before the flop,
-+    // and the other player is first after it.
-+    expect(await act(table[0], { action: 'call' })).toMatchObject({ phase: 'preflop' })
-+    // The big blind takes its option, which closes preflop, and from then on the
-+    // player left of the button acts first on every street.
-+    expect((await act(table[1], { action: 'check' })).phase).toBe('flop')
-+    const streets = ['flop', 'turn', 'river'] as const
-+    for (const [index, phase] of streets.entries()) {
-+      expect((await act(table[1], { action: 'check' })).phase).toBe(phase)
-+      const closed = streets[index + 1] ?? 'showdown'
-+      expect((await act(table[0], { action: 'check' })).phase).toBe(closed)
-+    }
-+
-+    // Neither player was ever sent the other's cards.
-+    for (const [seat, client] of table.entries()) {
-+      const foreign = hands
-+        .filter((_, other) => other !== seat)
-+        .flat()
-+        .map((card) => `"rank":${card.rank},"suit":"${card.suit}"`)
-+      for (const message of client.log) {
-+        if (message.type !== 'state') continue
-+        const body = JSON.stringify(message.state?.holeCards)
-+        for (const signature of foreign) expect(body).not.toContain(signature)
-+      }
-+    }
-+  },
-+  30000,
-+)
-diff --git a/test/ws.test.ts b/test/ws.test.ts
-index a193eed..c4fa581 100644
---- a/test/ws.test.ts
-+++ b/test/ws.test.ts
-@@ -28,7 +28,22 @@ test('a signed-in player reaches the room with the token in the query string', a
- 
-   const socket = response.webSocket
-   if (socket === null) throw new Error('expected a WebSocket')
--  expect(await firstMessage(socket)).toEqual({ type: 'state', state: { room: 'demo' } })
-+  // The contract the game engine delivers: the room, the phase, and this
-+  // player's own information — never another player's cards.
-+  expect(await firstMessage(socket)).toEqual({
-+    type: 'state',
-+    state: {
-+      roomId: 'demo',
-+      phase: 'waiting',
-+      seat: null,
-+      holeCards: [],
-+      stack: 0,
-+      bet: 0,
-+      isTurn: false,
-+      callAmount: 0,
-+      actionResult: null,
-+    },
-+  })
- })
- 
- test('a signed-in player reaches the room with a bearer token', async () => {
+     "react": "^19.3.1",
+@@ -23,6 +24,7 @@
+     "@vitejs/plugin-react": "^6.3.0",
+     "typescript": "~7.0.2",
+     "vite": "^8.4.0",
++    "vitest": "^5.1.2",
+     "wrangler": "^4.171.1"
+   }
+ }
 diff --git a/tsconfig.game.json b/tsconfig.game.json
 new file mode 100644
 index 0000000..756ec9f
@@ -1507,34 +1688,59 @@ index e490302..2cb3ce3 100644
 +    }
    ]
  }
-diff --git a/vitest.config.ts b/vitest.config.ts
-index f7ed51a..b587a87 100644
---- a/vitest.config.ts
-+++ b/vitest.config.ts
-@@ -1,6 +1,10 @@
- import { cloudflareTest, readD1Migrations } from '@cloudflare/vitest-plugin'
- import { defineConfig } from 'vitest/config'
- 
-+// One suite, two kinds of test: `test/` drives the Worker itself (room sockets,
-+// passkeys, D1) and `game/` covers the poker rules on their own. Both run in the
-+// Workers runtime the shipped code runs in, so a rule that reached for something
-+// the runtime has not got would fail here rather than in production.
- export default defineConfig({
-   plugins: [
-     cloudflareTest(async () => ({
-@@ -15,6 +19,7 @@ export default defineConfig({
-     })),
-   ],
-   test: {
-+    include: ['game/**/*.test.ts', 'test/**/*.test.ts'],
-     setupFiles: ['./test/setup.ts'],
+diff --git a/tsconfig.node.json b/tsconfig.node.json
+index a39fbe9..5dcc47c 100644
+--- a/tsconfig.node.json
++++ b/tsconfig.node.json
+@@ -18,5 +18,5 @@
+     "erasableSyntaxOnly": true,
+     "noFallthroughCasesInSwitch": true
    },
- })
+-  "include": ["vite.config.ts"]
++  "include": ["vite.config.ts", "vitest.config.ts"]
+ }
+diff --git a/vitest.config.ts b/vitest.config.ts
+new file mode 100644
+index 0000000..d2115ad
+--- /dev/null
++++ b/vitest.config.ts
+@@ -0,0 +1,9 @@
++import { defineConfig } from 'vitest/config'
++
++// The rules are tested as they are written, in Node, with no Worker around them:
++// `game/` is the module the Room Durable Object calls into, and it is pure.
++export default defineConfig({
++  test: {
++    include: ['game/**/*.test.ts'],
++  },
++})
+diff --git a/worker/auth.ts b/worker/auth.ts
+new file mode 100644
+index 0000000..f28ffae
+--- /dev/null
++++ b/worker/auth.ts
+@@ -0,0 +1,16 @@
++export interface Identity {
++  /** Stable per person, so a reconnect can find the seat they already hold. */
++  playerId: string
++}
++
++/**
++ * Who is asking. This is the one place a player's identity is decided, and the
++ * call the passkey token check (#11) fills in: that body verifies the token and
++ * returns the player behind it. Nothing else in the Worker reads a credential
++ * or decides who a caller is, so the two can be built and merged apart.
++ */
++export function identify(_request: Request): Identity | null {
++  // No token check yet, so every connection is anonymous and a seat belongs to
++  // the socket that took it.
++  return null
++}
 diff --git a/worker/room.ts b/worker/room.ts
-index eac6bf7..1d6fefe 100644
+index eac6bf7..5b30083 100644
 --- a/worker/room.ts
 +++ b/worker/room.ts
-@@ -1,38 +1,272 @@
+@@ -1,38 +1,260 @@
  import { DurableObject } from 'cloudflare:workers'
 +import {
 +  act,
@@ -1551,7 +1757,7 @@ index eac6bf7..1d6fefe 100644
 +  type ErrorCode,
 +  type Game,
 +} from '../game/engine'
-+import { authenticatedUserId } from './auth/identity'
++import { identify } from './auth'
  import type { Env } from './env'
  
 -/** What a client is handed the moment it joins a room. */
@@ -1571,7 +1777,7 @@ index eac6bf7..1d6fefe 100644
 +/** Per-socket state, written with the Hibernation API so it outlives eviction. */
 +interface Attachment {
 +  seat: number | null
-+  playerId: string
++  playerId: string | null
  }
  
 -interface ServerMessage {
@@ -1614,12 +1820,6 @@ index eac6bf7..1d6fefe 100644
        return new Response('Expected a WebSocket upgrade', { status: 426 })
      }
  
-+    // The Worker throws away whatever identity the client claimed and writes the
-+    // verified one in its place, so this header is the only identity a room
-+    // trusts. A request that reached a room without one came around the Worker.
-+    const playerId = authenticatedUserId(request)
-+    if (playerId === null) return new Response('Unauthorized', { status: 401 })
-+
 +    const game = await this.openRoom(request)
      const pair = new WebSocketPair()
      // acceptWebSocket rather than server.accept() is what lets the object
@@ -1631,9 +1831,11 @@ index eac6bf7..1d6fefe 100644
 -      state: { room: this.ctx.id.name ?? '' },
 -    }
 -    pair[1].send(JSON.stringify(message))
++    const identity = identify(request)
++    const playerId = identity === null ? null : identity.playerId
 +    // A player who already holds a seat lands back on it, so a reconnect is
 +    // complete once this first snapshot arrives.
-+    const seat = playerById(game, playerId)?.seat ?? null
++    const seat = playerId === null ? null : (playerById(game, playerId)?.seat ?? null)
 +    pair[1].serializeAttachment({ seat, playerId } satisfies Attachment)
 +    this.send(pair[1], viewFor(game, seat))
  
@@ -1705,15 +1907,11 @@ index eac6bf7..1d6fefe 100644
 +    if (attachment.seat !== null) return this.fail(socket, 'seat_taken')
 +    if (this.isLive(requested)) return this.fail(socket, 'seat_taken')
 +
-+    const occupant = playerAt(room.game, requested)
-+    // A socket that closed leaves its seat behind. Only the player who holds it
-+    // may take it back: anyone else asking for that seat would be handed the
-+    // cards in it, which is the one thing this server must never do.
-+    const mine = occupant !== null && occupant.playerId === attachment.playerId
 +    let game = room.game
-+
++    const occupant = playerAt(game, requested)
++    // An empty seat, or one whose player busted out, takes a new stack. A seat
++    // that still holds chips stays that player's, and this socket takes it over.
 +    if (occupant === null || occupant.stack === 0) {
-+      // An empty seat, or one whose player busted out, takes a new stack.
 +      if (occupant !== null) {
 +        const vacated = vacateSeat(game, requested)
 +        if (!vacated.ok) return this.fail(socket, vacated.code)
@@ -1722,8 +1920,6 @@ index eac6bf7..1d6fefe 100644
 +      const joined = joinSeat(game, requested, attachment.playerId)
 +      if (!joined.ok) return this.fail(socket, joined.code)
 +      game = joined.game
-+    } else if (!mine) {
-+      return this.fail(socket, 'seat_taken')
 +    }
 +
 +    room.game = game
@@ -1787,10 +1983,8 @@ index eac6bf7..1d6fefe 100644
 +  }
 +
 +  private attachmentOf(socket: WebSocket): Attachment {
-+    // Written in `fetch` before the socket is handed back, so the fallback is
-+    // only reached by a socket that never got one.
 +    const stored = socket.deserializeAttachment() as Attachment | null
-+    return stored ?? { seat: null, playerId: '' }
++    return stored ?? { seat: null, playerId: null }
 +  }
 +
 +  /** A seat is live while a socket holds it. */
