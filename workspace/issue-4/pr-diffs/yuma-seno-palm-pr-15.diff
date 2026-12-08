@@ -1,0 +1,2018 @@
+diff --git a/.github/atomaton/config.yaml b/.github/atomaton/config.yaml
+index 280be28..355da43 100644
+--- a/.github/atomaton/config.yaml
++++ b/.github/atomaton/config.yaml
+@@ -43,6 +43,8 @@ checks:
+         - bun run "${ATOMATON_MACHINERY_ROOT:-.}/.github/atomaton-runtime/scripts/scan-secrets.ts"
+     - name: typecheck
+       commands: ["npm run typecheck"]
++    - name: test
++      commands: ["npm run test"]
+     - name: build
+       commands: ["npm run build"]
+     # - name: test-macos
+diff --git a/README.md b/README.md
+index 1efd147..e9f4c81 100644
+--- a/README.md
++++ b/README.md
+@@ -2,7 +2,7 @@
+ 
+ 全員のスマホを机に置いて対面で遊ぶ、リアルタイムポーカーの PWA です。
+ 
+-このリポジトリはまだ土台だけです。ゲームのルール・画面・パスキー認証は入っていません。
++ゲームのルールとルームの状態は入っています。画面・ジェスチャー・パスキー認証はまだ入っていません。
+ 
+ ## 開発
+ 
+@@ -18,26 +18,38 @@ npm run dev        # http://localhost:5173/
+ | コマンド | 何をするか |
+ | --- | --- |
+ | `npm run dev` | 開発サーバー |
+-| `npm run typecheck` | `tsc --noEmit`（`src` / `worker` / `vite.config.ts` の 3 つ） |
++| `npm run typecheck` | `tsc --noEmit`（`src` / `worker` / `game` / 設定ファイル） |
++| `npm run test` | `vitest run`（`game/` のルールのテスト） |
+ | `npm run build` | `vite build`（`dist/client` と `dist/palm_poker`） |
+ | `npm run deploy` | `npm run build` してから `wrangler deploy`（下の準備が要ります） |
+ 
+ ### 置き場所
+ 
+ - `src/` — 画面（React）
++- `game/` — ポーカーのルール。純 TS で、Worker にもソケットにも依存しません（`crypto.getRandomValues` だけを使うので Node でもブラウザでも動きます）
+ - `worker/` — Cloudflare Worker 1 本。`worker/index.ts` が入口、`worker/room.ts` がルームごとの Durable Object `Room`
+ - `wrangler.jsonc` — Durable Object・D1・静的アセットのバインディング
+ 
+-### ルームへの接続
++### ルームと WebSocket
+ 
+-`GET /api/rooms/:roomId/ws` に WebSocket でつなぐと、`roomId` に対応する `Room` に届き、接続した直後に state が 1 通返ります。
++`GET /api/rooms/:roomId/ws` に WebSocket でつなぐと、`roomId` に対応する `Room` に届きます。プロトコルは JSON です。
++
++- 接続すると必ず 1 通 `{"type":"state","state":{...}}` が返ります。再接続の復帰はこの 1 通で完結します
++- 席に着くには `{"type":"join","seat":0}`（seat は 0〜8）
++- アクションは `{"type":"action","action":"check|call|bet|fold|allin","amount":n}`。レイズは `bet` で、`amount` はそのラウンドで自分が置く合計額（例: 20 がベット済みのところで 60 に上げるなら `amount: 60`）
++- 不正なアクションには `{"type":"error","code":"..."}` が返り、状態は変わりません
++- 状態が変わるたび、各クライアントへ自分用に絞ったスナップショットが届きます。他人の手札が届くことはありません。盤面（コミュニティカード）は実物の卓を見るので、既定では配りません
+ 
+ ```js
+ // ブラウザのコンソールで
+-new WebSocket('ws://localhost:5173/api/rooms/demo/ws').onmessage = (e) => console.log(e.data)
+-// {"type":"state","state":{"room":"demo"}}
++const ws = new WebSocket('ws://localhost:5173/api/rooms/demo/ws')
++ws.onmessage = (e) => console.log(e.data)
++// {"type":"state","state":{"roomId":"demo","phase":"waiting","seat":null,"holeCards":[],...}}
++ws.onopen = () => ws.send(JSON.stringify({ type: 'join', seat: 0 }))
+ ```
+ 
++ブラインドは最初の接続のクエリで決まります（既定 10/20）。`ws://localhost:5173/api/rooms/demo/ws?sb=25&bb=50` のようにつなぐと、そのルームは 25/50 で続きます。2 人以上そろってから最後の変化が 5 秒続くと次のハンドが自動で始まり、誰も何もしないまま 6 時間たつとルームのストレージは消えます。
++
+ ## デプロイ
+ 
+ まだデプロイは設定していません（`config.yaml` の `deploy` は空です）。有効にするときは、次の準備が先に要ります。
+diff --git a/game/cards.ts b/game/cards.ts
+new file mode 100644
+index 0000000..aa4bafb
+--- /dev/null
++++ b/game/cards.ts
+@@ -0,0 +1,50 @@
++/** A playing card. `rank` is 2–14 with the ace high. */
++export interface Card {
++  readonly rank: number
++  readonly suit: 'c' | 'd' | 'h' | 's'
++}
++
++const RANKS = [2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14] as const
++const SUITS = ['c', 'd', 'h', 's'] as const
++
++export function createDeck(): Card[] {
++  const deck: Card[] = []
++  for (const suit of SUITS) {
++    for (const rank of RANKS) deck.push({ rank, suit })
++  }
++  return deck
++}
++
++/** A uniform integer in `[0, max)`. Tests supply their own so a hand is repeatable. */
++export type Random = (max: number) => number
++
++/**
++ * Uniform in `[0, max)` from the platform CSPRNG. Rejection sampling keeps it
++ * uniform where a plain modulo would favour the low end of the range.
++ */
++export const cryptoRandom: Random = (max) => {
++  const limit = Math.floor(0x1_0000_0000 / max) * max
++  const buffer = new Uint32Array(1)
++  let value = 0
++  do {
++    crypto.getRandomValues(buffer)
++    value = buffer[0]
++  } while (value >= limit)
++  return value % max
++}
++
++/**
++ * Fisher–Yates, on a copy. `Math.random` would be the shorter way to write this
++ * and a predictable deck: every card's position is a draw from this one, so the
++ * sequence is the table's secret.
++ */
++export function shuffle(cards: readonly Card[], random: Random = cryptoRandom): Card[] {
++  const shuffled = [...cards]
++  for (let i = shuffled.length - 1; i > 0; i -= 1) {
++    const j = random(i + 1)
++    const held = shuffled[i]
++    shuffled[i] = shuffled[j]
++    shuffled[j] = held
++  }
++  return shuffled
++}
+diff --git a/game/engine.test.ts b/game/engine.test.ts
+new file mode 100644
+index 0000000..d2f5ef7
+--- /dev/null
++++ b/game/engine.test.ts
+@@ -0,0 +1,261 @@
++import { describe, expect, it } from 'vitest'
++import {
++  act,
++  canDeal,
++  createGame,
++  DEFAULT_BIG_BLIND,
++  DEFAULT_SMALL_BLIND,
++  DEFAULT_STACK,
++  joinSeat,
++  playerAt,
++  startHand,
++  type ActionType,
++  type ErrorCode,
++  type Game,
++} from './engine'
++import { lowRandom, parseCards } from './testing'
++
++function table(seats: number[], stacks?: number[]): Game {
++  let game = createGame({ roomId: 'room' })
++  for (const [index, seat] of seats.entries()) {
++    const joined = joinSeat(game, seat, null)
++    if (!joined.ok) throw new Error(`seat ${seat}: ${joined.code}`)
++    game = joined.game
++    if (stacks !== undefined) game.players[index].stack = stacks[index]
++  }
++  return game
++}
++
++function play(game: Game, seat: number, action: { action: ActionType; amount?: number }): Game {
++  const outcome = act(game, seat, action)
++  if (!outcome.ok) throw new Error(`seat ${seat} ${action.action}: ${outcome.code}`)
++  return outcome.game
++}
++
++function reject(
++  game: Game,
++  seat: number,
++  action: { action: ActionType; amount?: number },
++): ErrorCode {
++  const outcome = act(game, seat, action)
++  if (outcome.ok) throw new Error(`seat ${seat} ${action.action} was accepted`)
++  return outcome.code
++}
++
++/** Chips still in the hand: in a stack, or committed to the pot. */
++function chipsInPlay(game: Game): number {
++  return game.players.reduce((sum, player) => sum + player.stack + player.totalBet, 0)
++}
++
++function chipsInStacks(game: Game): number {
++  return game.players.reduce((sum, player) => sum + player.stack, 0)
++}
++
++describe('the table', () => {
++  it('opens empty, with the default blinds and stack', () => {
++    const game = createGame({ roomId: 'room' })
++    expect(game.phase).toBe('waiting')
++    expect(game.smallBlind).toBe(DEFAULT_SMALL_BLIND)
++    expect(game.bigBlind).toBe(DEFAULT_BIG_BLIND)
++    expect(game.startingStack).toBe(DEFAULT_STACK)
++    expect(canDeal(game)).toBe(false)
++  })
++
++  it('refuses a seat that is taken or out of range', () => {
++    const game = table([0])
++    expect(joinSeat(game, 0, null)).toEqual({ ok: false, code: 'seat_taken' })
++    expect(joinSeat(game, 9, null)).toEqual({ ok: false, code: 'seat_out_of_range' })
++    expect(joinSeat(game, -1, null)).toEqual({ ok: false, code: 'seat_out_of_range' })
++    expect(joinSeat(game, 1.5, null)).toEqual({ ok: false, code: 'seat_out_of_range' })
++    expect(joinSeat(game, 8, null)).toMatchObject({ ok: true })
++  })
++
++  it('does not deal a player who sat down mid-hand', () => {
++    let game = startHand(table([0, 1]), lowRandom)
++    const joined = joinSeat(game, 2, null)
++    if (!joined.ok) throw new Error(joined.code)
++    game = joined.game
++    expect(playerAt(game, 2)).toMatchObject({ inHand: false, hole: [], stack: DEFAULT_STACK })
++  })
++
++  it('needs two players with chips before dealing', () => {
++    const alone = table([0])
++    expect(canDeal(alone)).toBe(false)
++    expect(canDeal(table([0, 1]))).toBe(true)
++  })
++})
++
++describe('blinds and the button', () => {
++  it('posts the blinds and gives the button the small blind heads-up', () => {
++    const game = startHand(table([0, 1]), lowRandom)
++    expect(game.phase).toBe('preflop')
++    expect(game.button).toBe(0)
++    expect(playerAt(game, 0)).toMatchObject({ bet: 10, stack: DEFAULT_STACK - 10 })
++    expect(playerAt(game, 1)).toMatchObject({ bet: 20, stack: DEFAULT_STACK - 20 })
++    expect(game.toAct).toBe(0)
++    expect(playerAt(game, 0)!.hole).toHaveLength(2)
++  })
++
++  it('puts the blinds left of the button and lets the button act first three-handed', () => {
++    const game = startHand(table([0, 1, 2]), lowRandom)
++    expect(game.button).toBe(0)
++    expect(playerAt(game, 1)!.bet).toBe(10)
++    expect(playerAt(game, 2)!.bet).toBe(20)
++    expect(game.toAct).toBe(0)
++  })
++
++  it('gives the first move after the flop to the player left of the button', () => {
++    let game = startHand(table([0, 1]), lowRandom)
++    game = play(game, 0, { action: 'call' })
++    game = play(game, 1, { action: 'check' })
++    expect(game.phase).toBe('flop')
++    expect(game.community).toHaveLength(3)
++    expect(game.toAct).toBe(1)
++    expect(playerAt(game, 0)!.bet).toBe(0)
++  })
++
++  it('moves the button every hand and skips a seat that busted out', () => {
++    let game = startHand(table([0, 1, 2]), lowRandom)
++    game = play(game, 0, { action: 'fold' })
++    game = play(game, 1, { action: 'fold' })
++    expect(game.phase).toBe('showdown')
++
++    const second = startHand(game, lowRandom)
++    expect(second.button).toBe(1)
++
++    playerAt(game, 1)!.stack = 0
++    const third = startHand(game, lowRandom)
++    expect(third.button).toBe(2)
++    expect(third.players.filter((player) => player.inHand).map((player) => player.seat)).toEqual([0, 2])
++  })
++})
++
++describe('betting', () => {
++  it('rejects an action that is not yours, not legal, or not in this phase', () => {
++    const preflop = startHand(table([0, 1, 2]), lowRandom)
++    expect(reject(preflop, 1, { action: 'call' })).toBe('not_your_turn')
++    expect(reject(preflop, 0, { action: 'check' })).toBe('cannot_check')
++    // The minimum raise is 40: the big blind plus a full raise.
++    expect(reject(preflop, 0, { action: 'bet', amount: 20 })).toBe('invalid_amount')
++    expect(reject(preflop, 0, { action: 'bet', amount: 41.5 })).toBe('invalid_amount')
++    expect(reject(preflop, 0, { action: 'bet', amount: 5000 })).toBe('not_enough_chips')
++    expect(reject(preflop, 0, { action: 'raise' as ActionType })).toBe('invalid_action')
++    expect(reject(createGame({ roomId: 'room' }), 0, { action: 'call' })).toBe('wrong_phase')
++
++    const called = play(preflop, 0, { action: 'call' })
++    const smallBlindCalled = play(called, 1, { action: 'call' })
++    expect(reject(smallBlindCalled, 2, { action: 'call' })).toBe('nothing_to_call')
++  })
++
++  it('leaves the state untouched when an action is refused', () => {
++    const game = startHand(table([0, 1, 2]), lowRandom)
++    const before = JSON.stringify(game)
++    reject(game, 2, { action: 'call' })
++    expect(JSON.stringify(game)).toBe(before)
++  })
++
++  it('a raise gives the players behind a new decision', () => {
++    let game = startHand(table([0, 1, 2]), lowRandom)
++    game = play(game, 0, { action: 'bet', amount: 40 })
++    game = play(game, 1, { action: 'bet', amount: 100 })
++    game = play(game, 2, { action: 'call' })
++    // The big blind has to act again because the bet was raised over it.
++    expect(game.toAct).toBe(0)
++    expect(playerAt(game, 2)!.stack).toBe(DEFAULT_STACK - 100)
++    game = play(game, 0, { action: 'call' })
++    expect(game.phase).toBe('flop')
++    expect(game.pots).toHaveLength(0)
++    expect(chipsInPlay(game)).toBe(3 * DEFAULT_STACK)
++    expect(chipsInStacks(game) + 300).toBe(3 * DEFAULT_STACK)
++  })
++
++  it('pays the pot to the last player when everyone else folds', () => {
++    let game = startHand(table([0, 1]), lowRandom)
++    game = play(game, 0, { action: 'fold' })
++    expect(game.phase).toBe('showdown')
++    // The small blind's 10 and the big blind's own 20: the uncalled half of the
++    // big blind is a pot of its own and comes back the same way.
++    expect(game.pots.reduce((sum, pot) => sum + pot.amount, 0)).toBe(30)
++    expect(game.pots.flatMap((pot) => pot.winners)).toEqual([1, 1])
++    expect(playerAt(game, 1)!.stack).toBe(DEFAULT_STACK + 10)
++    expect(playerAt(game, 0)!.stack).toBe(DEFAULT_STACK - 10)
++    expect(chipsInStacks(game)).toBe(2 * DEFAULT_STACK)
++  })
++
++  it('plays a hand from preflop through the showdown', () => {
++    let game = startHand(table([0, 1, 2], [1000, 1000, 1000]), lowRandom)
++    game = play(game, 0, { action: 'call' })
++    game = play(game, 1, { action: 'call' })
++    game = play(game, 2, { action: 'check' })
++
++    for (const phase of ['flop', 'turn', 'river'] as const) {
++      expect(game.phase).toBe(phase)
++      for (const seat of [1, 2, 0]) game = play(game, seat, { action: 'check' })
++    }
++
++    expect(game.phase).toBe('showdown')
++    expect(game.community).toHaveLength(5)
++    expect(game.pots.reduce((sum, pot) => sum + pot.amount, 0)).toBe(60)
++    expect(chipsInStacks(game)).toBe(3000)
++  })
++})
++
++describe('all-in', () => {
++  it('splits the pot into side pots when players are in for different amounts', () => {
++    let game = startHand(table([0, 1, 2], [1000, 500, 200]), lowRandom)
++    // Board and hands are set here so the payouts are arithmetic rather than luck.
++    game.deck = parseCards('4c 3h 9s 7d 2c') // popped from the end: 2c 7d 9s 3h 4c
++    playerAt(game, 0)!.hole = parseCards('Qh Qd')
++    playerAt(game, 1)!.hole = parseCards('Kh Kd')
++    playerAt(game, 2)!.hole = parseCards('Ah Ad')
++
++    game = play(game, 0, { action: 'allin' })
++    game = play(game, 1, { action: 'allin' })
++    game = play(game, 2, { action: 'allin' })
++
++    expect(game.phase).toBe('showdown')
++    expect(game.community).toHaveLength(5)
++    expect(game.pots.map((pot) => pot.amount)).toEqual([600, 600, 500])
++    expect(game.pots.map((pot) => pot.seats)).toEqual([
++      [0, 1, 2],
++      [0, 1],
++      [0],
++    ])
++    expect(game.pots.map((pot) => pot.winners)).toEqual([[2], [1], [0]])
++    expect(playerAt(game, 0)!.stack).toBe(500)
++    expect(playerAt(game, 1)!.stack).toBe(600)
++    expect(playerAt(game, 2)!.stack).toBe(600)
++    expect(chipsInStacks(game)).toBe(1700)
++  })
++
++  it('splits a tied pot and gives the odd chip to the first winner left of the button', () => {
++    let game = createGame({ roomId: 'room', smallBlind: 5, bigBlind: 10 })
++    for (const seat of [0, 1, 2]) {
++      const joined = joinSeat(game, seat, null)
++      if (!joined.ok) throw new Error(joined.code)
++      game = joined.game
++    }
++    game = startHand(game, lowRandom)
++    game = play(game, 0, { action: 'call' })
++    game = play(game, 1, { action: 'fold' })
++    // A royal flush on the board: the two players who stay in tie on it.
++    game.deck = parseCards('Th Jh Qh Kh Ah') // popped from the end: Ah Kh Qh Jh Th
++    game = play(game, 2, { action: 'check' })
++
++    expect(game.community).toEqual(parseCards('Ah Kh Qh'))
++    for (const phase of ['flop', 'turn', 'river'] as const) {
++      expect(game.phase).toBe(phase)
++      game = play(game, 2, { action: 'check' })
++      game = play(game, 0, { action: 'check' })
++    }
++
++    expect(game.phase).toBe('showdown')
++    expect(game.community).toEqual(parseCards('Ah Kh Qh Jh Th'))
++    // 25 in the pot: 15 in the main pot split 7/8 and 10 in the side pot split 5/5.
++    // The extra chip goes to seat 2, the first winner left of the button.
++    expect(playerAt(game, 0)!.stack).toBe(DEFAULT_STACK - 10 + 12)
++    expect(playerAt(game, 2)!.stack).toBe(DEFAULT_STACK - 10 + 13)
++    expect(playerAt(game, 1)!.stack).toBe(DEFAULT_STACK - 5)
++    expect(chipsInStacks(game)).toBe(3 * DEFAULT_STACK)
++  })
++})
+diff --git a/game/engine.ts b/game/engine.ts
+new file mode 100644
+index 0000000..b3fbd71
+--- /dev/null
++++ b/game/engine.ts
+@@ -0,0 +1,522 @@
++import { createDeck, cryptoRandom, shuffle, type Card, type Random } from './cards'
++import { compare, evaluate, type HandValue } from './hand'
++
++/**
++ * No-limit Texas hold'em for 2–9 players, as a pure module: no socket, no clock,
++ * no storage, no Worker runtime. The Room Durable Object owns an instance of
++ * `Game` and is the only thing that persists or delivers it.
++ */
++
++export type Phase = 'waiting' | 'preflop' | 'flop' | 'turn' | 'river' | 'showdown'
++
++/**
++ * What a client may do. There is no `raise`: a raise is `bet` with an amount
++ * above the current bet, which is what the fixed wire contract carries.
++ */
++export type ActionType = 'check' | 'call' | 'bet' | 'fold' | 'allin'
++
++export type ErrorCode =
++  | 'invalid_action'
++  | 'invalid_amount'
++  | 'not_seated'
++  | 'seat_taken'
++  | 'seat_out_of_range'
++  | 'wrong_phase'
++  | 'not_your_turn'
++  | 'nothing_to_call'
++  | 'cannot_check'
++  | 'not_enough_chips'
++
++export interface ActionResult {
++  action: ActionType
++  amount: number
++}
++
++export interface Player {
++  seat: number
++  /** The identity that sat down, or null while the token check (#11) is not in. */
++  playerId: string | null
++  stack: number
++  /** Dealt into the hand in progress. A player who sat down mid-hand waits for the next. */
++  inHand: boolean
++  hole: Card[]
++  /** Chips committed in the current betting round. */
++  bet: number
++  /** Chips committed in the hand in progress; the pots are built from these. */
++  totalBet: number
++  folded: boolean
++  allIn: boolean
++  /** Has acted since the last bet or raise. */
++  acted: boolean
++  result: ActionResult | null
++}
++
++/**
++ * `seats` are the players whose `totalBet` reached this layer of the hand, so
++ * they are the ones who can win it; `winners` is filled in when the hand settles.
++ */
++export interface Pot {
++  amount: number
++  seats: number[]
++  winners: number[]
++}
++
++export interface Game {
++  roomId: string
++  smallBlind: number
++  bigBlind: number
++  startingStack: number
++  phase: Phase
++  hand: number
++  button: number | null
++  players: Player[]
++  deck: Card[]
++  community: Card[]
++  /** Chips to match in the current round. */
++  currentBet: number
++  /** Size of the last full bet or raise: the next one has to be at least as large. */
++  lastRaise: number
++  toAct: number | null
++  pots: Pot[]
++}
++
++export const MIN_PLAYERS = 2
++export const MAX_SEATS = 9
++export const DEFAULT_SMALL_BLIND = 10
++export const DEFAULT_BIG_BLIND = 20
++/** 100 big blinds at the default 10/20. */
++export const DEFAULT_STACK = 2000
++
++export interface RoomConfig {
++  roomId: string
++  smallBlind?: number
++  bigBlind?: number
++  startingStack?: number
++}
++
++export type Outcome = { ok: true; game: Game } | { ok: false; code: ErrorCode }
++
++export function createGame(config: RoomConfig): Game {
++  const smallBlind = config.smallBlind ?? DEFAULT_SMALL_BLIND
++  const bigBlind = config.bigBlind ?? DEFAULT_BIG_BLIND
++  return {
++    roomId: config.roomId,
++    smallBlind,
++    bigBlind,
++    startingStack: config.startingStack ?? DEFAULT_STACK,
++    phase: 'waiting',
++    hand: 0,
++    button: null,
++    players: [],
++    deck: [],
++    community: [],
++    currentBet: 0,
++    lastRaise: bigBlind,
++    toAct: null,
++    pots: [],
++  }
++}
++
++export function playerAt(game: Game, seat: number): Player | null {
++  return game.players.find((player) => player.seat === seat) ?? null
++}
++
++export function playerById(game: Game, playerId: string): Player | null {
++  return game.players.find((player) => player.playerId === playerId) ?? null
++}
++
++/** Whether a hand may be dealt: at least two players with chips and no hand running. */
++export function canDeal(game: Game): boolean {
++  if (game.phase !== 'waiting' && game.phase !== 'showdown') return false
++  return game.players.filter((player) => player.stack > 0).length >= MIN_PLAYERS
++}
++
++export function joinSeat(game: Game, seat: number, playerId: string | null): Outcome {
++  if (!Number.isInteger(seat) || seat < 0 || seat >= MAX_SEATS) {
++    return { ok: false, code: 'seat_out_of_range' }
++  }
++  if (playerAt(game, seat) !== null) return { ok: false, code: 'seat_taken' }
++  const next = clone(game)
++  next.players.push({
++    seat,
++    playerId,
++    stack: next.startingStack,
++    inHand: false,
++    hole: [],
++    bet: 0,
++    totalBet: 0,
++    folded: false,
++    allIn: false,
++    acted: false,
++    result: null,
++  })
++  next.players.sort((a, b) => a.seat - b.seat)
++  return { ok: true, game: next }
++}
++
++/** Empty a seat, refusing while a hand is in progress with the player in it. */
++export function vacateSeat(game: Game, seat: number): Outcome {
++  if (game.phase !== 'waiting' && game.phase !== 'showdown') {
++    return { ok: false, code: 'wrong_phase' }
++  }
++  if (playerAt(game, seat) === null) return { ok: true, game: clone(game) }
++  const next = clone(game)
++  next.players = next.players.filter((player) => player.seat !== seat)
++  return { ok: true, game: next }
++}
++
++/**
++ * Deal a hand: move the button, post the blinds, hand out two cards each and let
++ * the first player act. Returns the game unchanged when there is nobody to deal
++ * to — the caller asks `canDeal` first.
++ */
++export function startHand(game: Game, random: Random = cryptoRandom): Game {
++  if (!canDeal(game)) return clone(game)
++
++  const next = clone(game)
++  next.hand += 1
++  next.phase = 'preflop'
++  next.community = []
++  next.pots = []
++  next.deck = shuffle(createDeck(), random)
++  next.currentBet = next.bigBlind
++  next.lastRaise = next.bigBlind
++  next.toAct = null
++
++  for (const player of next.players) {
++    player.inHand = player.stack > 0
++    player.hole = []
++    player.bet = 0
++    player.totalBet = 0
++    player.folded = false
++    player.allIn = false
++    player.acted = false
++    player.result = null
++  }
++
++  const seated = next.players.filter((player) => player.inHand)
++  const seats = seated.map((player) => player.seat)
++  // The first hand starts at the lowest seat; after that the button moves one
++  // live seat each hand, so a player who busted does not hold it.
++  next.button =
++    next.hand === 1 ? seats[0] : nextSeat(next, next.button ?? seats[seats.length - 1], seats)
++
++  for (let round = 0; round < 2; round += 1) {
++    for (const seat of seatsAfter(next, next.button)) {
++      const player = playerAt(next, seat)
++      if (player !== null && player.inHand) player.hole.push(next.deck.pop() as Card)
++    }
++  }
++
++  // Heads-up the button is the small blind and acts first before the flop.
++  const headsUp = seats.length === 2
++  const smallBlindSeat = headsUp ? next.button : nextSeat(next, next.button, seats)
++  const bigBlindSeat = nextSeat(next, smallBlindSeat, seats)
++  postBlind(next, smallBlindSeat, next.smallBlind)
++  postBlind(next, bigBlindSeat, next.bigBlind)
++
++  // Preflop the action starts left of the big blind — which heads-up is the
++  // button. `advance` also settles the hand when the blinds already put
++  // everyone all-in.
++  advance(next, bigBlindSeat)
++  return next
++}
++
++/** Apply one player's action, validating the turn, the phase and the amount. */
++export function act(
++  game: Game,
++  seat: number,
++  action: { action: ActionType; amount?: number },
++): Outcome {
++  if (game.phase === 'waiting' || game.phase === 'showdown') {
++    return { ok: false, code: 'wrong_phase' }
++  }
++  if (game.toAct !== seat) return { ok: false, code: 'not_your_turn' }
++  const acting = playerAt(game, seat)
++  if (acting === null || !acting.inHand || acting.folded || acting.allIn) {
++    return { ok: false, code: 'not_your_turn' }
++  }
++
++  const next = clone(game)
++  const player = playerAt(next, seat) as Player
++  const toCall = next.currentBet - player.bet
++  const raisedFrom = next.currentBet
++
++  switch (action.action) {
++    case 'fold': {
++      player.folded = true
++      player.result = { action: 'fold', amount: 0 }
++      break
++    }
++    case 'check': {
++      if (toCall > 0) return { ok: false, code: 'cannot_check' }
++      player.result = { action: 'check', amount: 0 }
++      break
++    }
++    case 'call': {
++      if (toCall <= 0) return { ok: false, code: 'nothing_to_call' }
++      const paid = Math.min(toCall, player.stack)
++      commit(player, paid)
++      player.result = { action: 'call', amount: paid }
++      break
++    }
++    case 'bet': {
++      const amount = action.amount
++      if (typeof amount !== 'number' || !Number.isInteger(amount)) {
++        return { ok: false, code: 'invalid_amount' }
++      }
++      // The minimum is a full bet or a full raise: the big blind to open, the
++      // last raise size once there is something to raise.
++      const minimum = next.currentBet + next.lastRaise
++      if (amount < minimum) return { ok: false, code: 'invalid_amount' }
++      const paid = amount - player.bet
++      if (paid > player.stack) return { ok: false, code: 'not_enough_chips' }
++      commit(player, paid)
++      player.result = { action: 'bet', amount }
++      raiseTo(next, amount, raisedFrom)
++      break
++    }
++    case 'allin': {
++      const paid = player.stack
++      if (paid <= 0) return { ok: false, code: 'invalid_amount' }
++      commit(player, paid)
++      player.result = { action: 'allin', amount: paid }
++      // An all-in may be short of a full raise: it still moves the price to
++      // call. `raiseTo` decides what it does to the size of the next raise.
++      raiseTo(next, player.bet, raisedFrom)
++      break
++    }
++    default:
++      return { ok: false, code: 'invalid_action' }
++  }
++
++  player.acted = true
++  advance(next, seat)
++  return { ok: true, game: next }
++}
++
++/** What one player is told about the game: their own cards and nobody else's. */
++export interface ClientState {
++  roomId: string
++  phase: Phase
++  seat: number | null
++  holeCards: Card[]
++  stack: number
++  /** Chips this player has committed in the current round. */
++  bet: number
++  isTurn: boolean
++  /** Chips this player still has to put in to call, capped at their stack. */
++  callAmount: number
++  actionResult: ActionResult | null
++}
++
++/**
++ * Build the snapshot for one seat. Nothing from another player's hand can reach
++ * it: this function is the only producer of a client state, and it reads one
++ * player. The community cards are left out on purpose — the board is on the
++ * table between the players, and a phone shows its owner's own information.
++ */
++export function viewFor(game: Game, seat: number | null): ClientState {
++  const player = seat === null ? null : playerAt(game, seat)
++  return {
++    roomId: game.roomId,
++    phase: game.phase,
++    seat: player === null ? null : player.seat,
++    holeCards: player === null ? [] : [...player.hole],
++    stack: player === null ? 0 : player.stack,
++    bet: player === null ? 0 : player.bet,
++    isTurn: player !== null && game.toAct === player.seat,
++    callAmount:
++      player === null
++        ? 0
++        : Math.min(Math.max(game.currentBet - player.bet, 0), player.stack),
++    actionResult: player === null ? null : player.result,
++  }
++}
++
++function clone(game: Game): Game {
++  return structuredClone(game)
++}
++
++function postBlind(game: Game, seat: number, blind: number): void {
++  const player = playerAt(game, seat)
++  if (player === null) return
++  commit(player, Math.min(blind, player.stack))
++}
++
++function commit(player: Player, paid: number): void {
++  player.stack -= paid
++  player.bet += paid
++  player.totalBet += paid
++  if (player.stack === 0) player.allIn = true
++}
++
++/**
++ * Move the price to `amount` and make everyone else act again. Only a full
++ * raise grows the minimum raise size, so a short all-in moves the price to call
++ * without moving what the next raise has to be. A short all-in does reopen the
++ * action here: strict rules keep a player who has already called from raising
++ * again after one, and this simplification is deliberate — it leaves the round
++ * as "act until everyone has matched", and it changes no chip a hand pays out.
++ */
++function raiseTo(game: Game, amount: number, raisedFrom: number): void {
++  if (amount <= raisedFrom) return
++  if (amount - raisedFrom >= game.lastRaise) game.lastRaise = amount - raisedFrom
++  game.currentBet = amount
++  for (const player of game.players) {
++    if (player.inHand && !player.folded && !player.allIn) player.acted = false
++  }
++}
++
++/**
++ * Close streets until somebody has to act or the hand is over. A street where
++ * nobody is left with chips behind is dealt out without betting.
++ */
++function advance(game: Game, from: number): void {
++  for (;;) {
++    const live = game.players.filter((player) => player.inHand && !player.folded)
++    if (live.length <= 1) {
++      settle(game, live)
++      return
++    }
++    const seat = nextToAct(game, from)
++    if (seat !== null) {
++      game.toAct = seat
++      return
++    }
++    if (game.phase === 'river') {
++      settle(game, live)
++      return
++    }
++    openStreet(game)
++    from = game.button ?? 0
++  }
++}
++
++/** The seat that has to act after `from`, or null when the street is complete. */
++function nextToAct(game: Game, from: number): number | null {
++  const live = game.players.filter((player) => player.inHand && !player.folded)
++  const able = live.filter((player) => !player.allIn)
++  // With one player holding chips behind there is nobody to bet against: the
++  // street is over unless that player is still short of the call.
++  if (able.length <= 1 && able.every((player) => player.bet >= game.currentBet)) return null
++
++  for (const seat of seatsAfter(game, from)) {
++    const player = playerAt(game, seat)
++    if (player === null || !player.inHand || player.folded || player.allIn) continue
++    if (!player.acted || player.bet < game.currentBet) return seat
++  }
++  return null
++}
++
++function openStreet(game: Game): void {
++  for (const player of game.players) {
++    player.bet = 0
++    player.acted = false
++    player.result = null
++  }
++  game.currentBet = 0
++  game.lastRaise = game.bigBlind
++  game.toAct = null
++  const dealt = game.phase === 'preflop' ? 3 : 1
++  for (let i = 0; i < dealt; i += 1) game.community.push(game.deck.pop() as Card)
++  game.phase = game.phase === 'preflop' ? 'flop' : game.phase === 'flop' ? 'turn' : 'river'
++}
++
++/** Pay out every pot and end the hand. `live` is the players who did not fold. */
++function settle(game: Game, live: Player[]): void {
++  game.toAct = null
++  const showdown = live.length > 1
++  if (showdown) {
++    // An all-in run-out can end before the river; the rest of the board is
++    // dealt so the hands can be read.
++    while (game.community.length < 5) game.community.push(game.deck.pop() as Card)
++  }
++
++  const values = new Map<number, HandValue>()
++  if (showdown) {
++    const board = game.community
++    for (const player of live) values.set(player.seat, evaluate([...player.hole, ...board]))
++  }
++
++  game.pots = buildPots(game.players)
++  for (const pot of game.pots) {
++    const contenders = pot.seats.filter((seat) => live.some((player) => player.seat === seat))
++    // A pot nobody who stayed in reached could only come from a folded player's
++    // chips; they go to whoever is left rather than nowhere.
++    const eligible = contenders.length > 0 ? contenders : live.map((player) => player.seat)
++    award(game, pot, showdown ? bestSeats(eligible, values) : eligible.slice(0, 1))
++  }
++  game.phase = 'showdown'
++}
++
++/** Split a hand's contributions into a main pot and one pot per all-in level. */
++export function buildPots(players: readonly Player[]): Pot[] {
++  const contributors = players.filter((player) => player.totalBet > 0)
++  const levels = [...new Set(contributors.map((player) => player.totalBet))].sort((a, b) => a - b)
++  const pots: Pot[] = []
++  let previous = 0
++  for (const level of levels) {
++    const slice = level - previous
++    const seats: number[] = []
++    for (const player of contributors) {
++      if (player.totalBet >= level) seats.push(player.seat)
++    }
++    pots.push({ amount: slice * seats.length, seats, winners: [] })
++    previous = level
++  }
++  return pots
++}
++
++function bestSeats(seats: number[], values: Map<number, HandValue>): number[] {
++  let best: HandValue | null = null
++  let winners: number[] = []
++  for (const seat of seats) {
++    const value = values.get(seat)
++    if (value === undefined) continue
++    if (best === null || compare(value, best) > 0) {
++      best = value
++      winners = [seat]
++    } else if (compare(value, best) === 0) {
++      winners.push(seat)
++    }
++  }
++  return winners
++}
++
++function award(game: Game, pot: Pot, winners: number[]): void {
++  pot.winners = [...winners]
++  if (winners.length === 0) return
++  const share = Math.floor(pot.amount / winners.length)
++  let remainder = pot.amount - share * winners.length
++  for (const seat of winners) {
++    const player = playerAt(game, seat)
++    if (player !== null) player.stack += share
++  }
++  // An odd chip goes to the first winner left of the button.
++  for (const seat of seatsAfter(game, game.button ?? -1)) {
++    if (remainder <= 0) break
++    if (!winners.includes(seat)) continue
++    const player = playerAt(game, seat)
++    if (player === null) continue
++    player.stack += 1
++    remainder -= 1
++  }
++}
++
++/** Every occupied seat, clockwise from the one after `from`. */
++function seatsAfter(game: Game, from: number): number[] {
++  const order: number[] = []
++  for (let step = 1; step <= MAX_SEATS; step += 1) {
++    const seat = (from + step + MAX_SEATS) % MAX_SEATS
++    if (game.players.some((player) => player.seat === seat)) order.push(seat)
++  }
++  return order
++}
++
++/** The first seat among `seats` clockwise from `from`. */
++function nextSeat(game: Game, from: number, seats: number[]): number {
++  const found = seatsAfter(game, from).find((seat) => seats.includes(seat))
++  if (found === undefined) throw new Error(`no seat after ${from}`)
++  return found
++}
+diff --git a/game/hand.test.ts b/game/hand.test.ts
+new file mode 100644
+index 0000000..515f0aa
+--- /dev/null
++++ b/game/hand.test.ts
+@@ -0,0 +1,63 @@
++import { describe, expect, it } from 'vitest'
++import {
++  compare,
++  evaluate,
++  FLUSH,
++  FULL_HOUSE,
++  HIGH_CARD,
++  PAIR,
++  QUADS,
++  STRAIGHT,
++  STRAIGHT_FLUSH,
++  TRIPS,
++  TWO_PAIR,
++} from './hand'
++import { parseCards } from './testing'
++
++const value = (text: string) => evaluate(parseCards(text))
++
++describe('evaluate', () => {
++  it('names every category from seven cards', () => {
++    expect(value('9h 8h 7h 6h 5h 2c 3d')).toEqual({ category: STRAIGHT_FLUSH, ranks: [9] })
++    expect(value('9h 9d 9c 9s 5h 2c 3d')).toEqual({ category: QUADS, ranks: [9, 5] })
++    expect(value('9h 9d 9c 5s 5h 2c 3d')).toEqual({ category: FULL_HOUSE, ranks: [9, 5] })
++    expect(value('Kh Qh 8h 5h 2h 3c 4d')).toEqual({
++      category: FLUSH,
++      ranks: [13, 12, 8, 5, 2],
++    })
++    expect(value('9h 8d 7c 6s 5h Kh 2c')).toEqual({ category: STRAIGHT, ranks: [9] })
++    expect(value('9h 9d 9c Ks 5h 2c 3d')).toEqual({ category: TRIPS, ranks: [9, 13, 5] })
++    expect(value('9h 9d 5c 5s Kh 2c 3d')).toEqual({ category: TWO_PAIR, ranks: [9, 5, 13] })
++    expect(value('9h 9d Kc 5s 8h 2c 3d')).toEqual({ category: PAIR, ranks: [9, 13, 8, 5] })
++    expect(value('9h 7d Kc 5s 8h 2c 3d')).toEqual({
++      category: HIGH_CARD,
++      ranks: [13, 9, 8, 7, 5],
++    })
++  })
++
++  it('counts the ace low in A-2-3-4-5 and not otherwise', () => {
++    expect(value('Ah 2d 3c 4s 5h Kh Qc')).toEqual({ category: STRAIGHT, ranks: [5] })
++    expect(value('Ah Kd Qc Js Th 2c 3d')).toEqual({ category: STRAIGHT, ranks: [14] })
++    expect(compare(value('6h 5d 4c 3s 2h Kc Qd'), value('Ah 2d 3c 4s 5h Kc Qd'))).toBeGreaterThan(0)
++    expect(compare(value('Ah 2d 3c 4s 5h Kc Qd'), value('As 2h 3d 4c 5s Kd Qh'))).toBe(0)
++  })
++
++  it('takes the best five of seven, not the first five', () => {
++    // Aces full of nines beats nines full of aces.
++    expect(value('Ah Ad Ac 9d 9h 9c 2c')).toEqual({ category: FULL_HOUSE, ranks: [14, 9] })
++    expect(value('Ah Ad 9c 9d 9h Kc Kh')).toEqual({ category: FULL_HOUSE, ranks: [9, 14] })
++    expect(value('2c 2d 2h 2s 9d Kc 3h')).toEqual({ category: QUADS, ranks: [2, 13] })
++    // Six hearts: the best five of the flush are its top five.
++    expect(value('Ah Jh 8h 5h 2h 9h 3c')).toEqual({
++      category: FLUSH,
++      ranks: [14, 11, 9, 8, 5],
++    })
++  })
++
++  it('compares hands by category first, then by kicker', () => {
++    expect(compare(value('Ah Ad 7c 5s 2h'), value('Kh Kd Ac Qs 2h'))).toBeGreaterThan(0)
++    expect(compare(value('Ah Kd Qc Js 9h'), value('As Kh Qd Jc 8h'))).toBeGreaterThan(0)
++    expect(compare(value('Ah Ad 7c 5s 2h'), value('Ah Ad 7c 5s 2c'))).toBe(0)
++    expect(compare(value('9h 8h 7h 6h 5h'), value('Ah Ad Ac As 2h'))).toBeGreaterThan(0)
++  })
++})
+diff --git a/game/hand.ts b/game/hand.ts
+new file mode 100644
+index 0000000..b1f466e
+--- /dev/null
++++ b/game/hand.ts
+@@ -0,0 +1,95 @@
++import type { Card } from './cards'
++
++/** Hand categories, ascending: a bigger number is a stronger hand. */
++export const HIGH_CARD = 0
++export const PAIR = 1
++export const TWO_PAIR = 2
++export const TRIPS = 3
++export const STRAIGHT = 4
++export const FLUSH = 5
++export const FULL_HOUSE = 6
++export const QUADS = 7
++export const STRAIGHT_FLUSH = 8
++
++export interface HandValue {
++  category: number
++  /** Tie-breakers, most significant first: comparing these in order compares the hands. */
++  ranks: number[]
++}
++
++/** The best five-card hand in `cards` (5, 6 or 7 of them — seven at a showdown). */
++export function evaluate(cards: readonly Card[]): HandValue {
++  if (cards.length < 5) throw new Error('a hand needs at least five cards')
++  let best: HandValue | null = null
++  for (const five of combinations(cards, 5)) {
++    const value = evaluateFive(five)
++    if (best === null || compare(value, best) > 0) best = value
++  }
++  return best as HandValue
++}
++
++/** Negative when `a` loses to `b`, zero when they are the same hand. */
++export function compare(a: HandValue, b: HandValue): number {
++  if (a.category !== b.category) return a.category - b.category
++  for (let i = 0; i < Math.max(a.ranks.length, b.ranks.length); i += 1) {
++    const difference = (a.ranks[i] ?? 0) - (b.ranks[i] ?? 0)
++    if (difference !== 0) return difference
++  }
++  return 0
++}
++
++function evaluateFive(cards: readonly Card[]): HandValue {
++  const ranks = cards.map((card) => card.rank).sort((a, b) => b - a)
++  const counted = new Map<number, number>()
++  for (const rank of ranks) counted.set(rank, (counted.get(rank) ?? 0) + 1)
++  // By how many times a rank repeats, then by rank: quad, trips, pairs, kickers.
++  const groups = [...counted].sort((a, b) => b[1] - a[1] || b[0] - a[0])
++  const flush = cards.every((card) => card.suit === cards[0].suit)
++  const straightTop = straightHighCard(ranks)
++
++  if (straightTop !== null && flush) return { category: STRAIGHT_FLUSH, ranks: [straightTop] }
++  if (groups[0][1] === 4) return { category: QUADS, ranks: [groups[0][0], groups[1][0]] }
++  if (groups[0][1] === 3 && groups[1][1] === 2) {
++    return { category: FULL_HOUSE, ranks: [groups[0][0], groups[1][0]] }
++  }
++  if (flush) return { category: FLUSH, ranks }
++  if (straightTop !== null) return { category: STRAIGHT, ranks: [straightTop] }
++  if (groups[0][1] === 3) {
++    return { category: TRIPS, ranks: [groups[0][0], groups[1][0], groups[2][0]] }
++  }
++  if (groups[0][1] === 2 && groups[1][1] === 2) {
++    return { category: TWO_PAIR, ranks: [groups[0][0], groups[1][0], groups[2][0]] }
++  }
++  if (groups[0][1] === 2) {
++    return { category: PAIR, ranks: [groups[0][0], groups[1][0], groups[2][0], groups[3][0]] }
++  }
++  return { category: HIGH_CARD, ranks }
++}
++
++/** The top card of a five-card run, or null. Ace counts low only in A-2-3-4-5. */
++function straightHighCard(ranks: readonly number[]): number | null {
++  const unique = [...new Set(ranks)].sort((a, b) => b - a)
++  if (unique[0] === 14) unique.push(1)
++  for (let i = 0; i + 4 < unique.length; i += 1) {
++    if (unique[i] - unique[i + 4] === 4) return unique[i]
++  }
++  return null
++}
++
++function combinations(cards: readonly Card[], size: number): Card[][] {
++  const result: Card[][] = []
++  const chosen: Card[] = []
++  const walk = (start: number): void => {
++    if (chosen.length === size) {
++      result.push([...chosen])
++      return
++    }
++    for (let i = start; i < cards.length; i += 1) {
++      chosen.push(cards[i])
++      walk(i + 1)
++      chosen.pop()
++    }
++  }
++  walk(0)
++  return result
++}
+diff --git a/game/testing.ts b/game/testing.ts
+new file mode 100644
+index 0000000..66f795a
+--- /dev/null
++++ b/game/testing.ts
+@@ -0,0 +1,46 @@
++import type { Card } from './cards'
++
++/**
++ * Test-only helpers. Nothing the Worker runs imports this file: production
++ * cards come from the deck, and a test writes `'As Kd 7h'` so the hand is
++ * readable at a glance.
++ */
++
++const RANK_NAMES: Record<string, number> = {
++  '2': 2,
++  '3': 3,
++  '4': 4,
++  '5': 5,
++  '6': 6,
++  '7': 7,
++  '8': 8,
++  '9': 9,
++  T: 10,
++  J: 11,
++  Q: 12,
++  K: 13,
++  A: 14,
++}
++
++/** `'As Kd 7h'` → three cards. Ace is `A`, ten is `T`. */
++export function parseCards(text: string): Card[] {
++  return text
++    .trim()
++    .split(/\s+/)
++    .map((token) => {
++      const rank = RANK_NAMES[token[0].toUpperCase()]
++      const suit = token[1].toLowerCase()
++      if (rank === undefined || (suit !== 'c' && suit !== 'd' && suit !== 'h' && suit !== 's')) {
++        throw new Error(`not a card: ${token}`)
++      }
++      return { rank, suit }
++    })
++}
++
++/** How a card reads in the JSON a client is sent, so a leak can be searched for. */
++export function cardSignatures(cards: readonly Card[]): string[] {
++  return cards.map((card) => `"rank":${card.rank},"suit":"${card.suit}"`)
++}
++
++/** A `Random` that always draws the first index, so a deal is the same every run. */
++export const lowRandom = (): number => 0
+diff --git a/game/view.test.ts b/game/view.test.ts
+new file mode 100644
+index 0000000..25a4769
+--- /dev/null
++++ b/game/view.test.ts
+@@ -0,0 +1,92 @@
++import { describe, expect, it } from 'vitest'
++import { act, createGame, joinSeat, playerAt, startHand, viewFor, type Game } from './engine'
++import { cardSignatures, lowRandom } from './testing'
++
++function table(seats: number[]): Game {
++  let game = createGame({ roomId: 'room' })
++  for (const seat of seats) {
++    const joined = joinSeat(game, seat, null)
++    if (!joined.ok) throw new Error(`seat ${seat}: ${joined.code}`)
++    game = joined.game
++  }
++  return game
++}
++
++function play(game: Game, seat: number, action: { action: 'check' | 'call' | 'fold' }): Game {
++  const outcome = act(game, seat, action)
++  if (!outcome.ok) throw new Error(`seat ${seat} ${action.action}: ${outcome.code}`)
++  return outcome.game
++}
++
++describe('the state a client is sent', () => {
++  it('holds the player’s own cards and nobody else’s', () => {
++    const game = startHand(table([0, 1, 2]), lowRandom)
++    for (const seat of [0, 1, 2]) {
++      const view = viewFor(game, seat)
++      expect(view.holeCards).toEqual(playerAt(game, seat)!.hole)
++      const body = JSON.stringify(view)
++      const otherHoleCards = game.players
++        .filter((player) => player.seat !== seat)
++        .flatMap((player) => player.hole)
++      for (const signature of cardSignatures(otherHoleCards)) {
++        expect(body).not.toContain(signature)
++      }
++    }
++  })
++
++  it('carries no board and no other player’s chips', () => {
++    let game = startHand(table([0, 1, 2]), lowRandom)
++    game = play(game, 0, { action: 'call' })
++    game = play(game, 1, { action: 'call' })
++    game = play(game, 2, { action: 'check' })
++    expect(game.community).toHaveLength(3)
++
++    const view = viewFor(game, 0)
++    const body = JSON.stringify(view)
++    for (const signature of cardSignatures(game.community)) expect(body).not.toContain(signature)
++    expect(Object.keys(view).sort()).toEqual([
++      'actionResult',
++      'bet',
++      'callAmount',
++      'holeCards',
++      'isTurn',
++      'phase',
++      'roomId',
++      'seat',
++      'stack',
++    ])
++  })
++
++  it('tells each player whether it is their turn and what a call costs', () => {
++    const game = startHand(table([0, 1, 2]), lowRandom)
++    expect(viewFor(game, 0)).toMatchObject({ seat: 0, isTurn: true, callAmount: 20, bet: 0 })
++    expect(viewFor(game, 1)).toMatchObject({ seat: 1, isTurn: false, callAmount: 10, bet: 10 })
++    expect(viewFor(game, 2)).toMatchObject({ seat: 2, isTurn: false, callAmount: 0, bet: 20 })
++  })
++
++  it('reports the player’s own last action', () => {
++    const game = play(startHand(table([0, 1, 2]), lowRandom), 0, { action: 'call' })
++    expect(viewFor(game, 0).actionResult).toEqual({ action: 'call', amount: 20 })
++    expect(viewFor(game, 1).actionResult).toBeNull()
++  })
++
++  it('is empty for a spectator, and for a player who is not in the hand', () => {
++    let game = startHand(table([0, 1]), lowRandom)
++    expect(viewFor(game, null)).toEqual({
++      roomId: 'room',
++      phase: 'preflop',
++      seat: null,
++      holeCards: [],
++      stack: 0,
++      bet: 0,
++      isTurn: false,
++      callAmount: 0,
++      actionResult: null,
++    })
++
++    const joined = joinSeat(game, 2, null)
++    if (!joined.ok) throw new Error(joined.code)
++    game = joined.game
++    expect(viewFor(game, 2)).toMatchObject({ seat: 2, holeCards: [], isTurn: false })
++  })
++})
+diff --git a/package-lock.json b/package-lock.json
+index 2356581..4ed2291 100644
+--- a/package-lock.json
++++ b/package-lock.json
+@@ -20,6 +20,7 @@
+         "@vitejs/plugin-react": "^6.3.0",
+         "typescript": "~7.0.2",
+         "vite": "^8.4.0",
++        "vitest": "^5.1.2",
+         "wrangler": "^4.171.1"
+       }
+     },
+@@ -1667,6 +1668,31 @@
+       "dev": true,
+       "license": "CC0-1.0"
+     },
++    "node_modules/@types/chai": {
++      "version": "5.2.3",
++      "resolved": "https://registry.npmjs.org/@types/chai/-/chai-5.2.3.tgz",
++      "integrity": "sha512-Mw558oeA9fFbv65/y4mHtXDs9bPnFMZAL/jxdPFUpOHHIXX91mcgEHbS5Lahr+pwZFR8A7GQleRWeI6cGFC2UA==",
++      "dev": true,
++      "license": "MIT",
++      "dependencies": {
++        "@types/deep-eql": "*",
++        "assertion-error": "^2.0.1"
++      }
++    },
++    "node_modules/@types/deep-eql": {
++      "version": "4.0.2",
++      "resolved": "https://registry.npmjs.org/@types/deep-eql/-/deep-eql-4.0.2.tgz",
++      "integrity": "sha512-c9h9dVVMigMPc4bwTvC5dxqtqJZwQPePsWjPlpSOnojbor6pGqdk541lfA7AqFQr5pB1BRdq0juY9db81BwyFw==",
++      "dev": true,
++      "license": "MIT"
++    },
++    "node_modules/@types/estree": {
++      "version": "1.0.11",
++      "resolved": "https://registry.npmjs.org/@types/estree/-/estree-1.0.11.tgz",
++      "integrity": "sha512-YBdNe5JcjYR0sPhJW1QIeRCmI11YhYvaRuGCs9+WCeTTb+Yhb2BE2XMe5/wAqF10FK5g3+q1PDhQABfT7aX0gg==",
++      "dev": true,
++      "license": "MIT"
++    },
+     "node_modules/@types/node": {
+       "version": "26.6.11",
+       "resolved": "https://registry.npmjs.org/@types/node/-/node-26.6.11.tgz",
+@@ -2095,6 +2121,55 @@
+         }
+       }
+     },
++    "node_modules/@vitest/mocker": {
++      "version": "5.1.2",
++      "resolved": "https://registry.npmjs.org/@vitest/mocker/-/mocker-5.1.2.tgz",
++      "integrity": "sha512-UGc97wUIy0Ji2+9GxzHEJiOhiwkaukgE7VYcUNnjpX3sWnwQ8XogmNXX4WyOukxYgKb8Nh2XFa7KId0ZjpmVhQ==",
++      "dev": true,
++      "license": "MIT",
++      "dependencies": {
++        "@jridgewell/trace-mapping": "0.3.31",
++        "@vitest/spy": "5.1.2",
++        "estree-walker": "^3.0.3",
++        "magic-string": "^1.4.5"
++      },
++      "funding": {
++        "url": "https://opencollective.com/vitest"
++      },
++      "peerDependencies": {
++        "msw": "^2.4.9 || ^3.0.0",
++        "vite": "^6.0.0 || ^7.0.0 || ^8.0.0"
++      },
++      "peerDependenciesMeta": {
++        "msw": {
++          "optional": true
++        },
++        "vite": {
++          "optional": true
++        }
++      }
++    },
++    "node_modules/@vitest/mocker/node_modules/@jridgewell/trace-mapping": {
++      "version": "0.3.31",
++      "resolved": "https://registry.npmjs.org/@jridgewell/trace-mapping/-/trace-mapping-0.3.31.tgz",
++      "integrity": "sha512-zzNR+SdQSDJzc8joaeP8QQoCQr8NuYx2dIIytl1QeBEZHJ9uW6hebsrYgbz8hJwUQao3TWCMtmfV8Nu1twOLAw==",
++      "dev": true,
++      "license": "MIT",
++      "dependencies": {
++        "@jridgewell/resolve-uri": "^3.1.0",
++        "@jridgewell/sourcemap-codec": "^1.4.14"
++      }
++    },
++    "node_modules/@vitest/spy": {
++      "version": "5.1.2",
++      "resolved": "https://registry.npmjs.org/@vitest/spy/-/spy-5.1.2.tgz",
++      "integrity": "sha512-PQl0/3+p9GaY71+MHywN6oyHfLhVDD5kcbm7oNRldA2F0ExMU3S8RQdnpteJ9gFAdK5P6KCgE6LqCpUgy57KzA==",
++      "dev": true,
++      "license": "MIT",
++      "funding": {
++        "url": "https://opencollective.com/vitest"
++      }
++    },
+     "node_modules/abort-controller": {
+       "version": "3.0.0",
+       "resolved": "https://registry.npmjs.org/abort-controller/-/abort-controller-3.0.0.tgz",
+@@ -2121,6 +2196,16 @@
+         "node": ">= 8.0.0"
+       }
+     },
++    "node_modules/assertion-error": {
++      "version": "2.0.1",
++      "resolved": "https://registry.npmjs.org/assertion-error/-/assertion-error-2.0.1.tgz",
++      "integrity": "sha512-Izi8RQcffqCeNVgFigKli1ssklIbpHnCYc6AknXGYoB6grJqyeby7jv12JUQgmTAnIDnbck1uxksT4dzN3PWBA==",
++      "dev": true,
++      "license": "MIT",
++      "engines": {
++        "node": ">=12"
++      }
++    },
+     "node_modules/asynckit": {
+       "version": "0.4.0",
+       "resolved": "https://registry.npmjs.org/asynckit/-/asynckit-0.4.0.tgz",
+@@ -2142,6 +2227,16 @@
+         "node": ">= 0.4"
+       }
+     },
++    "node_modules/chai": {
++      "version": "6.3.0",
++      "resolved": "https://registry.npmjs.org/chai/-/chai-6.3.0.tgz",
++      "integrity": "sha512-XWAtwJ6OHO+tj0EKCs0Y2UamnyOxseZWltU4x2U2wh8g4AigdjwvtUjvLP2tqkA/avxHEtzxNaqGq/YGNwckKg==",
++      "dev": true,
++      "license": "MIT",
++      "engines": {
++        "node": ">=18"
++      }
++    },
+     "node_modules/chalk": {
+       "version": "5.3.0",
+       "resolved": "https://registry.npmjs.org/chalk/-/chalk-5.3.0.tgz",
+@@ -2307,6 +2402,13 @@
+         "node": ">= 0.4"
+       }
+     },
++    "node_modules/es-module-lexer": {
++      "version": "2.3.2",
++      "resolved": "https://registry.npmjs.org/es-module-lexer/-/es-module-lexer-2.3.2.tgz",
++      "integrity": "sha512-poHGpORABojJJucnV9KbOavETW8lBVnphkW77ER5/BQ5Fz7oXSoCNek7IH3vR5nRjdsEz926ibFYX8KtLQmdyw==",
++      "dev": true,
++      "license": "MIT"
++    },
+     "node_modules/es-object-atoms": {
+       "version": "1.1.2",
+       "resolved": "https://registry.npmjs.org/es-object-atoms/-/es-object-atoms-1.1.2.tgz",
+@@ -2378,6 +2480,16 @@
+         "@esbuild/win32-x64": "0.28.2"
+       }
+     },
++    "node_modules/estree-walker": {
++      "version": "3.0.3",
++      "resolved": "https://registry.npmjs.org/estree-walker/-/estree-walker-3.0.3.tgz",
++      "integrity": "sha512-7RUKfXgSMMkzt6ZuXmqapOurLGPPfgj6l9uRZ7lRGolvk0y2yocc35LdcxKC5PQZdn2DMqioAQ2NoWcrTKmm6g==",
++      "dev": true,
++      "license": "MIT",
++      "dependencies": {
++        "@types/estree": "^1.0.0"
++      }
++    },
+     "node_modules/event-target-shim": {
+       "version": "5.0.1",
+       "resolved": "https://registry.npmjs.org/event-target-shim/-/event-target-shim-5.0.1.tgz",
+@@ -2388,6 +2500,16 @@
+         "node": ">=6"
+       }
+     },
++    "node_modules/expect-type": {
++      "version": "1.4.0",
++      "resolved": "https://registry.npmjs.org/expect-type/-/expect-type-1.4.0.tgz",
++      "integrity": "sha512-KfYbmpRm0VbLjEvVa9yGwCi9GI34xvi7A/HXYWQO65CSD2u3MczUJSuwXKFIxlGsgBQizV9q5J9NHj4VG0n+pA==",
++      "dev": true,
++      "license": "Apache-2.0",
++      "engines": {
++        "node": ">=12.0.0"
++      }
++    },
+     "node_modules/fdir": {
+       "version": "6.5.0",
+       "resolved": "https://registry.npmjs.org/fdir/-/fdir-6.5.0.tgz",
+@@ -2856,6 +2978,16 @@
+         "url": "https://opencollective.com/parcel"
+       }
+     },
++    "node_modules/magic-string": {
++      "version": "1.4.5",
++      "resolved": "https://registry.npmjs.org/magic-string/-/magic-string-1.4.5.tgz",
++      "integrity": "sha512-oLLC2+YvQUfAa+vxoufE/yc1icb87M9iXIRqAoR/2EhE/8cb3SF/+Gi0c2By1B+5Vz2e2vQtUvHiu1+63Znh+w==",
++      "dev": true,
++      "license": "MIT",
++      "dependencies": {
++        "@jridgewell/sourcemap-codec": "^1.6.0"
++      }
++    },
+     "node_modules/math-intrinsics": {
+       "version": "1.1.0",
+       "resolved": "https://registry.npmjs.org/math-intrinsics/-/math-intrinsics-1.1.0.tgz",
+@@ -3001,6 +3133,20 @@
+         }
+       }
+     },
++    "node_modules/obug": {
++      "version": "3.0.0",
++      "resolved": "https://registry.npmjs.org/obug/-/obug-3.0.0.tgz",
++      "integrity": "sha512-5vvB5+W7ePv+p3uqxi+RcW1XAzLW0/hxt3/4X4Lc4qHudzOhmBiBwOY6DRob4WnanAEGvNcLjF+KNOufrUoEQw==",
++      "dev": true,
++      "funding": [
++        "https://github.com/sponsors/sxzz",
++        "https://opencollective.com/debug"
++      ],
++      "license": "MIT",
++      "engines": {
++        "node": ">=12.20.0"
++      }
++    },
+     "node_modules/path-to-regexp": {
+       "version": "6.3.0",
+       "resolved": "https://registry.npmjs.org/path-to-regexp/-/path-to-regexp-6.3.0.tgz",
+@@ -3199,6 +3345,13 @@
+         "node": ">=6.0.0"
+       }
+     },
++    "node_modules/std-env": {
++      "version": "4.3.0",
++      "resolved": "https://registry.npmjs.org/std-env/-/std-env-4.3.0.tgz",
++      "integrity": "sha512-OtU/EgQ1kIm5KwqQpBC6ZEMXrZRui11w8zgfTWp8cdO9B8OaPsbA8bTHO2P+HNo1VlUTGMVBwPhydu6poeXiag==",
++      "dev": true,
++      "license": "MIT"
++    },
+     "node_modules/supports-color": {
+       "version": "10.2.2",
+       "resolved": "https://registry.npmjs.org/supports-color/-/supports-color-10.2.2.tgz",
+@@ -3212,6 +3365,26 @@
+         "url": "https://github.com/chalk/supports-color?sponsor=1"
+       }
+     },
++    "node_modules/tinybench": {
++      "version": "6.2.5",
++      "resolved": "https://registry.npmjs.org/tinybench/-/tinybench-6.2.5.tgz",
++      "integrity": "sha512-b/8GRMdnY4cqkfCLyaFpTGIv1qwfi3oT0mWaepwT++6Z/ZrYehNfZZ2JDKVLKGhNoEkS3IIB1ELtCT0XS5DtOA==",
++      "dev": true,
++      "license": "MIT",
++      "engines": {
++        "node": ">=20.0.0"
++      }
++    },
++    "node_modules/tinyexec": {
++      "version": "1.5.1",
++      "resolved": "https://registry.npmjs.org/tinyexec/-/tinyexec-1.5.1.tgz",
++      "integrity": "sha512-ncVVchJeBcLMSNzA59tp8kx2Z6KYoQxMexzwWxBAA5NctPBN2iJxAlfRAgIGAnnTCevY3MPO0MA2aPE070LYfw==",
++      "dev": true,
++      "license": "MIT",
++      "engines": {
++        "node": ">=18"
++      }
++    },
+     "node_modules/tinyglobby": {
+       "version": "0.2.17",
+       "resolved": "https://registry.npmjs.org/tinyglobby/-/tinyglobby-0.2.17.tgz",
+@@ -3385,6 +3558,89 @@
+         }
+       }
+     },
++    "node_modules/vitest": {
++      "version": "5.1.2",
++      "resolved": "https://registry.npmjs.org/vitest/-/vitest-5.1.2.tgz",
++      "integrity": "sha512-VIa2wXV208WraXUbzH+dQUrGcFpPuaiRA8HlhXS8R6/sy9cynw6OMqGj8fmAlH1hot7huTCtWUE14+FdXU3eLw==",
++      "dev": true,
++      "license": "MIT",
++      "dependencies": {
++        "@types/chai": "^5.2.2",
++        "@vitest/mocker": "5.1.2",
++        "chai": "^6.3.0",
++        "es-module-lexer": "^2.3.2",
++        "expect-type": "^1.4.0",
++        "magic-string": "^1.4.5",
++        "obug": "^3.0.0",
++        "picomatch": "^4.0.7",
++        "std-env": "^4.3.0",
++        "tinybench": "^6.2.3",
++        "tinyexec": "^1.3.1",
++        "tinyglobby": "^0.2.17",
++        "why-is-node-running": "3.2.1"
++      },
++      "bin": {
++        "vitest": "vitest.mjs"
++      },
++      "engines": {
++        "node": "^22.12.0 || ^24.0.0 || >=26.0.0"
++      },
++      "funding": {
++        "url": "https://opencollective.com/vitest"
++      },
++      "peerDependencies": {
++        "@edge-runtime/vm": "*",
++        "@opentelemetry/api": "^1.9.0",
++        "@types/node": "^22.0.0 || >=24.0.0",
++        "@vitest/browser-playwright": "5.1.2",
++        "@vitest/browser-preview": "5.1.2",
++        "@vitest/browser-webdriverio": "^5.0.0-beta.5 || >=5.0.0",
++        "@vitest/coverage-istanbul": "5.1.2",
++        "@vitest/coverage-v8": "5.1.2",
++        "@vitest/ui": "5.1.2",
++        "happy-dom": "*",
++        "jsdom": "*",
++        "vite": "^6.4.0 || ^7.0.0 || ^8.0.0"
++      },
++      "peerDependenciesMeta": {
++        "@edge-runtime/vm": {
++          "optional": true
++        },
++        "@opentelemetry/api": {
++          "optional": true
++        },
++        "@types/node": {
++          "optional": true
++        },
++        "@vitest/browser-playwright": {
++          "optional": true
++        },
++        "@vitest/browser-preview": {
++          "optional": true
++        },
++        "@vitest/browser-webdriverio": {
++          "optional": true
++        },
++        "@vitest/coverage-istanbul": {
++          "optional": true
++        },
++        "@vitest/coverage-v8": {
++          "optional": true
++        },
++        "@vitest/ui": {
++          "optional": true
++        },
++        "happy-dom": {
++          "optional": true
++        },
++        "jsdom": {
++          "optional": true
++        },
++        "vite": {
++          "optional": false
++        }
++      }
++    },
+     "node_modules/web-streams-polyfill": {
+       "version": "4.0.0-beta.3",
+       "resolved": "https://registry.npmjs.org/web-streams-polyfill/-/web-streams-polyfill-4.0.0-beta.3.tgz",
+@@ -3413,6 +3669,19 @@
+         "webidl-conversions": "^3.0.0"
+       }
+     },
++    "node_modules/why-is-node-running": {
++      "version": "3.2.1",
++      "resolved": "https://registry.npmjs.org/why-is-node-running/-/why-is-node-running-3.2.1.tgz",
++      "integrity": "sha512-Tb2FUhB4vUsGQlfSquQLYkApkuPAFQXGFzxWKHHumVz2dK+X1RUm/HnID4+TfIGYJ1kTcwOaCk/buYCEJr6YjQ==",
++      "dev": true,
++      "license": "MIT",
++      "bin": {
++        "why-is-node-running": "cli.js"
++      },
++      "engines": {
++        "node": ">=20.11"
++      }
++    },
+     "node_modules/workerd": {
+       "version": "1.20261201.1",
+       "resolved": "https://registry.npmjs.org/workerd/-/workerd-1.20261201.1.tgz",
+diff --git a/package.json b/package.json
+index dadd129..3652169 100644
+--- a/package.json
++++ b/package.json
+@@ -7,8 +7,9 @@
+     "dev": "vite",
+     "build": "vite build",
+     "preview": "vite preview",
+-    "typecheck": "tsc --noEmit -p tsconfig.app.json && tsc --noEmit -p tsconfig.worker.json && tsc --noEmit -p tsconfig.node.json",
+-    "deploy": "npm run build && wrangler deploy"
++    "typecheck": "tsc --noEmit -p tsconfig.app.json && tsc --noEmit -p tsconfig.worker.json && tsc --noEmit -p tsconfig.game.json && tsc --noEmit -p tsconfig.node.json",
++    "deploy": "npm run build && wrangler deploy",
++    "test": "vitest run"
+   },
+   "dependencies": {
+     "react": "^19.3.1",
+@@ -23,6 +24,7 @@
+     "@vitejs/plugin-react": "^6.3.0",
+     "typescript": "~7.0.2",
+     "vite": "^8.4.0",
++    "vitest": "^5.1.2",
+     "wrangler": "^4.171.1"
+   }
+ }
+diff --git a/tsconfig.game.json b/tsconfig.game.json
+new file mode 100644
+index 0000000..756ec9f
+--- /dev/null
++++ b/tsconfig.game.json
+@@ -0,0 +1,23 @@
++{
++  "compilerOptions": {
++    "target": "es2023",
++    "lib": ["ES2023"],
++    "module": "esnext",
++    "types": ["node"],
++    "skipLibCheck": true,
++
++    /* Bundler mode */
++    "moduleResolution": "bundler",
++    "allowImportingTsExtensions": true,
++    "verbatimModuleSyntax": true,
++    "moduleDetection": "force",
++    "noEmit": true,
++
++    /* Linting */
++    "noUnusedLocals": true,
++    "noUnusedParameters": true,
++    "erasableSyntaxOnly": true,
++    "noFallthroughCasesInSwitch": true
++  },
++  "include": ["game"]
++}
+diff --git a/tsconfig.json b/tsconfig.json
+index e490302..2cb3ce3 100644
+--- a/tsconfig.json
++++ b/tsconfig.json
+@@ -1,8 +1,17 @@
+ {
+   "files": [],
+   "references": [
+-    { "path": "./tsconfig.app.json" },
+-    { "path": "./tsconfig.worker.json" },
+-    { "path": "./tsconfig.node.json" }
++    {
++      "path": "./tsconfig.app.json"
++    },
++    {
++      "path": "./tsconfig.worker.json"
++    },
++    {
++      "path": "./tsconfig.game.json"
++    },
++    {
++      "path": "./tsconfig.node.json"
++    }
+   ]
+ }
+diff --git a/tsconfig.node.json b/tsconfig.node.json
+index a39fbe9..5dcc47c 100644
+--- a/tsconfig.node.json
++++ b/tsconfig.node.json
+@@ -18,5 +18,5 @@
+     "erasableSyntaxOnly": true,
+     "noFallthroughCasesInSwitch": true
+   },
+-  "include": ["vite.config.ts"]
++  "include": ["vite.config.ts", "vitest.config.ts"]
+ }
+diff --git a/vitest.config.ts b/vitest.config.ts
+new file mode 100644
+index 0000000..d2115ad
+--- /dev/null
++++ b/vitest.config.ts
+@@ -0,0 +1,9 @@
++import { defineConfig } from 'vitest/config'
++
++// The rules are tested as they are written, in Node, with no Worker around them:
++// `game/` is the module the Room Durable Object calls into, and it is pure.
++export default defineConfig({
++  test: {
++    include: ['game/**/*.test.ts'],
++  },
++})
+diff --git a/worker/auth.ts b/worker/auth.ts
+new file mode 100644
+index 0000000..f28ffae
+--- /dev/null
++++ b/worker/auth.ts
+@@ -0,0 +1,16 @@
++export interface Identity {
++  /** Stable per person, so a reconnect can find the seat they already hold. */
++  playerId: string
++}
++
++/**
++ * Who is asking. This is the one place a player's identity is decided, and the
++ * call the passkey token check (#11) fills in: that body verifies the token and
++ * returns the player behind it. Nothing else in the Worker reads a credential
++ * or decides who a caller is, so the two can be built and merged apart.
++ */
++export function identify(_request: Request): Identity | null {
++  // No token check yet, so every connection is anonymous and a seat belongs to
++  // the socket that took it.
++  return null
++}
+diff --git a/worker/room.ts b/worker/room.ts
+index eac6bf7..5b30083 100644
+--- a/worker/room.ts
++++ b/worker/room.ts
+@@ -1,38 +1,260 @@
+ import { DurableObject } from 'cloudflare:workers'
++import {
++  act,
++  canDeal,
++  createGame,
++  joinSeat,
++  playerAt,
++  playerById,
++  startHand,
++  vacateSeat,
++  viewFor,
++  type ActionType,
++  type ClientState,
++  type ErrorCode,
++  type Game,
++} from '../game/engine'
++import { identify } from './auth'
+ import type { Env } from './env'
+ 
+-/** What a client is handed the moment it joins a room. */
+-interface RoomState {
+-  room: string
++/** How long a room lives with nothing happening in it, before its storage goes. */
++const ROOM_TTL_MS = 6 * 60 * 60 * 1000
++
++/** How long the table waits after the last change before dealing the next hand. */
++const DEAL_DELAY_MS = 5_000
++
++const ACTIONS: readonly string[] = ['check', 'call', 'bet', 'fold', 'allin']
++
++/** Error codes on the wire: the rules' own, plus the one only a socket sees. */
++type WireCode = ErrorCode | 'invalid_message'
++
++/** Per-socket state, written with the Hibernation API so it outlives eviction. */
++interface Attachment {
++  seat: number | null
++  playerId: string | null
+ }
+ 
+-interface ServerMessage {
+-  type: 'state'
+-  state: RoomState
++/** Everything this object owns, under one storage key. */
++interface Stored {
++  game: Game
++  /** Wall clock of the last change: the room's idle TTL is measured from it. */
++  lastActivity: number
+ }
+ 
+ /**
+- * One object per room, and the only authority over that room's state. It holds
+- * one WebSocket per player and nothing else yet: the rules go here, behind the
+- * same socket.
++ * One object per room, and the only authority over that room's state. The rules
++ * live in `game/` and know nothing about sockets; this class decides who is
++ * asking, keeps the game in SQLite-backed storage and sends each player a
++ * snapshot filtered to themselves.
++ *
++ * A closed socket needs no handler: a seat counts as live while some socket
++ * holds it, and a snapshot says nothing about who else is connected.
+  */
+ export class Room extends DurableObject<Env> {
+-  fetch(request: Request): Response {
++  private room: Stored | null = null
++
++  constructor(ctx: DurableObjectState, env: Env) {
++    super(ctx, env)
++    // Hibernation drops everything in memory, so the game is read back before
++    // the first message is handled.
++    ctx.blockConcurrencyWhile(async () => {
++      this.room = (await ctx.storage.get<Stored>('room')) ?? null
++    })
++  }
++
++  async fetch(request: Request): Promise<Response> {
+     if (request.headers.get('Upgrade')?.toLowerCase() !== 'websocket') {
+       return new Response('Expected a WebSocket upgrade', { status: 426 })
+     }
+ 
++    const game = await this.openRoom(request)
+     const pair = new WebSocketPair()
+     // acceptWebSocket rather than server.accept() is what lets the object
+     // hibernate between messages instead of billing for an idle room.
+     this.ctx.acceptWebSocket(pair[1])
+ 
+-    const message: ServerMessage = {
+-      type: 'state',
+-      state: { room: this.ctx.id.name ?? '' },
+-    }
+-    pair[1].send(JSON.stringify(message))
++    const identity = identify(request)
++    const playerId = identity === null ? null : identity.playerId
++    // A player who already holds a seat lands back on it, so a reconnect is
++    // complete once this first snapshot arrives.
++    const seat = playerId === null ? null : (playerById(game, playerId)?.seat ?? null)
++    pair[1].serializeAttachment({ seat, playerId } satisfies Attachment)
++    this.send(pair[1], viewFor(game, seat))
+ 
+     return new Response(null, { status: 101, webSocket: pair[0] })
+   }
++
++  async webSocketMessage(socket: WebSocket, message: string | ArrayBuffer): Promise<void> {
++    const text = typeof message === 'string' ? message : new TextDecoder().decode(message)
++    const payload = parseMessage(text)
++    const room = this.room
++    // A room whose TTL ran out while this socket was still on it has no game
++    // to act on until somebody connects again and `openRoom` makes one.
++    if (payload === null || room === null) return this.fail(socket, 'invalid_message')
++
++    if (payload.type === 'join') return this.join(room, socket, payload.seat)
++    if (payload.type === 'action') return this.take(room, socket, payload.action, payload.amount)
++    return this.fail(socket, 'invalid_message')
++  }
++
++  /** Deal the next hand, or drop a room nobody has used for the whole TTL. */
++  async alarm(): Promise<void> {
++    const room = this.room
++    if (room === null) return
++
++    if (Date.now() >= room.lastActivity + ROOM_TTL_MS) {
++      this.room = null
++      for (const socket of this.ctx.getWebSockets()) socket.close(1001, 'room expired')
++      await this.ctx.storage.deleteAll()
++      return
++    }
++
++    if (canDeal(room.game)) {
++      room.game = startHand(room.game)
++      await this.persist()
++      this.broadcast()
++      return
++    }
++    // Nothing to deal: wait for the idle TTL to run out.
++    await this.ctx.storage.setAlarm(room.lastActivity + ROOM_TTL_MS)
++  }
++
++  /**
++   * The game, created on the room's first connection. Blinds come from the
++   * query string of that first upgrade (`?sb=10&bb=20`) and are the room's for
++   * as long as it lives; later connections cannot change them.
++   */
++  private async openRoom(request: Request): Promise<Game> {
++    if (this.room !== null) return this.room.game
++
++    const params = new URL(request.url).searchParams
++    const game = createGame({
++      roomId: this.ctx.id.name ?? '',
++      smallBlind: positiveInteger(params.get('sb')),
++      bigBlind: positiveInteger(params.get('bb')),
++    })
++    this.room = { game, lastActivity: Date.now() }
++    await this.persist()
++    return game
++  }
++
++  private async join(room: Stored, socket: WebSocket, requested: unknown): Promise<void> {
++    if (typeof requested !== 'number') return this.fail(socket, 'seat_out_of_range')
++
++    const attachment = this.attachmentOf(socket)
++    if (attachment.seat === requested) {
++      // Already there: the client is asking for the snapshot again.
++      return this.send(socket, viewFor(room.game, requested))
++    }
++    if (attachment.seat !== null) return this.fail(socket, 'seat_taken')
++    if (this.isLive(requested)) return this.fail(socket, 'seat_taken')
++
++    let game = room.game
++    const occupant = playerAt(game, requested)
++    // An empty seat, or one whose player busted out, takes a new stack. A seat
++    // that still holds chips stays that player's, and this socket takes it over.
++    if (occupant === null || occupant.stack === 0) {
++      if (occupant !== null) {
++        const vacated = vacateSeat(game, requested)
++        if (!vacated.ok) return this.fail(socket, vacated.code)
++        game = vacated.game
++      }
++      const joined = joinSeat(game, requested, attachment.playerId)
++      if (!joined.ok) return this.fail(socket, joined.code)
++      game = joined.game
++    }
++
++    room.game = game
++    socket.serializeAttachment({ ...attachment, seat: requested } satisfies Attachment)
++    await this.persist()
++    this.broadcast()
++  }
++
++  private async take(
++    room: Stored,
++    socket: WebSocket,
++    action: unknown,
++    amount: unknown,
++  ): Promise<void> {
++    const seat = this.attachmentOf(socket).seat
++    if (seat === null) return this.fail(socket, 'not_seated')
++    if (!isAction(action)) return this.fail(socket, 'invalid_action')
++    if (amount !== undefined && typeof amount !== 'number') return this.fail(socket, 'invalid_amount')
++
++    // The rules decide, not this object: the seat, the phase, the amount and
++    // the turn are all checked there, and a refusal leaves the game untouched.
++    const outcome = act(room.game, seat, { action, amount })
++    if (!outcome.ok) return this.fail(socket, outcome.code)
++
++    room.game = outcome.game
++    await this.persist()
++    this.broadcast()
++  }
++
++  private async persist(): Promise<void> {
++    const room = this.room
++    if (room === null) return
++    room.lastActivity = Date.now()
++    await this.ctx.storage.put('room', room)
++
++    const idleAt = room.lastActivity + ROOM_TTL_MS
++    const dealAt = canDeal(room.game) ? room.lastActivity + DEAL_DELAY_MS : Number.POSITIVE_INFINITY
++    await this.ctx.storage.setAlarm(Math.min(idleAt, dealAt))
++  }
++
++  private broadcast(): void {
++    const room = this.room
++    if (room === null) return
++    for (const socket of this.ctx.getWebSockets()) {
++      // A socket that closed between the change and this broadcast must not
++      // cost the players after it their snapshot.
++      try {
++        this.send(socket, viewFor(room.game, this.attachmentOf(socket).seat))
++      } catch {
++        continue
++      }
++    }
++  }
++
++  private send(socket: WebSocket, state: ClientState): void {
++    socket.send(JSON.stringify({ type: 'state', state }))
++  }
++
++  private fail(socket: WebSocket, code: WireCode): void {
++    socket.send(JSON.stringify({ type: 'error', code }))
++  }
++
++  private attachmentOf(socket: WebSocket): Attachment {
++    const stored = socket.deserializeAttachment() as Attachment | null
++    return stored ?? { seat: null, playerId: null }
++  }
++
++  /** A seat is live while a socket holds it. */
++  private isLive(seat: number): boolean {
++    return this.ctx
++      .getWebSockets()
++      .some((socket) => this.attachmentOf(socket).seat === seat)
++  }
++}
++
++function isAction(value: unknown): value is ActionType {
++  return typeof value === 'string' && ACTIONS.includes(value)
++}
++
++/** The message as an object, or null when it is not one. */
++function parseMessage(text: string): Record<string, unknown> | null {
++  try {
++    const parsed: unknown = JSON.parse(text)
++    return typeof parsed === 'object' && parsed !== null
++      ? (parsed as Record<string, unknown>)
++      : null
++  } catch {
++    return null
++  }
++}
++
++function positiveInteger(value: string | null): number | undefined {
++  if (value === null) return undefined
++  const parsed = Number(value)
++  return Number.isInteger(parsed) && parsed > 0 ? parsed : undefined
+ }
