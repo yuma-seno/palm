@@ -1,59 +1,154 @@
+diff --git a/src/game.ts b/src/game.ts
+index 9a1650e..f6f9383 100644
+--- a/src/game.ts
++++ b/src/game.ts
+@@ -30,6 +30,15 @@ export function seatAt(start: number, attempt: number, seats: number): number |
+   return attempt < seats ? (start + attempt) % seats : null
+ }
+ 
++/**
++ * A seat remembered for a room whose code can come back in use after its TTL
++ * with a different table size: inside the table it is kept, outside it the walk
++ * starts at 0 rather than skipping seats.
++ */
++export function clampRemembered(seat: number, seats: number): number {
++  return Number.isInteger(seat) && seat >= 0 && seat < seats ? seat : 0
++}
++
+ /** `1,250` — grouped, tabular at the call site, no currency sign: chips are count. */
+ export function formatAmount(n: number): string {
+   return Math.round(n).toLocaleString('en-US')
 diff --git a/src/useRoom.ts b/src/useRoom.ts
-index 2dae865..5b0de4d 100644
+index 2dae865..0bec984 100644
 --- a/src/useRoom.ts
 +++ b/src/useRoom.ts
-@@ -8,10 +8,10 @@ const seatKey = (code: string) => `palm.seat.${code}`
+@@ -1,6 +1,6 @@
+ import { useCallback, useEffect, useRef, useState } from 'react'
+ import { RoomSocket, type Connection } from './room'
+-import { seatAt, SEATS, type Action, type TableState } from './game'
++import { clampRemembered, seatAt, SEATS, type Action, type TableState } from './game'
+ 
+ /** Remembered per room, so coming back reclaims the seat you already had. */
+ const seatKey = (code: string) => `palm.seat.${code}`
+@@ -8,10 +8,9 @@ const seatKey = (code: string) => `palm.seat.${code}`
  /** Every seat took one look and said no: the table is full, and that is not an error code. */
  const SEAT_FULL = '満席です'
  
 -/** The seat this device last held in the room, or the first one. */
 -function rememberedSeat(code: string): number {
+-  const stored = Number(sessionStorage.getItem(seatKey(code)))
+-  return Number.isInteger(stored) && stored >= 0 ? stored : 0
 +/** The seat this device last held in the room, clamped to the table there is. */
 +function rememberedSeat(code: string, seats: number): number {
-   const stored = Number(sessionStorage.getItem(seatKey(code)))
--  return Number.isInteger(stored) && stored >= 0 ? stored : 0
-+  return Number.isInteger(stored) && stored >= 0 && stored < seats ? stored : 0
++  return clampRemembered(Number(sessionStorage.getItem(seatKey(code))), seats)
  }
  
  export function useRoom(code: string, token: string) {
-@@ -28,8 +28,10 @@ export function useRoom(code: string, token: string) {
+@@ -27,9 +26,13 @@ export function useRoom(code: string, token: string) {
+     url.searchParams.set('token', token)
  
      // The seat to ask for next, how big the table turned out to be, and how many
-     // seats have said no since one was taken: the walk starts where the player
+-    // seats have said no since one was taken: the walk starts where the player
 -    // last sat and goes on until every seat of this room has refused.
 -    const seek = { seat: rememberedSeat(code), seats: SEATS, refusals: 0 }
-+    // last sat and goes on until every seat of this room has refused. The room
-+    // code can come back in use after its TTL with a different seat count, so
-+    // the remembered seat is clamped to the first state's table, not trusted.
++    // seats have said no since one was taken. Nothing is requested until the
++    // first state of a connection arrives: the room sends one the moment a
++    // socket opens, it names the table this room turned out to be — a code can
++    // come back after its TTL with a different seat count — and it carries this
++    // device's own seat when the connection already holds one.
 +    const seek = { seat: 0, seats: SEATS, refusals: 0 }
++    let awaitingFirstState = false
  
      const room: RoomSocket = new RoomSocket(url.toString(), {
        onState: (next) => {
-@@ -40,6 +42,10 @@ export function useRoom(code: string, token: string) {
+@@ -37,9 +40,20 @@ export function useRoom(code: string, token: string) {
+         setError(null)
+         seek.seats = next.seats
+         if (next.seat !== null) {
++          // Seated: this connection holds a seat, whatever the walk was doing.
            seek.seat = next.seat
            seek.refusals = 0
            sessionStorage.setItem(seatKey(code), String(next.seat))
-+        } else {
-+          // Nobody is seated yet: the remembered seat is worth keeping only if
-+          // this table actually has it, otherwise start the walk at 0.
++        } else if (awaitingFirstState) {
++          // The one moment the remembered seat matters: this connection holds
++          // no seat yet, so ask for the one this device last held, clamped to
++          // this room's table, and let the walk go on from there. States that
++          // arrive later with nobody seated — other players joining, acting —
++          // leave the walk alone.
++          awaitingFirstState = false
 +          seek.seat = rememberedSeat(code, next.seats)
++          seek.refusals = 0
++          room.join(seek.seat)
          }
        },
        onError: (errorCode) => {
+@@ -55,10 +69,17 @@ export function useRoom(code: string, token: string) {
+         seek.seat = next
+         room.join(next)
+       },
+-      onConnection: setConnection,
++      onConnection: (next) => {
++        setConnection(next)
++        // Every socket opens without a seat of its own, with a state on its
++        // way: that state is where the seat is decided, on reconnect too.
++        awaitingFirstState = next === 'open'
++      },
+     })
+     socket.current = room
+-    room.start(seek.seat)
++    // No seat is named here: the join waits for the first state, which is also
++    // where a seat this device already holds comes back on its own.
++    room.start(null)
+ 
+     return () => {
+       room.stop()
 diff --git a/test/game.test.ts b/test/game.test.ts
-index 673b016..8bc2d35 100644
+index 673b016..7d4b638 100644
 --- a/test/game.test.ts
 +++ b/test/game.test.ts
-@@ -92,3 +92,12 @@ test('the walk stops at the size of the room, not at the biggest table there is'
+@@ -1,5 +1,13 @@
+ import { expect, test } from 'vitest'
+-import { amountFromDrag, betAction, formatAmount, formatSigned, seatAt, SEATS } from '../src/game'
++import {
++  amountFromDrag,
++  betAction,
++  clampRemembered,
++  formatAmount,
++  formatSigned,
++  seatAt,
++  SEATS,
++} from '../src/game'
+ import { backoff, decode, encode } from '../src/room'
+ 
+ const range = { startY: 792, topY: 60, min: 300, max: 1250, step: 50 }
+@@ -92,3 +100,30 @@ test('the walk stops at the size of the room, not at the biggest table there is'
    // Every seat of a six-seat room once, and the seventh try is a full table.
    expect(asked).toEqual([4, 5, 0, 1, 2, 3])
  })
 +
 +test('a seat remembered from a bigger table starts the walk over from seat 0', () => {
 +  // A room code can come back in use after its TTL with fewer seats than the
-+  // seat this tab remembers. `rememberedSeat` clamps to the table there is, so
-+  // the walk starts at 0 and still covers every seat exactly once.
-+  expect(seatAt(0, 0, 6)).toBe(0)
-+  expect(seatAt(0, 5, 6)).toBe(5)
-+  expect(seatAt(0, 6, 6)).toBeNull()
++  // seat this tab remembers. `clampRemembered` keeps a seat inside the table
++  // and sends one past its end back to 0.
++  expect(clampRemembered(5, 2)).toBe(0)
++  expect(clampRemembered(1, 2)).toBe(1)
++  expect(clampRemembered(0, 6)).toBe(0)
++  expect(clampRemembered(-1, 6)).toBe(0)
++  expect(clampRemembered(1.5, 6)).toBe(0)
++})
++
++test('a walk from a clamped seat still reaches a seat the first refusals skipped', () => {
++  // Seat 0 is taken in a two-seat room and this tab remembered seat 5 from a
++  // bigger table: the clamped walk starts at 0, is refused, and asks 1 —
++  // which is empty — before the walk runs out.
++  const asked: number[] = []
++  const start = clampRemembered(5, 2)
++  for (let attempt = 0; ; attempt += 1) {
++    const seat = seatAt(start, attempt, 2)
++    if (seat === null) break
++    asked.push(seat)
++    // The empty seat is found before the walk runs out, so it is seated.
++    if (seat === 1) break
++  }
++  expect(asked).toEqual([0, 1])
 +})
