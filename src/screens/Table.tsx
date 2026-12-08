@@ -1,0 +1,162 @@
+import { useEffect, useRef, useState } from 'react'
+import { BetZone } from '../table/BetZone'
+import { CallChips } from '../table/CallChips'
+import { CommitLine } from '../table/CommitLine'
+import { DragLayer } from '../table/DragLayer'
+import { FirstHint } from '../table/FirstHint'
+import { Hand } from '../table/Hand'
+import { Knock } from '../table/Knock'
+import { Stack } from '../table/Stack'
+import { useBetDrag } from '../table/useBetDrag'
+import { Felt } from '../ui/Felt'
+import { LiveEdge } from '../ui/LiveEdge'
+import { Y_COMMIT, y, Y_STATE } from '../ui/design'
+import { vibrate } from '../haptics'
+import { sound } from '../sound'
+import type { Action, TableState } from '../game'
+
+/**
+ * 05, 06, 07 and 08 — one screen. It is nearly empty when it is not your turn,
+ * and on your turn it grows only what you can act on: the call chips, the line,
+ * and the word. Every action is a gesture on this screen (spec §2, principle 4).
+ */
+export function Table({
+  state,
+  showHint,
+  onAction,
+  onHintDone,
+}: {
+  state: TableState
+  showHint: boolean
+  onAction: (action: Action, amount?: number) => void
+  onHintDone: () => void
+}) {
+  const root = useRef<HTMLDivElement>(null)
+  const [lineY, setLineY] = useState(500)
+  const [peeking, setPeeking] = useState(false)
+  const [folded, setFolded] = useState(false)
+  const grabFrom = useRef({ x: 0, y: 0 })
+  const longPress = useRef(0)
+
+  useEffect(() => {
+    const measure = () => setLineY((root.current?.clientHeight ?? 844) * (Y_COMMIT / 844))
+    measure()
+    window.addEventListener('resize', measure)
+    return () => window.removeEventListener('resize', measure)
+  }, [])
+
+  // A new hand hands you cards again, whatever you did with the last ones.
+  useEffect(() => setFolded(false), [state.phase])
+
+  const { drag, begin, promoteToAllIn } = useBetDrag({
+    stack: state.stack,
+    min: state.callAmount + state.bigBlind,
+    step: state.bigBlind,
+    lineY,
+    onCross: () => {
+      vibrate('medium')
+      sound.chip()
+    },
+    onCommit: (action, amount) => {
+      vibrate('medium')
+      sound.confirm()
+      onAction(action, amount)
+    },
+  })
+
+  useEffect(() => {
+    const clear = () => window.clearTimeout(longPress.current)
+    window.addEventListener('pointerup', clear)
+    window.addEventListener('pointercancel', clear)
+    return () => {
+      window.removeEventListener('pointerup', clear)
+      window.removeEventListener('pointercancel', clear)
+    }
+  }, [])
+
+  const centreOf = (element: Element) => {
+    const rect = element.getBoundingClientRect()
+    return { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 }
+  }
+
+  const grabStack = (event: React.PointerEvent) => {
+    if (!state.isTurn || drag !== null) return
+    grabFrom.current = centreOf(event.currentTarget)
+    begin('bet', event)
+    window.clearTimeout(longPress.current)
+    longPress.current = window.setTimeout(promoteToAllIn, 450)
+  }
+
+  const grabCall = (event: React.PointerEvent) => {
+    if (!state.isTurn || drag !== null) return
+    grabFrom.current = centreOf(event.currentTarget)
+    begin('call', event, state.callAmount)
+  }
+
+  const fold = () => {
+    if (!state.isTurn) return
+    setFolded(true)
+    vibrate('heavy')
+    sound.flip()
+    onAction('fold')
+  }
+
+  const checking = () => {
+    vibrate('light')
+    sound.confirm()
+    onAction('check')
+  }
+
+  return (
+    <div ref={root} className="screen gesture">
+      <Felt />
+      <LiveEdge on={state.isTurn} />
+
+      {state.isTurn && !peeking && (
+        <div
+          style={{
+            position: 'absolute',
+            left: 0,
+            right: 0,
+            top: y(Y_STATE - 10),
+            textAlign: 'center',
+            fontSize: 13,
+            letterSpacing: '0.18em',
+            textIndent: '0.18em',
+            color: 'var(--brass)',
+          }}
+        >
+          あなたの番
+        </div>
+      )}
+
+      <BetZone amount={state.bet} dim={!state.isTurn || drag !== null || peeking} />
+
+      {(state.isTurn || drag !== null) && <CommitLine lit={drag?.past ?? false} />}
+
+      <Knock enabled={state.isTurn && drag === null} onCheck={checking} />
+
+      {state.isTurn && state.callAmount > 0 && drag === null && !peeking && (
+        <CallChips amount={state.callAmount} onGrab={grabCall} />
+      )}
+
+      <Stack stack={state.stack} dim={drag !== null} onGrab={grabStack} />
+
+      {peeking && <div className="layer" style={{ background: 'rgba(5,10,7,0.26)' }} />}
+
+      {!folded && state.holeCards.length > 0 && (
+        <Hand
+          cards={state.holeCards}
+          folded={folded}
+          dimmed={drag !== null}
+          onPeek={setPeeking}
+          onFold={fold}
+        />
+      )}
+
+      {drag !== null && <DragLayer drag={drag} from={grabFrom.current} />}
+
+      {showHint && <FirstHint onDone={onHintDone} />}
+    </div>
+  )
+}
