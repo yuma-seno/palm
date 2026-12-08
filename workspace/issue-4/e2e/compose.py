@@ -3,7 +3,7 @@ with a caption bar, and measures how much of the two differs."""
 import sys
 from PIL import Image, ImageDraw, ImageFont
 
-FONT = "/tmp/fonttry/extracted/usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc"
+FONT = "/tmp/fonts/noto/NotoSansJP-Regular.ttf"
 SHOTS = "/tmp/atomaton-workspace/e2e/shots"
 OUT = f"{SHOTS}/pairs"
 BAR = 96

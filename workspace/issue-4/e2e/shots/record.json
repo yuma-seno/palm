@@ -2,24 +2,25 @@
   "createRoom": {
     "status": 201,
     "body": {
-      "code": "4468",
+      "code": "5T6K",
       "smallBlind": 25,
       "bigBlind": 50,
       "seats": 6
     }
   },
   "dealt": {
-    "roomId": "4468",
+    "roomId": "5T6K",
     "phase": "preflop",
     "seat": 1,
+    "seats": 6,
     "holeCards": [
       {
-        "rank": 7,
-        "suit": "d"
+        "rank": 11,
+        "suit": "c"
       },
       {
-        "rank": 7,
-        "suit": "c"
+        "rank": 12,
+        "suit": "s"
       }
     ],
     "stack": 1950,
@@ -34,17 +35,18 @@
     "delta": -50
   },
   "afterCall": {
-    "roomId": "4468",
+    "roomId": "5T6K",
     "phase": "preflop",
     "seat": 1,
+    "seats": 6,
     "holeCards": [
       {
-        "rank": 7,
-        "suit": "d"
+        "rank": 11,
+        "suit": "c"
       },
       {
-        "rank": 7,
-        "suit": "c"
+        "rank": 12,
+        "suit": "s"
       }
     ],
     "stack": 1950,
@@ -59,20 +61,21 @@
     "delta": -50
   },
   "showdown": {
-    "roomId": "4468",
+    "roomId": "5T6K",
     "phase": "showdown",
     "seat": 1,
+    "seats": 6,
     "holeCards": [
       {
-        "rank": 7,
-        "suit": "d"
+        "rank": 11,
+        "suit": "c"
       },
       {
-        "rank": 7,
-        "suit": "c"
+        "rank": 12,
+        "suit": "s"
       }
     ],
-    "stack": 1950,
+    "stack": 2050,
     "bet": 0,
     "isTurn": false,
     "callAmount": 0,
@@ -84,7 +87,7 @@
       "amount": 0
     },
     "handName": "ワンペア",
-    "delta": -50
+    "delta": 50
   },
-  "dom": "Q\nQ\nK\nK\nワンペア\n+50\n2,050\nまもなく次の手"
+  "dom": "K\nK\n4\n4\nハイカード\n-50\n1,950\nまもなく次の手"
 }

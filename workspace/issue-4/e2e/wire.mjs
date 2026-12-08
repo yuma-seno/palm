@@ -7,7 +7,7 @@ const enc = new TextEncoder()
 const b64url = (bytes) =>
   Buffer.from(bytes).toString('base64').replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '')
 
-async function signSession(userId) {
+export async function signSession(userId) {
   const claims = { kind: 'session', sub: userId, exp: Math.floor(Date.now() / 1000) + 3600 }
   const payload = b64url(enc.encode(JSON.stringify(claims)))
   const key = await crypto.subtle.importKey('raw', enc.encode(SECRET), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign'])
