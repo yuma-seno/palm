@@ -1,5 +1,6 @@
 import { SELF } from 'cloudflare:test'
 import { expect, test } from 'vitest'
+import { seatAt } from '../src/game'
 import { ORIGIN, register } from './account'
 
 interface Card {
@@ -11,6 +12,7 @@ interface WireState {
   roomId: string
   phase: string
   seat: number | null
+  seats: number
   holeCards: Card[]
   stack: number
   bet: number
@@ -23,6 +25,21 @@ interface Wire {
   type: 'state' | 'error'
   code?: string
   state?: WireState
+}
+
+/** A room made the way the screen makes one: through the API, with its settings. */
+async function newRoom(
+  token: string,
+  settings: { smallBlind: number; bigBlind: number; seats: number },
+): Promise<string> {
+  const response = await SELF.fetch(`${ORIGIN}/api/rooms`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json', authorization: `Bearer ${token}` },
+    body: JSON.stringify(settings),
+  })
+  expect(response.status).toBe(201)
+  const room = (await response.json()) as { code: string }
+  return room.code
 }
 
 /** A room socket that keeps everything it is sent, so a test can read back. */
@@ -155,3 +172,61 @@ test(
   },
   30000,
 )
+
+test('a taken seat is refused, and the next one round the table is taken instead', async () => {
+  const alice = await register('Alice')
+  const bob = await register('Bob')
+
+  const first = await open(alice.body.token, 'fallback')
+  await until(first, (m) => m.type === 'state')
+  first.send({ type: 'join', seat: 0 })
+  await until(first, (m) => m.state?.seat === 0)
+
+  const second = await open(bob.body.token, 'fallback')
+  await until(second, (m) => m.type === 'state')
+  second.send({ type: 'join', seat: 0 })
+  // The word the screen acts on: it is the wire's, and it means "try the next".
+  expect(await until(second, (m) => m.type !== 'state')).toEqual({
+    type: 'error',
+    code: 'seat_taken',
+  })
+
+  second.send({ type: 'join', seat: 1 })
+  expect((await until(second, (m) => m.state?.seat === 1)).state).toMatchObject({ seat: 1 })
+})
+
+test('a full table refuses every seat, and the walk ends at the room\'s own size', async () => {
+  const abc = [await register('Alice'), await register('Bob'), await register('Carol')]
+  const code = await newRoom(abc[0].body.token, { smallBlind: 5, bigBlind: 10, seats: 2 })
+
+  // Two players take the two seats, so the room is full.
+  const seated: Client[] = []
+  for (const [seat, account] of abc.slice(0, 2).entries()) {
+    const client = await open(account.body.token, code)
+    await until(client, (m) => m.type === 'state')
+    client.send({ type: 'join', seat })
+    await until(client, (m) => m.state?.seat === seat)
+    seated.push(client)
+  }
+
+  // The third walks the table the way the screen does: the state says how many
+  // seats there are, and each refusal moves on until the walk returns nothing.
+  const last = await open(abc[2].body.token, code)
+  const first = await until(last, (m) => m.type === 'state')
+  expect(first.state?.seats).toBe(2)
+
+  let cursor = last.log.length
+  const refusals: string[] = []
+  for (let attempt = 0; ; attempt += 1) {
+    const seat = seatAt(0, attempt, first.state?.seats as number)
+    if (seat === null) break
+    last.send({ type: 'join', seat })
+    const refusal = await until(last, (m) => m.type !== 'state', cursor)
+    cursor = last.log.length
+    expect(refusal.type).toBe('error')
+    refusals.push(refusal.code as string)
+  }
+  // Both seats said no, and a third ask would have been past the table: the walk
+  // never reached it, because it stopped at the room's two seats.
+  expect(refusals).toEqual(['seat_taken', 'seat_taken'])
+}, 30000)

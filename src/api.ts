@@ -3,10 +3,8 @@
  *
  * The passkey flow is #11's, exactly: `options` hands the authenticator a
  * request and a signed `challengeToken`, and `verify` trades the answer for
- * `{ token, user }`. The room calls are not settled yet — #12 owns the Durable
- * Object and nothing says how a room is created or started — so they are three
- * functions wide, in one place, for whichever issue settles that to change
- * without touching a screen.
+ * `{ token, user }`. A room is created here and nowhere else; what it plays by
+ * is then the room's own state, not a second copy kept on this side.
  */
 import { startAuthentication, startRegistration } from '@simplewebauthn/browser'
 import type { Session } from './session'
@@ -87,22 +85,16 @@ export async function continueWithPasskey(displayName?: string): Promise<Session
 export interface Room {
   /** The four characters the QR carries: `/r/<code>`. */
   code: string
-  blinds: number
+  smallBlind: number
   bigBlind: number
   seats: number
 }
 
 export async function createRoom(
-  settings: { blinds: number; seats: number },
+  settings: { smallBlind: number; bigBlind: number; seats: number },
   token: string,
 ): Promise<Room> {
   const response = await post('/api/rooms', settings, token)
   if (!response.ok) throw await failure(response)
   return (await response.json()) as Room
-}
-
-/** Deals the first hand. */
-export async function startRoom(code: string, token: string): Promise<void> {
-  const response = await post(`/api/rooms/${encodeURIComponent(code)}/start`, {}, token)
-  if (!response.ok) throw await failure(response)
 }

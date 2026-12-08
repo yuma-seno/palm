@@ -3,7 +3,7 @@ import { motion } from 'motion/react'
 import { CardBack, CardFace } from '../ui/Card'
 import { thumb, x, HAND_CY } from '../ui/design'
 import { usePrefersReducedMotion } from '../ui/usePrefersReducedMotion'
-import type { HoleCard } from '../game'
+import type { Card } from '../game'
 
 const W = 96
 const H = W * 1.44
@@ -29,7 +29,7 @@ export function Hand({
   onPeek,
   onFold,
 }: {
-  cards: HoleCard[]
+  cards: Card[]
   folded: boolean
   dimmed: boolean
   onPeek: (peeking: boolean) => void

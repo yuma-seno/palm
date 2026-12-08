@@ -75,7 +75,7 @@ export function SeatWait({ seat, onLeave }: { seat: number; onLeave: () => void 
           fontVariantNumeric: 'tabular-nums',
         }}
       >
-        {seat}
+        {seat + 1}
       </div>
 
       <div
@@ -88,7 +88,7 @@ export function SeatWait({ seat, onLeave }: { seat: number; onLeave: () => void 
           fontSize: 17,
         }}
       >
-        {seat} 番目に着席しました
+        {seat + 1} 番目に着席しました
       </div>
       <div
         style={{
