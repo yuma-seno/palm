@@ -1,0 +1,84 @@
+import { ChipStack } from '../ui/Chip'
+import { y } from '../ui/design'
+import { formatAmount } from '../game'
+import type { DragView } from './useBetDrag'
+
+/**
+ * Chips in hand (spec §4, 08): they leave the stack under the finger with no
+ * lag, the amount sits above them at 40px, and the trail back to the stack says
+ * where they came from. Only the amount is readable while they are carried —
+ * the cards and the stack step back.
+ */
+export function DragLayer({ drag, from }: { drag: DragView; from: { x: number; y: number } }) {
+  return (
+    <div className="layer">
+      <svg style={{ position: 'absolute', inset: 0, width: '100%', height: '100%' }}>
+        <path
+          d={`M${from.x} ${from.y} C${from.x - 4} ${from.y - 92} ${drag.x + 36} ${drag.y + 82} ${drag.x} ${drag.y}`}
+          fill="none"
+          stroke="rgba(224,174,85,0.2)"
+          strokeWidth={1.5}
+          strokeDasharray="2 7"
+        />
+      </svg>
+
+      <div
+        style={{
+          position: 'absolute',
+          left: drag.x,
+          top: drag.y,
+          transform: 'translate(-50%, -50%)',
+          filter: 'drop-shadow(0 8px 14px rgba(0,0,0,0.45))',
+        }}
+      >
+        <ChipStack denom={500} count={4} width={48} />
+      </div>
+
+      {drag.amount > 0 && (
+        <div
+          className="num"
+          style={{
+            position: 'absolute',
+            left: drag.x,
+            top: drag.y - 100,
+            width: 200,
+            marginLeft: -100,
+            textAlign: 'center',
+            fontSize: 40,
+            fontWeight: 700,
+            color: drag.past ? 'var(--brass)' : 'var(--ivory)',
+          }}
+        >
+          {formatAmount(drag.amount)}
+        </div>
+      )}
+
+      {drag.past && (
+        <svg
+          width={60}
+          height={20}
+          style={{ position: 'absolute', left: drag.x - 30, top: drag.y - 80, pointerEvents: 'none' }}
+        >
+          <g stroke="rgba(224,174,85,0.5)" strokeWidth={1.6} fill="none" strokeLinecap="round">
+            <path d="M12 3 a10 10 0 0 0 0 14" />
+            <path d="M48 3 a10 10 0 0 1 0 14" />
+          </g>
+        </svg>
+      )}
+
+      <div
+        style={{
+          position: 'absolute',
+          left: 0,
+          right: 0,
+          top: y(800),
+          textAlign: 'center',
+          fontSize: 11,
+          color: 'var(--ivory-50)',
+        }}
+      >
+        ラインを越えると確定 ・ 手前で離すと戻る
+      </div>
+    </div>
+  )
+}
