@@ -2,7 +2,7 @@
 
 全員のスマホを机に置いて対面で遊ぶ、リアルタイムポーカーの PWA です。
 
-このリポジトリはまだ土台だけです。ゲームのルール・画面・パスキー認証は入っていません。
+パスキー認証までは実装済みです。ゲームのルールと画面はまだ入っていません。
 
 ## 開発
 
@@ -18,7 +18,8 @@ npm run dev        # http://localhost:5173/
 | コマンド | 何をするか |
 | --- | --- |
 | `npm run dev` | 開発サーバー |
-| `npm run typecheck` | `tsc --noEmit`（`src` / `worker` / `vite.config.ts` の 3 つ） |
+| `npm test` | vitest（Worker ランタイム・D1・Durable Object をそのまま使う）。`AUTH_SECRET` はテストが自分で与えるので `.dev.vars` は要りません |
+| `npm run typecheck` | `tsc --noEmit`（`src` / `worker` / `vite.config.ts` の 3 つ。テストも `worker` 側で見ます） |
 | `npm run build` | `vite build`（`dist/client` と `dist/palm_poker`） |
 | `npm run deploy` | `npm run build` してから `wrangler deploy`（下の準備が要ります） |
 
@@ -28,15 +29,45 @@ npm run dev        # http://localhost:5173/
 - `worker/` — Cloudflare Worker 1 本。`worker/index.ts` が入口、`worker/room.ts` がルームごとの Durable Object `Room`
 - `wrangler.jsonc` — Durable Object・D1・静的アセットのバインディング
 
+### 認証
+
+認証はパスキーだけで、パスワードもメールアドレスも持ちません。資格情報は D1 の `users` と `passkey_credentials` に保存します（`migrations/0001_auth.sql`）。確認が通ったあとは HMAC で署名したトークンを返し、サーバー側にセッションは保存しません。
+
+署名鍵は Worker シークレット `AUTH_SECRET` です。ローカルではリポジトリ直下の `.dev.vars` に置きます（`.dev.vars*` はコミットされません）。32 文字以上が要ります。
+
+```sh
+printf 'AUTH_SECRET=%s\n' "$(openssl rand -hex 32)" > .dev.vars
+```
+
+`AUTH_SECRET` がないと、認証 API もルームへの接続も 500 で止まります。
+
+登録とログインは同じ操作です。どちらも `options` で認証器への依頼を作り、`verify` でその答えをトークンと交換します。
+
+| エンドポイント | 本文 | 応答 |
+| --- | --- | --- |
+| `POST /api/auth/register/options` | `{ displayName? }`（省略できます） | `{ options, challengeToken }` |
+| `POST /api/auth/register/verify` | `{ response, challengeToken }` | `{ token, user: { id, displayName } }` |
+| `POST /api/auth/login/options` | なし | `{ options, challengeToken }` |
+| `POST /api/auth/login/verify` | `{ response, challengeToken }` | `{ token, user: { id, displayName } }` |
+
+`options` はそのまま `@simplewebauthn/browser` の `startRegistration` / `startAuthentication` に渡せます。`challengeToken` はチャレンジと有効期限を署名して持たせたもので、`verify` にそのまま返してください。
+
+ホーム画面には名前の入力欄がないので、`displayName` は省略できます。省略すると `Player 1A2B` のような名前になります。
+
+トークンの寿命は 1 時間、チャレンジは 5 分です。期限が切れたら、同じパスキーの操作でもう一度発行してください。
+
 ### ルームへの接続
 
-`GET /api/rooms/:roomId/ws` に WebSocket でつなぐと、`roomId` に対応する `Room` に届き、接続した直後に state が 1 通返ります。
+`GET /api/rooms/:roomId/ws` に WebSocket でつなぐと、`roomId` に対応する `Room` に届き、接続した直後に state が 1 通返ります。トークンがない接続は 401 になります。トークンはクエリの `token` か、`Authorization: Bearer <token>` で渡します。
 
 ```js
-// ブラウザのコンソールで
-new WebSocket('ws://localhost:5173/api/rooms/demo/ws').onmessage = (e) => console.log(e.data)
+// ブラウザのコンソールで（token は /api/auth/*/verify が返したもの）
+const ws = new WebSocket(`ws://localhost:5173/api/rooms/demo/ws?token=${token}`)
+ws.onmessage = (e) => console.log(e.data)
 // {"type":"state","state":{"room":"demo"}}
 ```
+
+Worker は検証に通ったリクエストへ `X-User-Id` ヘッダを付けてから `Room` に渡します。クライアントが同じ名前で送ってきたヘッダは捨てます。
 
 ## デプロイ
 
