@@ -43,6 +43,8 @@ checks:
         - bun run "${ATOMATON_MACHINERY_ROOT:-.}/.github/atomaton-runtime/scripts/scan-secrets.ts"
     - name: typecheck
       commands: ["npm run typecheck"]
+    - name: test
+      commands: ["npm run test"]
     - name: build
       commands: ["npm run build"]
     # - name: test-macos

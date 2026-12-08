@@ -2,7 +2,7 @@
 
 全員のスマホを机に置いて対面で遊ぶ、リアルタイムポーカーの PWA です。
 
-このリポジトリはまだ土台だけです。ゲームのルール・画面・パスキー認証は入っていません。
+ゲームのルールとルームの状態は入っています。画面・ジェスチャー・パスキー認証はまだ入っていません。
 
 ## 開発
 
@@ -18,25 +18,37 @@ npm run dev        # http://localhost:5173/
 | コマンド | 何をするか |
 | --- | --- |
 | `npm run dev` | 開発サーバー |
-| `npm run typecheck` | `tsc --noEmit`（`src` / `worker` / `vite.config.ts` の 3 つ） |
+| `npm run typecheck` | `tsc --noEmit`（`src` / `worker` / `game` / 設定ファイル） |
+| `npm run test` | `vitest run`（`game/` のルールのテスト） |
 | `npm run build` | `vite build`（`dist/client` と `dist/palm_poker`） |
 | `npm run deploy` | `npm run build` してから `wrangler deploy`（下の準備が要ります） |
 
 ### 置き場所
 
 - `src/` — 画面（React）
+- `game/` — ポーカーのルール。純 TS で、Worker にもソケットにも依存しません（`crypto.getRandomValues` だけを使うので Node でもブラウザでも動きます）
 - `worker/` — Cloudflare Worker 1 本。`worker/index.ts` が入口、`worker/room.ts` がルームごとの Durable Object `Room`
 - `wrangler.jsonc` — Durable Object・D1・静的アセットのバインディング
 
-### ルームへの接続
+### ルームと WebSocket
 
-`GET /api/rooms/:roomId/ws` に WebSocket でつなぐと、`roomId` に対応する `Room` に届き、接続した直後に state が 1 通返ります。
+`GET /api/rooms/:roomId/ws` に WebSocket でつなぐと、`roomId` に対応する `Room` に届きます。プロトコルは JSON です。
+
+- 接続すると必ず 1 通 `{"type":"state","state":{...}}` が返ります。再接続の復帰はこの 1 通で完結します
+- 席に着くには `{"type":"join","seat":0}`（seat は 0〜8）
+- アクションは `{"type":"action","action":"check|call|bet|fold|allin","amount":n}`。レイズは `bet` で、`amount` はそのラウンドで自分が置く合計額（例: 20 がベット済みのところで 60 に上げるなら `amount: 60`）
+- 不正なアクションには `{"type":"error","code":"..."}` が返り、状態は変わりません
+- 状態が変わるたび、各クライアントへ自分用に絞ったスナップショットが届きます。他人の手札が届くことはありません。盤面（コミュニティカード）は実物の卓を見るので、既定では配りません
 
 ```js
 // ブラウザのコンソールで
-new WebSocket('ws://localhost:5173/api/rooms/demo/ws').onmessage = (e) => console.log(e.data)
-// {"type":"state","state":{"room":"demo"}}
+const ws = new WebSocket('ws://localhost:5173/api/rooms/demo/ws')
+ws.onmessage = (e) => console.log(e.data)
+// {"type":"state","state":{"roomId":"demo","phase":"waiting","seat":null,"holeCards":[],...}}
+ws.onopen = () => ws.send(JSON.stringify({ type: 'join', seat: 0 }))
 ```
+
+ブラインドは最初の接続のクエリで決まります（既定 10/20）。`ws://localhost:5173/api/rooms/demo/ws?sb=25&bb=50` のようにつなぐと、そのルームは 25/50 で続きます。2 人以上そろってから最後の変化が 5 秒続くと次のハンドが自動で始まり、誰も何もしないまま 6 時間たつとルームのストレージは消えます。
 
 ## デプロイ
 

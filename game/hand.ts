@@ -1,0 +1,95 @@
+import type { Card } from './cards'
+
+/** Hand categories, ascending: a bigger number is a stronger hand. */
+export const HIGH_CARD = 0
+export const PAIR = 1
+export const TWO_PAIR = 2
+export const TRIPS = 3
+export const STRAIGHT = 4
+export const FLUSH = 5
+export const FULL_HOUSE = 6
+export const QUADS = 7
+export const STRAIGHT_FLUSH = 8
+
+export interface HandValue {
+  category: number
+  /** Tie-breakers, most significant first: comparing these in order compares the hands. */
+  ranks: number[]
+}
+
+/** The best five-card hand in `cards` (5, 6 or 7 of them — seven at a showdown). */
+export function evaluate(cards: readonly Card[]): HandValue {
+  if (cards.length < 5) throw new Error('a hand needs at least five cards')
+  let best: HandValue | null = null
+  for (const five of combinations(cards, 5)) {
+    const value = evaluateFive(five)
+    if (best === null || compare(value, best) > 0) best = value
+  }
+  return best as HandValue
+}
+
+/** Negative when `a` loses to `b`, zero when they are the same hand. */
+export function compare(a: HandValue, b: HandValue): number {
+  if (a.category !== b.category) return a.category - b.category
+  for (let i = 0; i < Math.max(a.ranks.length, b.ranks.length); i += 1) {
+    const difference = (a.ranks[i] ?? 0) - (b.ranks[i] ?? 0)
+    if (difference !== 0) return difference
+  }
+  return 0
+}
+
+function evaluateFive(cards: readonly Card[]): HandValue {
+  const ranks = cards.map((card) => card.rank).sort((a, b) => b - a)
+  const counted = new Map<number, number>()
+  for (const rank of ranks) counted.set(rank, (counted.get(rank) ?? 0) + 1)
+  // By how many times a rank repeats, then by rank: quad, trips, pairs, kickers.
+  const groups = [...counted].sort((a, b) => b[1] - a[1] || b[0] - a[0])
+  const flush = cards.every((card) => card.suit === cards[0].suit)
+  const straightTop = straightHighCard(ranks)
+
+  if (straightTop !== null && flush) return { category: STRAIGHT_FLUSH, ranks: [straightTop] }
+  if (groups[0][1] === 4) return { category: QUADS, ranks: [groups[0][0], groups[1][0]] }
+  if (groups[0][1] === 3 && groups[1][1] === 2) {
+    return { category: FULL_HOUSE, ranks: [groups[0][0], groups[1][0]] }
+  }
+  if (flush) return { category: FLUSH, ranks }
+  if (straightTop !== null) return { category: STRAIGHT, ranks: [straightTop] }
+  if (groups[0][1] === 3) {
+    return { category: TRIPS, ranks: [groups[0][0], groups[1][0], groups[2][0]] }
+  }
+  if (groups[0][1] === 2 && groups[1][1] === 2) {
+    return { category: TWO_PAIR, ranks: [groups[0][0], groups[1][0], groups[2][0]] }
+  }
+  if (groups[0][1] === 2) {
+    return { category: PAIR, ranks: [groups[0][0], groups[1][0], groups[2][0], groups[3][0]] }
+  }
+  return { category: HIGH_CARD, ranks }
+}
+
+/** The top card of a five-card run, or null. Ace counts low only in A-2-3-4-5. */
+function straightHighCard(ranks: readonly number[]): number | null {
+  const unique = [...new Set(ranks)].sort((a, b) => b - a)
+  if (unique[0] === 14) unique.push(1)
+  for (let i = 0; i + 4 < unique.length; i += 1) {
+    if (unique[i] - unique[i + 4] === 4) return unique[i]
+  }
+  return null
+}
+
+function combinations(cards: readonly Card[], size: number): Card[][] {
+  const result: Card[][] = []
+  const chosen: Card[] = []
+  const walk = (start: number): void => {
+    if (chosen.length === size) {
+      result.push([...chosen])
+      return
+    }
+    for (let i = start; i < cards.length; i += 1) {
+      chosen.push(cards[i])
+      walk(i + 1)
+      chosen.pop()
+    }
+  }
+  walk(0)
+  return result
+}

@@ -1,0 +1,522 @@
+import { createDeck, cryptoRandom, shuffle, type Card, type Random } from './cards'
+import { compare, evaluate, type HandValue } from './hand'
+
+/**
+ * No-limit Texas hold'em for 2–9 players, as a pure module: no socket, no clock,
+ * no storage, no Worker runtime. The Room Durable Object owns an instance of
+ * `Game` and is the only thing that persists or delivers it.
+ */
+
+export type Phase = 'waiting' | 'preflop' | 'flop' | 'turn' | 'river' | 'showdown'
+
+/**
+ * What a client may do. There is no `raise`: a raise is `bet` with an amount
+ * above the current bet, which is what the fixed wire contract carries.
+ */
+export type ActionType = 'check' | 'call' | 'bet' | 'fold' | 'allin'
+
+export type ErrorCode =
+  | 'invalid_action'
+  | 'invalid_amount'
+  | 'not_seated'
+  | 'seat_taken'
+  | 'seat_out_of_range'
+  | 'wrong_phase'
+  | 'not_your_turn'
+  | 'nothing_to_call'
+  | 'cannot_check'
+  | 'not_enough_chips'
+
+export interface ActionResult {
+  action: ActionType
+  amount: number
+}
+
+export interface Player {
+  seat: number
+  /** The identity that sat down, or null while the token check (#11) is not in. */
+  playerId: string | null
+  stack: number
+  /** Dealt into the hand in progress. A player who sat down mid-hand waits for the next. */
+  inHand: boolean
+  hole: Card[]
+  /** Chips committed in the current betting round. */
+  bet: number
+  /** Chips committed in the hand in progress; the pots are built from these. */
+  totalBet: number
+  folded: boolean
+  allIn: boolean
+  /** Has acted since the last bet or raise. */
+  acted: boolean
+  result: ActionResult | null
+}
+
+/**
+ * `seats` are the players whose `totalBet` reached this layer of the hand, so
+ * they are the ones who can win it; `winners` is filled in when the hand settles.
+ */
+export interface Pot {
+  amount: number
+  seats: number[]
+  winners: number[]
+}
+
+export interface Game {
+  roomId: string
+  smallBlind: number
+  bigBlind: number
+  startingStack: number
+  phase: Phase
+  hand: number
+  button: number | null
+  players: Player[]
+  deck: Card[]
+  community: Card[]
+  /** Chips to match in the current round. */
+  currentBet: number
+  /** Size of the last full bet or raise: the next one has to be at least as large. */
+  lastRaise: number
+  toAct: number | null
+  pots: Pot[]
+}
+
+export const MIN_PLAYERS = 2
+export const MAX_SEATS = 9
+export const DEFAULT_SMALL_BLIND = 10
+export const DEFAULT_BIG_BLIND = 20
+/** 100 big blinds at the default 10/20. */
+export const DEFAULT_STACK = 2000
+
+export interface RoomConfig {
+  roomId: string
+  smallBlind?: number
+  bigBlind?: number
+  startingStack?: number
+}
+
+export type Outcome = { ok: true; game: Game } | { ok: false; code: ErrorCode }
+
+export function createGame(config: RoomConfig): Game {
+  const smallBlind = config.smallBlind ?? DEFAULT_SMALL_BLIND
+  const bigBlind = config.bigBlind ?? DEFAULT_BIG_BLIND
+  return {
+    roomId: config.roomId,
+    smallBlind,
+    bigBlind,
+    startingStack: config.startingStack ?? DEFAULT_STACK,
+    phase: 'waiting',
+    hand: 0,
+    button: null,
+    players: [],
+    deck: [],
+    community: [],
+    currentBet: 0,
+    lastRaise: bigBlind,
+    toAct: null,
+    pots: [],
+  }
+}
+
+export function playerAt(game: Game, seat: number): Player | null {
+  return game.players.find((player) => player.seat === seat) ?? null
+}
+
+export function playerById(game: Game, playerId: string): Player | null {
+  return game.players.find((player) => player.playerId === playerId) ?? null
+}
+
+/** Whether a hand may be dealt: at least two players with chips and no hand running. */
+export function canDeal(game: Game): boolean {
+  if (game.phase !== 'waiting' && game.phase !== 'showdown') return false
+  return game.players.filter((player) => player.stack > 0).length >= MIN_PLAYERS
+}
+
+export function joinSeat(game: Game, seat: number, playerId: string | null): Outcome {
+  if (!Number.isInteger(seat) || seat < 0 || seat >= MAX_SEATS) {
+    return { ok: false, code: 'seat_out_of_range' }
+  }
+  if (playerAt(game, seat) !== null) return { ok: false, code: 'seat_taken' }
+  const next = clone(game)
+  next.players.push({
+    seat,
+    playerId,
+    stack: next.startingStack,
+    inHand: false,
+    hole: [],
+    bet: 0,
+    totalBet: 0,
+    folded: false,
+    allIn: false,
+    acted: false,
+    result: null,
+  })
+  next.players.sort((a, b) => a.seat - b.seat)
+  return { ok: true, game: next }
+}
+
+/** Empty a seat, refusing while a hand is in progress with the player in it. */
+export function vacateSeat(game: Game, seat: number): Outcome {
+  if (game.phase !== 'waiting' && game.phase !== 'showdown') {
+    return { ok: false, code: 'wrong_phase' }
+  }
+  if (playerAt(game, seat) === null) return { ok: true, game: clone(game) }
+  const next = clone(game)
+  next.players = next.players.filter((player) => player.seat !== seat)
+  return { ok: true, game: next }
+}
+
+/**
+ * Deal a hand: move the button, post the blinds, hand out two cards each and let
+ * the first player act. Returns the game unchanged when there is nobody to deal
+ * to — the caller asks `canDeal` first.
+ */
+export function startHand(game: Game, random: Random = cryptoRandom): Game {
+  if (!canDeal(game)) return clone(game)
+
+  const next = clone(game)
+  next.hand += 1
+  next.phase = 'preflop'
+  next.community = []
+  next.pots = []
+  next.deck = shuffle(createDeck(), random)
+  next.currentBet = next.bigBlind
+  next.lastRaise = next.bigBlind
+  next.toAct = null
+
+  for (const player of next.players) {
+    player.inHand = player.stack > 0
+    player.hole = []
+    player.bet = 0
+    player.totalBet = 0
+    player.folded = false
+    player.allIn = false
+    player.acted = false
+    player.result = null
+  }
+
+  const seated = next.players.filter((player) => player.inHand)
+  const seats = seated.map((player) => player.seat)
+  // The first hand starts at the lowest seat; after that the button moves one
+  // live seat each hand, so a player who busted does not hold it.
+  next.button =
+    next.hand === 1 ? seats[0] : nextSeat(next, next.button ?? seats[seats.length - 1], seats)
+
+  for (let round = 0; round < 2; round += 1) {
+    for (const seat of seatsAfter(next, next.button)) {
+      const player = playerAt(next, seat)
+      if (player !== null && player.inHand) player.hole.push(next.deck.pop() as Card)
+    }
+  }
+
+  // Heads-up the button is the small blind and acts first before the flop.
+  const headsUp = seats.length === 2
+  const smallBlindSeat = headsUp ? next.button : nextSeat(next, next.button, seats)
+  const bigBlindSeat = nextSeat(next, smallBlindSeat, seats)
+  postBlind(next, smallBlindSeat, next.smallBlind)
+  postBlind(next, bigBlindSeat, next.bigBlind)
+
+  // Preflop the action starts left of the big blind — which heads-up is the
+  // button. `advance` also settles the hand when the blinds already put
+  // everyone all-in.
+  advance(next, bigBlindSeat)
+  return next
+}
+
+/** Apply one player's action, validating the turn, the phase and the amount. */
+export function act(
+  game: Game,
+  seat: number,
+  action: { action: ActionType; amount?: number },
+): Outcome {
+  if (game.phase === 'waiting' || game.phase === 'showdown') {
+    return { ok: false, code: 'wrong_phase' }
+  }
+  if (game.toAct !== seat) return { ok: false, code: 'not_your_turn' }
+  const acting = playerAt(game, seat)
+  if (acting === null || !acting.inHand || acting.folded || acting.allIn) {
+    return { ok: false, code: 'not_your_turn' }
+  }
+
+  const next = clone(game)
+  const player = playerAt(next, seat) as Player
+  const toCall = next.currentBet - player.bet
+  const raisedFrom = next.currentBet
+
+  switch (action.action) {
+    case 'fold': {
+      player.folded = true
+      player.result = { action: 'fold', amount: 0 }
+      break
+    }
+    case 'check': {
+      if (toCall > 0) return { ok: false, code: 'cannot_check' }
+      player.result = { action: 'check', amount: 0 }
+      break
+    }
+    case 'call': {
+      if (toCall <= 0) return { ok: false, code: 'nothing_to_call' }
+      const paid = Math.min(toCall, player.stack)
+      commit(player, paid)
+      player.result = { action: 'call', amount: paid }
+      break
+    }
+    case 'bet': {
+      const amount = action.amount
+      if (typeof amount !== 'number' || !Number.isInteger(amount)) {
+        return { ok: false, code: 'invalid_amount' }
+      }
+      // The minimum is a full bet or a full raise: the big blind to open, the
+      // last raise size once there is something to raise.
+      const minimum = next.currentBet + next.lastRaise
+      if (amount < minimum) return { ok: false, code: 'invalid_amount' }
+      const paid = amount - player.bet
+      if (paid > player.stack) return { ok: false, code: 'not_enough_chips' }
+      commit(player, paid)
+      player.result = { action: 'bet', amount }
+      raiseTo(next, amount, raisedFrom)
+      break
+    }
+    case 'allin': {
+      const paid = player.stack
+      if (paid <= 0) return { ok: false, code: 'invalid_amount' }
+      commit(player, paid)
+      player.result = { action: 'allin', amount: paid }
+      // An all-in may be short of a full raise: it still moves the price to
+      // call. `raiseTo` decides what it does to the size of the next raise.
+      raiseTo(next, player.bet, raisedFrom)
+      break
+    }
+    default:
+      return { ok: false, code: 'invalid_action' }
+  }
+
+  player.acted = true
+  advance(next, seat)
+  return { ok: true, game: next }
+}
+
+/** What one player is told about the game: their own cards and nobody else's. */
+export interface ClientState {
+  roomId: string
+  phase: Phase
+  seat: number | null
+  holeCards: Card[]
+  stack: number
+  /** Chips this player has committed in the current round. */
+  bet: number
+  isTurn: boolean
+  /** Chips this player still has to put in to call, capped at their stack. */
+  callAmount: number
+  actionResult: ActionResult | null
+}
+
+/**
+ * Build the snapshot for one seat. Nothing from another player's hand can reach
+ * it: this function is the only producer of a client state, and it reads one
+ * player. The community cards are left out on purpose — the board is on the
+ * table between the players, and a phone shows its owner's own information.
+ */
+export function viewFor(game: Game, seat: number | null): ClientState {
+  const player = seat === null ? null : playerAt(game, seat)
+  return {
+    roomId: game.roomId,
+    phase: game.phase,
+    seat: player === null ? null : player.seat,
+    holeCards: player === null ? [] : [...player.hole],
+    stack: player === null ? 0 : player.stack,
+    bet: player === null ? 0 : player.bet,
+    isTurn: player !== null && game.toAct === player.seat,
+    callAmount:
+      player === null
+        ? 0
+        : Math.min(Math.max(game.currentBet - player.bet, 0), player.stack),
+    actionResult: player === null ? null : player.result,
+  }
+}
+
+function clone(game: Game): Game {
+  return structuredClone(game)
+}
+
+function postBlind(game: Game, seat: number, blind: number): void {
+  const player = playerAt(game, seat)
+  if (player === null) return
+  commit(player, Math.min(blind, player.stack))
+}
+
+function commit(player: Player, paid: number): void {
+  player.stack -= paid
+  player.bet += paid
+  player.totalBet += paid
+  if (player.stack === 0) player.allIn = true
+}
+
+/**
+ * Move the price to `amount` and make everyone else act again. Only a full
+ * raise grows the minimum raise size, so a short all-in moves the price to call
+ * without moving what the next raise has to be. A short all-in does reopen the
+ * action here: strict rules keep a player who has already called from raising
+ * again after one, and this simplification is deliberate — it leaves the round
+ * as "act until everyone has matched", and it changes no chip a hand pays out.
+ */
+function raiseTo(game: Game, amount: number, raisedFrom: number): void {
+  if (amount <= raisedFrom) return
+  if (amount - raisedFrom >= game.lastRaise) game.lastRaise = amount - raisedFrom
+  game.currentBet = amount
+  for (const player of game.players) {
+    if (player.inHand && !player.folded && !player.allIn) player.acted = false
+  }
+}
+
+/**
+ * Close streets until somebody has to act or the hand is over. A street where
+ * nobody is left with chips behind is dealt out without betting.
+ */
+function advance(game: Game, from: number): void {
+  for (;;) {
+    const live = game.players.filter((player) => player.inHand && !player.folded)
+    if (live.length <= 1) {
+      settle(game, live)
+      return
+    }
+    const seat = nextToAct(game, from)
+    if (seat !== null) {
+      game.toAct = seat
+      return
+    }
+    if (game.phase === 'river') {
+      settle(game, live)
+      return
+    }
+    openStreet(game)
+    from = game.button ?? 0
+  }
+}
+
+/** The seat that has to act after `from`, or null when the street is complete. */
+function nextToAct(game: Game, from: number): number | null {
+  const live = game.players.filter((player) => player.inHand && !player.folded)
+  const able = live.filter((player) => !player.allIn)
+  // With one player holding chips behind there is nobody to bet against: the
+  // street is over unless that player is still short of the call.
+  if (able.length <= 1 && able.every((player) => player.bet >= game.currentBet)) return null
+
+  for (const seat of seatsAfter(game, from)) {
+    const player = playerAt(game, seat)
+    if (player === null || !player.inHand || player.folded || player.allIn) continue
+    if (!player.acted || player.bet < game.currentBet) return seat
+  }
+  return null
+}
+
+function openStreet(game: Game): void {
+  for (const player of game.players) {
+    player.bet = 0
+    player.acted = false
+    player.result = null
+  }
+  game.currentBet = 0
+  game.lastRaise = game.bigBlind
+  game.toAct = null
+  const dealt = game.phase === 'preflop' ? 3 : 1
+  for (let i = 0; i < dealt; i += 1) game.community.push(game.deck.pop() as Card)
+  game.phase = game.phase === 'preflop' ? 'flop' : game.phase === 'flop' ? 'turn' : 'river'
+}
+
+/** Pay out every pot and end the hand. `live` is the players who did not fold. */
+function settle(game: Game, live: Player[]): void {
+  game.toAct = null
+  const showdown = live.length > 1
+  if (showdown) {
+    // An all-in run-out can end before the river; the rest of the board is
+    // dealt so the hands can be read.
+    while (game.community.length < 5) game.community.push(game.deck.pop() as Card)
+  }
+
+  const values = new Map<number, HandValue>()
+  if (showdown) {
+    const board = game.community
+    for (const player of live) values.set(player.seat, evaluate([...player.hole, ...board]))
+  }
+
+  game.pots = buildPots(game.players)
+  for (const pot of game.pots) {
+    const contenders = pot.seats.filter((seat) => live.some((player) => player.seat === seat))
+    // A pot nobody who stayed in reached could only come from a folded player's
+    // chips; they go to whoever is left rather than nowhere.
+    const eligible = contenders.length > 0 ? contenders : live.map((player) => player.seat)
+    award(game, pot, showdown ? bestSeats(eligible, values) : eligible.slice(0, 1))
+  }
+  game.phase = 'showdown'
+}
+
+/** Split a hand's contributions into a main pot and one pot per all-in level. */
+export function buildPots(players: readonly Player[]): Pot[] {
+  const contributors = players.filter((player) => player.totalBet > 0)
+  const levels = [...new Set(contributors.map((player) => player.totalBet))].sort((a, b) => a - b)
+  const pots: Pot[] = []
+  let previous = 0
+  for (const level of levels) {
+    const slice = level - previous
+    const seats: number[] = []
+    for (const player of contributors) {
+      if (player.totalBet >= level) seats.push(player.seat)
+    }
+    pots.push({ amount: slice * seats.length, seats, winners: [] })
+    previous = level
+  }
+  return pots
+}
+
+function bestSeats(seats: number[], values: Map<number, HandValue>): number[] {
+  let best: HandValue | null = null
+  let winners: number[] = []
+  for (const seat of seats) {
+    const value = values.get(seat)
+    if (value === undefined) continue
+    if (best === null || compare(value, best) > 0) {
+      best = value
+      winners = [seat]
+    } else if (compare(value, best) === 0) {
+      winners.push(seat)
+    }
+  }
+  return winners
+}
+
+function award(game: Game, pot: Pot, winners: number[]): void {
+  pot.winners = [...winners]
+  if (winners.length === 0) return
+  const share = Math.floor(pot.amount / winners.length)
+  let remainder = pot.amount - share * winners.length
+  for (const seat of winners) {
+    const player = playerAt(game, seat)
+    if (player !== null) player.stack += share
+  }
+  // An odd chip goes to the first winner left of the button.
+  for (const seat of seatsAfter(game, game.button ?? -1)) {
+    if (remainder <= 0) break
+    if (!winners.includes(seat)) continue
+    const player = playerAt(game, seat)
+    if (player === null) continue
+    player.stack += 1
+    remainder -= 1
+  }
+}
+
+/** Every occupied seat, clockwise from the one after `from`. */
+function seatsAfter(game: Game, from: number): number[] {
+  const order: number[] = []
+  for (let step = 1; step <= MAX_SEATS; step += 1) {
+    const seat = (from + step + MAX_SEATS) % MAX_SEATS
+    if (game.players.some((player) => player.seat === seat)) order.push(seat)
+  }
+  return order
+}
+
+/** The first seat among `seats` clockwise from `from`. */
+function nextSeat(game: Game, from: number, seats: number[]): number {
+  const found = seatsAfter(game, from).find((seat) => seats.includes(seat))
+  if (found === undefined) throw new Error(`no seat after ${from}`)
+  return found
+}
