@@ -1147,12 +1147,12 @@
   {
     "path": "sessions/issue-4/atomaton.json",
     "agent": "atomaton",
-    "messages": 190,
-    "calls": 73,
+    "messages": 200,
+    "calls": 74,
     "failed": 3,
     "refused": 1,
     "skills": [],
-    "reported": true,
+    "reported": false,
     "tools": {
       "bash": 24,
       "create_pr": 5,
@@ -1166,7 +1166,7 @@
       "edit": 14,
       "commit_and_push": 4,
       "write": 3,
-      "request_close_issue": 1
+      "request_close_issue": 2
     },
     "acts": {
       "other": 6,
@@ -1447,6 +1447,21 @@
           }
         },
         "started": "2026-12-08T17:36:27Z"
+      },
+      {
+        "compactions": 0,
+        "ended": "2026-12-08T17:43:51Z",
+        "ended_because": "completed",
+        "iterations": 1,
+        "loop_recoveries": 0,
+        "messages": 200,
+        "seconds": 27,
+        "server_calls": {
+          "atomaton": {
+            "request_close_issue": 1
+          }
+        },
+        "started": "2026-12-08T17:43:24Z"
       }
     ]
   },
