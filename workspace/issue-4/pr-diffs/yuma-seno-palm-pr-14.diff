@@ -1,0 +1,2420 @@
+diff --git a/README.md b/README.md
+index 1efd147..6254bd5 100644
+--- a/README.md
++++ b/README.md
+@@ -2,7 +2,7 @@
+ 
+ 全員のスマホを机に置いて対面で遊ぶ、リアルタイムポーカーの PWA です。
+ 
+-このリポジトリはまだ土台だけです。ゲームのルール・画面・パスキー認証は入っていません。
++パスキー認証までは実装済みです。ゲームのルールと画面はまだ入っていません。
+ 
+ ## 開発
+ 
+@@ -18,7 +18,8 @@ npm run dev        # http://localhost:5173/
+ | コマンド | 何をするか |
+ | --- | --- |
+ | `npm run dev` | 開発サーバー |
+-| `npm run typecheck` | `tsc --noEmit`（`src` / `worker` / `vite.config.ts` の 3 つ） |
++| `npm test` | vitest（Worker ランタイム・D1・Durable Object をそのまま使う）。`AUTH_SECRET` はテストが自分で与えるので `.dev.vars` は要りません |
++| `npm run typecheck` | `tsc --noEmit`（`src` / `worker` / `vite.config.ts` の 3 つ。テストも `worker` 側で見ます） |
+ | `npm run build` | `vite build`（`dist/client` と `dist/palm_poker`） |
+ | `npm run deploy` | `npm run build` してから `wrangler deploy`（下の準備が要ります） |
+ 
+@@ -28,16 +29,46 @@ npm run dev        # http://localhost:5173/
+ - `worker/` — Cloudflare Worker 1 本。`worker/index.ts` が入口、`worker/room.ts` がルームごとの Durable Object `Room`
+ - `wrangler.jsonc` — Durable Object・D1・静的アセットのバインディング
+ 
++### 認証
++
++認証はパスキーだけで、パスワードもメールアドレスも持ちません。資格情報は D1 の `users` と `passkey_credentials` に保存します（`migrations/0001_auth.sql`）。確認が通ったあとは HMAC で署名したトークンを返し、サーバー側にセッションは保存しません。
++
++署名鍵は Worker シークレット `AUTH_SECRET` です。ローカルではリポジトリ直下の `.dev.vars` に置きます（`.dev.vars*` はコミットされません）。32 文字以上が要ります。
++
++```sh
++printf 'AUTH_SECRET=%s\n' "$(openssl rand -hex 32)" > .dev.vars
++```
++
++`AUTH_SECRET` がないと、認証 API もルームへの接続も 500 で止まります。
++
++登録とログインは同じ操作です。どちらも `options` で認証器への依頼を作り、`verify` でその答えをトークンと交換します。
++
++| エンドポイント | 本文 | 応答 |
++| --- | --- | --- |
++| `POST /api/auth/register/options` | `{ displayName? }`（省略できます） | `{ options, challengeToken }` |
++| `POST /api/auth/register/verify` | `{ response, challengeToken }` | `{ token, user: { id, displayName } }` |
++| `POST /api/auth/login/options` | なし | `{ options, challengeToken }` |
++| `POST /api/auth/login/verify` | `{ response, challengeToken }` | `{ token, user: { id, displayName } }` |
++
++`options` はそのまま `@simplewebauthn/browser` の `startRegistration` / `startAuthentication` に渡せます。`challengeToken` はチャレンジと有効期限を署名して持たせたもので、`verify` にそのまま返してください。
++
++ホーム画面には名前の入力欄がないので、`displayName` は省略できます。省略すると `Player 1A2B` のような名前になります。
++
++トークンの寿命は 1 時間、チャレンジは 5 分です。期限が切れたら、同じパスキーの操作でもう一度発行してください。
++
+ ### ルームへの接続
+ 
+-`GET /api/rooms/:roomId/ws` に WebSocket でつなぐと、`roomId` に対応する `Room` に届き、接続した直後に state が 1 通返ります。
++`GET /api/rooms/:roomId/ws` に WebSocket でつなぐと、`roomId` に対応する `Room` に届き、接続した直後に state が 1 通返ります。トークンがない接続は 401 になります。トークンはクエリの `token` か、`Authorization: Bearer <token>` で渡します。
+ 
+ ```js
+-// ブラウザのコンソールで
+-new WebSocket('ws://localhost:5173/api/rooms/demo/ws').onmessage = (e) => console.log(e.data)
++// ブラウザのコンソールで（token は /api/auth/*/verify が返したもの）
++const ws = new WebSocket(`ws://localhost:5173/api/rooms/demo/ws?token=${token}`)
++ws.onmessage = (e) => console.log(e.data)
+ // {"type":"state","state":{"room":"demo"}}
+ ```
+ 
++Worker は検証に通ったリクエストへ `X-User-Id` ヘッダを付けてから `Room` に渡します。クライアントが同じ名前で送ってきたヘッダは捨てます。
++
+ ## デプロイ
+ 
+ まだデプロイは設定していません（`config.yaml` の `deploy` は空です）。有効にするときは、次の準備が先に要ります。
+diff --git a/migrations/0001_auth.sql b/migrations/0001_auth.sql
+new file mode 100644
+index 0000000..15170c9
+--- /dev/null
++++ b/migrations/0001_auth.sql
+@@ -0,0 +1,21 @@
++-- A player's account. A passkey is the only way in, so there is no password and
++-- no email here; `display_name` is what the table shows and `id` is what a token
++-- carries and a room trusts.
++CREATE TABLE users (
++  id TEXT PRIMARY KEY,
++  display_name TEXT NOT NULL,
++  created_at INTEGER NOT NULL
++);
++
++-- One passkey. A player may register one per device, so the credential is the
++-- primary key and the user it belongs to is a plain reference.
++CREATE TABLE passkey_credentials (
++  credential_id TEXT PRIMARY KEY,
++  user_id TEXT NOT NULL REFERENCES users (id) ON DELETE CASCADE,
++  public_key BLOB NOT NULL,
++  counter INTEGER NOT NULL,
++  transports TEXT NOT NULL,
++  created_at INTEGER NOT NULL
++);
++
++CREATE INDEX passkey_credentials_user_id ON passkey_credentials (user_id);
+diff --git a/package-lock.json b/package-lock.json
+index 2356581..b975c9e 100644
+--- a/package-lock.json
++++ b/package-lock.json
+@@ -8,11 +8,13 @@
+       "name": "palm-poker",
+       "version": "0.0.0",
+       "dependencies": {
++        "@simplewebauthn/server": "^14.1.0",
+         "react": "^19.3.1",
+         "react-dom": "^19.3.1"
+       },
+       "devDependencies": {
+         "@cloudflare/vite-plugin": "^1.72.1",
++        "@cloudflare/vitest-plugin": "^1.10.4",
+         "@cloudflare/workers-types": "^5.20261207.1",
+         "@types/node": "^26.6.6",
+         "@types/react": "^19.3.0",
+@@ -20,6 +22,7 @@
+         "@vitejs/plugin-react": "^6.3.0",
+         "typescript": "~7.0.2",
+         "vite": "^8.4.0",
++        "vitest": "^4.1.12",
+         "wrangler": "^4.171.1"
+       }
+     },
+@@ -129,6 +132,154 @@
+         }
+       }
+     },
++    "node_modules/@cloudflare/vitest-plugin": {
++      "version": "1.10.4",
++      "resolved": "https://registry.npmjs.org/@cloudflare/vitest-plugin/-/vitest-plugin-1.10.4.tgz",
++      "integrity": "sha512-BlJKhlMl7JjL3Cs/RL9TwBwN/EocS4nISJkqo7vncGfDaGfQzac3S6T4pxzqw1W9zd9R/yuw6P1Ibgv3YWgsFQ==",
++      "dev": true,
++      "license": "MIT",
++      "dependencies": {
++        "cjs-module-lexer": "1.2.3",
++        "esbuild": "0.28.2",
++        "miniflare": "5.20261203.0-beta",
++        "zod": "4.6.6"
++      },
++      "peerDependencies": {
++        "vitest": "^4.1.0 || ^5.0.0"
++      }
++    },
++    "node_modules/@cloudflare/vitest-plugin/node_modules/@cloudflare/workerd-darwin-64": {
++      "version": "1.20261203.1",
++      "resolved": "https://registry.npmjs.org/@cloudflare/workerd-darwin-64/-/workerd-darwin-64-1.20261203.1.tgz",
++      "integrity": "sha512-Fnzz5tu3EecxZbbiK5gEmHHBB7P2elVu52J8CiJcErHjXC3Dcw1ttsT/KOcaab0Ahu67wCmspr9+SeKSZVU5jA==",
++      "cpu": [
++        "x64"
++      ],
++      "dev": true,
++      "license": "Apache-2.0",
++      "optional": true,
++      "os": [
++        "darwin"
++      ],
++      "engines": {
++        "node": ">=16"
++      }
++    },
++    "node_modules/@cloudflare/vitest-plugin/node_modules/@cloudflare/workerd-darwin-arm64": {
++      "version": "1.20261203.1",
++      "resolved": "https://registry.npmjs.org/@cloudflare/workerd-darwin-arm64/-/workerd-darwin-arm64-1.20261203.1.tgz",
++      "integrity": "sha512-vo7FUVyEwu/LJkWQr6VKT4GrVg60LjFx0abKlrJgjmyw26tQsxqIMCmTZ/RmM7cdtsV0P3IndR6qwo5vsEuVnQ==",
++      "cpu": [
++        "arm64"
++      ],
++      "dev": true,
++      "license": "Apache-2.0",
++      "optional": true,
++      "os": [
++        "darwin"
++      ],
++      "engines": {
++        "node": ">=16"
++      }
++    },
++    "node_modules/@cloudflare/vitest-plugin/node_modules/@cloudflare/workerd-linux-64": {
++      "version": "1.20261203.1",
++      "resolved": "https://registry.npmjs.org/@cloudflare/workerd-linux-64/-/workerd-linux-64-1.20261203.1.tgz",
++      "integrity": "sha512-HrQXjSuLzo3pC5N3ACkpXUcwwlq9BAmhr3dO4GVkKdn+IvQzQ7s6WWzTjt8Wv4ONdHAarxEijShs9L0uPOZ0TA==",
++      "cpu": [
++        "x64"
++      ],
++      "dev": true,
++      "license": "Apache-2.0",
++      "optional": true,
++      "os": [
++        "linux"
++      ],
++      "engines": {
++        "node": ">=16"
++      }
++    },
++    "node_modules/@cloudflare/vitest-plugin/node_modules/@cloudflare/workerd-linux-arm64": {
++      "version": "1.20261203.1",
++      "resolved": "https://registry.npmjs.org/@cloudflare/workerd-linux-arm64/-/workerd-linux-arm64-1.20261203.1.tgz",
++      "integrity": "sha512-4YguRJiFVKIh/m05E+jukccpw8LrB3ug/SfD20BzRNDDqb/WwUbOkT2DrXh8DpztlAhAf72ff1q9NdUlpDvi0A==",
++      "cpu": [
++        "arm64"
++      ],
++      "dev": true,
++      "license": "Apache-2.0",
++      "optional": true,
++      "os": [
++        "linux"
++      ],
++      "engines": {
++        "node": ">=16"
++      }
++    },
++    "node_modules/@cloudflare/vitest-plugin/node_modules/@cloudflare/workerd-windows-64": {
++      "version": "1.20261203.1",
++      "resolved": "https://registry.npmjs.org/@cloudflare/workerd-windows-64/-/workerd-windows-64-1.20261203.1.tgz",
++      "integrity": "sha512-CAWQIeInbesMRimI8mMdu7vMQF3/qSawVH0TWXX86yPb8z1hX/EY260GmtaD1FPKC/n6b06qmrSAPQCaFaL+lw==",
++      "cpu": [
++        "x64"
++      ],
++      "dev": true,
++      "license": "Apache-2.0",
++      "optional": true,
++      "os": [
++        "win32"
++      ],
++      "engines": {
++        "node": ">=16"
++      }
++    },
++    "node_modules/@cloudflare/vitest-plugin/node_modules/miniflare": {
++      "version": "5.20261203.0-beta",
++      "resolved": "https://registry.npmjs.org/miniflare/-/miniflare-5.20261203.0-beta.tgz",
++      "integrity": "sha512-X40QLE3WRLbw4Cj3XoMQHCrNqQ3urpg86or4/jg2K6HIlCSGrs2Qq52IzQ7CrB++385GNll0gsdvFW0yfJG19A==",
++      "dev": true,
++      "license": "MIT",
++      "dependencies": {
++        "@cspotcode/source-map-support": "0.8.1",
++        "sharp": "0.35.5",
++        "undici": "7.30.2",
++        "workerd": "1.20261203.1",
++        "ws": "8.23.1",
++        "youch": "4.1.0-beta.10"
++      },
++      "engines": {
++        "node": ">=22.12.0"
++      },
++      "peerDependencies": {
++        "kerberos": "^2.0.0"
++      },
++      "peerDependenciesMeta": {
++        "kerberos": {
++          "optional": true
++        }
++      }
++    },
++    "node_modules/@cloudflare/vitest-plugin/node_modules/workerd": {
++      "version": "1.20261203.1",
++      "resolved": "https://registry.npmjs.org/workerd/-/workerd-1.20261203.1.tgz",
++      "integrity": "sha512-ZsKPZTy0ImjXNXWBwZTcLF6G/yVbAjoZj6s5EH7VDf2I/VH2+Vj8P0WcFrmS3l7u46T2/XT2gAmZ7innMRpc8g==",
++      "dev": true,
++      "hasInstallScript": true,
++      "license": "Apache-2.0",
++      "bin": {
++        "workerd": "bin/workerd"
++      },
++      "engines": {
++        "node": ">=16"
++      },
++      "optionalDependencies": {
++        "@cloudflare/workerd-darwin-64": "1.20261203.1",
++        "@cloudflare/workerd-darwin-arm64": "1.20261203.1",
++        "@cloudflare/workerd-linux-64": "1.20261203.1",
++        "@cloudflare/workerd-linux-arm64": "1.20261203.1",
++        "@cloudflare/workerd-windows-64": "1.20261203.1"
++      }
++    },
+     "node_modules/@cloudflare/workerd-darwin-64": {
+       "version": "1.20261201.1",
+       "resolved": "https://registry.npmjs.org/@cloudflare/workerd-darwin-64/-/workerd-darwin-64-1.20261201.1.tgz",
+@@ -708,6 +859,12 @@
+         "node": ">=18"
+       }
+     },
++    "node_modules/@hexagon/base64": {
++      "version": "1.1.28",
++      "resolved": "https://registry.npmjs.org/@hexagon/base64/-/base64-1.1.28.tgz",
++      "integrity": "sha512-lhqDEAvWixy3bZ+UOYbPwUbBkwBq5C1LAJ/xPC8Oi+lL54oyakv/npbA0aU2hgCsx/1NUd4IBvV03+aUBWxerw==",
++      "license": "MIT"
++    },
+     "node_modules/@img/colour": {
+       "version": "1.1.0",
+       "resolved": "https://registry.npmjs.org/@img/colour/-/colour-1.1.0.tgz",
+@@ -1311,6 +1468,12 @@
+         "@jridgewell/sourcemap-codec": "^1.4.10"
+       }
+     },
++    "node_modules/@levischuck/tiny-cbor": {
++      "version": "0.2.13",
++      "resolved": "https://registry.npmjs.org/@levischuck/tiny-cbor/-/tiny-cbor-0.2.13.tgz",
++      "integrity": "sha512-cGi6gJbe8/gC11KLNeBSUlq6jyuPTO4xQWka+8xn3m3JROdW062nu/x156z/7N4TnhMMBKSNOOpNw7++prLr5Q==",
++      "license": "MIT"
++    },
+     "node_modules/@oxc-project/types": {
+       "version": "0.161.0",
+       "resolved": "https://registry.npmjs.org/@oxc-project/types/-/types-0.161.0.tgz",
+@@ -1321,6 +1484,239 @@
+         "url": "https://github.com/sponsors/oxc-project"
+       }
+     },
++    "node_modules/@peculiar/asn1-android": {
++      "version": "2.11.1",
++      "resolved": "https://registry.npmjs.org/@peculiar/asn1-android/-/asn1-android-2.11.1.tgz",
++      "integrity": "sha512-AuUBRDNdWrgtnuJGXARa0Xdtq6OAD8GqezDQz6Qka7kyynMo9fzkcrtpBEHuX984uEB570BrhMZfJfkUDfpQfw==",
++      "license": "MIT",
++      "dependencies": {
++        "@peculiar/asn1-schema": "^2.11.1",
++        "asn1js": "^3.0.10",
++        "tslib": "^2.8.1"
++      },
++      "engines": {
++        "node": ">=14"
++      }
++    },
++    "node_modules/@peculiar/asn1-asym-key": {
++      "version": "2.11.1",
++      "resolved": "https://registry.npmjs.org/@peculiar/asn1-asym-key/-/asn1-asym-key-2.11.1.tgz",
++      "integrity": "sha512-YtXR0FbDtjHuNGvWXD4HFE7th5xYwG67O+ApDH/FZsjj5MOrWHzDvqwZ1vm6uFUJtMAkUDcF6VMPGOJ5gnLyUA==",
++      "license": "MIT",
++      "dependencies": {
++        "@peculiar/asn1-pkcs8": "^2.11.1",
++        "@peculiar/asn1-schema": "^2.11.1",
++        "@peculiar/asn1-x509": "^2.11.1",
++        "asn1js": "^3.0.10",
++        "tslib": "^2.8.1"
++      },
++      "engines": {
++        "node": ">=14"
++      }
++    },
++    "node_modules/@peculiar/asn1-cms": {
++      "version": "2.11.1",
++      "resolved": "https://registry.npmjs.org/@peculiar/asn1-cms/-/asn1-cms-2.11.1.tgz",
++      "integrity": "sha512-Bk+oatE62dW0Tzzpfk6vdQxfGGEfvuGdWgmijnKjcv7HqZCJISs85z4zw2uDArrk+R1Oel1wts/BBl7HHrtAcA==",
++      "license": "MIT",
++      "dependencies": {
++        "@peculiar/asn1-schema": "^2.11.1",
++        "@peculiar/asn1-x509": "^2.11.1",
++        "@peculiar/asn1-x509-attr": "^2.11.1",
++        "asn1js": "^3.0.10",
++        "tslib": "^2.8.1"
++      },
++      "engines": {
++        "node": ">=14"
++      }
++    },
++    "node_modules/@peculiar/asn1-csr": {
++      "version": "2.11.1",
++      "resolved": "https://registry.npmjs.org/@peculiar/asn1-csr/-/asn1-csr-2.11.1.tgz",
++      "integrity": "sha512-KVfbXaKng8886/tOPG55t5K1XkTkGbR4amjIJzytXWobFU5nZgw/sKnSpa1hxP17nUSsrOF/7Mt9WUYeyLsi6Q==",
++      "license": "MIT",
++      "dependencies": {
++        "@peculiar/asn1-schema": "^2.11.1",
++        "@peculiar/asn1-x509": "^2.11.1",
++        "asn1js": "^3.0.10",
++        "tslib": "^2.8.1"
++      },
++      "engines": {
++        "node": ">=14"
++      }
++    },
++    "node_modules/@peculiar/asn1-ecc": {
++      "version": "2.11.1",
++      "resolved": "https://registry.npmjs.org/@peculiar/asn1-ecc/-/asn1-ecc-2.11.1.tgz",
++      "integrity": "sha512-7MSNji77fQa/oN3WAfwagMy8EoJFg50sW4hZ1dtr0zU1BSugit0I2DGpIdPhvkNplopQhz5bogxpn1077eaamA==",
++      "license": "MIT",
++      "dependencies": {
++        "@peculiar/asn1-schema": "^2.11.1",
++        "@peculiar/asn1-x509": "^2.11.1",
++        "asn1js": "^3.0.10",
++        "tslib": "^2.8.1"
++      },
++      "engines": {
++        "node": ">=14"
++      }
++    },
++    "node_modules/@peculiar/asn1-pfx": {
++      "version": "2.11.1",
++      "resolved": "https://registry.npmjs.org/@peculiar/asn1-pfx/-/asn1-pfx-2.11.1.tgz",
++      "integrity": "sha512-2SN2z8qkc2hk/GgTYA8RN54wtsCDZShg9gI2Mq1vLhdj1adcv5fhTbiEmExZUaAMqlizxiEpULQDfHM5iYtn1g==",
++      "license": "MIT",
++      "dependencies": {
++        "@peculiar/asn1-cms": "^2.11.1",
++        "@peculiar/asn1-pkcs8": "^2.11.1",
++        "@peculiar/asn1-rsa": "^2.11.1",
++        "@peculiar/asn1-schema": "^2.11.1",
++        "asn1js": "^3.0.10",
++        "tslib": "^2.8.1"
++      },
++      "engines": {
++        "node": ">=14"
++      }
++    },
++    "node_modules/@peculiar/asn1-pkcs8": {
++      "version": "2.11.1",
++      "resolved": "https://registry.npmjs.org/@peculiar/asn1-pkcs8/-/asn1-pkcs8-2.11.1.tgz",
++      "integrity": "sha512-HqsSrnpQghRp9SM9QSmR6fa4z/BNktnKq7928+oq4qF0VAnuHZ4cyePKvcxh9fP4taBCP/WHNItlVNsYaQm2qw==",
++      "license": "MIT",
++      "dependencies": {
++        "@peculiar/asn1-schema": "^2.11.1",
++        "@peculiar/asn1-x509": "^2.11.1",
++        "asn1js": "^3.0.10",
++        "tslib": "^2.8.1"
++      },
++      "engines": {
++        "node": ">=14"
++      }
++    },
++    "node_modules/@peculiar/asn1-pkcs9": {
++      "version": "2.11.1",
++      "resolved": "https://registry.npmjs.org/@peculiar/asn1-pkcs9/-/asn1-pkcs9-2.11.1.tgz",
++      "integrity": "sha512-OHFkTg8D2zYafILqFE4KPbqX8srpvd3diGDc2h2cduumawc765mOHGcuFMGvLWlL2bbCMWMmMSCtlXptsOuiPA==",
++      "license": "MIT",
++      "dependencies": {
++        "@peculiar/asn1-cms": "^2.11.1",
++        "@peculiar/asn1-pfx": "^2.11.1",
++        "@peculiar/asn1-pkcs8": "^2.11.1",
++        "@peculiar/asn1-schema": "^2.11.1",
++        "@peculiar/asn1-x509": "^2.11.1",
++        "@peculiar/asn1-x509-attr": "^2.11.1",
++        "asn1js": "^3.0.10",
++        "tslib": "^2.8.1"
++      },
++      "engines": {
++        "node": ">=14"
++      }
++    },
++    "node_modules/@peculiar/asn1-rsa": {
++      "version": "2.11.1",
++      "resolved": "https://registry.npmjs.org/@peculiar/asn1-rsa/-/asn1-rsa-2.11.1.tgz",
++      "integrity": "sha512-6KwKGjulF489CpidZqkogNgLj6oGzgC4BL2FClM8PuJQ4t5NqT4q4a6A4vrSxBIBhMnL8hGYkLOpbVw0Vq38Tw==",
++      "license": "MIT",
++      "dependencies": {
++        "@peculiar/asn1-schema": "^2.11.1",
++        "@peculiar/asn1-x509": "^2.11.1",
++        "asn1js": "^3.0.10",
++        "tslib": "^2.8.1"
++      },
++      "engines": {
++        "node": ">=14"
++      }
++    },
++    "node_modules/@peculiar/asn1-schema": {
++      "version": "2.11.1",
++      "resolved": "https://registry.npmjs.org/@peculiar/asn1-schema/-/asn1-schema-2.11.1.tgz",
++      "integrity": "sha512-jaU9OaCcbZUdyXx9hMETZB9xoNmxTGjOGFqd3cOwKFkpKnyKd9WxF3uqj4PvX4cyOMP9bSdHg5YyML2qtx/d/g==",
++      "license": "MIT",
++      "dependencies": {
++        "@peculiar/utils": "^2.0.2",
++        "asn1js": "^3.0.10",
++        "tslib": "^2.8.1"
++      },
++      "engines": {
++        "node": ">=14"
++      }
++    },
++    "node_modules/@peculiar/asn1-x509": {
++      "version": "2.11.1",
++      "resolved": "https://registry.npmjs.org/@peculiar/asn1-x509/-/asn1-x509-2.11.1.tgz",
++      "integrity": "sha512-SXU4/X6B3FquqQAN6ARI0bFDUV7+L1WlvPEPMKzEMkstd2D7UyM0r93fv241+OjdhqAKYGx5MvV3gzZMAp0APA==",
++      "license": "MIT",
++      "dependencies": {
++        "@peculiar/asn1-schema": "^2.11.1",
++        "@peculiar/utils": "^2.0.2",
++        "asn1js": "^3.0.10",
++        "tslib": "^2.8.1"
++      },
++      "engines": {
++        "node": ">=14"
++      }
++    },
++    "node_modules/@peculiar/asn1-x509-attr": {
++      "version": "2.11.1",
++      "resolved": "https://registry.npmjs.org/@peculiar/asn1-x509-attr/-/asn1-x509-attr-2.11.1.tgz",
++      "integrity": "sha512-n7RKFrbTzt8pGBlZ90kmKEn1qsLTTyw7lrvHMK0xsA42kQugPk/GXYpNbEcl7DkkdVsU/one5UX7KQPfxLj8vQ==",
++      "license": "MIT",
++      "dependencies": {
++        "@peculiar/asn1-schema": "^2.11.1",
++        "@peculiar/asn1-x509": "^2.11.1",
++        "asn1js": "^3.0.10",
++        "tslib": "^2.8.1"
++      },
++      "engines": {
++        "node": ">=14"
++      }
++    },
++    "node_modules/@peculiar/asn1-x509-post-quantum": {
++      "version": "2.11.1",
++      "resolved": "https://registry.npmjs.org/@peculiar/asn1-x509-post-quantum/-/asn1-x509-post-quantum-2.11.1.tgz",
++      "integrity": "sha512-yD/pxCQ97nzwF7MGAW4kRd1WVLiMPhD39HxOnAr38DfGFwbpVhPnMbq+r6WX0XUrxn4w8ulsTdUafwVl46igLA==",
++      "license": "MIT",
++      "dependencies": {
++        "@peculiar/asn1-asym-key": "^2.11.1",
++        "@peculiar/asn1-schema": "^2.11.1",
++        "@peculiar/asn1-x509": "^2.11.1",
++        "asn1js": "^3.0.10",
++        "tslib": "^2.8.1"
++      },
++      "engines": {
++        "node": ">=14"
++      }
++    },
++    "node_modules/@peculiar/utils": {
++      "version": "2.0.3",
++      "resolved": "https://registry.npmjs.org/@peculiar/utils/-/utils-2.0.3.tgz",
++      "integrity": "sha512-+oL3HPFRIZ1St2K50lWCXiioIgSoxzz7R1J3uF6neO2yl1sgmpgY6XXJH4BdpoDkMWznQTeYF6oWNDZLCdQ4eQ==",
++      "license": "MIT",
++      "dependencies": {
++        "tslib": "^2.8.1"
++      }
++    },
++    "node_modules/@peculiar/x509": {
++      "version": "2.2.0",
++      "resolved": "https://registry.npmjs.org/@peculiar/x509/-/x509-2.2.0.tgz",
++      "integrity": "sha512-adpW58ySPQMOUPv8pTKT3RIyCFqfUFt8X05ukPdtkQToXDVr8dMtxuenik1yx8tNFTbpApWsM/Hi5SzlIx48+Q==",
++      "license": "MIT",
++      "dependencies": {
++        "@peculiar/asn1-cms": "^2.11.0",
++        "@peculiar/asn1-csr": "^2.11.0",
++        "@peculiar/asn1-ecc": "^2.11.0",
++        "@peculiar/asn1-pkcs9": "^2.11.0",
++        "@peculiar/asn1-rsa": "^2.11.0",
++        "@peculiar/asn1-schema": "^2.11.0",
++        "@peculiar/asn1-x509": "^2.11.0",
++        "@peculiar/asn1-x509-post-quantum": "^2.11.0",
++        "pvtsutils": "^1.3.6",
++        "tslib": "^2.8.1",
++        "tsyringe": "^4.10.0"
++      },
++      "engines": {
++        "node": ">=20.0.0"
++      }
++    },
+     "node_modules/@poppinss/colors": {
+       "version": "4.1.6",
+       "resolved": "https://registry.npmjs.org/@poppinss/colors/-/colors-4.1.6.tgz",
+@@ -1647,6 +2043,27 @@
+       "dev": true,
+       "license": "MIT"
+     },
++    "node_modules/@simplewebauthn/server": {
++      "version": "14.1.0",
++      "resolved": "https://registry.npmjs.org/@simplewebauthn/server/-/server-14.1.0.tgz",
++      "integrity": "sha512-HPRRBR4Vzr45+RVvbmf6JuCfGdYYcSs4Pnnnp9YSY2IABa4JKnG+wxybczoB7rmdLCOMS/mbBa2ZL/Bcz58UlA==",
++      "license": "MIT",
++      "dependencies": {
++        "@hexagon/base64": "^1.1.27",
++        "@levischuck/tiny-cbor": "^0.2.2",
++        "@peculiar/asn1-android": "^2.6.0",
++        "@peculiar/asn1-ecc": "^2.6.1",
++        "@peculiar/asn1-rsa": "^2.6.1",
++        "@peculiar/asn1-schema": "^2.6.0",
++        "@peculiar/asn1-x509": "^2.6.1",
++        "@peculiar/asn1-x509-post-quantum": "^2.9.4",
++        "@peculiar/x509": "^2.1.0",
++        "reflect-metadata": "^0.2.2"
++      },
++      "engines": {
++        "node": ">=22.0.0"
++      }
++    },
+     "node_modules/@sindresorhus/is": {
+       "version": "7.2.0",
+       "resolved": "https://registry.npmjs.org/@sindresorhus/is/-/is-7.2.0.tgz",
+@@ -1667,6 +2084,38 @@
+       "dev": true,
+       "license": "CC0-1.0"
+     },
++    "node_modules/@standard-schema/spec": {
++      "version": "1.1.0",
++      "resolved": "https://registry.npmjs.org/@standard-schema/spec/-/spec-1.1.0.tgz",
++      "integrity": "sha512-l2aFy5jALhniG5HgqrD6jXLi/rUWrKvqN/qJx6yoJsgKhblVd+iqqU4RCXavm/jPityDo5TCvKMnpjKnOriy0w==",
++      "dev": true,
++      "license": "MIT"
++    },
++    "node_modules/@types/chai": {
++      "version": "5.2.3",
++      "resolved": "https://registry.npmjs.org/@types/chai/-/chai-5.2.3.tgz",
++      "integrity": "sha512-Mw558oeA9fFbv65/y4mHtXDs9bPnFMZAL/jxdPFUpOHHIXX91mcgEHbS5Lahr+pwZFR8A7GQleRWeI6cGFC2UA==",
++      "dev": true,
++      "license": "MIT",
++      "dependencies": {
++        "@types/deep-eql": "*",
++        "assertion-error": "^2.0.1"
++      }
++    },
++    "node_modules/@types/deep-eql": {
++      "version": "4.0.2",
++      "resolved": "https://registry.npmjs.org/@types/deep-eql/-/deep-eql-4.0.2.tgz",
++      "integrity": "sha512-c9h9dVVMigMPc4bwTvC5dxqtqJZwQPePsWjPlpSOnojbor6pGqdk541lfA7AqFQr5pB1BRdq0juY9db81BwyFw==",
++      "dev": true,
++      "license": "MIT"
++    },
++    "node_modules/@types/estree": {
++      "version": "1.0.11",
++      "resolved": "https://registry.npmjs.org/@types/estree/-/estree-1.0.11.tgz",
++      "integrity": "sha512-YBdNe5JcjYR0sPhJW1QIeRCmI11YhYvaRuGCs9+WCeTTb+Yhb2BE2XMe5/wAqF10FK5g3+q1PDhQABfT7aX0gg==",
++      "dev": true,
++      "license": "MIT"
++    },
+     "node_modules/@types/node": {
+       "version": "26.6.11",
+       "resolved": "https://registry.npmjs.org/@types/node/-/node-26.6.11.tgz",
+@@ -2095,6 +2544,119 @@
+         }
+       }
+     },
++    "node_modules/@vitest/expect": {
++      "version": "4.1.12",
++      "resolved": "https://registry.npmjs.org/@vitest/expect/-/expect-4.1.12.tgz",
++      "integrity": "sha512-vFlTt+YEu9WBpNjdGayNmlMVzrWPi1+sv853/7t2FU7hpO5gAFBKHzQmkCq5Xjpr+evegF2994LQT3hF3mRlqQ==",
++      "dev": true,
++      "license": "MIT",
++      "dependencies": {
++        "@standard-schema/spec": "^1.1.0",
++        "@types/chai": "^5.2.2",
++        "@vitest/spy": "4.1.12",
++        "@vitest/utils": "4.1.12",
++        "chai": "^6.2.2",
++        "tinyrainbow": "^3.1.0"
++      },
++      "funding": {
++        "url": "https://opencollective.com/vitest"
++      }
++    },
++    "node_modules/@vitest/mocker": {
++      "version": "4.1.12",
++      "resolved": "https://registry.npmjs.org/@vitest/mocker/-/mocker-4.1.12.tgz",
++      "integrity": "sha512-fKShNpKZzupWZuY0z7egydvL0sqW4INEZBEExMBMAa6izlENEVHwoXgdaTCaBZ5fwlr4xf2o1wXC83n9RpO+NA==",
++      "dev": true,
++      "license": "MIT",
++      "dependencies": {
++        "@vitest/spy": "4.1.12",
++        "estree-walker": "^3.0.3",
++        "magic-string": "^0.30.21"
++      },
++      "funding": {
++        "url": "https://opencollective.com/vitest"
++      },
++      "peerDependencies": {
++        "msw": "^2.4.9",
++        "vite": "^6.0.0 || ^7.0.0 || ^8.0.0"
++      },
++      "peerDependenciesMeta": {
++        "msw": {
++          "optional": true
++        },
++        "vite": {
++          "optional": true
++        }
++      }
++    },
++    "node_modules/@vitest/pretty-format": {
++      "version": "4.1.12",
++      "resolved": "https://registry.npmjs.org/@vitest/pretty-format/-/pretty-format-4.1.12.tgz",
++      "integrity": "sha512-XW9O8+Mxx4VpCtkYdMJLZQQwsVryP9wk7cPKDxtXFfwSak6yRh5+2fep/Y0XF/ElBvJHq8bcYdi6aeuai0opZA==",
++      "dev": true,
++      "license": "MIT",
++      "dependencies": {
++        "tinyrainbow": "^3.1.0"
++      },
++      "funding": {
++        "url": "https://opencollective.com/vitest"
++      }
++    },
++    "node_modules/@vitest/runner": {
++      "version": "4.1.12",
++      "resolved": "https://registry.npmjs.org/@vitest/runner/-/runner-4.1.12.tgz",
++      "integrity": "sha512-NKlVKCr5QnCe8jijdMnmkpHHU+WTqiLFR6G0pHji9uRjXK9xJl1k1nTw6F3pOOj2PDcsDt2GKQMI7wIsaT491w==",
++      "dev": true,
++      "license": "MIT",
++      "dependencies": {
++        "@vitest/utils": "4.1.12",
++        "pathe": "^2.0.3"
++      },
++      "funding": {
++        "url": "https://opencollective.com/vitest"
++      }
++    },
++    "node_modules/@vitest/snapshot": {
++      "version": "4.1.12",
++      "resolved": "https://registry.npmjs.org/@vitest/snapshot/-/snapshot-4.1.12.tgz",
++      "integrity": "sha512-ko1y1Qgb/slzQ9mr+b89Cuqud8WG1TKtsPD8r7ZUBdvVOGt85Af2HwCqHujrhwJq95hs/9RM7fcAPg57o1vlzw==",
++      "dev": true,
++      "license": "MIT",
++      "dependencies": {
++        "@vitest/pretty-format": "4.1.12",
++        "@vitest/utils": "4.1.12",
++        "magic-string": "^0.30.21",
++        "pathe": "^2.0.3"
++      },
++      "funding": {
++        "url": "https://opencollective.com/vitest"
++      }
++    },
++    "node_modules/@vitest/spy": {
++      "version": "4.1.12",
++      "resolved": "https://registry.npmjs.org/@vitest/spy/-/spy-4.1.12.tgz",
++      "integrity": "sha512-RGq9x4JNGNTZHEJxvN0oSiJjeSCExm0n2gZKKJZHY9cX5AVA6M7VJILBT3ZJ/tJ/0J9uWT7fETV9/btoi//vSg==",
++      "dev": true,
++      "license": "MIT",
++      "funding": {
++        "url": "https://opencollective.com/vitest"
++      }
++    },
++    "node_modules/@vitest/utils": {
++      "version": "4.1.12",
++      "resolved": "https://registry.npmjs.org/@vitest/utils/-/utils-4.1.12.tgz",
++      "integrity": "sha512-Q3awXrwOfEV+qc3WmO5ONyE0yO7Q1gQ9/oyHxGLZ/pl7N3NO/ZztqQwKLuwMkV+CA1JYSIeO3gkHnRDIo4AVaA==",
++      "dev": true,
++      "license": "MIT",
++      "dependencies": {
++        "@vitest/pretty-format": "4.1.12",
++        "convert-source-map": "^2.0.0",
++        "tinyrainbow": "^3.1.0"
++      },
++      "funding": {
++        "url": "https://opencollective.com/vitest"
++      }
++    },
+     "node_modules/abort-controller": {
+       "version": "3.0.0",
+       "resolved": "https://registry.npmjs.org/abort-controller/-/abort-controller-3.0.0.tgz",
+@@ -2121,6 +2683,30 @@
+         "node": ">= 8.0.0"
+       }
+     },
++    "node_modules/asn1js": {
++      "version": "3.1.0",
++      "resolved": "https://registry.npmjs.org/asn1js/-/asn1js-3.1.0.tgz",
++      "integrity": "sha512-HWYi1THkOqguCiO+vwj09ZkQFD2kKEsejYHAYCtX0D80WVdoDnvRc9IukXX/jeb0T9NRWJnRtqwdbHltnFjwXA==",
++      "license": "BSD-3-Clause",
++      "dependencies": {
++        "pvtsutils": "^1.3.6",
++        "pvutils": "^1.2.0",
++        "tslib": "^2.8.1"
++      },
++      "engines": {
++        "node": ">=12.0.0"
++      }
++    },
++    "node_modules/assertion-error": {
++      "version": "2.0.1",
++      "resolved": "https://registry.npmjs.org/assertion-error/-/assertion-error-2.0.1.tgz",
++      "integrity": "sha512-Izi8RQcffqCeNVgFigKli1ssklIbpHnCYc6AknXGYoB6grJqyeby7jv12JUQgmTAnIDnbck1uxksT4dzN3PWBA==",
++      "dev": true,
++      "license": "MIT",
++      "engines": {
++        "node": ">=12"
++      }
++    },
+     "node_modules/asynckit": {
+       "version": "0.4.0",
+       "resolved": "https://registry.npmjs.org/asynckit/-/asynckit-0.4.0.tgz",
+@@ -2142,6 +2728,16 @@
+         "node": ">= 0.4"
+       }
+     },
++    "node_modules/chai": {
++      "version": "6.3.0",
++      "resolved": "https://registry.npmjs.org/chai/-/chai-6.3.0.tgz",
++      "integrity": "sha512-XWAtwJ6OHO+tj0EKCs0Y2UamnyOxseZWltU4x2U2wh8g4AigdjwvtUjvLP2tqkA/avxHEtzxNaqGq/YGNwckKg==",
++      "dev": true,
++      "license": "MIT",
++      "engines": {
++        "node": ">=18"
++      }
++    },
+     "node_modules/chalk": {
+       "version": "5.3.0",
+       "resolved": "https://registry.npmjs.org/chalk/-/chalk-5.3.0.tgz",
+@@ -2155,6 +2751,13 @@
+         "url": "https://github.com/chalk/chalk?sponsor=1"
+       }
+     },
++    "node_modules/cjs-module-lexer": {
++      "version": "1.2.3",
++      "resolved": "https://registry.npmjs.org/cjs-module-lexer/-/cjs-module-lexer-1.2.3.tgz",
++      "integrity": "sha512-0TNiGstbQmCFwt4akjjBg5pLRTSyj/PkWQ1ZoO2zntmg9yLqSRxwEa4iCfQLGjqhiqBfOJa7W/E8wfGrTDmlZQ==",
++      "dev": true,
++      "license": "MIT"
++    },
+     "node_modules/cloudflare": {
+       "version": "5.2.0",
+       "resolved": "https://registry.npmjs.org/cloudflare/-/cloudflare-5.2.0.tgz",
+@@ -2201,6 +2804,13 @@
+         "node": ">= 0.8"
+       }
+     },
++    "node_modules/convert-source-map": {
++      "version": "2.0.0",
++      "resolved": "https://registry.npmjs.org/convert-source-map/-/convert-source-map-2.0.0.tgz",
++      "integrity": "sha512-Kvp459HrV2FEJ1CAsi1Ku+MY3kasH19TFykTz2xWmMeq6bk2NU3XXvfJ+Q61m0xktWwt+1HSYf3JZsTms3aRJg==",
++      "dev": true,
++      "license": "MIT"
++    },
+     "node_modules/cookie": {
+       "version": "1.1.1",
+       "resolved": "https://registry.npmjs.org/cookie/-/cookie-1.1.1.tgz",
+@@ -2307,6 +2917,13 @@
+         "node": ">= 0.4"
+       }
+     },
++    "node_modules/es-module-lexer": {
++      "version": "2.3.2",
++      "resolved": "https://registry.npmjs.org/es-module-lexer/-/es-module-lexer-2.3.2.tgz",
++      "integrity": "sha512-poHGpORABojJJucnV9KbOavETW8lBVnphkW77ER5/BQ5Fz7oXSoCNek7IH3vR5nRjdsEz926ibFYX8KtLQmdyw==",
++      "dev": true,
++      "license": "MIT"
++    },
+     "node_modules/es-object-atoms": {
+       "version": "1.1.2",
+       "resolved": "https://registry.npmjs.org/es-object-atoms/-/es-object-atoms-1.1.2.tgz",
+@@ -2378,6 +2995,16 @@
+         "@esbuild/win32-x64": "0.28.2"
+       }
+     },
++    "node_modules/estree-walker": {
++      "version": "3.0.3",
++      "resolved": "https://registry.npmjs.org/estree-walker/-/estree-walker-3.0.3.tgz",
++      "integrity": "sha512-7RUKfXgSMMkzt6ZuXmqapOurLGPPfgj6l9uRZ7lRGolvk0y2yocc35LdcxKC5PQZdn2DMqioAQ2NoWcrTKmm6g==",
++      "dev": true,
++      "license": "MIT",
++      "dependencies": {
++        "@types/estree": "^1.0.0"
++      }
++    },
+     "node_modules/event-target-shim": {
+       "version": "5.0.1",
+       "resolved": "https://registry.npmjs.org/event-target-shim/-/event-target-shim-5.0.1.tgz",
+@@ -2388,6 +3015,16 @@
+         "node": ">=6"
+       }
+     },
++    "node_modules/expect-type": {
++      "version": "1.4.0",
++      "resolved": "https://registry.npmjs.org/expect-type/-/expect-type-1.4.0.tgz",
++      "integrity": "sha512-KfYbmpRm0VbLjEvVa9yGwCi9GI34xvi7A/HXYWQO65CSD2u3MczUJSuwXKFIxlGsgBQizV9q5J9NHj4VG0n+pA==",
++      "dev": true,
++      "license": "Apache-2.0",
++      "engines": {
++        "node": ">=12.0.0"
++      }
++    },
+     "node_modules/fdir": {
+       "version": "6.5.0",
+       "resolved": "https://registry.npmjs.org/fdir/-/fdir-6.5.0.tgz",
+@@ -2856,6 +3493,16 @@
+         "url": "https://opencollective.com/parcel"
+       }
+     },
++    "node_modules/magic-string": {
++      "version": "0.30.21",
++      "resolved": "https://registry.npmjs.org/magic-string/-/magic-string-0.30.21.tgz",
++      "integrity": "sha512-vd2F4YUyEXKGcLHoq+TEyCjxueSeHnFxyyjNp80yg0XV4vUhnDer/lvvlqM/arB5bXQN5K2/3oinyCRyx8T2CQ==",
++      "dev": true,
++      "license": "MIT",
++      "dependencies": {
++        "@jridgewell/sourcemap-codec": "^1.5.5"
++      }
++    },
+     "node_modules/math-intrinsics": {
+       "version": "1.1.0",
+       "resolved": "https://registry.npmjs.org/math-intrinsics/-/math-intrinsics-1.1.0.tgz",
+@@ -3001,6 +3648,20 @@
+         }
+       }
+     },
++    "node_modules/obug": {
++      "version": "2.2.1",
++      "resolved": "https://registry.npmjs.org/obug/-/obug-2.2.1.tgz",
++      "integrity": "sha512-XrsrhT5sybtKI6wakr2SPOlGZWWYbUXZ7a0jT8/QOeAPau+1X/bSegNe5YR75oJmEZQbKningirmGOEJCIk61Q==",
++      "dev": true,
++      "funding": [
++        "https://github.com/sponsors/sxzz",
++        "https://opencollective.com/debug"
++      ],
++      "license": "MIT",
++      "engines": {
++        "node": ">=12.20.0"
++      }
++    },
+     "node_modules/path-to-regexp": {
+       "version": "6.3.0",
+       "resolved": "https://registry.npmjs.org/path-to-regexp/-/path-to-regexp-6.3.0.tgz",
+@@ -3064,6 +3725,24 @@
+         "node": "^10 || ^12 || >=14"
+       }
+     },
++    "node_modules/pvtsutils": {
++      "version": "1.3.6",
++      "resolved": "https://registry.npmjs.org/pvtsutils/-/pvtsutils-1.3.6.tgz",
++      "integrity": "sha512-PLgQXQ6H2FWCaeRak8vvk1GW462lMxB5s3Jm673N82zI4vqtVUPuZdffdZbPDFRoU8kAhItWFtPCWiPpp4/EDg==",
++      "license": "MIT",
++      "dependencies": {
++        "tslib": "^2.8.1"
++      }
++    },
++    "node_modules/pvutils": {
++      "version": "1.2.0",
++      "resolved": "https://registry.npmjs.org/pvutils/-/pvutils-1.2.0.tgz",
++      "integrity": "sha512-BbubeCEyTuQjVMakvJQ/Sxbc93F2pwmbsxONT/ZRrwU7Ua38d8unYTwXpTVLAKJ4BDuH9IGztCjQcd/N/39Dvg==",
++      "license": "MIT",
++      "engines": {
++        "node": ">=16.0.0"
++      }
++    },
+     "node_modules/react": {
+       "version": "19.3.1",
+       "resolved": "https://registry.npmjs.org/react/-/react-19.3.1.tgz",
+@@ -3085,6 +3764,12 @@
+         "react": "^19.3.1"
+       }
+     },
++    "node_modules/reflect-metadata": {
++      "version": "0.2.2",
++      "resolved": "https://registry.npmjs.org/reflect-metadata/-/reflect-metadata-0.2.2.tgz",
++      "integrity": "sha512-urBwgfrvVP/eAyXx4hluJivBKzuEbSQs9rKWCrCkbSxNv8mxPcUZKeuoF3Uy4mJl3Lwprp6yy5/39VWigZ4K6Q==",
++      "license": "Apache-2.0"
++    },
+     "node_modules/rolldown": {
+       "version": "1.4.0",
+       "resolved": "https://registry.npmjs.org/rolldown/-/rolldown-1.4.0.tgz",
+@@ -3189,6 +3874,13 @@
+         }
+       }
+     },
++    "node_modules/siginfo": {
++      "version": "2.0.0",
++      "resolved": "https://registry.npmjs.org/siginfo/-/siginfo-2.0.0.tgz",
++      "integrity": "sha512-ybx0WO1/8bSBLEWXZvEd7gMW3Sn3JFlW3TvX1nREbDLRNQNaeNN8WK0meBwPdAaOI7TtRRRJn/Es1zhrrCHu7g==",
++      "dev": true,
++      "license": "ISC"
++    },
+     "node_modules/source-map-js": {
+       "version": "1.3.0",
+       "resolved": "https://registry.npmjs.org/source-map-js/-/source-map-js-1.3.0.tgz",
+@@ -3199,6 +3891,20 @@
+         "node": ">=6.0.0"
+       }
+     },
++    "node_modules/stackback": {
++      "version": "0.0.2",
++      "resolved": "https://registry.npmjs.org/stackback/-/stackback-0.0.2.tgz",
++      "integrity": "sha512-1XMJE5fQo1jGH6Y/7ebnwPOBEkIEnT4QF32d5R1+VXdXveM0IBMJt8zfaxX1P3QhVwrYe+576+jkANtSS2mBbw==",
++      "dev": true,
++      "license": "MIT"
++    },
++    "node_modules/std-env": {
++      "version": "4.3.0",
++      "resolved": "https://registry.npmjs.org/std-env/-/std-env-4.3.0.tgz",
++      "integrity": "sha512-OtU/EgQ1kIm5KwqQpBC6ZEMXrZRui11w8zgfTWp8cdO9B8OaPsbA8bTHO2P+HNo1VlUTGMVBwPhydu6poeXiag==",
++      "dev": true,
++      "license": "MIT"
++    },
+     "node_modules/supports-color": {
+       "version": "10.2.2",
+       "resolved": "https://registry.npmjs.org/supports-color/-/supports-color-10.2.2.tgz",
+@@ -3212,6 +3918,23 @@
+         "url": "https://github.com/chalk/supports-color?sponsor=1"
+       }
+     },
++    "node_modules/tinybench": {
++      "version": "2.9.0",
++      "resolved": "https://registry.npmjs.org/tinybench/-/tinybench-2.9.0.tgz",
++      "integrity": "sha512-0+DUvqWMValLmha6lr4kD8iAMK1HzV0/aKnCtWb9v9641TnP/MFb7Pc2bxoxQjTXAErryXVgUOfv2YqNllqGeg==",
++      "dev": true,
++      "license": "MIT"
++    },
++    "node_modules/tinyexec": {
++      "version": "1.5.1",
++      "resolved": "https://registry.npmjs.org/tinyexec/-/tinyexec-1.5.1.tgz",
++      "integrity": "sha512-ncVVchJeBcLMSNzA59tp8kx2Z6KYoQxMexzwWxBAA5NctPBN2iJxAlfRAgIGAnnTCevY3MPO0MA2aPE070LYfw==",
++      "dev": true,
++      "license": "MIT",
++      "engines": {
++        "node": ">=18"
++      }
++    },
+     "node_modules/tinyglobby": {
+       "version": "0.2.17",
+       "resolved": "https://registry.npmjs.org/tinyglobby/-/tinyglobby-0.2.17.tgz",
+@@ -3229,6 +3952,16 @@
+         "url": "https://github.com/sponsors/SuperchupuDev"
+       }
+     },
++    "node_modules/tinyrainbow": {
++      "version": "3.2.1",
++      "resolved": "https://registry.npmjs.org/tinyrainbow/-/tinyrainbow-3.2.1.tgz",
++      "integrity": "sha512-r3yUlyWK2Y942xGPwo7OOb0Qsb6/XtFfcyZxbCbvHjhg5BsyjbWwaWIrubnOprzT22aJQo5JgC4ChRlg6AscgA==",
++      "dev": true,
++      "license": "MIT",
++      "engines": {
++        "node": ">=14.0.0"
++      }
++    },
+     "node_modules/tr46": {
+       "version": "0.0.3",
+       "resolved": "https://registry.npmjs.org/tr46/-/tr46-0.0.3.tgz",
+@@ -3240,9 +3973,25 @@
+       "version": "2.9.1",
+       "resolved": "https://registry.npmjs.org/tslib/-/tslib-2.9.1.tgz",
+       "integrity": "sha512-a4Ux9VKuIMHsOS7ENbEq6hK2ZGYIT27Rtl0E4eD9KqwxhKiQeMZE/9xb3IdYwWaSOyIBQLExhQgXDTYoiCxnWA==",
+-      "dev": true,
+-      "license": "0BSD",
+-      "optional": true
++      "license": "0BSD"
++    },
++    "node_modules/tsyringe": {
++      "version": "4.10.0",
++      "resolved": "https://registry.npmjs.org/tsyringe/-/tsyringe-4.10.0.tgz",
++      "integrity": "sha512-axr3IdNuVIxnaK5XGEUFTu3YmAQ6lllgrvqfEoR16g/HGnYY/6We4oWENtAnzK6/LpJ2ur9PAb80RBt7/U4ugw==",
++      "license": "MIT",
++      "dependencies": {
++        "tslib": "^1.9.3"
++      },
++      "engines": {
++        "node": ">= 6.0.0"
++      }
++    },
++    "node_modules/tsyringe/node_modules/tslib": {
++      "version": "1.14.1",
++      "resolved": "https://registry.npmjs.org/tslib/-/tslib-1.14.1.tgz",
++      "integrity": "sha512-Xni35NKzjgMrwevysHTCArtLDpPvye8zV/0E4EyYn43P7/7qvQwPh9BGkHewbMulVntbigmcT7rdX3BNo9wRJg==",
++      "license": "0BSD"
+     },
+     "node_modules/typescript": {
+       "version": "7.0.2",
+@@ -3385,6 +4134,96 @@
+         }
+       }
+     },
++    "node_modules/vitest": {
++      "version": "4.1.12",
++      "resolved": "https://registry.npmjs.org/vitest/-/vitest-4.1.12.tgz",
++      "integrity": "sha512-5eWdz2yb3ajxWF3C8C4TjkXl7FGm3n2E/VlazALrQHzK7nYMSGFnCZto0bbPNl77AwkOZVLk0YnBAejUu0NiWA==",
++      "dev": true,
++      "license": "MIT",
++      "dependencies": {
++        "@vitest/expect": "4.1.12",
++        "@vitest/mocker": "4.1.12",
++        "@vitest/pretty-format": "4.1.12",
++        "@vitest/runner": "4.1.12",
++        "@vitest/snapshot": "4.1.12",
++        "@vitest/spy": "4.1.12",
++        "@vitest/utils": "4.1.12",
++        "es-module-lexer": "^2.0.0",
++        "expect-type": "^1.3.0",
++        "magic-string": "^0.30.21",
++        "obug": "^2.1.1",
++        "pathe": "^2.0.3",
++        "picomatch": "^4.0.3",
++        "std-env": "^4.0.0-rc.1",
++        "tinybench": "^2.9.0",
++        "tinyexec": "^1.0.2",
++        "tinyglobby": "^0.2.15",
++        "tinyrainbow": "^3.1.0",
++        "vite": "^6.0.0 || ^7.0.0 || ^8.0.0",
++        "why-is-node-running": "^2.3.0"
++      },
++      "bin": {
++        "vitest": "vitest.mjs"
++      },
++      "engines": {
++        "node": "^20.0.0 || ^22.0.0 || >=24.0.0"
++      },
++      "funding": {
++        "url": "https://opencollective.com/vitest"
++      },
++      "peerDependencies": {
++        "@edge-runtime/vm": "*",
++        "@opentelemetry/api": "^1.9.0",
++        "@types/node": "^20.0.0 || ^22.0.0 || >=24.0.0",
++        "@vitest/browser-playwright": "4.1.12",
++        "@vitest/browser-preview": "4.1.12",
++        "@vitest/browser-webdriverio": "^4.1.11",
++        "@vitest/coverage-istanbul": "4.1.12",
++        "@vitest/coverage-v8": "4.1.12",
++        "@vitest/ui": "4.1.12",
++        "happy-dom": "*",
++        "jsdom": "*",
++        "vite": "^6.0.0 || ^7.0.0 || ^8.0.0"
++      },
++      "peerDependenciesMeta": {
++        "@edge-runtime/vm": {
++          "optional": true
++        },
++        "@opentelemetry/api": {
++          "optional": true
++        },
++        "@types/node": {
++          "optional": true
++        },
++        "@vitest/browser-playwright": {
++          "optional": true
++        },
++        "@vitest/browser-preview": {
++          "optional": true
++        },
++        "@vitest/browser-webdriverio": {
++          "optional": true
++        },
++        "@vitest/coverage-istanbul": {
++          "optional": true
++        },
++        "@vitest/coverage-v8": {
++          "optional": true
++        },
++        "@vitest/ui": {
++          "optional": true
++        },
++        "happy-dom": {
++          "optional": true
++        },
++        "jsdom": {
++          "optional": true
++        },
++        "vite": {
++          "optional": false
++        }
++      }
++    },
+     "node_modules/web-streams-polyfill": {
+       "version": "4.0.0-beta.3",
+       "resolved": "https://registry.npmjs.org/web-streams-polyfill/-/web-streams-polyfill-4.0.0-beta.3.tgz",
+@@ -3413,6 +4252,23 @@
+         "webidl-conversions": "^3.0.0"
+       }
+     },
++    "node_modules/why-is-node-running": {
++      "version": "2.3.0",
++      "resolved": "https://registry.npmjs.org/why-is-node-running/-/why-is-node-running-2.3.0.tgz",
++      "integrity": "sha512-hUrmaWBdVDcxvYqnyh09zunKzROWjbZTiNy8dBEjkS7ehEDQibXJ7XvlmtbwuTclUiIyN+CyXQD4Vmko8fNm8w==",
++      "dev": true,
++      "license": "MIT",
++      "dependencies": {
++        "siginfo": "^2.0.0",
++        "stackback": "0.0.2"
++      },
++      "bin": {
++        "why-is-node-running": "cli.js"
++      },
++      "engines": {
++        "node": ">=8"
++      }
++    },
+     "node_modules/workerd": {
+       "version": "1.20261201.1",
+       "resolved": "https://registry.npmjs.org/workerd/-/workerd-1.20261201.1.tgz",
+@@ -3653,6 +4509,16 @@
+         "@poppinss/exception": "^1.2.2",
+         "error-stack-parser-es": "^1.0.5"
+       }
++    },
++    "node_modules/zod": {
++      "version": "4.6.6",
++      "resolved": "https://registry.npmjs.org/zod/-/zod-4.6.6.tgz",
++      "integrity": "sha512-4UmzQUF5fxvfcYHlbjBmejU+w+hbDnWFx4aS8kBx7nPBHcO2SqPbpAG8snbdg+Xse4pRefR98hgjFgIMCI/UhA==",
++      "dev": true,
++      "license": "MIT",
++      "funding": {
++        "url": "https://github.com/sponsors/colinhacks"
++      }
+     }
+   }
+ }
+diff --git a/package.json b/package.json
+index dadd129..5d80b82 100644
+--- a/package.json
++++ b/package.json
+@@ -6,16 +6,19 @@
+   "scripts": {
+     "dev": "vite",
+     "build": "vite build",
++    "test": "vitest run",
+     "preview": "vite preview",
+     "typecheck": "tsc --noEmit -p tsconfig.app.json && tsc --noEmit -p tsconfig.worker.json && tsc --noEmit -p tsconfig.node.json",
+     "deploy": "npm run build && wrangler deploy"
+   },
+   "dependencies": {
++    "@simplewebauthn/server": "^14.1.0",
+     "react": "^19.3.1",
+     "react-dom": "^19.3.1"
+   },
+   "devDependencies": {
+     "@cloudflare/vite-plugin": "^1.72.1",
++    "@cloudflare/vitest-plugin": "^1.10.4",
+     "@cloudflare/workers-types": "^5.20261207.1",
+     "@types/node": "^26.6.6",
+     "@types/react": "^19.3.0",
+@@ -23,6 +26,7 @@
+     "@vitejs/plugin-react": "^6.3.0",
+     "typescript": "~7.0.2",
+     "vite": "^8.4.0",
++    "vitest": "^4.1.12",
+     "wrangler": "^4.171.1"
+   }
+ }
+diff --git a/test/account.ts b/test/account.ts
+new file mode 100644
+index 0000000..73a78b6
+--- /dev/null
++++ b/test/account.ts
+@@ -0,0 +1,65 @@
++import { SELF } from 'cloudflare:test'
++import type {
++  PublicKeyCredentialCreationOptionsJSON,
++  PublicKeyCredentialRequestOptionsJSON,
++} from '@simplewebauthn/server'
++import { expect } from 'vitest'
++import { assertPasskey, createPasskey, type Passkey } from './authenticator'
++
++export const ORIGIN = 'https://example.com'
++
++export interface AuthBody {
++  token: string
++  user: { id: string; displayName: string }
++}
++
++export async function post(path: string, body?: unknown): Promise<Response> {
++  return SELF.fetch(`${ORIGIN}${path}`, {
++    method: 'POST',
++    headers: { 'Content-Type': 'application/json' },
++    body: body === undefined ? undefined : JSON.stringify(body),
++  })
++}
++
++export async function registerOptions(displayName?: string) {
++  const response = await post(
++    '/api/auth/register/options',
++    displayName === undefined ? {} : { displayName },
++  )
++  expect(response.status).toBe(200)
++  return response.json<{
++    options: PublicKeyCredentialCreationOptionsJSON
++    challengeToken: string
++  }>()
++}
++
++export async function loginOptions() {
++  const response = await post('/api/auth/login/options', {})
++  expect(response.status).toBe(200)
++  return response.json<{
++    options: PublicKeyCredentialRequestOptionsJSON
++    challengeToken: string
++  }>()
++}
++
++export interface Account {
++  body: AuthBody
++  passkey: Passkey
++}
++
++/** Registers a fresh passkey and returns the account it now belongs to. */
++export async function register(displayName?: string): Promise<Account> {
++  const { options, challengeToken } = await registerOptions(displayName)
++  const { passkey, response } = await createPasskey(options, ORIGIN)
++  const verifyResponse = await post('/api/auth/register/verify', { response, challengeToken })
++  expect(verifyResponse.status).toBe(200)
++  return { body: await verifyResponse.json<AuthBody>(), passkey }
++}
++
++export async function signIn(passkey: Passkey, userId: string): Promise<AuthBody> {
++  const { options, challengeToken } = await loginOptions()
++  const response = await assertPasskey(options, ORIGIN, passkey, userId)
++  const verifyResponse = await post('/api/auth/login/verify', { response, challengeToken })
++  expect(verifyResponse.status).toBe(200)
++  return verifyResponse.json<AuthBody>()
++}
+diff --git a/test/auth.test.ts b/test/auth.test.ts
+new file mode 100644
+index 0000000..b36cd66
+--- /dev/null
++++ b/test/auth.test.ts
+@@ -0,0 +1,97 @@
++import { env } from 'cloudflare:test'
++import { expect, test } from 'vitest'
++import { readSession } from '../worker/auth/token'
++import { ORIGIN, loginOptions, post, register, registerOptions, signIn } from './account'
++import { assertPasskey, createPasskey } from './authenticator'
++
++const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/
++
++test('a new passkey becomes an account and a session token', async () => {
++  const { body } = await register('Alice')
++
++  expect(body.user.id).toMatch(UUID)
++  expect(body.user.displayName).toBe('Alice')
++  expect(await readSession(body.token, env.AUTH_SECRET)).toEqual({ userId: body.user.id })
++})
++
++test('a registration with no name gets a default one', async () => {
++  const { body } = await register()
++  expect(body.user.displayName).toMatch(/^Player [0-9A-F]{4}$/)
++})
++
++test('the home screen can post no body at all', async () => {
++  const response = await post('/api/auth/register/options')
++  expect(response.status).toBe(200)
++})
++
++test('the same passkey signs the same account back in', async () => {
++  const registered = await register('Bob')
++  const signedIn = await signIn(registered.passkey, registered.body.user.id)
++
++  expect(signedIn.user).toEqual(registered.body.user)
++  expect(await readSession(signedIn.token, env.AUTH_SECRET)).toEqual({
++    userId: registered.body.user.id,
++  })
++})
++
++test('a passkey the server has never seen cannot sign in', async () => {
++  const { options } = await registerOptions()
++  const { passkey } = await createPasskey(options, ORIGIN)
++
++  const { options: login, challengeToken } = await loginOptions()
++  const response = await assertPasskey(login, ORIGIN, passkey, 'nobody')
++
++  const verifyResponse = await post('/api/auth/login/verify', { response, challengeToken })
++  expect(verifyResponse.status).toBe(400)
++})
++
++test('an attestation for a challenge other than the one issued is refused', async () => {
++  const first = await registerOptions()
++  const second = await registerOptions()
++  const { response } = await createPasskey(second.options, ORIGIN)
++
++  const verifyResponse = await post('/api/auth/register/verify', {
++    response,
++    challengeToken: first.challengeToken,
++  })
++  expect(verifyResponse.status).toBe(400)
++})
++
++test('an assertion made on another origin is refused', async () => {
++  const registered = await register('Carol')
++  const { options, challengeToken } = await loginOptions()
++  const response = await assertPasskey(
++    options,
++    'https://palm-poker.example',
++    registered.passkey,
++    registered.body.user.id,
++  )
++
++  const verifyResponse = await post('/api/auth/login/verify', { response, challengeToken })
++  expect(verifyResponse.status).toBe(400)
++})
++
++test('a challenge token that did not come from us is refused', async () => {
++  const { options } = await registerOptions()
++  const { response } = await createPasskey(options, ORIGIN)
++
++  const verifyResponse = await post('/api/auth/register/verify', {
++    response,
++    challengeToken: 'made.up',
++  })
++  expect(verifyResponse.status).toBe(400)
++})
++
++test('a login challenge cannot be used to register', async () => {
++  const { challengeToken } = await loginOptions()
++  const { options } = await registerOptions()
++  const { response } = await createPasskey(options, ORIGIN)
++
++  const verifyResponse = await post('/api/auth/register/verify', { response, challengeToken })
++  expect(verifyResponse.status).toBe(400)
++})
++
++test('a request with no body is a bad request, not a crash', async () => {
++  const verifyResponse = await post('/api/auth/register/verify')
++  expect(verifyResponse.status).toBe(400)
++})
+diff --git a/test/authenticator.ts b/test/authenticator.ts
+new file mode 100644
+index 0000000..831b5e6
+--- /dev/null
++++ b/test/authenticator.ts
+@@ -0,0 +1,223 @@
++import type {
++  AuthenticationResponseJSON,
++  PublicKeyCredentialCreationOptionsJSON,
++  PublicKeyCredentialRequestOptionsJSON,
++  RegistrationResponseJSON,
++} from '@simplewebauthn/server'
++
++/**
++ * A passkey that lives in the test: it builds the attestation object and signs
++ * the assertions a phone's authenticator would, so registration and sign-in are
++ * exercised through the real `@simplewebauthn/server` verification rather than a
++ * mock of it. Only the browser plumbing is missing.
++ */
++
++const encoder = new TextEncoder()
++
++export interface Passkey {
++  /** base64url, as the server stores it. */
++  credentialId: string
++  privateKey: CryptoKey
++  signCount: number
++}
++
++export async function createPasskey(
++  options: PublicKeyCredentialCreationOptionsJSON,
++  origin: string,
++): Promise<{ passkey: Passkey; response: RegistrationResponseJSON }> {
++  const keyPair = (await crypto.subtle.generateKey(
++    { name: 'ECDSA', namedCurve: 'P-256' },
++    true,
++    ['sign', 'verify'],
++  )) as CryptoKeyPair
++  const credentialId = crypto.getRandomValues(new Uint8Array(16))
++  const publicKey = (await crypto.subtle.exportKey('jwk', keyPair.publicKey)) as JsonWebKey
++
++  const clientDataJSON = JSON.stringify({
++    type: 'webauthn.create',
++    challenge: options.challenge,
++    origin,
++    crossOrigin: false,
++  })
++
++  const authData = concat(
++    await sha256(encoder.encode(options.rp.id)),
++    // user present, user verified, attested credential data included
++    Uint8Array.of(0x45),
++    Uint8Array.of(0, 0, 0, 0), // signature counter
++    new Uint8Array(16), // AAGUID
++    Uint8Array.of(credentialId.length >> 8, credentialId.length & 0xff),
++    credentialId,
++    coseEc2PublicKey(base64urlToBytes(publicKey.x ?? ''), base64urlToBytes(publicKey.y ?? '')),
++  )
++
++  const attestationObject = cborMap([
++    cborText('fmt'),
++    cborText('none'),
++    cborText('attStmt'),
++    cborMap([]),
++    cborText('authData'),
++    cborBytes(authData),
++  ])
++
++  return {
++    passkey: { credentialId: bytesToBase64url(credentialId), privateKey: keyPair.privateKey, signCount: 0 },
++    response: {
++      id: bytesToBase64url(credentialId),
++      rawId: bytesToBase64url(credentialId),
++      type: 'public-key',
++      clientExtensionResults: {},
++      response: {
++        clientDataJSON: bytesToBase64url(encoder.encode(clientDataJSON)),
++        attestationObject: bytesToBase64url(attestationObject),
++        transports: ['internal'],
++      },
++    },
++  }
++}
++
++export async function assertPasskey(
++  options: PublicKeyCredentialRequestOptionsJSON,
++  origin: string,
++  passkey: Passkey,
++  userId: string,
++): Promise<AuthenticationResponseJSON> {
++  const clientDataJSON = JSON.stringify({
++    type: 'webauthn.get',
++    challenge: options.challenge,
++    origin,
++    crossOrigin: false,
++  })
++
++  passkey.signCount += 1
++  const authData = concat(
++    await sha256(encoder.encode(options.rpId ?? '')),
++    Uint8Array.of(0x05), // user present, user verified
++    unsigned32(passkey.signCount),
++  )
++
++  // WebAuthn signs authenticatorData || SHA-256(clientDataJSON).
++  const signature = await crypto.subtle.sign(
++    { name: 'ECDSA', hash: 'SHA-256' },
++    passkey.privateKey,
++    concat(authData, await sha256(encoder.encode(clientDataJSON))),
++  )
++
++  return {
++    id: passkey.credentialId,
++    rawId: passkey.credentialId,
++    type: 'public-key',
++    clientExtensionResults: {},
++    response: {
++      clientDataJSON: bytesToBase64url(encoder.encode(clientDataJSON)),
++      authenticatorData: bytesToBase64url(authData),
++      signature: bytesToBase64url(derSignature(new Uint8Array(signature))),
++      userHandle: bytesToBase64url(encoder.encode(userId)),
++    },
++  }
++}
++
++/**
++ * WebAuthn carries an ECDSA signature as ASN.1 DER, while WebCrypto hands back
++ * the raw r||s pair, so the test encodes it the way a real authenticator would.
++ */
++function derSignature(raw: Uint8Array): Uint8Array {
++  const r = derInteger(raw.slice(0, 32))
++  const s = derInteger(raw.slice(32))
++  return concat(Uint8Array.of(0x30, r.length + s.length), r, s)
++}
++
++function derInteger(value: Uint8Array): Uint8Array {
++  let start = 0
++  while (start < value.length - 1 && value[start] === 0) start++
++  const trimmed = value.slice(start)
++  const body = trimmed[0] & 0x80 ? concat(Uint8Array.of(0), trimmed) : trimmed
++  return concat(Uint8Array.of(0x02, body.length), body)
++}
++
++async function sha256(data: Uint8Array): Promise<Uint8Array> {
++  return new Uint8Array(await crypto.subtle.digest('SHA-256', data))
++}
++
++function unsigned32(value: number): Uint8Array {
++  return Uint8Array.of(
++    (value >>> 24) & 0xff,
++    (value >>> 16) & 0xff,
++    (value >>> 8) & 0xff,
++    value & 0xff,
++  )
++}
++
++function concat(...parts: Uint8Array[]): Uint8Array {
++  const out = new Uint8Array(parts.reduce((total, part) => total + part.length, 0))
++  let offset = 0
++  for (const part of parts) {
++    out.set(part, offset)
++    offset += part.length
++  }
++  return out
++}
++
++/** CBOR, hand-rolled: an attestation object and a COSE key need six primitives. */
++function cborHead(major: number, value: number): Uint8Array {
++  if (value < 24) return Uint8Array.of((major << 5) | value)
++  if (value < 0x100) return Uint8Array.of((major << 5) | 24, value)
++  if (value < 0x10000) return Uint8Array.of((major << 5) | 25, value >> 8, value & 0xff)
++  return Uint8Array.of(
++    (major << 5) | 26,
++    (value >>> 24) & 0xff,
++    (value >>> 16) & 0xff,
++    (value >>> 8) & 0xff,
++    value & 0xff,
++  )
++}
++
++function cborUint(value: number): Uint8Array {
++  return cborHead(0, value)
++}
++
++function cborNegative(value: number): Uint8Array {
++  return cborHead(1, -1 - value)
++}
++
++function cborBytes(bytes: Uint8Array): Uint8Array {
++  return concat(cborHead(2, bytes.length), bytes)
++}
++
++function cborText(text: string): Uint8Array {
++  const bytes = encoder.encode(text)
++  return concat(cborHead(3, bytes.length), bytes)
++}
++
++/** Entries come in key/value pairs. */
++function cborMap(entries: Uint8Array[]): Uint8Array {
++  return concat(cborHead(5, entries.length / 2), ...entries)
++}
++
++function coseEc2PublicKey(x: Uint8Array, y: Uint8Array): Uint8Array {
++  return cborMap([
++    cborUint(1),
++    cborUint(2), // kty: EC2
++    cborUint(3),
++    cborNegative(-7), // alg: ES256
++    cborNegative(-1),
++    cborUint(1), // crv: P-256
++    cborNegative(-2),
++    cborBytes(x),
++    cborNegative(-3),
++    cborBytes(y),
++  ])
++}
++
++export function bytesToBase64url(bytes: Uint8Array): string {
++  let binary = ''
++  for (const byte of bytes) binary += String.fromCharCode(byte)
++  return btoa(binary).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '')
++}
++
++export function base64urlToBytes(value: string): Uint8Array {
++  const binary = atob(value.replace(/-/g, '+').replace(/_/g, '/'))
++  const bytes = new Uint8Array(binary.length)
++  for (let index = 0; index < binary.length; index++) bytes[index] = binary.charCodeAt(index)
++  return bytes
++}
+diff --git a/test/env.d.ts b/test/env.d.ts
+new file mode 100644
+index 0000000..46787bc
+--- /dev/null
++++ b/test/env.d.ts
+@@ -0,0 +1,13 @@
++import type { D1Migration } from 'cloudflare:test'
++import type { Env as WorkerEnv } from '../worker/env'
++
++declare global {
++  namespace Cloudflare {
++    interface Env extends WorkerEnv {
++      /** Read from `migrations/` by the vitest config and applied before each test. */
++      TEST_MIGRATIONS: D1Migration[]
++    }
++  }
++}
++
++export {}
+diff --git a/test/index.test.ts b/test/index.test.ts
+new file mode 100644
+index 0000000..f43174b
+--- /dev/null
++++ b/test/index.test.ts
+@@ -0,0 +1,35 @@
++import { SELF } from 'cloudflare:test'
++import { expect, test } from 'vitest'
++import { asAuthenticatedUser, authenticatedUserId } from '../worker/auth/identity'
++
++const ORIGIN = 'https://example.com'
++
++test('a room path with a malformed escape is a 404, not a 500', async () => {
++  const response = await SELF.fetch(`${ORIGIN}/api/rooms/%E0%A4%A/ws`, {
++    headers: { Upgrade: 'websocket' },
++  })
++  expect(response.status).toBe(404)
++})
++
++test('anything that is not a room socket is a 404', async () => {
++  for (const path of ['/api/rooms/demo', '/api/rooms/demo/ws/extra', '/api/nothing']) {
++    const response = await SELF.fetch(`${ORIGIN}${path}`)
++    expect(response.status).toBe(404)
++  }
++})
++
++test('an unknown auth route is a 404', async () => {
++  const response = await SELF.fetch(`${ORIGIN}/api/auth/register`, { method: 'POST' })
++  expect(response.status).toBe(404)
++})
++
++test('a forwarded request carries the verified caller, not the client claim', () => {
++  const request = new Request(`${ORIGIN}/api/rooms/demo/ws`, {
++    headers: { Upgrade: 'websocket', 'X-User-Id': 'someone-else' },
++  })
++
++  const forwarded = asAuthenticatedUser(request, 'user-1')
++
++  expect(authenticatedUserId(forwarded)).toBe('user-1')
++  expect(forwarded.headers.get('Upgrade')).toBe('websocket')
++})
+diff --git a/test/setup.ts b/test/setup.ts
+new file mode 100644
+index 0000000..3bad202
+--- /dev/null
++++ b/test/setup.ts
+@@ -0,0 +1,3 @@
++import { applyD1Migrations, env } from 'cloudflare:test'
++
++await applyD1Migrations(env.DB, env.TEST_MIGRATIONS)
+diff --git a/test/token.test.ts b/test/token.test.ts
+new file mode 100644
+index 0000000..ed615b4
+--- /dev/null
++++ b/test/token.test.ts
+@@ -0,0 +1,60 @@
++import { env } from 'cloudflare:test'
++import { expect, test, vi } from 'vitest'
++import { issueChallenge, issueSession, readChallenge, readSession } from '../worker/auth/token'
++import { base64urlToBytes, bytesToBase64url } from './authenticator'
++
++const SECRET = env.AUTH_SECRET
++/** A secret the Worker was certainly not given. */
++const OTHER_SECRET = `${crypto.randomUUID()}${crypto.randomUUID()}`
++
++test('a session token reads back the user it was issued to', async () => {
++  const token = await issueSession('user-1', SECRET)
++  expect(await readSession(token, SECRET)).toEqual({ userId: 'user-1' })
++})
++
++test('a token signed with another secret is refused', async () => {
++  const token = await issueSession('user-1', OTHER_SECRET)
++  expect(await readSession(token, SECRET)).toBeNull()
++})
++
++test('a token whose payload was changed after signing is refused', async () => {
++  const token = await issueSession('user-1', SECRET)
++  const [payload, signature] = token.split('.')
++  const claims = JSON.parse(new TextDecoder().decode(base64urlToBytes(payload)))
++  claims.sub = 'user-2'
++  const tampered = `${bytesToBase64url(new TextEncoder().encode(JSON.stringify(claims)))}.${signature}`
++  expect(await readSession(tampered, SECRET)).toBeNull()
++})
++
++test('an expired token is refused', async () => {
++  vi.useFakeTimers()
++  try {
++    vi.setSystemTime(new Date('2026-01-01T00:00:00Z'))
++    const token = await issueSession('user-1', SECRET)
++    vi.setSystemTime(new Date('2026-01-01T01:00:01Z'))
++    expect(await readSession(token, SECRET)).toBeNull()
++  } finally {
++    vi.useRealTimers()
++  }
++})
++
++test('a challenge token is not a session token', async () => {
++  const token = await issueChallenge({ challenge: 'abc' }, SECRET)
++  expect(await readSession(token, SECRET)).toBeNull()
++  expect(await readChallenge(token, SECRET)).toEqual({ challenge: 'abc', user: undefined })
++})
++
++test('a session token is not a challenge token', async () => {
++  const token = await issueSession('user-1', SECRET)
++  expect(await readChallenge(token, SECRET)).toBeNull()
++})
++
++test('malformed tokens are refused rather than thrown', async () => {
++  for (const token of ['', '.', 'a.', '.b', 'a.b', 'not a token', 'ä.ö']) {
++    expect(await readSession(token, SECRET)).toBeNull()
++  }
++})
++
++test('a secret below the minimum length is refused loudly', async () => {
++  await expect(issueSession('user-1', 'too-short')).rejects.toThrow(/AUTH_SECRET/)
++})
+diff --git a/test/ws.test.ts b/test/ws.test.ts
+new file mode 100644
+index 0000000..a193eed
+--- /dev/null
++++ b/test/ws.test.ts
+@@ -0,0 +1,71 @@
++import { SELF } from 'cloudflare:test'
++import { expect, test, vi } from 'vitest'
++import { ORIGIN, loginOptions, register } from './account'
++
++async function upgrade(path: string, headers: Record<string, string> = {}): Promise<Response> {
++  return SELF.fetch(`${ORIGIN}${path}`, { headers: { Upgrade: 'websocket', ...headers } })
++}
++
++/** The `state` message every room sends the moment a socket opens. */
++function firstMessage(socket: WebSocket): Promise<unknown> {
++  return new Promise((resolve) => {
++    socket.addEventListener('message', (event) => resolve(JSON.parse(event.data as string)))
++    socket.accept()
++  })
++}
++
++test('a socket without a token is refused', async () => {
++  const response = await upgrade('/api/rooms/demo/ws')
++  expect(response.status).toBe(401)
++  expect(response.webSocket).toBeNull()
++})
++
++test('a signed-in player reaches the room with the token in the query string', async () => {
++  const { body } = await register('Alice')
++
++  const response = await upgrade(`/api/rooms/demo/ws?token=${body.token}`)
++  expect(response.status).toBe(101)
++
++  const socket = response.webSocket
++  if (socket === null) throw new Error('expected a WebSocket')
++  expect(await firstMessage(socket)).toEqual({ type: 'state', state: { room: 'demo' } })
++})
++
++test('a signed-in player reaches the room with a bearer token', async () => {
++  const { body } = await register('Bob')
++
++  const response = await upgrade('/api/rooms/demo/ws', {
++    Authorization: `Bearer ${body.token}`,
++  })
++  expect(response.status).toBe(101)
++  expect(response.webSocket).not.toBeNull()
++})
++
++test('a forged token is refused', async () => {
++  const { body } = await register('Mallory')
++  // Same shape, different signature bytes: the last four characters carry three
++  // whole bytes of the MAC, so this cannot decode to the same signature.
++  const forged = `${body.token.slice(0, -4)}AAAA`
++
++  const response = await upgrade(`/api/rooms/demo/ws?token=${forged}`)
++  expect(response.status).toBe(401)
++})
++
++test('an expired token is refused', async () => {
++  const { body } = await register('Dave')
++
++  vi.useFakeTimers()
++  try {
++    vi.setSystemTime(Date.now() + 2 * 60 * 60 * 1000)
++    const response = await upgrade(`/api/rooms/demo/ws?token=${body.token}`)
++    expect(response.status).toBe(401)
++  } finally {
++    vi.useRealTimers()
++  }
++})
++
++test('a login challenge is not a session token', async () => {
++  const { challengeToken } = await loginOptions()
++  const response = await upgrade(`/api/rooms/demo/ws?token=${challengeToken}`)
++  expect(response.status).toBe(401)
++})
+diff --git a/tsconfig.node.json b/tsconfig.node.json
+index a39fbe9..5dcc47c 100644
+--- a/tsconfig.node.json
++++ b/tsconfig.node.json
+@@ -18,5 +18,5 @@
+     "erasableSyntaxOnly": true,
+     "noFallthroughCasesInSwitch": true
+   },
+-  "include": ["vite.config.ts"]
++  "include": ["vite.config.ts", "vitest.config.ts"]
+ }
+diff --git a/tsconfig.worker.json b/tsconfig.worker.json
+index c049d22..f994099 100644
+--- a/tsconfig.worker.json
++++ b/tsconfig.worker.json
+@@ -3,7 +3,7 @@
+     "target": "es2023",
+     "lib": ["ES2023"],
+     "module": "esnext",
+-    "types": ["@cloudflare/workers-types"],
++    "types": ["@cloudflare/workers-types", "@cloudflare/vitest-plugin/types"],
+     "skipLibCheck": true,
+ 
+     /* Bundler mode */
+@@ -19,5 +19,5 @@
+     "erasableSyntaxOnly": true,
+     "noFallthroughCasesInSwitch": true
+   },
+-  "include": ["worker"]
++  "include": ["worker", "test"]
+ }
+diff --git a/vitest.config.ts b/vitest.config.ts
+new file mode 100644
+index 0000000..f7ed51a
+--- /dev/null
++++ b/vitest.config.ts
+@@ -0,0 +1,20 @@
++import { cloudflareTest, readD1Migrations } from '@cloudflare/vitest-plugin'
++import { defineConfig } from 'vitest/config'
++
++export default defineConfig({
++  plugins: [
++    cloudflareTest(async () => ({
++      wrangler: { configPath: './wrangler.jsonc' },
++      miniflare: {
++        bindings: {
++          // Not a credential: the tests only need one long enough for the guard.
++          AUTH_SECRET: 'x'.repeat(32),
++          TEST_MIGRATIONS: await readD1Migrations('./migrations'),
++        },
++      },
++    })),
++  ],
++  test: {
++    setupFiles: ['./test/setup.ts'],
++  },
++})
+diff --git a/worker/auth/identity.ts b/worker/auth/identity.ts
+new file mode 100644
+index 0000000..fa5d78b
+--- /dev/null
++++ b/worker/auth/identity.ts
+@@ -0,0 +1,21 @@
++/**
++ * Who the Worker says is calling, once it has verified a session token.
++ *
++ * The header is the whole handoff to a Durable Object: a room may trust it,
++ * because the Worker removes whatever the client put there and writes the
++ * verified user id in its place.
++ */
++export const USER_ID_HEADER = 'X-User-Id'
++
++/** The verified caller of a request that reached a room. */
++export function authenticatedUserId(request: Request): string | null {
++  return request.headers.get(USER_ID_HEADER)
++}
++
++/** The same request, marked with the verified caller — not whoever the client claimed to be. */
++export function asAuthenticatedUser(request: Request, userId: string): Request {
++  const headers = new Headers(request.headers)
++  headers.delete(USER_ID_HEADER)
++  headers.set(USER_ID_HEADER, userId)
++  return new Request(request, { headers })
++}
+diff --git a/worker/auth/routes.ts b/worker/auth/routes.ts
+new file mode 100644
+index 0000000..93e9dad
+--- /dev/null
++++ b/worker/auth/routes.ts
+@@ -0,0 +1,263 @@
++import {
++  generateAuthenticationOptions,
++  generateRegistrationOptions,
++  verifyAuthenticationResponse,
++  verifyRegistrationResponse,
++} from '@simplewebauthn/server'
++import type {
++  AuthenticationResponseJSON,
++  RegistrationResponseJSON,
++} from '@simplewebauthn/server'
++import type { Env } from '../env'
++import { issueChallenge, issueSession, readChallenge } from './token'
++
++const RP_NAME = 'Palm Poker'
++
++/**
++ * The home screen is one button and no name field (design 01), so a name is
++ * optional here; the length limit is what keeps a name a label rather than a
++ * paragraph.
++ */
++const MAX_DISPLAY_NAME = 24
++
++/** What `passkey_credentials` holds, as D1 hands it back. */
++interface StoredCredential {
++  credential_id: string
++  user_id: string
++  public_key: ArrayBuffer
++  counter: number
++  transports: string
++}
++
++interface StoredUser {
++  id: string
++  display_name: string
++}
++
++/**
++ * The auth API. Registering and signing in are two halves of one gesture: the
++ * options call says what the authenticator should ask for, and the verify call
++ * trades the signed answer for a session token. A successful verify is the only
++ * response shape that matters to the client: `{ token, user }`.
++ */
++export async function handleAuthRequest(
++  request: Request,
++  env: Env,
++  url: URL,
++): Promise<Response> {
++  switch (`${request.method} ${url.pathname}`) {
++    case 'POST /api/auth/register/options':
++      return registerOptions(request, env, url)
++    case 'POST /api/auth/register/verify':
++      return registerVerify(request, env, url)
++    case 'POST /api/auth/login/options':
++      return loginOptions(env, url)
++    case 'POST /api/auth/login/verify':
++      return loginVerify(request, env, url)
++    default:
++      return json({ error: 'not_found' }, 404)
++  }
++}
++
++async function registerOptions(request: Request, env: Env, url: URL): Promise<Response> {
++  const body = await readJson(request)
++  if (body === null) return badRequest('body must be JSON')
++
++  const given = typeof body.displayName === 'string' ? body.displayName.trim() : ''
++  if (given.length > MAX_DISPLAY_NAME) {
++    return badRequest(`displayName must be at most ${MAX_DISPLAY_NAME} characters`)
++  }
++
++  // Nothing is written yet: the account exists only once a passkey has answered
++  // for it, and until then it lives in the signed challenge token.
++  const userId = crypto.randomUUID()
++  const displayName = given === '' ? `Player ${userId.slice(0, 4).toUpperCase()}` : given
++
++  const options = await generateRegistrationOptions({
++    rpName: RP_NAME,
++    rpID: url.hostname,
++    userID: new TextEncoder().encode(userId),
++    userName: displayName,
++    userDisplayName: displayName,
++    attestationType: 'none',
++    excludeCredentials: [],
++    authenticatorSelection: {
++      // A discoverable credential is what makes signing in one tap with no name:
++      // the authenticator itself offers the passkey.
++      residentKey: 'required',
++      userVerification: 'required',
++    },
++  })
++
++  return json({
++    options,
++    challengeToken: await issueChallenge(
++      { challenge: options.challenge, user: { id: userId, displayName } },
++      env.AUTH_SECRET,
++    ),
++  })
++}
++
++async function registerVerify(request: Request, env: Env, url: URL): Promise<Response> {
++  const body = await readJson(request)
++  if (body === null) return badRequest('body must be JSON')
++  if (typeof body.challengeToken !== 'string') return badRequest('challengeToken is required')
++  const response = asRegistrationResponse(body.response)
++  if (response === null) return badRequest('response is required')
++
++  const challenge = await readChallenge(body.challengeToken, env.AUTH_SECRET)
++  if (challenge === null) return badRequest('challengeToken is invalid or expired')
++  const user = challenge.user
++  if (user === undefined) return badRequest('challengeToken is not a registration challenge')
++
++  let credential
++  try {
++    const verification = await verifyRegistrationResponse({
++      response,
++      expectedChallenge: challenge.challenge,
++      expectedOrigin: url.origin,
++      expectedRPID: url.hostname,
++    })
++    if (!verification.verified) return badRequest('registration could not be verified')
++    credential = verification.registrationInfo.credential
++  } catch {
++    return badRequest('registration could not be verified')
++  }
++
++  const existing = await env.DB.prepare(
++    'SELECT user_id FROM passkey_credentials WHERE credential_id = ?',
++  )
++    .bind(credential.id)
++    .first<{ user_id: string }>()
++  if (existing !== null) return json({ error: 'passkey_already_registered' }, 409)
++
++  const createdAt = Date.now()
++  await env.DB.batch([
++    env.DB.prepare('INSERT INTO users (id, display_name, created_at) VALUES (?, ?, ?)').bind(
++      user.id,
++      user.displayName,
++      createdAt,
++    ),
++    env.DB.prepare(
++      `INSERT INTO passkey_credentials
++         (credential_id, user_id, public_key, counter, transports, created_at)
++       VALUES (?, ?, ?, ?, ?, ?)`,
++    ).bind(
++      credential.id,
++      user.id,
++      credential.publicKey,
++      credential.counter,
++      JSON.stringify(credential.transports ?? []),
++      createdAt,
++    ),
++  ])
++
++  return json({ token: await issueSession(user.id, env.AUTH_SECRET), user })
++}
++
++async function loginOptions(env: Env, url: URL): Promise<Response> {
++  const options = await generateAuthenticationOptions({
++    rpID: url.hostname,
++    // No `allowCredentials`: the passkey is discoverable, so the authenticator
++    // can offer it without the player first saying who they are.
++    userVerification: 'required',
++  })
++
++  return json({
++    options,
++    challengeToken: await issueChallenge({ challenge: options.challenge }, env.AUTH_SECRET),
++  })
++}
++
++async function loginVerify(request: Request, env: Env, url: URL): Promise<Response> {
++  const body = await readJson(request)
++  if (body === null) return badRequest('body must be JSON')
++  if (typeof body.challengeToken !== 'string') return badRequest('challengeToken is required')
++  const response = asAuthenticationResponse(body.response)
++  if (response === null) return badRequest('response is required')
++
++  const challenge = await readChallenge(body.challengeToken, env.AUTH_SECRET)
++  if (challenge === null) return badRequest('challengeToken is invalid or expired')
++
++  const stored = await env.DB.prepare(
++    `SELECT credential_id, user_id, public_key, counter, transports
++       FROM passkey_credentials
++      WHERE credential_id = ?`,
++  )
++    .bind(response.id)
++    .first<StoredCredential>()
++  if (stored === null) return badRequest('authentication could not be verified')
++
++  const user = await env.DB.prepare('SELECT id, display_name FROM users WHERE id = ?')
++    .bind(stored.user_id)
++    .first<StoredUser>()
++  if (user === null) return badRequest('authentication could not be verified')
++
++  let verified
++  try {
++    verified = await verifyAuthenticationResponse({
++      response,
++      expectedChallenge: challenge.challenge,
++      expectedOrigin: url.origin,
++      expectedRPID: url.hostname,
++      credential: {
++        id: stored.credential_id,
++        publicKey: new Uint8Array(stored.public_key),
++        counter: stored.counter,
++        transports: JSON.parse(stored.transports) as string[],
++      },
++    })
++  } catch {
++    return badRequest('authentication could not be verified')
++  }
++  if (!verified.verified) return badRequest('authentication could not be verified')
++
++  // A counter that went backwards is a replayed assertion; the library refuses
++  // it, and storing the new one is what keeps the next replay refused too.
++  await env.DB.prepare('UPDATE passkey_credentials SET counter = ? WHERE credential_id = ?')
++    .bind(verified.authenticationInfo.newCounter, stored.credential_id)
++    .run()
++
++  return json({
++    token: await issueSession(user.id, env.AUTH_SECRET),
++    user: { id: user.id, displayName: user.display_name },
++  })
++}
++
++type JsonObject = Record<string, unknown>
++
++/** An empty body is an empty object: the home screen sends no name at all. */
++async function readJson(request: Request): Promise<JsonObject | null> {
++  const text = await request.text()
++  if (text.trim() === '') return {}
++  try {
++    const value: unknown = JSON.parse(text)
++    return typeof value === 'object' && value !== null ? (value as JsonObject) : null
++  } catch {
++    return null
++  }
++}
++
++function asRegistrationResponse(value: unknown): RegistrationResponseJSON | null {
++  if (!isObject(value) || !isObject(value.response)) return null
++  if (typeof value.id !== 'string' || typeof value.rawId !== 'string') return null
++  return value as unknown as RegistrationResponseJSON
++}
++
++function asAuthenticationResponse(value: unknown): AuthenticationResponseJSON | null {
++  if (!isObject(value) || !isObject(value.response)) return null
++  if (typeof value.id !== 'string' || typeof value.rawId !== 'string') return null
++  return value as unknown as AuthenticationResponseJSON
++}
++
++function isObject(value: unknown): value is JsonObject {
++  return typeof value === 'object' && value !== null
++}
++
++function json(body: unknown, status = 200): Response {
++  return Response.json(body, { status })
++}
++
++function badRequest(error: string): Response {
++  return json({ error }, 400)
++}
+diff --git a/worker/auth/token.ts b/worker/auth/token.ts
+new file mode 100644
+index 0000000..3e3e1c4
+--- /dev/null
++++ b/worker/auth/token.ts
+@@ -0,0 +1,165 @@
++/**
++ * Session and challenge tokens.
++ *
++ * A token is `base64url(payload).base64url(HMAC-SHA256(payload))`. The payload is
++ * readable by anyone who holds the token; what makes it ours is the signature and
++ * the expiry inside the signed payload. Nothing is stored server-side, so a token
++ * past its `exp` is refused rather than found and discarded.
++ */
++
++/**
++ * One hour. A session is not refreshed: the socket a game is played over is
++ * authorized once when it opens, and the next HTTP call can be authorized again
++ * by the same single passkey tap that signed in. A token that leaks stops
++ * working within the hour.
++ */
++const SESSION_TTL_SECONDS = 60 * 60
++
++/** Five minutes to complete Face ID / fingerprint is plenty; a day is not. */
++const CHALLENGE_TTL_SECONDS = 5 * 60
++
++const MIN_SECRET_LENGTH = 32
++
++const encoder = new TextEncoder()
++
++/** What a session token says once it has been verified. */
++export interface Session {
++  userId: string
++}
++
++/** What a challenge token carries from the options call to the verify call. */
++export interface Challenge {
++  challenge: string
++  /** Registration only: the account the passkey being created will belong to. */
++  user?: { id: string; displayName: string }
++}
++
++interface SessionClaims {
++  kind: 'session'
++  sub: string
++  exp: number
++}
++
++interface ChallengeClaims {
++  kind: 'challenge'
++  ch: string
++  uid?: string
++  name?: string
++  exp: number
++}
++
++type Claims = SessionClaims | ChallengeClaims
++
++export async function issueSession(userId: string, secret: string): Promise<string> {
++  return sign({ kind: 'session', sub: userId, exp: now() + SESSION_TTL_SECONDS }, secret)
++}
++
++export async function readSession(token: string, secret: string): Promise<Session | null> {
++  const claims = await read<SessionClaims>(token, secret, 'session')
++  if (claims === null || typeof claims.sub !== 'string') return null
++  return { userId: claims.sub }
++}
++
++export async function issueChallenge(challenge: Challenge, secret: string): Promise<string> {
++  return sign(
++    {
++      kind: 'challenge',
++      ch: challenge.challenge,
++      uid: challenge.user?.id,
++      name: challenge.user?.displayName,
++      exp: now() + CHALLENGE_TTL_SECONDS,
++    },
++    secret,
++  )
++}
++
++export async function readChallenge(token: string, secret: string): Promise<Challenge | null> {
++  const claims = await read<ChallengeClaims>(token, secret, 'challenge')
++  if (claims === null || typeof claims.ch !== 'string') return null
++  return {
++    challenge: claims.ch,
++    user:
++      claims.uid === undefined
++        ? undefined
++        : { id: claims.uid, displayName: claims.name ?? '' },
++  }
++}
++
++function now(): number {
++  return Math.floor(Date.now() / 1000)
++}
++
++async function sign(claims: Claims, secret: string): Promise<string> {
++  const payload = toBase64url(encoder.encode(JSON.stringify(claims)))
++  const signature = await crypto.subtle.sign('HMAC', await key(secret), encoder.encode(payload))
++  return `${payload}.${toBase64url(new Uint8Array(signature))}`
++}
++
++/**
++ * The claims, only if this token was signed by `secret`, is of `kind`, and has
++ * not expired. Everything else — a bad signature, a different token type, a
++ * malformed payload — is the same answer: not ours.
++ */
++async function read<ClaimsType extends Claims>(
++  token: string,
++  secret: string,
++  kind: ClaimsType['kind'],
++): Promise<ClaimsType | null> {
++  const separator = token.indexOf('.')
++  if (separator < 1 || separator === token.length - 1) return null
++
++  const payload = token.slice(0, separator)
++  const signature = fromBase64url(token.slice(separator + 1))
++  if (signature === null) return null
++
++  const valid = await crypto.subtle.verify(
++    'HMAC',
++    await key(secret),
++    signature,
++    encoder.encode(payload),
++  )
++  if (!valid) return null
++
++  const decoded = fromBase64url(payload)
++  if (decoded === null) return null
++
++  let claims: ClaimsType
++  try {
++    claims = JSON.parse(new TextDecoder().decode(decoded)) as ClaimsType
++  } catch {
++    return null
++  }
++  if (typeof claims.exp !== 'number' || claims.exp <= now()) return null
++  if (claims.kind !== kind) return null
++  return claims
++}
++
++async function key(secret: string): Promise<CryptoKey> {
++  if (secret.length < MIN_SECRET_LENGTH) {
++    throw new Error(`AUTH_SECRET must be at least ${MIN_SECRET_LENGTH} characters`)
++  }
++  return crypto.subtle.importKey(
++    'raw',
++    encoder.encode(secret),
++    { name: 'HMAC', hash: 'SHA-256' },
++    false,
++    ['sign', 'verify'],
++  )
++}
++
++function toBase64url(bytes: Uint8Array): string {
++  let binary = ''
++  for (const byte of bytes) binary += String.fromCharCode(byte)
++  return btoa(binary).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '')
++}
++
++function fromBase64url(value: string): Uint8Array | null {
++  try {
++    const binary = atob(value.replace(/-/g, '+').replace(/_/g, '/'))
++    const bytes = new Uint8Array(binary.length)
++    for (let index = 0; index < binary.length; index++) bytes[index] = binary.charCodeAt(index)
++    return bytes
++  } catch {
++    return null
++  }
++}
+diff --git a/worker/env.ts b/worker/env.ts
+index 611bd73..8b7a906 100644
+--- a/worker/env.ts
++++ b/worker/env.ts
+@@ -3,4 +3,6 @@ import type { Room } from './room'
+ export interface Env {
+   ROOM: DurableObjectNamespace<Room>
+   DB: D1Database
++  /** Signs session and challenge tokens. A Worker secret; `.dev.vars` locally. */
++  AUTH_SECRET: string
+ }
+diff --git a/worker/index.ts b/worker/index.ts
+index d3ad069..ea4a3bd 100644
+--- a/worker/index.ts
++++ b/worker/index.ts
+@@ -1,3 +1,6 @@
++import { asAuthenticatedUser } from './auth/identity'
++import { handleAuthRequest } from './auth/routes'
++import { readSession } from './auth/token'
+ import type { Env } from './env'
+ import { Room } from './room'
+ 
+@@ -6,11 +9,46 @@ export { Room }
+ const ROOM_SOCKET = /^\/api\/rooms\/([^/]+)\/ws$/
+ 
+ export default {
+-  fetch(request, env) {
+-    const roomId = ROOM_SOCKET.exec(new URL(request.url).pathname)?.[1]
++  async fetch(request, env) {
++    const url = new URL(request.url)
++
++    if (url.pathname.startsWith('/api/auth/')) {
++      return handleAuthRequest(request, env, url)
++    }
++
++    const roomId = roomIdFromPath(url.pathname)
+     if (roomId === undefined) {
+       return new Response('Not found', { status: 404 })
+     }
+-    return env.ROOM.getByName(decodeURIComponent(roomId)).fetch(request)
++
++    const token = bearerToken(request) ?? url.searchParams.get('token')
++    const session = token === null ? null : await readSession(token, env.AUTH_SECRET)
++    if (session === null) {
++      return new Response('Unauthorized', { status: 401 })
++    }
++
++    return env.ROOM.getByName(roomId).fetch(asAuthenticatedUser(request, session.userId))
+   },
+ } satisfies ExportedHandler<Env>
++
++/** A malformed escape (`/api/rooms/%E0%A4%A/ws`) is a path nobody meant, not a server error. */
++function roomIdFromPath(pathname: string): string | undefined {
++  const roomId = ROOM_SOCKET.exec(pathname)?.[1]
++  if (roomId === undefined) return undefined
++  try {
++    return decodeURIComponent(roomId)
++  } catch {
++    return undefined
++  }
++}
++
++/**
++ * The token rides in the query string or as a bearer token. The query string is
++ * the one every client can use: the browser's WebSocket API cannot set request
++ * headers on the handshake.
++ */
++function bearerToken(request: Request): string | null {
++  const header = request.headers.get('Authorization')
++  if (header === null) return null
++  return /^Bearer\s+(\S+)$/i.exec(header)?.[1] ?? null
++}
