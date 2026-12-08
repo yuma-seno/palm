@@ -87,7 +87,7 @@ printf 'AUTH_SECRET=%s\n' "$(openssl rand -hex 32)" > .dev.vars
 
 ### ルームと WebSocket
 
-`POST /api/rooms` に `{"smallBlind":25,"bigBlind":50,"seats":6}` を送ると、4 文字のコードとその設定が返ります（201）。トークンがないと 401、卓として成り立たない設定は 400 `invalid_settings`、同じコードが既にあると 409 `room_exists` です。コードは `ABCDEFGHJKMNPQRSTUVWXYZ23456789` から 4 文字で、読み違えやすい `0`・`1`・`I`・`L`・`O` は入りません。画面はこのコードで `/r/<code>` を開き、そこから接続します。
+`POST /api/rooms` に `{"smallBlind":25,"bigBlind":50,"seats":6}` を送ると、4 文字のコードとその設定が返ります（201）。トークンがないと 401、卓として成り立たない設定は 400 `invalid_settings` です。コードが既に使われていれば別のコードで作り直し、それが 8 回続けば 503 `no_room_code`、ルームを起動できなければ 502 `room_not_created` を返します。コードは `ABCDEFGHJKMNPQRSTUVWXYZ23456789` から 4 文字で、読み違えやすい `0`・`1`・`I`・`L`・`O` は入りません。画面はこのコードで `/r/<code>` を開き、そこから接続します。
 
 `GET /api/rooms/:roomId/ws` に WebSocket でつなぐと、`roomId` に対応する `Room` に届きます。トークンがない接続は 401 になります。トークンはクエリの `token` か、`Authorization: Bearer <token>` で渡します（ブラウザの WebSocket はハンドシェイクにヘッダを付けられないので、実際はクエリを使います）。
 
@@ -98,7 +98,7 @@ printf 'AUTH_SECRET=%s\n' "$(openssl rand -hex 32)" > .dev.vars
 - アクションは `{"type":"action","action":"check|call|bet|fold|allin","amount":n}`。レイズは `bet` で、`amount` はそのラウンドで自分が置く合計額（例: 20 がベット済みのところで 60 に上げるなら `amount: 60`）
 - 不正なアクションには `{"type":"error","code":"..."}` が返り、状態は変わりません
 - 状態が変わるたび、各クライアントへ自分用に絞ったスナップショットが届きます。他人の手札が届くことはありません。盤面（コミュニティカード）は実物の卓を見るので、既定では配りません
-- state は画面がそのまま描くのに要るものを運びます。`smallBlind`・`bigBlind` はルームの設定、`minBet` はこのラウンドで出せる最小の合計額、`handName` はショーダウンでの自分の役、`delta` はそのハンドで自分のスタックがどう動いたかです
+- state は画面がそのまま描くのに要るものを運びます。`smallBlind`・`bigBlind` はルームの設定、`seats` は席数、`minBet` はこのラウンドで出せる最小の合計額、`handName` はショーダウンでの自分の役、`delta` はそのハンドで自分のスタックがどう動いたかです
 
 ```js
 // ブラウザのコンソールで（token は /api/auth/*/verify が返したもの）

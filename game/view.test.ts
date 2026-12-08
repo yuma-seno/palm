@@ -57,6 +57,7 @@ describe('the state a client is sent', () => {
       'phase',
       'roomId',
       'seat',
+      'seats',
       'smallBlind',
       'stack',
     ])
@@ -81,6 +82,7 @@ describe('the state a client is sent', () => {
       roomId: 'room',
       phase: 'preflop',
       seat: null,
+      seats: 9,
       holeCards: [],
       stack: 0,
       bet: 0,
@@ -98,6 +100,11 @@ describe('the state a client is sent', () => {
     if (!joined.ok) throw new Error(joined.code)
     game = joined.game
     expect(viewFor(game, 2)).toMatchObject({ seat: 2, holeCards: [], isTurn: false })
+  })
+
+  it('says how big the table is, so a player knows when it is full', () => {
+    const game = createGame({ roomId: 'room', seats: 4 })
+    expect(viewFor(game, null).seats).toBe(4)
   })
 })
 

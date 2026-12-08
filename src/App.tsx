@@ -9,6 +9,7 @@ import { RoomCreate } from './screens/RoomCreate'
 import { SeatWait } from './screens/SeatWait'
 import { Showdown } from './screens/Showdown'
 import { Table } from './screens/Table'
+import { y } from './ui/design'
 import { Felt } from './ui/Felt'
 import { LiveEdge } from './ui/LiveEdge'
 import type { Action } from './game'
@@ -138,6 +139,24 @@ function RoomRoute({
           {connection === 'lost' ? 'つながりを待っています' : '着席しています…'}
           {error !== null && connection !== 'lost' ? `（${error}）` : ''}
         </div>
+        {/* A full room and a lost connection both end here, and neither is a
+            place to be stuck: the way out is the same one screen 04 offers. */}
+        <button
+          type="button"
+          onClick={onLeave}
+          style={{
+            position: 'absolute',
+            left: 0,
+            right: 0,
+            top: y(780),
+            textAlign: 'center',
+            fontSize: 13,
+            letterSpacing: '0.04em',
+            color: 'var(--ivory-50)',
+          }}
+        >
+          ルームを出る
+        </button>
       </div>
     )
   }

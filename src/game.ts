@@ -22,12 +22,12 @@ export type { Card, Suit } from '../game/cards'
 export const SEATS = MAX_SEATS
 
 /**
- * The seat to ask for on the `attempt`-th try: 0 is the seat the player hoped
- * for, and each refusal moves one seat round the table from there. Null once
- * every seat has been refused, which is a full room.
+ * The seat to ask for on the `attempt`-th try in a room with `seats` seats: 0 is
+ * the seat the player hoped for, and each refusal moves one seat round the table
+ * from there. Null once every seat has said no, which is a full room.
  */
-export function seatAt(start: number, attempt: number): number | null {
-  return attempt < SEATS ? (start + attempt) % SEATS : null
+export function seatAt(start: number, attempt: number, seats: number): number | null {
+  return attempt < seats ? (start + attempt) % seats : null
 }
 
 /** `1,250` — grouped, tabular at the call site, no currency sign: chips are count. */

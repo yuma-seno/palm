@@ -3,10 +3,8 @@
  *
  * The passkey flow is #11's, exactly: `options` hands the authenticator a
  * request and a signed `challengeToken`, and `verify` trades the answer for
- * `{ token, user }`. The room calls are not settled yet — #12 owns the Durable
- * Object and nothing says how a room is created or started — so they are three
- * functions wide, in one place, for whichever issue settles that to change
- * without touching a screen.
+ * `{ token, user }`. A room is created here and nowhere else; what it plays by
+ * is then the room's own state, not a second copy kept on this side.
  */
 import { startAuthentication, startRegistration } from '@simplewebauthn/browser'
 import type { Session } from './session'

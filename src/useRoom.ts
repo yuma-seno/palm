@@ -26,14 +26,16 @@ export function useRoom(code: string, token: string) {
     url.protocol = url.protocol === 'https:' ? 'wss:' : 'ws:'
     url.searchParams.set('token', token)
 
-    // The seat to ask for next, and how many seats have said no since one was
-    // taken: the walk round the table starts where the player last sat.
-    const seek = { seat: rememberedSeat(code), refusals: 0 }
+    // The seat to ask for next, how big the table turned out to be, and how many
+    // seats have said no since one was taken: the walk starts where the player
+    // last sat and goes on until every seat of this room has refused.
+    const seek = { seat: rememberedSeat(code), seats: SEATS, refusals: 0 }
 
     const room: RoomSocket = new RoomSocket(url.toString(), {
       onState: (next) => {
         setState(next)
         setError(null)
+        seek.seats = next.seats
         if (next.seat !== null) {
           seek.seat = next.seat
           seek.refusals = 0
@@ -41,12 +43,15 @@ export function useRoom(code: string, token: string) {
         }
       },
       onError: (errorCode) => {
-        // A seat somebody else holds is refused, not fatal: ask for the next one
-        // round the table, and only give up once every seat has said no.
-        if (errorCode !== 'seat_taken') return setError(errorCode)
+        // A seat somebody else holds, or one past the end of this table, is
+        // refused rather than fatal: ask for the next one round, and give up
+        // only once every seat has said no.
+        if (errorCode !== 'seat_taken' && errorCode !== 'seat_out_of_range') {
+          return setError(errorCode)
+        }
         seek.refusals += 1
-        const next = seatAt(seek.seat, 1)
-        if (next === null || seek.refusals >= SEATS) return setError(SEAT_FULL)
+        const next = seatAt(seek.seat, 1, seek.seats)
+        if (next === null || seek.refusals >= seek.seats) return setError(SEAT_FULL)
         seek.seat = next
         room.join(next)
       },

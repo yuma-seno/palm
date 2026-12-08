@@ -313,6 +313,8 @@ export interface ClientState {
   roomId: string
   phase: Phase
   seat: number | null
+  /** How many seats this room has: the seat numbers this client may ask for. */
+  seats: number
   holeCards: Card[]
   stack: number
   /** Chips this player has committed in the current round. */
@@ -346,6 +348,7 @@ export function viewFor(game: Game, seat: number | null): ClientState {
     roomId: game.roomId,
     phase: game.phase,
     seat: player === null ? null : player.seat,
+    seats: game.seats,
     holeCards: player === null ? [] : [...player.hole],
     stack: player === null ? 0 : player.stack,
     bet: player === null ? 0 : player.bet,

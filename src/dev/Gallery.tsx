@@ -24,6 +24,7 @@ const idle: TableState = {
   roomId: '7QF2',
   phase: 'preflop',
   seat: 3,
+  seats: 6,
   holeCards: [
     { rank: 14, suit: 's' },
     { rank: 13, suit: 'h' },

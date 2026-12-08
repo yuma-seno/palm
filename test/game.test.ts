@@ -73,11 +73,22 @@ test('reconnection backs off and then holds at eight seconds', () => {
 
 test('a seat that is taken moves the player one seat round the table, then the room is full', () => {
   // 0 is the seat the player hoped for; each refusal is one seat further on.
-  expect(seatAt(0, 0)).toBe(0)
-  expect(seatAt(0, 1)).toBe(1)
-  expect(seatAt(8, 1)).toBe(0)
-  expect(seatAt(8, 2)).toBe(1)
+  expect(seatAt(0, 0, SEATS)).toBe(0)
+  expect(seatAt(0, 1, SEATS)).toBe(1)
+  expect(seatAt(8, 1, SEATS)).toBe(0)
+  expect(seatAt(8, 2, SEATS)).toBe(1)
   // Nine seats: every one of them has been refused by the tenth try.
-  expect(seatAt(3, SEATS - 1)).toBe(2)
-  expect(seatAt(3, SEATS)).toBeNull()
+  expect(seatAt(3, SEATS - 1, SEATS)).toBe(2)
+  expect(seatAt(3, SEATS, SEATS)).toBeNull()
+})
+
+test('the walk stops at the size of the room, not at the biggest table there is', () => {
+  const asked: number[] = []
+  for (let attempt = 0; ; attempt += 1) {
+    const seat = seatAt(4, attempt, 6)
+    if (seat === null) break
+    asked.push(seat)
+  }
+  // Every seat of a six-seat room once, and the seventh try is a full table.
+  expect(asked).toEqual([4, 5, 0, 1, 2, 3])
 })
