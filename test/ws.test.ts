@@ -28,7 +28,22 @@ test('a signed-in player reaches the room with the token in the query string', a
 
   const socket = response.webSocket
   if (socket === null) throw new Error('expected a WebSocket')
-  expect(await firstMessage(socket)).toEqual({ type: 'state', state: { room: 'demo' } })
+  // The contract the game engine delivers: the room, the phase, and this
+  // player's own information — never another player's cards.
+  expect(await firstMessage(socket)).toEqual({
+    type: 'state',
+    state: {
+      roomId: 'demo',
+      phase: 'waiting',
+      seat: null,
+      holeCards: [],
+      stack: 0,
+      bet: 0,
+      isTurn: false,
+      callAmount: 0,
+      actionResult: null,
+    },
+  })
 })
 
 test('a signed-in player reaches the room with a bearer token', async () => {

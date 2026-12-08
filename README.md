@@ -2,7 +2,7 @@
 
 全員のスマホを机に置いて対面で遊ぶ、リアルタイムポーカーの PWA です。
 
-パスキー認証までは実装済みです。ゲームのルールと画面はまだ入っていません。
+ゲームのルール・ルームの状態・パスキー認証は入っています。画面とジェスチャーはまだ入っていません。
 
 ## 開発
 
@@ -18,15 +18,16 @@ npm run dev        # http://localhost:5173/
 | コマンド | 何をするか |
 | --- | --- |
 | `npm run dev` | 開発サーバー |
-| `npm test` | vitest（Worker ランタイム・D1・Durable Object をそのまま使う）。`AUTH_SECRET` はテストが自分で与えるので `.dev.vars` は要りません |
-| `npm run typecheck` | `tsc --noEmit`（`src` / `worker` / `vite.config.ts` の 3 つ。テストも `worker` 側で見ます） |
+| `npm test` | vitest（Worker ランタイム・D1・Durable Object をそのまま使う）。`test/` が Worker 本体、`game/` がポーカーのルール。`AUTH_SECRET` はテストが自分で与えるので `.dev.vars` は要りません |
+| `npm run typecheck` | `tsc --noEmit`（`src` / `worker` / `game` / 設定ファイル。`test` は `worker` 側で見ます） |
 | `npm run build` | `vite build`（`dist/client` と `dist/palm_poker`） |
 | `npm run deploy` | `npm run build` してから `wrangler deploy`（下の準備が要ります） |
 
 ### 置き場所
 
 - `src/` — 画面（React）
-- `worker/` — Cloudflare Worker 1 本。`worker/index.ts` が入口、`worker/room.ts` がルームごとの Durable Object `Room`
+- `game/` — ポーカーのルール。純 TS で、Worker にもソケットにもストレージにも依存しません（使うランタイムの機能は `crypto.getRandomValues` だけ）
+- `worker/` — Cloudflare Worker 1 本。`worker/index.ts` が入口、`worker/auth/` がパスキー認証、`worker/room.ts` がルームごとの Durable Object `Room`
 - `wrangler.jsonc` — Durable Object・D1・静的アセットのバインディング
 
 ### 認証
@@ -56,18 +57,29 @@ printf 'AUTH_SECRET=%s\n' "$(openssl rand -hex 32)" > .dev.vars
 
 トークンの寿命は 1 時間、チャレンジは 5 分です。期限が切れたら、同じパスキーの操作でもう一度発行してください。
 
-### ルームへの接続
+### ルームと WebSocket
 
-`GET /api/rooms/:roomId/ws` に WebSocket でつなぐと、`roomId` に対応する `Room` に届き、接続した直後に state が 1 通返ります。トークンがない接続は 401 になります。トークンはクエリの `token` か、`Authorization: Bearer <token>` で渡します。
+`GET /api/rooms/:roomId/ws` に WebSocket でつなぐと、`roomId` に対応する `Room` に届きます。トークンがない接続は 401 になります。トークンはクエリの `token` か、`Authorization: Bearer <token>` で渡します（ブラウザの WebSocket はハンドシェイクにヘッダを付けられないので、実際はクエリを使います）。
+
+プロトコルは JSON です。
+
+- 接続すると必ず 1 通 `{"type":"state","state":{...}}` が返ります。再接続の復帰はこの 1 通で完結します
+- 席に着くには `{"type":"join","seat":0}`（seat は 0〜8）
+- アクションは `{"type":"action","action":"check|call|bet|fold|allin","amount":n}`。レイズは `bet` で、`amount` はそのラウンドで自分が置く合計額（例: 20 がベット済みのところで 60 に上げるなら `amount: 60`）
+- 不正なアクションには `{"type":"error","code":"..."}` が返り、状態は変わりません
+- 状態が変わるたび、各クライアントへ自分用に絞ったスナップショットが届きます。他人の手札が届くことはありません。盤面（コミュニティカード）は実物の卓を見るので、既定では配りません
 
 ```js
 // ブラウザのコンソールで（token は /api/auth/*/verify が返したもの）
 const ws = new WebSocket(`ws://localhost:5173/api/rooms/demo/ws?token=${token}`)
 ws.onmessage = (e) => console.log(e.data)
-// {"type":"state","state":{"room":"demo"}}
+// {"type":"state","state":{"roomId":"demo","phase":"waiting","seat":null,"holeCards":[],...}}
+ws.onopen = () => ws.send(JSON.stringify({ type: 'join', seat: 0 }))
 ```
 
-Worker は検証に通ったリクエストへ `X-User-Id` ヘッダを付けてから `Room` に渡します。クライアントが同じ名前で送ってきたヘッダは捨てます。
+Worker は検証に通ったリクエストへ `X-User-Id` ヘッダを付けてから `Room` に渡します。クライアントが同じ名前で送ってきたヘッダは捨てます。`Room` はそのヘッダだけを本人とみなすので、切断して戻ってきたプレイヤーは同じ席・同じ手札に戻ります。
+
+ブラインドは最初の接続のクエリで決まります（既定 10/20）。`ws://localhost:5173/api/rooms/demo/ws?token=...&sb=25&bb=50` のようにつなぐと、そのルームは 25/50 で続きます。2 人以上そろってから最後の変化が 5 秒続くと次のハンドが自動で始まり、誰も何もしないまま 6 時間たつとルームのストレージは消えます。
 
 ## デプロイ
 
