@@ -92,3 +92,12 @@ test('the walk stops at the size of the room, not at the biggest table there is'
   // Every seat of a six-seat room once, and the seventh try is a full table.
   expect(asked).toEqual([4, 5, 0, 1, 2, 3])
 })
+
+test('a seat remembered from a bigger table starts the walk over from seat 0', () => {
+  // A room code can come back in use after its TTL with fewer seats than the
+  // seat this tab remembers. `rememberedSeat` clamps to the table there is, so
+  // the walk starts at 0 and still covers every seat exactly once.
+  expect(seatAt(0, 0, 6)).toBe(0)
+  expect(seatAt(0, 5, 6)).toBe(5)
+  expect(seatAt(0, 6, 6)).toBeNull()
+})

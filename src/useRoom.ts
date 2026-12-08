@@ -8,10 +8,10 @@ const seatKey = (code: string) => `palm.seat.${code}`
 /** Every seat took one look and said no: the table is full, and that is not an error code. */
 const SEAT_FULL = '満席です'
 
-/** The seat this device last held in the room, or the first one. */
-function rememberedSeat(code: string): number {
+/** The seat this device last held in the room, clamped to the table there is. */
+function rememberedSeat(code: string, seats: number): number {
   const stored = Number(sessionStorage.getItem(seatKey(code)))
-  return Number.isInteger(stored) && stored >= 0 ? stored : 0
+  return Number.isInteger(stored) && stored >= 0 && stored < seats ? stored : 0
 }
 
 export function useRoom(code: string, token: string) {
@@ -28,8 +28,10 @@ export function useRoom(code: string, token: string) {
 
     // The seat to ask for next, how big the table turned out to be, and how many
     // seats have said no since one was taken: the walk starts where the player
-    // last sat and goes on until every seat of this room has refused.
-    const seek = { seat: rememberedSeat(code), seats: SEATS, refusals: 0 }
+    // last sat and goes on until every seat of this room has refused. The room
+    // code can come back in use after its TTL with a different seat count, so
+    // the remembered seat is clamped to the first state's table, not trusted.
+    const seek = { seat: 0, seats: SEATS, refusals: 0 }
 
     const room: RoomSocket = new RoomSocket(url.toString(), {
       onState: (next) => {
@@ -40,6 +42,10 @@ export function useRoom(code: string, token: string) {
           seek.seat = next.seat
           seek.refusals = 0
           sessionStorage.setItem(seatKey(code), String(next.seat))
+        } else {
+          // Nobody is seated yet: the remembered seat is worth keeping only if
+          // this table actually has it, otherwise start the walk at 0.
+          seek.seat = rememberedSeat(code, next.seats)
         }
       },
       onError: (errorCode) => {
