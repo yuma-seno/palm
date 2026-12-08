@@ -34,7 +34,7 @@ export interface ActionResult {
 
 export interface Player {
   seat: number
-  /** The identity that sat down, or null while the token check (#11) is not in. */
+  /** The verified identity that sat down, filled in by the Room; null in a test. */
   playerId: string | null
   stack: number
   /** Dealt into the hand in progress. A player who sat down mid-hand waits for the next. */

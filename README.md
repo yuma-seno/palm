@@ -2,7 +2,7 @@
 
 全員のスマホを机に置いて対面で遊ぶ、リアルタイムポーカーの PWA です。
 
-ゲームのルールとルームの状態は入っています。画面・ジェスチャー・パスキー認証はまだ入っていません。
+ゲームのルール・ルームの状態・パスキー認証は入っています。画面とジェスチャーはまだ入っていません。
 
 ## 開発
 
@@ -18,21 +18,50 @@ npm run dev        # http://localhost:5173/
 | コマンド | 何をするか |
 | --- | --- |
 | `npm run dev` | 開発サーバー |
-| `npm run typecheck` | `tsc --noEmit`（`src` / `worker` / `game` / 設定ファイル） |
-| `npm run test` | `vitest run`（`game/` のルールのテスト） |
+| `npm test` | vitest（Worker ランタイム・D1・Durable Object をそのまま使う）。`test/` が Worker 本体、`game/` がポーカーのルール。`AUTH_SECRET` はテストが自分で与えるので `.dev.vars` は要りません |
+| `npm run typecheck` | `tsc --noEmit`（`src` / `worker` / `game` / 設定ファイル。`test` は `worker` 側で見ます） |
 | `npm run build` | `vite build`（`dist/client` と `dist/palm_poker`） |
 | `npm run deploy` | `npm run build` してから `wrangler deploy`（下の準備が要ります） |
 
 ### 置き場所
 
 - `src/` — 画面（React）
-- `game/` — ポーカーのルール。純 TS で、Worker にもソケットにも依存しません（`crypto.getRandomValues` だけを使うので Node でもブラウザでも動きます）
-- `worker/` — Cloudflare Worker 1 本。`worker/index.ts` が入口、`worker/room.ts` がルームごとの Durable Object `Room`
+- `game/` — ポーカーのルール。純 TS で、Worker にもソケットにもストレージにも依存しません（使うランタイムの機能は `crypto.getRandomValues` だけ）
+- `worker/` — Cloudflare Worker 1 本。`worker/index.ts` が入口、`worker/auth/` がパスキー認証、`worker/room.ts` がルームごとの Durable Object `Room`
 - `wrangler.jsonc` — Durable Object・D1・静的アセットのバインディング
+
+### 認証
+
+認証はパスキーだけで、パスワードもメールアドレスも持ちません。資格情報は D1 の `users` と `passkey_credentials` に保存します（`migrations/0001_auth.sql`）。確認が通ったあとは HMAC で署名したトークンを返し、サーバー側にセッションは保存しません。
+
+署名鍵は Worker シークレット `AUTH_SECRET` です。ローカルではリポジトリ直下の `.dev.vars` に置きます（`.dev.vars*` はコミットされません）。32 文字以上が要ります。
+
+```sh
+printf 'AUTH_SECRET=%s\n' "$(openssl rand -hex 32)" > .dev.vars
+```
+
+`AUTH_SECRET` がないと、認証 API もルームへの接続も 500 で止まります。
+
+登録とログインは同じ操作です。どちらも `options` で認証器への依頼を作り、`verify` でその答えをトークンと交換します。
+
+| エンドポイント | 本文 | 応答 |
+| --- | --- | --- |
+| `POST /api/auth/register/options` | `{ displayName? }`（省略できます） | `{ options, challengeToken }` |
+| `POST /api/auth/register/verify` | `{ response, challengeToken }` | `{ token, user: { id, displayName } }` |
+| `POST /api/auth/login/options` | なし | `{ options, challengeToken }` |
+| `POST /api/auth/login/verify` | `{ response, challengeToken }` | `{ token, user: { id, displayName } }` |
+
+`options` はそのまま `@simplewebauthn/browser` の `startRegistration` / `startAuthentication` に渡せます。`challengeToken` はチャレンジと有効期限を署名して持たせたもので、`verify` にそのまま返してください。
+
+ホーム画面には名前の入力欄がないので、`displayName` は省略できます。省略すると `Player 1A2B` のような名前になります。
+
+トークンの寿命は 1 時間、チャレンジは 5 分です。期限が切れたら、同じパスキーの操作でもう一度発行してください。
 
 ### ルームと WebSocket
 
-`GET /api/rooms/:roomId/ws` に WebSocket でつなぐと、`roomId` に対応する `Room` に届きます。プロトコルは JSON です。
+`GET /api/rooms/:roomId/ws` に WebSocket でつなぐと、`roomId` に対応する `Room` に届きます。トークンがない接続は 401 になります。トークンはクエリの `token` か、`Authorization: Bearer <token>` で渡します（ブラウザの WebSocket はハンドシェイクにヘッダを付けられないので、実際はクエリを使います）。
+
+プロトコルは JSON です。
 
 - 接続すると必ず 1 通 `{"type":"state","state":{...}}` が返ります。再接続の復帰はこの 1 通で完結します
 - 席に着くには `{"type":"join","seat":0}`（seat は 0〜8）
@@ -41,14 +70,16 @@ npm run dev        # http://localhost:5173/
 - 状態が変わるたび、各クライアントへ自分用に絞ったスナップショットが届きます。他人の手札が届くことはありません。盤面（コミュニティカード）は実物の卓を見るので、既定では配りません
 
 ```js
-// ブラウザのコンソールで
-const ws = new WebSocket('ws://localhost:5173/api/rooms/demo/ws')
+// ブラウザのコンソールで（token は /api/auth/*/verify が返したもの）
+const ws = new WebSocket(`ws://localhost:5173/api/rooms/demo/ws?token=${token}`)
 ws.onmessage = (e) => console.log(e.data)
 // {"type":"state","state":{"roomId":"demo","phase":"waiting","seat":null,"holeCards":[],...}}
 ws.onopen = () => ws.send(JSON.stringify({ type: 'join', seat: 0 }))
 ```
 
-ブラインドは最初の接続のクエリで決まります（既定 10/20）。`ws://localhost:5173/api/rooms/demo/ws?sb=25&bb=50` のようにつなぐと、そのルームは 25/50 で続きます。2 人以上そろってから最後の変化が 5 秒続くと次のハンドが自動で始まり、誰も何もしないまま 6 時間たつとルームのストレージは消えます。
+Worker は検証に通ったリクエストへ `X-User-Id` ヘッダを付けてから `Room` に渡します。クライアントが同じ名前で送ってきたヘッダは捨てます。`Room` はそのヘッダだけを本人とみなすので、切断して戻ってきたプレイヤーは同じ席・同じ手札に戻ります。
+
+ブラインドは最初の接続のクエリで決まります（既定 10/20）。`ws://localhost:5173/api/rooms/demo/ws?token=...&sb=25&bb=50` のようにつなぐと、そのルームは 25/50 で続きます。2 人以上そろってから最後の変化が 5 秒続くと次のハンドが自動で始まり、誰も何もしないまま 6 時間たつとルームのストレージは消えます。
 
 ## デプロイ
 

@@ -1,9 +1,25 @@
+import { cloudflareTest, readD1Migrations } from '@cloudflare/vitest-plugin'
 import { defineConfig } from 'vitest/config'
 
-// The rules are tested as they are written, in Node, with no Worker around them:
-// `game/` is the module the Room Durable Object calls into, and it is pure.
+// One suite, two kinds of test: `test/` drives the Worker itself (room sockets,
+// passkeys, D1) and `game/` covers the poker rules on their own. Both run in the
+// Workers runtime the shipped code runs in, so a rule that reached for something
+// the runtime has not got would fail here rather than in production.
 export default defineConfig({
+  plugins: [
+    cloudflareTest(async () => ({
+      wrangler: { configPath: './wrangler.jsonc' },
+      miniflare: {
+        bindings: {
+          // Not a credential: the tests only need one long enough for the guard.
+          AUTH_SECRET: 'x'.repeat(32),
+          TEST_MIGRATIONS: await readD1Migrations('./migrations'),
+        },
+      },
+    })),
+  ],
   test: {
-    include: ['game/**/*.test.ts'],
+    include: ['game/**/*.test.ts', 'test/**/*.test.ts'],
+    setupFiles: ['./test/setup.ts'],
   },
 })

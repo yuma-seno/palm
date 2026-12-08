@@ -14,7 +14,7 @@ import {
   type ErrorCode,
   type Game,
 } from '../game/engine'
-import { identify } from './auth'
+import { authenticatedUserId } from './auth/identity'
 import type { Env } from './env'
 
 /** How long a room lives with nothing happening in it, before its storage goes. */
@@ -31,7 +31,7 @@ type WireCode = ErrorCode | 'invalid_message'
 /** Per-socket state, written with the Hibernation API so it outlives eviction. */
 interface Attachment {
   seat: number | null
-  playerId: string | null
+  playerId: string
 }
 
 /** Everything this object owns, under one storage key. */
@@ -67,17 +67,21 @@ export class Room extends DurableObject<Env> {
       return new Response('Expected a WebSocket upgrade', { status: 426 })
     }
 
+    // The Worker throws away whatever identity the client claimed and writes the
+    // verified one in its place, so this header is the only identity a room
+    // trusts. A request that reached a room without one came around the Worker.
+    const playerId = authenticatedUserId(request)
+    if (playerId === null) return new Response('Unauthorized', { status: 401 })
+
     const game = await this.openRoom(request)
     const pair = new WebSocketPair()
     // acceptWebSocket rather than server.accept() is what lets the object
     // hibernate between messages instead of billing for an idle room.
     this.ctx.acceptWebSocket(pair[1])
 
-    const identity = identify(request)
-    const playerId = identity === null ? null : identity.playerId
     // A player who already holds a seat lands back on it, so a reconnect is
     // complete once this first snapshot arrives.
-    const seat = playerId === null ? null : (playerById(game, playerId)?.seat ?? null)
+    const seat = playerById(game, playerId)?.seat ?? null
     pair[1].serializeAttachment({ seat, playerId } satisfies Attachment)
     this.send(pair[1], viewFor(game, seat))
 
@@ -149,11 +153,15 @@ export class Room extends DurableObject<Env> {
     if (attachment.seat !== null) return this.fail(socket, 'seat_taken')
     if (this.isLive(requested)) return this.fail(socket, 'seat_taken')
 
+    const occupant = playerAt(room.game, requested)
+    // A socket that closed leaves its seat behind. Only the player who holds it
+    // may take it back: anyone else asking for that seat would be handed the
+    // cards in it, which is the one thing this server must never do.
+    const mine = occupant !== null && occupant.playerId === attachment.playerId
     let game = room.game
-    const occupant = playerAt(game, requested)
-    // An empty seat, or one whose player busted out, takes a new stack. A seat
-    // that still holds chips stays that player's, and this socket takes it over.
+
     if (occupant === null || occupant.stack === 0) {
+      // An empty seat, or one whose player busted out, takes a new stack.
       if (occupant !== null) {
         const vacated = vacateSeat(game, requested)
         if (!vacated.ok) return this.fail(socket, vacated.code)
@@ -162,6 +170,8 @@ export class Room extends DurableObject<Env> {
       const joined = joinSeat(game, requested, attachment.playerId)
       if (!joined.ok) return this.fail(socket, joined.code)
       game = joined.game
+    } else if (!mine) {
+      return this.fail(socket, 'seat_taken')
     }
 
     room.game = game
@@ -225,8 +235,10 @@ export class Room extends DurableObject<Env> {
   }
 
   private attachmentOf(socket: WebSocket): Attachment {
+    // Written in `fetch` before the socket is handed back, so the fallback is
+    // only reached by a socket that never got one.
     const stored = socket.deserializeAttachment() as Attachment | null
-    return stored ?? { seat: null, playerId: null }
+    return stored ?? { seat: null, playerId: '' }
   }
 
   /** A seat is live while a socket holds it. */
