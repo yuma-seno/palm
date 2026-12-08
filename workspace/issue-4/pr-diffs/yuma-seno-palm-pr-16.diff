@@ -1,0 +1,4254 @@
+diff --git a/README.md b/README.md
+index 6254bd5..7232a55 100644
+--- a/README.md
++++ b/README.md
+@@ -2,7 +2,7 @@
+ 
+ 全員のスマホを机に置いて対面で遊ぶ、リアルタイムポーカーの PWA です。
+ 
+-パスキー認証までは実装済みです。ゲームのルールと画面はまだ入っていません。
++パスキー認証と、対局の画面（デザイン 01〜10）・4 つのジェスチャー・ルームの WebSocket クライアント・PWA のシェルまでが入っています。ルームの進行（ベットの裁定・ショーダウン）と、ルームを作る／始める API はまだ実装されていません。
+ 
+ ## 開発
+ 
+@@ -29,6 +29,32 @@ npm run dev        # http://localhost:5173/
+ - `worker/` — Cloudflare Worker 1 本。`worker/index.ts` が入口、`worker/room.ts` がルームごとの Durable Object `Room`
+ - `wrangler.jsonc` — Durable Object・D1・静的アセットのバインディング
+ 
++### 画面
++
++| 画面 | 場所 | 何が出るか |
++| --- | --- | --- |
++| 01 ホーム | `src/screens/Home.tsx` | パスキーで続ける |
++| 02 ルーム作成 | `src/screens/RoomCreate.tsx` | QR と 4 文字のコード、開始ボタン |
++| 03 参加 | `src/screens/JoinScan.tsx` | カメラで QR を読む／コードを手入力 |
++| 04 着席待ち | `src/screens/SeatWait.tsx` | 席に着くまでの待ち |
++| 05〜08 対局 | `src/screens/Table.tsx` | 状態・ベット・コミット・手札・スタックを 1 枚で兼ねる |
++| 09 ショーダウン | `src/screens/Showdown.tsx` | 役・収支・次の手 |
++| 10 初回ヒント | `src/table/FirstHint.tsx` | 初めての対局に重ねる 3 コマ |
++
++### ジェスチャー
++
++| 操作 | 何が起きるか |
++| --- | --- |
++| 手札を押さえる | めくる。離すと戻る（押下 240ms / 解放 180ms） |
++| 手札を上へ払う | フォールド。220ms |
++| スタックを上へ運ぶ | ベット。運んだ高さが額になり、上まで運ぶとオールイン（長押しでもオールイン） |
++| コールのチップを上へ運ぶ | コール |
++| 卓を 2 回叩く | チェック。2 打目が 320ms 以内のときだけ効きます |
++
++確定ラインを越えて指を離すと送信、越える前に離すとスタックへ戻ります（コミット後に跳ね返す動きはありません）。
++
++触覚（`navigator.vibrate`）は補助で、iOS では鳴りません。光・音・ラインの発光が確認の本体です（`src/haptics.ts` / `src/sound.ts`）。
++
+ ### 認証
+ 
+ 認証はパスキーだけで、パスワードもメールアドレスも持ちません。資格情報は D1 の `users` と `passkey_credentials` に保存します（`migrations/0001_auth.sql`）。確認が通ったあとは HMAC で署名したトークンを返し、サーバー側にセッションは保存しません。
+@@ -69,6 +95,27 @@ ws.onmessage = (e) => console.log(e.data)
+ 
+ Worker は検証に通ったリクエストへ `X-User-Id` ヘッダを付けてから `Room` に渡します。クライアントが同じ名前で送ってきたヘッダは捨てます。
+ 
++### ルームのメッセージ
++
++`src/room.ts` がその socket を張ります。こちらから送るのは 2 つだけです。
++
++```jsonc
++{"type":"join","seat":3}
++{"type":"action","action":"bet","amount":400}   // action は check / fold / bet / call / allin
++```
++
++サーバーからは `{"type":"state","state":{…}}`（接続直後と、変わるたび）と `{"type":"error","code":"…"}` が来ます。state は「自分に見える分だけ」のスナップショットなので、切断しても繋ぎ直して `join` を送り直せば足ります（取りこぼしの再生はしません）。再接続は 500ms から倍々で、8 秒で頭打ちです。
++
++`TableState` の形は `src/game.ts` にあります。`bigBlind` と `canStart` も state で来る想定です。
++
++### 開発用ギャラリー
++
++`npm run dev` のあと `/dev/?s=05` を開くと、固定のデータで 1 画面ずつ出せます。使えるのは `01`〜`06`・`06n`・`09`・`10` で、`05`・`06`・`10` は同じ対局画面（`06` は自分の番、`10` はヒントを重ねたところ、`06n` はコール額 0 でノックが効く状態）です。`07`（手札をめくったところ）と `08`（チップを運んでいるところ）は押して初めて出るので、ギャラリーではなくジェスチャーを動かして撮ります。開発ビルドにだけ入り、`vite build` の成果物には入りません。デザインのモックと同じセーフエリア（上 59px / 下 34px）を当ててあるので、スクリーンショットの比較に使えます。
++
++### オフライン
++
++`public/sw.js` はアプリのシェルだけをキャッシュします。`/api/*` と WebSocket は素通しで、オフラインのあいだは繋がりません（対局はサーバーが持つ状態なので、繋ぎ直すまで動きません）。`public/manifest.webmanifest` でホーム画面に追加できます。
++
+ ## デプロイ
+ 
+ まだデプロイは設定していません（`config.yaml` の `deploy` は空です）。有効にするときは、次の準備が先に要ります。
+diff --git a/index.html b/index.html
+index a89ac44..21e9774 100644
+--- a/index.html
++++ b/index.html
+@@ -3,6 +3,14 @@
+   <head>
+     <meta charset="UTF-8" />
+     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
++    <meta name="theme-color" content="#0B120F" />
++    <meta name="mobile-web-app-capable" content="yes" />
++    <meta name="apple-mobile-web-app-capable" content="yes" />
++    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
++    <meta name="apple-mobile-web-app-title" content="Palm Poker" />
++    <link rel="manifest" href="/manifest.webmanifest" />
++    <link rel="apple-touch-icon" href="/icons/icon-192.png" />
++    <link rel="icon" type="image/png" href="/icons/icon-192.png" />
+     <title>Palm Poker</title>
+   </head>
+   <body>
+diff --git a/package-lock.json b/package-lock.json
+index b975c9e..4345adb 100644
+--- a/package-lock.json
++++ b/package-lock.json
+@@ -8,7 +8,10 @@
+       "name": "palm-poker",
+       "version": "0.0.0",
+       "dependencies": {
++        "@simplewebauthn/browser": "^14.0.0",
+         "@simplewebauthn/server": "^14.1.0",
++        "motion": "^15.0.2",
++        "qrcode": "^1.5.4",
+         "react": "^19.3.1",
+         "react-dom": "^19.3.1"
+       },
+@@ -17,6 +20,7 @@
+         "@cloudflare/vitest-plugin": "^1.10.4",
+         "@cloudflare/workers-types": "^5.20261207.1",
+         "@types/node": "^26.6.6",
++        "@types/qrcode": "^1.5.6",
+         "@types/react": "^19.3.0",
+         "@types/react-dom": "^19.3.0",
+         "@vitejs/plugin-react": "^6.3.0",
+@@ -2043,6 +2047,12 @@
+       "dev": true,
+       "license": "MIT"
+     },
++    "node_modules/@simplewebauthn/browser": {
++      "version": "14.0.0",
++      "resolved": "https://registry.npmjs.org/@simplewebauthn/browser/-/browser-14.0.0.tgz",
++      "integrity": "sha512-1odWVqeEBTl7lJ9zMKLEsmTlnyrDO5iRcTvfMKKk1WThUnp/i8JJdffdj2icP+tty159s4PgwE3BiMoEW9NFow==",
++      "license": "MIT"
++    },
+     "node_modules/@simplewebauthn/server": {
+       "version": "14.1.0",
+       "resolved": "https://registry.npmjs.org/@simplewebauthn/server/-/server-14.1.0.tgz",
+@@ -2137,6 +2147,16 @@
+         "form-data": "^4.0.4"
+       }
+     },
++    "node_modules/@types/qrcode": {
++      "version": "1.5.6",
++      "resolved": "https://registry.npmjs.org/@types/qrcode/-/qrcode-1.5.6.tgz",
++      "integrity": "sha512-te7NQcV2BOvdj2b1hCAHzAoMNuj65kNBMz0KBaxM6c3VGBOhU0dURQKOtH8CFNI/dsKkwlv32p26qYQTWoB5bw==",
++      "dev": true,
++      "license": "MIT",
++      "dependencies": {
++        "@types/node": "*"
++      }
++    },
+     "node_modules/@types/react": {
+       "version": "19.3.3",
+       "resolved": "https://registry.npmjs.org/@types/react/-/react-19.3.3.tgz",
+@@ -2683,6 +2703,30 @@
+         "node": ">= 8.0.0"
+       }
+     },
++    "node_modules/ansi-regex": {
++      "version": "5.0.1",
++      "resolved": "https://registry.npmjs.org/ansi-regex/-/ansi-regex-5.0.1.tgz",
++      "integrity": "sha512-quJQXlTSUGL2LH9SUXo8VwsY4soanhgo6LNSm84E1LBcE8s3O0wpdiRzyR9z/ZZJMlMWv37qOOb9pdJlMUEKFQ==",
++      "license": "MIT",
++      "engines": {
++        "node": ">=8"
++      }
++    },
++    "node_modules/ansi-styles": {
++      "version": "4.3.0",
++      "resolved": "https://registry.npmjs.org/ansi-styles/-/ansi-styles-4.3.0.tgz",
++      "integrity": "sha512-zbB9rCJAT1rbjiVDb2hqKFHNYLxgtk8NURxZ3IZwD3F6NtxbXZQCnnSi1Lkx+IDohdPlFp222wVALIheZJQSEg==",
++      "license": "MIT",
++      "dependencies": {
++        "color-convert": "^2.0.1"
++      },
++      "engines": {
++        "node": ">=8"
++      },
++      "funding": {
++        "url": "https://github.com/chalk/ansi-styles?sponsor=1"
++      }
++    },
+     "node_modules/asn1js": {
+       "version": "3.1.0",
+       "resolved": "https://registry.npmjs.org/asn1js/-/asn1js-3.1.0.tgz",
+@@ -2728,6 +2772,15 @@
+         "node": ">= 0.4"
+       }
+     },
++    "node_modules/camelcase": {
++      "version": "5.3.1",
++      "resolved": "https://registry.npmjs.org/camelcase/-/camelcase-5.3.1.tgz",
++      "integrity": "sha512-L28STB170nwWS63UjtlEOE3dldQApaJXZkOI1uMFfzf3rRuPegHaHesyee+YxQ+W6SvRDQV6UrdOdRiR153wJg==",
++      "license": "MIT",
++      "engines": {
++        "node": ">=6"
++      }
++    },
+     "node_modules/chai": {
+       "version": "6.3.0",
+       "resolved": "https://registry.npmjs.org/chai/-/chai-6.3.0.tgz",
+@@ -2758,6 +2811,17 @@
+       "dev": true,
+       "license": "MIT"
+     },
++    "node_modules/cliui": {
++      "version": "6.0.0",
++      "resolved": "https://registry.npmjs.org/cliui/-/cliui-6.0.0.tgz",
++      "integrity": "sha512-t6wbgtoCXvAzst7QgXxJYqPt0usEfbgQdftEPbLL/cvv6HPE5VgvqCuAIDR0NgU52ds6rFwqrgakNLrHEjCbrQ==",
++      "license": "ISC",
++      "dependencies": {
++        "string-width": "^4.2.0",
++        "strip-ansi": "^6.0.0",
++        "wrap-ansi": "^6.2.0"
++      }
++    },
+     "node_modules/cloudflare": {
+       "version": "5.2.0",
+       "resolved": "https://registry.npmjs.org/cloudflare/-/cloudflare-5.2.0.tgz",
+@@ -2791,6 +2855,24 @@
+       "dev": true,
+       "license": "MIT"
+     },
++    "node_modules/color-convert": {
++      "version": "2.0.1",
++      "resolved": "https://registry.npmjs.org/color-convert/-/color-convert-2.0.1.tgz",
++      "integrity": "sha512-RRECPsj7iu/xb5oKYcsFHSppFNnsj/52OVTRKb4zP5onXwVF3zVmmToNcOfGC+CRDpfK/U584fMg38ZHCaElKQ==",
++      "license": "MIT",
++      "dependencies": {
++        "color-name": "~1.1.4"
++      },
++      "engines": {
++        "node": ">=7.0.0"
++      }
++    },
++    "node_modules/color-name": {
++      "version": "1.1.4",
++      "resolved": "https://registry.npmjs.org/color-name/-/color-name-1.1.4.tgz",
++      "integrity": "sha512-dOy+3AuW3a2wNbZHIuMZpTcgjGuLU/uBL/ubcZF9OXbDo8ff4O8yVp5Bf0efS8uEoYo5q4Fx7dY9OgQGXgAsQA==",
++      "license": "MIT"
++    },
+     "node_modules/combined-stream": {
+       "version": "1.0.8",
+       "resolved": "https://registry.npmjs.org/combined-stream/-/combined-stream-1.0.8.tgz",
+@@ -2832,6 +2914,15 @@
+       "dev": true,
+       "license": "MIT"
+     },
++    "node_modules/decamelize": {
++      "version": "1.2.0",
++      "resolved": "https://registry.npmjs.org/decamelize/-/decamelize-1.2.0.tgz",
++      "integrity": "sha512-z2S+W9X73hAUUki+N+9Za2lBlun89zigOyGrsax+KUQ6wKW4ZoWpEYBkGhQjwAjjDCkWxhY0VKEhk8wzY7F5cA==",
++      "license": "MIT",
++      "engines": {
++        "node": ">=0.10.0"
++      }
++    },
+     "node_modules/delayed-stream": {
+       "version": "1.0.0",
+       "resolved": "https://registry.npmjs.org/delayed-stream/-/delayed-stream-1.0.0.tgz",
+@@ -2859,6 +2950,12 @@
+       "dev": true,
+       "license": "BSD-3-Clause"
+     },
++    "node_modules/dijkstrajs": {
++      "version": "1.0.3",
++      "resolved": "https://registry.npmjs.org/dijkstrajs/-/dijkstrajs-1.0.3.tgz",
++      "integrity": "sha512-qiSlmBq9+BCdCA/L46dw8Uy93mloxsPSbwnm5yrKn2vMPiy8KyAskTF6zuV/j5BMsmOGZDPs7KjU+mjb670kfA==",
++      "license": "MIT"
++    },
+     "node_modules/dotenv": {
+       "version": "16.3.1",
+       "resolved": "https://registry.npmjs.org/dotenv/-/dotenv-16.3.1.tgz",
+@@ -2887,6 +2984,12 @@
+         "node": ">= 0.4"
+       }
+     },
++    "node_modules/emoji-regex": {
++      "version": "8.0.0",
++      "resolved": "https://registry.npmjs.org/emoji-regex/-/emoji-regex-8.0.0.tgz",
++      "integrity": "sha512-MSjYzcWNOA0ewAHpz0MxpYFvwg6yjy1NG3xteoqz644VCo/RPgnr1/GGt+ic3iJTzQ8Eu3TdM14SawnVUmGE6A==",
++      "license": "MIT"
++    },
+     "node_modules/error-stack-parser-es": {
+       "version": "1.0.5",
+       "resolved": "https://registry.npmjs.org/error-stack-parser-es/-/error-stack-parser-es-1.0.5.tgz",
+@@ -3043,6 +3146,19 @@
+         }
+       }
+     },
++    "node_modules/find-up": {
++      "version": "4.1.0",
++      "resolved": "https://registry.npmjs.org/find-up/-/find-up-4.1.0.tgz",
++      "integrity": "sha512-PpOwAdQ/YlXQ2vj8a3h8IipDuYRi3wceVQQGYWxNINccq40Anw7BlsEXCMbt1Zt+OLA6Fq9suIpIWD0OsnISlw==",
++      "license": "MIT",
++      "dependencies": {
++        "locate-path": "^5.0.0",
++        "path-exists": "^4.0.0"
++      },
++      "engines": {
++        "node": ">=8"
++      }
++    },
+     "node_modules/form-data": {
+       "version": "4.0.7",
+       "resolved": "https://registry.npmjs.org/form-data/-/form-data-4.0.7.tgz",
+@@ -3081,6 +3197,32 @@
+         "node": ">= 12.20"
+       }
+     },
++    "node_modules/framer-motion": {
++      "version": "15.0.2",
++      "resolved": "https://registry.npmjs.org/framer-motion/-/framer-motion-15.0.2.tgz",
++      "integrity": "sha512-/yY8W6Fkgno4UreORp3I/DzVa2IBCjMWEZ4/c0QdYApKpsBaVY1eRRVbLMh1DviJsZvl/hCDCkrjMGXec2dgsw==",
++      "license": "MIT",
++      "dependencies": {
++        "motion-dom": "15.0.2",
++        "motion-utils": "15.0.0"
++      },
++      "peerDependencies": {
++        "react": "^18.0.0 || ^19.0.0",
++        "react-dom": "^18.0.0 || ^19.0.0",
++        "remix": "^3.1.0"
++      },
++      "peerDependenciesMeta": {
++        "react": {
++          "optional": true
++        },
++        "react-dom": {
++          "optional": true
++        },
++        "remix": {
++          "optional": true
++        }
++      }
++    },
+     "node_modules/fsevents": {
+       "version": "2.3.3",
+       "resolved": "https://registry.npmjs.org/fsevents/-/fsevents-2.3.3.tgz",
+@@ -3106,6 +3248,15 @@
+         "url": "https://github.com/sponsors/ljharb"
+       }
+     },
++    "node_modules/get-caller-file": {
++      "version": "2.0.5",
++      "resolved": "https://registry.npmjs.org/get-caller-file/-/get-caller-file-2.0.5.tgz",
++      "integrity": "sha512-DyFP3BM/3YHTQOCUL/w0OZHR0lpKeGrxotcHWcqNEdnltqFwXVfhEBQ94eIo34AfQpo0rGki4cyIiftY06h2Fg==",
++      "license": "ISC",
++      "engines": {
++        "node": "6.* || 8.* || >= 10.*"
++      }
++    },
+     "node_modules/get-intrinsic": {
+       "version": "1.3.0",
+       "resolved": "https://registry.npmjs.org/get-intrinsic/-/get-intrinsic-1.3.0.tgz",
+@@ -3210,6 +3361,15 @@
+         "ms": "^2.0.0"
+       }
+     },
++    "node_modules/is-fullwidth-code-point": {
++      "version": "3.0.0",
++      "resolved": "https://registry.npmjs.org/is-fullwidth-code-point/-/is-fullwidth-code-point-3.0.0.tgz",
++      "integrity": "sha512-zymm5+u+sCsSWyD9qNaejV3DFvhCKclKdizYaJUuHA83RLjb7nSuGnddCHGv0hk+KY7BMAlsWeK4Ueg6EV6XQg==",
++      "license": "MIT",
++      "engines": {
++        "node": ">=8"
++      }
++    },
+     "node_modules/kleur": {
+       "version": "4.1.5",
+       "resolved": "https://registry.npmjs.org/kleur/-/kleur-4.1.5.tgz",
+@@ -3493,6 +3653,18 @@
+         "url": "https://opencollective.com/parcel"
+       }
+     },
++    "node_modules/locate-path": {
++      "version": "5.0.0",
++      "resolved": "https://registry.npmjs.org/locate-path/-/locate-path-5.0.0.tgz",
++      "integrity": "sha512-t7hw9pI+WvuwNJXwk5zVHpyhIqzg2qTlklJOf0mVxGSbe3Fp2VieZcduNYjaLDoy6p9uGpQEGWG87WpMKlNq8g==",
++      "license": "MIT",
++      "dependencies": {
++        "p-locate": "^4.1.0"
++      },
++      "engines": {
++        "node": ">=8"
++      }
++    },
+     "node_modules/magic-string": {
+       "version": "0.30.21",
+       "resolved": "https://registry.npmjs.org/magic-string/-/magic-string-0.30.21.tgz",
+@@ -3562,6 +3734,46 @@
+         }
+       }
+     },
++    "node_modules/motion": {
++      "version": "15.0.2",
++      "resolved": "https://registry.npmjs.org/motion/-/motion-15.0.2.tgz",
++      "integrity": "sha512-rMvRwalAK0f36b/6QJKeGQIPTJrkqt54+Nf2bXsxouavWMt7T+bRvWe7k43do1S+GXYWINNHkOuAUGRNXF5fhg==",
++      "license": "MIT",
++      "dependencies": {
++        "framer-motion": "15.0.2"
++      },
++      "peerDependencies": {
++        "react": "^18.0.0 || ^19.0.0",
++        "react-dom": "^18.0.0 || ^19.0.0",
++        "remix": "^3.1.0"
++      },
++      "peerDependenciesMeta": {
++        "react": {
++          "optional": true
++        },
++        "react-dom": {
++          "optional": true
++        },
++        "remix": {
++          "optional": true
++        }
++      }
++    },
++    "node_modules/motion-dom": {
++      "version": "15.0.2",
++      "resolved": "https://registry.npmjs.org/motion-dom/-/motion-dom-15.0.2.tgz",
++      "integrity": "sha512-fFpgpfgrANJ7Xp+MY7USe//PCHPXMsWOq7udKFP0qhNLsv8+r/vTm3qTMQZL5NWKNtxBltDUNvIA2UZMFCql9g==",
++      "license": "MIT",
++      "dependencies": {
++        "motion-utils": "15.0.0"
++      }
++    },
++    "node_modules/motion-utils": {
++      "version": "15.0.0",
++      "resolved": "https://registry.npmjs.org/motion-utils/-/motion-utils-15.0.0.tgz",
++      "integrity": "sha512-n1UOgSR8ec3XouH9/QG9JCPYgnzzETEAYtbb1CzMHgm2n2hz+udAY30PzyecDOsSBd8Mh7ZdOq3VwyqQieAnFg==",
++      "license": "MIT"
++    },
+     "node_modules/ms": {
+       "version": "2.1.3",
+       "resolved": "https://registry.npmjs.org/ms/-/ms-2.1.3.tgz",
+@@ -3662,6 +3874,51 @@
+         "node": ">=12.20.0"
+       }
+     },
++    "node_modules/p-limit": {
++      "version": "2.3.0",
++      "resolved": "https://registry.npmjs.org/p-limit/-/p-limit-2.3.0.tgz",
++      "integrity": "sha512-//88mFWSJx8lxCzwdAABTJL2MyWB12+eIY7MDL2SqLmAkeKU9qxRvWuSyTjm3FUmpBEMuFfckAIqEaVGUDxb6w==",
++      "license": "MIT",
++      "dependencies": {
++        "p-try": "^2.0.0"
++      },
++      "engines": {
++        "node": ">=6"
++      },
++      "funding": {
++        "url": "https://github.com/sponsors/sindresorhus"
++      }
++    },
++    "node_modules/p-locate": {
++      "version": "4.1.0",
++      "resolved": "https://registry.npmjs.org/p-locate/-/p-locate-4.1.0.tgz",
++      "integrity": "sha512-R79ZZ/0wAxKGu3oYMlz8jy/kbhsNrS7SKZ7PxEHBgJ5+F2mtFW2fK2cOtBh1cHYkQsbzFV7I+EoRKe6Yt0oK7A==",
++      "license": "MIT",
++      "dependencies": {
++        "p-limit": "^2.2.0"
++      },
++      "engines": {
++        "node": ">=8"
++      }
++    },
++    "node_modules/p-try": {
++      "version": "2.2.0",
++      "resolved": "https://registry.npmjs.org/p-try/-/p-try-2.2.0.tgz",
++      "integrity": "sha512-R4nPAVTAU0B9D35/Gk3uJf/7XYbQcyohSKdvAxIRSNghFl4e71hVoGnBNQz9cWaXxO2I10KTC+3jMdvvoKw6dQ==",
++      "license": "MIT",
++      "engines": {
++        "node": ">=6"
++      }
++    },
++    "node_modules/path-exists": {
++      "version": "4.0.0",
++      "resolved": "https://registry.npmjs.org/path-exists/-/path-exists-4.0.0.tgz",
++      "integrity": "sha512-ak9Qy5Q7jYb2Wwcey5Fpvg2KoAc/ZIhLSLOSBmRmygPsGwkVVt0fZa0qrtMz+m6tJTAHfZQ8FnmB4MG4LWy7/w==",
++      "license": "MIT",
++      "engines": {
++        "node": ">=8"
++      }
++    },
+     "node_modules/path-to-regexp": {
+       "version": "6.3.0",
+       "resolved": "https://registry.npmjs.org/path-to-regexp/-/path-to-regexp-6.3.0.tgz",
+@@ -3696,6 +3953,15 @@
+         "url": "https://github.com/sponsors/jonschlinkert"
+       }
+     },
++    "node_modules/pngjs": {
++      "version": "5.0.0",
++      "resolved": "https://registry.npmjs.org/pngjs/-/pngjs-5.0.0.tgz",
++      "integrity": "sha512-40QW5YalBNfQo5yRYmiw7Yz6TKKVr3h6970B2YE+3fQpsWcrbj1PzJgxeJ19DRQjhMbKPIuMY8rFaXc8moolVw==",
++      "license": "MIT",
++      "engines": {
++        "node": ">=10.13.0"
++      }
++    },
+     "node_modules/postcss": {
+       "version": "8.5.34",
+       "resolved": "https://registry.npmjs.org/postcss/-/postcss-8.5.34.tgz",
+@@ -3743,6 +4009,23 @@
+         "node": ">=16.0.0"
+       }
+     },
++    "node_modules/qrcode": {
++      "version": "1.5.4",
++      "resolved": "https://registry.npmjs.org/qrcode/-/qrcode-1.5.4.tgz",
++      "integrity": "sha512-1ca71Zgiu6ORjHqFBDpnSMTR2ReToX4l1Au1VFLyVeBTFavzQnv5JxMFr3ukHVKpSrSA2MCk0lNJSykjUfz7Zg==",
++      "license": "MIT",
++      "dependencies": {
++        "dijkstrajs": "^1.0.1",
++        "pngjs": "^5.0.0",
++        "yargs": "^15.3.1"
++      },
++      "bin": {
++        "qrcode": "bin/qrcode"
++      },
++      "engines": {
++        "node": ">=10.13.0"
++      }
++    },
+     "node_modules/react": {
+       "version": "19.3.1",
+       "resolved": "https://registry.npmjs.org/react/-/react-19.3.1.tgz",
+@@ -3770,6 +4053,21 @@
+       "integrity": "sha512-urBwgfrvVP/eAyXx4hluJivBKzuEbSQs9rKWCrCkbSxNv8mxPcUZKeuoF3Uy4mJl3Lwprp6yy5/39VWigZ4K6Q==",
+       "license": "Apache-2.0"
+     },
++    "node_modules/require-directory": {
++      "version": "2.1.1",
++      "resolved": "https://registry.npmjs.org/require-directory/-/require-directory-2.1.1.tgz",
++      "integrity": "sha512-fGxEI7+wsG9xrvdjsrlmL22OMTTiHRwAMroiEeMgq8gzoLC/PQr7RsRDSTLUg/bZAZtF+TVIkHc6/4RIKrui+Q==",
++      "license": "MIT",
++      "engines": {
++        "node": ">=0.10.0"
++      }
++    },
++    "node_modules/require-main-filename": {
++      "version": "2.0.0",
++      "resolved": "https://registry.npmjs.org/require-main-filename/-/require-main-filename-2.0.0.tgz",
++      "integrity": "sha512-NKN5kMDylKuldxYLSUfrbo5Tuzh4hd+2E8NPPX02mZtn1VuREQToYe/ZdlJy+J3uCpfaiGF05e7B8W0iXbQHmg==",
++      "license": "ISC"
++    },
+     "node_modules/rolldown": {
+       "version": "1.4.0",
+       "resolved": "https://registry.npmjs.org/rolldown/-/rolldown-1.4.0.tgz",
+@@ -3824,6 +4122,12 @@
+         "node": ">=10"
+       }
+     },
++    "node_modules/set-blocking": {
++      "version": "2.0.0",
++      "resolved": "https://registry.npmjs.org/set-blocking/-/set-blocking-2.0.0.tgz",
++      "integrity": "sha512-KiKBS8AnWGEyLzofFfmvKwpdPzqiy16LvQfK3yv/fVH7Bj13/wl3JSR1J+rfgRE9q7xUJK4qvgS8raSOeLUehw==",
++      "license": "ISC"
++    },
+     "node_modules/sharp": {
+       "version": "0.35.5",
+       "resolved": "https://registry.npmjs.org/sharp/-/sharp-0.35.5.tgz",
+@@ -3905,6 +4209,32 @@
+       "dev": true,
+       "license": "MIT"
+     },
++    "node_modules/string-width": {
++      "version": "4.2.3",
++      "resolved": "https://registry.npmjs.org/string-width/-/string-width-4.2.3.tgz",
++      "integrity": "sha512-wKyQRQpjJ0sIp62ErSZdGsjMJWsap5oRNihHhu6G7JVO/9jIB6UyevL+tXuOqrng8j/cxKTWyWUwvSTriiZz/g==",
++      "license": "MIT",
++      "dependencies": {
++        "emoji-regex": "^8.0.0",
++        "is-fullwidth-code-point": "^3.0.0",
++        "strip-ansi": "^6.0.1"
++      },
++      "engines": {
++        "node": ">=8"
++      }
++    },
++    "node_modules/strip-ansi": {
++      "version": "6.0.1",
++      "resolved": "https://registry.npmjs.org/strip-ansi/-/strip-ansi-6.0.1.tgz",
++      "integrity": "sha512-Y38VPSHcqkFrCpFnQ9vuSXmquuv5oXOKpGeT6aGrr3o3Gc9AlVa6JBfUSOCnbxGGZF+/0ooI7KrPuUSztUdU5A==",
++      "license": "MIT",
++      "dependencies": {
++        "ansi-regex": "^5.0.1"
++      },
++      "engines": {
++        "node": ">=8"
++      }
++    },
+     "node_modules/supports-color": {
+       "version": "10.2.2",
+       "resolved": "https://registry.npmjs.org/supports-color/-/supports-color-10.2.2.tgz",
+@@ -4252,6 +4582,12 @@
+         "webidl-conversions": "^3.0.0"
+       }
+     },
++    "node_modules/which-module": {
++      "version": "2.0.1",
++      "resolved": "https://registry.npmjs.org/which-module/-/which-module-2.0.1.tgz",
++      "integrity": "sha512-iBdZ57RDvnOR9AGBhML2vFZf7h8vmBjhoaZqODJBFWHVtKkDmKuHai3cx5PgVMrX5YDNp27AofYbAwctSS+vhQ==",
++      "license": "ISC"
++    },
+     "node_modules/why-is-node-running": {
+       "version": "2.3.0",
+       "resolved": "https://registry.npmjs.org/why-is-node-running/-/why-is-node-running-2.3.0.tgz",
+@@ -4463,6 +4799,20 @@
+         "@cloudflare/workerd-windows-64": "1.20261203.1"
+       }
+     },
++    "node_modules/wrap-ansi": {
++      "version": "6.2.0",
++      "resolved": "https://registry.npmjs.org/wrap-ansi/-/wrap-ansi-6.2.0.tgz",
++      "integrity": "sha512-r6lPcBGxZXlIcymEu7InxDMhdW0KDxpLgoFLcguasxCaJ/SOIZwINatK9KY/tf+ZrlywOKU0UDj3ATXUBfxJXA==",
++      "license": "MIT",
++      "dependencies": {
++        "ansi-styles": "^4.0.0",
++        "string-width": "^4.1.0",
++        "strip-ansi": "^6.0.0"
++      },
++      "engines": {
++        "node": ">=8"
++      }
++    },
+     "node_modules/ws": {
+       "version": "8.23.1",
+       "resolved": "https://registry.npmjs.org/ws/-/ws-8.23.1.tgz",
+@@ -4485,6 +4835,47 @@
+         }
+       }
+     },
++    "node_modules/y18n": {
++      "version": "4.0.3",
++      "resolved": "https://registry.npmjs.org/y18n/-/y18n-4.0.3.tgz",
++      "integrity": "sha512-JKhqTOwSrqNA1NY5lSztJ1GrBiUodLMmIZuLiDaMRJ+itFd+ABVE8XBjOvIWL+rSqNDC74LCSFmlb/U4UZ4hJQ==",
++      "license": "ISC"
++    },
++    "node_modules/yargs": {
++      "version": "15.4.1",
++      "resolved": "https://registry.npmjs.org/yargs/-/yargs-15.4.1.tgz",
++      "integrity": "sha512-aePbxDmcYW++PaqBsJ+HYUFwCdv4LVvdnhBy78E57PIor8/OVvhMrADFFEDh8DHDFRv/O9i3lPhsENjO7QX0+A==",
++      "license": "MIT",
++      "dependencies": {
++        "cliui": "^6.0.0",
++        "decamelize": "^1.2.0",
++        "find-up": "^4.1.0",
++        "get-caller-file": "^2.0.1",
++        "require-directory": "^2.1.1",
++        "require-main-filename": "^2.0.0",
++        "set-blocking": "^2.0.0",
++        "string-width": "^4.2.0",
++        "which-module": "^2.0.0",
++        "y18n": "^4.0.0",
++        "yargs-parser": "^18.1.2"
++      },
++      "engines": {
++        "node": ">=8"
++      }
++    },
++    "node_modules/yargs-parser": {
++      "version": "18.1.3",
++      "resolved": "https://registry.npmjs.org/yargs-parser/-/yargs-parser-18.1.3.tgz",
++      "integrity": "sha512-o50j0JeToy/4K6OZcaQmW6lyXXKhq7csREXcDwk2omFPJEwUNOVtJKvmDr9EI1fAJZUyZcRF7kxGBWmRXudrCQ==",
++      "license": "ISC",
++      "dependencies": {
++        "camelcase": "^5.0.0",
++        "decamelize": "^1.2.0"
++      },
++      "engines": {
++        "node": ">=6"
++      }
++    },
+     "node_modules/youch": {
+       "version": "4.1.0-beta.10",
+       "resolved": "https://registry.npmjs.org/youch/-/youch-4.1.0-beta.10.tgz",
+diff --git a/package.json b/package.json
+index 5d80b82..3a9b23c 100644
+--- a/package.json
++++ b/package.json
+@@ -12,7 +12,10 @@
+     "deploy": "npm run build && wrangler deploy"
+   },
+   "dependencies": {
++    "@simplewebauthn/browser": "^14.0.0",
+     "@simplewebauthn/server": "^14.1.0",
++    "motion": "^15.0.2",
++    "qrcode": "^1.5.4",
+     "react": "^19.3.1",
+     "react-dom": "^19.3.1"
+   },
+@@ -21,6 +24,7 @@
+     "@cloudflare/vitest-plugin": "^1.10.4",
+     "@cloudflare/workers-types": "^5.20261207.1",
+     "@types/node": "^26.6.6",
++    "@types/qrcode": "^1.5.6",
+     "@types/react": "^19.3.0",
+     "@types/react-dom": "^19.3.0",
+     "@vitejs/plugin-react": "^6.3.0",
+diff --git a/public/icons/icon-192.png b/public/icons/icon-192.png
+new file mode 100644
+index 0000000..e90c18e
+Binary files /dev/null and b/public/icons/icon-192.png differ
+diff --git a/public/icons/icon-512-maskable.png b/public/icons/icon-512-maskable.png
+new file mode 100644
+index 0000000..66aa7fd
+Binary files /dev/null and b/public/icons/icon-512-maskable.png differ
+diff --git a/public/icons/icon-512.png b/public/icons/icon-512.png
+new file mode 100644
+index 0000000..12185d7
+Binary files /dev/null and b/public/icons/icon-512.png differ
+diff --git a/public/icons/mark-maskable.svg b/public/icons/mark-maskable.svg
+new file mode 100644
+index 0000000..58b5f09
+--- /dev/null
++++ b/public/icons/mark-maskable.svg
+@@ -0,0 +1,19 @@
++<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 192 192" width="192" height="192">
++<defs>
++  <radialGradient id="lamp" cx="50%" cy="14%" r="82%">
++    <stop offset="0%" stop-color="#17291F"/><stop offset="42%" stop-color="#101A15"/><stop offset="100%" stop-color="#0B120F"/>
++  </radialGradient>
++  <pattern id="weave" width="6" height="6" patternUnits="userSpaceOnUse">
++    <path d="M0 6 L6 0" stroke="#FFFFFF" stroke-opacity="0.022" stroke-width="1"/>
++    <path d="M0 0 L6 6" stroke="#000000" stroke-opacity="0.10" stroke-width="1"/>
++  </pattern>
++</defs>
++<rect width="192" height="192" fill="#101A15"/>
++<rect width="192" height="192" fill="url(#lamp)"/>
++<rect width="192" height="192" fill="url(#weave)"/>
++<g transform="translate(39.99999999999999 39.99999999999999) scale(1.12)">
++    <path d="M12 22 a12 12 0 0 1 12 -12 h32 l24 24 v54 a12 12 0 0 1 -12 12 h-44 a12 12 0 0 1 -12 -12 Z" fill="#F2EDDF"/>
++    <path d="M56 10 l24 24 h-14 a10 10 0 0 1 -10 -10 Z" fill="#A9711F"/>
++    <g transform="translate(31 46) scale(0.34)"><path d="M50 8 C46 34 17 47 17 64 c0 11 8 19 18 19 3 0 6-1 8-3 l-5 16 h24 l-5-16 c2 2 5 3 8 3 10 0 18-8 18-19 0-17-29-30-33-56Z" fill="#0F1A15"/></g>
++  </g>
++</svg>
+\ No newline at end of file
+diff --git a/public/icons/mark.svg b/public/icons/mark.svg
+new file mode 100644
+index 0000000..622c1cd
+--- /dev/null
++++ b/public/icons/mark.svg
+@@ -0,0 +1,19 @@
++<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 192 192" width="192" height="192">
++<defs>
++  <radialGradient id="lamp" cx="50%" cy="14%" r="82%">
++    <stop offset="0%" stop-color="#17291F"/><stop offset="42%" stop-color="#101A15"/><stop offset="100%" stop-color="#0B120F"/>
++  </radialGradient>
++  <pattern id="weave" width="6" height="6" patternUnits="userSpaceOnUse">
++    <path d="M0 6 L6 0" stroke="#FFFFFF" stroke-opacity="0.022" stroke-width="1"/>
++    <path d="M0 0 L6 6" stroke="#000000" stroke-opacity="0.10" stroke-width="1"/>
++  </pattern>
++</defs>
++<rect width="192" height="192" rx="42" fill="#101A15"/>
++<rect width="192" height="192" rx="42" fill="url(#lamp)"/>
++<rect width="192" height="192" rx="42" fill="url(#weave)"/>
++<g transform="translate(22 22) scale(1.48)">
++    <path d="M12 22 a12 12 0 0 1 12 -12 h32 l24 24 v54 a12 12 0 0 1 -12 12 h-44 a12 12 0 0 1 -12 -12 Z" fill="#F2EDDF"/>
++    <path d="M56 10 l24 24 h-14 a10 10 0 0 1 -10 -10 Z" fill="#A9711F"/>
++    <g transform="translate(31 46) scale(0.34)"><path d="M50 8 C46 34 17 47 17 64 c0 11 8 19 18 19 3 0 6-1 8-3 l-5 16 h24 l-5-16 c2 2 5 3 8 3 10 0 18-8 18-19 0-17-29-30-33-56Z" fill="#0F1A15"/></g>
++  </g>
++</svg>
+\ No newline at end of file
+diff --git a/public/manifest.webmanifest b/public/manifest.webmanifest
+new file mode 100644
+index 0000000..68b5bd7
+--- /dev/null
++++ b/public/manifest.webmanifest
+@@ -0,0 +1,17 @@
++{
++  "name": "Palm Poker",
++  "short_name": "Palm",
++  "description": "スマホを伏せて、卓を囲む",
++  "lang": "ja",
++  "start_url": "/",
++  "scope": "/",
++  "display": "standalone",
++  "orientation": "portrait",
++  "background_color": "#0B120F",
++  "theme_color": "#0B120F",
++  "icons": [
++    { "src": "/icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
++    { "src": "/icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
++    { "src": "/icons/icon-512-maskable.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
++  ]
++}
+diff --git a/public/sw.js b/public/sw.js
+new file mode 100644
+index 0000000..c6bd3f5
+--- /dev/null
++++ b/public/sw.js
+@@ -0,0 +1,61 @@
++/*
++ * The shell only (issue #13): the page and the files it loaded stay available
++ * offline, so the app opens and says it is waiting for the table. Nothing about
++ * a room is cached — a game state read from a cache would be a lie about the
++ * table, and `/api/*` is left alone entirely.
++ */
++const CACHE = 'palm-shell-v1'
++const SHELL = ['/', '/manifest.webmanifest']
++
++self.addEventListener('install', (event) => {
++  event.waitUntil(
++    caches
++      .open(CACHE)
++      .then((cache) => cache.addAll(SHELL))
++      .then(() => self.skipWaiting()),
++  )
++})
++
++self.addEventListener('activate', (event) => {
++  event.waitUntil(
++    caches
++      .keys()
++      .then((keys) => Promise.all(keys.filter((key) => key !== CACHE).map((key) => caches.delete(key))))
++      .then(() => self.clients.claim()),
++  )
++})
++
++self.addEventListener('fetch', (event) => {
++  const { request } = event
++  const url = new URL(request.url)
++  if (request.method !== 'GET' || url.origin !== location.origin) return
++  if (url.pathname.startsWith('/api/') || url.pathname === '/sw.js') return
++
++  if (request.mode === 'navigate') {
++    event.respondWith(
++      fetch(request)
++        .then((response) => {
++          const copy = response.clone()
++          void caches.open(CACHE).then((cache) => cache.put('/', copy))
++          return response
++        })
++        .catch(() => caches.match('/')),
++    )
++    return
++  }
++
++  // Vite names its output by content hash, so a hit is always the right file.
++  event.respondWith(
++    caches.match(request).then(
++      (hit) =>
++        hit ??
++        fetch(request).then((response) => {
++          if (response.ok) {
++            const copy = response.clone()
++            void caches.open(CACHE).then((cache) => cache.put(request, copy))
++          }
++          return response
++        }),
++    ),
++  )
++})
+diff --git a/src/App.tsx b/src/App.tsx
+index 3363c8b..5205918 100644
+--- a/src/App.tsx
++++ b/src/App.tsx
+@@ -1,7 +1,157 @@
++import { useCallback, useEffect, useState } from 'react'
++import { continueWithPasskey, createRoom, startRoom, type Room } from './api'
++import { go, path, useRoute } from './router'
++import { loadSession, saveSession, type Session } from './session'
++import { useRoom } from './useRoom'
++import { Home } from './screens/Home'
++import { JoinScan } from './screens/JoinScan'
++import { RoomCreate } from './screens/RoomCreate'
++import { SeatWait } from './screens/SeatWait'
++import { Showdown } from './screens/Showdown'
++import { Table } from './screens/Table'
++import { Felt } from './ui/Felt'
++import { LiveEdge } from './ui/LiveEdge'
++import type { Action } from './game'
++
++const HINT_KEY = 'palm.hint'
++
+ export default function App() {
++  const route = useRoute()
++  const [session, setSession] = useState<Session | null>(loadSession)
++
++  if (route.name === 'create') {
++    return session ? <CreateRoute session={session} /> : <HomeRoute session={null} onSession={setSession} />
++  }
++  if (route.name === 'scan') {
++    return session ? (
++      <JoinScan onJoin={(code) => go(path.room(code))} onClose={() => go(path.home)} />
++    ) : (
++      <HomeRoute session={null} onSession={setSession} />
++    )
++  }
++  if (route.name === 'room') {
++    return session ? (
++      <RoomRoute code={route.code} session={session} onLeave={() => go(path.home)} />
++    ) : (
++      <HomeRoute session={null} onSession={setSession} />
++    )
++  }
++  return <HomeRoute session={session} onSession={setSession} />
++}
++
++function HomeRoute({
++  session,
++  onSession,
++}: {
++  session: Session | null
++  onSession: (session: Session) => void
++}) {
++  const [busy, setBusy] = useState(false)
++  const [error, setError] = useState<string | null>(null)
++
++  const signIn = async () => {
++    setBusy(true)
++    setError(null)
++    try {
++      const next = await continueWithPasskey()
++      saveSession(next)
++      onSession(next)
++    } catch {
++      setError('パスキーを使えませんでした。もう一度お試しください')
++    } finally {
++      setBusy(false)
++    }
++  }
++
++  return (
++    <Home
++      displayName={session?.user.displayName ?? null}
++      busy={busy}
++      error={error}
++      onContinue={signIn}
++      onCreate={() => go(path.create)}
++      onScan={() => go(path.scan)}
++    />
++  )
++}
++
++/** 02, and the hand-off to the table the moment the room starts. */
++function CreateRoute({ session }: { session: Session }) {
++  const [room, setRoom] = useState<Room | null>(null)
++  const [error, setError] = useState<string | null>(null)
++  const { state } = useRoom(room?.code ?? '', session.token)
++
++  useEffect(() => {
++    createRoom({ blinds: 25, seats: 6 }, session.token)
++      .then(setRoom)
++      .catch(() => setError('ルームを作れませんでした'))
++  }, [session.token])
++
++  useEffect(() => {
++    if (room !== null && state !== null && state.phase !== 'waiting') go(path.room(room.code))
++  }, [room, state])
++
++  const start = () => {
++    if (room === null) return
++    startRoom(room.code, session.token).catch(() => setError('まだ始められません'))
++  }
++
++  const ready = room !== null && state?.seat != null && state.canStart !== false
++
++  return <RoomCreate room={room} ready={ready} error={error} onStart={start} />
++}
++
++function RoomRoute({
++  code,
++  session,
++  onLeave,
++}: {
++  code: string
++  session: Session
++  onLeave: () => void
++}) {
++  const { state, connection, error, act } = useRoom(code, session.token)
++  const [hintSeen, setHintSeen] = useState(() => localStorage.getItem(HINT_KEY) === 'seen')
++
++  const hintDone = useCallback(() => {
++    localStorage.setItem(HINT_KEY, 'seen')
++    setHintSeen(true)
++  }, [])
++
++  if (state === null || state.seat === null) {
++    return (
++      <div className="screen">
++        <Felt />
++        <LiveEdge on={false} />
++        <div
++          style={{
++            position: 'absolute',
++            left: 0,
++            right: 0,
++            top: '50%',
++            textAlign: 'center',
++            fontSize: 13,
++            color: 'var(--ivory-50)',
++          }}
++        >
++          {connection === 'lost' ? 'つながりを待っています' : '着席しています…'}
++          {error !== null && connection !== 'lost' ? `（${error}）` : ''}
++        </div>
++      </div>
++    )
++  }
++
++  if (state.phase === 'waiting') return <SeatWait seat={state.seat} onLeave={onLeave} />
++  if (state.phase === 'showdown') return <Showdown state={state} />
++
++  const send = (action: Action, amount?: number) => act(action, amount)
++
+   return (
+-    <main>
+-      <h1>Palm Poker</h1>
+-    </main>
++    <Table
++      state={state}
++      showHint={!hintSeen && state.isTurn}
++      onAction={send}
++      onHintDone={hintDone}
++    />
+   )
+ }
+diff --git a/src/api.ts b/src/api.ts
+new file mode 100644
+index 0000000..0f75c5c
+--- /dev/null
++++ b/src/api.ts
+@@ -0,0 +1,108 @@
++/**
++ * The calls the app makes to its own Worker.
++ *
++ * The passkey flow is #11's, exactly: `options` hands the authenticator a
++ * request and a signed `challengeToken`, and `verify` trades the answer for
++ * `{ token, user }`. The room calls are not settled yet — #12 owns the Durable
++ * Object and nothing says how a room is created or started — so they are three
++ * functions wide, in one place, for whichever issue settles that to change
++ * without touching a screen.
++ */
++import { startAuthentication, startRegistration } from '@simplewebauthn/browser'
++import type { Session } from './session'
++
++export class ApiError extends Error {
++  readonly status: number
++  readonly code: string
++
++  constructor(status: number, code: string) {
++    super(`${status} ${code}`)
++    this.status = status
++    this.code = code
++  }
++}
++
++type RequestOptions = Parameters<typeof startAuthentication>[0]['optionsJSON']
++type CreationOptions = Parameters<typeof startRegistration>[0]['optionsJSON']
++
++async function post(path: string, body: unknown, token?: string): Promise<Response> {
++  const headers: Record<string, string> = { 'content-type': 'application/json' }
++  if (token) headers.authorization = `Bearer ${token}`
++  return fetch(path, { method: 'POST', headers, body: JSON.stringify(body) })
++}
++
++/** The server's refusal, carrying the word it refused with when it gave one. */
++async function failure(response: Response): Promise<ApiError> {
++  const body = (await response.json().catch(() => null)) as { error?: unknown } | null
++  const code = typeof body?.error === 'string' ? body.error : response.statusText
++  return new ApiError(response.status, code)
++}
++
++async function challenge<T>(path: string, body: unknown): Promise<{ options: T; challengeToken: string }> {
++  const response = await post(path, body)
++  if (!response.ok) throw await failure(response)
++  return (await response.json()) as { options: T; challengeToken: string }
++}
++
++async function verified(path: string, answer: unknown, challengeToken: string): Promise<Session> {
++  const response = await post(path, { response: answer, challengeToken })
++  if (!response.ok) throw await failure(response)
++  return (await response.json()) as Session
++}
++
++/**
++ * One screen, one operation (design 01): the passkey this device holds is the
++ * sign-in, and a device that holds none registers one in the same tap.
++ *
++ * The browser does not say whether an authenticator has a usable passkey, so
++ * asking is the only way to find out: a passkey that answers signs in, and an
++ * authenticator with nothing to offer refuses. Cancelling that sheet looks the
++ * same as having none, which is the one cost of putting both behind one button
++ * — the next thing such a player sees is the registration prompt, and
++ * cancelling again lands back on the button.
++ *
++ * The refusal arrives as simplewebauthn's own `WebAuthnError`, which keeps the
++ * spec's `name` but is not a `DOMException`: a check against that type would
++ * read as "never refused" and leave a new device with no way in.
++ */
++export async function continueWithPasskey(displayName?: string): Promise<Session> {
++  const login = await challenge<RequestOptions>('/api/auth/login/options', {})
++
++  let answer
++  try {
++    answer = await startAuthentication({ optionsJSON: login.options })
++  } catch (error) {
++    if (!(error instanceof Error && error.name === 'NotAllowedError')) throw error
++    const registration = await challenge<CreationOptions>(
++      '/api/auth/register/options',
++      displayName === undefined ? {} : { displayName },
++    )
++    const attestation = await startRegistration({ optionsJSON: registration.options })
++    return verified('/api/auth/register/verify', attestation, registration.challengeToken)
++  }
++
++  return verified('/api/auth/login/verify', answer, login.challengeToken)
++}
++
++export interface Room {
++  /** The four characters the QR carries: `/r/<code>`. */
++  code: string
++  blinds: number
++  bigBlind: number
++  seats: number
++}
++
++export async function createRoom(
++  settings: { blinds: number; seats: number },
++  token: string,
++): Promise<Room> {
++  const response = await post('/api/rooms', settings, token)
++  if (!response.ok) throw await failure(response)
++  return (await response.json()) as Room
++}
++
++/** Deals the first hand. */
++export async function startRoom(code: string, token: string): Promise<void> {
++  const response = await post(`/api/rooms/${encodeURIComponent(code)}/start`, {}, token)
++  if (!response.ok) throw await failure(response)
++}
+diff --git a/src/app.css b/src/app.css
+new file mode 100644
+index 0000000..760331b
+--- /dev/null
++++ b/src/app.css
+@@ -0,0 +1,121 @@
++/* The design's tokens (spec §3, §6) and the base every screen sits on. */
++:root {
++  --felt-900: #0b120f;
++  --felt-800: #101a15;
++  --felt-700: #16241d;
++  --felt-600: #1f3229;
++  --ivory: #f2eddf;
++  --ivory-64: #9fab9f;
++  --ivory-50: #7e8b82;
++  --brass: #e0ae55;
++  --brass-deep: #a9711f;
++  --brass-30: #6a5730;
++  --red: #c7453c;
++  --ink: #0f1a15;
++
++  --ease-out: cubic-bezier(0.2, 0, 0, 1);
++  --ease-fold: cubic-bezier(0.4, 0, 0.7, 0.2);
++
++  /* The status bar and the home indicator. On an installed iOS app these are
++     the real insets; anywhere else they are 0 and nothing needs the room. */
++  --safe-top: env(safe-area-inset-top, 0px);
++  --safe-bottom: env(safe-area-inset-bottom, 0px);
++}
++
++*,
++*::before,
++*::after {
++  box-sizing: border-box;
++}
++
++html,
++body,
++#root {
++  height: 100%;
++}
++
++html {
++  background: var(--felt-900);
++}
++
++body {
++  margin: 0;
++  overflow: hidden;
++  overscroll-behavior: none;
++  color: var(--ivory);
++  background: var(--felt-900);
++  font-family: -apple-system, "Hiragino Sans", "Noto Sans JP", "Yu Gothic", sans-serif;
++  font-size: 17px;
++  font-weight: 500;
++  letter-spacing: 0.02em;
++  -webkit-font-smoothing: antialiased;
++  -webkit-tap-highlight-color: transparent;
++}
++
++button {
++  font: inherit;
++  letter-spacing: inherit;
++  color: inherit;
++  background: none;
++  border: 0;
++  padding: 0;
++  cursor: pointer;
++}
++
++/* Gesture surfaces: iOS Safari otherwise opens its callout and steals the
++   drag for scrolling (spec §6). */
++.gesture {
++  touch-action: none;
++  user-select: none;
++  -webkit-user-select: none;
++  -webkit-touch-callout: none;
++}
++
++.screen {
++  position: relative;
++  width: 100%;
++  height: 100dvh;
++  overflow: hidden;
++  isolation: isolate;
++}
++
++.layer {
++  position: absolute;
++  inset: 0;
++  pointer-events: none;
++}
++
++/* The felt in three layers: lamp light from the pot's side, the weave, the
++   vignette (spec §3.6). */
++.felt-lamp {
++  background: radial-gradient(
++    82% 82% at 50% 14%,
++    #17291f 0%,
++    var(--felt-800) 42%,
++    var(--felt-900) 100%
++  );
++}
++
++.felt-weave {
++  background-image:
++    repeating-linear-gradient(45deg, rgba(255, 255, 255, 0.022) 0 1px, transparent 1px 6px),
++    repeating-linear-gradient(-45deg, rgba(0, 0, 0, 0.1) 0 1px, transparent 1px 6px);
++}
++
++.felt-vignette {
++  background: radial-gradient(72% 72% at 50% 46%, transparent 58%, rgba(0, 0, 0, 0.45) 100%);
++}
++
++.num {
++  font-variant-numeric: tabular-nums;
++}
++
++@media (prefers-reduced-motion: reduce) {
++  *,
++  *::before,
++  *::after {
++    animation-duration: 0.12s !important;
++    animation-iteration-count: 1 !important;
++    transition-duration: 0.12s !important;
++  }
++}
+diff --git a/src/dev/Gallery.tsx b/src/dev/Gallery.tsx
+new file mode 100644
+index 0000000..14f43ae
+--- /dev/null
++++ b/src/dev/Gallery.tsx
+@@ -0,0 +1,89 @@
++import { useEffect, type ReactNode } from 'react'
++import { Home } from '../screens/Home'
++import { JoinScan } from '../screens/JoinScan'
++import { RoomCreate } from '../screens/RoomCreate'
++import { SeatWait } from '../screens/SeatWait'
++import { Showdown } from '../screens/Showdown'
++import { Table } from '../screens/Table'
++import type { Room } from '../api'
++import type { TableState } from '../game'
++
++/**
++ * Dev only: one screen at a time with fixed data, so each can be laid against
++ * the design's SVG at 390x844 (issue #13's verification). `?s=05` picks one.
++ *
++ * The two gesture screens, 07 (peek) and 08 (the chips carried), are not here:
++ * they are reached by pressing, so they are captured by driving the gesture.
++ * `06n` is 06 with nothing to call, which is the only state where a knock is a
++ * check — the gesture needs somewhere to be exercised.
++ */
++const idle: TableState = {
++  roomId: '7QF2',
++  phase: 'preflop',
++  seat: 3,
++  holeCards: [
++    { rank: 'A', suit: 's' },
++    { rank: 'K', suit: 'h' },
++  ],
++  stack: 1250,
++  bet: 125,
++  isTurn: false,
++  callAmount: 250,
++  bigBlind: 50,
++  actionResult: null,
++}
++
++const room: Room = { code: '7QF2', blinds: 25, bigBlind: 50, seats: 6 }
++
++const noop = () => undefined
++
++const screens: Record<string, ReactNode> = {
++  '01': (
++    <Home
++      displayName={null}
++      busy={false}
++      error={null}
++      onContinue={noop}
++      onCreate={noop}
++      onScan={noop}
++    />
++  ),
++  '02': <RoomCreate room={room} ready={false} error={null} onStart={noop} />,
++  '03': <JoinScan onJoin={noop} onClose={noop} />,
++  '04': <SeatWait seat={3} onLeave={noop} />,
++  '05': <Table state={idle} showHint={false} onAction={noop} onHintDone={noop} />,
++  '06': <Table state={{ ...idle, isTurn: true }} showHint={false} onAction={(a, n) => console.log('action', a, n)} onHintDone={noop} />,
++  '06n': (
++    <Table
++      state={{ ...idle, isTurn: true, callAmount: 0 }}
++      showHint={false}
++      onAction={(a, n) => console.log('action', a, n)}
++      onHintDone={noop}
++    />
++  ),
++  '09': (
++    <Showdown
++      state={{
++        ...idle,
++        phase: 'showdown',
++        stack: 1875,
++        actionResult: { action: 'bet', hand: 'フラッシュ', delta: 375 },
++      }}
++    />
++  ),
++  '10': <Table state={{ ...idle, isTurn: true }} showHint onAction={noop} onHintDone={noop} />,
++}
++
++export function Gallery() {
++  const wanted = new URLSearchParams(window.location.search).get('s') ?? '01'
++
++  useEffect(() => {
++    // The mock-ups draw the iOS status bar and home indicator, so the frame
++    // being reproduced is a phone whose insets are 59 and 34.
++    const style = document.documentElement.style
++    style.setProperty('--safe-top', '59px')
++    style.setProperty('--safe-bottom', '34px')
++  }, [])
++
++  return screens[wanted] ?? screens['01']
++}
+diff --git a/src/game.ts b/src/game.ts
+new file mode 100644
+index 0000000..5b7ab27
+--- /dev/null
++++ b/src/game.ts
+@@ -0,0 +1,90 @@
++/**
++ * What the UI knows about the table, and the arithmetic that turns a finger
++ * position into a number.
++ *
++ * The shape is #12's contract: the server filters every state to the player it
++ * is sending to. There is no field here for another player's stack, the pot, or
++ * anyone else's cards — the screen's rule ("your information only", spec §2) is
++ * enforced by the type, not by remembering not to render something.
++ */
++export type Phase = 'waiting' | 'preflop' | 'flop' | 'turn' | 'river' | 'showdown'
++export type Action = 'check' | 'fold' | 'bet' | 'call' | 'allin'
++export type Suit = 's' | 'h' | 'd' | 'c'
++
++export interface HoleCard {
++  rank: string
++  suit: Suit
++}
++
++export interface ActionResult {
++  action: Action
++  amount?: number
++  /** The hand you finished with, named at the showdown. */
++  hand?: string
++  /** What the hand did to your stack, signed. */
++  delta?: number
++}
++
++export interface TableState {
++  roomId: string
++  phase: Phase
++  seat: number | null
++  holeCards: HoleCard[]
++  stack: number
++  /** What you have already pushed out this round. */
++  bet: number
++  isTurn: boolean
++  callAmount: number
++  /** The room's big blind: the step a bet is counted in, and the smallest raise. */
++  bigBlind: number
++  /**
++   * Set false by the server while the room is short of players, which is what
++   * keeps "start" dark on screen 02. Absent means it has not said otherwise.
++   */
++  canStart?: boolean
++  actionResult: ActionResult | null
++}
++
++/** `1,250` — grouped, tabular at the call site, no currency sign: chips are count. */
++export function formatAmount(n: number): string {
++  return Math.round(n).toLocaleString('en-US')
++}
++
++/** `+375` / `-375` — a sign rather than a colour, so it survives colour blindness. */
++export function formatSigned(n: number): string {
++  return `${n >= 0 ? '+' : '-'}${formatAmount(Math.abs(n))}`
++}
++
++const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v))
++
++export interface DragRange {
++  /** Where the finger starts: the stack's centre. */
++  startY: number
++  /** Where the drag reaches all-in. */
++  topY: number
++  /** The smallest legal raise. */
++  min: number
++  /** The whole stack. */
++  max: number
++  /** Bets are counted in chips of this size. */
++  step: number
++}
++
++/**
++ * The amount the chips in hand are worth, from how far up the screen they have
++ * been carried. Nothing at the start, the smallest raise as soon as they leave
++ * the stack, all-in at the top, and always on a chip boundary so no bet is a
++ * number the table cannot pay.
++ */
++export function amountFromDrag(y: number, r: DragRange): number {
++  const progress = clamp((r.startY - y) / (r.startY - r.topY), 0, 1)
++  if (progress === 0) return 0
++  const raw = r.min + progress * (r.max - r.min)
++  const stepped = Math.round(raw / r.step) * r.step
++  return clamp(stepped, Math.min(r.min, r.max), r.max)
++}
++
++/** Carrying the whole stack is an all-in, not a bet of the same size. */
++export function betAction(amount: number, stack: number): Action {
++  return amount >= stack ? 'allin' : 'bet'
++}
+diff --git a/src/haptics.ts b/src/haptics.ts
+new file mode 100644
+index 0000000..a7d1072
+--- /dev/null
++++ b/src/haptics.ts
+@@ -0,0 +1,12 @@
++/**
++ * Haptics. iOS Safari has no `navigator.vibrate`, so a confirmation is never
++ * carried by this alone: the line's light and the sound carry it, and this rides
++ * along on Android.
++ */
++type Strength = 'light' | 'medium' | 'heavy'
++
++const MS: Record<Strength, number> = { light: 8, medium: 18, heavy: 32 }
++
++export function vibrate(strength: Strength) {
++  navigator.vibrate?.(MS[strength])
++}
+diff --git a/src/main.tsx b/src/main.tsx
+index feac8ee..2c58ae9 100644
+--- a/src/main.tsx
++++ b/src/main.tsx
+@@ -1,9 +1,23 @@
+ import { StrictMode } from 'react'
+ import { createRoot } from 'react-dom/client'
++import './app.css'
+ import App from './App'
+ 
+-createRoot(document.getElementById('root')!).render(
+-  <StrictMode>
+-    <App />
+-  </StrictMode>,
+-)
++const root = createRoot(document.getElementById('root')!)
++
++if (import.meta.env.DEV && window.location.pathname.startsWith('/dev')) {
++  // The screen gallery, for checking a screen against the design's SVG. It is a
++  // dev-only route and is dropped from the build.
++  void import('./dev/Gallery').then(({ Gallery }) => root.render(<Gallery />))
++} else {
++  root.render(
++    <StrictMode>
++      <App />
++    </StrictMode>,
++  )
++  // Registered only in the built app: in dev the service worker would serve
++  // yesterday's modules back to the dev server.
++  if (import.meta.env.PROD && 'serviceWorker' in navigator) {
++    void navigator.serviceWorker.register('/sw.js')
++  }
++}
+diff --git a/src/room.ts b/src/room.ts
+new file mode 100644
+index 0000000..cf901ae
+--- /dev/null
++++ b/src/room.ts
+@@ -0,0 +1,119 @@
++/**
++ * The room socket (#12's contract).
++ *
++ * Client to server: `join` and `action`. Server to client: `state`, sent once
++ * immediately on connect and again after every change, plus `error`. Because
++ * every state is a whole filtered snapshot, a dropped connection recovers by
++ * reconnecting and sending `join` again — there is no gap to replay.
++ */
++import type { Action, TableState } from './game'
++
++export type ClientMessage =
++  | { type: 'join'; seat: number }
++  | { type: 'action'; action: Action; amount?: number }
++
++export type ServerMessage =
++  | { type: 'state'; state: TableState }
++  | { type: 'error'; code: string }
++
++export const encode = (message: ClientMessage): string => JSON.stringify(message)
++
++/** Anything that is not one of the two messages is not a message. */
++export function decode(raw: string): ServerMessage | null {
++  let value: unknown
++  try {
++    value = JSON.parse(raw)
++  } catch {
++    return null
++  }
++  if (typeof value !== 'object' || value === null) return null
++  const message = value as { type?: unknown; state?: unknown; code?: unknown }
++  if (message.type === 'state' && typeof message.state === 'object' && message.state !== null) {
++    return { type: 'state', state: message.state as TableState }
++  }
++  if (message.type === 'error' && typeof message.code === 'string') {
++    return { type: 'error', code: message.code }
++  }
++  return null
++}
++
++/** 500ms, 1s, 2s, 4s, then every 8s: long enough not to spam, short enough to feel alive. */
++export const backoff = (attempt: number): number => Math.min(8000, 500 * 2 ** attempt)
++
++export type Connection = 'connecting' | 'open' | 'lost'
++
++export interface RoomHandlers {
++  onState: (state: TableState) => void
++  onError: (code: string) => void
++  onConnection: (connection: Connection) => void
++}
++
++export class RoomSocket {
++  private socket: WebSocket | null = null
++  private attempt = 0
++  private timer: ReturnType<typeof setTimeout> | undefined
++  private seat: number | null = null
++  private stopped = false
++  private readonly url: string
++  private readonly handlers: RoomHandlers
++
++  constructor(url: string, handlers: RoomHandlers) {
++    this.url = url
++    this.handlers = handlers
++  }
++
++  start(seat: number | null) {
++    this.seat = seat
++    this.handlers.onConnection('connecting')
++    this.open()
++  }
++
++  join(seat: number) {
++    this.seat = seat
++    this.sendMessage({ type: 'join', seat })
++  }
++
++  /**
++   * An action lost to a closed socket is not resent: the state that arrives on
++   * reconnect says what actually happened at the table.
++   */
++  act(action: Action, amount?: number) {
++    this.sendMessage(amount === undefined ? { type: 'action', action } : { type: 'action', action, amount })
++  }
++
++  stop() {
++    this.stopped = true
++    if (this.timer !== undefined) clearTimeout(this.timer)
++    this.socket?.close(1000)
++    this.socket = null
++  }
++
++  private sendMessage(message: ClientMessage) {
++    if (this.socket?.readyState === WebSocket.OPEN) this.socket.send(encode(message))
++  }
++
++  private open() {
++    const socket = new WebSocket(this.url)
++    this.socket = socket
++
++    socket.addEventListener('open', () => {
++      this.attempt = 0
++      this.handlers.onConnection('open')
++      if (this.seat !== null) this.sendMessage({ type: 'join', seat: this.seat })
++    })
++    socket.addEventListener('message', (event) => {
++      const message = decode(String(event.data))
++      if (message === null) return
++      if (message.type === 'state') this.handlers.onState(message.state)
++      else this.handlers.onError(message.code)
++    })
++    socket.addEventListener('close', () => {
++      if (this.stopped) return
++      this.handlers.onConnection('lost')
++      this.timer = setTimeout(() => this.open(), backoff(this.attempt))
++      this.attempt += 1
++    })
++    // A failed handshake also fires 'error'; 'close' follows it and owns the retry.
++    socket.addEventListener('error', () => undefined)
++  }
++}
+diff --git a/src/router.ts b/src/router.ts
+new file mode 100644
+index 0000000..c0cdfc7
+--- /dev/null
++++ b/src/router.ts
+@@ -0,0 +1,45 @@
++import { useEffect, useState } from 'react'
++
++export type Route =
++  | { name: 'home' }
++  | { name: 'create' }
++  | { name: 'scan' }
++  | { name: 'room'; code: string }
++
++export const path = {
++  home: '/',
++  create: '/new',
++  scan: '/scan',
++  room: (code: string) => `/r/${code}`,
++}
++
++/** Everything the app serves is a route here; an unknown path is the home. */
++export function parseRoute(pathname: string): Route {
++  const parts = pathname.split('/').filter(Boolean)
++  if (parts.length === 0) return { name: 'home' }
++  if (parts[0] === 'new') return { name: 'create' }
++  if (parts[0] === 'scan') return { name: 'scan' }
++  if (parts[0] === 'r' && parts[1]) return { name: 'room', code: decodeURIComponent(parts[1]) }
++  return { name: 'home' }
++}
++
++/** The four-character code a QR carries, from a link or typed by hand. */
++export function roomCodeFrom(text: string): string | null {
++  const match = /\/r\/([a-z0-9]{4,8})/i.exec(text) ?? /^([a-z0-9]{4,8})$/i.exec(text.trim())
++  return match?.[1] ? match[1].toUpperCase() : null
++}
++
++export function go(pathname: string) {
++  window.history.pushState({}, '', pathname)
++  window.dispatchEvent(new PopStateEvent('popstate'))
++}
++
++export function useRoute(): Route {
++  const [route, setRoute] = useState(() => parseRoute(window.location.pathname))
++  useEffect(() => {
++    const onPop = () => setRoute(parseRoute(window.location.pathname))
++    window.addEventListener('popstate', onPop)
++    return () => window.removeEventListener('popstate', onPop)
++  }, [])
++  return route
++}
+diff --git a/src/screens/Home.tsx b/src/screens/Home.tsx
+new file mode 100644
+index 0000000..71d3eb0
+--- /dev/null
++++ b/src/screens/Home.tsx
+@@ -0,0 +1,161 @@
++import { x, y } from '../ui/design'
++import { CardMark } from '../ui/Card'
++import { Felt } from '../ui/Felt'
++import { Pill } from '../ui/Pill'
++
++/**
++ * 01 — the home. One operation: a passkey. Registered and signing in are the
++ * same gesture, so the screen is one button (spec §4).
++ *
++ * Signed in, the same screen offers the two ways into a room. The design does
++ * not draw that state; the button and the text link are its own vocabulary.
++ */
++export function Home({
++  displayName,
++  busy,
++  error,
++  onContinue,
++  onCreate,
++  onScan,
++}: {
++  displayName: string | null
++  busy: boolean
++  error: string | null
++  onContinue: () => void
++  onCreate: () => void
++  onScan: () => void
++}) {
++  const signedIn = displayName !== null
++  const isIos = /iphone|ipad|ipod/i.test(navigator.userAgent)
++  return (
++    <div className="screen">
++      <Felt />
++
++      <div
++        style={{
++          position: 'absolute',
++          left: x(195),
++          top: y(300),
++          width: 156,
++          height: 156,
++          marginLeft: -78,
++          marginTop: -78,
++          borderRadius: '50%',
++          background: 'rgba(224,174,85,0.05)',
++        }}
++      />
++      <div
++        style={{
++          position: 'absolute',
++          left: x(195),
++          top: y(300),
++          marginLeft: -62,
++          marginTop: -62,
++        }}
++      >
++        <CardMark size={124} />
++      </div>
++
++      <div
++        style={{
++          position: 'absolute',
++          left: 0,
++          right: 0,
++          top: y(432),
++          textAlign: 'center',
++          fontSize: 13,
++          fontWeight: 600,
++          letterSpacing: '0.34em',
++          textIndent: '0.34em',
++        }}
++      >
++        PALM POKER
++      </div>
++      <div
++        style={{
++          position: 'absolute',
++          left: 0,
++          right: 0,
++          top: y(464),
++          textAlign: 'center',
++          fontSize: 15,
++          letterSpacing: '0.02em',
++          color: 'var(--ivory-64)',
++        }}
++      >
++        スマホを伏せて、卓を囲む
++      </div>
++
++      {signedIn ? (
++        <>
++          <Pill onPress={onCreate} style={{ top: y(606) }}>
++            ルームを作る
++          </Pill>
++          <button
++            type="button"
++            onClick={onScan}
++            style={{
++              position: 'absolute',
++              left: 0,
++              right: 0,
++              top: y(694),
++              textAlign: 'center',
++              fontSize: 12,
++              letterSpacing: '0.03em',
++              color: 'var(--ivory-50)',
++            }}
++          >
++            QR を読み取る
++          </button>
++        </>
++      ) : (
++        <>
++          <Pill onPress={onContinue} style={{ top: y(606) }}>
++            {busy ? '待っています…' : 'パスキーで続ける'}
++          </Pill>
++          <div
++            style={{
++              position: 'absolute',
++              left: 0,
++              right: 0,
++              top: y(694),
++              textAlign: 'center',
++              fontSize: 12,
++              letterSpacing: '0.03em',
++              color: 'var(--ivory-50)',
++            }}
++          >
++            {error ?? '指紋か顔で、すぐ入れます'}
++          </div>
++        </>
++      )}
++
++      <div
++        style={{
++          position: 'absolute',
++          left: 24,
++          right: 24,
++          top: y(754),
++          height: 1,
++          background: 'rgba(242,237,223,0.08)',
++        }}
++      />
++      <div
++        style={{
++          position: 'absolute',
++          left: 0,
++          right: 0,
++          top: y(786),
++          textAlign: 'center',
++          fontSize: 11,
++          letterSpacing: '0.02em',
++          color: 'var(--ivory-50)',
++        }}
++      >
++        {isIos
++          ? '共有メニューの「ホーム画面に追加」から'
++          : 'ホーム画面に追加すると、アプリとして開けます'}
++      </div>
++    </div>
++  )
++}
+diff --git a/src/screens/JoinScan.tsx b/src/screens/JoinScan.tsx
+new file mode 100644
+index 0000000..90efeed
+--- /dev/null
++++ b/src/screens/JoinScan.tsx
+@@ -0,0 +1,241 @@
++import { useEffect, useRef, useState } from 'react'
++import { x, y } from '../ui/design'
++import { roomCodeFrom } from '../router'
++
++interface Detection {
++  rawValue: string
++}
++interface Detector {
++  detect: (source: HTMLVideoElement) => Promise<Detection[]>
++}
++type DetectorCtor = new (options?: { formats?: string[] }) => Detector
++
++/**
++ * 03 — reading a friend's QR (spec §4). The camera fills the screen; where the
++ * platform has no barcode reader (iOS Safari), the code can be typed instead —
++ * which is why the escape hatch is always on the screen, not behind a failure.
++ */
++export function JoinScan({
++  onJoin,
++  onClose,
++}: {
++  onJoin: (code: string) => void
++  onClose: () => void
++}) {
++  const video = useRef<HTMLVideoElement>(null)
++  const [typing, setTyping] = useState(false)
++  const [code, setCode] = useState('')
++  const [camera, setCamera] = useState<'off' | 'on' | 'denied'>('off')
++
++  useEffect(() => {
++    let stream: MediaStream | null = null
++    let timer: number | undefined
++    let cancelled = false
++
++    const Detector = (window as unknown as { BarcodeDetector?: DetectorCtor }).BarcodeDetector
++
++    navigator.mediaDevices
++      ?.getUserMedia({ video: { facingMode: 'environment' } })
++      .then((media) => {
++        if (cancelled) {
++          media.getTracks().forEach((track) => track.stop())
++          return
++        }
++        stream = media
++        setCamera('on')
++        if (video.current) video.current.srcObject = media
++        if (!Detector) return
++        const detector = new Detector({ formats: ['qr_code'] })
++        timer = window.setInterval(() => {
++          if (!video.current) return
++          detector
++            .detect(video.current)
++            .then((found) => {
++              const hit = found.map((d) => roomCodeFrom(d.rawValue)).find((c) => c !== null)
++              if (hit) onJoin(hit)
++            })
++            .catch(() => undefined)
++        }, 300)
++      })
++      .catch(() => setCamera('denied'))
++
++    return () => {
++      cancelled = true
++      window.clearInterval(timer)
++      stream?.getTracks().forEach((track) => track.stop())
++    }
++  }, [onJoin])
++
++  return (
++    <div className="screen" style={{ background: '#070c09' }}>
++      <video
++        ref={video}
++        autoPlay
++        playsInline
++        muted
++        style={{
++          position: 'absolute',
++          inset: 0,
++          width: '100%',
++          height: '100%',
++          objectFit: 'cover',
++          background: camera === 'on' ? '#000' : '#070c09',
++        }}
++      />
++      <div className="layer felt-lamp" style={{ opacity: camera === 'on' ? 0.35 : 1 }} />
++      <div className="layer felt-weave" />
++
++      {/* The frame: everything outside it is dimmed, the corners are brass. */}
++      <div
++        style={{
++          position: 'absolute',
++          left: x(74),
++          top: y(224),
++          width: x(242),
++          aspectRatio: '1',
++          borderRadius: 20,
++          boxShadow: '0 0 0 200vmax rgba(5,10,7,0.62)',
++          border: '1px solid rgba(242,237,223,0.08)',
++        }}
++      >
++        {(
++          [
++            { left: -2, top: -2, edges: { borderLeft: '3px solid var(--brass)', borderTop: '3px solid var(--brass)' }, radius: '10px 0 0 0' },
++            { right: -2, top: -2, edges: { borderRight: '3px solid var(--brass)', borderTop: '3px solid var(--brass)' }, radius: '0 10px 0 0' },
++            { left: -2, bottom: -2, edges: { borderLeft: '3px solid var(--brass)', borderBottom: '3px solid var(--brass)' }, radius: '0 0 0 10px' },
++            { right: -2, bottom: -2, edges: { borderRight: '3px solid var(--brass)', borderBottom: '3px solid var(--brass)' }, radius: '0 0 10px 0' },
++          ] as const
++        ).map((corner, index) => (
++          <div
++            key={index}
++            style={{
++              position: 'absolute',
++              width: 34,
++              height: 34,
++              borderRadius: corner.radius,
++              ...corner.edges,
++              ...('left' in corner ? { left: corner.left } : { right: corner.right }),
++              ...('top' in corner ? { top: corner.top } : { bottom: corner.bottom }),
++            }}
++          />
++        ))}
++      </div>
++
++      <div
++        style={{
++          position: 'absolute',
++          left: x(86),
++          top: y(343),
++          width: x(218),
++          height: 1.5,
++          background: 'rgba(224,174,85,0.9)',
++          boxShadow: '0 0 18px 4px rgba(224,174,85,0.25)',
++        }}
++      />
++
++      <button
++        type="button"
++        onClick={onClose}
++        aria-label="閉じる"
++        style={{ position: 'absolute', right: x(32), top: 84, width: 32, height: 32 }}
++      >
++        <svg width={32} height={32} viewBox="0 0 32 32">
++          <g stroke="rgba(242,237,223,0.65)" strokeWidth={2} strokeLinecap="round">
++            <path d="M8 8 l16 16" />
++            <path d="M24 8 l-16 16" />
++          </g>
++        </svg>
++      </button>
++
++      <div
++        style={{
++          position: 'absolute',
++          left: 0,
++          right: 0,
++          top: y(128),
++          textAlign: 'center',
++          fontSize: 13,
++          letterSpacing: '0.03em',
++          opacity: 0.8,
++        }}
++      >
++        友達のルームの QR を枠に入れる
++      </div>
++
++      <div
++        style={{
++          position: 'absolute',
++          left: 0,
++          right: 0,
++          top: y(544),
++          textAlign: 'center',
++          fontSize: 11,
++          color: 'var(--ivory-50)',
++        }}
++      >
++        {camera === 'denied'
++          ? 'カメラを使えません。コードを手入力してください'
++          : '読み取ると、そのまま着席します'}
++      </div>
++
++      <button
++        type="button"
++        onClick={() => setTyping(true)}
++        style={{
++          position: 'absolute',
++          left: 0,
++          right: 0,
++          top: y(692),
++          textAlign: 'center',
++          fontSize: 15,
++          letterSpacing: '0.04em',
++        }}
++      >
++        コードを手入力
++      </button>
++
++      {typing && (
++        <form
++          onSubmit={(event) => {
++            event.preventDefault()
++            const parsed = roomCodeFrom(code)
++            if (parsed) onJoin(parsed)
++          }}
++          style={{
++            position: 'absolute',
++            inset: 0,
++            background: 'rgba(5,10,7,0.82)',
++            display: 'flex',
++            flexDirection: 'column',
++            alignItems: 'center',
++            justifyContent: 'center',
++            gap: 20,
++          }}
++        >
++          <label style={{ fontSize: 13, color: 'var(--ivory-64)' }}>ルームのコード</label>
++          <input
++            autoFocus
++            value={code}
++            onChange={(event) => setCode(event.target.value.toUpperCase())}
++            maxLength={8}
++            style={{
++              width: 180,
++              padding: '12px 16px',
++              fontSize: 24,
++              letterSpacing: '0.3em',
++              textAlign: 'center',
++              color: 'var(--ivory)',
++              background: 'var(--felt-700)',
++              border: '1px solid rgba(224,174,85,0.45)',
++              borderRadius: 14,
++              outline: 'none',
++            }}
++          />
++          <button type="submit" style={{ fontSize: 15, color: 'var(--brass)' }}>
++            入る
++          </button>
++        </form>
++      )}
++    </div>
++  )
++}
+diff --git a/src/screens/RoomCreate.tsx b/src/screens/RoomCreate.tsx
+new file mode 100644
+index 0000000..3b8ada2
+--- /dev/null
++++ b/src/screens/RoomCreate.tsx
+@@ -0,0 +1,166 @@
++import { x, y } from '../ui/design'
++import { Felt } from '../ui/Felt'
++import { LiveEdge } from '../ui/LiveEdge'
++import { Pill } from '../ui/Pill'
++import { Qr } from '../ui/Qr'
++import type { Room } from '../api'
++
++/**
++ * 02 — the room you just made: the QR to read, the code to say out loud, what
++ * the room is playing for (spec §4).
++ */
++const QR_SIZE = () => Math.min(216, Math.round(window.innerWidth * (216 / 390)))
++
++export function RoomCreate({
++  room,
++  ready,
++  error,
++  onStart,
++}: {
++  room: Room | null
++  ready: boolean
++  error: string | null
++  onStart: () => void
++}) {
++  return (
++    <div className="screen">
++      <Felt />
++      <LiveEdge on={false} />
++
++      <div
++        style={{
++          position: 'absolute',
++          left: 0,
++          right: 0,
++          top: y(112),
++          textAlign: 'center',
++          fontSize: 13,
++          letterSpacing: '0.04em',
++          color: 'var(--ivory-64)',
++        }}
++      >
++        ルームを作成しました
++      </div>
++
++      <div
++        style={{
++          position: 'absolute',
++          left: x(69),
++          top: y(142),
++          width: x(252),
++          aspectRatio: '1',
++          borderRadius: 22,
++          background: 'rgba(0,0,0,0.35)',
++        }}
++      />
++      <div
++        style={{
++          position: 'absolute',
++          left: x(65),
++          top: y(138),
++          width: x(260),
++          aspectRatio: '1',
++          borderRadius: 22,
++          background: 'var(--ivory)',
++          display: 'flex',
++          alignItems: 'center',
++          justifyContent: 'center',
++        }}
++      >
++        {room && <Qr text={`${window.location.origin}/r/${room.code}`} size={QR_SIZE()} />}
++      </div>
++
++      <div
++        style={{
++          position: 'absolute',
++          left: 0,
++          right: 0,
++          top: y(448),
++          textAlign: 'center',
++          fontSize: 15,
++        }}
++      >
++        この QR を読み取ってもらう
++      </div>
++      <div
++        style={{
++          position: 'absolute',
++          left: 0,
++          right: 0,
++          top: y(476),
++          textAlign: 'center',
++          fontSize: 11,
++          color: 'var(--ivory-50)',
++        }}
++      >
++        読み取れないときは、コードを伝える
++      </div>
++
++      {room && (
++        <div
++          style={{
++            position: 'absolute',
++            left: x(150),
++            top: y(494),
++            width: x(90),
++            height: 34,
++            borderRadius: 17,
++            border: '1px solid rgba(224,174,85,0.3)',
++          }}
++        >
++          <div
++            style={{
++              position: 'absolute',
++              left: 0,
++              right: 0,
++              top: 5,
++              textAlign: 'center',
++              fontSize: 15,
++              letterSpacing: '0.22em',
++              textIndent: '0.22em',
++              color: 'var(--brass)',
++            }}
++          >
++            {room.code.split('').join(' ')}
++          </div>
++        </div>
++      )}
++
++      {room && (
++        <div
++          style={{
++            position: 'absolute',
++            left: 0,
++            right: 0,
++            top: y(578),
++            textAlign: 'center',
++            fontSize: 13,
++            color: 'var(--ivory-50)',
++          }}
++        >
++          ブラインド {room.blinds} / {room.bigBlind} ・ {room.seats} 人まで
++        </div>
++      )}
++
++      <Pill quiet={!ready} disabled={!ready} onPress={onStart} style={{ top: y(706) }}>
++        <span style={{ fontSize: 15 }}>全員そろったら、はじめる</span>
++      </Pill>
++
++      {error !== null && (
++        <div
++          style={{
++            position: 'absolute',
++            left: 0,
++            right: 0,
++            top: y(786),
++            textAlign: 'center',
++            fontSize: 11,
++            color: 'var(--ivory-50)',
++          }}
++        >
++          {error}
++        </div>
++      )}
++    </div>
++  )
++}
+diff --git a/src/screens/SeatWait.tsx b/src/screens/SeatWait.tsx
+new file mode 100644
+index 0000000..a06bdc8
+--- /dev/null
++++ b/src/screens/SeatWait.tsx
+@@ -0,0 +1,125 @@
++import { x, y } from '../ui/design'
++import { LiveEdge } from '../ui/LiveEdge'
++import { Felt } from '../ui/Felt'
++
++/** 04 — seated, waiting for the host to deal (spec §4). */
++export function SeatWait({ seat, onLeave }: { seat: number; onLeave: () => void }) {
++  return (
++    <div className="screen">
++      <Felt />
++      <LiveEdge on={false} />
++
++      <div
++        style={{
++          position: 'absolute',
++          left: x(195),
++          top: y(374),
++          width: 132,
++          height: 132,
++          marginLeft: -66,
++          marginTop: -66,
++          borderRadius: '50%',
++          background: 'rgba(224,174,85,0.04)',
++        }}
++      />
++      <div
++        style={{
++          position: 'absolute',
++          left: x(195),
++          top: y(374),
++          width: 112,
++          height: 112,
++          marginLeft: -56,
++          marginTop: -56,
++          borderRadius: '50%',
++          border: '1px dashed rgba(224,174,85,0.18)',
++        }}
++      />
++      <div
++        style={{
++          position: 'absolute',
++          left: x(195),
++          top: y(374),
++          width: 84,
++          height: 84,
++          marginLeft: -42,
++          marginTop: -42,
++          borderRadius: '50%',
++          background: 'var(--felt-700)',
++          border: '1px solid rgba(224,174,85,0.35)',
++        }}
++      />
++      {/* The brass dot on the ring marks your seat's angle at the table. */}
++      <div
++        style={{
++          position: 'absolute',
++          left: x(195),
++          top: y(332),
++          width: 6,
++          height: 6,
++          marginLeft: -3,
++          marginTop: -3,
++          borderRadius: '50%',
++          background: 'var(--brass)',
++        }}
++      />
++      <div
++        style={{
++          position: 'absolute',
++          left: 0,
++          right: 0,
++          top: y(358),
++          textAlign: 'center',
++          fontSize: 26,
++          fontWeight: 500,
++          fontVariantNumeric: 'tabular-nums',
++        }}
++      >
++        {seat}
++      </div>
++
++      <div
++        style={{
++          position: 'absolute',
++          left: 0,
++          right: 0,
++          top: y(470),
++          textAlign: 'center',
++          fontSize: 17,
++        }}
++      >
++        {seat} 番目に着席しました
++      </div>
++      <div
++        style={{
++          position: 'absolute',
++          left: 0,
++          right: 0,
++          top: y(504),
++          textAlign: 'center',
++          fontSize: 13,
++          color: 'var(--ivory-64)',
++        }}
++      >
++        親がはじめるのを待っています
++      </div>
++
++      <button
++        type="button"
++        onClick={onLeave}
++        style={{
++          position: 'absolute',
++          left: 0,
++          right: 0,
++          top: y(780),
++          textAlign: 'center',
++          fontSize: 13,
++          letterSpacing: '0.04em',
++          color: 'var(--ivory-50)',
++        }}
++      >
++        ルームを出る
++      </button>
++    </div>
++  )
++}
+diff --git a/src/screens/Showdown.tsx b/src/screens/Showdown.tsx
+new file mode 100644
+index 0000000..fcc04aa
+--- /dev/null
++++ b/src/screens/Showdown.tsx
+@@ -0,0 +1,114 @@
++import { motion } from 'motion/react'
++import { x, y, thumb } from '../ui/design'
++import { CardFace } from '../ui/Card'
++import { ChipStack } from '../ui/Chip'
++import { Felt } from '../ui/Felt'
++import { LiveEdge } from '../ui/LiveEdge'
++import { formatAmount, formatSigned, type TableState } from '../game'
++
++/**
++ * 09 — the showdown. Your two cards, turned up, the hand they make and what the
++ * hand did to your stack. Nobody else's cards: whoever won is visible across
++ * the table (spec §4).
++ */
++export function Showdown({ state }: { state: TableState }) {
++  const [first, second] = state.holeCards
++  const delta = state.actionResult?.delta ?? 0
++  return (
++    <div className="screen">
++      <Felt />
++      <LiveEdge on={false} />
++
++      {first && (
++        <div style={{ position: 'absolute', left: x(74), top: y(214), transform: 'rotate(-6deg)' }}>
++          <CardFace rank={first.rank} suit={first.suit} width={118} />
++        </div>
++      )}
++      {second && (
++        <div style={{ position: 'absolute', left: x(178), top: y(206), transform: 'rotate(5deg)' }}>
++          <CardFace rank={second.rank} suit={second.suit} width={118} />
++        </div>
++      )}
++
++      <div
++        style={{
++          position: 'absolute',
++          left: 0,
++          right: 0,
++          top: y(466),
++          textAlign: 'center',
++          fontSize: 17,
++          letterSpacing: '0.06em',
++        }}
++      >
++        {state.actionResult?.hand ?? ''}
++      </div>
++      <div
++        className="num"
++        style={{
++          position: 'absolute',
++          left: 0,
++          right: 0,
++          top: y(505),
++          textAlign: 'center',
++          fontSize: 40,
++          fontWeight: 700,
++          color: delta >= 0 ? 'var(--brass)' : 'var(--ivory)',
++        }}
++      >
++        {formatSigned(delta)}
++      </div>
++
++      <div
++        style={{
++          position: 'absolute',
++          right: 24,
++          top: thumb(792),
++          transform: 'translateY(-50%)',
++          display: 'flex',
++          alignItems: 'center',
++          gap: 10,
++        }}
++      >
++        <ChipStack denom={500} count={4} width={36} />
++        <span className="num" style={{ fontSize: 17 }}>
++          {formatAmount(state.stack)}
++        </span>
++      </div>
++
++      <div
++        style={{
++          position: 'absolute',
++          left: 0,
++          right: 0,
++          top: y(628),
++          textAlign: 'center',
++          fontSize: 11,
++          letterSpacing: '0.06em',
++          color: 'var(--ivory-50)',
++        }}
++      >
++        まもなく次の手
++      </div>
++      <div
++        style={{
++          position: 'absolute',
++          left: 24,
++          right: 24,
++          top: y(654),
++          height: 2,
++          borderRadius: 1,
++          background: 'rgba(242,237,223,0.1)',
++          overflow: 'hidden',
++        }}
++      >
++        <motion.div
++          initial={{ width: '0%' }}
++          animate={{ width: '100%' }}
++          transition={{ duration: 8, ease: 'linear' }}
++          style={{ height: 2, background: 'rgba(224,174,85,0.7)' }}
++        />
++      </div>
++    </div>
++  )
++}
+diff --git a/src/screens/Table.tsx b/src/screens/Table.tsx
+new file mode 100644
+index 0000000..e169eea
+--- /dev/null
++++ b/src/screens/Table.tsx
+@@ -0,0 +1,167 @@
++import { useEffect, useRef, useState } from 'react'
++import { BetZone } from '../table/BetZone'
++import { CallChips } from '../table/CallChips'
++import { CommitLine } from '../table/CommitLine'
++import { DragLayer } from '../table/DragLayer'
++import { FirstHint } from '../table/FirstHint'
++import { Hand } from '../table/Hand'
++import { Knock } from '../table/Knock'
++import { Stack } from '../table/Stack'
++import { useBetDrag } from '../table/useBetDrag'
++import { Felt } from '../ui/Felt'
++import { LiveEdge } from '../ui/LiveEdge'
++import { Y_COMMIT, y, Y_STATE } from '../ui/design'
++import { vibrate } from '../haptics'
++import { sound } from '../sound'
++import type { Action, TableState } from '../game'
++
++/**
++ * 05, 06, 07 and 08 — one screen. It is nearly empty when it is not your turn,
++ * and on your turn it grows only what you can act on: the call chips, the line,
++ * and the word. Every action is a gesture on this screen (spec §2, principle 4).
++ */
++export function Table({
++  state,
++  showHint,
++  onAction,
++  onHintDone,
++}: {
++  state: TableState
++  showHint: boolean
++  onAction: (action: Action, amount?: number) => void
++  onHintDone: () => void
++}) {
++  const root = useRef<HTMLDivElement>(null)
++  const [lineY, setLineY] = useState(500)
++  const [peeking, setPeeking] = useState(false)
++  const [folded, setFolded] = useState(false)
++  const grabFrom = useRef({ x: 0, y: 0 })
++  const longPress = useRef(0)
++
++  useEffect(() => {
++    const measure = () => setLineY((root.current?.clientHeight ?? 844) * (Y_COMMIT / 844))
++    measure()
++    window.addEventListener('resize', measure)
++    return () => window.removeEventListener('resize', measure)
++  }, [])
++
++  // A new hand hands you cards again, whatever you did with the last ones.
++  useEffect(() => setFolded(false), [state.phase])
++
++  const { drag, begin, promoteToAllIn } = useBetDrag({
++    stack: state.stack,
++    min: state.callAmount + state.bigBlind,
++    step: state.bigBlind,
++    lineY,
++    onCross: () => {
++      vibrate('medium')
++      sound.chip()
++    },
++    onCommit: (action, amount) => {
++      vibrate('medium')
++      sound.confirm()
++      onAction(action, amount)
++    },
++  })
++
++  useEffect(() => {
++    const clear = () => window.clearTimeout(longPress.current)
++    window.addEventListener('pointerup', clear)
++    window.addEventListener('pointercancel', clear)
++    return () => {
++      window.removeEventListener('pointerup', clear)
++      window.removeEventListener('pointercancel', clear)
++    }
++  }, [])
++
++  const centreOf = (element: Element) => {
++    const rect = element.getBoundingClientRect()
++    return { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 }
++  }
++
++  const grabStack = (event: React.PointerEvent) => {
++    if (!state.isTurn || drag !== null) return
++    grabFrom.current = centreOf(event.currentTarget)
++    begin('bet', event)
++    window.clearTimeout(longPress.current)
++    longPress.current = window.setTimeout(promoteToAllIn, 450)
++  }
++
++  const grabCall = (event: React.PointerEvent) => {
++    if (!state.isTurn || drag !== null) return
++    grabFrom.current = centreOf(event.currentTarget)
++    begin('call', event, state.callAmount)
++  }
++
++  const fold = () => {
++    if (!state.isTurn) return
++    setFolded(true)
++    vibrate('heavy')
++    sound.flip()
++    onAction('fold')
++  }
++
++  const checking = () => {
++    vibrate('light')
++    sound.confirm()
++    onAction('check')
++  }
++
++  return (
++    <div ref={root} className="screen gesture">
++      <Felt />
++      <LiveEdge on={state.isTurn} />
++
++      {state.isTurn && !peeking && (
++        <div
++          style={{
++            position: 'absolute',
++            left: 0,
++            right: 0,
++            top: y(Y_STATE - 10),
++            textAlign: 'center',
++            fontSize: 13,
++            letterSpacing: '0.18em',
++            textIndent: '0.18em',
++            color: 'var(--brass)',
++          }}
++        >
++          あなたの番
++        </div>
++      )}
++
++      <BetZone amount={state.bet} dim={!state.isTurn || drag !== null || peeking} />
++
++      {(state.isTurn || drag !== null) && <CommitLine lit={drag?.past ?? false} />}
++
++      {/* A bet to call cannot be knocked past — chips are the only answer, so
++          the knock is off while one is on the table. */}
++      <Knock
++        enabled={state.isTurn && drag === null && state.callAmount === 0}
++        onCheck={checking}
++      />
++
++      {state.isTurn && state.callAmount > 0 && drag === null && !peeking && (
++        <CallChips amount={state.callAmount} onGrab={grabCall} />
++      )}
++
++      <Stack stack={state.stack} dim={drag !== null} onGrab={grabStack} />
++
++      {peeking && <div className="layer" style={{ background: 'rgba(5,10,7,0.26)' }} />}
++
++      {state.holeCards.length > 0 && (
++        <Hand
++          cards={state.holeCards}
++          folded={folded}
++          dimmed={drag !== null}
++          onPeek={setPeeking}
++          onFold={fold}
++        />
++      )}
++
++      {drag !== null && <DragLayer drag={drag} from={grabFrom.current} />}
++
++      {showHint && <FirstHint onDone={onHintDone} />}
++    </div>
++  )
++}
+diff --git a/src/session.ts b/src/session.ts
+new file mode 100644
+index 0000000..d3e372f
+--- /dev/null
++++ b/src/session.ts
+@@ -0,0 +1,25 @@
++export interface Session {
++  token: string
++  user: { id: string; displayName: string }
++}
++
++const KEY = 'palm.session'
++
++export function loadSession(): Session | null {
++  const raw = localStorage.getItem(KEY)
++  if (raw === null) return null
++  try {
++    const parsed = JSON.parse(raw) as Session
++    return parsed.token ? parsed : null
++  } catch {
++    return null
++  }
++}
++
++export function saveSession(session: Session) {
++  localStorage.setItem(KEY, JSON.stringify(session))
++}
++
++export function clearSession() {
++  localStorage.removeItem(KEY)
++}
+diff --git a/src/sound.ts b/src/sound.ts
+new file mode 100644
+index 0000000..903c2eb
+--- /dev/null
++++ b/src/sound.ts
+@@ -0,0 +1,56 @@
++/**
++ * The three sounds the app has (spec §6): a chip touching, a card turning, a
++ * confirmation. Synthesised so the shell stays small and works offline.
++ */
++let ctx: AudioContext | null = null
++
++function audio(): AudioContext {
++  ctx ??= new AudioContext()
++  if (ctx.state === 'suspended') void ctx.resume()
++  return ctx
++}
++
++function noise(duration: number, type: BiquadFilterType, frequency: number, gain: number) {
++  const ac = audio()
++  const frames = Math.floor(ac.sampleRate * duration)
++  const buffer = ac.createBuffer(1, frames, ac.sampleRate)
++  const data = buffer.getChannelData(0)
++  for (let i = 0; i < frames; i += 1) {
++    data[i] = (Math.random() * 2 - 1) * (1 - i / frames) ** 2
++  }
++  const source = ac.createBufferSource()
++  source.buffer = buffer
++  const filter = ac.createBiquadFilter()
++  filter.type = type
++  filter.frequency.value = frequency
++  const amp = ac.createGain()
++  amp.gain.value = gain
++  source.connect(filter).connect(amp).connect(ac.destination)
++  source.start()
++}
++
++function tone(frequency: number, duration: number, gain: number, type: OscillatorType = 'sine') {
++  const ac = audio()
++  const osc = ac.createOscillator()
++  const amp = ac.createGain()
++  osc.type = type
++  osc.frequency.value = frequency
++  amp.gain.setValueAtTime(gain, ac.currentTime)
++  amp.gain.exponentialRampToValueAtTime(0.0001, ac.currentTime + duration)
++  osc.connect(amp).connect(ac.destination)
++  osc.start()
++  osc.stop(ac.currentTime + duration)
++}
++
++export const sound = {
++  /** A chip landing on the felt. */
++  chip: () => noise(0.06, 'bandpass', 2400, 0.5),
++  /** A card leaving the pack. */
++  flip: () => noise(0.12, 'highpass', 1400, 0.22),
++  /** The one confirmation: low, short, and it does not bounce (spec §5, rule 2). */
++  confirm: () => {
++    tone(180, 0.16, 0.18, 'triangle')
++    tone(90, 0.18, 0.12)
++    noise(0.03, 'bandpass', 1800, 0.3)
++  },
++}
+diff --git a/src/table/BetZone.tsx b/src/table/BetZone.tsx
+new file mode 100644
+index 0000000..417502a
+--- /dev/null
++++ b/src/table/BetZone.tsx
+@@ -0,0 +1,29 @@
++import { ChipStack } from '../ui/Chip'
++import { y, Y_BET } from '../ui/design'
++import { formatAmount } from '../game'
++
++/** What you have already pushed out toward the pot, and nothing else about it. */
++export function BetZone({ amount, dim }: { amount: number; dim: boolean }) {
++  return (
++    <div
++      style={{
++        position: 'absolute',
++        left: 0,
++        right: 0,
++        top: y(Y_BET),
++        transform: 'translateY(-50%)',
++        display: 'flex',
++        justifyContent: 'center',
++        alignItems: 'center',
++        gap: 10,
++        opacity: dim ? 0.5 : 1,
++        pointerEvents: 'none',
++      }}
++    >
++      <ChipStack denom={500} count={2} width={34} />
++      <span className="num" style={{ fontSize: 17, color: dim ? 'var(--ivory-64)' : 'var(--ivory)' }}>
++        {formatAmount(amount)}
++      </span>
++    </div>
++  )
++}
+diff --git a/src/table/CallChips.tsx b/src/table/CallChips.tsx
+new file mode 100644
+index 0000000..7011560
+--- /dev/null
++++ b/src/table/CallChips.tsx
+@@ -0,0 +1,64 @@
++import { ChipStack } from '../ui/Chip'
++import { thumb, x, CALL_Y } from '../ui/design'
++import { formatAmount } from '../game'
++
++/**
++ * The call, with the exact chips already pulled out of your stack and waiting
++ * under the thumb (spec §4, 06): no number to type, no menu to open.
++ */
++export function CallChips({
++  amount,
++  onGrab,
++}: {
++  amount: number
++  onGrab: (event: React.PointerEvent) => void
++}) {
++  return (
++    <div
++      className="gesture"
++      onPointerDown={onGrab}
++      style={{
++        position: 'absolute',
++        left: x(314),
++        top: thumb(CALL_Y),
++        width: 54,
++        height: 54,
++        marginLeft: -27,
++        marginTop: -27,
++      }}
++    >
++      <div
++        style={{
++          position: 'absolute',
++          inset: 0,
++          borderRadius: '50%',
++          background: 'rgba(224,174,85,0.06)',
++          border: '1px dashed rgba(224,174,85,0.45)',
++        }}
++      />
++      <div
++        style={{
++          position: 'absolute',
++          left: 27,
++          top: 35,
++          transform: 'translate(-50%, -50%)',
++        }}
++      >
++        <ChipStack denom={100} count={3} width={32} />
++      </div>
++      <div
++        style={{
++          position: 'absolute',
++          left: 0,
++          right: 0,
++          top: -23,
++          textAlign: 'center',
++          fontSize: 13,
++          whiteSpace: 'nowrap',
++        }}
++      >
++        コール {formatAmount(amount)}
++      </div>
++    </div>
++  )
++}
+diff --git a/src/table/CommitLine.tsx b/src/table/CommitLine.tsx
+new file mode 100644
+index 0000000..d969970
+--- /dev/null
++++ b/src/table/CommitLine.tsx
+@@ -0,0 +1,38 @@
++import { motion } from 'motion/react'
++import { y, Y_COMMIT } from '../ui/design'
++
++/**
++ * The line a drag has to cross before it counts (spec §3, principle 3): a
++ * dashed hairline while your turn is live, lit brass the moment the chips are
++ * past it. Nothing else in the app is allowed to glow at the same time.
++ */
++export function CommitLine({ lit }: { lit: boolean }) {
++  return (
++    <div style={{ position: 'absolute', left: 0, right: 0, top: y(Y_COMMIT), pointerEvents: 'none' }}>
++      {lit && (
++        <div
++          style={{
++            position: 'absolute',
++            left: 0,
++            right: 0,
++            top: -34,
++            height: 68,
++            background: 'radial-gradient(200px 34px at 50% 50%, rgba(224,174,85,0.22), rgba(224,174,85,0))',
++          }}
++        />
++      )}
++      <motion.div
++        animate={{ opacity: 1 }}
++        transition={{ duration: 0.16, ease: [0.2, 0, 0, 1] }}
++        style={{
++          position: 'absolute',
++          left: 24,
++          right: 24,
++          height: lit ? 1.5 : 1,
++          background: lit ? 'var(--brass)' : 'transparent',
++          borderTop: lit ? 'none' : '1px dashed rgba(224,174,85,0.28)',
++        }}
++      />
++    </div>
++  )
++}
+diff --git a/src/table/DragLayer.tsx b/src/table/DragLayer.tsx
+new file mode 100644
+index 0000000..6cc055b
+--- /dev/null
++++ b/src/table/DragLayer.tsx
+@@ -0,0 +1,84 @@
++import { ChipStack } from '../ui/Chip'
++import { y } from '../ui/design'
++import { formatAmount } from '../game'
++import type { DragView } from './useBetDrag'
++
++/**
++ * Chips in hand (spec §4, 08): they leave the stack under the finger with no
++ * lag, the amount sits above them at 40px, and the trail back to the stack says
++ * where they came from. Only the amount is readable while they are carried —
++ * the cards and the stack step back.
++ */
++export function DragLayer({ drag, from }: { drag: DragView; from: { x: number; y: number } }) {
++  return (
++    <div className="layer">
++      <svg style={{ position: 'absolute', inset: 0, width: '100%', height: '100%' }}>
++        <path
++          d={`M${from.x} ${from.y} C${from.x - 4} ${from.y - 92} ${drag.x + 36} ${drag.y + 82} ${drag.x} ${drag.y}`}
++          fill="none"
++          stroke="rgba(224,174,85,0.2)"
++          strokeWidth={1.5}
++          strokeDasharray="2 7"
++        />
++      </svg>
++
++      <div
++        style={{
++          position: 'absolute',
++          left: drag.x,
++          top: drag.y,
++          transform: 'translate(-50%, -50%)',
++          filter: 'drop-shadow(0 8px 14px rgba(0,0,0,0.45))',
++        }}
++      >
++        <ChipStack denom={500} count={4} width={48} />
++      </div>
++
++      {drag.amount > 0 && (
++        <div
++          className="num"
++          style={{
++            position: 'absolute',
++            left: drag.x,
++            top: drag.y - 100,
++            width: 200,
++            marginLeft: -100,
++            textAlign: 'center',
++            fontSize: 40,
++            fontWeight: 700,
++            color: drag.past ? 'var(--brass)' : 'var(--ivory)',
++          }}
++        >
++          {formatAmount(drag.amount)}
++        </div>
++      )}
++
++      {drag.past && (
++        <svg
++          width={60}
++          height={20}
++          style={{ position: 'absolute', left: drag.x - 30, top: drag.y - 80, pointerEvents: 'none' }}
++        >
++          <g stroke="rgba(224,174,85,0.5)" strokeWidth={1.6} fill="none" strokeLinecap="round">
++            <path d="M12 3 a10 10 0 0 0 0 14" />
++            <path d="M48 3 a10 10 0 0 1 0 14" />
++          </g>
++        </svg>
++      )}
++
++      <div
++        style={{
++          position: 'absolute',
++          left: 0,
++          right: 0,
++          top: y(800),
++          textAlign: 'center',
++          fontSize: 11,
++          color: 'var(--ivory-50)',
++        }}
++      >
++        ラインを越えると確定 ・ 手前で離すと戻る
++      </div>
++    </div>
++  )
++}
+diff --git a/src/table/FirstHint.tsx b/src/table/FirstHint.tsx
+new file mode 100644
+index 0000000..a885c9b
+--- /dev/null
++++ b/src/table/FirstHint.tsx
+@@ -0,0 +1,198 @@
++import { useEffect, useState } from 'react'
++import { motion } from 'motion/react'
++import { x, y, thumb, HAND_CY } from '../ui/design'
++import { CardBack } from '../ui/Card'
++
++interface Page {
++  title: string
++  note: string
++  at: { x: number; y: number }
++  arrow: 'down' | 'up' | 'knock'
++}
++
++/**
++ * 10 — the hint that appears on your first turn and never again (spec §4): a
++ * fingertip, a ghost of where the cards go, and one line. The other two
++ * gestures are drawn in the same shape.
++ */
++const PAGES: Page[] = [
++  { title: '押したまま、手前に', note: '離すと、伏せたまま戻ります', at: { x: 196, y: 700 }, arrow: 'down' },
++  { title: '卓を 2 回たたく', note: 'ノックでチェック', at: { x: 195, y: 410 }, arrow: 'knock' },
++  { title: 'カードを上へ', note: 'スワイプでフォールド', at: { x: 196, y: 700 }, arrow: 'up' },
++]
++
++const HOLD = 2600
++
++export function FirstHint({ onDone }: { onDone: () => void }) {
++  const [page, setPage] = useState(0)
++
++  useEffect(() => {
++    const timer = window.setTimeout(() => {
++      if (page + 1 >= PAGES.length) onDone()
++      else setPage(page + 1)
++    }, HOLD)
++    return () => window.clearTimeout(timer)
++  }, [page, onDone])
++
++  const current = PAGES[page]
++
++  return (
++    <div
++      className="gesture"
++      onPointerDown={onDone}
++      style={{ position: 'absolute', inset: 0, background: 'rgba(5,10,7,0.62)' }}
++    >
++      {/* where the cards will be once they are held */}
++      <div
++        style={{ position: 'absolute', left: x(78), top: thumb(HAND_CY + 40), marginTop: -69, opacity: 0.3 }}
++      >
++        <CardBack width={108} />
++      </div>
++      <div
++        style={{ position: 'absolute', left: x(166), top: thumb(HAND_CY + 36), marginTop: -69, opacity: 0.22 }}
++      >
++        <CardBack width={108} />
++      </div>
++
++      <div
++        style={{
++          position: 'absolute',
++          left: x(current.at.x),
++          top: y(current.at.y),
++          width: 68,
++          height: 76,
++          marginLeft: -34,
++          marginTop: -38,
++          borderRadius: '50%',
++          background: 'rgba(242,237,223,0.13)',
++        }}
++      />
++      <div
++        style={{
++          position: 'absolute',
++          left: x(current.at.x),
++          top: y(current.at.y),
++          width: 42,
++          height: 42,
++          marginLeft: -21,
++          marginTop: -21,
++          borderRadius: '50%',
++          border: '2px solid rgba(224,174,85,0.85)',
++        }}
++      />
++      <div
++        style={{
++          position: 'absolute',
++          left: x(current.at.x),
++          top: y(current.at.y),
++          width: 12,
++          height: 12,
++          marginLeft: -6,
++          marginTop: -6,
++          borderRadius: '50%',
++          background: 'rgba(224,174,85,0.55)',
++        }}
++      />
++
++      {current.arrow === 'knock' ? (
++        <svg
++          width={120}
++          height={120}
++          style={{
++            position: 'absolute',
++            left: x(current.at.x),
++            top: y(current.at.y),
++            marginLeft: -60,
++            marginTop: -60,
++          }}
++        >
++          <circle cx={60} cy={60} r={34} fill="none" stroke="rgba(224,174,85,0.4)" strokeWidth={2} />
++          <circle cx={60} cy={60} r={52} fill="none" stroke="rgba(224,174,85,0.18)" strokeWidth={2} />
++        </svg>
++      ) : (
++        <svg
++          width={40}
++          height={70}
++          style={{
++            position: 'absolute',
++            left: x(196),
++            marginLeft: -20,
++            top: current.arrow === 'down' ? y(726) : y(724),
++          }}
++        >
++          <g
++            transform={current.arrow === 'up' ? 'rotate(180 20 35)' : undefined}
++            fill="none"
++            stroke="var(--brass)"
++            strokeLinecap="round"
++          >
++            <path d="M20 2 V58" strokeWidth={2} strokeOpacity={0.55} strokeDasharray="1 8" />
++            <path d="M11 48 l9 14 l9 -14" strokeWidth={2} strokeOpacity={0.9} />
++          </g>
++        </svg>
++      )}
++
++      <div
++        style={{
++          position: 'absolute',
++          left: 0,
++          right: 0,
++          top: y(448),
++          textAlign: 'center',
++          fontSize: 17,
++          letterSpacing: '0.04em',
++        }}
++      >
++        {current.title}
++      </div>
++      <div
++        style={{
++          position: 'absolute',
++          left: 0,
++          right: 0,
++          top: y(477),
++          textAlign: 'center',
++          fontSize: 13,
++          color: 'var(--ivory-64)',
++        }}
++      >
++        {current.note}
++      </div>
++
++      <div
++        style={{
++          position: 'absolute',
++          left: 0,
++          right: 0,
++          top: y(529),
++          display: 'flex',
++          justifyContent: 'center',
++          gap: 18,
++        }}
++      >
++        {PAGES.map((_, index) => (
++          <motion.div
++            key={index}
++            animate={{ opacity: index === page ? 0.9 : 0.22 }}
++            style={{ width: 6, height: 6, borderRadius: '50%', background: 'var(--brass)' }}
++          />
++        ))}
++      </div>
++
++      <div
++        style={{
++          position: 'absolute',
++          left: 0,
++          right: 0,
++          top: y(803),
++          textAlign: 'center',
++          fontSize: 11,
++          letterSpacing: '0.04em',
++          color: 'var(--ivory-64)',
++        }}
++      >
++        どこでもタップで閉じる
++      </div>
++    </div>
++  )
++}
+diff --git a/src/table/Hand.tsx b/src/table/Hand.tsx
+new file mode 100644
+index 0000000..b9af97e
+--- /dev/null
++++ b/src/table/Hand.tsx
+@@ -0,0 +1,125 @@
++import { useRef, useState } from 'react'
++import { motion } from 'motion/react'
++import { CardBack, CardFace } from '../ui/Card'
++import { thumb, x, HAND_CY } from '../ui/design'
++import { usePrefersReducedMotion } from '../ui/usePrefersReducedMotion'
++import type { HoleCard } from '../game'
++
++const W = 96
++const H = W * 1.44
++
++/** Held: the cards come up out of the field, larger and face up. */
++const PEEK = [
++  { x: -1, y: 15, rotate: -8, scale: 118 / W },
++  { x: 9, y: 9, rotate: 6, scale: 118 / W },
++]
++const REST = [
++  { x: 0, y: 0, rotate: -7, scale: 1 },
++  { x: 0, y: 0, rotate: 7, scale: 1 },
++]
++
++/**
++ * Your two cards: pressed to see them, carried up to fold (spec §4, 07 and §5).
++ * Neither hands the screen a button — the gesture is the thing.
++ */
++export function Hand({
++  cards,
++  folded,
++  dimmed,
++  onPeek,
++  onFold,
++}: {
++  cards: HoleCard[]
++  folded: boolean
++  dimmed: boolean
++  onPeek: (peeking: boolean) => void
++  onFold: () => void
++}) {
++  const [peeking, setPeeking] = useState(false)
++  // Lifting a card is the one movement rule 6 replaces; the face still comes
++  // in on a 120ms crossfade, so pressing is as legible as it was.
++  const still = usePrefersReducedMotion()
++  const origin = useRef<number | null>(null)
++  const folded$ = useRef(false)
++  folded$.current = folded
++
++  const start = (event: React.PointerEvent) => {
++    if (folded) return
++    event.currentTarget.setPointerCapture(event.pointerId)
++    origin.current = event.clientY
++    setPeeking(true)
++    onPeek(true)
++  }
++
++  const move = (event: React.PointerEvent) => {
++    if (origin.current === null || folded$.current) return
++    // Upward travel is a fold; staying put is a peek. The threshold is far
++    // enough that a thumb resting on the cards never folds them by accident.
++    if (origin.current - event.clientY > 44) {
++      origin.current = null
++      setPeeking(false)
++      onPeek(false)
++      onFold()
++    }
++  }
++
++  const end = () => {
++    origin.current = null
++    setPeeking(false)
++    onPeek(false)
++  }
++
++  const target = (index: number) => {
++    if (folded) {
++      if (still) return { ...REST[index], opacity: 0 }
++      return { y: -320, rotate: index === 0 ? -22 : 20, scale: 1, opacity: 0 }
++    }
++    if (peeking && !still) return { ...PEEK[index], opacity: 1 }
++    return { ...REST[index], opacity: 1 }
++  }
++
++  return (
++    <div
++      className="gesture"
++      style={{
++        position: 'absolute',
++        left: x(84),
++        top: thumb(HAND_CY),
++        width: W,
++        height: H,
++        marginTop: -H / 2,
++      }}
++      onPointerDown={start}
++      onPointerMove={move}
++      onPointerUp={end}
++      onPointerCancel={end}
++    >
++      {cards.map((card, index) => (
++        <motion.div
++          key={index}
++          animate={target(index)}
++          transition={{
++            duration: still ? 0.12 : folded ? 0.22 : peeking ? 0.24 : 0.18,
++            ease: folded ? [0.4, 0, 0.7, 0.2] : [0.2, 0, 0, 1],
++          }}
++          style={{ position: 'absolute', left: index * 84, top: 0, width: W, height: H }}
++        >
++          <motion.div
++            animate={{ opacity: peeking ? 0 : 1 }}
++            transition={{ duration: 0.12 }}
++            style={{ position: 'absolute', inset: 0 }}
++          >
++            <CardBack width={W} dim={dimmed && !peeking ? 0.45 : 1} />
++          </motion.div>
++          <motion.div
++            animate={{ opacity: peeking ? 1 : 0 }}
++            transition={{ duration: 0.12 }}
++            style={{ position: 'absolute', inset: 0 }}
++          >
++            <CardFace rank={card.rank} suit={card.suit} width={W} />
++          </motion.div>
++        </motion.div>
++      ))}
++    </div>
++  )
++}
+diff --git a/src/table/Knock.tsx b/src/table/Knock.tsx
+new file mode 100644
+index 0000000..2d376a2
+--- /dev/null
++++ b/src/table/Knock.tsx
+@@ -0,0 +1,107 @@
++import { useRef, useState } from 'react'
++import { motion } from 'motion/react'
++import { y } from '../ui/design'
++
++interface Ripple {
++  id: number
++  x: number
++  y: number
++  strong: boolean
++}
++
++const WINDOW = 320
++const LIFE = 480
++
++/**
++ * Knock twice on the table to check (spec §4, 06 and §5). Two taps inside 320ms
++ * commit; a single tap is worth nothing, so a thumb landing on the felt by
++ * accident never checks. The ripple is the confirmation, and the word says what
++ * went out.
++ */
++export function Knock({ enabled, onCheck }: { enabled: boolean; onCheck: () => void }) {
++  const [ripples, setRipples] = useState<Ripple[]>([])
++  const [label, setLabel] = useState<Ripple | null>(null)
++  const last = useRef(0)
++
++  const tap = (event: React.PointerEvent) => {
++    if (!enabled) return
++    const now = performance.now()
++    const strong = now - last.current < WINDOW
++    last.current = strong ? 0 : now
++    const ripple = { id: now, x: event.clientX, y: event.clientY, strong }
++    setRipples((all) => [...all, ripple])
++    window.setTimeout(() => {
++      setRipples((all) => all.filter((r) => r.id !== ripple.id))
++      setLabel((current) => (current?.id === ripple.id ? null : current))
++    }, LIFE + 140)
++    if (strong) {
++      setLabel(ripple)
++      onCheck()
++    }
++  }
++
++  return (
++    <>
++      <div
++        className="gesture"
++        onPointerDown={tap}
++        style={{ position: 'absolute', left: 0, right: 0, top: y(250), height: y(310) }}
++      />
++      <div className="layer">
++        {ripples.map((ripple) => (
++          <div key={ripple.id} style={{ position: 'absolute', left: ripple.x, top: ripple.y }}>
++            <motion.div
++              initial={{ scale: 0.4, opacity: 0.5 }}
++              animate={{ scale: ripple.strong ? 2.6 : 2, opacity: 0 }}
++              transition={{ duration: LIFE / 1000, ease: [0.2, 0, 0, 1] }}
++              style={{
++                position: 'absolute',
++                left: -26,
++                top: -26,
++                width: 52,
++                height: 52,
++                borderRadius: '50%',
++                border: '2px solid rgba(224,174,85,0.45)',
++              }}
++            />
++            {ripple.strong && (
++              <motion.div
++                initial={{ scale: 0.6, opacity: 0.4 }}
++                animate={{ scale: 3.4, opacity: 0 }}
++                transition={{ duration: 0.6, ease: [0.2, 0, 0, 1] }}
++                style={{
++                  position: 'absolute',
++                  left: -26,
++                  top: -26,
++                  width: 52,
++                  height: 52,
++                  borderRadius: '50%',
++                  border: '2px solid rgba(224,174,85,0.16)',
++                }}
++              />
++            )}
++          </div>
++        ))}
++        {label && (
++          <motion.div
++            key={label.id}
++            initial={{ opacity: 1 }}
++            animate={{ opacity: 0 }}
++            transition={{ duration: 0.62, ease: 'easeOut' }}
++            style={{
++              position: 'absolute',
++              left: 0,
++              right: 0,
++              top: label.y - 17,
++              textAlign: 'center',
++              fontSize: 34,
++              color: 'var(--brass)',
++            }}
++          >
++            チェック
++          </motion.div>
++        )}
++      </div>
++    </>
++  )
++}
+diff --git a/src/table/Stack.tsx b/src/table/Stack.tsx
+new file mode 100644
+index 0000000..e48f842
+--- /dev/null
++++ b/src/table/Stack.tsx
+@@ -0,0 +1,39 @@
++import { ChipStack } from '../ui/Chip'
++import { thumb, FEET } from '../ui/design'
++import { formatAmount } from '../game'
++
++/**
++ * Your stack, at the thumb. Pressing it carries chips toward the pot; holding
++ * it takes the whole stack (spec §4, 06 and §5).
++ */
++export function Stack({
++  stack,
++  dim,
++  onGrab,
++}: {
++  stack: number
++  dim: boolean
++  onGrab: (event: React.PointerEvent) => void
++}) {
++  return (
++    <div
++      className="gesture"
++      onPointerDown={onGrab}
++      style={{
++        position: 'absolute',
++        right: 24,
++        top: thumb(FEET),
++        transform: 'translateY(-50%)',
++        display: 'flex',
++        alignItems: 'center',
++        gap: 10,
++        opacity: dim ? 0.35 : 1,
++      }}
++    >
++      <ChipStack denom={500} count={4} width={36} />
++      <span className="num" style={{ fontSize: 17 }}>
++        {formatAmount(stack)}
++      </span>
++    </div>
++  )
++}
+diff --git a/src/table/useBetDrag.ts b/src/table/useBetDrag.ts
+new file mode 100644
+index 0000000..a8bb008
+--- /dev/null
++++ b/src/table/useBetDrag.ts
+@@ -0,0 +1,109 @@
++import { useCallback, useEffect, useRef, useState } from 'react'
++import { amountFromDrag, type Action } from '../game'
++
++export interface DragView {
++  kind: 'bet' | 'call' | 'allin'
++  /** Where the chips are, in screen px. */
++  x: number
++  y: number
++  amount: number
++  /** True once the chips are past the confirm line and would commit. */
++  past: boolean
++}
++
++export interface DragConfig {
++  stack: number
++  /** The smallest legal raise. */
++  min: number
++  /** Bets are counted in chips of this size. */
++  step: number
++  /** The confirm line, in screen px. */
++  lineY: number
++  onCross: () => void
++  onCommit: (action: Action, amount: number) => void
++}
++
++/**
++ * Carrying chips: down on the stack or on the call chips, up toward the pot, and
++ * only a release past the line commits (spec §3, principle 3). Nothing bounces
++ * after a commit; a release before the line springs back.
++ */
++export function useBetDrag(config: DragConfig) {
++  const [drag, setDrag] = useState<DragView | null>(null)
++  const drag$ = useRef<DragView | null>(null)
++  const startY$ = useRef(0)
++  const config$ = useRef(config)
++  config$.current = config
++
++  const apply = useCallback((next: DragView | null) => {
++    drag$.current = next
++    setDrag(next)
++  }, [])
++
++  const begin = useCallback(
++    (kind: DragView['kind'], event: React.PointerEvent, amount = 0) => {
++      const origin = { x: event.clientX, y: event.clientY }
++      startY$.current = origin.y
++
++      const move = (pointer: PointerEvent) => {
++        const current = drag$.current
++        if (current === null) return
++        const { min, step, stack, lineY, onCross } = config$.current
++        const next: DragView = {
++          kind: current.kind,
++          x: pointer.clientX,
++          y: pointer.clientY,
++          amount:
++            current.kind === 'allin'
++              ? stack
++              : current.kind === 'call'
++                ? current.amount
++                : amountFromDrag(pointer.clientY, {
++                    startY: startY$.current,
++                    topY: 60,
++                    min,
++                    max: stack,
++                    step,
++                  }),
++          past: pointer.clientY <= lineY,
++        }
++        if (next.past && !current.past) onCross()
++        apply(next)
++      }
++
++      const finish = (commit: boolean) => {
++        window.removeEventListener('pointermove', move)
++        window.removeEventListener('pointerup', up)
++        window.removeEventListener('pointercancel', cancel)
++        const current = drag$.current
++        apply(null)
++        if (!commit || current === null || !current.past) return
++        if (current.kind === 'call') config$.current.onCommit('call', current.amount)
++        else if (current.amount >= config$.current.stack) config$.current.onCommit('allin', current.amount)
++        else config$.current.onCommit('bet', current.amount)
++      }
++
++      const up = () => finish(true)
++      const cancel = () => finish(false)
++
++      // The chips are under the finger from the first frame (spec §5, rule 1).
++      apply({ kind, x: origin.x, y: origin.y, amount, past: origin.y <= config$.current.lineY })
++      window.addEventListener('pointermove', move)
++      window.addEventListener('pointerup', up)
++      window.addEventListener('pointercancel', cancel)
++    },
++    [apply],
++  )
++
++  /** A long press takes the whole stack instead of a bet from it. */
++  const promoteToAllIn = useCallback(() => {
++    const current = drag$.current
++    if (current === null || current.kind !== 'bet') return
++    if (Math.abs(current.y - startY$.current) > 12) return
++    apply({ ...current, kind: 'allin', amount: config$.current.stack })
++  }, [apply])
++
++  useEffect(() => () => apply(null), [apply])
++
++  return { drag, begin, promoteToAllIn }
++}
+diff --git a/src/ui/Card.tsx b/src/ui/Card.tsx
+new file mode 100644
+index 0000000..3d17bf6
+--- /dev/null
++++ b/src/ui/Card.tsx
+@@ -0,0 +1,163 @@
++import { useId } from 'react'
++import type { Suit } from '../game'
++
++/** The design's suit outlines (lib.py), drawn in a 100x100 box. */
++const PATHS: Record<Exclude<Suit, 'c'>, string> = {
++  s: 'M50 8 C46 34 17 47 17 64 c0 11 8 19 18 19 3 0 6-1 8-3 l-5 16 h24 l-5-16 c2 2 5 3 8 3 10 0 18-8 18-19 0-17-29-30-33-56Z',
++  h: 'M50 92 C20 69 8 53 8 35 8 20 19 9 32 9 c9 0 15 4 18 11 3-7 9-11 18-11 13 0 24 11 24 26 0 18-12 34-42 57Z',
++  d: 'M50 6 L87 50 L50 94 L13 50Z',
++}
++
++const RED = '#c7453c'
++const INK = '#0f1a15'
++
++export function SuitPath({ suit, size }: { suit: Suit; size: number }) {
++  // The pip sprite is drawn at 100 and scaled into place by the caller, so a
++  // card at 32px and one at 118px read the same.
++  return (
++    <g transform={`scale(${size / 100})`} fill={suit === 'h' || suit === 'd' ? RED : INK}>
++      {suit === 'c' ? (
++        <g>
++          <circle cx="50" cy="31" r="17" />
++          <circle cx="27" cy="60" r="17" />
++          <circle cx="73" cy="60" r="17" />
++          <path d="M42 62 l-6 32 h28 l-6-32 z" />
++        </g>
++      ) : (
++        <path d={PATHS[suit]} />
++      )}
++    </g>
++  )
++}
++
++/** The mark: a card with its corner turned up (spec §3.7). */
++export function CardMark({
++  size,
++  card = '#f2eddf',
++  fold = '#a9711f',
++  pip = INK,
++  showPip = true,
++}: {
++  size: number
++  card?: string
++  fold?: string
++  pip?: string
++  showPip?: boolean
++}) {
++  return (
++    <svg width={size} height={size} viewBox="0 0 100 100" aria-hidden="true">
++      <path
++        d="M12 22 a12 12 0 0 1 12 -12 h32 l24 24 v54 a12 12 0 0 1 -12 12 h-44 a12 12 0 0 1 -12 -12 Z"
++        fill={card}
++      />
++      <path d="M56 10 l24 24 h-14 a10 10 0 0 1 -10 -10 Z" fill={fold} />
++      {showPip && (
++        <g transform="translate(31 46) scale(0.34)">
++          <path d={PATHS.s} fill={pip} />
++        </g>
++      )}
++    </svg>
++  )
++}
++
++/**
++ * The face: ivory, rank and suit in the top-left and again turned 180° in the
++ * bottom-right. Nothing in the middle — at 96px the rank reads from one place.
++ */
++export function CardFace({ rank, suit, width }: { rank: string; suit: Suit; width: number }) {
++  const h = width * 1.44
++  const r = width * 0.1
++  const rs = rank.length === 1 ? width * 0.25 : width * 0.195
++  return (
++    <svg width={width} height={h} viewBox={`0 0 ${width} ${h}`} aria-hidden="true">
++      <rect width={width} height={h} rx={r} fill="#f2eddf" />
++      <rect
++        x={0.5}
++        y={0.5}
++        width={width - 1}
++        height={h - 1}
++        rx={r - 0.5}
++        fill="none"
++        stroke={INK}
++        strokeOpacity={0.1}
++      />
++      {[0, 180].map((turn) => (
++        <g key={turn} transform={turn ? `translate(${width} ${h}) rotate(180)` : undefined}>
++          <text
++            x={width * 0.105}
++            y={h * 0.215}
++            fontSize={rs}
++            fontWeight={700}
++            fill={INK}
++            paintOrder="stroke"
++          >
++            {rank}
++          </text>
++          <g transform={`translate(${width * 0.185 - (width * 0.155) / 2} ${h * 0.335 - (width * 0.155) / 2})`}>
++            <SuitPath suit={suit} size={width * 0.155} />
++          </g>
++        </g>
++      ))}
++    </svg>
++  )
++}
++
++const height = (width: number) => width * 1.44
++
++/**
++ * The back: felt green, a double brass rule, the mark at 40% at 42% strength.
++ * Busier than this and the back starts competing with the face it hides.
++ */
++export function CardBack({ width, dim = 1 }: { width: number; dim?: number }) {
++  const id = useId().replace(/:/g, '')
++  const h = height(width)
++  const r = width * 0.1
++  const i = width * 0.085
++  const j = i + width * 0.055
++  return (
++    <svg width={width} height={h} viewBox={`0 0 ${width} ${h}`} opacity={dim} aria-hidden="true">
++      <defs>
++        <pattern id={`weave-${id}`} width="6" height="6" patternUnits="userSpaceOnUse">
++          <path d="M0 6 L6 0" stroke="#FFFFFF" strokeOpacity="0.022" strokeWidth="1" />
++          <path d="M0 0 L6 6" stroke="#000000" strokeOpacity="0.1" strokeWidth="1" />
++        </pattern>
++        <linearGradient id={`sheen-${id}`} x1="0" y1="0" x2="0" y2="1">
++          <stop offset="0%" stopColor="#FFFFFF" stopOpacity="0.1" />
++          <stop offset="100%" stopColor="#FFFFFF" stopOpacity="0" />
++        </linearGradient>
++      </defs>
++      <rect width={width} height={h} rx={r} fill="#16261f" />
++      <rect width={width} height={h} rx={r} fill={`url(#weave-${id})`} />
++      <rect
++        x={i}
++        y={i}
++        width={width - 2 * i}
++        height={h - 2 * i}
++        rx={r * 0.6}
++        fill="none"
++        stroke="#e0ae55"
++        strokeOpacity={0.3}
++      />
++      <rect
++        x={j}
++        y={j}
++        width={width - 2 * j}
++        height={h - 2 * j}
++        rx={r * 0.45}
++        fill="none"
++        stroke="#e0ae55"
++        strokeOpacity={0.12}
++      />
++      <g transform={`translate(${width / 2} ${h / 2}) scale(${(width * 0.4) / 100}) translate(-50 -50)`}>
++        <g opacity={0.42}>
++          <path
++            d="M12 22 a12 12 0 0 1 12 -12 h32 l24 24 v54 a12 12 0 0 1 -12 12 h-44 a12 12 0 0 1 -12 -12 Z"
++            fill="#e0ae55"
++          />
++          <path d="M56 10 l24 24 h-14 a10 10 0 0 1 -10 -10 Z" fill="#e0ae55" />
++        </g>
++      </g>
++      <rect width={width} height={h} rx={r} fill={`url(#sheen-${id})`} />
++    </svg>
++  )
++}
+diff --git a/src/ui/Chip.tsx b/src/ui/Chip.tsx
+new file mode 100644
+index 0000000..131ad2b
+--- /dev/null
++++ b/src/ui/Chip.tsx
+@@ -0,0 +1,90 @@
++/**
++ * A stack of chips seen from three-quarters above (lib.py): the side of the
++ * stack, then each chip's face, then the top one with its rim spots. Height in
++ * the screen is how a stack says how much is in it.
++ */
++
++/** The four denominations, each a colour and a rim spot colour. */
++export const DENOM = {
++  25: { base: '#2f6b4f', spot: '#cfe3d2' },
++  100: { base: '#3b433f', spot: '#d3d8ce' },
++  500: { base: '#b98c41', spot: '#fbf1d8' },
++  1000: { base: '#8c3a34', spot: '#f0d9cf' },
++} as const
++
++export type Denom = keyof typeof DENOM
++
++export function ChipStack({
++  denom,
++  count,
++  width,
++}: {
++  denom: Denom
++  count: number
++  width: number
++}) {
++  const { base, spot } = DENOM[denom]
++  const r = width / 2
++  const ry = width * 0.3
++  const gap = width * 0.2
++  const top = -(count - 1) * gap
++  const h = -top + ry * 2
++  const spots = Array.from({ length: 6 }, (_, i) => {
++    const a = ((30 + i * 60) * Math.PI) / 180
++    return { cx: r * 0.62 * Math.cos(a), cy: r * 0.62 * Math.sin(a) }
++  })
++
++  return (
++    <svg
++      width={width}
++      height={h}
++      viewBox={`${-r} ${top - ry} ${width} ${h}`}
++      overflow="visible"
++      aria-hidden="true"
++    >
++      <ellipse cx={0} cy={ry * 0.7} rx={r * 1.06} ry={ry * 0.8} fill="#000000" fillOpacity={0.42} />
++      <rect x={-r} y={top} width={width} height={-top} fill={base} />
++      <rect x={-r} y={top} width={width * 0.3} height={-top} fill="#000000" fillOpacity={0.22} />
++      <rect x={r * 0.42} y={top} width={width * 0.58} height={-top} fill="#FFFFFF" fillOpacity={0.1} />
++      <ellipse cx={0} cy={0} rx={r} ry={ry} fill={base} />
++      <ellipse cx={0} cy={0} rx={r} ry={ry} fill="#000000" fillOpacity={0.28} />
++      {Array.from({ length: count - 1 }, (_, k) => {
++        const cy = -(k + 1) * gap
++        return (
++          <g key={k}>
++            <ellipse cx={0} cy={cy} rx={r} ry={ry} fill={base} />
++            <path
++              d={`M${-r} ${cy} a${r} ${ry} 0 0 0 ${width} 0`}
++              fill="none"
++              stroke="#000000"
++              strokeOpacity={0.3}
++            />
++            <path
++              d={`M${-r} ${cy} a${r} ${ry} 0 0 1 ${width} 0`}
++              fill="none"
++              stroke="#FFFFFF"
++              strokeOpacity={0.07}
++            />
++          </g>
++        )
++      })}
++      <ellipse cx={0} cy={top} rx={r} ry={ry} fill={base} />
++      {spots.map((s, i) => (
++        <ellipse
++          key={i}
++          cx={s.cx}
++          cy={top + s.cy}
++          rx={width * 0.085}
++          ry={width * 0.055}
++          fill={spot}
++          fillOpacity={0.9}
++        />
++      ))}
++      <ellipse cx={0} cy={top} rx={r * 0.46} ry={ry * 0.46} fill="none" stroke="#000000" strokeOpacity={0.22} />
++      <ellipse cx={0} cy={top} rx={r} ry={ry} fill="none" stroke="#FFFFFF" strokeOpacity={0.12} />
++    </svg>
++  )
++}
++
++/** How tall a stack of `count` chips at `width` draws, so layouts can reserve it. */
++export const stackHeight = (width: number, count: number) => (count - 1) * width * 0.2 + width * 0.6
+diff --git a/src/ui/Felt.tsx b/src/ui/Felt.tsx
+new file mode 100644
+index 0000000..63268f0
+--- /dev/null
++++ b/src/ui/Felt.tsx
+@@ -0,0 +1,13 @@
++import type { ReactNode } from 'react'
++
++/** The felt ground every screen sits on (spec §3.6). */
++export function Felt({ children }: { children?: ReactNode }) {
++  return (
++    <>
++      <div className="layer felt-lamp" />
++      <div className="layer felt-weave" />
++      <div className="layer felt-vignette" />
++      {children}
++    </>
++  )
++}
+diff --git a/src/ui/LiveEdge.tsx b/src/ui/LiveEdge.tsx
+new file mode 100644
+index 0000000..92fbd6c
+--- /dev/null
++++ b/src/ui/LiveEdge.tsx
+@@ -0,0 +1,39 @@
++import { motion } from 'motion/react'
++
++/**
++ * The one looping thing on a screen (spec §5, principle 5): a hairline at the
++ * table edge. Dim while someone else is thinking, breathing brass on your turn.
++ */
++export function LiveEdge({ on }: { on: boolean }) {
++  return (
++    <div
++      style={{
++        position: 'absolute',
++        left: 0,
++        right: 0,
++        top: 'var(--safe-top)',
++        height: 2,
++        pointerEvents: 'none',
++      }}
++    >
++      <motion.div
++        animate={{ opacity: on ? [0.75, 1, 0.75] : 1 }}
++        transition={on ? { duration: 4, repeat: Infinity, ease: 'easeInOut' } : { duration: 0.2 }}
++        style={{
++          height: 2,
++          background: on
++            ? 'linear-gradient(90deg, transparent 0%, var(--brass) 18%, var(--brass) 82%, transparent 100%)'
++            : 'linear-gradient(90deg, transparent 0%, var(--brass-30) 22%, var(--brass-30) 78%, transparent 100%)',
++        }}
++      />
++      {on && (
++        <div
++          style={{
++            height: 44,
++            background: 'linear-gradient(180deg, rgba(224,174,85,0.16), rgba(224,174,85,0))',
++          }}
++        />
++      )}
++    </div>
++  )
++}
+diff --git a/src/ui/Pill.tsx b/src/ui/Pill.tsx
+new file mode 100644
+index 0000000..bde704b
+--- /dev/null
++++ b/src/ui/Pill.tsx
+@@ -0,0 +1,44 @@
++import type { CSSProperties, ReactNode } from 'react'
++
++/**
++ * The app's only button (design 01). `quiet` is the state it has before the
++ * room is ready to start: the same shape, no brass.
++ */
++export function Pill({
++  children,
++  onPress,
++  quiet = false,
++  disabled = false,
++  style,
++}: {
++  children: ReactNode
++  onPress: () => void
++  quiet?: boolean
++  disabled?: boolean
++  style?: CSSProperties
++}) {
++  return (
++    <button
++      type="button"
++      onClick={onPress}
++      disabled={disabled}
++      style={{
++        position: 'absolute',
++        left: 24,
++        right: 24,
++        height: 58,
++        borderRadius: 29,
++        background: quiet ? 'rgba(242,237,223,0.05)' : 'var(--felt-700)',
++        border: `1px solid ${
++          quiet ? 'rgba(242,237,223,0.12)' : 'rgba(224,174,85,0.45)'
++        }`,
++        color: quiet ? 'var(--ivory-50)' : 'var(--ivory)',
++        fontSize: 17,
++        letterSpacing: '0.04em',
++        ...style,
++      }}
++    >
++      {children}
++    </button>
++  )
++}
+diff --git a/src/ui/Qr.tsx b/src/ui/Qr.tsx
+new file mode 100644
+index 0000000..20a07ee
+--- /dev/null
++++ b/src/ui/Qr.tsx
+@@ -0,0 +1,46 @@
++import { useEffect, useState } from 'react'
++import QRCode from 'qrcode'
++
++/**
++ * A QR drawn module by module, dark ink on ivory so it reads in a dark room
++ * (spec §4, screen 02). `qrcode` gives the matrix; the drawing is a few rects.
++ */
++export function Qr({ text, size }: { text: string; size: number }) {
++  const [matrix, setMatrix] = useState<{ size: number; data: Uint8Array } | null>(null)
++
++  useEffect(() => {
++    const qr = QRCode.create(text, { errorCorrectionLevel: 'M' })
++    setMatrix({ size: qr.modules.size, data: qr.modules.data })
++  }, [text])
++
++  if (matrix === null) return null
++  const scale = size / matrix.size
++  const runs: { x: number; y: number; width: number }[] = []
++  for (let row = 0; row < matrix.size; row += 1) {
++    let start: number | null = null
++    for (let col = 0; col <= matrix.size; col += 1) {
++      const on = col < matrix.size && matrix.data[row * matrix.size + col] === 1
++      if (on && start === null) start = col
++      if (!on && start !== null) {
++        runs.push({ x: start * scale, y: row * scale, width: (col - start) * scale })
++        start = null
++      }
++    }
++  }
++
++  return (
++    <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} aria-label="ルームの QR コード">
++      <rect width={size} height={size} fill="#f2eddf" />
++      {runs.map((run, i) => (
++        <rect
++          key={i}
++          x={run.x}
++          y={run.y}
++          width={run.width}
++          height={scale}
++          fill="#0f1a15"
++        />
++      ))}
++    </svg>
++  )
++}
+diff --git a/src/ui/design.ts b/src/ui/design.ts
+new file mode 100644
+index 0000000..e204ee6
+--- /dev/null
++++ b/src/ui/design.ts
+@@ -0,0 +1,33 @@
++/**
++ * The mock-ups are drawn at 390x844 (spec §4). Screens place themselves with
++ * the same numbers they were designed with, through these three helpers:
++ *
++ *   x()       horizontal position, proportional to the screen width
++ *   y()       vertical position on the top half, proportional to the height
++ *   thumb()   vertical position on the bottom half, measured from the home
++ *             indicator up, so the hand and the stack stay under the thumb
++ *             whatever the viewport height is
++ *
++ * Sizes that should not grow with the screen (fonts, cards, chips) stay px.
++ */
++export const DESIGN_W = 390;
++export const DESIGN_H = 844;
++export const SAFE_BOTTOM = 34;
++
++/** A horizontal position or width, in design px. */
++export const x = (px: number) => `calc(100% / ${DESIGN_W} * ${px})`;
++
++/** A vertical position on the top half, in design px from the top. */
++export const y = (px: number) => `calc(100% / ${DESIGN_H} * ${px})`;
++
++/** A vertical position on the bottom half, measured up from the home indicator. */
++export const thumb = (designY: number) =>
++  `calc(100% - var(--safe-bottom) - ${DESIGN_H - SAFE_BOTTOM - designY}px)`;
++
++/** The vertical grammar from the mock-ups (gen.py). */
++export const Y_STATE = 92;
++export const Y_BET = 210;
++export const Y_COMMIT = 330;
++export const HAND_CY = 670;
++export const CALL_Y = 700;
++export const FEET = 792;
+diff --git a/src/ui/usePrefersReducedMotion.ts b/src/ui/usePrefersReducedMotion.ts
+new file mode 100644
+index 0000000..d55596c
+--- /dev/null
++++ b/src/ui/usePrefersReducedMotion.ts
+@@ -0,0 +1,21 @@
++import { useSyncExternalStore } from 'react'
++
++const QUERY = '(prefers-reduced-motion: reduce)'
++
++const subscribe = (onChange: () => void) => {
++  const query = window.matchMedia(QUERY)
++  query.addEventListener('change', onChange)
++  return () => query.removeEventListener('change', onChange)
++}
++
++const snapshot = () => window.matchMedia(QUERY).matches
++
++/**
++ * The same preference the CSS rule in app.css reads (spec §5, rule 6), asked
++ * directly.
++ *
++ * Motion's `MotionConfig reducedMotion="user"` is not enough here: measured in
++ * Chromium with the preference on, the cards still travelled for 240ms, so the
++ * rule is applied where the movement is rather than through the library.
++ */
++export const usePrefersReducedMotion = (): boolean => useSyncExternalStore(subscribe, snapshot)
+diff --git a/src/useRoom.ts b/src/useRoom.ts
+new file mode 100644
+index 0000000..0705088
+--- /dev/null
++++ b/src/useRoom.ts
+@@ -0,0 +1,51 @@
++import { useCallback, useEffect, useRef, useState } from 'react'
++import { RoomSocket, type Connection } from './room'
++import type { Action, TableState } from './game'
++
++/** Remembered per room, so coming back reclaims the seat you already had. */
++const seatKey = (code: string) => `palm.seat.${code}`
++
++export function useRoom(code: string, token: string) {
++  const [state, setState] = useState<TableState | null>(null)
++  const [connection, setConnection] = useState<Connection>('connecting')
++  const [error, setError] = useState<string | null>(null)
++  const socket = useRef<RoomSocket | null>(null)
++  const seat = useRef(Number(sessionStorage.getItem(seatKey(code))) || 1)
++
++  useEffect(() => {
++    if (code === '') return
++    const url = new URL(`/api/rooms/${encodeURIComponent(code)}/ws`, window.location.href)
++    url.protocol = url.protocol === 'https:' ? 'wss:' : 'ws:'
++    url.searchParams.set('token', token)
++    seat.current = Number(sessionStorage.getItem(seatKey(code))) || 1
++
++    const room: RoomSocket = new RoomSocket(url.toString(), {
++      onState: (next) => {
++        setState(next)
++        if (next.seat !== null) sessionStorage.setItem(seatKey(code), String(next.seat))
++      },
++      onError: (errorCode) => {
++        setError(errorCode)
++        // The seat was taken between our asking and our sitting: ask for the next.
++        if (errorCode === 'seat-taken' && seat.current < 9) {
++          seat.current += 1
++          room.join(seat.current)
++        }
++      },
++      onConnection: setConnection,
++    })
++    socket.current = room
++    room.start(seat.current)
++    return () => {
++      room.stop()
++      socket.current = null
++    }
++  }, [code, token])
++
++  const act = useCallback(
++    (action: Action, amount?: number) => socket.current?.act(action, amount),
++    [],
++  )
++
++  return { state, connection, error, act }
++}
+diff --git a/test/game.test.ts b/test/game.test.ts
+new file mode 100644
+index 0000000..977a89f
+--- /dev/null
++++ b/test/game.test.ts
+@@ -0,0 +1,72 @@
++import { expect, test } from 'vitest'
++import { amountFromDrag, betAction, formatAmount, formatSigned } from '../src/game'
++import { backoff, decode, encode } from '../src/room'
++
++const range = { startY: 792, topY: 60, min: 300, max: 1250, step: 50 }
++
++test('amounts are grouped and carry no currency sign', () => {
++  expect(formatAmount(1250)).toBe('1,250')
++  expect(formatAmount(0)).toBe('0')
++  expect(formatSigned(375)).toBe('+375')
++  expect(formatSigned(-375)).toBe('-375')
++})
++
++test('chips are worth nothing until they leave the stack', () => {
++  expect(amountFromDrag(792, range)).toBe(0)
++  expect(amountFromDrag(850, range)).toBe(0)
++})
++
++test('a carried stack is worth the smallest raise at first and all-in at the top', () => {
++  expect(amountFromDrag(780, range)).toBe(300)
++  expect(amountFromDrag(60, range)).toBe(1250)
++  expect(amountFromDrag(0, range)).toBe(1250)
++})
++
++test('every amount is on a chip boundary and never outside the stack', () => {
++  for (let y = 800; y >= 0; y -= 7) {
++    const amount = amountFromDrag(y, range)
++    if (amount === 0) continue
++    expect(amount % range.step).toBe(0)
++    expect(amount).toBeGreaterThanOrEqual(Math.min(range.min, range.max))
++    expect(amount).toBeLessThanOrEqual(range.max)
++  }
++})
++
++test('more travel is never worth less', () => {
++  let previous = 0
++  for (let y = 792; y >= 60; y -= 4) {
++    const amount = amountFromDrag(y, range)
++    expect(amount).toBeGreaterThanOrEqual(previous)
++    previous = amount
++  }
++})
++
++test('carrying the whole stack is an all-in, not a bet', () => {
++  expect(betAction(1250, 1250)).toBe('allin')
++  expect(betAction(1200, 1250)).toBe('bet')
++})
++
++test('the socket speaks the two documented client messages', () => {
++  expect(encode({ type: 'join', seat: 3 })).toBe('{"type":"join","seat":3}')
++  expect(encode({ type: 'action', action: 'bet', amount: 400 })).toBe(
++    '{"type":"action","action":"bet","amount":400}',
++  )
++})
++
++test('a state and an error are messages; anything else is dropped', () => {
++  expect(decode('{"type":"state","state":{"roomId":"7QF2"}}')).toEqual({
++    type: 'state',
++    state: { roomId: '7QF2' },
++  })
++  expect(decode('{"type":"error","code":"seat-taken"}')).toEqual({
++    type: 'error',
++    code: 'seat-taken',
++  })
++  expect(decode('{"type":"state"}')).toBeNull()
++  expect(decode('{"type":"other"}')).toBeNull()
++  expect(decode('not json')).toBeNull()
++})
++
++test('reconnection backs off and then holds at eight seconds', () => {
++  expect([0, 1, 2, 3, 4, 5, 6].map(backoff)).toEqual([500, 1000, 2000, 4000, 8000, 8000, 8000])
++})
