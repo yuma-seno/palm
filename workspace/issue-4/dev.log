@@ -1,10 +1,5 @@
 
-> palm-poker@0.0.0 dev
-> vite
-
-Using secrets defined in .dev.vars
-
-  VITE v8.4.2  ready in 1728 ms
+  VITE v8.4.2  ready in 1235 ms
 
   ➜  Local:   http://localhost:5173/
   ➜  Network: use --host to expose
