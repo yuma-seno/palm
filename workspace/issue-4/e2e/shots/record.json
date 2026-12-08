@@ -1,0 +1,90 @@
+{
+  "createRoom": {
+    "status": 201,
+    "body": {
+      "code": "4468",
+      "smallBlind": 25,
+      "bigBlind": 50,
+      "seats": 6
+    }
+  },
+  "dealt": {
+    "roomId": "4468",
+    "phase": "preflop",
+    "seat": 1,
+    "holeCards": [
+      {
+        "rank": 7,
+        "suit": "d"
+      },
+      {
+        "rank": 7,
+        "suit": "c"
+      }
+    ],
+    "stack": 1950,
+    "bet": 50,
+    "isTurn": false,
+    "callAmount": 0,
+    "minBet": 100,
+    "smallBlind": 25,
+    "bigBlind": 50,
+    "actionResult": null,
+    "handName": null,
+    "delta": -50
+  },
+  "afterCall": {
+    "roomId": "4468",
+    "phase": "preflop",
+    "seat": 1,
+    "holeCards": [
+      {
+        "rank": 7,
+        "suit": "d"
+      },
+      {
+        "rank": 7,
+        "suit": "c"
+      }
+    ],
+    "stack": 1950,
+    "bet": 50,
+    "isTurn": true,
+    "callAmount": 0,
+    "minBet": 100,
+    "smallBlind": 25,
+    "bigBlind": 50,
+    "actionResult": null,
+    "handName": null,
+    "delta": -50
+  },
+  "showdown": {
+    "roomId": "4468",
+    "phase": "showdown",
+    "seat": 1,
+    "holeCards": [
+      {
+        "rank": 7,
+        "suit": "d"
+      },
+      {
+        "rank": 7,
+        "suit": "c"
+      }
+    ],
+    "stack": 1950,
+    "bet": 0,
+    "isTurn": false,
+    "callAmount": 0,
+    "minBet": 50,
+    "smallBlind": 25,
+    "bigBlind": 50,
+    "actionResult": {
+      "action": "check",
+      "amount": 0
+    },
+    "handName": "ワンペア",
+    "delta": -50
+  },
+  "dom": "Q\nQ\nK\nK\nワンペア\n+50\n2,050\nまもなく次の手"
+}
