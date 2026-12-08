@@ -1,10 +1,66 @@
-# atomaton-template
+# Palm Poker
+
+全員のスマホを机に置いて対面で遊ぶ、リアルタイムポーカーの PWA です。
+
+このリポジトリはまだ土台だけです。ゲームのルール・画面・パスキー認証は入っていません。
+
+## 開発
+
+必要なもの: Node.js 22.12 以上（npm が付いてきます）
+
+```sh
+npm install
+npm run dev        # http://localhost:5173/
+```
+
+`npm run dev` は Vite の開発サーバーを 1 本立ち上げるだけで、ページ・Worker・Durable Object・D1 がその中で動きます（[@cloudflare/vite-plugin](https://developers.cloudflare.com/workers/vite-plugin/) がまとめてくれます）。別に `wrangler dev` を走らせる必要はありません。
+
+| コマンド | 何をするか |
+| --- | --- |
+| `npm run dev` | 開発サーバー |
+| `npm run typecheck` | `tsc --noEmit`（`src` / `worker` / `vite.config.ts` の 3 つ） |
+| `npm run build` | `vite build`（`dist/client` と `dist/palm_poker`） |
+| `npm run deploy` | `wrangler deploy`（下の準備が要ります） |
+
+### 置き場所
+
+- `src/` — 画面（React）
+- `worker/` — Cloudflare Worker 1 本。`worker/index.ts` が入口、`worker/room.ts` がルームごとの Durable Object `Room`
+- `wrangler.jsonc` — Durable Object・D1・静的アセットのバインディング
+
+### ルームへの接続
+
+`GET /api/rooms/:roomId/ws` に WebSocket でつなぐと、`roomId` に対応する `Room` に届き、接続した直後に state が 1 通返ります。
+
+```js
+// ブラウザのコンソールで
+new WebSocket('ws://localhost:5173/api/rooms/demo/ws').onmessage = (e) => console.log(e.data)
+// {"type":"state","state":{"room":"demo"}}
+```
+
+## デプロイ
+
+まだデプロイは設定していません（`config.yaml` の `deploy` は空です）。有効にするときは、次の準備が先に要ります。
+
+1. Cloudflare アカウントで D1 データベースを作り、`wrangler.jsonc` の `d1_databases[0].database_id` を、`npx wrangler d1 create palm-poker` が表示する id に差し替える（今は `00000000-...` の仮の値です。ローカル開発はこのままで動きます）
+2. リポジトリのシークレット（Settings → Secrets and variables → Actions）に次を設定する
+   - `CLOUDFLARE_API_TOKEN` — Workers と D1 を触れるトークン
+   - `CLOUDFLARE_ACCOUNT_ID` — 対象のアカウント id
+3. `.github/atomaton/config.yaml` の `deploy.on_merge` に `wrangler deploy` を足す
+
+手元から出すなら `npx wrangler login` のあと `npm run deploy` です。`wrangler login` は対話式なので CI からは使えません。CI は上の 2 つのシークレットで認証します。
+
+---
+
+以下は、このリポジトリの開発基盤である atomaton の説明です。触らなくても開発はできます。
+
+## atomaton（開発基盤）
 
 atomaton（GitHub Actions で動くエージェント配布物）を導入済みのテンプレートリポジトリです。「Use this template」からリポジトリを作ると、atomaton が入った状態で始められます。
 
-- 導入バージョン: v0.27.0
+- 導入バージョン: v0.36.3
 
-## 作った後にやること
+### 作った後にやること
 
 1. **シークレットを設定する**（Settings → Secrets and variables → Actions）
    - `ORCAROUTER_API_KEY` — エージェントの実行に必須
@@ -20,11 +76,11 @@ atomaton（GitHub Actions で動くエージェント配布物）を導入済み
 3. **エージェントに初期設定を頼む**
    - 新しい Issue を作り、本文の先頭行に単独で `/atomaton` と書き、続けて「このプロジェクトに合わせて `environment.setup_commands` を設定して」など、やってほしいことを書く。エージェントが config を整えます
 
-## LLM プロバイダーについて
+### LLM プロバイダーについて
 
 プロバイダーは OrcaRouter に限定されません。エージェント定義（`.github/atomaton/agent-definitions/`）の `provider` を変更し、そのプロバイダー用の名前でシークレットを設定すれば、対応している他のプロバイダーも利用できます。
 
-## 使い方
+### 使い方
 
 - エージェントへの依頼は Issue / コメントの先頭行に単独で `/atomaton` と書くのが合図です
 - atomaton の新リリースは毎日自動で検知され、通知 Issue が立ちます（シークレット未設定でも検知は動きます）
