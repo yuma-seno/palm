@@ -114,9 +114,7 @@ function main() {
   let databaseId = listed()
   if (databaseId === null) {
     log(`the account has no D1 database ${databaseName}: creating it`)
-    // --no-update-config keeps wrangler from prompting to patch wrangler.jsonc,
-    // which must stay on its placeholder.
-    wrangler(['d1', 'create', databaseName, '--no-update-config'], accountId)
+    wrangler(['d1', 'create', databaseName], accountId)
     databaseId = listed()
     if (databaseId === null) throw new Error(`wrangler created the D1 database ${databaseName} but d1 list does not show it`)
   }

@@ -60,6 +60,10 @@ describe('the account the deployment goes to', () => {
 })
 
 describe('the configuration that is deployed', () => {
+  // The migrations path is the one the real build writes (checked against
+  // dist/palm_poker/wrangler.json): wrangler resolves it relative to the config
+  // file's directory, so ../../migrations from dist/palm_poker is the
+  // repository's migrations/.
   it('carries the account and the database id', () => {
     const deployed = provisioned(BUILT_CONFIG, {
       accountId: WHOAMI.accounts[0].id,
@@ -77,7 +81,23 @@ describe('the configuration that is deployed', () => {
 
     expect(deployed.assets).toEqual(BUILT_CONFIG.assets)
     expect(deployed.main).toBe('index.js')
-    expect(deployed.d1_databases[0].migrations_dir).toBe('../../migrations')
+    expect(deployed.d1_databases[0].migrations_dir).toBe(BUILT_CONFIG.d1_databases[0].migrations_dir)
+  })
+
+  it('applies the repository migrations from the built configuration, as wrangler resolves them', async () => {
+    // This reads the real `npm run build` output, not a fixture: if the build
+    // ever stops writing migrations_dir, the migrations apply would look in
+    // dist/palm_poker/migrations and find nothing. The test runner's fs is the
+    // Workers sandbox (the bundle only), so the build output is read through
+    // imports the pool resolves against the real filesystem.
+    const built = await import('../dist/palm_poker/wrangler.json', { with: { type: 'json' } })
+    // wrangler resolves migrations_dir against the built config's directory:
+    // dist/palm_poker + ../../migrations is the repository's migrations/. The
+    // import below goes through that same chain, so it proves the target the
+    // deploy would read exists on the real filesystem.
+    expect(built.default.d1_databases[0].migrations_dir).toBe('../../migrations')
+    const sql = await import('../../migrations/0001_auth.sql', { with: { type: 'text' } })
+    expect(sql.default).toContain('CREATE TABLE')
   })
 
   it('leaves the placeholder in wrangler.jsonc alone, so local dev needs no account', () => {

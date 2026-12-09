@@ -77,6 +77,7 @@ printf '%s' "$AUTH_SECRET" | npx wrangler secret put AUTH_SECRET
 
 ## 困ったときに
 
+- `wrangler deploy` が `workers.dev` のサブドメイン登録の確認で止まる — アカウントに workers.dev のサブドメインがまだありません。ダッシュボードで登録するか、手元で `npx wrangler deploy` を一度対話で走らせて「はい」と答えてください（以後のデプロイは確認を求めません）
 - `d1 list` や `d1 create` が認証エラー（`Authentication error` / 403）で止まる — トークンに `D1` の `Edit` がありません。手順 1 の 3 をやり直します
 - `the API token is not associated with an account` が出る — トークンからアカウントを読めていません。アカウントを読める権限（「Edit Cloudflare Workers」テンプレートの `Account Settings Read` など）を足すか、アカウント単位のトークンにします
 - `AUTH_SECRET is empty` が出る — `config.yaml` は `AUTH_SECRET` を使うと宣言していますが、リポジトリにそのシークレットがありません。手順 2 をやり直します
