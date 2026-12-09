@@ -1,0 +1,434 @@
+[
+  {
+    "name": "__tests__",
+    "path": "packages/vite-plugin-cloudflare/src/__tests__",
+    "sha": "5a3081f2229d08b3e919fe59671f988462ccd4a6",
+    "size": 0,
+    "url": "https://api.github.com/repos/cloudflare/workers-sdk/contents/packages/vite-plugin-cloudflare/src/__tests__?ref=main",
+    "html_url": "https://github.com/cloudflare/workers-sdk/tree/main/packages/vite-plugin-cloudflare/src/__tests__",
+    "git_url": "https://api.github.com/repos/cloudflare/workers-sdk/git/trees/5a3081f2229d08b3e919fe59671f988462ccd4a6",
+    "download_url": null,
+    "type": "dir",
+    "_links": {
+      "self": "https://api.github.com/repos/cloudflare/workers-sdk/contents/packages/vite-plugin-cloudflare/src/__tests__?ref=main",
+      "git": "https://api.github.com/repos/cloudflare/workers-sdk/git/trees/5a3081f2229d08b3e919fe59671f988462ccd4a6",
+      "html": "https://github.com/cloudflare/workers-sdk/tree/main/packages/vite-plugin-cloudflare/src/__tests__"
+    }
+  },
+  {
+    "name": "asset-config.ts",
+    "path": "packages/vite-plugin-cloudflare/src/asset-config.ts",
+    "sha": "4bfa1b4ff1d8349a50e4bf5060d3540b3f166083",
+    "size": 4351,
+    "url": "https://api.github.com/repos/cloudflare/workers-sdk/contents/packages/vite-plugin-cloudflare/src/asset-config.ts?ref=main",
+    "html_url": "https://github.com/cloudflare/workers-sdk/blob/main/packages/vite-plugin-cloudflare/src/asset-config.ts",
+    "git_url": "https://api.github.com/repos/cloudflare/workers-sdk/git/blobs/4bfa1b4ff1d8349a50e4bf5060d3540b3f166083",
+    "download_url": "https://raw.githubusercontent.com/cloudflare/workers-sdk/main/packages/vite-plugin-cloudflare/src/asset-config.ts",
+    "type": "file",
+    "_links": {
+      "self": "https://api.github.com/repos/cloudflare/workers-sdk/contents/packages/vite-plugin-cloudflare/src/asset-config.ts?ref=main",
+      "git": "https://api.github.com/repos/cloudflare/workers-sdk/git/blobs/4bfa1b4ff1d8349a50e4bf5060d3540b3f166083",
+      "html": "https://github.com/cloudflare/workers-sdk/blob/main/packages/vite-plugin-cloudflare/src/asset-config.ts"
+    }
+  },
+  {
+    "name": "auth.ts",
+    "path": "packages/vite-plugin-cloudflare/src/auth.ts",
+    "sha": "8d4504fd64d9177fc7215f4659abd284737a3312",
+    "size": 4151,
+    "url": "https://api.github.com/repos/cloudflare/workers-sdk/contents/packages/vite-plugin-cloudflare/src/auth.ts?ref=main",
+    "html_url": "https://github.com/cloudflare/workers-sdk/blob/main/packages/vite-plugin-cloudflare/src/auth.ts",
+    "git_url": "https://api.github.com/repos/cloudflare/workers-sdk/git/blobs/8d4504fd64d9177fc7215f4659abd284737a3312",
+    "download_url": "https://raw.githubusercontent.com/cloudflare/workers-sdk/main/packages/vite-plugin-cloudflare/src/auth.ts",
+    "type": "file",
+    "_links": {
+      "self": "https://api.github.com/repos/cloudflare/workers-sdk/contents/packages/vite-plugin-cloudflare/src/auth.ts?ref=main",
+      "git": "https://api.github.com/repos/cloudflare/workers-sdk/git/blobs/8d4504fd64d9177fc7215f4659abd284737a3312",
+      "html": "https://github.com/cloudflare/workers-sdk/blob/main/packages/vite-plugin-cloudflare/src/auth.ts"
+    }
+  },
+  {
+    "name": "build-output-env.ts",
+    "path": "packages/vite-plugin-cloudflare/src/build-output-env.ts",
+    "sha": "6fb8cfc93b431e82de9696b26b69cbc43f560484",
+    "size": 312,
+    "url": "https://api.github.com/repos/cloudflare/workers-sdk/contents/packages/vite-plugin-cloudflare/src/build-output-env.ts?ref=main",
+    "html_url": "https://github.com/cloudflare/workers-sdk/blob/main/packages/vite-plugin-cloudflare/src/build-output-env.ts",
+    "git_url": "https://api.github.com/repos/cloudflare/workers-sdk/git/blobs/6fb8cfc93b431e82de9696b26b69cbc43f560484",
+    "download_url": "https://raw.githubusercontent.com/cloudflare/workers-sdk/main/packages/vite-plugin-cloudflare/src/build-output-env.ts",
+    "type": "file",
+    "_links": {
+      "self": "https://api.github.com/repos/cloudflare/workers-sdk/contents/packages/vite-plugin-cloudflare/src/build-output-env.ts?ref=main",
+      "git": "https://api.github.com/repos/cloudflare/workers-sdk/git/blobs/6fb8cfc93b431e82de9696b26b69cbc43f560484",
+      "html": "https://github.com/cloudflare/workers-sdk/blob/main/packages/vite-plugin-cloudflare/src/build-output-env.ts"
+    }
+  },
+  {
+    "name": "build-output-preview.ts",
+    "path": "packages/vite-plugin-cloudflare/src/build-output-preview.ts",
+    "sha": "55195fcd16236ca5a2885f67ff45fe3f6e147bfa",
+    "size": 3501,
+    "url": "https://api.github.com/repos/cloudflare/workers-sdk/contents/packages/vite-plugin-cloudflare/src/build-output-preview.ts?ref=main",
+    "html_url": "https://github.com/cloudflare/workers-sdk/blob/main/packages/vite-plugin-cloudflare/src/build-output-preview.ts",
+    "git_url": "https://api.github.com/repos/cloudflare/workers-sdk/git/blobs/55195fcd16236ca5a2885f67ff45fe3f6e147bfa",
+    "download_url": "https://raw.githubusercontent.com/cloudflare/workers-sdk/main/packages/vite-plugin-cloudflare/src/build-output-preview.ts",
+    "type": "file",
+    "_links": {
+      "self": "https://api.github.com/repos/cloudflare/workers-sdk/contents/packages/vite-plugin-cloudflare/src/build-output-preview.ts?ref=main",
+      "git": "https://api.github.com/repos/cloudflare/workers-sdk/git/blobs/55195fcd16236ca5a2885f67ff45fe3f6e147bfa",
+      "html": "https://github.com/cloudflare/workers-sdk/blob/main/packages/vite-plugin-cloudflare/src/build-output-preview.ts"
+    }
+  },
+  {
+    "name": "build-output.ts",
+    "path": "packages/vite-plugin-cloudflare/src/build-output.ts",
+    "sha": "ed7c022b5c4bec7935dc409ac569d1ed01a6b444",
+    "size": 131,
+    "url": "https://api.github.com/repos/cloudflare/workers-sdk/contents/packages/vite-plugin-cloudflare/src/build-output.ts?ref=main",
+    "html_url": "https://github.com/cloudflare/workers-sdk/blob/main/packages/vite-plugin-cloudflare/src/build-output.ts",
+    "git_url": "https://api.github.com/repos/cloudflare/workers-sdk/git/blobs/ed7c022b5c4bec7935dc409ac569d1ed01a6b444",
+    "download_url": "https://raw.githubusercontent.com/cloudflare/workers-sdk/main/packages/vite-plugin-cloudflare/src/build-output.ts",
+    "type": "file",
+    "_links": {
+      "self": "https://api.github.com/repos/cloudflare/workers-sdk/contents/packages/vite-plugin-cloudflare/src/build-output.ts?ref=main",
+      "git": "https://api.github.com/repos/cloudflare/workers-sdk/git/blobs/ed7c022b5c4bec7935dc409ac569d1ed01a6b444",
+      "html": "https://github.com/cloudflare/workers-sdk/blob/main/packages/vite-plugin-cloudflare/src/build-output.ts"
+    }
+  },
+  {
+    "name": "build.ts",
+    "path": "packages/vite-plugin-cloudflare/src/build.ts",
+    "sha": "f5f72ebd324b2d6b97af5cee6df11b6bd2e5ac7a",
+    "size": 6011,
+    "url": "https://api.github.com/repos/cloudflare/workers-sdk/contents/packages/vite-plugin-cloudflare/src/build.ts?ref=main",
+    "html_url": "https://github.com/cloudflare/workers-sdk/blob/main/packages/vite-plugin-cloudflare/src/build.ts",
+    "git_url": "https://api.github.com/repos/cloudflare/workers-sdk/git/blobs/f5f72ebd324b2d6b97af5cee6df11b6bd2e5ac7a",
+    "download_url": "https://raw.githubusercontent.com/cloudflare/workers-sdk/main/packages/vite-plugin-cloudflare/src/build.ts",
+    "type": "file",
+    "_links": {
+      "self": "https://api.github.com/repos/cloudflare/workers-sdk/contents/packages/vite-plugin-cloudflare/src/build.ts?ref=main",
+      "git": "https://api.github.com/repos/cloudflare/workers-sdk/git/blobs/f5f72ebd324b2d6b97af5cee6df11b6bd2e5ac7a",
+      "html": "https://github.com/cloudflare/workers-sdk/blob/main/packages/vite-plugin-cloudflare/src/build.ts"
+    }
+  },
+  {
+    "name": "cloudflare-environment.ts",
+    "path": "packages/vite-plugin-cloudflare/src/cloudflare-environment.ts",
+    "sha": "9af2eff4d027e4771c0a83311569a9bcdf178209",
+    "size": 15579,
+    "url": "https://api.github.com/repos/cloudflare/workers-sdk/contents/packages/vite-plugin-cloudflare/src/cloudflare-environment.ts?ref=main",
+    "html_url": "https://github.com/cloudflare/workers-sdk/blob/main/packages/vite-plugin-cloudflare/src/cloudflare-environment.ts",
+    "git_url": "https://api.github.com/repos/cloudflare/workers-sdk/git/blobs/9af2eff4d027e4771c0a83311569a9bcdf178209",
+    "download_url": "https://raw.githubusercontent.com/cloudflare/workers-sdk/main/packages/vite-plugin-cloudflare/src/cloudflare-environment.ts",
+    "type": "file",
+    "_links": {
+      "self": "https://api.github.com/repos/cloudflare/workers-sdk/contents/packages/vite-plugin-cloudflare/src/cloudflare-environment.ts?ref=main",
+      "git": "https://api.github.com/repos/cloudflare/workers-sdk/git/blobs/9af2eff4d027e4771c0a83311569a9bcdf178209",
+      "html": "https://github.com/cloudflare/workers-sdk/blob/main/packages/vite-plugin-cloudflare/src/cloudflare-environment.ts"
+    }
+  },
+  {
+    "name": "config-change-coordinator.ts",
+    "path": "packages/vite-plugin-cloudflare/src/config-change-coordinator.ts",
+    "sha": "8d99386e85e55a089f7380d397f9b6a334d8f88f",
+    "size": 3160,
+    "url": "https://api.github.com/repos/cloudflare/workers-sdk/contents/packages/vite-plugin-cloudflare/src/config-change-coordinator.ts?ref=main",
+    "html_url": "https://github.com/cloudflare/workers-sdk/blob/main/packages/vite-plugin-cloudflare/src/config-change-coordinator.ts",
+    "git_url": "https://api.github.com/repos/cloudflare/workers-sdk/git/blobs/8d99386e85e55a089f7380d397f9b6a334d8f88f",
+    "download_url": "https://raw.githubusercontent.com/cloudflare/workers-sdk/main/packages/vite-plugin-cloudflare/src/config-change-coordinator.ts",
+    "type": "file",
+    "_links": {
+      "self": "https://api.github.com/repos/cloudflare/workers-sdk/contents/packages/vite-plugin-cloudflare/src/config-change-coordinator.ts?ref=main",
+      "git": "https://api.github.com/repos/cloudflare/workers-sdk/git/blobs/8d99386e85e55a089f7380d397f9b6a334d8f88f",
+      "html": "https://github.com/cloudflare/workers-sdk/blob/main/packages/vite-plugin-cloudflare/src/config-change-coordinator.ts"
+    }
+  },
+  {
+    "name": "constants.ts",
+    "path": "packages/vite-plugin-cloudflare/src/constants.ts",
+    "sha": "7823eb1641a17f9a985762f2c9a3bba5238d1dca",
+    "size": 545,
+    "url": "https://api.github.com/repos/cloudflare/workers-sdk/contents/packages/vite-plugin-cloudflare/src/constants.ts?ref=main",
+    "html_url": "https://github.com/cloudflare/workers-sdk/blob/main/packages/vite-plugin-cloudflare/src/constants.ts",
+    "git_url": "https://api.github.com/repos/cloudflare/workers-sdk/git/blobs/7823eb1641a17f9a985762f2c9a3bba5238d1dca",
+    "download_url": "https://raw.githubusercontent.com/cloudflare/workers-sdk/main/packages/vite-plugin-cloudflare/src/constants.ts",
+    "type": "file",
+    "_links": {
+      "self": "https://api.github.com/repos/cloudflare/workers-sdk/contents/packages/vite-plugin-cloudflare/src/constants.ts?ref=main",
+      "git": "https://api.github.com/repos/cloudflare/workers-sdk/git/blobs/7823eb1641a17f9a985762f2c9a3bba5238d1dca",
+      "html": "https://github.com/cloudflare/workers-sdk/blob/main/packages/vite-plugin-cloudflare/src/constants.ts"
+    }
+  },
+  {
+    "name": "context.ts",
+    "path": "packages/vite-plugin-cloudflare/src/context.ts",
+    "sha": "73cc0663f7a0424b45dc1bd32e1866d81741f379",
+    "size": 11615,
+    "url": "https://api.github.com/repos/cloudflare/workers-sdk/contents/packages/vite-plugin-cloudflare/src/context.ts?ref=main",
+    "html_url": "https://github.com/cloudflare/workers-sdk/blob/main/packages/vite-plugin-cloudflare/src/context.ts",
+    "git_url": "https://api.github.com/repos/cloudflare/workers-sdk/git/blobs/73cc0663f7a0424b45dc1bd32e1866d81741f379",
+    "download_url": "https://raw.githubusercontent.com/cloudflare/workers-sdk/main/packages/vite-plugin-cloudflare/src/context.ts",
+    "type": "file",
+    "_links": {
+      "self": "https://api.github.com/repos/cloudflare/workers-sdk/contents/packages/vite-plugin-cloudflare/src/context.ts?ref=main",
+      "git": "https://api.github.com/repos/cloudflare/workers-sdk/git/blobs/73cc0663f7a0424b45dc1bd32e1866d81741f379",
+      "html": "https://github.com/cloudflare/workers-sdk/blob/main/packages/vite-plugin-cloudflare/src/context.ts"
+    }
+  },
+  {
+    "name": "debug.ts",
+    "path": "packages/vite-plugin-cloudflare/src/debug.ts",
+    "sha": "b73cbb9461fc5a054afb1dcad132881af48bc307",
+    "size": 3641,
+    "url": "https://api.github.com/repos/cloudflare/workers-sdk/contents/packages/vite-plugin-cloudflare/src/debug.ts?ref=main",
+    "html_url": "https://github.com/cloudflare/workers-sdk/blob/main/packages/vite-plugin-cloudflare/src/debug.ts",
+    "git_url": "https://api.github.com/repos/cloudflare/workers-sdk/git/blobs/b73cbb9461fc5a054afb1dcad132881af48bc307",
+    "download_url": "https://raw.githubusercontent.com/cloudflare/workers-sdk/main/packages/vite-plugin-cloudflare/src/debug.ts",
+    "type": "file",
+    "_links": {
+      "self": "https://api.github.com/repos/cloudflare/workers-sdk/contents/packages/vite-plugin-cloudflare/src/debug.ts?ref=main",
+      "git": "https://api.github.com/repos/cloudflare/workers-sdk/git/blobs/b73cbb9461fc5a054afb1dcad132881af48bc307",
+      "html": "https://github.com/cloudflare/workers-sdk/blob/main/packages/vite-plugin-cloudflare/src/debug.ts"
+    }
+  },
+  {
+    "name": "detect-agent.ts",
+    "path": "packages/vite-plugin-cloudflare/src/detect-agent.ts",
+    "sha": "7fbcdef4933ec667895baaf2fd378b4c7170afd9",
+    "size": 1147,
+    "url": "https://api.github.com/repos/cloudflare/workers-sdk/contents/packages/vite-plugin-cloudflare/src/detect-agent.ts?ref=main",
+    "html_url": "https://github.com/cloudflare/workers-sdk/blob/main/packages/vite-plugin-cloudflare/src/detect-agent.ts",
+    "git_url": "https://api.github.com/repos/cloudflare/workers-sdk/git/blobs/7fbcdef4933ec667895baaf2fd378b4c7170afd9",
+    "download_url": "https://raw.githubusercontent.com/cloudflare/workers-sdk/main/packages/vite-plugin-cloudflare/src/detect-agent.ts",
+    "type": "file",
+    "_links": {
+      "self": "https://api.github.com/repos/cloudflare/workers-sdk/contents/packages/vite-plugin-cloudflare/src/detect-agent.ts?ref=main",
+      "git": "https://api.github.com/repos/cloudflare/workers-sdk/git/blobs/7fbcdef4933ec667895baaf2fd378b4c7170afd9",
+      "html": "https://github.com/cloudflare/workers-sdk/blob/main/packages/vite-plugin-cloudflare/src/detect-agent.ts"
+    }
+  },
+  {
+    "name": "export-types.ts",
+    "path": "packages/vite-plugin-cloudflare/src/export-types.ts",
+    "sha": "6b3d61e5b274333ad08b9313d1e50e1221d1a8ba",
+    "size": 7326,
+    "url": "https://api.github.com/repos/cloudflare/workers-sdk/contents/packages/vite-plugin-cloudflare/src/export-types.ts?ref=main",
+    "html_url": "https://github.com/cloudflare/workers-sdk/blob/main/packages/vite-plugin-cloudflare/src/export-types.ts",
+    "git_url": "https://api.github.com/repos/cloudflare/workers-sdk/git/blobs/6b3d61e5b274333ad08b9313d1e50e1221d1a8ba",
+    "download_url": "https://raw.githubusercontent.com/cloudflare/workers-sdk/main/packages/vite-plugin-cloudflare/src/export-types.ts",
+    "type": "file",
+    "_links": {
+      "self": "https://api.github.com/repos/cloudflare/workers-sdk/contents/packages/vite-plugin-cloudflare/src/export-types.ts?ref=main",
+      "git": "https://api.github.com/repos/cloudflare/workers-sdk/git/blobs/6b3d61e5b274333ad08b9313d1e50e1221d1a8ba",
+      "html": "https://github.com/cloudflare/workers-sdk/blob/main/packages/vite-plugin-cloudflare/src/export-types.ts"
+    }
+  },
+  {
+    "name": "index.ts",
+    "path": "packages/vite-plugin-cloudflare/src/index.ts",
+    "sha": "c779dfebb75109dc28dfe5f264be494cdd57c69b",
+    "size": 4649,
+    "url": "https://api.github.com/repos/cloudflare/workers-sdk/contents/packages/vite-plugin-cloudflare/src/index.ts?ref=main",
+    "html_url": "https://github.com/cloudflare/workers-sdk/blob/main/packages/vite-plugin-cloudflare/src/index.ts",
+    "git_url": "https://api.github.com/repos/cloudflare/workers-sdk/git/blobs/c779dfebb75109dc28dfe5f264be494cdd57c69b",
+    "download_url": "https://raw.githubusercontent.com/cloudflare/workers-sdk/main/packages/vite-plugin-cloudflare/src/index.ts",
+    "type": "file",
+    "_links": {
+      "self": "https://api.github.com/repos/cloudflare/workers-sdk/contents/packages/vite-plugin-cloudflare/src/index.ts?ref=main",
+      "git": "https://api.github.com/repos/cloudflare/workers-sdk/git/blobs/c779dfebb75109dc28dfe5f264be494cdd57c69b",
+      "html": "https://github.com/cloudflare/workers-sdk/blob/main/packages/vite-plugin-cloudflare/src/index.ts"
+    }
+  },
+  {
+    "name": "miniflare-options.ts",
+    "path": "packages/vite-plugin-cloudflare/src/miniflare-options.ts",
+    "sha": "579d0dd7c6abe7bce69a670416c471985efcb92d",
+    "size": 34055,
+    "url": "https://api.github.com/repos/cloudflare/workers-sdk/contents/packages/vite-plugin-cloudflare/src/miniflare-options.ts?ref=main",
+    "html_url": "https://github.com/cloudflare/workers-sdk/blob/main/packages/vite-plugin-cloudflare/src/miniflare-options.ts",
+    "git_url": "https://api.github.com/repos/cloudflare/workers-sdk/git/blobs/579d0dd7c6abe7bce69a670416c471985efcb92d",
+    "download_url": "https://raw.githubusercontent.com/cloudflare/workers-sdk/main/packages/vite-plugin-cloudflare/src/miniflare-options.ts",
+    "type": "file",
+    "_links": {
+      "self": "https://api.github.com/repos/cloudflare/workers-sdk/contents/packages/vite-plugin-cloudflare/src/miniflare-options.ts?ref=main",
+      "git": "https://api.github.com/repos/cloudflare/workers-sdk/git/blobs/579d0dd7c6abe7bce69a670416c471985efcb92d",
+      "html": "https://github.com/cloudflare/workers-sdk/blob/main/packages/vite-plugin-cloudflare/src/miniflare-options.ts"
+    }
+  },
+  {
+    "name": "nodejs-compat.ts",
+    "path": "packages/vite-plugin-cloudflare/src/nodejs-compat.ts",
+    "sha": "e39e58d1170c13062bcb70cbc0ae385550322f4b",
+    "size": 8960,
+    "url": "https://api.github.com/repos/cloudflare/workers-sdk/contents/packages/vite-plugin-cloudflare/src/nodejs-compat.ts?ref=main",
+    "html_url": "https://github.com/cloudflare/workers-sdk/blob/main/packages/vite-plugin-cloudflare/src/nodejs-compat.ts",
+    "git_url": "https://api.github.com/repos/cloudflare/workers-sdk/git/blobs/e39e58d1170c13062bcb70cbc0ae385550322f4b",
+    "download_url": "https://raw.githubusercontent.com/cloudflare/workers-sdk/main/packages/vite-plugin-cloudflare/src/nodejs-compat.ts",
+    "type": "file",
+    "_links": {
+      "self": "https://api.github.com/repos/cloudflare/workers-sdk/contents/packages/vite-plugin-cloudflare/src/nodejs-compat.ts?ref=main",
+      "git": "https://api.github.com/repos/cloudflare/workers-sdk/git/blobs/e39e58d1170c13062bcb70cbc0ae385550322f4b",
+      "html": "https://github.com/cloudflare/workers-sdk/blob/main/packages/vite-plugin-cloudflare/src/nodejs-compat.ts"
+    }
+  },
+  {
+    "name": "package-info.ts",
+    "path": "packages/vite-plugin-cloudflare/src/package-info.ts",
+    "sha": "4f9b617b111131e803643af7977f17e446734bdb",
+    "size": 240,
+    "url": "https://api.github.com/repos/cloudflare/workers-sdk/contents/packages/vite-plugin-cloudflare/src/package-info.ts?ref=main",
+    "html_url": "https://github.com/cloudflare/workers-sdk/blob/main/packages/vite-plugin-cloudflare/src/package-info.ts",
+    "git_url": "https://api.github.com/repos/cloudflare/workers-sdk/git/blobs/4f9b617b111131e803643af7977f17e446734bdb",
+    "download_url": "https://raw.githubusercontent.com/cloudflare/workers-sdk/main/packages/vite-plugin-cloudflare/src/package-info.ts",
+    "type": "file",
+    "_links": {
+      "self": "https://api.github.com/repos/cloudflare/workers-sdk/contents/packages/vite-plugin-cloudflare/src/package-info.ts?ref=main",
+      "git": "https://api.github.com/repos/cloudflare/workers-sdk/git/blobs/4f9b617b111131e803643af7977f17e446734bdb",
+      "html": "https://github.com/cloudflare/workers-sdk/blob/main/packages/vite-plugin-cloudflare/src/package-info.ts"
+    }
+  },
+  {
+    "name": "plugin-config.ts",
+    "path": "packages/vite-plugin-cloudflare/src/plugin-config.ts",
+    "sha": "779040e7366491229b00adaa09be89b849dc944d",
+    "size": 25031,
+    "url": "https://api.github.com/repos/cloudflare/workers-sdk/contents/packages/vite-plugin-cloudflare/src/plugin-config.ts?ref=main",
+    "html_url": "https://github.com/cloudflare/workers-sdk/blob/main/packages/vite-plugin-cloudflare/src/plugin-config.ts",
+    "git_url": "https://api.github.com/repos/cloudflare/workers-sdk/git/blobs/779040e7366491229b00adaa09be89b849dc944d",
+    "download_url": "https://raw.githubusercontent.com/cloudflare/workers-sdk/main/packages/vite-plugin-cloudflare/src/plugin-config.ts",
+    "type": "file",
+    "_links": {
+      "self": "https://api.github.com/repos/cloudflare/workers-sdk/contents/packages/vite-plugin-cloudflare/src/plugin-config.ts?ref=main",
+      "git": "https://api.github.com/repos/cloudflare/workers-sdk/git/blobs/779040e7366491229b00adaa09be89b849dc944d",
+      "html": "https://github.com/cloudflare/workers-sdk/blob/main/packages/vite-plugin-cloudflare/src/plugin-config.ts"
+    }
+  },
+  {
+    "name": "plugins",
+    "path": "packages/vite-plugin-cloudflare/src/plugins",
+    "sha": "fef047e6f781fd23a2008c5f0e56149c141088f2",
+    "size": 0,
+    "url": "https://api.github.com/repos/cloudflare/workers-sdk/contents/packages/vite-plugin-cloudflare/src/plugins?ref=main",
+    "html_url": "https://github.com/cloudflare/workers-sdk/tree/main/packages/vite-plugin-cloudflare/src/plugins",
+    "git_url": "https://api.github.com/repos/cloudflare/workers-sdk/git/trees/fef047e6f781fd23a2008c5f0e56149c141088f2",
+    "download_url": null,
+    "type": "dir",
+    "_links": {
+      "self": "https://api.github.com/repos/cloudflare/workers-sdk/contents/packages/vite-plugin-cloudflare/src/plugins?ref=main",
+      "git": "https://api.github.com/repos/cloudflare/workers-sdk/git/trees/fef047e6f781fd23a2008c5f0e56149c141088f2",
+      "html": "https://github.com/cloudflare/workers-sdk/tree/main/packages/vite-plugin-cloudflare/src/plugins"
+    }
+  },
+  {
+    "name": "request-handler.ts",
+    "path": "packages/vite-plugin-cloudflare/src/request-handler.ts",
+    "sha": "69eb4a2a1674074aa498d61b4628fd0b53460810",
+    "size": 9899,
+    "url": "https://api.github.com/repos/cloudflare/workers-sdk/contents/packages/vite-plugin-cloudflare/src/request-handler.ts?ref=main",
+    "html_url": "https://github.com/cloudflare/workers-sdk/blob/main/packages/vite-plugin-cloudflare/src/request-handler.ts",
+    "git_url": "https://api.github.com/repos/cloudflare/workers-sdk/git/blobs/69eb4a2a1674074aa498d61b4628fd0b53460810",
+    "download_url": "https://raw.githubusercontent.com/cloudflare/workers-sdk/main/packages/vite-plugin-cloudflare/src/request-handler.ts",
+    "type": "file",
+    "_links": {
+      "self": "https://api.github.com/repos/cloudflare/workers-sdk/contents/packages/vite-plugin-cloudflare/src/request-handler.ts?ref=main",
+      "git": "https://api.github.com/repos/cloudflare/workers-sdk/git/blobs/69eb4a2a1674074aa498d61b4628fd0b53460810",
+      "html": "https://github.com/cloudflare/workers-sdk/blob/main/packages/vite-plugin-cloudflare/src/request-handler.ts"
+    }
+  },
+  {
+    "name": "shared.ts",
+    "path": "packages/vite-plugin-cloudflare/src/shared.ts",
+    "sha": "489d11a4da01abbfb28d91d79a287e44a7a60e2d",
+    "size": 711,
+    "url": "https://api.github.com/repos/cloudflare/workers-sdk/contents/packages/vite-plugin-cloudflare/src/shared.ts?ref=main",
+    "html_url": "https://github.com/cloudflare/workers-sdk/blob/main/packages/vite-plugin-cloudflare/src/shared.ts",
+    "git_url": "https://api.github.com/repos/cloudflare/workers-sdk/git/blobs/489d11a4da01abbfb28d91d79a287e44a7a60e2d",
+    "download_url": "https://raw.githubusercontent.com/cloudflare/workers-sdk/main/packages/vite-plugin-cloudflare/src/shared.ts",
+    "type": "file",
+    "_links": {
+      "self": "https://api.github.com/repos/cloudflare/workers-sdk/contents/packages/vite-plugin-cloudflare/src/shared.ts?ref=main",
+      "git": "https://api.github.com/repos/cloudflare/workers-sdk/git/blobs/489d11a4da01abbfb28d91d79a287e44a7a60e2d",
+      "html": "https://github.com/cloudflare/workers-sdk/blob/main/packages/vite-plugin-cloudflare/src/shared.ts"
+    }
+  },
+  {
+    "name": "update-check.ts",
+    "path": "packages/vite-plugin-cloudflare/src/update-check.ts",
+    "sha": "0c0e44f770cd615eaac6ce7a3b75212fbf3099d6",
+    "size": 1128,
+    "url": "https://api.github.com/repos/cloudflare/workers-sdk/contents/packages/vite-plugin-cloudflare/src/update-check.ts?ref=main",
+    "html_url": "https://github.com/cloudflare/workers-sdk/blob/main/packages/vite-plugin-cloudflare/src/update-check.ts",
+    "git_url": "https://api.github.com/repos/cloudflare/workers-sdk/git/blobs/0c0e44f770cd615eaac6ce7a3b75212fbf3099d6",
+    "download_url": "https://raw.githubusercontent.com/cloudflare/workers-sdk/main/packages/vite-plugin-cloudflare/src/update-check.ts",
+    "type": "file",
+    "_links": {
+      "self": "https://api.github.com/repos/cloudflare/workers-sdk/contents/packages/vite-plugin-cloudflare/src/update-check.ts?ref=main",
+      "git": "https://api.github.com/repos/cloudflare/workers-sdk/git/blobs/0c0e44f770cd615eaac6ce7a3b75212fbf3099d6",
+      "html": "https://github.com/cloudflare/workers-sdk/blob/main/packages/vite-plugin-cloudflare/src/update-check.ts"
+    }
+  },
+  {
+    "name": "utils.ts",
+    "path": "packages/vite-plugin-cloudflare/src/utils.ts",
+    "sha": "a260ccc0845f88d67589d833d6aa5e10ef65d4e9",
+    "size": 1645,
+    "url": "https://api.github.com/repos/cloudflare/workers-sdk/contents/packages/vite-plugin-cloudflare/src/utils.ts?ref=main",
+    "html_url": "https://github.com/cloudflare/workers-sdk/blob/main/packages/vite-plugin-cloudflare/src/utils.ts",
+    "git_url": "https://api.github.com/repos/cloudflare/workers-sdk/git/blobs/a260ccc0845f88d67589d833d6aa5e10ef65d4e9",
+    "download_url": "https://raw.githubusercontent.com/cloudflare/workers-sdk/main/packages/vite-plugin-cloudflare/src/utils.ts",
+    "type": "file",
+    "_links": {
+      "self": "https://api.github.com/repos/cloudflare/workers-sdk/contents/packages/vite-plugin-cloudflare/src/utils.ts?ref=main",
+      "git": "https://api.github.com/repos/cloudflare/workers-sdk/git/blobs/a260ccc0845f88d67589d833d6aa5e10ef65d4e9",
+      "html": "https://github.com/cloudflare/workers-sdk/blob/main/packages/vite-plugin-cloudflare/src/utils.ts"
+    }
+  },
+  {
+    "name": "vite-config.ts",
+    "path": "packages/vite-plugin-cloudflare/src/vite-config.ts",
+    "sha": "2a5ccc2171fd9fcb84793e7d2762b7d887cca87d",
+    "size": 3018,
+    "url": "https://api.github.com/repos/cloudflare/workers-sdk/contents/packages/vite-plugin-cloudflare/src/vite-config.ts?ref=main",
+    "html_url": "https://github.com/cloudflare/workers-sdk/blob/main/packages/vite-plugin-cloudflare/src/vite-config.ts",
+    "git_url": "https://api.github.com/repos/cloudflare/workers-sdk/git/blobs/2a5ccc2171fd9fcb84793e7d2762b7d887cca87d",
+    "download_url": "https://raw.githubusercontent.com/cloudflare/workers-sdk/main/packages/vite-plugin-cloudflare/src/vite-config.ts",
+    "type": "file",
+    "_links": {
+      "self": "https://api.github.com/repos/cloudflare/workers-sdk/contents/packages/vite-plugin-cloudflare/src/vite-config.ts?ref=main",
+      "git": "https://api.github.com/repos/cloudflare/workers-sdk/git/blobs/2a5ccc2171fd9fcb84793e7d2762b7d887cca87d",
+      "html": "https://github.com/cloudflare/workers-sdk/blob/main/packages/vite-plugin-cloudflare/src/vite-config.ts"
+    }
+  },
+  {
+    "name": "websockets.ts",
+    "path": "packages/vite-plugin-cloudflare/src/websockets.ts",
+    "sha": "0909334390b119a13d2809a24a32bbf080d0d68e",
+    "size": 6535,
+    "url": "https://api.github.com/repos/cloudflare/workers-sdk/contents/packages/vite-plugin-cloudflare/src/websockets.ts?ref=main",
+    "html_url": "https://github.com/cloudflare/workers-sdk/blob/main/packages/vite-plugin-cloudflare/src/websockets.ts",
+    "git_url": "https://api.github.com/repos/cloudflare/workers-sdk/git/blobs/0909334390b119a13d2809a24a32bbf080d0d68e",
+    "download_url": "https://raw.githubusercontent.com/cloudflare/workers-sdk/main/packages/vite-plugin-cloudflare/src/websockets.ts",
+    "type": "file",
+    "_links": {
+      "self": "https://api.github.com/repos/cloudflare/workers-sdk/contents/packages/vite-plugin-cloudflare/src/websockets.ts?ref=main",
+      "git": "https://api.github.com/repos/cloudflare/workers-sdk/git/blobs/0909334390b119a13d2809a24a32bbf080d0d68e",
+      "html": "https://github.com/cloudflare/workers-sdk/blob/main/packages/vite-plugin-cloudflare/src/websockets.ts"
+    }
+  },
+  {
+    "name": "workers",
+    "path": "packages/vite-plugin-cloudflare/src/workers",
+    "sha": "d45862038109584b562021e9cfb405f1e8c318be",
+    "size": 0,
+    "url": "https://api.github.com/repos/cloudflare/workers-sdk/contents/packages/vite-plugin-cloudflare/src/workers?ref=main",
+    "html_url": "https://github.com/cloudflare/workers-sdk/tree/main/packages/vite-plugin-cloudflare/src/workers",
+    "git_url": "https://api.github.com/repos/cloudflare/workers-sdk/git/trees/d45862038109584b562021e9cfb405f1e8c318be",
+    "download_url": null,
+    "type": "dir",
+    "_links": {
+      "self": "https://api.github.com/repos/cloudflare/workers-sdk/contents/packages/vite-plugin-cloudflare/src/workers?ref=main",
+      "git": "https://api.github.com/repos/cloudflare/workers-sdk/git/trees/d45862038109584b562021e9cfb405f1e8c318be",
+      "html": "https://github.com/cloudflare/workers-sdk/tree/main/packages/vite-plugin-cloudflare/src/workers"
+    }
+  }
+]
