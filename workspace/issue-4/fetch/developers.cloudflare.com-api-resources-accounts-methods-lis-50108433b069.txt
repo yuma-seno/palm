@@ -1,0 +1,931 @@
+[Skip to content](#main-content)
+ This page is available in Markdown format. Markdown is recommended for AI
+ consumption. See [https://docs.cf-api-docs.workers.dev/api/accounts/methods/list/index.md](https://docs.cf-api-docs.workers.dev/api/accounts/methods/list/index.md) for this page, or
+ [https://docs.cf-api-docs.workers.dev/api/llms.txt](https://docs.cf-api-docs.workers.dev/api/llms.txt) for the full documentation index.
+ [API](/api/)
+
+[Log inDashboard](https://dash.cloudflare.com/)
+
+[API](/api/)
+
+:not([data-api-place])]:col-start-1 min-[90rem]:[&>:not([data-api-place])]:px-8">
+
+# List Accounts
+
+Generally Available
+
+GET
+
+https://api.cloudflare.com/client/v4/accounts
+
+List all accounts you have ownership or verified access to.
+
+List Accounts
+
+```
+cf accounts list
+```
+
+```
+curl https://api.cloudflare.com/client/v4/accounts \
+ -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN"
+```
+
+```
+import Cloudflare from 'cloudflare';
+
+const client = new Cloudflare({
+ apiToken: process.env['CLOUDFLARE_API_TOKEN'], // This is the default and can be omitted
+});
+
+// Automatically fetches more pages as needed.
+for await (const account of client.accounts.list()) {
+ console.log(account.id);
+}
+```
+
+```
+import os
+from cloudflare import Cloudflare
+
+client = Cloudflare(
+ api_token=os.environ.get("CLOUDFLARE_API_TOKEN"), # This is the default and can be omitted
+)
+page = client.accounts.list()
+page = page.result[0]
+print(page.id)
+```
+
+```
+package main
+
+import (
+ "context"
+ "fmt"
+
+ "github.com/cloudflare/cloudflare-go"
+ "github.com/cloudflare/cloudflare-go/accounts"
+ "github.com/cloudflare/cloudflare-go/option"
+)
+
+func main() {
+ client := cloudflare.NewClient(
+ option.WithAPIToken("Sn3lZJTBX6kkg7OdcBUAxOO963GEIyGQqnFTOFYY"),
+ )
+ page, err := client.Accounts.List(context.TODO(), accounts.AccountListParams{
+
+ })
+ if err != nil {
+ panic(err.Error())
+ }
+ fmt.Printf("%+v\n", page)
+}
+
+```
+
+```
+data "cloudflare_account" "example_account" {
+ account_id = "023e105f4ecef8ad9ca31a8372d0c353"
+}
+
+data "cloudflare_accounts" "example_accounts" {
+ direction = "desc"
+ name = "example.com"
+}
+```
+
+Response example
+
+```
+{
+ "errors": [],
+ "messages": [],
+ "success": true,
+ "result_info": {
+ "count": 1,
+ "page": 1,
+ "per_page": 20,
+ "total_count": 2000
+ },
+ "result": [
+ {
+ "created_on": "2014-03-01T12:21:02Z",
+ "id": "023e105f4ecef8ad9ca31a8372d0c353",
+ "legacy_flags": {
+ "enterprise_zone_quota": {
+ "available": 168,
+ "current": 82,
+ "maximum": 250
+ }
+ },
+ "managed_by": {
+ "parent_org_id": "4536bcfad5faccb111b47003c79917fa",
+ "parent_org_name": "Demo Parent Organization",
+ "root_org_id": "46f0a1ce86ec3d91fae00db3b8b48cee",
+ "should_display_parent_orgs": true
+ },
+ "name": "Demo Account",
+ "settings": {
+ "abuse_contact_email": "string",
+ "enforce_twofactor": false
+ },
+ "type": "standard"
+ }
+ ]
+}
+```
+
+```
+{
+ "errors": [
+ {
+ "code": 7003,
+ "message": "No route for the URI"
+ }
+ ],
+ "messages": [],
+ "result": null,
+ "success": false
+}
+```
+
+## Terraform
+
+### Data source`cloudflare_account`
+
+Called by this data source to read.
+
+Accepted Permissions
+
+- `Account Firewall Access Rules Read`
+
+- `Account Firewall Access Rules Write`
+
+- `Account Settings Read`
+
+- `Account Settings Write`
+
+- `Billing Read`
+
+- `Billing Write`
+
+- `DDoS Botnet Feed Read`
+
+- `DDoS Botnet Feed Write`
+
+- `DDoS Protection Read`
+
+- `DDoS Protection Write`
+
+- `DNS Firewall Read`
+
+- `DNS Firewall Write`
+
+- `DNS View Read`
+
+- `DNS View Write`
+
+- `Load Balancers Account Read`
+
+- `Load Balancers Account Write`
+
+- `Load Balancing: Monitors and Pools Read`
+
+- `Load Balancing: Monitors and Pools Write`
+
+- `SCIM Provisioning`
+
+- `Trust and Safety Read`
+
+- `Trust and Safety Write`
+
+- `Workers KV Storage Read`
+
+- `Workers KV Storage Write`
+
+- `Workers R2 Storage Read`
+
+- `Workers R2 Storage Write`
+
+- `Workers Scripts Read`
+
+- `Workers Scripts Write`
+
+- `Workers Tail Read`
+
+- `Zero Trust: PII Read`
+
+- account_id
+
+optional
+
+String
+
+Account identifier tag.
+
+- filter
+
+optional
+
+Attributes
+
+- direction
+
+String
+
+Direction to order results.
+Available values: "asc", "desc".
+
+- name
+
+String
+
+Name of the account.
+
+}
+
+- created_on
+
+read-only
+
+String
+
+Timestamp for the creation of the account
+
+- id
+
+read-only
+
+String
+
+Account identifier tag.
+
+- legacy_flags
+
+read-only
+
+Attributes
+
+Legacy account flags.
+
+- enterprise_zone_quota
+
+Attributes
+
+Enterprise zone quota for standard and enterprise accounts. Accounts without a quota have a maximum of 0.
+
+- available
+
+Number
+
+Number of additional Enterprise zones available. Returns 0 if the quota is not allocated or is exhausted.
+
+- current
+
+Number
+
+Current number of Enterprise zones.
+
+- maximum
+
+Number
+
+Maximum number of Enterprise zones allowed.
+
+}
+
+}
+
+- managed_by
+
+read-only
+
+Attributes
+
+Parent container details
+
+- parent_org_id
+
+String
+
+ID of the parent Organization, if one exists
+
+- parent_org_name
+
+String
+
+Name of the parent Organization, if one exists
+
+- root_org_id
+
+String
+
+ID of the root Organization, if one exists
+
+- should_display_parent_orgs
+
+Boolean
+
+Indicates whether the parent Organization hierarchy should be displayed
+
+}
+
+- name
+
+read-only
+
+String
+
+Account name
+
+- settings
+
+read-only
+
+Attributes
+
+Account settings
+
+- abuse_contact_email
+
+String
+
+Sets an abuse contact email to notify for abuse reports.
+
+- enforce_twofactor
+
+Boolean
+
+Indicates whether membership in this account requires that
+Two-Factor Authentication is enabled
+
+}
+
+- type
+
+read-only
+
+String
+
+Available values: "standard", "enterprise".
+
+### List data source`cloudflare_accounts`
+
+Called by this data source to read.
+
+- direction
+
+optional
+
+String
+
+Direction to order results.
+Available values: "asc", "desc".
+
+- max_items
+
+optional
+
+Number
+
+Max items to fetch, default: 1000
+
+- name
+
+optional
+
+String
+
+Name of the account.
+
+- result
+
+read-only
+
+Attributes List
+
+The items returned by the data source
+
+- created_on
+
+String
+
+Timestamp for the creation of the account
+
+- id
+
+String
+
+Identifier
+
+- legacy_flags
+
+Attributes
+
+Legacy account flags.
+
+- enterprise_zone_quota
+
+Attributes
+
+Enterprise zone quota for standard and enterprise accounts. Accounts without a quota have a maximum of 0.
+
+- available
+
+Number
+
+Number of additional Enterprise zones available. Returns 0 if the quota is not allocated or is exhausted.
+
+- current
+
+Number
+
+Current number of Enterprise zones.
+
+- maximum
+
+Number
+
+Maximum number of Enterprise zones allowed.
+
+}
+
+}
+
+- managed_by
+
+Attributes
+
+Parent container details
+
+- parent_org_id
+
+String
+
+ID of the parent Organization, if one exists
+
+- parent_org_name
+
+String
+
+Name of the parent Organization, if one exists
+
+- root_org_id
+
+String
+
+ID of the root Organization, if one exists
+
+- should_display_parent_orgs
+
+Boolean
+
+Indicates whether the parent Organization hierarchy should be displayed
+
+}
+
+- name
+
+String
+
+Account name
+
+- settings
+
+Attributes
+
+Account settings
+
+- abuse_contact_email
+
+String
+
+Sets an abuse contact email to notify for abuse reports.
+
+- enforce_twofactor
+
+Boolean
+
+Indicates whether membership in this account requires that
+Two-Factor Authentication is enabled
+
+}
+
+- type
+
+String
+
+Available values: "standard", "enterprise".
+
+}
+
+## Authorization
+
+One of the following:
+
+- API Token
+
+- Authorization
+
+HTTP Bearer
+
+required
+
+`Authorization: Bearer <token>`
+
+The preferred authorization scheme for interacting with the Cloudflare API. [Create a token](https://developers.cloudflare.com/fundamentals/api/get-started/create-token/).
+
+}
+
+- API Email + API Key
+
+- X-Auth-Email
+
+API key in header
+
+required
+
+`X-Auth-Email: <email>`
+
+The previous authorization scheme for interacting with the Cloudflare API, used in conjunction with a Global API key.
+
+- X-Auth-Key
+
+API key in header
+
+required
+
+`X-Auth-Key: <key>`
+
+The previous authorization scheme for interacting with the Cloudflare API. When possible, use API tokens instead of Global API keys.
+
+}
+
+## Query parameters
+
+- name
+
+optional
+
+string
+
+Name of the account.
+
+example: "example.com"
+
+- page
+
+optional
+
+number
+
+Page number of paginated results.
+
+minimum: 1 · default: 1
+
+- per_page
+
+optional
+
+number
+
+Maximum number of results per page.
+
+maximum: 50 · minimum: 5 · default: 20
+
+- direction
+
+optional
+
+asc
+
+or
+
+desc
+
+Direction to order results.
+
+example: "desc"
+
+## Returns
+
+### 200
+
+List Accounts response
+
+ JSON
+
+- errors
+
+array of
+
+object
+
+- code
+
+integer
+
+minimum: 1000
+
+- message
+
+string
+
+- documentation_url
+
+optional
+
+string
+
+- source
+
+optional
+
+object
+
+- pointer
+
+optional
+
+string
+
+}
+
+}
+
+- messages
+
+array of
+
+object
+
+- code
+
+integer
+
+minimum: 1000
+
+- message
+
+string
+
+- documentation_url
+
+optional
+
+string
+
+- source
+
+optional
+
+object
+
+- pointer
+
+optional
+
+string
+
+}
+
+}
+
+- success
+
+true
+
+Whether the API call was successful.
+
+- result_info
+
+optional
+
+object
+
+- count
+
+optional
+
+number
+
+Total number of results for the requested service
+
+- page
+
+optional
+
+number
+
+Current page within paginated list of results
+
+- per_page
+
+optional
+
+number
+
+Number of results per page of results
+
+- total_count
+
+optional
+
+number
+
+Total results available without any search parameters
+
+}
+
+- result
+
+optional
+
+array of
+
+object
+
+- id
+
+string
+
+Identifier
+
+maxLength: 32 · minLength: 32
+
+- name
+
+string
+
+Account name. When creating or updating an account, the name is limited to 65 UTF-8 bytes.
+
+- type
+
+standard
+
+or
+
+enterprise
+
+- created_on
+
+optional
+
+string
+
+Timestamp for the creation of the account
+
+format: date-time
+
+- legacy_flags
+
+optional
+
+object
+
+Legacy account flags.
+
+- enterprise_zone_quota
+
+optional
+
+object
+
+Enterprise zone quota for standard and enterprise accounts. Accounts without a quota have a maximum of 0.
+
+- available
+
+optional
+
+integer
+
+Number of additional Enterprise zones available. Returns 0 if the quota is not allocated or is exhausted.
+
+- current
+
+optional
+
+integer
+
+Current number of Enterprise zones.
+
+- maximum
+
+optional
+
+integer
+
+Maximum number of Enterprise zones allowed.
+
+}
+
+}
+
+- managed_by
+
+optional
+
+object
+
+Parent container details
+
+- parent_org_id
+
+optional
+
+string
+
+ID of the parent Organization, if one exists
+
+maxLength: 32
+
+- parent_org_name
+
+optional
+
+string
+
+Name of the parent Organization, if one exists
+
+- root_org_id
+
+optional
+
+string
+
+ID of the root Organization, if one exists
+
+maxLength: 32
+
+- should_display_parent_orgs
+
+optional
+
+boolean
+
+Indicates whether the parent Organization hierarchy should be displayed
+
+}
+
+- settings
+
+optional
+
+object
+
+Account settings
+
+- abuse_contact_email
+
+optional
+
+string
+
+Sets an abuse contact email to notify for abuse reports.
+
+- enforce_twofactor
+
+optional
+
+boolean
+
+Indicates whether membership in this account requires that
+Two-Factor Authentication is enabled
+
+default: false
+
+}
+
+}
+
+### 4XX
+
+List Accounts response failure JSON
+
+- errors
+
+array of
+
+object
+
+minLength: 1
+
+- messages
+
+array of
+
+object
+
+- result
+
+null
+
+or null
+
+- success
+
+false
+
+Whether the API call was successful.
+
+/
