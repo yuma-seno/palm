@@ -1,3 +1,5 @@
+import { env } from 'cloudflare:test'
+import { resolve } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { accountIdOf, databaseIdOf, provisioned } from '../scripts/provision.mjs'
 
@@ -84,20 +86,23 @@ describe('the configuration that is deployed', () => {
     expect(deployed.d1_databases[0].migrations_dir).toBe(BUILT_CONFIG.d1_databases[0].migrations_dir)
   })
 
-  it('applies the repository migrations from the built configuration, as wrangler resolves them', async () => {
-    // This reads the real `npm run build` output, not a fixture: if the build
-    // ever stops writing migrations_dir, the migrations apply would look in
-    // dist/palm_poker/migrations and find nothing. The test runner's fs is the
-    // Workers sandbox (the bundle only), so the build output is read through
-    // imports the pool resolves against the real filesystem.
-    const built = await import('../dist/palm_poker/wrangler.json', { with: { type: 'json' } })
-    // wrangler resolves migrations_dir against the built config's directory:
-    // dist/palm_poker + ../../migrations is the repository's migrations/. The
-    // import below goes through that same chain, so it proves the target the
-    // deploy would read exists on the real filesystem.
-    expect(built.default.d1_databases[0].migrations_dir).toBe('../../migrations')
-    const sql = await import('../../migrations/0001_auth.sql', { with: { type: 'text' } })
-    expect(sql.default).toContain('CREATE TABLE')
+  it('applies the repository migrations from the built configuration, as wrangler resolves them', () => {
+    // wrangler resolves `migrations_dir` against the directory of the config file
+    // it is given, and provision hands it the built one in dist/palm_poker. The
+    // value the build writes there has to land on this repository's migrations/:
+    // both sides below are resolved the same way, so this holds wherever the
+    // build runs, and needs no build output to check.
+    const migrationsDir = provisioned(BUILT_CONFIG, { accountId: 'account', databaseId: 'database' })
+      .d1_databases[0].migrations_dir
+
+    expect(resolve('dist/palm_poker', migrationsDir)).toBe(resolve('migrations'))
+  })
+
+  it('finds the migration the deploy applies in that directory', () => {
+    // Not a fixture: the suite's config reads ./migrations from the repository
+    // (vitest.config.ts) and the runner hands the result over as TEST_MIGRATIONS,
+    // so this says the directory the check above resolves to holds the migration.
+    expect(env.TEST_MIGRATIONS.map((migration) => migration.name)).toContain('0001_auth.sql')
   })
 
   it('leaves the placeholder in wrangler.jsonc alone, so local dev needs no account', () => {
