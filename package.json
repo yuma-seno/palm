@@ -9,7 +9,7 @@
     "test": "vitest run",
     "preview": "vite preview",
     "typecheck": "tsc --noEmit -p tsconfig.app.json && tsc --noEmit -p tsconfig.worker.json && tsc --noEmit -p tsconfig.game.json && tsc --noEmit -p tsconfig.node.json",
-    "deploy": "npm run build && wrangler deploy"
+    "deploy": "npm run build && node scripts/provision.mjs && wrangler deploy"
   },
   "dependencies": {
     "@simplewebauthn/browser": "^14.0.0",

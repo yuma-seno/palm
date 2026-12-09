@@ -71,7 +71,23 @@ checks:
 deploy:
   # Ships when a change lands on a branch. `branches` is how you say which; leave it
   # out and it means the default branch.
-  on_merge: []
+  #
+  # `production` is everything this project needs in Cloudflare:
+  #
+  #   - `npm run deploy` builds, then `scripts/provision.mjs` takes the account id
+  #     from CLOUDFLARE_API_TOKEN, creates the `palm-poker` D1 database when the
+  #     account has none, writes both ids into the built configuration and applies
+  #     the migrations, then `wrangler deploy` ships the Worker.
+  #   - the second command sets the one thing `wrangler deploy` does not: AUTH_SECRET,
+  #     which signs session tokens. It comes from the repository rather than being
+  #     generated here, so that a deploy can never rotate a live signing key, and it
+  #     is set after the Worker exists on the first deployment.
+  on_merge:
+    - name: production
+      secrets: [CLOUDFLARE_API_TOKEN, AUTH_SECRET]
+      commands:
+        - npm run deploy
+        - 'test -n "$AUTH_SECRET" || { echo "AUTH_SECRET is empty: add the repository secret AUTH_SECRET" >&2; exit 1; }; printf "%s" "$AUTH_SECRET" | npx wrangler secret put AUTH_SECRET'
   # on_merge:
   #   - name: staging
   #     branches: [develop]
