@@ -101,8 +101,8 @@ printf '%s' "$AUTH_SECRET" | npx wrangler secret put AUTH_SECRET
 
 ## 困ったときに
 
-- `workers.dev` のサブドメインでデプロイが止まる — アカウントにサブドメインがまだありません。provision が API で自動登録するので、通常はもう止まりません。登録できなかったときは stderr に `provision: could not register a workers.dev subdomain for the account ...: PUT ... answered <status> <body>` が出て、デプロイはそのまま続きます（続きの `wrangler deploy` が同じ問題を自分の言葉でもう一度言います）。ステータスが `403` ならトークンの権限（手順 1）、`409` が続くなら名前の衝突です。手で登録するなら、ダッシュボードの Workers & Pages → 設定、または手元で `npx wrangler deploy` を一度対話で走らせて「はい」と答えてください（以後のデプロイは確認を求めません）
-- `provision: could not read the workers.dev subdomain of the account ...: GET ... answered <status>` が出る — サブドメインを読めていません。読めていない状態で登録すると、既にある名前とは別の名前を足して公開 URL が変わるため、provision は登録に進みません。段は `GET` です。ここで止まったときの `wrangler deploy` は、既にあるサブドメインを使ってそのまま公開できます（読めなかっただけで、無かったとは限りません）
+- `workers.dev` のサブドメインでデプロイが止まる — アカウントにサブドメインがまだありません。provision が API で自動登録するので、通常はもう止まりません（「無い」は Cloudflare ではエラーコード `10007` で返り、provision はそれを「無い」として登録に進みます）。登録できなかったときは stderr に `provision: could not register a workers.dev subdomain for the account ...: PUT ...` が出て、デプロイはそのまま続きます（続きの `wrangler deploy` が同じ問題を自分の言葉でもう一度言います）。本文の `errors[0].code` が `10000`（ステータスは `403`）ならトークンの権限（手順 1）、`10031` か `409` なら名前が他のアカウントに取られています。手で登録するなら、ダッシュボードの Workers & Pages → 設定、または手元で `npx wrangler deploy` を一度対話で走らせて「はい」と答えてください（以後のデプロイは確認を求めません）
+- `provision: could not read the workers.dev subdomain of the account ...: GET ...` が出る — サブドメインを読めていません（`10007` は「無い」なのでこの行にはなりません）。読めていない状態で登録すると、既にある名前とは別の名前を足して公開 URL が変わるため、provision は登録に進みません。段は `GET` です。ここで止まったときの `wrangler deploy` は、既にあるサブドメインを使ってそのまま公開できます（読めなかっただけで、無かったとは限りません）
 - `d1 list` や `d1 create` が認証エラー（`Authentication error` / 403）で止まる — トークンに `D1` の `Edit` がありません。手順 1 の 3 をやり直します
 - `the API token is not associated with an account` が出る — トークンからアカウントを読めていません。アカウントを読める権限（「Edit Cloudflare Workers」テンプレートの `Account Settings Read` など）を足すか、アカウント単位のトークンにします
 - `AUTH_SECRET is empty` が出る — `config.yaml` は `AUTH_SECRET` を使うと宣言していますが、リポジトリにそのシークレットがありません。手順 2 をやり直します

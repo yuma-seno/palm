@@ -170,8 +170,10 @@ describe('the workers.dev subdomain a first deploy needs', () => {
   })
 
   it('is registered from the account name when the account has none', async () => {
+    // Cloudflare answers "this account has none" as an error, not as an empty
+    // result: 10007, which is what wrangler reads to decide the same thing.
     const { fetchImpl, calls } = stub([
-      { body: { success: true, result: null } },
+      { status: 404, body: { success: false, errors: [{ code: 10007, message: 'subdomain not found' }] } },
       { body: { success: true, result: { subdomain: 'someone' } } },
     ])
     const { run, warn } = ensure({ fetch: fetchImpl })
@@ -185,7 +187,7 @@ describe('the workers.dev subdomain a first deploy needs', () => {
 
   it('is a warning and no failure when the registration is refused', async () => {
     const { fetchImpl } = stub([
-      { body: { success: true, result: null } },
+      { status: 404, body: { success: false, errors: [{ code: 10007, message: 'subdomain not found' }] } },
       { status: 403, body: { success: false, errors: [{ code: 10000, message: 'Authentication error' }] } },
     ])
     const { run, warn } = ensure({ fetch: fetchImpl })
@@ -196,28 +198,49 @@ describe('the workers.dev subdomain a first deploy needs', () => {
     expect(warn[0]).toContain('Authentication error')
   })
 
-  it('is registered under four random characters when another account holds the name', async () => {
-    const { fetchImpl, calls } = stub([
-      { body: { success: true, result: null } },
-      { status: 409, body: { success: false, errors: [{ message: 'subdomain already exists' }] } },
-      { body: { success: true, result: null } },
-    ])
-    const { run, warn } = ensure({ fetch: fetchImpl, subdomain: 'palm-poker' })
+  it('is registered under four random characters when another account holds the name, whatever status says so', async () => {
+    for (const taken of [
+      { status: 409, body: { success: false, errors: [{ code: 10031, message: 'subdomain is unavailable' }] } },
+      { status: 400, body: { success: false, errors: [{ code: 10031, message: 'subdomain is unavailable' }] } },
+    ]) {
+      const { fetchImpl, calls } = stub([
+        { status: 404, body: { success: false, errors: [{ code: 10007, message: 'subdomain not found' }] } },
+        taken,
+        { body: { success: true, result: null } },
+      ])
+      const { run, warn } = ensure({ fetch: fetchImpl, subdomain: 'palm-poker' })
 
-    const registered = await run()
-    expect(registered).toMatch(/^palm-poker[a-z0-9]{4}$/)
-    expect(calls.map((call) => call.method)).toEqual(['GET', 'PUT', 'PUT'])
-    expect(calls[2].body).toEqual({ subdomain: registered })
-    expect(warn).toEqual([])
+      const registered = await run()
+      expect(registered).toMatch(/^palm-poker[a-z0-9]{4}$/)
+      expect(calls.map((call) => call.method)).toEqual(['GET', 'PUT', 'PUT'])
+      expect(calls[2].body).toEqual({ subdomain: registered })
+      expect(warn).toEqual([])
+    }
   })
 
   it('is left unregistered when the current one cannot be read', async () => {
-    const { fetchImpl, calls } = stub([{ status: 500, body: { success: false } }])
+    // 10000 is "this token may not read the subdomain": the account may well have
+    // one, so registering over the guess would add a second name.
+    const { fetchImpl, calls } = stub([
+      { status: 403, body: { success: false, errors: [{ code: 10000, message: 'Authentication error' }] } },
+    ])
     const { run, warn } = ensure({ fetch: fetchImpl })
 
     await expect(run()).resolves.toBeNull()
     expect(calls.map((call) => call.method)).toEqual(['GET'])
-    expect(warn[0]).toContain('500')
+    expect(warn[0]).toContain('403')
+  })
+
+  it('is a warning rather than a failed deploy when the request never leaves', async () => {
+    const { run, warn } = ensure({
+      fetch: async () => {
+        throw new TypeError('fetch failed')
+      },
+    })
+
+    await expect(run()).resolves.toBeNull()
+    expect(warn[0]).toContain('could not be sent')
+    expect(warn[0]).toContain('fetch failed')
   })
 })
 

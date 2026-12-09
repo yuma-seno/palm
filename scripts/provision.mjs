@@ -35,6 +35,14 @@ const API = 'https://api.cloudflare.com/client/v4'
  */
 const SUFFIX_ALPHABET = 'abcdefghjkmnpqrstuvwxyz23456789'
 
+// The Cloudflare error codes this endpoint answers with, and the meaning wrangler
+// gives them (`getWorkersDevSubdomainInternal` and `registerSubdomain` in
+// wrangler-dist/cli.js read the same three): the account has no subdomain, and
+// the name asked for is another account's. The statuses are not checked —
+// wrangler does not check them either, and the code is the answer's meaning.
+const NO_SUBDOMAIN = 10007
+const NAME_UNAVAILABLE = 10031
+
 function log(message) {
   console.log(`provision: ${message}`)
 }
@@ -126,6 +134,12 @@ export function subdomainOf(body) {
   return typeof subdomain === 'string' && subdomain !== '' ? subdomain : null
 }
 
+/** The Cloudflare error code a body carries, or null when it carries none. */
+function errorCodeOf(body) {
+  const [error] = body?.errors ?? []
+  return typeof error?.code === 'number' ? error.code : null
+}
+
 /** What a body adds to a log line: enough of it to name the refusal, never the whole of it. */
 function summarised(body) {
   if (body === null) return '(no JSON body)'
@@ -133,15 +147,42 @@ function summarised(body) {
   return text.length > 300 ? `${text.slice(0, 300)}…` : text
 }
 
+/**
+ * One request to the account API, as a value rather than an exception.
+ *
+ * Nothing this returns throws: a deploy that stopped here would report a
+ * subdomain's problem as a failed deployment, and the `reason` is what the
+ * warning says about it — the status, or why there was none, which is all a
+ * request that never reached Cloudflare has to show for itself.
+ */
 async function call(fetchImpl, url, init) {
-  const response = await fetchImpl(url, init)
+  let response
+  try {
+    response = await fetchImpl(url, init)
+  } catch (error) {
+    const reason = error instanceof Error ? error.message : String(error)
+    return { ok: false, status: null, body: null, reason: `could not be sent: ${reason}` }
+  }
   let body = null
   try {
     body = await response.json()
   } catch {
     // Not every failure has a JSON body; the status in the log line still names it.
   }
-  return { ok: response.ok, status: response.status, body }
+  return { ok: response.ok, status: response.status, body, reason: `answered ${response.status} ${summarised(body)}` }
+}
+
+/**
+ * Whether a failed read means the account has no subdomain.
+ *
+ * Cloudflare answers "this account has none" with an error rather than an empty
+ * result, and wrangler reads it by the code alone: 10007, whichever status it
+ * arrives with. 404 is here for the same answer in its HTTP form. Every other
+ * failure — 10000, a 5xx, a request that never left — says nothing about whether
+ * one exists, and a PUT on that guess would register a second name over a live one.
+ */
+function absent({ status, body }) {
+  return status === 404 || errorCodeOf(body) === NO_SUBDOMAIN
 }
 
 /**
@@ -160,15 +201,12 @@ export async function ensureSubdomain({ accountId, subdomain, token, fetch: fetc
   const headers = { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' }
 
   const read = await call(fetchImpl, url, { method: 'GET', headers })
-  if (!read.ok) {
-    // Not registered rather than unreadable. An account that has one and whose
-    // GET failed would get a second one from a PUT, and a second workers.dev
-    // name moves every URL the deployment already handed out.
-    warn(`could not read the workers.dev subdomain of the account ${accountId}: GET ${url} answered ${read.status} ${summarised(read.body)}`)
-    return null
-  }
   const existing = subdomainOf(read.body)
   if (existing !== null) return existing
+  if (!read.ok && !absent(read)) {
+    warn(`could not read the workers.dev subdomain of the account ${accountId}: GET ${url} ${read.reason}`)
+    return null
+  }
 
   log(`the account ${accountId} has no workers.dev subdomain: registering ${subdomain}`)
   // workers.dev names are held by one account in the world, so a common name is
@@ -176,13 +214,13 @@ export async function ensureSubdomain({ accountId, subdomain, token, fetch: fetc
   // is as far as this goes: a second collision is not what another retry fixes.
   let written = await call(fetchImpl, url, { method: 'PUT', headers, body: JSON.stringify({ subdomain }) })
   let registered = subdomain
-  if (written.status === 409) {
+  if (written.status === 409 || errorCodeOf(written.body) === NAME_UNAVAILABLE) {
     registered = `${subdomain}${randomSuffix()}`
     log(`the workers.dev subdomain ${subdomain} is taken by another account: registering ${registered} instead`)
     written = await call(fetchImpl, url, { method: 'PUT', headers, body: JSON.stringify({ subdomain: registered }) })
   }
   if (!written.ok) {
-    warn(`could not register a workers.dev subdomain for the account ${accountId}: PUT ${url} answered ${written.status} ${summarised(written.body)}`)
+    warn(`could not register a workers.dev subdomain for the account ${accountId}: PUT ${url} ${written.reason}`)
     return null
   }
   // The answer to a successful PUT carries the name that was registered; the one
