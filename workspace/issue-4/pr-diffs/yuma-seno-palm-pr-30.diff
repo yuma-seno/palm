@@ -1,5 +1,5 @@
 diff --git a/docs/deploy.md b/docs/deploy.md
-index accfb6c..b415a7b 100644
+index accfb6c..178995e 100644
 --- a/docs/deploy.md
 +++ b/docs/deploy.md
 @@ -7,7 +7,7 @@
@@ -63,13 +63,13 @@ index accfb6c..b415a7b 100644
  ## 困ったときに
  
 -- `wrangler deploy` が `workers.dev` のサブドメイン登録の確認で止まる — アカウントに workers.dev のサブドメインがまだありません。ダッシュボードで登録するか、手元で `npx wrangler deploy` を一度対話で走らせて「はい」と答えてください（以後のデプロイは確認を求めません）
-+- `workers.dev` のサブドメインでデプロイが止まる — アカウントにサブドメインがまだありません。provision が API で自動登録するので、通常はもう止まりません。登録できなかったときは stderr に `provision: could not register a workers.dev subdomain for the account ...: PUT ... answered <status> <body>` が出て、デプロイはそのまま続きます（続きの `wrangler deploy` が同じ問題を自分の言葉でもう一度言います）。ステータスが `403` ならトークンの権限（手順 1）、`409` が続くなら名前の衝突です。手で登録するなら、ダッシュボードの Workers & Pages → 設定、または手元で `npx wrangler deploy` を一度対話で走らせて「はい」と答えてください（以後のデプロイは確認を求めません）
-+- `provision: could not read the workers.dev subdomain of the account ...: GET ... answered <status>` が出る — サブドメインを読めていません。読めていない状態で登録すると、既にある名前とは別の名前を足して公開 URL が変わるため、provision は登録に進みません。段は `GET` です。ここで止まったときの `wrangler deploy` は、既にあるサブドメインを使ってそのまま公開できます（読めなかっただけで、無かったとは限りません）
++- `workers.dev` のサブドメインでデプロイが止まる — アカウントにサブドメインがまだありません。provision が API で自動登録するので、通常はもう止まりません（「無い」は Cloudflare ではエラーコード `10007` で返り、provision はそれを「無い」として登録に進みます）。登録できなかったときは stderr に `provision: could not register a workers.dev subdomain for the account ...: PUT ...` が出て、デプロイはそのまま続きます（続きの `wrangler deploy` が同じ問題を自分の言葉でもう一度言います）。本文の `errors[0].code` が `10000`（ステータスは `403`）ならトークンの権限（手順 1）、`10031` か `409` なら名前が他のアカウントに取られています。手で登録するなら、ダッシュボードの Workers & Pages → 設定、または手元で `npx wrangler deploy` を一度対話で走らせて「はい」と答えてください（以後のデプロイは確認を求めません）
++- `provision: could not read the workers.dev subdomain of the account ...: GET ...` が出る — サブドメインを読めていません（`10007` は「無い」なのでこの行にはなりません）。読めていない状態で登録すると、既にある名前とは別の名前を足して公開 URL が変わるため、provision は登録に進みません。段は `GET` です。ここで止まったときの `wrangler deploy` は、既にあるサブドメインを使ってそのまま公開できます（読めなかっただけで、無かったとは限りません）
  - `d1 list` や `d1 create` が認証エラー（`Authentication error` / 403）で止まる — トークンに `D1` の `Edit` がありません。手順 1 の 3 をやり直します
  - `the API token is not associated with an account` が出る — トークンからアカウントを読めていません。アカウントを読める権限（「Edit Cloudflare Workers」テンプレートの `Account Settings Read` など）を足すか、アカウント単位のトークンにします
  - `AUTH_SECRET is empty` が出る — `config.yaml` は `AUTH_SECRET` を使うと宣言していますが、リポジトリにそのシークレットがありません。手順 2 をやり直します
 diff --git a/scripts/provision.mjs b/scripts/provision.mjs
-index 8e0665f..02cd7c8 100644
+index 8e0665f..1d9b3cf 100644
 --- a/scripts/provision.mjs
 +++ b/scripts/provision.mjs
 @@ -1,6 +1,6 @@
@@ -93,7 +93,7 @@ index 8e0665f..02cd7c8 100644
   * It patches dist/palm_poker/wrangler.json, which is the file `wrangler deploy`
   * reads (the Vite plugin points wrangler at it), rather than wrangler.jsonc, so
   * the repository keeps its placeholder id and local dev keeps working with no
-@@ -20,6 +26,14 @@ import { join } from 'node:path'
+@@ -20,6 +26,22 @@ import { join } from 'node:path'
  import { pathToFileURL } from 'node:url'
  
  const DIST = 'dist'
@@ -105,10 +105,18 @@ index 8e0665f..02cd7c8 100644
 + * another are absent from it, which is the whole point of the set.
 + */
 +const SUFFIX_ALPHABET = 'abcdefghjkmnpqrstuvwxyz23456789'
++
++// The Cloudflare error codes this endpoint answers with, and the meaning wrangler
++// gives them (`getWorkersDevSubdomainInternal` and `registerSubdomain` in
++// wrangler-dist/cli.js read the same three): the account has no subdomain, and
++// the name asked for is another account's. The statuses are not checked —
++// wrangler does not check them either, and the code is the answer's meaning.
++const NO_SUBDOMAIN = 10007
++const NAME_UNAVAILABLE = 10031
  
  function log(message) {
    console.log(`provision: ${message}`)
-@@ -43,7 +57,7 @@ function wrangler(args, accountId) {
+@@ -43,7 +65,7 @@ function wrangler(args, accountId) {
   * The account the token can read. `wrangler whoami --json` answers with
   * `{"loggedIn": true, "accounts": [{"id": "...", "name": "..."}], ...}`.
   */
@@ -117,7 +125,7 @@ index 8e0665f..02cd7c8 100644
    const [account] = whoami?.accounts ?? []
    if (typeof account?.id !== 'string' || account.id === '') {
      throw new Error(
-@@ -51,7 +65,11 @@ export function accountIdOf(whoami) {
+@@ -51,7 +73,11 @@ export function accountIdOf(whoami) {
          '"Edit Cloudflare Workers" template has it) or use an account-scoped token for the account.',
      )
    }
@@ -130,7 +138,7 @@ index 8e0665f..02cd7c8 100644
  }
  
  /**
-@@ -83,6 +101,95 @@ export function provisioned(config, { accountId, databaseId }) {
+@@ -83,6 +109,125 @@ export function provisioned(config, { accountId, databaseId }) {
    return { ...config, account_id: accountId, d1_databases: [{ ...database, database_id: databaseId }] }
  }
  
@@ -159,6 +167,12 @@ index 8e0665f..02cd7c8 100644
 +  return typeof subdomain === 'string' && subdomain !== '' ? subdomain : null
 +}
 +
++/** The Cloudflare error code a body carries, or null when it carries none. */
++function errorCodeOf(body) {
++  const [error] = body?.errors ?? []
++  return typeof error?.code === 'number' ? error.code : null
++}
++
 +/** What a body adds to a log line: enough of it to name the refusal, never the whole of it. */
 +function summarised(body) {
 +  if (body === null) return '(no JSON body)'
@@ -166,15 +180,42 @@ index 8e0665f..02cd7c8 100644
 +  return text.length > 300 ? `${text.slice(0, 300)}…` : text
 +}
 +
++/**
++ * One request to the account API, as a value rather than an exception.
++ *
++ * Nothing this returns throws: a deploy that stopped here would report a
++ * subdomain's problem as a failed deployment, and the `reason` is what the
++ * warning says about it — the status, or why there was none, which is all a
++ * request that never reached Cloudflare has to show for itself.
++ */
 +async function call(fetchImpl, url, init) {
-+  const response = await fetchImpl(url, init)
++  let response
++  try {
++    response = await fetchImpl(url, init)
++  } catch (error) {
++    const reason = error instanceof Error ? error.message : String(error)
++    return { ok: false, status: null, body: null, reason: `could not be sent: ${reason}` }
++  }
 +  let body = null
 +  try {
 +    body = await response.json()
 +  } catch {
 +    // Not every failure has a JSON body; the status in the log line still names it.
 +  }
-+  return { ok: response.ok, status: response.status, body }
++  return { ok: response.ok, status: response.status, body, reason: `answered ${response.status} ${summarised(body)}` }
++}
++
++/**
++ * Whether a failed read means the account has no subdomain.
++ *
++ * Cloudflare answers "this account has none" with an error rather than an empty
++ * result, and wrangler reads it by the code alone: 10007, whichever status it
++ * arrives with. 404 is here for the same answer in its HTTP form. Every other
++ * failure — 10000, a 5xx, a request that never left — says nothing about whether
++ * one exists, and a PUT on that guess would register a second name over a live one.
++ */
++function absent({ status, body }) {
++  return status === 404 || errorCodeOf(body) === NO_SUBDOMAIN
 +}
 +
 +/**
@@ -193,15 +234,12 @@ index 8e0665f..02cd7c8 100644
 +  const headers = { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' }
 +
 +  const read = await call(fetchImpl, url, { method: 'GET', headers })
-+  if (!read.ok) {
-+    // Not registered rather than unreadable. An account that has one and whose
-+    // GET failed would get a second one from a PUT, and a second workers.dev
-+    // name moves every URL the deployment already handed out.
-+    warn(`could not read the workers.dev subdomain of the account ${accountId}: GET ${url} answered ${read.status} ${summarised(read.body)}`)
-+    return null
-+  }
 +  const existing = subdomainOf(read.body)
 +  if (existing !== null) return existing
++  if (!read.ok && !absent(read)) {
++    warn(`could not read the workers.dev subdomain of the account ${accountId}: GET ${url} ${read.reason}`)
++    return null
++  }
 +
 +  log(`the account ${accountId} has no workers.dev subdomain: registering ${subdomain}`)
 +  // workers.dev names are held by one account in the world, so a common name is
@@ -209,13 +247,13 @@ index 8e0665f..02cd7c8 100644
 +  // is as far as this goes: a second collision is not what another retry fixes.
 +  let written = await call(fetchImpl, url, { method: 'PUT', headers, body: JSON.stringify({ subdomain }) })
 +  let registered = subdomain
-+  if (written.status === 409) {
++  if (written.status === 409 || errorCodeOf(written.body) === NAME_UNAVAILABLE) {
 +    registered = `${subdomain}${randomSuffix()}`
 +    log(`the workers.dev subdomain ${subdomain} is taken by another account: registering ${registered} instead`)
 +    written = await call(fetchImpl, url, { method: 'PUT', headers, body: JSON.stringify({ subdomain: registered }) })
 +  }
 +  if (!written.ok) {
-+    warn(`could not register a workers.dev subdomain for the account ${accountId}: PUT ${url} answered ${written.status} ${summarised(written.body)}`)
++    warn(`could not register a workers.dev subdomain for the account ${accountId}: PUT ${url} ${written.reason}`)
 +    return null
 +  }
 +  // The answer to a successful PUT carries the name that was registered; the one
@@ -226,7 +264,7 @@ index 8e0665f..02cd7c8 100644
  /**
   * The configuration the build wrote. Its directory is derived from the Worker
   * name (`palm-poker` becomes `palm_poker`), so it is found rather than spelled.
-@@ -98,7 +205,7 @@ function builtConfigPath() {
+@@ -98,7 +243,7 @@ function builtConfigPath() {
    return built[0]
  }
  
@@ -235,7 +273,7 @@ index 8e0665f..02cd7c8 100644
    const configPath = builtConfigPath()
    const config = JSON.parse(readFileSync(configPath, 'utf8'))
    const databaseName = config.d1_databases?.[0]?.database_name
-@@ -106,7 +213,9 @@ function main() {
+@@ -106,7 +251,9 @@ function main() {
      throw new Error(`the built configuration ${configPath} declares no database_name to provision`)
    }
  
@@ -246,7 +284,7 @@ index 8e0665f..02cd7c8 100644
  
    // Said in the environment from here on: a person can belong to more than one
    // account, and every later command has to act on the token's own.
-@@ -127,13 +236,31 @@ function main() {
+@@ -127,13 +274,31 @@ function main() {
    // and the confirmation is skipped where there is nobody to ask (CI).
    wrangler(['d1', 'migrations', 'apply', databaseName, '--remote', '--config', configPath], accountId)
    log(`applied the migrations to ${databaseName}`)
@@ -283,7 +321,7 @@ index 8e0665f..02cd7c8 100644
 +  })
  }
 diff --git a/test/provision.test.mjs b/test/provision.test.mjs
-index 0ceb65c..d431c44 100644
+index 0ceb65c..e951b00 100644
 --- a/test/provision.test.mjs
 +++ b/test/provision.test.mjs
 @@ -1,7 +1,14 @@
@@ -302,7 +340,7 @@ index 0ceb65c..d431c44 100644
  
  // The shapes below are wrangler's own: `wrangler whoami --json` answers with
  // this object and `wrangler d1 list --json` with this array, and the
-@@ -112,3 +119,132 @@ describe('the configuration that is deployed', () => {
+@@ -112,3 +119,155 @@ describe('the configuration that is deployed', () => {
      expect('account_id' in BUILT_CONFIG).toBe(false)
    })
  })
@@ -357,8 +395,10 @@ index 0ceb65c..d431c44 100644
 +  })
 +
 +  it('is registered from the account name when the account has none', async () => {
++    // Cloudflare answers "this account has none" as an error, not as an empty
++    // result: 10007, which is what wrangler reads to decide the same thing.
 +    const { fetchImpl, calls } = stub([
-+      { body: { success: true, result: null } },
++      { status: 404, body: { success: false, errors: [{ code: 10007, message: 'subdomain not found' }] } },
 +      { body: { success: true, result: { subdomain: 'someone' } } },
 +    ])
 +    const { run, warn } = ensure({ fetch: fetchImpl })
@@ -372,7 +412,7 @@ index 0ceb65c..d431c44 100644
 +
 +  it('is a warning and no failure when the registration is refused', async () => {
 +    const { fetchImpl } = stub([
-+      { body: { success: true, result: null } },
++      { status: 404, body: { success: false, errors: [{ code: 10007, message: 'subdomain not found' }] } },
 +      { status: 403, body: { success: false, errors: [{ code: 10000, message: 'Authentication error' }] } },
 +    ])
 +    const { run, warn } = ensure({ fetch: fetchImpl })
@@ -383,28 +423,49 @@ index 0ceb65c..d431c44 100644
 +    expect(warn[0]).toContain('Authentication error')
 +  })
 +
-+  it('is registered under four random characters when another account holds the name', async () => {
-+    const { fetchImpl, calls } = stub([
-+      { body: { success: true, result: null } },
-+      { status: 409, body: { success: false, errors: [{ message: 'subdomain already exists' }] } },
-+      { body: { success: true, result: null } },
-+    ])
-+    const { run, warn } = ensure({ fetch: fetchImpl, subdomain: 'palm-poker' })
++  it('is registered under four random characters when another account holds the name, whatever status says so', async () => {
++    for (const taken of [
++      { status: 409, body: { success: false, errors: [{ code: 10031, message: 'subdomain is unavailable' }] } },
++      { status: 400, body: { success: false, errors: [{ code: 10031, message: 'subdomain is unavailable' }] } },
++    ]) {
++      const { fetchImpl, calls } = stub([
++        { status: 404, body: { success: false, errors: [{ code: 10007, message: 'subdomain not found' }] } },
++        taken,
++        { body: { success: true, result: null } },
++      ])
++      const { run, warn } = ensure({ fetch: fetchImpl, subdomain: 'palm-poker' })
 +
-+    const registered = await run()
-+    expect(registered).toMatch(/^palm-poker[a-z0-9]{4}$/)
-+    expect(calls.map((call) => call.method)).toEqual(['GET', 'PUT', 'PUT'])
-+    expect(calls[2].body).toEqual({ subdomain: registered })
-+    expect(warn).toEqual([])
++      const registered = await run()
++      expect(registered).toMatch(/^palm-poker[a-z0-9]{4}$/)
++      expect(calls.map((call) => call.method)).toEqual(['GET', 'PUT', 'PUT'])
++      expect(calls[2].body).toEqual({ subdomain: registered })
++      expect(warn).toEqual([])
++    }
 +  })
 +
 +  it('is left unregistered when the current one cannot be read', async () => {
-+    const { fetchImpl, calls } = stub([{ status: 500, body: { success: false } }])
++    // 10000 is "this token may not read the subdomain": the account may well have
++    // one, so registering over the guess would add a second name.
++    const { fetchImpl, calls } = stub([
++      { status: 403, body: { success: false, errors: [{ code: 10000, message: 'Authentication error' }] } },
++    ])
 +    const { run, warn } = ensure({ fetch: fetchImpl })
 +
 +    await expect(run()).resolves.toBeNull()
 +    expect(calls.map((call) => call.method)).toEqual(['GET'])
-+    expect(warn[0]).toContain('500')
++    expect(warn[0]).toContain('403')
++  })
++
++  it('is a warning rather than a failed deploy when the request never leaves', async () => {
++    const { run, warn } = ensure({
++      fetch: async () => {
++        throw new TypeError('fetch failed')
++      },
++    })
++
++    await expect(run()).resolves.toBeNull()
++    expect(warn[0]).toContain('could not be sent')
++    expect(warn[0]).toContain('fetch failed')
 +  })
 +})
 +
