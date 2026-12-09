@@ -26,7 +26,7 @@ main へのマージで `npm run deploy` が走り、次の順に進みます。
 
 手順 3 が要ります。Cloudflare が公開しているテンプレートの権限一覧（https://developers.cloudflare.com/fundamentals/api/reference/template/）によると、「Edit Cloudflare Workers」が与えるのは Workers Routes・Workers Scripts・Workers KV Storage・Workers Tail・Workers R2 Storage・Account Settings・User Details・User Memberships で、D1 は入っていません。`D1` の `Edit` は D1 への書き込み権限です（https://developers.cloudflare.com/fundamentals/api/reference/permissions/）。足し忘れると、最初のデプロイが `d1 list` の認証エラーで止まります。
 
-アカウント ID はこのトークンから `wrangler whoami` で読むので、調べて設定する必要はありません。テンプレートにはアカウントを読むための `Account Settings Read` と `User Memberships Read` が入っています。
+アカウント ID はこのトークンから provision が読むので、調べて設定する必要はありません。テンプレートにはアカウントを読むための `Account Settings Read` と `User Memberships Read` が入っています。provision はまず `GET /accounts` を呼び、これが断られたときだけ `wrangler whoami` に切り替わります。`GET /accounts` が要るのは `Account Settings Read` だけで、`wrangler whoami` のアカウント発見は `User Memberships Read` に依存します（この権限が無いと whoami は「Failed to automatically retrieve account IDs」で落ちます）。つまりテンプレートの権限を削らずに発行すればどちらの経路でも動き、`User Memberships Read` を外したトークンでも `GET /accounts` の側で通ります。トークンが 2 つ以上のアカウントを読める場合は、どちらに配備するかを provision は決められないので、一覧を名指しして止まります。そのときは Account Resources を 1 アカウントに絞って再発行してください。
 
 ## 2. GitHub のシークレット 2 つ
 

@@ -3,6 +3,7 @@ import { resolve } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import {
   accountIdOf,
+  accountOfToken,
   databaseIdOf,
   ensureSubdomain,
   provisioned,
@@ -120,11 +121,13 @@ describe('the configuration that is deployed', () => {
   })
 })
 
-// The subdomain is registered through the account API, so the stub below answers
-// as that API does and records what was asked of it: the request is the whole of
-// what this code contributes to a call nobody here can make for real.
+// The subdomain and the account list are both read through the account API, so
+// the stub below answers as that API does and records what was asked of it: the
+// request is the whole of what this code contributes to a call nobody here can
+// make for real.
 
 const SUBDOMAIN_URL = `https://api.cloudflare.com/client/v4/accounts/${WHOAMI.accounts[0].id}/workers/subdomain`
+const ACCOUNTS_URL = 'https://api.cloudflare.com/client/v4/accounts'
 
 function stub(responses) {
   const calls = []
@@ -156,6 +159,85 @@ function ensure(overrides) {
   }
   return { recorder, log, warn, run: () => ensureSubdomain(recorder) }
 }
+
+// `GET /accounts` is the first path to the account, so these tests answer it with
+// the stub above and stand in for whoami with a function: the fallback would
+// otherwise run `npx wrangler` against whatever credential the machine has.
+
+function discover(responses, whoami) {
+  const { fetchImpl, calls } = stub(responses)
+  const asked = []
+  const readWhoami = () => {
+    asked.push(true)
+    if (whoami instanceof Error) throw whoami
+    return whoami
+  }
+  return { calls, asked, run: () => accountOfToken('token', fetchImpl, readWhoami) }
+}
+
+const ACCOUNT_NOT_LISTED = {
+  status: 403,
+  body: { success: false, errors: [{ code: 10000, message: 'Authentication error' }] },
+}
+
+describe('the account a token belongs to', () => {
+  it('is the one GET /accounts lists, without asking whoami', async () => {
+    const { calls, asked, run } = discover([{ body: { success: true, result: [WHOAMI.accounts[0]] } }], WHOAMI)
+
+    await expect(run()).resolves.toEqual(WHOAMI.accounts[0])
+    expect(calls).toHaveLength(1)
+    expect(calls[0].url).toBe(ACCOUNTS_URL)
+    expect(calls[0].method).toBe('GET')
+    expect(calls[0].headers.Authorization).toBe('Bearer token')
+    expect(asked).toEqual([])
+  })
+
+  it('is refused rather than guessed when the token is associated with none', async () => {
+    const { asked, run } = discover([{ body: { success: true, result: [] } }], WHOAMI)
+
+    await expect(run()).rejects.toThrow(/not associated with an account/)
+    expect(asked).toEqual([])
+  })
+
+  it('is refused when the token can read more than one, and the refusal names them', async () => {
+    // Taking the first of these is the deployment that lands on an account nobody
+    // named, so the listing has to be the person's to narrow.
+    const accounts = [
+      { id: '023e105f4ecef8ad9ca31a8372d0c353', name: 'Someone' },
+      { id: '1f3b7c2d4a5e4f8b9c0d1e2f3a4b5c6d', name: 'Somewhere Else' },
+    ]
+    const { asked, run } = discover([{ body: { success: true, result: accounts } }], WHOAMI)
+
+    const error = await run().catch((thrown) => thrown)
+    expect(error.message).toContain('2 accounts')
+    for (const account of accounts) expect(error.message).toContain(`${account.name} (${account.id})`)
+    expect(error.message).toMatch(/Reissue the token/)
+    expect(asked).toEqual([])
+  })
+
+  it('is read from whoami when GET /accounts is refused', async () => {
+    const { calls, asked, run } = discover([ACCOUNT_NOT_LISTED], WHOAMI)
+
+    await expect(run()).resolves.toEqual(WHOAMI.accounts[0])
+    expect(calls.map((call) => call.url)).toEqual([ACCOUNTS_URL])
+    expect(asked).toHaveLength(1)
+  })
+
+  it('is refused with both answers when neither path can name one', async () => {
+    // The two paths need different permissions, so a message carrying only one of
+    // them leaves the reader to guess which permission to add.
+    const whoami = new Error(
+      'npx wrangler whoami --json failed:\n' +
+        '✘ [ERROR] Failed to automatically retrieve account IDs for the logged in user.',
+    )
+    const { run } = discover([ACCOUNT_NOT_LISTED], whoami)
+
+    const error = await run().catch((thrown) => thrown)
+    expect(error.message).toContain(`GET ${ACCOUNTS_URL} answered 403`)
+    expect(error.message).toContain('Authentication error')
+    expect(error.message).toContain('Failed to automatically retrieve account IDs')
+  })
+})
 
 describe('the workers.dev subdomain a first deploy needs', () => {
   it('is the one the account already has, and is not registered a second time', async () => {

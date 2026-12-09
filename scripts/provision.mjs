@@ -61,23 +61,88 @@ function wrangler(args, accountId) {
   return result.stdout
 }
 
+const NOT_ASSOCIATED =
+  'the API token is not associated with an account. Give it Account Settings Read (the ' +
+  '"Edit Cloudflare Workers" template has it) or use an account-scoped token for the account.'
+
 /**
- * The account the token can read. `wrangler whoami --json` answers with
+ * The account `wrangler whoami --json` lists first. That answers with
  * `{"loggedIn": true, "accounts": [{"id": "...", "name": "..."}], ...}`.
+ *
+ * whoami is the second path to this answer, not the first: it assembles the list
+ * from the user's memberships, which needs `User Memberships Read` — a permission
+ * a token issued from the template without it does not carry, which is how a
+ * deploy came to fail holding a valid token.
  */
 function firstAccount(whoami) {
   const [account] = whoami?.accounts ?? []
-  if (typeof account?.id !== 'string' || account.id === '') {
-    throw new Error(
-      'the API token is not associated with an account. Give it Account Settings Read (the ' +
-        '"Edit Cloudflare Workers" template has it) or use an account-scoped token for the account.',
-    )
-  }
+  if (typeof account?.id !== 'string' || account.id === '') throw new Error(NOT_ASSOCIATED)
   return account
 }
 
 export function accountIdOf(whoami) {
   return firstAccount(whoami).id
+}
+
+/**
+ * The one account a `GET /accounts` response lists, and a refusal for any other
+ * number: `{ result: [{ id, name }, ...] }`.
+ *
+ * That endpoint is answered within the token's own account scope, so
+ * `Account Settings Read` is enough for it. Two accounts is not a choice this
+ * script may make — the account decides which D1 database and which workers.dev
+ * subdomain the deploy goes to — so the second one is a refusal that names them
+ * rather than the first one quietly taken.
+ */
+function singleAccountOf(body) {
+  const accounts = Array.isArray(body?.result) ? body.result : []
+  if (accounts.length === 0) throw new Error(NOT_ASSOCIATED)
+  if (accounts.length > 1) {
+    const named = accounts.map((account) => `${account?.name ?? '(unnamed)'} (${account?.id ?? '(no id)'})`)
+    throw new Error(
+      `the API token can read ${accounts.length} accounts — ${named.join(', ')} — and provision deploys to ` +
+        'one. Reissue the token with Account Resources limited to that account; a token that may not read ' +
+        '`/accounts` is left to `wrangler whoami`, which takes the first account it lists.',
+    )
+  }
+  const [account] = accounts
+  if (typeof account?.id !== 'string' || account.id === '') {
+    throw new Error(`GET /accounts listed an account without an id: ${JSON.stringify(account)}`)
+  }
+  return account
+}
+
+/**
+ * The account the token belongs to: `GET /accounts` first and `wrangler whoami`
+ * only when that is refused.
+ *
+ * The two ask for the same answer under different permissions. `/accounts` needs
+ * `Account Settings Read`, which the "Edit Cloudflare Workers" template carries;
+ * whoami needs `User Memberships Read`, which the template has and a token issued
+ * without it does not. Asking the account API first is what lets a valid token
+ * with the membership permission missing still deploy.
+ *
+ * Both refusals are reported together, because which one to fix is the reader's
+ * question and each names a different permission. `readWhoami` stands in for the
+ * subprocess so a test can answer in its place.
+ */
+export async function accountOfToken(
+  token,
+  fetchImpl = fetch,
+  readWhoami = () => JSON.parse(wrangler(['whoami', '--json'])),
+) {
+  const url = `${API}/accounts`
+  const read = await call(fetchImpl, url, { method: 'GET', headers: { Authorization: `Bearer ${token}` } })
+  if (read.ok) return singleAccountOf(read.body)
+  try {
+    return firstAccount(readWhoami())
+  } catch (error) {
+    const whoamiMessage = error instanceof Error ? error.message : String(error)
+    throw new Error(
+      `the API token could not be resolved to an account. GET ${url} ${read.reason}\n` +
+        `wrangler whoami --json said: ${whoamiMessage}`,
+    )
+  }
 }
 
 /**
@@ -251,7 +316,13 @@ async function main() {
     throw new Error(`the built configuration ${configPath} declares no database_name to provision`)
   }
 
-  const account = firstAccount(JSON.parse(wrangler(['whoami', '--json'])))
+  const token = process.env.CLOUDFLARE_API_TOKEN ?? ''
+  // A CI deploy arrives with a token, and asking the account API with it is the
+  // cheaper of the two ways to find the account. Without one — `wrangler login`
+  // leaves no token behind — there is nothing to call that API with, and whoami
+  // is what knows the answer.
+  const account =
+    token === '' ? firstAccount(JSON.parse(wrangler(['whoami', '--json']))) : await accountOfToken(token)
   const accountId = account.id
   log(`the API token belongs to the account ${account.name} (${accountId})`)
 
@@ -275,7 +346,6 @@ async function main() {
   wrangler(['d1', 'migrations', 'apply', databaseName, '--remote', '--config', configPath], accountId)
   log(`applied the migrations to ${databaseName}`)
 
-  const token = process.env.CLOUDFLARE_API_TOKEN ?? ''
   if (token === '') {
     // `wrangler login` leaves no token behind, and the person at that deploy can
     // answer the question provision is here to take off a CI deploy's hands.
