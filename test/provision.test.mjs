@@ -1,7 +1,14 @@
 import { env } from 'cloudflare:test'
 import { resolve } from 'node:path'
 import { describe, expect, it } from 'vitest'
-import { accountIdOf, databaseIdOf, provisioned } from '../scripts/provision.mjs'
+import {
+  accountIdOf,
+  databaseIdOf,
+  ensureSubdomain,
+  provisioned,
+  subdomainOf,
+  subdomainSlug,
+} from '../scripts/provision.mjs'
 
 // The shapes below are wrangler's own: `wrangler whoami --json` answers with
 // this object and `wrangler d1 list --json` with this array, and the
@@ -110,5 +117,134 @@ describe('the configuration that is deployed', () => {
 
     expect(BUILT_CONFIG.d1_databases[0].database_id).toBe('00000000-0000-0000-0000-000000000000')
     expect('account_id' in BUILT_CONFIG).toBe(false)
+  })
+})
+
+// The subdomain is registered through the account API, so the stub below answers
+// as that API does and records what was asked of it: the request is the whole of
+// what this code contributes to a call nobody here can make for real.
+
+const SUBDOMAIN_URL = `https://api.cloudflare.com/client/v4/accounts/${WHOAMI.accounts[0].id}/workers/subdomain`
+
+function stub(responses) {
+  const calls = []
+  const fetchImpl = async (url, init = {}) => {
+    const method = init.method ?? 'GET'
+    calls.push({
+      url,
+      method,
+      headers: init.headers,
+      body: typeof init.body === 'string' ? JSON.parse(init.body) : undefined,
+    })
+    const [next] = responses.splice(0, 1)
+    if (next === undefined) throw new Error(`no response left for ${method} ${url}`)
+    return new Response(JSON.stringify(next.body), { status: next.status ?? 200 })
+  }
+  return { fetchImpl, calls }
+}
+
+function ensure(overrides) {
+  const log = []
+  const warn = []
+  const recorder = {
+    accountId: WHOAMI.accounts[0].id,
+    subdomain: 'someone',
+    token: 'token',
+    log: (message) => log.push(message),
+    warn: (message) => warn.push(message),
+    ...overrides,
+  }
+  return { recorder, log, warn, run: () => ensureSubdomain(recorder) }
+}
+
+describe('the workers.dev subdomain a first deploy needs', () => {
+  it('is the one the account already has, and is not registered a second time', async () => {
+    const { fetchImpl, calls } = stub([{ body: { success: true, result: { subdomain: 'someone' } } }])
+    const { run, warn } = ensure({ fetch: fetchImpl })
+
+    await expect(run()).resolves.toBe('someone')
+    expect(calls.map((call) => call.method)).toEqual(['GET'])
+    expect(calls[0].url).toBe(SUBDOMAIN_URL)
+    expect(calls[0].headers.Authorization).toBe('Bearer token')
+    expect(warn).toEqual([])
+  })
+
+  it('is registered from the account name when the account has none', async () => {
+    const { fetchImpl, calls } = stub([
+      { body: { success: true, result: null } },
+      { body: { success: true, result: { subdomain: 'someone' } } },
+    ])
+    const { run, warn } = ensure({ fetch: fetchImpl })
+
+    await expect(run()).resolves.toBe('someone')
+    expect(calls.map((call) => call.method)).toEqual(['GET', 'PUT'])
+    expect(calls[1].url).toBe(SUBDOMAIN_URL)
+    expect(calls[1].body).toEqual({ subdomain: 'someone' })
+    expect(warn).toEqual([])
+  })
+
+  it('is a warning and no failure when the registration is refused', async () => {
+    const { fetchImpl } = stub([
+      { body: { success: true, result: null } },
+      { status: 403, body: { success: false, errors: [{ code: 10000, message: 'Authentication error' }] } },
+    ])
+    const { run, warn } = ensure({ fetch: fetchImpl })
+
+    await expect(run()).resolves.toBeNull()
+    expect(warn).toHaveLength(1)
+    expect(warn[0]).toContain('403')
+    expect(warn[0]).toContain('Authentication error')
+  })
+
+  it('is registered under four random characters when another account holds the name', async () => {
+    const { fetchImpl, calls } = stub([
+      { body: { success: true, result: null } },
+      { status: 409, body: { success: false, errors: [{ message: 'subdomain already exists' }] } },
+      { body: { success: true, result: null } },
+    ])
+    const { run, warn } = ensure({ fetch: fetchImpl, subdomain: 'palm-poker' })
+
+    const registered = await run()
+    expect(registered).toMatch(/^palm-poker[a-z0-9]{4}$/)
+    expect(calls.map((call) => call.method)).toEqual(['GET', 'PUT', 'PUT'])
+    expect(calls[2].body).toEqual({ subdomain: registered })
+    expect(warn).toEqual([])
+  })
+
+  it('is left unregistered when the current one cannot be read', async () => {
+    const { fetchImpl, calls } = stub([{ status: 500, body: { success: false } }])
+    const { run, warn } = ensure({ fetch: fetchImpl })
+
+    await expect(run()).resolves.toBeNull()
+    expect(calls.map((call) => call.method)).toEqual(['GET'])
+    expect(warn[0]).toContain('500')
+  })
+})
+
+describe('the subdomain name the account name becomes', () => {
+  it('carries lower-case letters and digits only', () => {
+    expect(subdomainSlug('Someone')).toBe('someone')
+    expect(subdomainSlug("Yuma Seno's Account")).toBe('yumasenosaccount')
+  })
+
+  it('is short enough to leave the random characters room in a DNS label', () => {
+    expect(subdomainSlug('a'.repeat(80))).toHaveLength(32)
+  })
+
+  it('is the empty string for a name a DNS label cannot hold, so the caller can fall back', () => {
+    expect(subdomainSlug('ユマ')).toBe('')
+  })
+})
+
+describe('the subdomain a workers.dev response carries', () => {
+  it('is read from the result', () => {
+    expect(subdomainOf({ success: true, result: { subdomain: 'someone' } })).toBe('someone')
+  })
+
+  it('is absent from a body that carries none, whichever way the API says so', () => {
+    expect(subdomainOf({ success: true, result: null })).toBeNull()
+    expect(subdomainOf({ success: true, result: {} })).toBeNull()
+    expect(subdomainOf({ success: false, errors: [{ message: 'not found' }] })).toBeNull()
+    expect(subdomainOf(null)).toBeNull()
   })
 })
