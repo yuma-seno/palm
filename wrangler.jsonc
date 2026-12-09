@@ -18,8 +18,9 @@
     {
       "binding": "DB",
       "database_name": "palm-poker",
-      // A placeholder that keeps local dev working. Replace it with the id
-      // `wrangler d1 create palm-poker` prints before the first deploy.
+      // A placeholder that keeps local dev working without an account. The deploy
+      // fills in the real id in the built configuration (scripts/provision.mjs),
+      // so nothing here is replaced by hand.
       "database_id": "00000000-0000-0000-0000-000000000000"
     }
   ]

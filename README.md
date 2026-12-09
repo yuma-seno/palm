@@ -21,7 +21,7 @@ npm run dev        # http://localhost:5173/
 | `npm test` | vitest（Worker ランタイム・D1・Durable Object をそのまま使う）。`test/` が Worker 本体、`game/` がポーカーのルール。`AUTH_SECRET` はテストが自分で与えるので `.dev.vars` は要りません |
 | `npm run typecheck` | `tsc --noEmit`（`src` / `worker` / `game` / 設定ファイル。`test` は `worker` 側で見ます） |
 | `npm run build` | `vite build`（`dist/client` と `dist/palm_poker`） |
-| `npm run deploy` | `npm run build` してから `wrangler deploy`（下の準備が要ります） |
+| `npm run deploy` | ビルド → D1 の用意とマイグレーション（`scripts/provision.mjs`）→ `wrangler deploy`。Cloudflare 側の設定は [`docs/deploy.md`](docs/deploy.md) |
 
 ### 置き場所
 
@@ -29,6 +29,7 @@ npm run dev        # http://localhost:5173/
 - `game/` — ポーカーのルール。純 TS で、Worker にもソケットにもストレージにも依存しません（使うランタイムの機能は `crypto.getRandomValues` だけ）
 - `worker/` — Cloudflare Worker 1 本。`worker/index.ts` が入口、`worker/auth/` がパスキー認証、`worker/room.ts` がルームごとの Durable Object `Room`
 - `wrangler.jsonc` — Durable Object・D1・静的アセットのバインディング
+- `scripts/provision.mjs` — デプロイの前に D1 データベースを用意し、その id をビルド済みの設定に書き込む
 
 ### 画面
 
@@ -124,18 +125,20 @@ Worker は検証に通ったリクエストへ `X-User-Id` ヘッダを付けて
 
 ## デプロイ
 
-まだデプロイは設定していません（`config.yaml` の `deploy` は空です）。手順の全文は [`docs/deploy.md`](docs/deploy.md) にあります。要点は次のとおりです。
+main にマージされるたびに、Cloudflare の構成ごと自動で公開されます。人が設定するのは GitHub のシークレット 2 つだけです（Cloudflare の API トークンと、パスキーの署名鍵）。手順の全文は [`docs/deploy.md`](docs/deploy.md) にあります。
 
-1. Cloudflare アカウントで D1 データベースを作り、`wrangler.jsonc` の `d1_databases[0].database_id` を、`npx wrangler d1 create palm-poker` が表示する id に差し替える（今は `00000000-...` の仮の値です。ローカル開発はこのままで動きます）
-2. リポジトリのシークレット（Settings → Secrets and variables → Actions）に次を設定する
-   - `CLOUDFLARE_API_TOKEN` — Workers と D1 を触れるトークン
-   - `CLOUDFLARE_ACCOUNT_ID` — 対象のアカウント id
-   - `AUTH_SECRET` — `openssl rand -hex 32` の実行結果。パスキー認証のトークンに署名する鍵です
-3. `.github/atomaton/config.yaml` の `deploy.on_merge` に、`secrets:` で上の 3 つを名指ししたエントリと、`AUTH_SECRET` を Worker のシークレットとして設定するコマンド（`printf '%s' "$AUTH_SECRET" | npx wrangler secret put AUTH_SECRET`）を並べる。詳細は [`docs/deploy.md`](docs/deploy.md) の手順 5 です
+- `CLOUDFLARE_API_TOKEN`（リポジトリのシークレット）— Workers と D1 を触れるトークン。Cloudflare の「Edit Cloudflare Workers」テンプレートに `D1` の `Edit` を足して作ります
+- `AUTH_SECRET`（リポジトリのシークレット）— `openssl rand -hex 32` の実行結果。パスキー認証のトークンに署名する鍵です
 
-手元から出すなら `npx wrangler login` のあと `npm run deploy` です。`wrangler login` は対話式なので CI からは使えません。CI は `deploy.on_merge` のエントリが名指ししたシークレットで認証します（名指ししないとシークレットは job に渡りません）。`AUTH_SECRET` は `wrangler deploy` では設定されないので、`wrangler secret put` が要ります。
+`npm run deploy` が 1 コマンドで次の順に進みます（CI でも手元でも同じです）。
 
-`wrangler deploy` は `vite build` が書き出す `dist/palm_poker/wrangler.json` を読んでデプロイします。このファイルが `assets` の `directory` を持つので、ビルドを飛ばすと `The assets property in your configuration is missing the required directory property.` で落ちます。`npm run deploy` はビルドを畳んであるので、CI でも手元でもこの 1 コマンドで足ります（`dist` はコミットしていないので、デプロイの job は必ずビルドから始まります）。
+1. `npm run build`
+2. `node scripts/provision.mjs` — D1 の用意とマイグレーションの適用
+3. `wrangler deploy`
+
+手順 2 が [`scripts/provision.mjs`](scripts/provision.mjs) です。トークンからアカウント ID を読み、`palm-poker` の D1 データベースを探して（無ければ作り）、その id をビルド済みの `dist/palm_poker/wrangler.json` に書き込みます。`wrangler deploy` はこのファイルを読むので、`wrangler.jsonc` は `00000000-...` の仮の値のままです。ローカル開発もこのままで動きます。
+
+`AUTH_SECRET` は `wrangler deploy` では設定されません。CI はデプロイの後に `wrangler secret put` で Worker のシークレットとして入れます（`config.yaml` の `deploy.on_merge`）。手元で試すときは `npx wrangler login` のあと `npm run deploy` です。
 
 ---
 
