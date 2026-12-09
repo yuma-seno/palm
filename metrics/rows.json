@@ -1807,8 +1807,8 @@
   {
     "path": "sessions/issue-4/reviewer.json",
     "agent": "reviewer",
-    "messages": 57,
-    "calls": 29,
+    "messages": 104,
+    "calls": 34,
     "failed": 1,
     "refused": 0,
     "skills": [
@@ -1819,14 +1819,15 @@
       "get_check_runs": 2,
       "read": 7,
       "get_pr": 1,
-      "get_branch": 1,
+      "get_branch": 2,
       "fetch": 9,
       "get_issue_comments": 1,
-      "grep": 4,
+      "grep": 6,
       "list": 1,
-      "glob": 1,
+      "glob": 2,
       "load_skill": 1,
-      "create_root_issue": 1
+      "create_root_issue": 1,
+      "check_merge_readiness": 1
     },
     "acts": {},
     "runs": [
@@ -2001,6 +2002,26 @@
           }
         },
         "started": "2026-12-09T05:32:47Z"
+      },
+      {
+        "compactions": 0,
+        "ended": "2026-12-09T15:25:17Z",
+        "ended_because": "completed",
+        "iterations": 3,
+        "loop_recoveries": 0,
+        "messages": 104,
+        "seconds": 34,
+        "server_calls": {
+          "files_readonly": {
+            "glob": 1,
+            "grep": 2
+          },
+          "github": {
+            "check_merge_readiness": 1,
+            "get_branch": 1
+          }
+        },
+        "started": "2026-12-09T15:24:43Z"
       }
     ]
   },
