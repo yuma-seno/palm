@@ -7,7 +7,7 @@
 main へのマージで `npm run deploy` が走り、次の順に進みます。
 
 1. `npm run build` — `dist/client` と `dist/palm_poker` を作る
-2. `node scripts/provision.mjs` — トークンからアカウント ID を読み、`palm-poker` の D1 データベースを探す（無ければ作る）。得た `database_id` をビルド済みの `dist/palm_poker/wrangler.json` に書き、`migrations/0001_auth.sql` を適用する
+2. `node scripts/provision.mjs` — トークンからアカウント ID を読み、`palm-poker` の D1 データベースを探す（無ければ作る）。得た `database_id` をビルド済みの `dist/palm_poker/wrangler.json` に書き、`migrations/0001_auth.sql` を適用する。最後に `workers.dev` のサブドメインを確かめ、無ければ Cloudflare の API で登録する（アカウント名の slug。他のアカウントが同じ名前を持っていれば末尾に 4 文字を足した名前）
 3. `wrangler deploy` — Worker・Durable Object・静的アセットを公開する
 
 リポジトリの `wrangler.jsonc` は仮の `database_id` のままです。provision はビルド成果物だけを書き換えるので、ローカル開発はアカウントなしで今までどおり動きます。
@@ -43,13 +43,35 @@ https://github.com/yuma-seno/palm/settings/secrets/actions を開き、「New re
 
 ## 3. 最初のデプロイ
 
-`.github/atomaton/config.yaml` の `deploy.on_merge` に `production` のエントリが入っていれば、main に何かがマージされた時点で走ります。手で走らせるには、Actions の「atomaton-deploy」で「Run workflow」を押し、target に `production` を入れます。
+**main にマージすると走ります。最初のデプロイのための操作はありません。** 何かを main にマージした時点で、`deploy.on_merge` の `production` が自動で実行されます。Actions の「atomaton-deploy」に run が出ているはずです。
+
+1. ブランチを main にマージする（PR をマージするだけです）
+2. Actions の「atomaton-deploy」で `production` の job が走る
+3. ログに provision の各段が `provision:` 付きで出る
+
+**きっかけはマージそのもので、バージョン番号ではありません。** バージョンを上げても上げなくても、main にマージされれば走ります。バージョンファイルは `package.json` の `version` で、何を出したかを記録するためのものです（`v` を打ったときだけ出す、といった制御はしていません）。
+
+ログを上から読むと、`provision:` の行が次の順に出ます。どの段で落ちたかは、最後に出た `provision:` の行で分かります。
+
+| 行 | 意味 |
+| --- | --- |
+| `provision: the API token belongs to the account ...` | トークンからアカウントを読めた |
+| `provision: the D1 database ... is ...` | `palm-poker` のデータベースが見つかった（この前に `has no D1 database ... creating it` が出れば作った） |
+| `provision: wrote the account and the database id into ...` | ビルド済みの設定を書き換えた |
+| `provision: applied the migrations to ...` | マイグレーションが通った |
+| `provision: the workers.dev subdomain is ...` | サブドメインがこの名前で決まった。この前に `has no workers.dev subdomain: registering ...` が出ていれば、そのときに登録した |
+
+そのあとに `wrangler deploy` の出力が続きます。`wrangler deploy` は公開 URL も出力します。`workers.dev` のサブドメインのぶんが `https://<サブドメイン>.workers.dev` です（4 で使います）。provision の段で落ちたときは、`provision:` で始まる行がエラーの本文です。
+
+### 手で走らせたいとき
+
+マージを経ずに出す必要があるとき（トークンを直したあとの再実行など）は、Actions の「atomaton-deploy」で「Run workflow」を押し、target に `production` を入れます。
 
 ```sh
 gh workflow run atomaton-deploy.yml -f target=production
 ```
 
-ログには provision の各段がそのまま出ます。データベースを作ったのか既にあったのか、見つけた ID は何か、どのファイルに書き込んだか、マイグレーションを適用したかが読めます。
+これは通常の経路ではなく、自動のデプロイが何らかの理由で走らなかったときの代わりです。マージすれば走るので、ふだんは使いません。
 
 ## 4. デプロイ後の確認（残る人の作業）
 
@@ -68,6 +90,8 @@ npm run deploy
 
 手元から出すと、自分のアカウントに D1 が無ければ作られます。適用前にマイグレーションの確認を求められ、CI ではこの確認は省かれます。
 
+`wrangler login` は `CLOUDFLARE_API_TOKEN` を残さないので、手元からのデプロイではサブドメインの自動登録は行われません（`provision: no CLOUDFLARE_API_TOKEN ...` の行が出ます）。アカウントにまだサブドメインが無ければ、`wrangler deploy` がその場で確認を求めるので「はい」と答えてください。トークンを環境変数に入れてから走らせれば、CI と同じく provision が登録します。
+
 Worker のシークレットは `wrangler deploy` では設定されないので、CI ではデプロイの後に `printf '%s' "$AUTH_SECRET" | npx wrangler secret put AUTH_SECRET` を走らせています（`config.yaml` の 2 つ目のコマンド）。手元から出すときに一度だけ設定するなら次を実行します。
 
 ```sh
@@ -77,7 +101,8 @@ printf '%s' "$AUTH_SECRET" | npx wrangler secret put AUTH_SECRET
 
 ## 困ったときに
 
-- `wrangler deploy` が `workers.dev` のサブドメイン登録の確認で止まる — アカウントに workers.dev のサブドメインがまだありません。ダッシュボードで登録するか、手元で `npx wrangler deploy` を一度対話で走らせて「はい」と答えてください（以後のデプロイは確認を求めません）
+- `workers.dev` のサブドメインでデプロイが止まる — アカウントにサブドメインがまだありません。provision が API で自動登録するので、通常はもう止まりません（「無い」は Cloudflare ではエラーコード `10007` で返り、provision はそれを「無い」として登録に進みます）。登録できなかったときは stderr に `provision: could not register a workers.dev subdomain for the account ...: PUT ...` が出て、デプロイはそのまま続きます（続きの `wrangler deploy` が同じ問題を自分の言葉でもう一度言います）。本文の `errors[0].code` が `10000`（ステータスは `403`）ならトークンの権限（手順 1）、`10031` か `409` なら名前が他のアカウントに取られています。手で登録するなら、ダッシュボードの Workers & Pages → 設定、または手元で `npx wrangler deploy` を一度対話で走らせて「はい」と答えてください（以後のデプロイは確認を求めません）
+- `provision: could not read the workers.dev subdomain of the account ...: GET ...` が出る — サブドメインを読めていません（`10007` は「無い」なのでこの行にはなりません）。読めていない状態で登録すると、既にある名前とは別の名前を足して公開 URL が変わるため、provision は登録に進みません。段は `GET` です。ここで止まったときの `wrangler deploy` は、既にあるサブドメインを使ってそのまま公開できます（読めなかっただけで、無かったとは限りません）
 - `d1 list` や `d1 create` が認証エラー（`Authentication error` / 403）で止まる — トークンに `D1` の `Edit` がありません。手順 1 の 3 をやり直します
 - `the API token is not associated with an account` が出る — トークンからアカウントを読めていません。アカウントを読める権限（「Edit Cloudflare Workers」テンプレートの `Account Settings Read` など）を足すか、アカウント単位のトークンにします
 - `AUTH_SECRET is empty` が出る — `config.yaml` は `AUTH_SECRET` を使うと宣言していますが、リポジトリにそのシークレットがありません。手順 2 をやり直します

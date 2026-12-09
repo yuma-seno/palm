@@ -1,12 +1,18 @@
 #!/usr/bin/env node
 /**
- * Provides the one thing `wrangler deploy` cannot make for itself.
+ * Provides the two things `wrangler deploy` cannot make for itself.
  *
  * A Worker, its Durable Objects and its assets are declared in wrangler.jsonc, so
  * `wrangler deploy` creates them. A D1 database is not: it is made through the
  * account API and its id has to be in the configuration the deploy reads. This
  * script finds the database or creates it, writes its id — and the account the
  * token belongs to — into the built configuration, and applies the migrations.
+ *
+ * An account's workers.dev subdomain is the other. `wrangler deploy` asks a
+ * first-time account whether to register one instead of registering it, and a
+ * deploy with nobody at the prompt takes the default answer, which is no. The
+ * question is asked by `deploy` itself, so no wrangler command here can answer
+ * it; the account API registers the subdomain instead, through the same token.
  *
  * It patches dist/palm_poker/wrangler.json, which is the file `wrangler deploy`
  * reads (the Vite plugin points wrangler at it), rather than wrangler.jsonc, so
@@ -20,6 +26,22 @@ import { join } from 'node:path'
 import { pathToFileURL } from 'node:url'
 
 const DIST = 'dist'
+const API = 'https://api.cloudflare.com/client/v4'
+
+/**
+ * The alphabet worker/rooms.ts draws room codes from, in lower case: a subdomain
+ * is a DNS name and cannot be upper. The letters and digits a person reads as one
+ * another are absent from it, which is the whole point of the set.
+ */
+const SUFFIX_ALPHABET = 'abcdefghjkmnpqrstuvwxyz23456789'
+
+// The Cloudflare error codes this endpoint answers with, and the meaning wrangler
+// gives them (`getWorkersDevSubdomainInternal` and `registerSubdomain` in
+// wrangler-dist/cli.js read the same three): the account has no subdomain, and
+// the name asked for is another account's. The statuses are not checked —
+// wrangler does not check them either, and the code is the answer's meaning.
+const NO_SUBDOMAIN = 10007
+const NAME_UNAVAILABLE = 10031
 
 function log(message) {
   console.log(`provision: ${message}`)
@@ -43,7 +65,7 @@ function wrangler(args, accountId) {
  * The account the token can read. `wrangler whoami --json` answers with
  * `{"loggedIn": true, "accounts": [{"id": "...", "name": "..."}], ...}`.
  */
-export function accountIdOf(whoami) {
+function firstAccount(whoami) {
   const [account] = whoami?.accounts ?? []
   if (typeof account?.id !== 'string' || account.id === '') {
     throw new Error(
@@ -51,7 +73,11 @@ export function accountIdOf(whoami) {
         '"Edit Cloudflare Workers" template has it) or use an account-scoped token for the account.',
     )
   }
-  return account.id
+  return account
+}
+
+export function accountIdOf(whoami) {
+  return firstAccount(whoami).id
 }
 
 /**
@@ -84,6 +110,125 @@ export function provisioned(config, { accountId, databaseId }) {
 }
 
 /**
+ * `name` as the shape a workers.dev subdomain takes: lower-case letters and
+ * digits, which is all a DNS label may carry here. The 32 characters leave the
+ * four random ones room under a label's 63-byte limit, and keep a URL a person
+ * can still read out.
+ */
+export function subdomainSlug(name) {
+  return name.toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 32)
+}
+
+/** Four characters from {@link SUFFIX_ALPHABET}, which only have to be unlikely to repeat. */
+export function randomSuffix() {
+  let suffix = ''
+  for (let index = 0; index < 4; index += 1) {
+    suffix += SUFFIX_ALPHABET[Math.floor(Math.random() * SUFFIX_ALPHABET.length)]
+  }
+  return suffix
+}
+
+/** The subdomain a `workers/subdomain` response carries, or null when it carries none. */
+export function subdomainOf(body) {
+  const subdomain = body?.result?.subdomain
+  return typeof subdomain === 'string' && subdomain !== '' ? subdomain : null
+}
+
+/** The Cloudflare error code a body carries, or null when it carries none. */
+function errorCodeOf(body) {
+  const [error] = body?.errors ?? []
+  return typeof error?.code === 'number' ? error.code : null
+}
+
+/** What a body adds to a log line: enough of it to name the refusal, never the whole of it. */
+function summarised(body) {
+  if (body === null) return '(no JSON body)'
+  const text = JSON.stringify(body)
+  return text.length > 300 ? `${text.slice(0, 300)}…` : text
+}
+
+/**
+ * One request to the account API, as a value rather than an exception.
+ *
+ * Nothing this returns throws: a deploy that stopped here would report a
+ * subdomain's problem as a failed deployment, and the `reason` is what the
+ * warning says about it — the status, or why there was none, which is all a
+ * request that never reached Cloudflare has to show for itself.
+ */
+async function call(fetchImpl, url, init) {
+  let response
+  try {
+    response = await fetchImpl(url, init)
+  } catch (error) {
+    const reason = error instanceof Error ? error.message : String(error)
+    return { ok: false, status: null, body: null, reason: `could not be sent: ${reason}` }
+  }
+  let body = null
+  try {
+    body = await response.json()
+  } catch {
+    // Not every failure has a JSON body; the status in the log line still names it.
+  }
+  return { ok: response.ok, status: response.status, body, reason: `answered ${response.status} ${summarised(body)}` }
+}
+
+/**
+ * Whether a failed read means the account has no subdomain.
+ *
+ * Cloudflare answers "this account has none" with an error rather than an empty
+ * result, and wrangler reads it by the code alone: 10007, whichever status it
+ * arrives with. 404 is here for the same answer in its HTTP form. Every other
+ * failure — 10000, a 5xx, a request that never left — says nothing about whether
+ * one exists, and a PUT on that guess would register a second name over a live one.
+ */
+function absent({ status, body }) {
+  return status === 404 || errorCodeOf(body) === NO_SUBDOMAIN
+}
+
+/**
+ * The account's workers.dev subdomain, registering `subdomain` when the account
+ * has none.
+ *
+ * Answers null rather than throwing when the API refuses, because the two things
+ * that make it refuse — a token missing the permission and a name somebody else
+ * already holds — are the person's to fix, and a deploy that stopped for them
+ * would report them once, here, instead of where they are actionable. `wrangler
+ * deploy` names the same problem in its own words when the subdomain it needs is
+ * still not there.
+ */
+export async function ensureSubdomain({ accountId, subdomain, token, fetch: fetchImpl = fetch, log, warn }) {
+  const url = `${API}/accounts/${accountId}/workers/subdomain`
+  const headers = { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' }
+
+  const read = await call(fetchImpl, url, { method: 'GET', headers })
+  const existing = subdomainOf(read.body)
+  if (existing !== null) return existing
+  if (!read.ok && !absent(read)) {
+    warn(`could not read the workers.dev subdomain of the account ${accountId}: GET ${url} ${read.reason}`)
+    return null
+  }
+
+  log(`the account ${accountId} has no workers.dev subdomain: registering ${subdomain}`)
+  // workers.dev names are held by one account in the world, so a common name is
+  // taken before its owner arrives. One retry with four random characters apart
+  // is as far as this goes: a second collision is not what another retry fixes.
+  let written = await call(fetchImpl, url, { method: 'PUT', headers, body: JSON.stringify({ subdomain }) })
+  let registered = subdomain
+  if (written.status === 409 || errorCodeOf(written.body) === NAME_UNAVAILABLE) {
+    registered = `${subdomain}${randomSuffix()}`
+    log(`the workers.dev subdomain ${subdomain} is taken by another account: registering ${registered} instead`)
+    written = await call(fetchImpl, url, { method: 'PUT', headers, body: JSON.stringify({ subdomain: registered }) })
+  }
+  if (!written.ok) {
+    warn(`could not register a workers.dev subdomain for the account ${accountId}: PUT ${url} ${written.reason}`)
+    return null
+  }
+  // The answer to a successful PUT carries the name that was registered; the one
+  // that was asked for is the fallback for a body that carries nothing.
+  return subdomainOf(written.body) ?? registered
+}
+
+/**
  * The configuration the build wrote. Its directory is derived from the Worker
  * name (`palm-poker` becomes `palm_poker`), so it is found rather than spelled.
  */
@@ -98,7 +243,7 @@ function builtConfigPath() {
   return built[0]
 }
 
-function main() {
+async function main() {
   const configPath = builtConfigPath()
   const config = JSON.parse(readFileSync(configPath, 'utf8'))
   const databaseName = config.d1_databases?.[0]?.database_name
@@ -106,7 +251,9 @@ function main() {
     throw new Error(`the built configuration ${configPath} declares no database_name to provision`)
   }
 
-  const accountId = accountIdOf(JSON.parse(wrangler(['whoami', '--json'])))
+  const account = firstAccount(JSON.parse(wrangler(['whoami', '--json'])))
+  const accountId = account.id
+  log(`the API token belongs to the account ${account.name} (${accountId})`)
 
   // Said in the environment from here on: a person can belong to more than one
   // account, and every later command has to act on the token's own.
@@ -127,13 +274,31 @@ function main() {
   // and the confirmation is skipped where there is nobody to ask (CI).
   wrangler(['d1', 'migrations', 'apply', databaseName, '--remote', '--config', configPath], accountId)
   log(`applied the migrations to ${databaseName}`)
+
+  const token = process.env.CLOUDFLARE_API_TOKEN ?? ''
+  if (token === '') {
+    // `wrangler login` leaves no token behind, and the person at that deploy can
+    // answer the question provision is here to take off a CI deploy's hands.
+    log('no CLOUDFLARE_API_TOKEN to call the account API with: leaving the workers.dev subdomain to wrangler')
+  } else {
+    // The account's own name is the one the person recognises in the URL. The
+    // Worker's name is the fallback for an account named in characters a DNS
+    // label cannot hold — a name in Japanese, say.
+    const subdomain = subdomainSlug(account.name) || subdomainSlug(config.name)
+    const registered = await ensureSubdomain({
+      accountId,
+      subdomain,
+      token,
+      log,
+      warn: (message) => console.error(`provision: ${message}`),
+    })
+    if (registered !== null) log(`the workers.dev subdomain is ${registered}`)
+  }
 }
 
 if (process.argv[1] !== undefined && import.meta.url === pathToFileURL(process.argv[1]).href) {
-  try {
-    main()
-  } catch (error) {
+  main().catch((error) => {
     console.error(`provision: ${error instanceof Error ? error.message : error}`)
     process.exitCode = 1
-  }
+  })
 }
