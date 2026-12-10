@@ -123,6 +123,8 @@ Worker は検証に通ったリクエストへ `X-User-Id` ヘッダを付けて
 
 `public/sw.js` はアプリのシェルだけをキャッシュします。`/api/*` と WebSocket は素通しで、オフラインのあいだは繋がりません（対局はサーバーが持つ状態なので、繋ぎ直すまで動きません）。`public/manifest.webmanifest` でホーム画面に追加できます。
 
+ホーム画面への追加は `src/install.ts` が受け持ちます。Chrome の `beforeinstallprompt` をモジュールの読み込み時に捕まえておき、ルームに一度入ったあとのトップ画面に一行の導線として出します（閉じたら 7 日間は出しません）。iOS にはこのイベントがないので、同じ導線から共有シートの手順を出します。どちらも `src/ui/Install.tsx` で、トップ画面以外には置いていません。
+
 ## デプロイ
 
 main にマージされるたびに、Cloudflare の構成ごと自動で公開されます。人が設定するのは GitHub のシークレット 3 つだけです（Cloudflare の API トークンとアカウント ID、パスキーの署名鍵）。手順の全文は [`docs/deploy.md`](docs/deploy.md) にあります。
