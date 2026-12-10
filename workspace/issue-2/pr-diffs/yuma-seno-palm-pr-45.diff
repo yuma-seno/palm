@@ -12,7 +12,7 @@ index b0d3250..44699bf 100644
  
  main にマージされるたびに、Cloudflare の構成ごと自動で公開されます。人が設定するのは GitHub のシークレット 3 つだけです（Cloudflare の API トークンとアカウント ID、パスキーの署名鍵）。手順の全文は [`docs/deploy.md`](docs/deploy.md) にあります。
 diff --git a/docs/deploy.md b/docs/deploy.md
-index 8a8a448..71d15ab 100644
+index 8a8a448..17e9dae 100644
 --- a/docs/deploy.md
 +++ b/docs/deploy.md
 @@ -81,7 +81,7 @@ gh workflow run atomaton-deploy.yml -f target=production
@@ -20,7 +20,7 @@ index 8a8a448..71d15ab 100644
  - **パスキー** — 公開 URL にスマホでアクセスし、Face ID などの実認証器で登録・ログインする。workers.dev ドメインでパスキーが使えるかは未検証の項目だった（iOS Safari / Android Chrome のいずれかで確認する）
  - **操作感** — 4 つのジェスチャー（押して覗く、ノック＝チェック、チップドラッグ＝ベット、スワイプ＝フォールド）を実際に指で動かして確認する
 -- **PWA** — ホーム画面への追加と全画面表示を iOS / Android の両方で確認する
-+- **PWA** — ルームに一度入ってトップへ戻ると「ホーム画面に追加」の導線が出る。Android / デスクトップ Chrome はそれがネイティブのプロンプトを開き、iOS Safari は説明シートの「共有を開く」から共有メニューの「ホーム画面に追加」へ進む。追加したあとは全画面（standalone）で開き、導線が消えていることを iOS / Android の両方で確認する
++- **PWA** — ルームに一度入ってトップへ戻ると「ホーム画面に追加」の導線が出る。Android / デスクトップ Chrome はそれがネイティブのプロンプトを開き、iOS Safari は説明シートの「共有を開く」から共有メニューの「ホーム画面に追加」へ進む。追加したあとは全画面（standalone）で開き、トップ画面の下端にインストールの案内が何も残っていないことを iOS / Android の両方で確認する
  
  ## 手元からデプロイする
  
@@ -48,15 +48,15 @@ index f95718e..2dd4037 100644
      setHintSeen(true)
 diff --git a/src/install.test.ts b/src/install.test.ts
 new file mode 100644
-index 0000000..7e63a14
+index 0000000..63eb364
 --- /dev/null
 +++ b/src/install.test.ts
-@@ -0,0 +1,83 @@
+@@ -0,0 +1,93 @@
 +import { describe, expect, it } from 'vitest'
 +import {
 +  dismissInstall,
 +  dismissedAt,
-+  installOffer,
++  installState,
 +  markRoomVisited,
 +  SNOOZE_MS,
 +  visitedRoom,
@@ -85,32 +85,42 @@ index 0000000..7e63a14
 +  }
 +}
 +
-+describe('installOffer', () => {
++describe('installState', () => {
 +  it('offers the browser prompt once a room has been played', () => {
-+    expect(installOffer(browser(), 0)).toBe('prompt')
-+  })
-+
-+  it('stays away until a room has been played', () => {
-+    expect(installOffer(browser({ playedRoom: false }), 0)).toBeNull()
-+  })
-+
-+  it('stays away once the app is installed', () => {
-+    expect(installOffer(browser({ standalone: true }), 0)).toBeNull()
++    expect(installState(browser(), 0)).toBe('prompt')
 +  })
 +
 +  it('offers the share steps on iOS without waiting for an event', () => {
-+    expect(installOffer(browser({ ios: true, hasPrompt: false }), 0)).toBe('ios')
-+    expect(installOffer(browser({ ios: true }), 0)).toBe('ios')
++    expect(installState(browser({ ios: true, hasPrompt: false }), 0)).toBe('ios')
++    expect(installState(browser({ ios: true }), 0)).toBe('ios')
 +  })
 +
-+  it('has nothing to offer where the browser cannot prompt', () => {
-+    expect(installOffer(browser({ hasPrompt: false }), 0)).toBeNull()
++  it('says nothing on a first visit, where the browser has a route of its own', () => {
++    expect(installState(browser({ playedRoom: false }), 0)).toBe('none')
++    expect(installState(browser({ playedRoom: false, ios: true }), 0)).toBe('none')
 +  })
 +
-+  it('returns a week after being closed, not a moment before', () => {
++  it('keeps the plain hint for a browser with no route at all', () => {
++    expect(installState(browser({ hasPrompt: false }), 0)).toBe('hint')
++    expect(installState(browser({ hasPrompt: false, playedRoom: false }), 0)).toBe('hint')
++  })
++
++  it('says nothing once the app is installed, whatever else holds', () => {
++    expect(installState(browser({ standalone: true }), 0)).toBe('none')
++    expect(
++      installState(browser({ standalone: true, ios: true, playedRoom: false, hasPrompt: false }), 0),
++    ).toBe('none')
++  })
++
++  it('stays quiet for a week after being closed, not a moment less', () => {
 +    const closedAt = 1_700_000_000_000
-+    expect(installOffer(browser({ dismissedAt: closedAt }), closedAt + SNOOZE_MS - 1)).toBeNull()
-+    expect(installOffer(browser({ dismissedAt: closedAt }), closedAt + SNOOZE_MS)).toBe('prompt')
++    expect(installState(browser({ dismissedAt: closedAt }), closedAt + SNOOZE_MS - 1)).toBe('none')
++    expect(installState(browser({ dismissedAt: closedAt }), closedAt + SNOOZE_MS)).toBe('prompt')
++  })
++
++  it('asks the same of iOS: a closed offer stays away', () => {
++    const closedAt = 1_700_000_000_000
++    expect(installState(browser({ ios: true, dismissedAt: closedAt }), closedAt + 1000)).toBe('none')
 +  })
 +})
 +
@@ -137,10 +147,10 @@ index 0000000..7e63a14
 +})
 diff --git a/src/install.ts b/src/install.ts
 new file mode 100644
-index 0000000..fced385
+index 0000000..5a6ec2a
 --- /dev/null
 +++ b/src/install.ts
-@@ -0,0 +1,148 @@
+@@ -0,0 +1,155 @@
 +/**
 + * Installing the app to the home screen (issue #2).
 + *
@@ -157,8 +167,10 @@ index 0000000..fced385
 +  userChoice: Promise<{ outcome: 'accepted' | 'dismissed' }>
 +}
 +
-+/** How Home may offer the install: the browser's own prompt, or iOS's steps. */
-+export type InstallOffer = 'prompt' | 'ios'
++/**
++ * What Home shows: the two ways to install, the plain hint, or nothing at all.
++ */
++export type InstallState = 'prompt' | 'ios' | 'hint' | 'none'
 +
 +/** What Home remembers between visits. */
 +export interface InstallSignals {
@@ -205,16 +217,21 @@ index 0000000..fced385
 +}
 +
 +/**
-+ * Whether to offer an install, and by which route. Pure so the rule can be
-+ * read — and tested — without a browser.
++ * What Home should show, decided from the signals alone. Pure so the rule can
++ * be read — and tested — without a browser.
 + */
-+export function installOffer(signals: InstallSignals, now: number): InstallOffer | null {
-+  if (signals.standalone) return null
++export function installState(signals: InstallSignals, now: number): InstallState {
++  // An installed app never asks to be installed, whatever else is true.
++  if (signals.standalone) return 'none'
++  // The hint is what is left for a browser with no route of its own. Where
++  // there is a route, an offer we are not making right now is simply not made:
++  // a first visit and a closed one both stay quiet rather than nagging.
++  const route: InstallState | null = signals.ios ? 'ios' : signals.hasPrompt ? 'prompt' : null
++  if (route === null) return 'hint'
 +  // Someone who has not played yet has no reason to want it on the home screen.
-+  if (!signals.playedRoom) return null
-+  if (signals.dismissedAt !== null && now - signals.dismissedAt < SNOOZE_MS) return null
-+  if (signals.ios) return 'ios'
-+  return signals.hasPrompt ? 'prompt' : null
++  if (!signals.playedRoom) return 'none'
++  if (signals.dismissedAt !== null && now - signals.dismissedAt < SNOOZE_MS) return 'none'
++  return route
 +}
 +
 +export function isIos(): boolean {
@@ -277,8 +294,8 @@ index 0000000..fced385
 +}
 +
 +/** The one value Home renders from, stable between notifications. */
-+export function installSnapshot(): InstallOffer | null {
-+  return installOffer(
++export function installSnapshot(): InstallState {
++  return installState(
 +    {
 +      standalone: isStandalone(),
 +      ios: isIos(),
@@ -335,15 +352,14 @@ index 71d3eb0..4a0d963 100644
  }
 diff --git a/src/ui/Install.tsx b/src/ui/Install.tsx
 new file mode 100644
-index 0000000..d001a8b
+index 0000000..0461567
 --- /dev/null
 +++ b/src/ui/Install.tsx
-@@ -0,0 +1,225 @@
+@@ -0,0 +1,224 @@
 +import { useState, useSyncExternalStore, type CSSProperties } from 'react'
 +import {
 +  dismissInstall,
 +  installSnapshot,
-+  isIos,
 +  promptInstall,
 +  subscribeInstall,
 +} from '../install'
@@ -361,10 +377,14 @@ index 0000000..d001a8b
 + * only place iOS installs from, and one it opens solely from a tap.
 + */
 +export function InstallPrompt() {
-+  const offer = useSyncExternalStore(subscribeInstall, installSnapshot)
++  const state = useSyncExternalStore(subscribeInstall, installSnapshot)
 +  const [sheet, setSheet] = useState(false)
 +
-+  if (offer === 'ios') {
++  // Nothing at all: installed, not played yet, or closed for the week. Someone
++  // who has just added the app should not open it to a message telling them to.
++  if (state === 'none') return null
++
++  if (state === 'ios') {
 +    return (
 +      <>
 +        <InstallRow onPress={() => setSheet(true)} />
@@ -380,15 +400,11 @@ index 0000000..d001a8b
 +    )
 +  }
 +
-+  if (offer === 'prompt') {
++  if (state === 'prompt') {
 +    return <InstallRow onPress={() => void promptInstall()} />
 +  }
 +
-+  return (
-+    <div style={hint}>
-+      {isIos() ? '共有メニューの「ホーム画面に追加」から' : 'ホーム画面に追加すると、アプリとして開けます'}
-+    </div>
-+  )
++  return <div style={hint}>ホーム画面に追加すると、アプリとして開けます</div>
 +}
 +
 +/** The line Home already carried, promoted to a tap when there is something to do. */
