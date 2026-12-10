@@ -1,0 +1,244 @@
+import { playerAt, type ActionType, type Game } from './engine'
+
+/**
+ * What one hand did for each player dealt into it: the rows the `hand_players`
+ * table holds and the statistics screen counts. The input is a settled game plus
+ * the room's own record of what each player did, because the engine keeps no
+ * history — `Player.result` is cleared every time a street opens.
+ */
+
+/** The streets a player can act on, in the order a hand plays them. */
+export type Street = 'preflop' | 'flop' | 'turn' | 'river'
+
+/** One action, as the room logs it while the hand runs. */
+export interface LoggedAction {
+  seat: number
+  /** The street the action was taken on. */
+  street: Street
+  action: ActionType
+  /** Chips the action put into the pot: 0 for a check or a fold. */
+  amount: number
+  /** Whether the action raised the price to call. */
+  raised: boolean
+}
+
+/** How many of each action one player took on one street. A fold is not an action. */
+export interface ActionCounts {
+  check: number
+  call: number
+  bet: number
+  allin: number
+}
+
+export type StreetActions = Record<Street, ActionCounts>
+
+export type Position = 'btn' | 'sb' | 'bb' | 'co' | 'mp' | 'ep'
+
+/** One row of `hand_players`. */
+export interface HandPlayerRow {
+  roomId: string
+  handNo: number
+  playedAt: number
+  userId: string
+  seat: number
+  position: Position
+  vpip: boolean
+  pfr: boolean
+  threeBet: boolean
+  stealAttempt: boolean
+  sawFlop: boolean
+  foldedOn: Street | null
+  wentShowdown: boolean
+  wonShowdown: boolean
+  wonHand: boolean
+  chipsWon: number
+  actions: StreetActions
+  /** The blinds of the room the hand was played in, as `"10/20"`. */
+  blinds: string
+}
+
+/**
+ * How a guest's identity reads: a guest's hand belongs to nobody's statistics.
+ * The id itself is made in `worker/auth/token.ts` (`isGuest`), which this module
+ * cannot import without taking the Worker's runtime into the poker rules —
+ * `test/hand-players.test.ts` is what holds the two spellings together.
+ */
+const GUEST = 'guest:'
+
+/**
+ * The log entry for an action `act` accepted. Both games are needed: an action
+ * that closes a street takes `Player.result` with it, so the settled game no
+ * longer says what was done — only the price it left behind.
+ */
+export function loggedAction(
+  before: Game,
+  after: Game,
+  seat: number,
+  action: ActionType,
+): LoggedAction {
+  const was = playerAt(before, seat)
+  const amount = (playerAt(after, seat)?.totalBet ?? 0) - (was?.totalBet ?? 0)
+  return {
+    seat,
+    // `act` refuses a game that is not in a betting street, so a game it accepted
+    // an action on has one.
+    street: before.phase as Street,
+    action,
+    amount,
+    // Chips beyond what a call would have cost. Read from `before`, because a
+    // raise that closes a street leaves `currentBet` back at 0 in the settled game.
+    raised: amount > before.currentBet - (was?.bet ?? 0),
+  }
+}
+
+/**
+ * One row per player dealt in who has an account. `game` must be a settled hand
+ * (its phase is `showdown`); `log` is that hand's actions, in order.
+ */
+export function extractHandPlayers(
+  game: Game,
+  log: readonly LoggedAction[],
+  playedAt: number,
+): HandPlayerRow[] {
+  const dealtIn = game.players.filter((player) => player.inHand)
+  const order = seatsFromButton(dealtIn.map((player) => player.seat), game.button)
+  const positions = new Map<number, Position>()
+  order.forEach((seat, index) => positions.set(seat, positionAt(index, order.length)))
+
+  const counts = new Map<number, StreetActions>()
+  const foldedOn = new Map<number, Street>()
+  for (const player of dealtIn) counts.set(player.seat, emptyActions())
+  for (const entry of log) {
+    if (entry.action === 'fold') {
+      foldedOn.set(entry.seat, entry.street)
+      continue
+    }
+    const perStreet = counts.get(entry.seat)
+    if (perStreet !== undefined) perStreet[entry.street][entry.action] += 1
+  }
+
+  const preflop = preflopFacts(log, positions)
+  // The engine settles a hand as a showdown exactly when a second player is still
+  // in, so a lone survivor won it on a fold and never showed anything down.
+  const showdown = dealtIn.filter((player) => !foldedOn.has(player.seat)).length > 1
+  // Seeing a flop means still being in when one was dealt: a hand won on a fold
+  // ends before that, and counting it would put a hand nobody played a flop in
+  // into the denominators of the flop and showdown statistics.
+  const flopDealt = game.community.length >= 3
+
+  const rows: HandPlayerRow[] = []
+  for (const player of dealtIn) {
+    const userId = player.playerId
+    if (userId === null || userId.startsWith(GUEST)) continue
+
+    const folded = foldedOn.get(player.seat) ?? null
+    const facts = preflop.get(player.seat) ?? NO_FACTS
+    const delta = player.stack - player.stackAtStart
+    const wentShowdown = showdown && folded === null
+    rows.push({
+      roomId: game.roomId,
+      handNo: game.hand,
+      playedAt,
+      userId,
+      seat: player.seat,
+      position: positions.get(player.seat) as Position,
+      vpip: facts.vpip,
+      pfr: facts.pfr,
+      threeBet: facts.threeBet,
+      stealAttempt: facts.stealAttempt,
+      sawFlop: folded !== 'preflop' && flopDealt,
+      foldedOn: folded,
+      wentShowdown,
+      wonShowdown: wentShowdown && delta > 0,
+      wonHand: delta > 0,
+      chipsWon: delta,
+      actions: counts.get(player.seat) as StreetActions,
+      blinds: `${game.smallBlind}/${game.bigBlind}`,
+    })
+  }
+  return rows
+}
+
+interface PreflopFacts {
+  vpip: boolean
+  pfr: boolean
+  threeBet: boolean
+  stealAttempt: boolean
+}
+
+const NO_FACTS: PreflopFacts = {
+  vpip: false,
+  pfr: false,
+  threeBet: false,
+  stealAttempt: false,
+}
+
+/**
+ * What each player's preflop actions add up to, read in the order they happened:
+ * a 3-bet is a raise over a raise, and a steal is a raise with nobody in front of
+ * it. A raise is any action that moved the price — a `bet`, or an all-in too big
+ * to be a call — because the screen sends a jam as `allin` and not as a `bet`.
+ */
+function preflopFacts(
+  log: readonly LoggedAction[],
+  positions: ReadonlyMap<number, Position>,
+): Map<number, PreflopFacts> {
+  const facts = new Map<number, PreflopFacts>()
+  let raised = false
+  let foldedBefore = true
+  for (const entry of log) {
+    if (entry.street !== 'preflop') continue
+    const fact = facts.get(entry.seat) ?? { ...NO_FACTS }
+    if (entry.action === 'call' || entry.action === 'bet' || entry.action === 'allin') {
+      fact.vpip = true
+    }
+    if (entry.raised) {
+      fact.pfr = true
+      if (raised) fact.threeBet = true
+      const position = positions.get(entry.seat)
+      if (foldedBefore && (position === 'co' || position === 'btn' || position === 'sb')) {
+        fact.stealAttempt = true
+      }
+      raised = true
+    }
+    if (entry.action !== 'fold') foldedBefore = false
+    facts.set(entry.seat, fact)
+  }
+  return facts
+}
+
+function emptyActions(): StreetActions {
+  return {
+    preflop: { check: 0, call: 0, bet: 0, allin: 0 },
+    flop: { check: 0, call: 0, bet: 0, allin: 0 },
+    turn: { check: 0, call: 0, bet: 0, allin: 0 },
+    river: { check: 0, call: 0, bet: 0, allin: 0 },
+  }
+}
+
+/** The seats in the order the hand reaches them: clockwise, from the button. */
+function seatsFromButton(seats: readonly number[], button: number | null): number[] {
+  const ordered = [...seats].sort((a, b) => a - b)
+  const at = button === null ? -1 : ordered.indexOf(button)
+  // A button at the lowest seat is no rotation at all; a game with no button in
+  // its dealt-in seats has not dealt a hand, and its seat order is the best it has.
+  if (at <= 0) return ordered
+  return [...ordered.slice(at), ...ordered.slice(0, at)]
+}
+
+/**
+ * A seat's name for the hand, counting clockwise from the button. Heads-up the
+ * button is the small blind, so it is named `sb` there. `co` is the seat
+ * immediately before the button, which three-handed is the big blind and takes
+ * that name instead; whatever is left over between the big blind and the cut-off
+ * is early position.
+ */
+function positionAt(index: number, players: number): Position {
+  if (players === 2) return index === 0 ? 'sb' : 'bb'
+  if (index === 0) return 'btn'
+  if (index === 1) return 'sb'
+  if (index === 2) return 'bb'
+  if (index === players - 1) return 'co'
+  if (index === players - 2) return 'mp'
+  return 'ep'
+}

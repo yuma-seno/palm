@@ -14,6 +14,7 @@ import {
   type ErrorCode,
   type Game,
 } from '../game/engine'
+import { extractHandPlayers, loggedAction, type LoggedAction } from '../game/stats'
 import { authenticatedUserId } from './auth/identity'
 import type { Env } from './env'
 
@@ -39,6 +40,8 @@ interface Stored {
   game: Game
   /** Wall clock of the last change: the room's idle TTL is measured from it. */
   lastActivity: number
+  /** Every action of the hand in progress, in order, for the statistics. */
+  actions: LoggedAction[]
 }
 
 /** The settings a room takes when it is created: its blinds and its table size. */
@@ -65,7 +68,9 @@ export class Room extends DurableObject<Env> {
     // Hibernation drops everything in memory, so the game is read back before
     // the first message is handled.
     ctx.blockConcurrencyWhile(async () => {
-      this.room = (await ctx.storage.get<Stored>('room')) ?? null
+      const stored = (await ctx.storage.get<Stored>('room')) ?? null
+      // A room stored before the action log existed reads back without one.
+      this.room = stored === null ? null : { ...stored, actions: stored.actions ?? [] }
     })
   }
 
@@ -108,7 +113,7 @@ export class Room extends DurableObject<Env> {
     if (this.room !== null) return Response.json({ error: 'room_exists' }, { status: 409 })
     const settings = (await request.json()) as RoomSettings
     const game = this.newGame(settings)
-    this.room = { game, lastActivity: Date.now() }
+    this.room = { game, lastActivity: Date.now(), actions: [] }
     await this.persist()
     return Response.json(
       { code: game.roomId, smallBlind: game.smallBlind, bigBlind: game.bigBlind, seats: game.seats },
@@ -143,7 +148,11 @@ export class Room extends DurableObject<Env> {
 
     if (canDeal(room.game)) {
       room.game = startHand(room.game)
+      room.actions = []
       await this.persist()
+      // The blinds alone can put everyone all in, which settles the hand before
+      // anybody has acted.
+      await this.record(room)
       this.broadcast()
       return
     }
@@ -159,7 +168,7 @@ export class Room extends DurableObject<Env> {
   private async openRoom(): Promise<Game> {
     if (this.room !== null) return this.room.game
     const game = this.newGame({})
-    this.room = { game, lastActivity: Date.now() }
+    this.room = { game, lastActivity: Date.now(), actions: [] }
     await this.persist()
     return game
   }
@@ -224,11 +233,14 @@ export class Room extends DurableObject<Env> {
 
     // The rules decide, not this object: the seat, the phase, the amount and
     // the turn are all checked there, and a refusal leaves the game untouched.
-    const outcome = act(room.game, seat, { action, amount })
+    const before = room.game
+    const outcome = act(before, seat, { action, amount })
     if (!outcome.ok) return this.fail(socket, outcome.code)
 
     room.game = outcome.game
+    room.actions.push(loggedAction(before, outcome.game, seat, action))
     await this.persist()
+    await this.record(room)
     this.broadcast()
   }
 
@@ -241,6 +253,57 @@ export class Room extends DurableObject<Env> {
     const idleAt = room.lastActivity + ROOM_TTL_MS
     const dealAt = canDeal(room.game) ? room.lastActivity + DEAL_DELAY_MS : Number.POSITIVE_INFINITY
     await this.ctx.storage.setAlarm(Math.min(idleAt, dealAt))
+  }
+
+  /**
+   * Write the hand to D1 once it has settled, and do nothing while it is running.
+   * A hand that is live stays the room's own business; D1 is the record a player's
+   * statistics are counted from, one row per player who was dealt in with an
+   * account.
+   */
+  private async record(room: Stored): Promise<void> {
+    if (room.game.phase !== 'showdown') return
+    const rows = extractHandPlayers(room.game, room.actions, Date.now())
+    if (rows.length === 0) return
+
+    const insert = this.env.DB.prepare(
+      `INSERT INTO hand_players (
+         room_id, hand_no, played_at, user_id, seat, position, vpip, pfr, three_bet,
+         steal_attempt, saw_flop, folded_on, went_showdown, won_showdown, won_hand,
+         chips_won, actions, blinds
+       ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+    )
+    try {
+      await this.env.DB.batch(
+        rows.map((row) =>
+          insert.bind(
+            row.roomId,
+            row.handNo,
+            row.playedAt,
+            row.userId,
+            row.seat,
+            row.position,
+            Number(row.vpip),
+            Number(row.pfr),
+            Number(row.threeBet),
+            Number(row.stealAttempt),
+            Number(row.sawFlop),
+            row.foldedOn,
+            Number(row.wentShowdown),
+            Number(row.wonShowdown),
+            Number(row.wonHand),
+            row.chipsWon,
+            JSON.stringify(row.actions),
+            row.blinds,
+          ),
+        ),
+      )
+    } catch (error) {
+      // The players are waiting for the showdown screen over a hand that is already
+      // settled and stored. A statistics row is a record of the hand, so losing one
+      // is worth an error in the log — but not the hand itself.
+      console.error('hand_players write failed', error)
+    }
   }
 
   private broadcast(): void {
