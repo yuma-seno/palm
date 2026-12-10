@@ -7,6 +7,7 @@
  * is then the room's own state, not a second copy kept on this side.
  */
 import { startAuthentication, startRegistration } from '@simplewebauthn/browser'
+import type { PlayerStats } from '../game/stats'
 import type { GuestToken, Session } from './session'
 
 export class ApiError extends Error {
@@ -108,4 +109,13 @@ export async function createRoom(
   const response = await post('/api/rooms', settings, token)
   if (!response.ok) throw await failure(response)
   return (await response.json()) as Room
+}
+
+/** The statistics of the account the token names, and nobody else's. */
+export async function fetchStats(token: string): Promise<PlayerStats> {
+  const response = await fetch('/api/stats', {
+    headers: { authorization: `Bearer ${token}` },
+  })
+  if (!response.ok) throw await failure(response)
+  return (await response.json()) as PlayerStats
 }

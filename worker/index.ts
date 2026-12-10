@@ -4,6 +4,7 @@ import { isGuest, issueGuest, readSession, type Session } from './auth/token'
 import type { Env } from './env'
 import { Room } from './room'
 import { createRoom } from './rooms'
+import { readStats } from './stats'
 
 export { Room }
 
@@ -18,6 +19,14 @@ export default {
 
     if (url.pathname.startsWith('/api/auth/')) {
       return handleAuthRequest(request, env, url)
+    }
+
+    // A player's record is their own: the token names the account, and the query
+    // reads nothing but that account's rows.
+    if (request.method === 'GET' && url.pathname === '/api/stats') {
+      const session = await sessionOf(request, env)
+      if (session === null) return new Response('Unauthorized', { status: 401 })
+      return Response.json(await readStats(env.DB, session.userId))
     }
 
     // A guest is a player with no account: a token signed here is the whole of

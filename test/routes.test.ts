@@ -8,6 +8,11 @@ test('the two tops are two routes', () => {
   expect(path.me).toBe('/me')
 })
 
+test('the statistics screen is its own route', () => {
+  expect(parseRoute('/stats')).toEqual({ name: 'stats' })
+  expect(path.stats).toBe('/stats')
+})
+
 test('the screens that were already there keep their paths', () => {
   expect(parseRoute('/new')).toEqual({ name: 'create' })
   expect(parseRoute('/scan')).toEqual({ name: 'scan' })

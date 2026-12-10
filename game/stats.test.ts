@@ -227,6 +227,13 @@ describe('a hand with a 3-bet', () => {
     // re-raise over it is not.
     expect(row(rows, 3).stealAttempt).toBe(true)
     expect(row(rows, 0).stealAttempt).toBe(false)
+    // The chances are the mirror of that: the cut-off was not raised into, and
+    // by the time the button acted the price had already gone up.
+    expect(row(rows, 3)).toMatchObject({ stealOpportunity: true, threeBetOpportunity: false })
+    expect(row(rows, 0)).toMatchObject({ stealOpportunity: false, threeBetOpportunity: true })
+    // The blinds were raised into, so they had a 3-bet to take and folded instead.
+    expect(row(rows, 1)).toMatchObject({ threeBetOpportunity: true, threeBet: false })
+    expect(row(rows, 2)).toMatchObject({ threeBetOpportunity: true, threeBet: false })
     expect(row(rows, 1)).toMatchObject({ foldedOn: 'preflop', sawFlop: false, chipsWon: -10 })
     expect(row(rows, 2)).toMatchObject({ foldedOn: 'preflop', sawFlop: false, chipsWon: -20 })
   })
@@ -247,6 +254,10 @@ describe('a heads-up hand', () => {
       pfr: true,
       threeBet: false,
       stealAttempt: true,
+      // Heads-up the button is the small blind, and the open came with the big
+      // blind still to act — so the chance was there and was taken.
+      stealOpportunity: true,
+      threeBetOpportunity: false,
       sawFlop: false,
       foldedOn: null,
       wentShowdown: false,
