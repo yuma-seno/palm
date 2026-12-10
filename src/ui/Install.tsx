@@ -2,7 +2,6 @@ import { useState, useSyncExternalStore, type CSSProperties } from 'react'
 import {
   dismissInstall,
   installSnapshot,
-  isIos,
   promptInstall,
   subscribeInstall,
 } from '../install'
@@ -20,10 +19,14 @@ import { Pill } from './Pill'
  * only place iOS installs from, and one it opens solely from a tap.
  */
 export function InstallPrompt() {
-  const offer = useSyncExternalStore(subscribeInstall, installSnapshot)
+  const state = useSyncExternalStore(subscribeInstall, installSnapshot)
   const [sheet, setSheet] = useState(false)
 
-  if (offer === 'ios') {
+  // Nothing at all: installed, not played yet, or closed for the week. Someone
+  // who has just added the app should not open it to a message telling them to.
+  if (state === 'none') return null
+
+  if (state === 'ios') {
     return (
       <>
         <InstallRow onPress={() => setSheet(true)} />
@@ -39,15 +42,11 @@ export function InstallPrompt() {
     )
   }
 
-  if (offer === 'prompt') {
+  if (state === 'prompt') {
     return <InstallRow onPress={() => void promptInstall()} />
   }
 
-  return (
-    <div style={hint}>
-      {isIos() ? '共有メニューの「ホーム画面に追加」から' : 'ホーム画面に追加すると、アプリとして開けます'}
-    </div>
-  )
+  return <div style={hint}>ホーム画面に追加すると、アプリとして開けます</div>
 }
 
 /** The line Home already carried, promoted to a tap when there is something to do. */

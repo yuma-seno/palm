@@ -14,8 +14,10 @@ interface BeforeInstallPromptEvent extends Event {
   userChoice: Promise<{ outcome: 'accepted' | 'dismissed' }>
 }
 
-/** How Home may offer the install: the browser's own prompt, or iOS's steps. */
-export type InstallOffer = 'prompt' | 'ios'
+/**
+ * What Home shows: the two ways to install, the plain hint, or nothing at all.
+ */
+export type InstallState = 'prompt' | 'ios' | 'hint' | 'none'
 
 /** What Home remembers between visits. */
 export interface InstallSignals {
@@ -62,16 +64,21 @@ if (typeof window !== 'undefined') {
 }
 
 /**
- * Whether to offer an install, and by which route. Pure so the rule can be
- * read — and tested — without a browser.
+ * What Home should show, decided from the signals alone. Pure so the rule can
+ * be read — and tested — without a browser.
  */
-export function installOffer(signals: InstallSignals, now: number): InstallOffer | null {
-  if (signals.standalone) return null
+export function installState(signals: InstallSignals, now: number): InstallState {
+  // An installed app never asks to be installed, whatever else is true.
+  if (signals.standalone) return 'none'
+  // The hint is what is left for a browser with no route of its own. Where
+  // there is a route, an offer we are not making right now is simply not made:
+  // a first visit and a closed one both stay quiet rather than nagging.
+  const route: InstallState | null = signals.ios ? 'ios' : signals.hasPrompt ? 'prompt' : null
+  if (route === null) return 'hint'
   // Someone who has not played yet has no reason to want it on the home screen.
-  if (!signals.playedRoom) return null
-  if (signals.dismissedAt !== null && now - signals.dismissedAt < SNOOZE_MS) return null
-  if (signals.ios) return 'ios'
-  return signals.hasPrompt ? 'prompt' : null
+  if (!signals.playedRoom) return 'none'
+  if (signals.dismissedAt !== null && now - signals.dismissedAt < SNOOZE_MS) return 'none'
+  return route
 }
 
 export function isIos(): boolean {
@@ -134,8 +141,8 @@ export function subscribeInstall(onChange: () => void): () => void {
 }
 
 /** The one value Home renders from, stable between notifications. */
-export function installSnapshot(): InstallOffer | null {
-  return installOffer(
+export function installSnapshot(): InstallState {
+  return installState(
     {
       standalone: isStandalone(),
       ios: isIos(),

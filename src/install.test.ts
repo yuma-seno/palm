@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import {
   dismissInstall,
   dismissedAt,
-  installOffer,
+  installState,
   markRoomVisited,
   SNOOZE_MS,
   visitedRoom,
@@ -31,32 +31,42 @@ function memory(): Pick<Storage, 'getItem' | 'setItem'> {
   }
 }
 
-describe('installOffer', () => {
+describe('installState', () => {
   it('offers the browser prompt once a room has been played', () => {
-    expect(installOffer(browser(), 0)).toBe('prompt')
-  })
-
-  it('stays away until a room has been played', () => {
-    expect(installOffer(browser({ playedRoom: false }), 0)).toBeNull()
-  })
-
-  it('stays away once the app is installed', () => {
-    expect(installOffer(browser({ standalone: true }), 0)).toBeNull()
+    expect(installState(browser(), 0)).toBe('prompt')
   })
 
   it('offers the share steps on iOS without waiting for an event', () => {
-    expect(installOffer(browser({ ios: true, hasPrompt: false }), 0)).toBe('ios')
-    expect(installOffer(browser({ ios: true }), 0)).toBe('ios')
+    expect(installState(browser({ ios: true, hasPrompt: false }), 0)).toBe('ios')
+    expect(installState(browser({ ios: true }), 0)).toBe('ios')
   })
 
-  it('has nothing to offer where the browser cannot prompt', () => {
-    expect(installOffer(browser({ hasPrompt: false }), 0)).toBeNull()
+  it('says nothing on a first visit, where the browser has a route of its own', () => {
+    expect(installState(browser({ playedRoom: false }), 0)).toBe('none')
+    expect(installState(browser({ playedRoom: false, ios: true }), 0)).toBe('none')
   })
 
-  it('returns a week after being closed, not a moment before', () => {
+  it('keeps the plain hint for a browser with no route at all', () => {
+    expect(installState(browser({ hasPrompt: false }), 0)).toBe('hint')
+    expect(installState(browser({ hasPrompt: false, playedRoom: false }), 0)).toBe('hint')
+  })
+
+  it('says nothing once the app is installed, whatever else holds', () => {
+    expect(installState(browser({ standalone: true }), 0)).toBe('none')
+    expect(
+      installState(browser({ standalone: true, ios: true, playedRoom: false, hasPrompt: false }), 0),
+    ).toBe('none')
+  })
+
+  it('stays quiet for a week after being closed, not a moment less', () => {
     const closedAt = 1_700_000_000_000
-    expect(installOffer(browser({ dismissedAt: closedAt }), closedAt + SNOOZE_MS - 1)).toBeNull()
-    expect(installOffer(browser({ dismissedAt: closedAt }), closedAt + SNOOZE_MS)).toBe('prompt')
+    expect(installState(browser({ dismissedAt: closedAt }), closedAt + SNOOZE_MS - 1)).toBe('none')
+    expect(installState(browser({ dismissedAt: closedAt }), closedAt + SNOOZE_MS)).toBe('prompt')
+  })
+
+  it('asks the same of iOS: a closed offer stays away', () => {
+    const closedAt = 1_700_000_000_000
+    expect(installState(browser({ ios: true, dismissedAt: closedAt }), closedAt + 1000)).toBe('none')
   })
 })
 
