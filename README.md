@@ -94,6 +94,12 @@ printf 'AUTH_SECRET=%s\n' "$(openssl rand -hex 32)" > .dev.vars
 
 トークンの寿命は 1 時間、チャレンジは 5 分です。期限が切れたら、同じパスキーの操作でもう一度発行してください。
 
+### ゲスト
+
+アカウントを持たない人も、QR か部屋のコードから着席できます。`POST /api/guest` が `{ token, expiresAt }` を返し、これがその人のすべてです。`users` には何も書かず、ルームから見れば `guest:<uuid>` という id の 1 人にすぎません（`worker/auth/token.ts`）。署名も寿命もセッションと同じで、`expiresAt` は期限切れのトークンをブラウザが捨てるために `Date.now()` の値で返します。
+
+クライアントはトークンを localStorage の `palm.guest` に置き、`palm.session` があればそちらを優先します。再接続も同じトークンで行うので、再読み込みしても同じ席に戻ります。ルームの作成（`POST /api/rooms`）はアカウントのもので、ゲストのトークンでは 403 になります。
+
 ### ルームと WebSocket
 
 `POST /api/rooms` に `{"smallBlind":25,"bigBlind":50,"seats":6}` を送ると、4 文字のコードとその設定が返ります（201）。トークンがないと 401、卓として成り立たない設定は 400 `invalid_settings` です。コードが既に使われていれば別のコードで作り直し、それが 8 回続けば 503 `no_room_code`、ルームを起動できなければ 502 `room_not_created` を返します。コードは `ABCDEFGHJKMNPQRSTUVWXYZ23456789` から 4 文字で、読み違えやすい `0`・`1`・`I`・`L`・`O` は入りません。画面はこのコードで `/r/<code>` を開き、そこから接続します。

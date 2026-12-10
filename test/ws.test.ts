@@ -1,6 +1,6 @@
 import { SELF } from 'cloudflare:test'
 import { expect, test, vi } from 'vitest'
-import { ORIGIN, loginOptions, register } from './account'
+import { ORIGIN, guest, loginOptions, register } from './account'
 
 async function upgrade(path: string, headers: Record<string, string> = {}): Promise<Response> {
   return SELF.fetch(`${ORIGIN}${path}`, { headers: { Upgrade: 'websocket', ...headers } })
@@ -50,6 +50,17 @@ test('a signed-in player reaches the room with the token in the query string', a
       delta: 0,
     },
   })
+})
+
+test('a guest with no account reaches the room with the token in the query string', async () => {
+  const { token } = await guest()
+
+  const response = await upgrade(`/api/rooms/demo/ws?token=${token}`)
+  expect(response.status).toBe(101)
+  const socket = response.webSocket
+  if (socket === null) throw new Error('expected a WebSocket')
+  // Same contract as any other player: the room, the phase, and their own seat.
+  expect(await firstMessage(socket)).toMatchObject({ type: 'state', state: { seat: null } })
 })
 
 test('a signed-in player reaches the room with a bearer token', async () => {

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { createRoom, type Room } from './api'
 import { afterGamePending, clearAfterGame, markAfterGame } from './afterGame'
+import { usePlayerToken } from './player'
 import { go, useRoute } from './router'
 import { path } from './routes'
 import { loadSession, type Session } from './session'
@@ -25,22 +26,17 @@ export default function App() {
   const route = useRoute()
   const [session, setSession] = useState<Session | null>(loadSession)
 
+  // Creating a room needs an account: the room and the four characters that
+  // name it belong to whoever made it. Joining one does not — a guest is handed
+  // a token, and the room treats it as one more player.
   if (route.name === 'create') {
     return session ? <CreateRoute session={session} /> : <TopRoute onSession={setSession} />
   }
   if (route.name === 'scan') {
-    return session ? (
-      <JoinScan onJoin={(code) => go(path.room(code))} onClose={() => go(path.home)} />
-    ) : (
-      <TopRoute onSession={setSession} />
-    )
+    return <JoinScan onJoin={(code) => go(path.room(code))} onClose={() => go(path.home)} />
   }
   if (route.name === 'room') {
-    return session ? (
-      <RoomRoute code={route.code} session={session} />
-    ) : (
-      <TopRoute onSession={setSession} />
-    )
+    return <RoomRoute code={route.code} session={session} />
   }
   return session ? <MeRoute /> : <TopRoute onSession={setSession} />
 }
@@ -110,8 +106,9 @@ function CreateRoute({ session }: { session: Session }) {
   return <RoomCreate room={room} ready={ready} error={error} onStart={start} />
 }
 
-function RoomRoute({ code, session }: { code: string; session: Session }) {
-  const { state, connection, error, act } = useRoom(code, session.token)
+function RoomRoute({ code, session }: { code: string; session: Session | null }) {
+  const player = usePlayerToken(session)
+  const { state, connection, error, act } = useRoom(code, player.token)
   const [hintSeen, setHintSeen] = useState(() => localStorage.getItem(HINT_KEY) === 'seen')
 
   const hintDone = useCallback(() => {
@@ -143,7 +140,11 @@ function RoomRoute({ code, session }: { code: string; session: Session }) {
             color: 'var(--ivory-50)',
           }}
         >
-          {connection === 'lost' ? 'つながりを待っています' : '着席しています…'}
+          {player.failed
+            ? '入室できませんでした'
+            : connection === 'lost'
+              ? 'つながりを待っています'
+              : '着席しています…'}
           {error !== null && connection !== 'lost' ? `（${error}）` : ''}
         </div>
         {/* A full room and a lost connection both end here, and neither is a
