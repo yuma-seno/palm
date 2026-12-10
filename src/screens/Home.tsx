@@ -1,6 +1,7 @@
 import { x, y } from '../ui/design'
 import { CardMark } from '../ui/Card'
 import { Felt } from '../ui/Felt'
+import { InstallPrompt } from '../ui/Install'
 import { Pill } from '../ui/Pill'
 
 /**
@@ -26,7 +27,6 @@ export function Home({
   onScan: () => void
 }) {
   const signedIn = displayName !== null
-  const isIos = /iphone|ipad|ipod/i.test(navigator.userAgent)
   return (
     <div className="screen">
       <Felt />
@@ -140,22 +140,7 @@ export function Home({
           background: 'rgba(242,237,223,0.08)',
         }}
       />
-      <div
-        style={{
-          position: 'absolute',
-          left: 0,
-          right: 0,
-          top: y(786),
-          textAlign: 'center',
-          fontSize: 11,
-          letterSpacing: '0.02em',
-          color: 'var(--ivory-50)',
-        }}
-      >
-        {isIos
-          ? '共有メニューの「ホーム画面に追加」から'
-          : 'ホーム画面に追加すると、アプリとして開けます'}
-      </div>
+      <InstallPrompt />
     </div>
   )
 }
