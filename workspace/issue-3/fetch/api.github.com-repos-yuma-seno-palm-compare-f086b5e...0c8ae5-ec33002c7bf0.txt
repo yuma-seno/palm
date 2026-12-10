@@ -1,0 +1,190 @@
+{
+  "url": "https://api.github.com/repos/yuma-seno/palm/compare/f086b5e...0c8ae53",
+  "html_url": "https://github.com/yuma-seno/palm/compare/f086b5e...0c8ae53",
+  "permalink_url": "https://github.com/yuma-seno/palm/compare/yuma-seno:f086b5e...yuma-seno:0c8ae53",
+  "diff_url": "https://github.com/yuma-seno/palm/compare/f086b5e...0c8ae53.diff",
+  "patch_url": "https://github.com/yuma-seno/palm/compare/f086b5e...0c8ae53.patch",
+  "base_commit": {
+    "sha": "f086b5e21c0cef94b8c7df386770ec49e70cfda9",
+    "node_id": "C_kwDOWKToKdoAKGYwODZiNWUyMWMwY2VmOTRiOGM3ZGYzODY3NzBlYzQ5ZTcwY2ZkYTk",
+    "commit": {
+      "author": {
+        "name": "atomaton-engineer",
+        "email": "atomaton-engineer@users.noreply.github.com",
+        "date": "2026-12-10T18:27:49Z"
+      },
+      "committer": {
+        "name": "atomaton-engineer",
+        "email": "atomaton-engineer@users.noreply.github.com",
+        "date": "2026-12-10T18:27:49Z"
+      },
+      "message": "Collect the src tests this branch's config was skipping\n\n`vitest.config.ts` here listed only `game/` and `test/`, so a test beside the\nmodule it covers was never collected — the new `src/fullscreenOnce.test.ts`\nran in nobody's suite. The glob is the one `main` already has, with its comment\nword for word, so the two files meet without a conflict.\n\n`test/` was the other way to be collected, and it puts a DOM-touching module in\nfront of `tsconfig.worker.json`, which has no
+ DOM lib: importing `src/fullscreen.ts`\nfrom `test/` fails typecheck at `document`.",
+      "tree": {
+        "sha": "a298fb48be932192e94d23451b837325f1dd3ae2",
+        "url": "https://api.github.com/repos/yuma-seno/palm/git/trees/a298fb48be932192e94d23451b837325f1dd3ae2"
+      },
+      "url": "https://api.github.com/repos/yuma-seno/palm/git/commits/f086b5e21c0cef94b8c7df386770ec49e70cfda9",
+      "comment_count": 0,
+      "verification": {
+        "verified": false,
+        "reason": "unsigned",
+        "signature": null,
+        "payload": null,
+        "verified_at": null
+      }
+    },
+    "url": "https://api.github.com/repos/yuma-seno/palm/commits/f086b5e21c0cef94b8c7df386770ec49e70cfda9",
+    "html_url": "https://github.com/yuma-seno/palm/commit/f086b5e21c0cef94b8c7df386770ec49e70cfda9",
+    "comments_url": "https://api.github.com/repos/yuma-seno/palm/commits/f086b5e21c0cef94b8c7df386770ec49e70cfda9/comments",
+    "author": null,
+    "committer": null,
+    "parents": [
+      {
+        "sha": "9070c9b3bb99b82f1e4a6e268125e98cff800eb9",
+        "url": "https://api.github.com/repos/yuma-seno/palm/commits/9070c9b3bb99b82f1e4a6e268125e98cff800eb9",
+        "html_url": "https://github.com/yuma-seno/palm/commit/9070c9b3bb99b82f1e4a6e268125e98cff800eb9"
+      }
+    ]
+  },
+  "merge_base_commit": {
+    "sha": "f086b5e21c0cef94b8c7df386770ec49e70cfda9",
+    "node_id": "C_kwDOWKToKdoAKGYwODZiNWUyMWMwY2VmOTRiOGM3ZGYzODY3NzBlYzQ5ZTcwY2ZkYTk",
+    "commit": {
+      "author": {
+        "name": "atomaton-engineer",
+        "email": "atomaton-engineer@users.noreply.github.com",
+        "date": "2026-12-10T18:27:49Z"
+      },
+      "committer": {
+        "name": "atomaton-engineer",
+        "email": "atomaton-engineer@users.noreply.github.com",
+        "date": "2026-12-10T18:27:49Z"
+      },
+      "message": "Collect the src tests this branch's config was skipping\n\n`vitest.config.ts` here listed only `game/` and `test/`, so a test beside the\nmodule it covers was never collected — the new `src/fullscreenOnce.test.ts`\nran in nobody's suite. The glob is the one `main` already has, with its comment\nword for word, so the two files meet without a conflict.\n\n`test/` was the other way to be collected, and it puts a DOM-touching module in\nfront of `tsconfig.worker.json`, which has no
+ DOM lib: importing `src/fullscreen.ts`\nfrom `test/` fails typecheck at `document`.",
+      "tree": {
+        "sha": "a298fb48be932192e94d23451b837325f1dd3ae2",
+        "url": "https://api.github.com/repos/yuma-seno/palm/git/trees/a298fb48be932192e94d23451b837325f1dd3ae2"
+      },
+      "url": "https://api.github.com/repos/yuma-seno/palm/git/commits/f086b5e21c0cef94b8c7df386770ec49e70cfda9",
+      "comment_count": 0,
+      "verification": {
+        "verified": false,
+        "reason": "unsigned",
+        "signature": null,
+        "payload": null,
+        "verified_at": null
+      }
+    },
+    "url": "https://api.github.com/repos/yuma-seno/palm/commits/f086b5e21c0cef94b8c7df386770ec49e70cfda9",
+    "html_url": "https://github.com/yuma-seno/palm/commit/f086b5e21c0cef94b8c7df386770ec49e70cfda9",
+    "comments_url": "https://api.github.com/repos/yuma-seno/palm/commits/f086b5e21c0cef94b8c7df386770ec49e70cfda9/comments",
+    "author": null,
+    "committer": null,
+    "parents": [
+      {
+        "sha": "9070c9b3bb99b82f1e4a6e268125e98cff800eb9",
+        "url": "https://api.github.com/repos/yuma-seno/palm/commits/9070c9b3bb99b82f1e4a6e268125e98cff800eb9",
+        "html_url": "https://github.com/yuma-seno/palm/commit/9070c9b3bb99b82f1e4a6e268125e98cff800eb9"
+      }
+    ]
+  },
+  "status": "ahead",
+  "ahead_by": 1,
+  "behind_by": 0,
+  "total_commits": 1,
+  "commits": [
+    {
+      "sha": "0c8ae530184915cc06edd24e6d90f15441ef74db",
+      "node_id": "C_kwDOWKToKdoAKDBjOGFlNTMwMTg0OTE1Y2MwNmVkZDI0ZTZkOTBmMTU0NDFlZjc0ZGI",
+      "commit": {
+        "author": {
+          "name": "github-actions[bot]",
+          "email": "41898282+github-actions[bot]@users.noreply.github.com",
+          "date": "2026-12-10T18:31:00Z"
+        },
+        "committer": {
+          "name": "GitHub",
+          "email": "noreply@github.com",
+          "date": "2026-12-10T18:31:00Z"
+        },
+        "message": "Merge pull request #55 from yuma-seno/atomaton/issue-54\n\nTable の最初のタップで全画面を一度だけ要求する",
+        "tree": {
+          "sha": "a298fb48be932192e94d23451b837325f1dd3ae2",
+          "url": "https://api.github.com/repos/yuma-seno/palm/git/trees/a298fb48be932192e94d23451b837325f1dd3ae2"
+        },
+        "url": "https://api.github.com/repos/yuma-seno/palm/git/commits/0c8ae530184915cc06edd24e6d90f15441ef74db",
+        "comment_count": 0,
+        "verification": {
+          "verified": true,
+          "reason": "valid",
+          "signature": "-----BEGIN PGP SIGNATURE-----\n\nwsFcBAABCAAQBQJrGu/kCRC1aQ7uu5UhlAAAUs8QADlEAGzbgyre0G42B3Ph+igp\nhk2kNy5obA0ScgxZHr+cL6O4D15VeqnGwuD49tR9vQ6jLmT9sPTtKhbwNmWoN7Om\nt4tXkThROjC9xGsPi327zSK1OY1T22gR2VPPcepFsA7WT0hzT2lsrcGNTvCO+CHo\nogr3qqSosGgzssAdqfYyqaq6bjQhsaWOuivHg+jT3zt3HG/xs3ZX7/U/hc034h3V\nLFiMwhELcXb06Y9awid63JS4bT81cI6M5mmIO0CS9t5A3nLAEO7kYQNsDuTwAgcx\nN828PbXN/56AxkMbujlxRUGKRhBeXRPAS4CDLnRzZaAGvhgg2590CShO5TduiOTa\nBin2xjsxgm44t4S56hOjf9N4uTkgqwu8EjNA69jC9R6THJG
+mwW3Qy5yG7t0v/clf\n9H3aLe5069TaEBCYQ4PYVtQRo5qLOfCuXV6oIUirgYUXjS6fVvOhHW0Lx6ILlCQY\nEZ+mqCysDgbBQKXVxfJGdkKq7G8NPTv77Nx7t1irDZfIvCh64M2Gk/HlLS6AkB4j\n77WlwnL21pn4dRrymjTqMUKnoV/866ccqfw/SlH3E1raLx7pD+XUzVWtbE1lLWXZ\nv9N+1LQUzrTWIKSO8NokONXBBgjWS8Bsi4RB43aXiScPdjb51sK8wud1MrwiclBY\ns6EP/Y6CYv07MC0UZfHo\n=XzCt\n-----END PGP SIGNATURE-----\n",
+          "payload": "tree a298fb48be932192e94d23451b837325f1dd3ae2\nparent 3dd1d183280f31e47b029643646fd663b7b5291a\nparent f086b5e21c0cef94b8c7df386770ec49e70cfda9\nauthor github-actions[bot] <41898282+github-actions[bot]@users.noreply.github.com> 1796927460 +0000\ncommitter GitHub <noreply@github.com> 1796927460 +0000\n\nMerge pull request #55 from yuma-seno/atomaton/issue-54\n\nTable の最初のタップで全画面を一度だけ要求する",
+          "verified_at": "2026-12-10T18:31:00Z"
+        }
+      },
+      "url": "https://api.github.com/repos/yuma-seno/palm/commits/0c8ae530184915cc06edd24e6d90f15441ef74db",
+      "html_url": "https://github.com/yuma-seno/palm/commit/0c8ae530184915cc06edd24e6d90f15441ef74db",
+      "comments_url": "https://api.github.com/repos/yuma-seno/palm/commits/0c8ae530184915cc06edd24e6d90f15441ef74db/comments",
+      "author": {
+        "login": "github-actions[bot]",
+        "id": 41898282,
+        "node_id": "MDM6Qm90NDE4OTgyODI=",
+        "avatar_url": "https://avatars.githubusercontent.com/in/15368?v=4",
+        "gravatar_id": "",
+        "url": "https://api.github.com/users/github-actions%5Bbot%5D",
+        "html_url": "https://github.com/apps/github-actions",
+        "followers_url": "https://api.github.com/users/github-actions%5Bbot%5D/followers",
+        "following_url": "https://api.github.com/users/github-actions%5Bbot%5D/following{/other_user}",
+        "gists_url": "https://api.github.com/users/github-actions%5Bbot%5D/gists{/gist_id}",
+        "starred_url": "https://api.github.com/users/github-actions%5Bbot%5D/starred{/owner}{/repo}",
+        "subscriptions_url": "https://api.github.com/users/github-actions%5Bbot%5D/subscriptions",
+        "organizations_url": "https://api.github.com/users/github-actions%5Bbot%5D/orgs",
+        "repos_url": "https://api.github.com/users/github-actions%5Bbot%5D/repos",
+        "events_url": "https://api.github.com/users/github-actions%5Bbot%5D/events{/privacy}",
+        "received_events_url": "https://api.github.com/users/github-actions%5Bbot%5D/received_events",
+        "type": "Bot",
+        "user_view_type": "public",
+        "site_admin": false
+      },
+      "committer": {
+        "login": "web-flow",
+        "id": 19864447,
+        "node_id": "MDQ6VXNlcjE5ODY0NDQ3",
+        "avatar_url": "https://avatars.githubusercontent.com/u/19864447?v=4",
+        "gravatar_id": "",
+        "url": "https://api.github.com/users/web-flow",
+        "html_url": "https://github.com/web-flow",
+        "followers_url": "https://api.github.com/users/web-flow/followers",
+        "following_url": "https://api.github.com/users/web-flow/following{/other_user}",
+        "gists_url": "https://api.github.com/users/web-flow/gists{/gist_id}",
+        "starred_url": "https://api.github.com/users/web-flow/starred{/owner}{/repo}",
+        "subscriptions_url": "https://api.github.com/users/web-flow/subscriptions",
+        "organizations_url": "https://api.github.com/users/web-flow/orgs",
+        "repos_url": "https://api.github.com/users/web-flow/repos",
+        "events_url": "https://api.github.com/users/web-flow/events{/privacy}",
+        "received_events_url": "https://api.github.com/users/web-flow/received_events",
+        "type": "User",
+        "user_view_type": "public",
+        "site_admin": false
+      },
+      "parents": [
+        {
+          "sha": "3dd1d183280f31e47b029643646fd663b7b5291a",
+          "url": "https://api.github.com/repos/yuma-seno/palm/commits/3dd1d183280f31e47b029643646fd663b7b5291a",
+          "html_url": "https://github.com/yuma-seno/palm/commit/3dd1d183280f31e47b029643646fd663b7b5291a"
+        },
+        {
+          "sha": "f086b5e21c0cef94b8c7df386770ec49e70cfda9",
+          "url": "https://api.github.com/repos/yuma-seno/palm/commits/f086b5e21c0cef94b8c7df386770ec49e70cfda9",
+          "html_url": "https://github.com/yuma-seno/palm/commit/f086b5e21c0cef94b8c7df386770ec49e70cfda9"
+        }
+      ]
+    }
+  ],
+  "files": [
+
+  ]
+}
