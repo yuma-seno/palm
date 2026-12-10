@@ -74,17 +74,19 @@ deploy:
   #
   # `production` is everything this project needs in Cloudflare:
   #
-  #   - `npm run deploy` builds, then `scripts/provision.mjs` takes the account id
-  #     from CLOUDFLARE_API_TOKEN, creates the `palm-poker` D1 database when the
-  #     account has none, writes both ids into the built configuration and applies
-  #     the migrations, then `wrangler deploy` ships the Worker.
+  #   - `npm run deploy` builds, then `scripts/provision.mjs` takes the account
+  #     CLOUDFLARE_ACCOUNT_ID names and skips account discovery, creates the
+  #     `palm-poker` D1 database when the account has none, writes both ids into the
+  #     built configuration and applies the migrations, then `wrangler deploy` ships
+  #     the Worker. Every command in this job gets the variable, so wrangler's own
+  #     account discovery is skipped as well.
   #   - the second command sets the one thing `wrangler deploy` does not: AUTH_SECRET,
   #     which signs session tokens. It comes from the repository rather than being
   #     generated here, so that a deploy can never rotate a live signing key, and it
   #     is set after the Worker exists on the first deployment.
   on_merge:
     - name: production
-      secrets: [CLOUDFLARE_API_TOKEN, AUTH_SECRET]
+      secrets: [CLOUDFLARE_API_TOKEN, CLOUDFLARE_ACCOUNT_ID, AUTH_SECRET]
       commands:
         - npm run deploy
         - 'test -n "$AUTH_SECRET" || { echo "AUTH_SECRET is empty: add the repository secret AUTH_SECRET" >&2; exit 1; }; printf "%s" "$AUTH_SECRET" | npx wrangler secret put AUTH_SECRET'

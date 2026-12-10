@@ -3,7 +3,7 @@ import { resolve } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import {
   accountIdOf,
-  accountOfToken,
+  accountOfEnv,
   databaseIdOf,
   ensureSubdomain,
   provisioned,
@@ -164,7 +164,7 @@ function ensure(overrides) {
 // the stub above and stand in for whoami with a function: the fallback would
 // otherwise run `npx wrangler` against whatever credential the machine has.
 
-function discover(responses, whoami) {
+function fromEnv(env, responses, whoami) {
   const { fetchImpl, calls } = stub(responses)
   const asked = []
   const readWhoami = () => {
@@ -172,8 +172,11 @@ function discover(responses, whoami) {
     if (whoami instanceof Error) throw whoami
     return whoami
   }
-  return { calls, asked, run: () => accountOfToken('token', fetchImpl, readWhoami) }
+  return { calls, asked, run: () => accountOfEnv(env, fetchImpl, readWhoami) }
 }
+
+/** The environment a deploy has when nothing names the account: the token is the only way to it. */
+const discover = (responses, whoami) => fromEnv({ CLOUDFLARE_API_TOKEN: 'token' }, responses, whoami)
 
 const ACCOUNT_NOT_LISTED = {
   status: 403,
@@ -236,6 +239,53 @@ describe('the account a token belongs to', () => {
     expect(error.message).toContain(`GET ${ACCOUNTS_URL} answered 403`)
     expect(error.message).toContain('Authentication error')
     expect(error.message).toContain('Failed to automatically retrieve account IDs')
+  })
+})
+
+// A deploy job that names the account does not ask for it: the id is the whole
+// answer, and the only thing left unknown is the name the subdomain is made from.
+
+const NOT_ASKED = new Error('the account must not be discovered')
+
+describe('the account CLOUDFLARE_ACCOUNT_ID names', () => {
+  it('is that id, with no request to the account API and no whoami', async () => {
+    const { calls, asked, run } = fromEnv(
+      { CLOUDFLARE_ACCOUNT_ID: WHOAMI.accounts[0].id, CLOUDFLARE_API_TOKEN: 'token' },
+      [],
+      NOT_ASKED,
+    )
+
+    await expect(run()).resolves.toEqual({ id: WHOAMI.accounts[0].id })
+    expect(calls).toEqual([])
+    expect(asked).toEqual([])
+  })
+
+  it('is that id even with no token, as the deploy after a `wrangler login` has none', async () => {
+    const { calls, asked, run } = fromEnv({ CLOUDFLARE_ACCOUNT_ID: 'env-account' }, [], NOT_ASKED)
+
+    await expect(run()).resolves.toEqual({ id: 'env-account' })
+    expect(calls).toEqual([])
+    expect(asked).toEqual([])
+  })
+
+  it('is discovered from the token when the variable is empty', async () => {
+    const { calls, asked, run } = fromEnv(
+      { CLOUDFLARE_ACCOUNT_ID: '', CLOUDFLARE_API_TOKEN: 'token' },
+      [{ body: { success: true, result: [WHOAMI.accounts[0]] } }],
+      WHOAMI,
+    )
+
+    await expect(run()).resolves.toEqual(WHOAMI.accounts[0])
+    expect(calls.map((call) => call.url)).toEqual([ACCOUNTS_URL])
+    expect(asked).toEqual([])
+  })
+
+  it('is read from whoami when neither the variable nor a token is there', async () => {
+    const { calls, asked, run } = fromEnv({}, [], WHOAMI)
+
+    await expect(run()).resolves.toEqual(WHOAMI.accounts[0])
+    expect(calls).toEqual([])
+    expect(asked).toHaveLength(1)
   })
 })
 

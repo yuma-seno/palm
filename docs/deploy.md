@@ -1,13 +1,13 @@
 # Palm Poker: Cloudflare へのデプロイ手順
 
-人が設定するのは GitHub のシークレット 2 つだけです（Cloudflare の API トークンと、パスキーの署名鍵）。それが済むと、main にマージされるたびに、Cloudflare 側の構成ごと自動で更新されます。
+人が設定するのは GitHub のシークレット 3 つだけです（Cloudflare の API トークンとアカウント ID、パスキーの署名鍵）。それが済むと、main にマージされるたびに、Cloudflare 側の構成ごと自動で更新されます。
 
 ## 何が自動で、何が人の手か
 
 main へのマージで `npm run deploy` が走り、次の順に進みます。
 
 1. `npm run build` — `dist/client` と `dist/palm_poker` を作る
-2. `node scripts/provision.mjs` — トークンからアカウント ID を読み、`palm-poker` の D1 データベースを探す（無ければ作る）。得た `database_id` をビルド済みの `dist/palm_poker/wrangler.json` に書き、`migrations/0001_auth.sql` を適用する。最後に `workers.dev` のサブドメインを確かめ、無ければ Cloudflare の API で登録する（アカウント名の slug。他のアカウントが同じ名前を持っていれば末尾に 4 文字を足した名前）
+2. `node scripts/provision.mjs` — `CLOUDFLARE_ACCOUNT_ID` をアカウントとして使う（設定されていなければトークンからアカウントを読む）。`palm-poker` の D1 データベースを探す（無ければ作る）。得た `database_id` をビルド済みの `dist/palm_poker/wrangler.json` に書き、`migrations/0001_auth.sql` を適用する。最後に `workers.dev` のサブドメインを確かめ、無ければ Cloudflare の API で登録する（アカウント名の slug。アカウント名が分からないときは Worker 名 `palm-poker` の slug。他のアカウントが同じ名前を持っていれば末尾に 4 文字を足した名前）
 3. `wrangler deploy` — Worker・Durable Object・静的アセットを公開する
 
 リポジトリの `wrangler.jsonc` は仮の `database_id` のままです。provision はビルド成果物だけを書き換えるので、ローカル開発はアカウントなしで今までどおり動きます。
@@ -26,20 +26,23 @@ main へのマージで `npm run deploy` が走り、次の順に進みます。
 
 手順 3 が要ります。Cloudflare が公開しているテンプレートの権限一覧（https://developers.cloudflare.com/fundamentals/api/reference/template/）によると、「Edit Cloudflare Workers」が与えるのは Workers Routes・Workers Scripts・Workers KV Storage・Workers Tail・Workers R2 Storage・Account Settings・User Details・User Memberships で、D1 は入っていません。`D1` の `Edit` は D1 への書き込み権限です（https://developers.cloudflare.com/fundamentals/api/reference/permissions/）。足し忘れると、最初のデプロイが `d1 list` の認証エラーで止まります。
 
-アカウント ID はこのトークンから provision が読むので、調べて設定する必要はありません。テンプレートにはアカウントを読むための `Account Settings Read` と `User Memberships Read` が入っています。provision はまず `GET /accounts` を呼び、これが断られたときだけ `wrangler whoami` に切り替わります。`GET /accounts` が要るのは `Account Settings Read` だけで、`wrangler whoami` のアカウント発見は `User Memberships Read` に依存します（この権限が無いと whoami は「Failed to automatically retrieve account IDs」で落ちます）。つまりテンプレートの権限を削らずに発行すればどちらの経路でも動き、`User Memberships Read` を外したトークンでも `GET /accounts` の側で通ります。トークンが 2 つ以上のアカウントを読める場合は、どちらに配備するかを provision は決められないので、一覧を名指しして止まります。そのときは Account Resources を 1 アカウントに絞って再発行してください。
+アカウント ID はこのトークンから provision が読めるので、必須ではありません。テンプレートにはアカウントを読むための `Account Settings Read` と `User Memberships Read` が入っています。provision はまず `GET /accounts` を呼び、これが断られたときだけ `wrangler whoami` に切り替わります。`GET /accounts` が要るのは `Account Settings Read` だけで、`wrangler whoami` のアカウント発見は `User Memberships Read` に依存します（この権限が無いと whoami は「Failed to automatically retrieve account IDs」で落ちます）。つまりテンプレートの権限を削らずに発行すればどちらの経路でも動き、`User Memberships Read` を外したトークンでも `GET /accounts` の側で通ります。トークンが 2 つ以上のアカウントを読める場合は、どちらに配備するかを provision は決められないので、一覧を名指しして止まります。そのときは Account Resources を 1 アカウントに絞って再発行してください。
 
-## 2. GitHub のシークレット 2 つ
+手順 2 で `CLOUDFLARE_ACCOUNT_ID` を設定しておけば、provision はこのアカウント発見そのものを行わないので、上の 2 つの権限のどちらにも頼りません。
 
-https://github.com/yuma-seno/palm/settings/secrets/actions を開き、「New repository secret」で次の 2 つを登録します。
+## 2. GitHub のシークレット 3 つ
+
+https://github.com/yuma-seno/palm/settings/secrets/actions を開き、「New repository secret」で次の 3 つを登録します。
 
 | Name | Value |
 | --- | --- |
 | `CLOUDFLARE_API_TOKEN` | 手順 1 のトークン |
+| `CLOUDFLARE_ACCOUNT_ID` | アカウント ID。ダッシュボードの右側に出ているか、`npx wrangler whoami` で分かります |
 | `AUTH_SECRET` | `openssl rand -hex 32` の出力（64 文字） |
 
 `AUTH_SECRET` はパスキー認証のトークンに署名する鍵です。デプロイのたびに作り直すと、そのつど全員のトークンが無効になります。Worker のシークレットとして初回だけ生成し、以後は読まない案も検討しましたが、値を持ち出せず、入れ替えが「消して次のデプロイに任せる」になるため、リポジトリのシークレットを正としています。デプロイは毎回この値で Worker のシークレットを上書きするので、両者がずれることはありません。
 
-`CLOUDFLARE_ACCOUNT_ID` は要りません。以前の手順で登録した場合は消してかまいません。
+`CLOUDFLARE_ACCOUNT_ID` は、deploy の job のコマンドすべてに同じ名前の環境変数として渡ります。provision はアカウント発見（`GET /accounts` も `wrangler whoami` も）を丸ごと飛ばしてこの ID を使うので、トークンがアカウントを読めなくても D1 の段に進めます。同じ変数が `wrangler deploy` と `wrangler secret put` にも渡るので、wrangler 自身のアカウント発見もそこで省かれます。未設定でも動きますが、その場合は provision がトークンからアカウントを読むので、`Account Settings Read` か `User Memberships Read` のどちらかがトークンに要ります（手順 1）。設定しておくほうが確実です。
 
 ## 3. 最初のデプロイ
 
@@ -55,7 +58,8 @@ https://github.com/yuma-seno/palm/settings/secrets/actions を開き、「New re
 
 | 行 | 意味 |
 | --- | --- |
-| `provision: the API token belongs to the account ...` | トークンからアカウントを読めた |
+| `provision: the account is ... (from CLOUDFLARE_ACCOUNT_ID)` | `CLOUDFLARE_ACCOUNT_ID` をそのままアカウントとして使った（アカウント発見はしていない）。ID だけなのでアカウント名は出ません |
+| `provision: the API token belongs to the account ...` | 変数が無く、トークンからアカウントを読めた（`CLOUDFLARE_ACCOUNT_ID` を設定していればこの行は出ません） |
 | `provision: the D1 database ... is ...` | `palm-poker` のデータベースが見つかった（この前に `has no D1 database ... creating it` が出れば作った） |
 | `provision: wrote the account and the database id into ...` | ビルド済みの設定を書き換えた |
 | `provision: applied the migrations to ...` | マイグレーションが通った |

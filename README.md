@@ -125,9 +125,10 @@ Worker は検証に通ったリクエストへ `X-User-Id` ヘッダを付けて
 
 ## デプロイ
 
-main にマージされるたびに、Cloudflare の構成ごと自動で公開されます。人が設定するのは GitHub のシークレット 2 つだけです（Cloudflare の API トークンと、パスキーの署名鍵）。手順の全文は [`docs/deploy.md`](docs/deploy.md) にあります。
+main にマージされるたびに、Cloudflare の構成ごと自動で公開されます。人が設定するのは GitHub のシークレット 3 つだけです（Cloudflare の API トークンとアカウント ID、パスキーの署名鍵）。手順の全文は [`docs/deploy.md`](docs/deploy.md) にあります。
 
 - `CLOUDFLARE_API_TOKEN`（リポジトリのシークレット）— Workers と D1 を触れるトークン。Cloudflare の「Edit Cloudflare Workers」テンプレートに `D1` の `Edit` を足して作ります
+- `CLOUDFLARE_ACCOUNT_ID`（リポジトリのシークレット）— 配備先のアカウント ID。設定すると provision も wrangler もアカウント発見をせず、この ID を使います
 - `AUTH_SECRET`（リポジトリのシークレット）— `openssl rand -hex 32` の実行結果。パスキー認証のトークンに署名する鍵です
 
 `npm run deploy` が 1 コマンドで次の順に進みます（CI でも手元でも同じです）。
@@ -136,7 +137,7 @@ main にマージされるたびに、Cloudflare の構成ごと自動で公開�
 2. `node scripts/provision.mjs` — D1 の用意とマイグレーションの適用
 3. `wrangler deploy`
 
-手順 2 が [`scripts/provision.mjs`](scripts/provision.mjs) です。トークンからアカウント ID を読み、`palm-poker` の D1 データベースを探して（無ければ作り）、その id をビルド済みの `dist/palm_poker/wrangler.json` に書き込みます。`wrangler deploy` はこのファイルを読むので、`wrangler.jsonc` は `00000000-...` の仮の値のままです。ローカル開発もこのままで動きます。
+手順 2 が [`scripts/provision.mjs`](scripts/provision.mjs) です。`CLOUDFLARE_ACCOUNT_ID` をアカウントとして使い（無ければトークンから読み）、`palm-poker` の D1 データベースを探して（無ければ作り）、その id をビルド済みの `dist/palm_poker/wrangler.json` に書き込みます。`wrangler deploy` はこのファイルを読むので、`wrangler.jsonc` は `00000000-...` の仮の値のままです。ローカル開発もこのままで動きます。
 
 `AUTH_SECRET` は `wrangler deploy` では設定されません。CI はデプロイの後に `wrangler secret put` で Worker のシークレットとして入れます（`config.yaml` の `deploy.on_merge`）。手元で試すときは `npx wrangler login` のあと `npm run deploy` です。
 
