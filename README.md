@@ -38,7 +38,7 @@ npm run dev        # http://localhost:5173/
 | 01 ホーム（ログインなし） | `src/screens/Home.tsx` | 参加（QR・部屋番号）とパスキー |
 | ログイン後のトップ | `src/screens/Me.tsx` | ルーム作成・参加・成績 |
 | 成績 | `src/screens/Stats.tsx` | VPIP など 10 項目の値・定義・理想値 |
-| 02 ルーム作成 | `src/screens/RoomCreate.tsx` | QR と 4 文字のコード、開始ボタン |
+| 02 ルーム作成 | `src/screens/RoomCreate.tsx` | QR と 4 文字のコード、リンクのコピー／共有、開始ボタン |
 | 03 参加 | `src/screens/JoinScan.tsx` | カメラで QR を読む／コードを手入力 |
 | 04 着席待ち | `src/screens/SeatWait.tsx` | 席に着くまでの待ち |
 | 05〜08 対局 | `src/screens/Table.tsx` | 状態・ベット・コミット・手札・スタックを 1 枚で兼ねる |
@@ -137,6 +137,8 @@ Worker は検証に通ったリクエストへ `X-User-Id` ヘッダを付けて
 ### オフライン
 
 `public/sw.js` はアプリのシェルだけをキャッシュします。`/api/*` と WebSocket は素通しで、オフラインのあいだは繋がりません（対局はサーバーが持つ状態なので、繋ぎ直すまで動きません）。`public/manifest.webmanifest` でホーム画面に追加できます。
+
+ホーム画面への追加は `src/install.ts` が受け持ちます。Chrome の `beforeinstallprompt` をモジュールの読み込み時に捕まえておき、ルームに一度入ったあとのトップ画面に一行の導線として出します（閉じたら 7 日間は出しません）。iOS にはこのイベントがないので、同じ導線から共有シートの手順を出します。どちらも `src/ui/Install.tsx` で、トップ画面以外には置いていません。
 
 ## デプロイ
 

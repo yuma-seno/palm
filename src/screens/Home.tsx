@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { y } from '../ui/design'
 import { Felt } from '../ui/Felt'
+import { InstallPrompt } from '../ui/Install'
 import { Pill } from '../ui/Pill'
 import { Brand } from './Brand'
 
@@ -24,7 +25,6 @@ export function Home({
   onJoin: () => void
 }) {
   const [needsAccount, setNeedsAccount] = useState(false)
-  const isIos = /iphone|ipad|ipod/i.test(navigator.userAgent)
   return (
     <div className="screen">
       <Felt />
@@ -97,22 +97,7 @@ export function Home({
       >
         {error ?? '指紋か顔で、すぐ入れます'}
       </div>
-      <div
-        style={{
-          position: 'absolute',
-          left: 0,
-          right: 0,
-          top: y(796),
-          textAlign: 'center',
-          fontSize: 11,
-          letterSpacing: '0.02em',
-          color: 'var(--ivory-50)',
-        }}
-      >
-        {isIos
-          ? '共有メニューの「ホーム画面に追加」から'
-          : 'ホーム画面に追加すると、アプリとして開けます'}
-      </div>
+      <InstallPrompt />
     </div>
   )
 }

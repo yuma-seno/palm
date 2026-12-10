@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { createRoom, fetchStats, type Room } from './api'
 import { afterGamePending, clearAfterGame, markAfterGame } from './afterGame'
+import { markRoomVisited } from './install'
 import { usePlayerToken } from './player'
 import { go, useRoute } from './router'
 import { path } from './routes'
@@ -143,6 +144,10 @@ function RoomRoute({ code, session }: { code: string; session: Session | null })
   const player = usePlayerToken(session)
   const { state, connection, error, act } = useRoom(code, player.token)
   const [hintSeen, setHintSeen] = useState(() => localStorage.getItem(HINT_KEY) === 'seen')
+
+  // Every way into a room ends here, which is where the install offer learns
+  // that this player has played (it waits for that before it appears).
+  useEffect(() => markRoomVisited(), [])
 
   const hintDone = useCallback(() => {
     localStorage.setItem(HINT_KEY, 'seen')
