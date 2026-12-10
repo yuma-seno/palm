@@ -1,0 +1,3535 @@
+diff --git a/README.md b/README.md
+index b0d3250..5d9dd97 100644
+--- a/README.md
++++ b/README.md
+@@ -2,7 +2,7 @@
+ 
+ 全員のスマホを机に置いて対面で遊ぶ、リアルタイムポーカーの PWA です。
+ 
+-ゲームのルール・ルームの状態・パスキー認証と、対局の画面（デザイン 01〜10）・4 つのジェスチャー・ルームの WebSocket クライアント・PWA のシェルまでが入っています。画面が読む state はルームが送るものそのもので、形は `game/engine.ts` の `ClientState` に 1 つだけ書いてあります（`src/game.ts` はそれを `TableState` として読みます）。ルームは `POST /api/rooms` で作り、`/r/<code>` で入ります。
++ゲームのルール・ルームの状態・パスキー認証と、対局の画面（デザイン 01〜10）・4 つのジェスチャー・ルームの WebSocket クライアント・PWA のシェルまでが入っています。画面が読む state はルームが送るものそのもので、形は `game/engine.ts` の `ClientState` に 1 つだけ書いてあります（`src/game.ts` はそれを `TableState` として読みます）。ルームは `POST /api/rooms` で作り、`/r/<code>` で入ります。トップはログイン状態で 2 つに分かれ、`/` がアカウントのない人の入り口、`/me` がログイン後のトップです。
+ 
+ ## 開発
+ 
+@@ -35,13 +35,22 @@ npm run dev        # http://localhost:5173/
+ 
+ | 画面 | 場所 | 何が出るか |
+ | --- | --- | --- |
+-| 01 ホーム | `src/screens/Home.tsx` | パスキーで続ける |
++| 01 ホーム（ログインなし） | `src/screens/Home.tsx` | 参加（QR・部屋番号）とパスキー |
++| ログイン後のトップ | `src/screens/Me.tsx` | ルーム作成・参加・成績 |
++| 成績 | `src/screens/Stats.tsx` | VPIP など 10 項目の値・定義・理想値 |
+ | 02 ルーム作成 | `src/screens/RoomCreate.tsx` | QR と 4 文字のコード、開始ボタン |
+ | 03 参加 | `src/screens/JoinScan.tsx` | カメラで QR を読む／コードを手入力 |
+ | 04 着席待ち | `src/screens/SeatWait.tsx` | 席に着くまでの待ち |
+ | 05〜08 対局 | `src/screens/Table.tsx` | 状態・ベット・コミット・手札・スタックを 1 枚で兼ねる |
+-| 09 ショーダウン | `src/screens/Showdown.tsx` | 役・収支・次の手 |
++| 09 ショーダウン | `src/screens/Showdown.tsx` | 役・収支・次の手、ルームを出る |
+ | 10 初回ヒント | `src/table/FirstHint.tsx` | 初めての対局に重ねる 3 コマ |
++| 11 アカウントの誘導 | `src/screens/AfterGame.tsx` | 対局のあとに出すパスキー登録の案内 |
++
++### トップ
++
++`/` はアカウントのない人の入り口で、`/me` はログイン後のトップです。どちらを出すかはパスキーの有無で決まり、ログイン済みで `/` を開いても `/me` と同じ画面になります（`src/App.tsx`）。振り分けをリダイレクトにしていないのは、`go()` が履歴を 1 つ積むため、戻るボタンが `/` と `/me` の間で跳ねるからです。
++
++対局を終えてルームを出ると、`palm.afterGame` に印が付きます（`src/afterGame.ts`）。アカウントを持たないまま `/` に戻った人は、そこからパスキー登録の案内を受け取ります。印を付けるのはハンドが配られたルームを出たときだけなので、アプリを開いただけのトップ訪問では案内は出ません。
+ 
+ ### ジェスチャー
+ 
+@@ -86,6 +95,12 @@ printf 'AUTH_SECRET=%s\n' "$(openssl rand -hex 32)" > .dev.vars
+ 
+ トークンの寿命は 1 時間、チャレンジは 5 分です。期限が切れたら、同じパスキーの操作でもう一度発行してください。
+ 
++### ゲスト
++
++アカウントを持たない人も、QR か部屋のコードから着席できます。`POST /api/guest` が `{ token, expiresAt }` を返し、これがその人のすべてです。`users` には何も書かず、ルームから見れば `guest:<uuid>` という id の 1 人にすぎません（`worker/auth/token.ts`）。署名も寿命もセッションと同じで、`expiresAt` は期限切れのトークンをブラウザが捨てるために `Date.now()` の値で返します。
++
++クライアントはトークンを localStorage の `palm.guest` に置き、`palm.session` があればそちらを優先します。再接続も同じトークンで行うので、再読み込みしても同じ席に戻ります。ルームの作成（`POST /api/rooms`）はアカウントのもので、ゲストのトークンでは 403 になります。
++
+ ### ルームと WebSocket
+ 
+ `POST /api/rooms` に `{"smallBlind":25,"bigBlind":50,"seats":6}` を送ると、4 文字のコードとその設定が返ります（201）。トークンがないと 401、卓として成り立たない設定は 400 `invalid_settings` です。コードが既に使われていれば別のコードで作り直し、それが 8 回続けば 503 `no_room_code`、ルームを起動できなければ 502 `room_not_created` を返します。コードは `ABCDEFGHJKMNPQRSTUVWXYZ23456789` から 4 文字で、読み違えやすい `0`・`1`・`I`・`L`・`O` は入りません。画面はこのコードで `/r/<code>` を開き、そこから接続します。
+@@ -117,7 +132,7 @@ Worker は検証に通ったリクエストへ `X-User-Id` ヘッダを付けて
+ 
+ ### 開発用ギャラリー
+ 
+-`npm run dev` のあと `/dev/?s=05` を開くと、固定のデータで 1 画面ずつ出せます。使えるのは `01`〜`06`・`06n`・`09`・`10` で、`05`・`06`・`10` は同じ対局画面（`06` は自分の番、`10` はヒントを重ねたところ、`06n` はコール額 0 でノックが効く状態）です。`07`（手札をめくったところ）と `08`（チップを運んでいるところ）は押して初めて出るので、ギャラリーではなくジェスチャーを動かして撮ります。開発ビルドにだけ入り、`vite build` の成果物には入りません。デザインのモックと同じセーフエリア（上 59px / 下 34px）を当ててあるので、スクリーンショットの比較に使えます。
++`npm run dev` のあと `/dev/?s=05` を開くと、固定のデータで 1 画面ずつ出せます。使えるのは `01`・`01m`・`02`〜`06`・`06n`・`09`〜`12`・`12e` で、`01m` はログイン後のトップ、`12` は成績（ハンドあり）、`12e` はその 0 ハンドの表示、`11` は対局後のアカウント誘導、`05`・`06`・`10` は同じ対局画面（`06` は自分の番、`10` はヒントを重ねたところ、`06n` はコール額 0 でノックが効く状態）です。`07`（手札をめくったところ）と `08`（チップを運んでいるところ）は押して初めて出るので、ギャラリーではなくジェスチャーを動かして撮ります。開発ビルドにだけ入り、`vite build` の成果物には入りません。デザインのモックと同じセーフエリア（上 59px / 下 34px）を当ててあるので、スクリーンショットの比較に使えます。
+ 
+ ### オフライン
+ 
+diff --git a/game/stats.test.ts b/game/stats.test.ts
+new file mode 100644
+index 0000000..d9a0e1c
+--- /dev/null
++++ b/game/stats.test.ts
+@@ -0,0 +1,380 @@
++import { describe, expect, it } from 'vitest'
++import {
++  act,
++  createGame,
++  joinSeat,
++  playerAt,
++  startHand,
++  type ActionType,
++  type Game,
++} from './engine'
++import { extractHandPlayers, loggedAction, type HandPlayerRow, type LoggedAction } from './stats'
++import { lowRandom, parseCards } from './testing'
++
++const NOW = 1_700_000_000_000
++
++/** Seats in order, each holding the identity the room would have put there. */
++function table(playerIds: (string | null)[], stacks?: number[]): Game {
++  let game = createGame({ roomId: 'room' })
++  for (const [seat, playerId] of playerIds.entries()) {
++    const joined = joinSeat(game, seat, playerId)
++    if (!joined.ok) throw new Error(`seat ${seat}: ${joined.code}`)
++    game = joined.game
++    if (stacks !== undefined) game.players[seat].stack = stacks[seat]
++  }
++  return game
++}
++
++/** A hand in progress, with the log the room keeps of it. */
++interface Hand {
++  game: Game
++  log: LoggedAction[]
++}
++
++function deal(game: Game): Hand {
++  return { game: startHand(game, lowRandom), log: [] }
++}
++
++/** Take an action the way the room does: through the rules, logging what they accepted. */
++function play(hand: Hand, seat: number, action: { action: ActionType; amount?: number }): Hand {
++  const outcome = act(hand.game, seat, action)
++  if (!outcome.ok) throw new Error(`seat ${seat} ${action.action}: ${outcome.code}`)
++  hand.log.push(loggedAction(hand.game, outcome.game, seat, action.action))
++  hand.game = outcome.game
++  return hand
++}
++
++/** Deal the flop, turn and river, so a showdown has a hand to read. */
++function fixCards(hand: Hand, holes: string[], board: string): void {
++  for (const [seat, hole] of holes.entries()) {
++    const player = playerAt(hand.game, seat)
++    if (player !== null) player.hole = parseCards(hole)
++  }
++  hand.game.deck = parseCards(board)
++}
++
++function row(rows: HandPlayerRow[], seat: number): HandPlayerRow {
++  const found = rows.find((candidate) => candidate.seat === seat)
++  if (found === undefined) throw new Error(`no row for seat ${seat}`)
++  return found
++}
++
++describe('a hand that ends before the flop', () => {
++  it('is won by the big blind, and nobody is credited with seeing a flop', () => {
++    const hand = deal(table(['alice', 'bob', 'carol']))
++    // Three-handed the button acts first, then the blinds.
++    play(hand, 0, { action: 'fold' })
++    play(hand, 1, { action: 'fold' })
++    expect(hand.game.phase).toBe('showdown')
++
++    const rows = extractHandPlayers(hand.game, hand.log, NOW)
++    expect(rows.map((entry) => [entry.seat, entry.position])).toEqual([
++      [0, 'btn'],
++      [1, 'sb'],
++      [2, 'bb'],
++    ])
++
++    // The big blind collected the small blind and was never at a showdown.
++    expect(row(rows, 2)).toMatchObject({
++      roomId: 'room',
++      handNo: 1,
++      playedAt: NOW,
++      userId: 'carol',
++      sawFlop: false,
++      foldedOn: null,
++      wentShowdown: false,
++      wonShowdown: false,
++      wonHand: true,
++      chipsWon: 10,
++      blinds: '10/20',
++    })
++    expect(row(rows, 0)).toMatchObject({ foldedOn: 'preflop', sawFlop: false, chipsWon: 0 })
++    expect(row(rows, 1)).toMatchObject({ foldedOn: 'preflop', chipsWon: -10 })
++    // A fold is not an action, and the big blind never took one.
++    expect(row(rows, 2).actions).toEqual({
++      preflop: { check: 0, call: 0, bet: 0, allin: 0 },
++      flop: { check: 0, call: 0, bet: 0, allin: 0 },
++      turn: { check: 0, call: 0, bet: 0, allin: 0 },
++      river: { check: 0, call: 0, bet: 0, allin: 0 },
++    })
++  })
++})
++
++describe('a hand that reaches a showdown', () => {
++  it('counts a call as VPIP and a check as nothing, street by street', () => {
++    const hand = deal(table(['alice', 'bob', 'carol']))
++    fixCards(hand, ['As Ad', 'Ks Kd', '7h 2c'], '8s 3h 5d 9c Ah')
++
++    play(hand, 0, { action: 'call' })
++    play(hand, 1, { action: 'call' })
++    play(hand, 2, { action: 'check' })
++    for (let street = 0; street < 3; street += 1) {
++      play(hand, 1, { action: 'check' })
++      play(hand, 2, { action: 'check' })
++      play(hand, 0, { action: 'check' })
++    }
++    expect(hand.game.phase).toBe('showdown')
++    expect(hand.game.community).toHaveLength(5)
++
++    const rows = extractHandPlayers(hand.game, hand.log, NOW)
++    expect(row(rows, 0)).toMatchObject({
++      userId: 'alice',
++      position: 'btn',
++      vpip: true,
++      pfr: false,
++      stealAttempt: false,
++      sawFlop: true,
++      foldedOn: null,
++      wentShowdown: true,
++      wonShowdown: true,
++      wonHand: true,
++      chipsWon: 40,
++    })
++    expect(row(rows, 0).actions).toEqual({
++      preflop: { check: 0, call: 1, bet: 0, allin: 0 },
++      flop: { check: 1, call: 0, bet: 0, allin: 0 },
++      turn: { check: 1, call: 0, bet: 0, allin: 0 },
++      river: { check: 1, call: 0, bet: 0, allin: 0 },
++    })
++    // The small blind completed — chips beyond the blind, so VPIP — and lost.
++    expect(row(rows, 1)).toMatchObject({
++      vpip: true,
++      pfr: false,
++      sawFlop: true,
++      wentShowdown: true,
++      wonShowdown: false,
++      wonHand: false,
++      chipsWon: -20,
++    })
++    // The big blind checked its option on every street it was dealt into.
++    expect(row(rows, 2)).toMatchObject({
++      vpip: false,
++      pfr: false,
++      sawFlop: true,
++      wentShowdown: true,
++      wonShowdown: false,
++      chipsWon: -20,
++    })
++  })
++})
++
++describe('a hand that runs out with everyone all in', () => {
++  it('settles as a showdown even though nobody acted after the flop was dealt', () => {
++    const hand = deal(table(['alice', 'bob', 'carol'], [50, 50, 50]))
++    fixCards(hand, ['Kh Kd', '7c 3s', 'Ah Ad'], '2h 5s 9d Ts Jc')
++
++    play(hand, 0, { action: 'allin' })
++    play(hand, 1, { action: 'allin' })
++    play(hand, 2, { action: 'allin' })
++    expect(hand.game.phase).toBe('showdown')
++    expect(hand.game.community).toHaveLength(5)
++
++    const rows = extractHandPlayers(hand.game, hand.log, NOW)
++    expect(row(rows, 2)).toMatchObject({
++      vpip: true,
++      pfr: false,
++      threeBet: false,
++      sawFlop: true,
++      wentShowdown: true,
++      wonShowdown: true,
++      wonHand: true,
++      chipsWon: 100,
++    })
++    for (const seat of [0, 1]) {
++      expect(row(rows, seat)).toMatchObject({
++        vpip: true,
++        wentShowdown: true,
++        wonShowdown: false,
++        sawFlop: true,
++        chipsWon: -50,
++      })
++      expect(row(rows, seat).actions.preflop.allin).toBe(1)
++    }
++    // The button's jam was the hand's only raise; the other two all-ins were calls
++    // of a price already set.
++    expect(row(rows, 0)).toMatchObject({ pfr: true, threeBet: false, stealAttempt: true })
++    expect(row(rows, 1)).toMatchObject({ pfr: false, threeBet: false, stealAttempt: false })
++    // Every street after the flop was dealt, not bet.
++    expect(row(rows, 0).actions.river).toEqual({ check: 0, call: 0, bet: 0, allin: 0 })
++  })
++})
++
++describe('a hand with a 3-bet', () => {
++  it('names the seats from the button and counts the raise over a raise', () => {
++    const hand = deal(table(['alice', 'bob', 'carol', 'dave']))
++    fixCards(hand, ['Qs Qd', '7h 3c', '6s 2d', '8c 5h'], '9c 4d Kh Ah 2s')
++
++    // Four-handed: the cut-off opens, the button re-raises, the blinds fold, and
++    // the cut-off calls.
++    play(hand, 3, { action: 'bet', amount: 60 })
++    play(hand, 0, { action: 'bet', amount: 180 })
++    play(hand, 1, { action: 'fold' })
++    play(hand, 2, { action: 'fold' })
++    play(hand, 3, { action: 'call' })
++    for (let street = 0; street < 3; street += 1) {
++      play(hand, 3, { action: 'check' })
++      play(hand, 0, { action: 'check' })
++    }
++    expect(hand.game.phase).toBe('showdown')
++
++    const rows = extractHandPlayers(hand.game, hand.log, NOW)
++    expect(row(rows, 3).position).toBe('co')
++    expect(row(rows, 0).position).toBe('btn')
++    // The first raise of a blind is a 2-bet; the button raised a raise.
++    expect(row(rows, 3)).toMatchObject({ vpip: true, pfr: true, threeBet: false })
++    expect(row(rows, 0)).toMatchObject({ vpip: true, pfr: true, threeBet: true })
++    // An open from the cut-off with nobody in front of it is a steal attempt; a
++    // re-raise over it is not.
++    expect(row(rows, 3).stealAttempt).toBe(true)
++    expect(row(rows, 0).stealAttempt).toBe(false)
++    // The chances are the mirror of that, and a chance is a hand where a raise
++    // was standing at any point the player acted: the cut-off met the button's
++    // re-raise when it came back round and called it, so its hand is in the
++    // denominator too — the column counts any raise over a raise, so the chance
++    // has to as well.
++    expect(row(rows, 3)).toMatchObject({ stealOpportunity: true, threeBetOpportunity: true })
++    expect(row(rows, 0)).toMatchObject({ stealOpportunity: false, threeBetOpportunity: true })
++    // The blinds were raised into, so they had a 3-bet to take and folded instead.
++    expect(row(rows, 1)).toMatchObject({ threeBetOpportunity: true, threeBet: false })
++    expect(row(rows, 2)).toMatchObject({ threeBetOpportunity: true, threeBet: false })
++    expect(row(rows, 1)).toMatchObject({ foldedOn: 'preflop', sawFlop: false, chipsWon: -10 })
++    expect(row(rows, 2)).toMatchObject({ foldedOn: 'preflop', sawFlop: false, chipsWon: -20 })
++  })
++})
++
++describe('a 4-bet', () => {
++  it('had a chance to re-raise even though its first action was an open', () => {
++    const hand = deal(table(['alice', 'bob', 'carol', 'dave']))
++
++    // Four-handed: the cut-off opens, the button re-raises, the blinds fold, and
++    // the cut-off re-raises over that. The chance to 3-bet arrived after the
++    // cut-off had already acted once, so a first-action-only chance would leave
++    // this row with a 3-bet and no chance to have made one.
++    play(hand, 3, { action: 'bet', amount: 60 })
++    play(hand, 0, { action: 'bet', amount: 180 })
++    play(hand, 1, { action: 'fold' })
++    play(hand, 2, { action: 'fold' })
++    play(hand, 3, { action: 'bet', amount: 540 })
++    play(hand, 0, { action: 'fold' })
++    expect(hand.game.phase).toBe('showdown')
++
++    const rows = extractHandPlayers(hand.game, hand.log, NOW)
++    expect(row(rows, 3)).toMatchObject({
++      pfr: true,
++      threeBet: true,
++      threeBetOpportunity: true,
++      stealAttempt: true,
++    })
++  })
++})
++
++describe('a heads-up hand', () => {
++  it('gives the button the small blind, and its open counts as a steal', () => {
++    const hand = deal(table(['alice', 'bob']))
++    expect(hand.game.button).toBe(0)
++
++    play(hand, 0, { action: 'bet', amount: 60 })
++    play(hand, 1, { action: 'fold' })
++
++    const rows = extractHandPlayers(hand.game, hand.log, NOW)
++    expect(rows.map((entry) => entry.position)).toEqual(['sb', 'bb'])
++    expect(row(rows, 0)).toMatchObject({
++      vpip: true,
++      pfr: true,
++      threeBet: false,
++      stealAttempt: true,
++      // Heads-up the button is the small blind, and the open came with the big
++      // blind still to act — so the chance was there and was taken.
++      stealOpportunity: true,
++      threeBetOpportunity: false,
++      sawFlop: false,
++      foldedOn: null,
++      wentShowdown: false,
++      wonHand: true,
++      chipsWon: 20,
++    })
++    expect(row(rows, 1)).toMatchObject({ foldedOn: 'preflop', chipsWon: -20 })
++  })
++})
++
++describe('a jam', () => {
++  it('opens as a raise and a steal attempt when the price was still the blind', () => {
++    const hand = deal(table(['alice', 'bob', 'carol']))
++    play(hand, 0, { action: 'allin' })
++    play(hand, 1, { action: 'fold' })
++    play(hand, 2, { action: 'fold' })
++    expect(hand.game.phase).toBe('showdown')
++
++    const rows = extractHandPlayers(hand.game, hand.log, NOW)
++    expect(row(rows, 0)).toMatchObject({
++      position: 'btn',
++      vpip: true,
++      pfr: true,
++      threeBet: false,
++      stealAttempt: true,
++      wonHand: true,
++    })
++  })
++
++  it('is a 3-bet when it raises a raise', () => {
++    const hand = deal(table(['alice', 'bob', 'carol', 'dave']))
++    play(hand, 3, { action: 'bet', amount: 60 })
++    play(hand, 0, { action: 'allin' })
++    play(hand, 1, { action: 'fold' })
++    play(hand, 2, { action: 'fold' })
++    play(hand, 3, { action: 'fold' })
++    expect(hand.game.phase).toBe('showdown')
++
++    const rows = extractHandPlayers(hand.game, hand.log, NOW)
++    expect(row(rows, 0)).toMatchObject({
++      vpip: true,
++      pfr: true,
++      threeBet: true,
++      stealAttempt: false,
++    })
++    expect(row(rows, 3)).toMatchObject({
++      pfr: true,
++      threeBet: false,
++      stealAttempt: true,
++      foldedOn: 'preflop',
++    })
++  })
++
++  it('is still a raise when it closes the street it was made on', () => {
++    // Heads-up with a short stack each: the button jams and the big blind jams
++    // over it, which puts both all in and ends preflop inside the second raise.
++    const hand = deal(table(['alice', 'bob'], [100, 200]))
++    play(hand, 0, { action: 'allin' })
++    play(hand, 1, { action: 'allin' })
++    expect(hand.game.phase).toBe('showdown')
++
++    expect(hand.log[1]).toMatchObject({ seat: 1, action: 'allin', raised: true })
++    const rows = extractHandPlayers(hand.game, hand.log, NOW)
++    expect(row(rows, 1)).toMatchObject({
++      vpip: true,
++      pfr: true,
++      threeBet: true,
++      stealAttempt: false,
++      wentShowdown: true,
++    })
++    expect(row(rows, 0)).toMatchObject({
++      vpip: true,
++      pfr: true,
++      threeBet: false,
++      stealAttempt: true,
++      wentShowdown: true,
++    })
++  })
++})
++
++describe('who gets a row', () => {
++  it('leaves nothing for a guest, or for a seat no account is in', () => {
++    const hand = deal(table(['alice', 'guest:9f2a', null]))
++    play(hand, 0, { action: 'fold' })
++    play(hand, 1, { action: 'fold' })
++    expect(hand.game.phase).toBe('showdown')
++
++    const rows = extractHandPlayers(hand.game, hand.log, NOW)
++    expect(rows.map((entry) => entry.userId)).toEqual(['alice'])
++  })
++})
+diff --git a/game/stats.ts b/game/stats.ts
+new file mode 100644
+index 0000000..e5154c7
+--- /dev/null
++++ b/game/stats.ts
+@@ -0,0 +1,300 @@
++import { playerAt, type ActionType, type Game } from './engine'
++
++/**
++ * What one hand did for each player dealt into it: the rows the `hand_players`
++ * table holds and the statistics screen counts. The input is a settled game plus
++ * the room's own record of what each player did, because the engine keeps no
++ * history — `Player.result` is cleared every time a street opens.
++ */
++
++/** The streets a player can act on, in the order a hand plays them. */
++export type Street = 'preflop' | 'flop' | 'turn' | 'river'
++
++/** One action, as the room logs it while the hand runs. */
++export interface LoggedAction {
++  seat: number
++  /** The street the action was taken on. */
++  street: Street
++  action: ActionType
++  /** Chips the action put into the pot: 0 for a check or a fold. */
++  amount: number
++  /** Whether the action raised the price to call. */
++  raised: boolean
++}
++
++/** How many of each action one player took on one street. A fold is not an action. */
++export interface ActionCounts {
++  check: number
++  call: number
++  bet: number
++  allin: number
++}
++
++export type StreetActions = Record<Street, ActionCounts>
++
++export type Position = 'btn' | 'sb' | 'bb' | 'co' | 'mp' | 'ep'
++
++/** One row of `hand_players`. */
++export interface HandPlayerRow {
++  roomId: string
++  handNo: number
++  playedAt: number
++  userId: string
++  seat: number
++  position: Position
++  vpip: boolean
++  pfr: boolean
++  threeBet: boolean
++  /**
++   * Whether the preflop price was already raised when this player acted. A 3-bet
++   * is only a 3-bet against a raise, so the row records the chance to make one
++   * and not just the act.
++   */
++  threeBetOpportunity: boolean
++  stealAttempt: boolean
++  /**
++   * Whether it was folded to this player in a stealing position. Same reason as
++   * the 3-bet: "attempted to steal" divided by every hand played is not a steal
++   * rate.
++   */
++  stealOpportunity: boolean
++  sawFlop: boolean
++  foldedOn: Street | null
++  wentShowdown: boolean
++  wonShowdown: boolean
++  wonHand: boolean
++  chipsWon: number
++  actions: StreetActions
++  /** The blinds of the room the hand was played in, as `"10/20"`. */
++  blinds: string
++}
++
++/**
++ * How often out of how many chances. The API answers with both and lets the
++ * screen divide, so a card can show the sample behind a percentage and nothing
++ * ever divides by zero.
++ */
++export interface Ratio {
++  numerator: number
++  denominator: number
++}
++
++/** The ten statistics `hand_players` adds up to, as `GET /api/stats` returns them. */
++export interface PlayerStats {
++  hands: number
++  vpip: Ratio
++  pfr: Ratio
++  ats: Ratio
++  threeBet: Ratio
++  wtsd: Ratio
++  wsd: Ratio
++  wwsf: Ratio
++  folds: { flop: Ratio; turn: Ratio; river: Ratio }
++  aggression: Ratio
++  won: Ratio
++}
++
++/**
++ * How a guest's identity reads: a guest's hand belongs to nobody's statistics.
++ * The id itself is made in `worker/auth/token.ts` (`isGuest`), which this module
++ * cannot import without taking the Worker's runtime into the poker rules —
++ * `test/hand-players.test.ts` is what holds the two spellings together.
++ */
++const GUEST = 'guest:'
++
++/**
++ * The log entry for an action `act` accepted. Both games are needed: an action
++ * that closes a street takes `Player.result` with it, so the settled game no
++ * longer says what was done — only the price it left behind.
++ */
++export function loggedAction(
++  before: Game,
++  after: Game,
++  seat: number,
++  action: ActionType,
++): LoggedAction {
++  const was = playerAt(before, seat)
++  const amount = (playerAt(after, seat)?.totalBet ?? 0) - (was?.totalBet ?? 0)
++  return {
++    seat,
++    // `act` refuses a game that is not in a betting street, so a game it accepted
++    // an action on has one.
++    street: before.phase as Street,
++    action,
++    amount,
++    // Chips beyond what a call would have cost. Read from `before`, because a
++    // raise that closes a street leaves `currentBet` back at 0 in the settled game.
++    raised: amount > before.currentBet - (was?.bet ?? 0),
++  }
++}
++
++/**
++ * One row per player dealt in who has an account. `game` must be a settled hand
++ * (its phase is `showdown`); `log` is that hand's actions, in order.
++ */
++export function extractHandPlayers(
++  game: Game,
++  log: readonly LoggedAction[],
++  playedAt: number,
++): HandPlayerRow[] {
++  const dealtIn = game.players.filter((player) => player.inHand)
++  const order = seatsFromButton(dealtIn.map((player) => player.seat), game.button)
++  const positions = new Map<number, Position>()
++  order.forEach((seat, index) => positions.set(seat, positionAt(index, order.length)))
++
++  const counts = new Map<number, StreetActions>()
++  const foldedOn = new Map<number, Street>()
++  for (const player of dealtIn) counts.set(player.seat, emptyActions())
++  for (const entry of log) {
++    if (entry.action === 'fold') {
++      foldedOn.set(entry.seat, entry.street)
++      continue
++    }
++    const perStreet = counts.get(entry.seat)
++    if (perStreet !== undefined) perStreet[entry.street][entry.action] += 1
++  }
++
++  const preflop = preflopFacts(log, positions)
++  // The engine settles a hand as a showdown exactly when a second player is still
++  // in, so a lone survivor won it on a fold and never showed anything down.
++  const showdown = dealtIn.filter((player) => !foldedOn.has(player.seat)).length > 1
++  // Seeing a flop means still being in when one was dealt: a hand won on a fold
++  // ends before that, and counting it would put a hand nobody played a flop in
++  // into the denominators of the flop and showdown statistics.
++  const flopDealt = game.community.length >= 3
++
++  const rows: HandPlayerRow[] = []
++  for (const player of dealtIn) {
++    const userId = player.playerId
++    if (userId === null || userId.startsWith(GUEST)) continue
++
++    const folded = foldedOn.get(player.seat) ?? null
++    const facts = preflop.get(player.seat) ?? NO_FACTS
++    const delta = player.stack - player.stackAtStart
++    const wentShowdown = showdown && folded === null
++    rows.push({
++      roomId: game.roomId,
++      handNo: game.hand,
++      playedAt,
++      userId,
++      seat: player.seat,
++      position: positions.get(player.seat) as Position,
++      vpip: facts.vpip,
++      pfr: facts.pfr,
++      threeBet: facts.threeBet,
++      threeBetOpportunity: facts.threeBetOpportunity,
++      stealAttempt: facts.stealAttempt,
++      stealOpportunity: facts.stealOpportunity,
++      sawFlop: folded !== 'preflop' && flopDealt,
++      foldedOn: folded,
++      wentShowdown,
++      wonShowdown: wentShowdown && delta > 0,
++      wonHand: delta > 0,
++      chipsWon: delta,
++      actions: counts.get(player.seat) as StreetActions,
++      blinds: `${game.smallBlind}/${game.bigBlind}`,
++    })
++  }
++  return rows
++}
++
++interface PreflopFacts {
++  vpip: boolean
++  pfr: boolean
++  threeBet: boolean
++  threeBetOpportunity: boolean
++  stealAttempt: boolean
++  stealOpportunity: boolean
++}
++
++const NO_FACTS: PreflopFacts = {
++  vpip: false,
++  pfr: false,
++  threeBet: false,
++  threeBetOpportunity: false,
++  stealAttempt: false,
++  stealOpportunity: false,
++}
++
++/**
++ * What each player's preflop actions add up to, read in the order they happened:
++ * a 3-bet is a raise over a raise, and a steal is a raise with nobody in front of
++ * it. A raise is any action that moved the price — a `bet`, or an all-in too big
++ * to be a call — because the screen sends a jam as `allin` and not as a `bet`.
++ *
++ * The chances are read off the same walk. A steal belongs to the first action:
++ * either it was folded round to a stealing position or it was not. A 3-bet
++ * belongs to every action with somebody else's raise standing, because a player
++ * whose first action was an open can be raised into and re-raise over it — the
++ * raise they answer is not always the first thing they meet.
++ */
++function preflopFacts(
++  log: readonly LoggedAction[],
++  positions: ReadonlyMap<number, Position>,
++): Map<number, PreflopFacts> {
++  const facts = new Map<number, PreflopFacts>()
++  let raised = false
++  let foldedBefore = true
++  for (const entry of log) {
++    if (entry.street !== 'preflop') continue
++    const first = !facts.has(entry.seat)
++    const fact = facts.get(entry.seat) ?? { ...NO_FACTS }
++    if (first) {
++      const position = positions.get(entry.seat)
++      fact.stealOpportunity =
++        foldedBefore && (position === 'co' || position === 'btn' || position === 'sb')
++    }
++    if (raised) fact.threeBetOpportunity = true
++    if (entry.action === 'call' || entry.action === 'bet' || entry.action === 'allin') {
++      fact.vpip = true
++    }
++    if (entry.raised) {
++      fact.pfr = true
++      if (raised) fact.threeBet = true
++      const position = positions.get(entry.seat)
++      if (foldedBefore && (position === 'co' || position === 'btn' || position === 'sb')) {
++        fact.stealAttempt = true
++      }
++      raised = true
++    }
++    if (entry.action !== 'fold') foldedBefore = false
++    facts.set(entry.seat, fact)
++  }
++  return facts
++}
++
++function emptyActions(): StreetActions {
++  return {
++    preflop: { check: 0, call: 0, bet: 0, allin: 0 },
++    flop: { check: 0, call: 0, bet: 0, allin: 0 },
++    turn: { check: 0, call: 0, bet: 0, allin: 0 },
++    river: { check: 0, call: 0, bet: 0, allin: 0 },
++  }
++}
++
++/** The seats in the order the hand reaches them: clockwise, from the button. */
++function seatsFromButton(seats: readonly number[], button: number | null): number[] {
++  const ordered = [...seats].sort((a, b) => a - b)
++  const at = button === null ? -1 : ordered.indexOf(button)
++  // A button at the lowest seat is no rotation at all; a game with no button in
++  // its dealt-in seats has not dealt a hand, and its seat order is the best it has.
++  if (at <= 0) return ordered
++  return [...ordered.slice(at), ...ordered.slice(0, at)]
++}
++
++/**
++ * A seat's name for the hand, counting clockwise from the button. Heads-up the
++ * button is the small blind, so it is named `sb` there. `co` is the seat
++ * immediately before the button, which three-handed is the big blind and takes
++ * that name instead; whatever is left over between the big blind and the cut-off
++ * is early position.
++ */
++function positionAt(index: number, players: number): Position {
++  if (players === 2) return index === 0 ? 'sb' : 'bb'
++  if (index === 0) return 'btn'
++  if (index === 1) return 'sb'
++  if (index === 2) return 'bb'
++  if (index === players - 1) return 'co'
++  if (index === players - 2) return 'mp'
++  return 'ep'
++}
+diff --git a/migrations/0002_hand_players.sql b/migrations/0002_hand_players.sql
+new file mode 100644
+index 0000000..f739c28
+--- /dev/null
++++ b/migrations/0002_hand_players.sql
+@@ -0,0 +1,27 @@
++-- What one hand did for one player: the raw rows the statistics screen counts.
++-- Only a player with an account is recorded, so a guest leaves no row and
++-- `user_id` is always a real user. `actions` is the per-street `check`/`call`/
++-- `bet`/`allin` counts as JSON, and `chips_won` is the hand's delta, signed.
++CREATE TABLE hand_players (
++  room_id TEXT NOT NULL,
++  hand_no INTEGER NOT NULL,
++  played_at INTEGER NOT NULL,
++  user_id TEXT NOT NULL,
++  seat INTEGER NOT NULL,
++  position TEXT NOT NULL,
++  vpip INTEGER NOT NULL,
++  pfr INTEGER NOT NULL,
++  three_bet INTEGER NOT NULL,
++  steal_attempt INTEGER NOT NULL,
++  saw_flop INTEGER NOT NULL,
++  folded_on TEXT,
++  went_showdown INTEGER NOT NULL,
++  won_showdown INTEGER NOT NULL,
++  won_hand INTEGER NOT NULL,
++  chips_won INTEGER NOT NULL,
++  actions TEXT NOT NULL,
++  blinds TEXT NOT NULL
++);
++
++-- A player's statistics are their own rows, newest first.
++CREATE INDEX hand_players_user_id_played_at ON hand_players (user_id, played_at);
+diff --git a/migrations/0003_hand_player_opportunities.sql b/migrations/0003_hand_player_opportunities.sql
+new file mode 100644
+index 0000000..302366f
+--- /dev/null
++++ b/migrations/0003_hand_player_opportunities.sql
+@@ -0,0 +1,6 @@
++-- A raise is measured against the chance to make one, and the row only records
++-- the act. A player who was never raised into had no 3-bet to take, and one who
++-- was raised into had nobody to steal from — counting either against every hand
++-- played turns the rate into something the ideal ranges do not describe.
++ALTER TABLE hand_players ADD COLUMN three_bet_opportunity INTEGER NOT NULL DEFAULT 0;
++ALTER TABLE hand_players ADD COLUMN steal_opportunity INTEGER NOT NULL DEFAULT 0;
+diff --git a/src/App.tsx b/src/App.tsx
+index f95718e..6be2b8f 100644
+--- a/src/App.tsx
++++ b/src/App.tsx
+@@ -1,13 +1,21 @@
+ import { useCallback, useEffect, useState } from 'react'
+-import { continueWithPasskey, createRoom, type Room } from './api'
+-import { go, path, useRoute } from './router'
+-import { loadSession, saveSession, type Session } from './session'
++import { createRoom, fetchStats, type Room } from './api'
++import { afterGamePending, clearAfterGame, markAfterGame } from './afterGame'
++import { usePlayerToken } from './player'
++import { go, useRoute } from './router'
++import { path } from './routes'
++import { loadSession, type Session } from './session'
++import { useSignIn } from './useSignIn'
+ import { useRoom } from './useRoom'
++import type { PlayerStats } from '../game/stats'
++import { AfterGame } from './screens/AfterGame'
+ import { Home } from './screens/Home'
+ import { JoinScan } from './screens/JoinScan'
++import { Me } from './screens/Me'
+ import { RoomCreate } from './screens/RoomCreate'
+ import { SeatWait } from './screens/SeatWait'
+ import { Showdown } from './screens/Showdown'
++import { Stats } from './screens/Stats'
+ import { Table } from './screens/Table'
+ import { y } from './ui/design'
+ import { Felt } from './ui/Felt'
+@@ -20,62 +28,90 @@ export default function App() {
+   const route = useRoute()
+   const [session, setSession] = useState<Session | null>(loadSession)
+ 
++  // Creating a room needs an account: the room and the four characters that
++  // name it belong to whoever made it. Joining one does not — a guest is handed
++  // a token, and the room treats it as one more player.
+   if (route.name === 'create') {
+-    return session ? <CreateRoute session={session} /> : <HomeRoute session={null} onSession={setSession} />
++    return session ? <CreateRoute session={session} /> : <TopRoute onSession={setSession} />
+   }
+   if (route.name === 'scan') {
+-    return session ? (
+-      <JoinScan onJoin={(code) => go(path.room(code))} onClose={() => go(path.home)} />
+-    ) : (
+-      <HomeRoute session={null} onSession={setSession} />
+-    )
++    return <JoinScan onJoin={(code) => go(path.room(code))} onClose={() => go(path.home)} />
++  }
++  if (route.name === 'stats') {
++    return session ? <StatsRoute session={session} /> : <TopRoute onSession={setSession} />
+   }
+   if (route.name === 'room') {
+-    return session ? (
+-      <RoomRoute code={route.code} session={session} onLeave={() => go(path.home)} />
+-    ) : (
+-      <HomeRoute session={null} onSession={setSession} />
+-    )
++    return <RoomRoute code={route.code} session={session} />
+   }
+-  return <HomeRoute session={session} onSession={setSession} />
++  return session ? <MeRoute /> : <TopRoute onSession={setSession} />
+ }
+ 
+-function HomeRoute({
+-  session,
+-  onSession,
+-}: {
+-  session: Session | null
+-  onSession: (session: Session) => void
+-}) {
+-  const [busy, setBusy] = useState(false)
+-  const [error, setError] = useState<string | null>(null)
+-
+-  const signIn = async () => {
+-    setBusy(true)
+-    setError(null)
+-    try {
+-      const next = await continueWithPasskey()
+-      saveSession(next)
+-      onSession(next)
+-    } catch {
+-      setError('パスキーを使えませんでした。もう一度お試しください')
+-    } finally {
+-      setBusy(false)
+-    }
+-  }
+-
++/**
++ * `/` and `/me` are two names for the same question — whether this device holds
++ * a passkey — so the screen is chosen by the answer, not by which of the two was
++ * opened. A signed-in player on `/` gets the signed-in top rather than a
++ * redirect: `go()` pushes a history entry, and a back button that bounces
++ * between the two is worse than one pair of URLs with one screen.
++ */
++function MeRoute() {
+   return (
+-    <Home
+-      displayName={session?.user.displayName ?? null}
+-      busy={busy}
+-      error={error}
+-      onContinue={signIn}
++    <Me
+       onCreate={() => go(path.create)}
+-      onScan={() => go(path.scan)}
++      onJoin={() => go(path.scan)}
++      onStats={() => go(path.stats)}
+     />
+   )
+ }
+ 
++/** The statistics screen, read once for the account this device is signed in as. */
++function StatsRoute({ session }: { session: Session }) {
++  const [stats, setStats] = useState<PlayerStats | null>(null)
++  const [failed, setFailed] = useState(false)
++
++  useEffect(() => {
++    let live = true
++    fetchStats(session.token)
++      .then((value) => {
++        if (live) setStats(value)
++      })
++      .catch(() => {
++        if (live) setFailed(true)
++      })
++    return () => {
++      live = false
++    }
++  }, [session.token])
++
++  return <Stats stats={stats} failed={failed} onBack={() => go(path.me)} />
++}
++
++/** The top for a device with no passkey, and the offer a finished hand leaves. */
++function TopRoute({ onSession }: { onSession: (session: Session) => void }) {
++  const { busy, error, signIn } = useSignIn(onSession)
++  const [invited, setInvited] = useState(afterGamePending)
++
++  if (invited) {
++    return (
++      <AfterGame
++        busy={busy}
++        error={error}
++        onContinue={() => {
++          // Answered either way: a refused passkey leaves the screen up, and a
++          // reload should not put the same question again.
++          clearAfterGame()
++          void signIn()
++        }}
++        onLater={() => {
++          clearAfterGame()
++          setInvited(false)
++        }}
++      />
++    )
++  }
++
++  return <Home busy={busy} error={error} onContinue={signIn} onJoin={() => go(path.scan)} />
++}
++
+ /** 02, and the hand-off to the table the moment the room starts. */
+ function CreateRoute({ session }: { session: Session }) {
+   const [room, setRoom] = useState<Room | null>(null)
+@@ -103,16 +139,9 @@ function CreateRoute({ session }: { session: Session }) {
+   return <RoomCreate room={room} ready={ready} error={error} onStart={start} />
+ }
+ 
+-function RoomRoute({
+-  code,
+-  session,
+-  onLeave,
+-}: {
+-  code: string
+-  session: Session
+-  onLeave: () => void
+-}) {
+-  const { state, connection, error, act } = useRoom(code, session.token)
++function RoomRoute({ code, session }: { code: string; session: Session | null }) {
++  const player = usePlayerToken(session)
++  const { state, connection, error, act } = useRoom(code, player.token)
+   const [hintSeen, setHintSeen] = useState(() => localStorage.getItem(HINT_KEY) === 'seen')
+ 
+   const hintDone = useCallback(() => {
+@@ -120,6 +149,14 @@ function RoomRoute({
+     setHintSeen(true)
+   }, [])
+ 
++  // Walking out of a room that dealt is what the top's account offer is for;
++  // walking out of one that never did is the same as closing the app, and leaves
++  // no invitation behind.
++  const leave = () => {
++    if (state !== null && state.phase !== 'waiting') markAfterGame()
++    go(path.home)
++  }
++
+   if (state === null || state.seat === null) {
+     return (
+       <div className="screen">
+@@ -136,14 +173,18 @@ function RoomRoute({
+             color: 'var(--ivory-50)',
+           }}
+         >
+-          {connection === 'lost' ? 'つながりを待っています' : '着席しています…'}
++          {player.failed
++            ? '入室できませんでした'
++            : connection === 'lost'
++              ? 'つながりを待っています'
++              : '着席しています…'}
+           {error !== null && connection !== 'lost' ? `（${error}）` : ''}
+         </div>
+         {/* A full room and a lost connection both end here, and neither is a
+             place to be stuck: the way out is the same one screen 04 offers. */}
+         <button
+           type="button"
+-          onClick={onLeave}
++          onClick={leave}
+           style={{
+             position: 'absolute',
+             left: 0,
+@@ -161,8 +202,8 @@ function RoomRoute({
+     )
+   }
+ 
+-  if (state.phase === 'waiting') return <SeatWait seat={state.seat} onLeave={onLeave} />
+-  if (state.phase === 'showdown') return <Showdown state={state} />
++  if (state.phase === 'waiting') return <SeatWait seat={state.seat} onLeave={leave} />
++  if (state.phase === 'showdown') return <Showdown state={state} onLeave={leave} />
+ 
+   const send = (action: Action, amount?: number) => act(action, amount)
+ 
+diff --git a/src/afterGame.ts b/src/afterGame.ts
+new file mode 100644
+index 0000000..0609443
+--- /dev/null
++++ b/src/afterGame.ts
+@@ -0,0 +1,23 @@
++/**
++ * The mark a hand leaves for the top screen.
++ *
++ * A player who has just played and still has no account is the one the top
++ * offers an account to, and the server cannot say who that is: a room forgets
++ * who sat at it the moment it is left, and a guest leaves no row behind. So the
++ * room that is walked out of writes this down and the top reads it. Nothing
++ * else writes it, which is what keeps an ordinary visit — the app opened cold
++ * on `/` — free of the invitation.
++ */
++const KEY = 'palm.afterGame'
++
++export function markAfterGame() {
++  localStorage.setItem(KEY, '1')
++}
++
++export function afterGamePending(): boolean {
++  return localStorage.getItem(KEY) !== null
++}
++
++export function clearAfterGame() {
++  localStorage.removeItem(KEY)
++}
+diff --git a/src/api.ts b/src/api.ts
+index 24878ac..725fd2c 100644
+--- a/src/api.ts
++++ b/src/api.ts
+@@ -7,7 +7,8 @@
+  * is then the room's own state, not a second copy kept on this side.
+  */
+ import { startAuthentication, startRegistration } from '@simplewebauthn/browser'
+-import type { Session } from './session'
++import type { PlayerStats } from '../game/stats'
++import type { GuestToken, Session } from './session'
+ 
+ export class ApiError extends Error {
+   readonly status: number
+@@ -82,6 +83,17 @@ export async function continueWithPasskey(displayName?: string): Promise<Session
+   return verified('/api/auth/login/verify', answer, login.challengeToken)
+ }
+ 
++/**
++ * A token for a player with no account. The Worker signs one and writes nothing
++ * down; this browser keeps it, which is what brings the guest back to the seat
++ * they left when the page reloads.
++ */
++export async function requestGuestToken(): Promise<GuestToken> {
++  const response = await post('/api/guest', {})
++  if (!response.ok) throw await failure(response)
++  return (await response.json()) as GuestToken
++}
++
+ export interface Room {
+   /** The four characters the QR carries: `/r/<code>`. */
+   code: string
+@@ -98,3 +110,12 @@ export async function createRoom(
+   if (!response.ok) throw await failure(response)
+   return (await response.json()) as Room
+ }
++
++/** The statistics of the account the token names, and nobody else's. */
++export async function fetchStats(token: string): Promise<PlayerStats> {
++  const response = await fetch('/api/stats', {
++    headers: { authorization: `Bearer ${token}` },
++  })
++  if (!response.ok) throw await failure(response)
++  return (await response.json()) as PlayerStats
++}
+diff --git a/src/dev/Gallery.tsx b/src/dev/Gallery.tsx
+index ae4c1f5..7871bc3 100644
+--- a/src/dev/Gallery.tsx
++++ b/src/dev/Gallery.tsx
+@@ -1,12 +1,16 @@
+ import { useEffect, type ReactNode } from 'react'
++import { AfterGame } from '../screens/AfterGame'
+ import { Home } from '../screens/Home'
++import { Me } from '../screens/Me'
+ import { JoinScan } from '../screens/JoinScan'
+ import { RoomCreate } from '../screens/RoomCreate'
+ import { SeatWait } from '../screens/SeatWait'
+ import { Showdown } from '../screens/Showdown'
++import { Stats } from '../screens/Stats'
+ import { Table } from '../screens/Table'
+ import type { Room } from '../api'
+ import type { TableState } from '../game'
++import type { PlayerStats } from '../../game/stats'
+ 
+ /**
+  * Dev only: one screen at a time with fixed data, so each can be laid against
+@@ -45,17 +49,46 @@ const room: Room = { code: '7QF2', smallBlind: 25, bigBlind: 50, seats: 6 }
+ 
+ const noop = () => undefined
+ 
++/** 128 hands as a player's statistics read once they add up. */
++const played: PlayerStats = {
++  hands: 128,
++  vpip: { numerator: 31, denominator: 128 },
++  pfr: { numerator: 25, denominator: 128 },
++  ats: { numerator: 14, denominator: 38 },
++  threeBet: { numerator: 6, denominator: 84 },
++  wtsd: { numerator: 22, denominator: 84 },
++  wsd: { numerator: 12, denominator: 22 },
++  wwsf: { numerator: 26, denominator: 84 },
++  folds: {
++    flop: { numerator: 12, denominator: 84 },
++    turn: { numerator: 6, denominator: 61 },
++    river: { numerator: 3, denominator: 44 },
++  },
++  aggression: { numerator: 96, denominator: 180 },
++  won: { numerator: 46, denominator: 128 },
++}
++
++const none: PlayerStats = {
++  hands: 0,
++  vpip: { numerator: 0, denominator: 0 },
++  pfr: { numerator: 0, denominator: 0 },
++  ats: { numerator: 0, denominator: 0 },
++  threeBet: { numerator: 0, denominator: 0 },
++  wtsd: { numerator: 0, denominator: 0 },
++  wsd: { numerator: 0, denominator: 0 },
++  wwsf: { numerator: 0, denominator: 0 },
++  folds: {
++    flop: { numerator: 0, denominator: 0 },
++    turn: { numerator: 0, denominator: 0 },
++    river: { numerator: 0, denominator: 0 },
++  },
++  aggression: { numerator: 0, denominator: 0 },
++  won: { numerator: 0, denominator: 0 },
++}
++
+ const screens: Record<string, ReactNode> = {
+-  '01': (
+-    <Home
+-      displayName={null}
+-      busy={false}
+-      error={null}
+-      onContinue={noop}
+-      onCreate={noop}
+-      onScan={noop}
+-    />
+-  ),
++  '01': <Home busy={false} error={null} onContinue={noop} onJoin={noop} />,
++  '01m': <Me onCreate={noop} onJoin={noop} onStats={noop} />,
+   '02': <RoomCreate room={room} ready={false} error={null} onStart={noop} />,
+   '03': <JoinScan onJoin={noop} onClose={noop} />,
+   '04': <SeatWait seat={3} onLeave={noop} />,
+@@ -71,6 +104,7 @@ const screens: Record<string, ReactNode> = {
+   ),
+   '09': (
+     <Showdown
++      onLeave={noop}
+       state={{
+         ...idle,
+         phase: 'showdown',
+@@ -81,6 +115,9 @@ const screens: Record<string, ReactNode> = {
+     />
+   ),
+   '10': <Table state={{ ...idle, isTurn: true }} showHint onAction={noop} onHintDone={noop} />,
++  '11': <AfterGame busy={false} error={null} onContinue={noop} onLater={noop} />,
++  '12': <Stats stats={played} failed={false} onBack={noop} />,
++  '12e': <Stats stats={none} failed={false} onBack={noop} />,
+ }
+ 
+ export function Gallery() {
+diff --git a/src/fullscreen.ts b/src/fullscreen.ts
+new file mode 100644
+index 0000000..9add478
+--- /dev/null
++++ b/src/fullscreen.ts
+@@ -0,0 +1,22 @@
++/**
++ * Take the whole screen, from a tap.
++ *
++ * A guest who scanned the QR never installed the app, so the browser's address
++ * bar is still there. Android Chrome will drop it, but only when the page asks
++ * from inside a gesture, which is why the asking happens on the first tap after
++ * a player sits down rather than on load.
++ *
++ * iOS Safari has no fullscreen outside video, and a browser can refuse the call
++ * or throw from it. Neither is a failure worth showing: the screen is the one it
++ * already was, which is why the `apple-mobile-web-app` tags in index.html are
++ * still what covers a phone that has the app on its home screen.
++ */
++export function enterFullscreen(): void {
++  try {
++    // A promise that rejects when the browser says no, and `requestFullscreen`
++    // is missing entirely on the browsers that never say yes.
++    void document.documentElement.requestFullscreen?.().catch(() => undefined)
++  } catch {
++    // Refused synchronously: nothing to do, and nothing to tell the player.
++  }
++}
+diff --git a/src/fullscreenOnce.test.ts b/src/fullscreenOnce.test.ts
+new file mode 100644
+index 0000000..c42933e
+--- /dev/null
++++ b/src/fullscreenOnce.test.ts
+@@ -0,0 +1,62 @@
++import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
++
++const request = vi.fn(async () => undefined)
++
++/**
++ * The module as a page load meets it. `asked` lives in the module, so a fresh
++ * instance is the only way to be a player who has not tapped yet.
++ */
++async function freshAsk() {
++  vi.resetModules()
++  const { enterFullscreenOnce } = await import('./fullscreenOnce')
++  return enterFullscreenOnce
++}
++
++beforeEach(() => {
++  request.mockClear()
++  vi.stubGlobal('document', { documentElement: { requestFullscreen: request } })
++})
++
++afterEach(() => {
++  vi.unstubAllGlobals()
++})
++
++describe('enterFullscreenOnce', () => {
++  it('takes the whole screen on the first tap', async () => {
++    const ask = await freshAsk()
++
++    ask()
++
++    expect(request).toHaveBeenCalledTimes(1)
++  })
++
++  it('does not ask again, so the bar a player put back stays where it was put', async () => {
++    const ask = await freshAsk()
++
++    ask()
++    ask()
++    ask()
++
++    expect(request).toHaveBeenCalledTimes(1)
++  })
++
++  it('does nothing on a browser that has no fullscreen to give', async () => {
++    const ask = await freshAsk()
++    vi.stubGlobal('document', { documentElement: {} })
++
++    expect(() => ask()).not.toThrow()
++  })
++
++  it('says nothing to a browser that refuses the ask', async () => {
++    const ask = await freshAsk()
++    vi.stubGlobal('document', {
++      documentElement: { requestFullscreen: () => Promise.reject(new Error('refused')) },
++    })
++
++    expect(() => ask()).not.toThrow()
++    // The rejection is swallowed in `enterFullscreen`, so it must not surface as
++    // an unhandled one once the microtask queue drains.
++    await Promise.resolve()
++    await Promise.resolve()
++  })
++})
+diff --git a/src/fullscreenOnce.ts b/src/fullscreenOnce.ts
+new file mode 100644
+index 0000000..d108e53
+--- /dev/null
++++ b/src/fullscreenOnce.ts
+@@ -0,0 +1,23 @@
++import { enterFullscreen } from './fullscreen'
++
++/** Whether this page load has already asked. One page load, not one mount. */
++let asked = false
++
++/**
++ * The whole screen, asked for once, from the first tap on the table.
++ *
++ * Once, and never again after that: a player who put the bar back is telling us
++ * they want it, and pulling them into fullscreen again on every tap would be
++ * overruling them. The flag outlives the screen for the same reason — the table
++ * unmounts for the showdown between hands, and a new hand is not a new player.
++ *
++ * The memory is one page load's rather than something stored. A reload drops
++ * fullscreen along with the page, so a flag kept in storage would leave whoever
++ * reloaded no way back to the whole screen for the rest of the tab's life; kept
++ * here, the first tap after a reload asks again, which is the one moment it can.
++ */
++export function enterFullscreenOnce(): void {
++  if (asked) return
++  asked = true
++  enterFullscreen()
++}
+diff --git a/src/player.ts b/src/player.ts
+new file mode 100644
+index 0000000..dce9f08
+--- /dev/null
++++ b/src/player.ts
+@@ -0,0 +1,42 @@
++import { useEffect, useState } from 'react'
++import { requestGuestToken } from './api'
++import { loadGuestToken, saveGuestToken, type Session } from './session'
++
++/**
++ * The token this device plays under.
++ *
++ * An account comes first: a signed-in player is their account, whatever guest
++ * token this browser happens to hold. With no account there is still a seat to
++ * take, so a guest token is fetched — before the room is connected, because the
++ * socket is authorized once, when it opens — and kept, which is what makes the
++ * next visit the same player and puts them back in the seat they left.
++ */
++export function usePlayerToken(session: Session | null): {
++  token: string | null
++  failed: boolean
++} {
++  const [guest, setGuest] = useState<string | null>(() => loadGuestToken()?.token ?? null)
++  const [failed, setFailed] = useState(false)
++
++  useEffect(() => {
++    // An account needs nothing fetched, and a token already in hand is the one
++    // that keeps a guest on their seat.
++    if (session !== null || guest !== null) return
++
++    let cancelled = false
++    requestGuestToken()
++      .then((provided) => {
++        if (cancelled) return
++        saveGuestToken(provided)
++        setGuest(provided.token)
++      })
++      .catch(() => {
++        if (!cancelled) setFailed(true)
++      })
++    return () => {
++      cancelled = true
++    }
++  }, [session, guest])
++
++  return { token: session?.token ?? guest, failed }
++}
+diff --git a/src/router.ts b/src/router.ts
+index c0cdfc7..bf446f3 100644
+--- a/src/router.ts
++++ b/src/router.ts
+@@ -1,33 +1,5 @@
+ import { useEffect, useState } from 'react'
+-
+-export type Route =
+-  | { name: 'home' }
+-  | { name: 'create' }
+-  | { name: 'scan' }
+-  | { name: 'room'; code: string }
+-
+-export const path = {
+-  home: '/',
+-  create: '/new',
+-  scan: '/scan',
+-  room: (code: string) => `/r/${code}`,
+-}
+-
+-/** Everything the app serves is a route here; an unknown path is the home. */
+-export function parseRoute(pathname: string): Route {
+-  const parts = pathname.split('/').filter(Boolean)
+-  if (parts.length === 0) return { name: 'home' }
+-  if (parts[0] === 'new') return { name: 'create' }
+-  if (parts[0] === 'scan') return { name: 'scan' }
+-  if (parts[0] === 'r' && parts[1]) return { name: 'room', code: decodeURIComponent(parts[1]) }
+-  return { name: 'home' }
+-}
+-
+-/** The four-character code a QR carries, from a link or typed by hand. */
+-export function roomCodeFrom(text: string): string | null {
+-  const match = /\/r\/([a-z0-9]{4,8})/i.exec(text) ?? /^([a-z0-9]{4,8})$/i.exec(text.trim())
+-  return match?.[1] ? match[1].toUpperCase() : null
+-}
++import { parseRoute, type Route } from './routes'
+ 
+ export function go(pathname: string) {
+   window.history.pushState({}, '', pathname)
+diff --git a/src/routes.ts b/src/routes.ts
+new file mode 100644
+index 0000000..f908d79
+--- /dev/null
++++ b/src/routes.ts
+@@ -0,0 +1,39 @@
++/**
++ * The URL grammar, kept apart from the browser: which path is which screen, and
++ * how a QR's payload becomes a room code. Nothing here touches `window`, so the
++ * rules can be tested where the poker rules are.
++ */
++export type Route =
++  | { name: 'home' }
++  | { name: 'me' }
++  | { name: 'stats' }
++  | { name: 'create' }
++  | { name: 'scan' }
++  | { name: 'room'; code: string }
++
++export const path = {
++  home: '/',
++  me: '/me',
++  stats: '/stats',
++  create: '/new',
++  scan: '/scan',
++  room: (code: string) => `/r/${code}`,
++}
++
++/** Everything the app serves is a route here; an unknown path is the home. */
++export function parseRoute(pathname: string): Route {
++  const parts = pathname.split('/').filter(Boolean)
++  if (parts.length === 0) return { name: 'home' }
++  if (parts[0] === 'me') return { name: 'me' }
++  if (parts[0] === 'stats') return { name: 'stats' }
++  if (parts[0] === 'new') return { name: 'create' }
++  if (parts[0] === 'scan') return { name: 'scan' }
++  if (parts[0] === 'r' && parts[1]) return { name: 'room', code: decodeURIComponent(parts[1]) }
++  return { name: 'home' }
++}
++
++/** The four-character code a QR carries, from a link or typed by hand. */
++export function roomCodeFrom(text: string): string | null {
++  const match = /\/r\/([a-z0-9]{4,8})/i.exec(text) ?? /^([a-z0-9]{4,8})$/i.exec(text.trim())
++  return match?.[1] ? match[1].toUpperCase() : null
++}
+diff --git a/src/screens/AfterGame.tsx b/src/screens/AfterGame.tsx
+new file mode 100644
+index 0000000..0aaa25e
+--- /dev/null
++++ b/src/screens/AfterGame.tsx
+@@ -0,0 +1,92 @@
++import { y } from '../ui/design'
++import { Felt } from '../ui/Felt'
++import { Pill } from '../ui/Pill'
++import { Brand } from './Brand'
++
++/**
++ * 11 — what a hand leaves behind. A player who has just played and still has no
++ * account is the one person an account costs nothing to explain to: the passkey
++ * their next table needs is the same tap that signed them in, so the offer is
++ * one button and the way past it is one word.
++ */
++export function AfterGame({
++  busy,
++  error,
++  onContinue,
++  onLater,
++}: {
++  busy: boolean
++  error: string | null
++  onContinue: () => void
++  onLater: () => void
++}) {
++  return (
++    <div className="screen">
++      <Felt />
++      <Brand />
++
++      <div
++        style={{
++          position: 'absolute',
++          left: 24,
++          right: 24,
++          top: y(520),
++          textAlign: 'center',
++          fontSize: 17,
++          letterSpacing: '0.04em',
++        }}
++      >
++        対局おつかれさまでした
++      </div>
++      <div
++        style={{
++          position: 'absolute',
++          left: 40,
++          right: 40,
++          top: y(562),
++          textAlign: 'center',
++          fontSize: 13,
++          lineHeight: 1.7,
++          color: 'var(--ivory-64)',
++        }}
++      >
++        アカウントを作ると、次からはパスキーひとつで入れます
++      </div>
++
++      <Pill onPress={onContinue} style={{ top: y(636) }}>
++        {busy ? '待っています…' : 'アカウントを作る'}
++      </Pill>
++      <div
++        style={{
++          position: 'absolute',
++          left: 0,
++          right: 0,
++          top: y(712),
++          textAlign: 'center',
++          fontSize: 11,
++          letterSpacing: '0.02em',
++          color: 'var(--ivory-50)',
++        }}
++      >
++        {error ?? '指紋か顔で、すぐ作れます'}
++      </div>
++
++      <button
++        type="button"
++        onClick={onLater}
++        style={{
++          position: 'absolute',
++          left: 0,
++          right: 0,
++          top: y(780),
++          textAlign: 'center',
++          fontSize: 13,
++          letterSpacing: '0.04em',
++          color: 'var(--ivory-50)',
++        }}
++      >
++        あとで
++      </button>
++    </div>
++  )
++}
+diff --git a/src/screens/Brand.tsx b/src/screens/Brand.tsx
+new file mode 100644
+index 0000000..a72d9bd
+--- /dev/null
++++ b/src/screens/Brand.tsx
+@@ -0,0 +1,68 @@
++import { x, y } from '../ui/design'
++import { CardMark } from '../ui/Card'
++
++/**
++ * The mark and the wordmark, at the numbers design 01 draws them with. The tops
++ * either side of the passkey and the invitation after a hand all open with it,
++ * so what they differ in is only what sits under it.
++ */
++export function Brand() {
++  return (
++    <>
++      <div
++        style={{
++          position: 'absolute',
++          left: x(195),
++          top: y(300),
++          width: 156,
++          height: 156,
++          marginLeft: -78,
++          marginTop: -78,
++          borderRadius: '50%',
++          background: 'rgba(224,174,85,0.05)',
++        }}
++      />
++      <div
++        style={{
++          position: 'absolute',
++          left: x(195),
++          top: y(300),
++          marginLeft: -62,
++          marginTop: -62,
++        }}
++      >
++        <CardMark size={124} />
++      </div>
++
++      <div
++        style={{
++          position: 'absolute',
++          left: 0,
++          right: 0,
++          top: y(432),
++          textAlign: 'center',
++          fontSize: 13,
++          fontWeight: 600,
++          letterSpacing: '0.34em',
++          textIndent: '0.34em',
++        }}
++      >
++        PALM POKER
++      </div>
++      <div
++        style={{
++          position: 'absolute',
++          left: 0,
++          right: 0,
++          top: y(464),
++          textAlign: 'center',
++          fontSize: 15,
++          letterSpacing: '0.02em',
++          color: 'var(--ivory-64)',
++        }}
++      >
++        スマホを伏せて、卓を囲む
++      </div>
++    </>
++  )
++}
+diff --git a/src/screens/Home.tsx b/src/screens/Home.tsx
+index 71d3eb0..1f876a0 100644
+--- a/src/screens/Home.tsx
++++ b/src/screens/Home.tsx
+@@ -1,151 +1,108 @@
+-import { x, y } from '../ui/design'
+-import { CardMark } from '../ui/Card'
++import { useState } from 'react'
++import { y } from '../ui/design'
+ import { Felt } from '../ui/Felt'
+ import { Pill } from '../ui/Pill'
++import { Brand } from './Brand'
+ 
+ /**
+- * 01 — the home. One operation: a passkey. Registered and signing in are the
+- * same gesture, so the screen is one button (spec §4).
++ * 01 — the top without an account. The screen exists to get someone to a table,
++ * so joining is what it offers first; creating a room needs an account, and the
++ * press says which button to use instead of doing nothing.
+  *
+- * Signed in, the same screen offers the two ways into a room. The design does
+- * not draw that state; the button and the text link are its own vocabulary.
++ * The join leads to `03`, which carries both ways in — the camera and the code
++ * typed by hand — so this screen names them and does not repeat the input.
+  */
+ export function Home({
+-  displayName,
+   busy,
+   error,
+   onContinue,
+-  onCreate,
+-  onScan,
++  onJoin,
+ }: {
+-  displayName: string | null
+   busy: boolean
+   error: string | null
+   onContinue: () => void
+-  onCreate: () => void
+-  onScan: () => void
++  onJoin: () => void
+ }) {
+-  const signedIn = displayName !== null
++  const [needsAccount, setNeedsAccount] = useState(false)
+   const isIos = /iphone|ipad|ipod/i.test(navigator.userAgent)
+   return (
+     <div className="screen">
+       <Felt />
++      <Brand />
+ 
+-      <div
+-        style={{
+-          position: 'absolute',
+-          left: x(195),
+-          top: y(300),
+-          width: 156,
+-          height: 156,
+-          marginLeft: -78,
+-          marginTop: -78,
+-          borderRadius: '50%',
+-          background: 'rgba(224,174,85,0.05)',
+-        }}
+-      />
+-      <div
+-        style={{
+-          position: 'absolute',
+-          left: x(195),
+-          top: y(300),
+-          marginLeft: -62,
+-          marginTop: -62,
+-        }}
+-      >
+-        <CardMark size={124} />
+-      </div>
+-
++      <Pill onPress={onJoin} style={{ top: y(520) }}>
++        ルームに参加する
++      </Pill>
+       <div
+         style={{
+           position: 'absolute',
+           left: 0,
+           right: 0,
+-          top: y(432),
++          top: y(596),
+           textAlign: 'center',
+-          fontSize: 13,
+-          fontWeight: 600,
+-          letterSpacing: '0.34em',
+-          textIndent: '0.34em',
+-        }}
+-      >
+-        PALM POKER
+-      </div>
+-      <div
+-        style={{
+-          position: 'absolute',
+-          left: 0,
+-          right: 0,
+-          top: y(464),
+-          textAlign: 'center',
+-          fontSize: 15,
++          fontSize: 11,
+           letterSpacing: '0.02em',
+-          color: 'var(--ivory-64)',
++          color: 'var(--ivory-50)',
+         }}
+       >
+-        スマホを伏せて、卓を囲む
++        QR を読み取るか、部屋番号で入ります
+       </div>
+ 
+-      {signedIn ? (
+-        <>
+-          <Pill onPress={onCreate} style={{ top: y(606) }}>
+-            ルームを作る
+-          </Pill>
+-          <button
+-            type="button"
+-            onClick={onScan}
+-            style={{
+-              position: 'absolute',
+-              left: 0,
+-              right: 0,
+-              top: y(694),
+-              textAlign: 'center',
+-              fontSize: 12,
+-              letterSpacing: '0.03em',
+-              color: 'var(--ivory-50)',
+-            }}
+-          >
+-            QR を読み取る
+-          </button>
+-        </>
+-      ) : (
+-        <>
+-          <Pill onPress={onContinue} style={{ top: y(606) }}>
+-            {busy ? '待っています…' : 'パスキーで続ける'}
+-          </Pill>
++      <div style={{ position: 'absolute', left: 0, right: 0, top: y(636), textAlign: 'center' }}>
++        <button
++          type="button"
++          onClick={() => setNeedsAccount(true)}
++          style={{ fontSize: 13, letterSpacing: '0.03em', color: 'var(--ivory-64)' }}
++        >
++          ルームを作る
++        </button>
++        {needsAccount && (
+           <div
+             style={{
+-              position: 'absolute',
+-              left: 0,
+-              right: 0,
+-              top: y(694),
+-              textAlign: 'center',
+-              fontSize: 12,
+-              letterSpacing: '0.03em',
+-              color: 'var(--ivory-50)',
++              paddingTop: 12,
++              fontSize: 11,
++              letterSpacing: '0.02em',
++              color: 'var(--brass)',
+             }}
+           >
+-            {error ?? '指紋か顔で、すぐ入れます'}
++            ルームを作るには、パスキーで続けてください
+           </div>
+-        </>
+-      )}
++        )}
++      </div>
+ 
+       <div
+         style={{
+           position: 'absolute',
+           left: 24,
+           right: 24,
+-          top: y(754),
++          top: y(690),
+           height: 1,
+           background: 'rgba(242,237,223,0.08)',
+         }}
+       />
++      <Pill quiet onPress={onContinue} style={{ top: y(704) }}>
++        {busy ? '待っています…' : 'パスキーで続ける'}
++      </Pill>
++      <div
++        style={{
++          position: 'absolute',
++          left: 0,
++          right: 0,
++          top: y(774),
++          textAlign: 'center',
++          fontSize: 11,
++          letterSpacing: '0.02em',
++          color: 'var(--ivory-50)',
++        }}
++      >
++        {error ?? '指紋か顔で、すぐ入れます'}
++      </div>
+       <div
+         style={{
+           position: 'absolute',
+           left: 0,
+           right: 0,
+-          top: y(786),
++          top: y(796),
+           textAlign: 'center',
+           fontSize: 11,
+           letterSpacing: '0.02em',
+diff --git a/src/screens/JoinScan.tsx b/src/screens/JoinScan.tsx
+index 90efeed..cf4c612 100644
+--- a/src/screens/JoinScan.tsx
++++ b/src/screens/JoinScan.tsx
+@@ -1,6 +1,6 @@
+ import { useEffect, useRef, useState } from 'react'
+ import { x, y } from '../ui/design'
+-import { roomCodeFrom } from '../router'
++import { roomCodeFrom } from '../routes'
+ 
+ interface Detection {
+   rawValue: string
+diff --git a/src/screens/Me.tsx b/src/screens/Me.tsx
+new file mode 100644
+index 0000000..60a167f
+--- /dev/null
++++ b/src/screens/Me.tsx
+@@ -0,0 +1,94 @@
++import { y } from '../ui/design'
++import { Felt } from '../ui/Felt'
++import { Pill } from '../ui/Pill'
++import { Brand } from './Brand'
++
++/**
++ * The top with an account. What a returning player does, in the order the table
++ * wants it: open a room of their own, sit down at somebody else's, or look at
++ * how they have been playing.
++ */
++export function Me({
++  onCreate,
++  onJoin,
++  onStats,
++}: {
++  onCreate: () => void
++  onJoin: () => void
++  onStats: () => void
++}) {
++  return (
++    <div className="screen">
++      <Felt />
++      <Brand />
++
++      <Pill onPress={onCreate} style={{ top: y(520) }}>
++        ルームを作る
++      </Pill>
++      <div
++        style={{
++          position: 'absolute',
++          left: 0,
++          right: 0,
++          top: y(596),
++          textAlign: 'center',
++          fontSize: 11,
++          letterSpacing: '0.02em',
++          color: 'var(--ivory-50)',
++        }}
++      >
++        友達を呼んで、卓を開きます
++      </div>
++
++      <div style={{ position: 'absolute', left: 0, right: 0, top: y(640), textAlign: 'center' }}>
++        <button
++          type="button"
++          onClick={onJoin}
++          style={{ fontSize: 13, letterSpacing: '0.03em', color: 'var(--ivory-64)' }}
++        >
++          ルームに参加する
++        </button>
++        <div
++          style={{
++            paddingTop: 10,
++            fontSize: 11,
++            letterSpacing: '0.02em',
++            color: 'var(--ivory-50)',
++          }}
++        >
++          QR を読み取るか、部屋番号で入ります
++        </div>
++      </div>
++
++      <div
++        style={{
++          position: 'absolute',
++          left: 24,
++          right: 24,
++          top: y(730),
++          height: 1,
++          background: 'rgba(242,237,223,0.08)',
++        }}
++      />
++      <div style={{ position: 'absolute', left: 0, right: 0, top: y(750), textAlign: 'center' }}>
++        <button
++          type="button"
++          onClick={onStats}
++          style={{ fontSize: 13, letterSpacing: '0.03em', color: 'var(--ivory-64)' }}
++        >
++          成績
++        </button>
++        <div
++          style={{
++            paddingTop: 8,
++            fontSize: 11,
++            letterSpacing: '0.02em',
++            color: 'var(--ivory-50)',
++          }}
++        >
++          打ったハンドの集計を見る
++        </div>
++      </div>
++    </div>
++  )
++}
+diff --git a/src/screens/SeatWait.tsx b/src/screens/SeatWait.tsx
+index 563dfb3..e607e25 100644
+--- a/src/screens/SeatWait.tsx
++++ b/src/screens/SeatWait.tsx
+@@ -1,11 +1,15 @@
+ import { x, y } from '../ui/design'
++import { enterFullscreen } from '../fullscreen'
+ import { LiveEdge } from '../ui/LiveEdge'
+ import { Felt } from '../ui/Felt'
+ 
+ /** 04 — seated, waiting for the host to deal (spec §4). */
+ export function SeatWait({ seat, onLeave }: { seat: number; onLeave: () => void }) {
+   return (
+-    <div className="screen">
++    // The first tap a seated player makes. It is the one moment a browser will
++    // grant fullscreen, and a guest is the one who needs it: no app installed,
++    // so an address bar otherwise stays on the screen for the whole game.
++    <div className="screen" onPointerDown={enterFullscreen}>
+       <Felt />
+       <LiveEdge on={false} />
+ 
+diff --git a/src/screens/Showdown.tsx b/src/screens/Showdown.tsx
+index 2eed6e7..cd7c2c6 100644
+--- a/src/screens/Showdown.tsx
++++ b/src/screens/Showdown.tsx
+@@ -10,8 +10,12 @@ import { formatAmount, formatSigned, type TableState } from '../game'
+  * 09 — the showdown. Your two cards, turned up, the hand they make and what the
+  * hand did to your stack. Nobody else's cards: whoever won is visible across
+  * the table (spec §4).
++ *
++ * The way out of the room is here rather than only on the way in: a hand ends
++ * and the table deals the next one, so a player who is done has to be able to
++ * say so from the screen that says the hand is over.
+  */
+-export function Showdown({ state }: { state: TableState }) {
++export function Showdown({ state, onLeave }: { state: TableState; onLeave: () => void }) {
+   const [first, second] = state.holeCards
+   const delta = state.delta
+   return (
+@@ -109,6 +113,23 @@ export function Showdown({ state }: { state: TableState }) {
+           style={{ height: 2, background: 'rgba(224,174,85,0.7)' }}
+         />
+       </div>
++
++      <button
++        type="button"
++        onClick={onLeave}
++        style={{
++          position: 'absolute',
++          left: 0,
++          right: 0,
++          top: y(730),
++          textAlign: 'center',
++          fontSize: 13,
++          letterSpacing: '0.04em',
++          color: 'var(--ivory-50)',
++        }}
++      >
++        ルームを出る
++      </button>
+     </div>
+   )
+ }
+diff --git a/src/screens/Stats.tsx b/src/screens/Stats.tsx
+new file mode 100644
+index 0000000..4782918
+--- /dev/null
++++ b/src/screens/Stats.tsx
+@@ -0,0 +1,268 @@
++import type { CSSProperties } from 'react'
++import type { PlayerStats, Ratio } from '../../game/stats'
++import { y } from '../ui/design'
++import { Felt } from '../ui/Felt'
++
++/**
++ * The statistics screen: the ten numbers a player's hands add up to, each with
++ * what it counts and what a good one looks like.
++ *
++ * The ideals are the ones for online 6-max, which is a reference and not a
++ * target: a friendly table in the same room is looser and swings wider, and the
++ * screen says so once at the top rather than on every card.
++ *
++ * A ratio the player has no sample for — never having faced a raise, say — reads
++ * as a dash rather than 0%, because 0 out of 0 is not a rate.
++ */
++
++const CARD: CSSProperties = {
++  padding: '12px 14px 11px',
++  borderRadius: 14,
++  background: 'rgba(242,237,223,0.04)',
++  border: '1px solid rgba(242,237,223,0.08)',
++}
++
++const NAME: CSSProperties = { fontSize: 15, letterSpacing: '0.04em' }
++
++const DEFINITION: CSSProperties = {
++  paddingTop: 6,
++  fontSize: 11,
++  lineHeight: 1.65,
++  letterSpacing: '0.01em',
++  color: 'var(--ivory-64)',
++}
++
++const IDEAL: CSSProperties = {
++  paddingTop: 5,
++  fontSize: 11,
++  letterSpacing: '0.01em',
++  color: 'var(--ivory-50)',
++}
++
++function percent(ratio: Ratio): string {
++  if (ratio.denominator === 0) return '—'
++  return `${Math.round((ratio.numerator / ratio.denominator) * 100)}%`
++}
++
++/** One value: how often, and out of how many. */
++function Value({ label, ratio, size }: { label?: string; ratio: Ratio; size: number }) {
++  return (
++    <div style={{ textAlign: label === undefined ? 'right' : 'center' }}>
++      {label !== undefined && (
++        <div style={{ fontSize: 10, letterSpacing: '0.02em', color: 'var(--ivory-50)' }}>
++          {label}
++        </div>
++      )}
++      <div
++        className="num"
++        style={{ fontSize: size, fontWeight: 700, lineHeight: 1.3, color: 'var(--brass)' }}
++      >
++        {percent(ratio)}
++      </div>
++      <div className="num" style={{ fontSize: 10, color: 'var(--ivory-50)' }}>
++        {ratio.numerator}/{ratio.denominator}
++      </div>
++    </div>
++  )
++}
++
++/**
++ * One card. A statistic with three values — the streets — puts them in a row
++ * under its name; everything else has the one number opposite the name.
++ */
++function StatCard({
++  name,
++  definition,
++  ideal,
++  values,
++}: {
++  name: string
++  definition: string
++  ideal: string
++  values: { label?: string; ratio: Ratio }[]
++}) {
++  return (
++    <section style={CARD}>
++      {values.length > 1 ? (
++        <>
++          <div style={NAME}>{name}</div>
++          <div
++            style={{
++              display: 'grid',
++              gridTemplateColumns: `repeat(${values.length}, 1fr)`,
++              paddingTop: 8,
++            }}
++          >
++            {values.map((value) => (
++              <Value key={value.label} label={value.label} ratio={value.ratio} size={18} />
++            ))}
++          </div>
++        </>
++      ) : (
++        <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between' }}>
++          <div style={NAME}>{name}</div>
++          <Value ratio={values[0].ratio} size={22} />
++        </div>
++      )}
++      <div style={DEFINITION}>{definition}</div>
++      <div style={IDEAL}>{ideal}</div>
++    </section>
++  )
++}
++
++export function Stats({
++  stats,
++  failed,
++  onBack,
++}: {
++  stats: PlayerStats | null
++  failed: boolean
++  onBack: () => void
++}) {
++  return (
++    <div className="screen">
++      <Felt />
++
++      <div style={{ position: 'absolute', left: 0, right: 0, top: y(72), textAlign: 'center' }}>
++        <div style={{ fontSize: 17, letterSpacing: '0.08em' }}>成績</div>
++      </div>
++      <button
++        type="button"
++        onClick={onBack}
++        style={{
++          position: 'absolute',
++          left: 20,
++          top: y(72),
++          fontSize: 13,
++          letterSpacing: '0.03em',
++          color: 'var(--ivory-64)',
++        }}
++      >
++        ‹ トップ
++      </button>
++
++      {stats !== null && stats.hands > 0 ? (
++        <>
++          <div
++            style={{
++              position: 'absolute',
++              left: 20,
++              right: 20,
++              top: y(112),
++              fontSize: 11,
++              lineHeight: 1.6,
++              color: 'var(--ivory-50)',
++            }}
++          >
++            {`ログインしてから打った ${stats.hands} ハンドの記録です。理想値はオンライン 6-max の経験的な目安で、対面の気楽な卓では振れ幅が大きく出ます。`}
++          </div>
++
++          <div
++            style={{
++              position: 'absolute',
++              left: 0,
++              right: 0,
++              top: y(186),
++              bottom: 0,
++              overflowY: 'auto',
++              overscrollBehavior: 'contain',
++              display: 'flex',
++              flexDirection: 'column',
++              gap: 8,
++              padding: '0 16px 40px',
++            }}
++          >
++            <StatCard
++              name="VPIP"
++              definition="プリフロップでブラインド以外のチップを出したハンドの割合"
++              ideal="理想 20〜30%（25% 前後）"
++              values={[{ ratio: stats.vpip }]}
++            />
++            <StatCard
++              name="PFR"
++              definition="プリフロップでレイズしたハンドの割合"
++              ideal="理想 16〜24%（20% 前後）・VPIP との差が 2〜6pt だと収まります"
++              values={[{ ratio: stats.pfr }]}
++            />
++            <StatCard
++              name="ATS"
++              definition="自分の前に全員フォールドした状態で CO・BTN・SB からレイズした割合"
++              ideal="理想 35〜50%"
++              values={[{ ratio: stats.ats }]}
++            />
++            <StatCard
++              name="3-BET"
++              definition="プリフロップで再レイズした割合"
++              ideal="理想 5〜8%"
++              values={[{ ratio: stats.threeBet }]}
++            />
++            <StatCard
++              name="WTSD"
++              definition="フロップを見たハンドのうち、ショーダウンまで行った割合"
++              ideal="理想 25〜30%"
++              values={[{ ratio: stats.wtsd }]}
++            />
++            <StatCard
++              name="WSD"
++              definition="ショーダウンまで行ったハンドのうち勝った割合"
++              ideal="理想 50〜60%"
++              values={[{ ratio: stats.wsd }]}
++            />
++            <StatCard
++              name="WWSF"
++              definition="フロップを見たハンドのうち勝った割合"
++              ideal="理想 30〜35%・上の WSD と並べて見ます"
++              values={[{ ratio: stats.wwsf }]}
++            />
++            <StatCard
++              name="ストリート別フォールド率"
++              definition="フロップ・ターン・リバーのそれぞれでフォールドした割合"
++              ideal="理想 10〜20% → 10〜15% → 5〜10%（下流ほど下がる）"
++              values={[
++                { label: 'フロップ', ratio: stats.folds.flop },
++                { label: 'ターン', ratio: stats.folds.turn },
++                { label: 'リバー', ratio: stats.folds.river },
++              ]}
++            />
++            <StatCard
++              name="Aggression frequency"
++              definition="フォールド以外のアクションのうち bet・all-in の割合（check も分母）"
++              ideal="理想 50〜60%"
++              values={[{ ratio: stats.aggression }]}
++            />
++            <StatCard
++              name="勝率"
++              definition="参加したハンドのうち勝った割合"
++              ideal="目安はなし（人数で変わるため）。記録はログイン後のハンドだけです"
++              values={[{ ratio: stats.won }]}
++            />
++          </div>
++        </>
++      ) : (
++        <div
++          style={{
++            position: 'absolute',
++            left: 32,
++            right: 32,
++            top: y(340),
++            textAlign: 'center',
++            fontSize: 13,
++            lineHeight: 1.9,
++            color: 'var(--ivory-64)',
++          }}
++        >
++          {failed
++            ? '成績を読めませんでした。開き直してください'
++            : stats === null
++              ? '集計しています…'
++              : 'まだデータがありません'}
++          {!failed && stats !== null && (
++            <div style={{ paddingTop: 10, fontSize: 11, color: 'var(--ivory-50)' }}>
++              ログインしてから打ったハンドが、ここに貯まります
++            </div>
++          )}
++        </div>
++      )}
++    </div>
++  )
++}
+diff --git a/src/screens/Table.tsx b/src/screens/Table.tsx
+index 159d393..e369bae 100644
+--- a/src/screens/Table.tsx
++++ b/src/screens/Table.tsx
+@@ -11,6 +11,7 @@ import { useBetDrag } from '../table/useBetDrag'
+ import { Felt } from '../ui/Felt'
+ import { LiveEdge } from '../ui/LiveEdge'
+ import { Y_COMMIT, y, Y_STATE } from '../ui/design'
++import { enterFullscreenOnce } from '../fullscreenOnce'
+ import { vibrate } from '../haptics'
+ import { sound } from '../sound'
+ import type { Action, TableState } from '../game'
+@@ -108,7 +109,10 @@ export function Table({
+   }
+ 
+   return (
+-    <div ref={root} className="screen gesture">
++    // A player seated after the game has started never passes the waiting screen
++    // that asks for the whole screen, so the table asks on their first tap. The
++    // screen keeps no flag of its own: it unmounts for the showdown between hands.
++    <div ref={root} className="screen gesture" onPointerDown={enterFullscreenOnce}>
+       <Felt />
+       <LiveEdge on={state.isTurn} />
+ 
+diff --git a/src/session.ts b/src/session.ts
+index d3e372f..e153110 100644
+--- a/src/session.ts
++++ b/src/session.ts
+@@ -23,3 +23,37 @@ export function saveSession(session: Session) {
+ export function clearSession() {
+   localStorage.removeItem(KEY)
+ }
++
++const GUEST_KEY = 'palm.guest'
++
++/**
++ * What a guest is: a token the Worker signed, and when it stops working. A guest
++ * has no account and no passkey, so this browser is the whole of who they are,
++ * and the token in it is the only way back to a seat.
++ *
++ * The expiry rides along so an old token is dropped rather than offered again. A
++ * refused token would cost the guest their seat with no way to get a new one —
++ * unlike a session, which the next passkey tap renews.
++ */
++export interface GuestToken {
++  token: string
++  expiresAt: number
++}
++
++/** The guest token this browser holds, unless it has already run out. */
++export function loadGuestToken(): GuestToken | null {
++  const raw = localStorage.getItem(GUEST_KEY)
++  if (raw === null) return null
++  try {
++    const parsed = JSON.parse(raw) as GuestToken
++    if (typeof parsed.token !== 'string' || parsed.token === '') return null
++    if (typeof parsed.expiresAt !== 'number' || parsed.expiresAt <= Date.now()) return null
++    return parsed
++  } catch {
++    return null
++  }
++}
++
++export function saveGuestToken(guest: GuestToken) {
++  localStorage.setItem(GUEST_KEY, JSON.stringify(guest))
++}
+diff --git a/src/useRoom.ts b/src/useRoom.ts
+index 0bec984..160620f 100644
+--- a/src/useRoom.ts
++++ b/src/useRoom.ts
+@@ -13,14 +13,15 @@ function rememberedSeat(code: string, seats: number): number {
+   return clampRemembered(Number(sessionStorage.getItem(seatKey(code))), seats)
+ }
+ 
+-export function useRoom(code: string, token: string) {
++export function useRoom(code: string, token: string | null) {
+   const [state, setState] = useState<TableState | null>(null)
+   const [connection, setConnection] = useState<Connection>('connecting')
+   const [error, setError] = useState<string | null>(null)
+   const socket = useRef<RoomSocket | null>(null)
+ 
+   useEffect(() => {
+-    if (code === '') return
++    // No token yet is a guest who is still being signed in: nothing to connect.
++    if (code === '' || token === null) return
+     const url = new URL(`/api/rooms/${encodeURIComponent(code)}/ws`, window.location.href)
+     url.protocol = url.protocol === 'https:' ? 'wss:' : 'ws:'
+     url.searchParams.set('token', token)
+diff --git a/src/useSignIn.ts b/src/useSignIn.ts
+new file mode 100644
+index 0000000..4d71df1
+--- /dev/null
++++ b/src/useSignIn.ts
+@@ -0,0 +1,31 @@
++import { useState } from 'react'
++import { continueWithPasskey } from './api'
++import { saveSession, type Session } from './session'
++
++const FAILED = 'パスキーを使えませんでした。もう一度お試しください'
++
++/**
++ * The one operation two screens share: a passkey this device already holds signs
++ * in, and a device that holds none registers one in the same tap (design 01).
++ * Both tops and the invitation after a hand offer it, so it is written once.
++ */
++export function useSignIn(onSession: (session: Session) => void) {
++  const [busy, setBusy] = useState(false)
++  const [error, setError] = useState<string | null>(null)
++
++  const signIn = async () => {
++    setBusy(true)
++    setError(null)
++    try {
++      const next = await continueWithPasskey()
++      saveSession(next)
++      onSession(next)
++    } catch {
++      setError(FAILED)
++    } finally {
++      setBusy(false)
++    }
++  }
++
++  return { busy, error, signIn }
++}
+diff --git a/test/account.ts b/test/account.ts
+index 73a78b6..939d403 100644
+--- a/test/account.ts
++++ b/test/account.ts
+@@ -4,6 +4,7 @@ import type {
+   PublicKeyCredentialRequestOptionsJSON,
+ } from '@simplewebauthn/server'
+ import { expect } from 'vitest'
++import type { GuestToken } from '../worker/auth/token'
+ import { assertPasskey, createPasskey, type Passkey } from './authenticator'
+ 
+ export const ORIGIN = 'https://example.com'
+@@ -63,3 +64,10 @@ export async function signIn(passkey: Passkey, userId: string): Promise<AuthBody
+   expect(verifyResponse.status).toBe(200)
+   return verifyResponse.json<AuthBody>()
+ }
++
++/** A player with no account: the token the Worker signs is the whole of them. */
++export async function guest(): Promise<GuestToken> {
++  const response = await post('/api/guest')
++  expect(response.status).toBe(200)
++  return response.json<GuestToken>()
++}
+diff --git a/test/guest.test.ts b/test/guest.test.ts
+new file mode 100644
+index 0000000..f58268e
+--- /dev/null
++++ b/test/guest.test.ts
+@@ -0,0 +1,51 @@
++import { env, SELF } from 'cloudflare:test'
++import { expect, test, vi } from 'vitest'
++import { readSession } from '../worker/auth/token'
++import { ORIGIN, guest } from './account'
++
++test('a guest is an id the Worker signs, and nothing written down', async () => {
++  const { token, expiresAt } = await guest()
++
++  const session = await readSession(token, env.AUTH_SECRET)
++  expect(session?.userId).toMatch(
++    /^guest:[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/,
++  )
++
++  // No account: a room trusts the id in the token, so the token is the whole of
++  // who this player is. Nothing about them reaches D1.
++  const row = await env.DB.prepare('SELECT id FROM users WHERE id = ?')
++    .bind(session?.userId)
++    .first()
++  expect(row).toBeNull()
++
++  // The browser is told when to throw the token away, because a guest has no
++  // passkey to sign in with and no other way back to a seat.
++  expect(expiresAt).toBeGreaterThan(Date.now())
++})
++
++test('a guest token stops being a way in when it expires', async () => {
++  vi.useFakeTimers()
++  try {
++    const { token } = await guest()
++    vi.setSystemTime(Date.now() + 2 * 60 * 60 * 1000)
++    expect(await readSession(token, env.AUTH_SECRET)).toBeNull()
++  } finally {
++    vi.useRealTimers()
++  }
++})
++
++test('a guest can sit at a table but cannot start one', async () => {
++  const { token } = await guest()
++
++  const response = await SELF.fetch(`${ORIGIN}/api/rooms`, {
++    method: 'POST',
++    headers: { 'content-type': 'application/json', authorization: `Bearer ${token}` },
++    body: JSON.stringify({ smallBlind: 25, bigBlind: 50, seats: 6 }),
++  })
++  expect(response.status).toBe(403)
++})
++
++test('only a POST mints a guest token', async () => {
++  const response = await SELF.fetch(`${ORIGIN}/api/guest`)
++  expect(response.status).toBe(404)
++})
+diff --git a/test/hand-players.test.ts b/test/hand-players.test.ts
+new file mode 100644
+index 0000000..347616a
+--- /dev/null
++++ b/test/hand-players.test.ts
+@@ -0,0 +1,195 @@
++import { env } from 'cloudflare:test'
++import { expect, test } from 'vitest'
++import { guest, register } from './account'
++import { newRoom, open, until, type Client, type WireState } from './table'
++
++/** One row of `hand_players`, as D1 hands it back. */
++interface HandRow {
++  room_id: string
++  hand_no: number
++  played_at: number
++  user_id: string
++  seat: number
++  position: string
++  vpip: number
++  pfr: number
++  three_bet: number
++  steal_attempt: number
++  saw_flop: number
++  folded_on: string | null
++  went_showdown: number
++  won_showdown: number
++  won_hand: number
++  chips_won: number
++  actions: string
++  blinds: string
++}
++
++/** Everything D1 holds about one room's hands, in the order they were played. */
++async function handRows(room: string): Promise<HandRow[]> {
++  const { results } = await env.DB.prepare(
++    'SELECT * FROM hand_players WHERE room_id = ? ORDER BY hand_no, seat',
++  )
++    .bind(room)
++    .all<HandRow>()
++  return results
++}
++
++/** The snapshot a client was sent most recently. */
++function latest(client: Client): WireState | undefined {
++  for (let index = client.log.length - 1; index >= 0; index -= 1) {
++    const message = client.log[index]
++    if (message.type === 'state') return message.state
++  }
++  return undefined
++}
++
++/** Send one action, and wait until every socket has been sent what it did. */
++async function take(
++  table: Client[],
++  actor: number,
++  action: Record<string, unknown>,
++): Promise<void> {
++  const marks = table.map((client) => client.log.length)
++  table[actor].send({ type: 'action', ...action })
++  const answer = await until(table[actor], () => true, marks[actor])
++  if (answer.type === 'error') throw new Error(`${String(action.action)}: ${answer.code}`)
++  await Promise.all(
++    table.map((client, index) =>
++      index === actor
++        ? undefined
++        : until(client, (message) => message.type === 'state', marks[index]),
++    ),
++  )
++}
++
++/** Open a socket and take the seat: the two messages a player sits down with. */
++async function seat(token: string, room: string, seatNumber: number): Promise<Client> {
++  const client = await open(token, room)
++  await until(client, (message) => message.type === 'state')
++  client.send({ type: 'join', seat: seatNumber })
++  await until(client, (message) => message.state?.seat === seatNumber)
++  return client
++}
++
++/** Wait for the room to deal the next hand to every player at the table. */
++async function dealt(table: Client[]): Promise<void> {
++  const marks = table.map((client) => client.log.length)
++  await Promise.all(
++    table.map((client, index) =>
++      until(client, (message) => message.state?.phase === 'preflop', marks[index]),
++    ),
++  )
++}
++
++/** The hand in front of the table as the room has it, or undefined while nothing is dealt. */
++function phaseOf(table: Client[]): string | undefined {
++  return latest(table[0])?.phase
++}
++
++/** Play the hand out: whoever is to act calls what is owed, or checks. */
++async function playHand(table: Client[]): Promise<void> {
++  for (let step = 0; step < 200; step += 1) {
++    if (phaseOf(table) === 'showdown') return
++    const actor = table.findIndex((client) => latest(client)?.isTurn === true)
++    if (actor === -1) throw new Error('nobody was to act and the hand had not settled')
++    const state = latest(table[actor]) as WireState
++    await take(table, actor, state.callAmount > 0 ? { action: 'call' } : { action: 'check' })
++  }
++  throw new Error('the hand never settled')
++}
++
++test(
++  'every hand writes one row per player dealt in with an account',
++  async () => {
++    const seats = ['Alice', 'Bob', 'Carol', 'Dave']
++    const accounts = []
++    for (const name of seats) accounts.push(await register(name))
++    const userIds = accounts.map((account) => account.body.user.id)
++
++    const code = await newRoom(accounts[0].body.token, { smallBlind: 10, bigBlind: 20, seats: 4 })
++
++    const table: Client[] = []
++    for (const [seatNumber, account] of accounts.entries()) {
++      table.push(await seat(account.body.token, code, seatNumber))
++    }
++
++    // The first hand: nobody folds, so all four are still in at the showdown.
++    await dealt(table)
++    await playHand(table)
++
++    // The room deals again on its own once the table has been quiet for a moment.
++    await dealt(table)
++    // The second hand: the first player to act folds.
++    const folder = table.findIndex((client) => latest(client)?.isTurn === true)
++    expect(folder).toBeGreaterThanOrEqual(0)
++    await take(table, folder, { action: 'fold' })
++    await playHand(table)
++
++    const rows = await handRows(code)
++    expect(rows).toHaveLength(8)
++    for (const row of rows) {
++      expect(row.blinds).toBe('10/20')
++      expect(userIds).toContain(row.user_id)
++      expect(row.played_at).toBeGreaterThan(0)
++    }
++
++    const first = rows.filter((row) => row.hand_no === 1)
++    expect(first.map((row) => row.user_id)).toEqual(userIds)
++    // The button of the first hand is the lowest seat, and four-handed the seat
++    // before it is the cut-off.
++    expect(first.map((row) => row.position)).toEqual(['btn', 'sb', 'bb', 'co'])
++    // Everyone who put in chips beyond a blind called; the big blind only checked.
++    expect(first.map((row) => row.vpip)).toEqual([1, 1, 0, 1])
++    expect(first.map((row) => row.pfr)).toEqual([0, 0, 0, 0])
++    expect(first.map((row) => row.steal_attempt)).toEqual([0, 0, 0, 0])
++    expect(first.every((row) => row.saw_flop === 1)).toBe(true)
++    expect(first.every((row) => row.went_showdown === 1)).toBe(true)
++    expect(first.filter((row) => row.won_hand === 1).length).toBeGreaterThanOrEqual(1)
++    expect(first.reduce((sum, row) => sum + row.chips_won, 0)).toBe(0)
++    expect(first.every((row) => row.folded_on === null)).toBe(true)
++    expect(JSON.parse(first[2].actions)).toMatchObject({
++      preflop: { check: 1, call: 0, bet: 0, allin: 0 },
++    })
++
++    const second = rows.filter((row) => row.hand_no === 2)
++    expect(second.map((row) => row.user_id)).toEqual(userIds)
++    const folded = second.filter((row) => row.folded_on !== null)
++    expect(folded).toHaveLength(1)
++    expect(folded[0]).toMatchObject({
++      folded_on: 'preflop',
++      saw_flop: 0,
++      went_showdown: 0,
++      won_hand: 0,
++    })
++    const stayed = second.filter((row) => row.folded_on === null)
++    expect(stayed).toHaveLength(3)
++    expect(stayed.every((row) => row.saw_flop === 1 && row.went_showdown === 1)).toBe(true)
++    expect(second.reduce((sum, row) => sum + row.chips_won, 0)).toBe(0)
++  },
++  30_000,
++)
++
++test(
++  'a hand played only by guests writes no row',
++  async () => {
++    // The room is made by an account, but nobody with one sits down: both seats
++    // belong to guests, and a guest's hand is nobody's statistics.
++    const host = await register('Host')
++    const code = await newRoom(host.body.token, { smallBlind: 10, bigBlind: 20, seats: 4 })
++
++    const table = [
++      await seat((await guest()).token, code, 0),
++      await seat((await guest()).token, code, 1),
++    ]
++
++    await dealt(table)
++    await playHand(table)
++    expect(phaseOf(table)).toBe('showdown')
++
++    // The account four sit in the other test: the write path itself is known to
++    // work, so an empty room here says the guests are the reason.
++    expect(await handRows(code)).toEqual([])
++  },
++  30_000,
++)
+diff --git a/test/room.test.ts b/test/room.test.ts
+index ae9d562..56077f5 100644
+--- a/test/room.test.ts
++++ b/test/room.test.ts
+@@ -1,78 +1,9 @@
+-import { SELF } from 'cloudflare:test'
+ import { expect, test } from 'vitest'
+ import { seatAt } from '../src/game'
+-import { ORIGIN, register } from './account'
++import { guest, register } from './account'
++import { newRoom, open, until, type Client, type Wire, type WireState } from './table'
+ 
+-interface Card {
+-  rank: number
+-  suit: string
+-}
+-
+-interface WireState {
+-  roomId: string
+-  phase: string
+-  seat: number | null
+-  seats: number
+-  holeCards: Card[]
+-  stack: number
+-  bet: number
+-  isTurn: boolean
+-  callAmount: number
+-  actionResult: unknown
+-}
+-
+-interface Wire {
+-  type: 'state' | 'error'
+-  code?: string
+-  state?: WireState
+-}
+-
+-/** A room made the way the screen makes one: through the API, with its settings. */
+-async function newRoom(
+-  token: string,
+-  settings: { smallBlind: number; bigBlind: number; seats: number },
+-): Promise<string> {
+-  const response = await SELF.fetch(`${ORIGIN}/api/rooms`, {
+-    method: 'POST',
+-    headers: { 'content-type': 'application/json', authorization: `Bearer ${token}` },
+-    body: JSON.stringify(settings),
+-  })
+-  expect(response.status).toBe(201)
+-  const room = (await response.json()) as { code: string }
+-  return room.code
+-}
+-
+-/** A room socket that keeps everything it is sent, so a test can read back. */
+-async function open(token: string, room: string) {
+-  const response = await SELF.fetch(`${ORIGIN}/api/rooms/${room}/ws?token=${token}`, {
+-    headers: { Upgrade: 'websocket' },
+-  })
+-  expect(response.status).toBe(101)
+-  const socket = response.webSocket
+-  if (socket === null) throw new Error('expected a WebSocket')
+-
+-  const log: Wire[] = []
+-  socket.addEventListener('message', (event) => {
+-    log.push(JSON.parse(event.data as string) as Wire)
+-  })
+-  socket.accept()
+-  return { socket, log, send: (message: unknown) => socket.send(JSON.stringify(message)) }
+-}
+-
+-type Client = Awaited<ReturnType<typeof open>>
+-
+-/** The first message after `from` that matches, waiting for it to arrive. */
+-async function until(client: Client, match: (message: Wire) => boolean, from = 0): Promise<Wire> {
+-  let cursor = from
+-  for (;;) {
+-    while (cursor < client.log.length) {
+-      const message = client.log[cursor]
+-      cursor += 1
+-      if (match(message)) return message
+-    }
+-    await new Promise((resolve) => setTimeout(resolve, 20))
+-  }
+-}
++type Card = WireState['holeCards'][number]
+ 
+ /** Send an action and hand back the snapshot the room answered with. */
+ async function act(client: Client, action: Record<string, unknown>): Promise<WireState> {
+@@ -230,3 +161,44 @@ test('a full table refuses every seat, and the walk ends at the room\'s own size
+   // never reached it, because it stopped at the room's two seats.
+   expect(refusals).toEqual(['seat_taken', 'seat_taken'])
+ }, 30000)
++
++test('a guest comes back to the seat they left when the page reloads', async () => {
++  const player = await guest()
++
++  const first = await open(player.token, 'guest-seat')
++  await until(first, (m) => m.type === 'state')
++  first.send({ type: 'join', seat: 2 })
++  await until(first, (m) => m.state?.seat === 2)
++
++  // A reload is a new socket carrying the token this browser kept.
++  const reloaded = await open(player.token, 'guest-seat')
++  expect((await until(reloaded, (m) => m.type === 'state')).state?.seat).toBe(2)
++})
++
++test(
++  'two guests with no accounts are dealt a hand and play it',
++  async () => {
++    const guests = [await guest(), await guest()]
++
++    const table: Client[] = []
++    for (const [seat, player] of guests.entries()) {
++      const client = await open(player.token, 'guests')
++      await until(client, (m) => m.type === 'state')
++      client.send({ type: 'join', seat })
++      await until(client, (m) => m.state?.seat === seat)
++      table.push(client)
++    }
++
++    // Nothing about a player comes from D1, so the room deals to two players who
++    // never signed in exactly as it deals to two who did.
++    const dealt = (m: Wire) => m.state?.phase === 'preflop'
++    expect((await until(table[0], dealt)).state?.isTurn).toBe(true)
++    for (const client of table) {
++      expect((await until(client, dealt)).state?.holeCards).toHaveLength(2)
++    }
++
++    expect((await act(table[0], { action: 'call' })).phase).toBe('preflop')
++    expect((await act(table[1], { action: 'check' })).phase).toBe('flop')
++  },
++  30000,
++)
+diff --git a/test/routes.test.ts b/test/routes.test.ts
+new file mode 100644
+index 0000000..a303136
+--- /dev/null
++++ b/test/routes.test.ts
+@@ -0,0 +1,31 @@
++import { expect, test } from 'vitest'
++import { parseRoute, path } from '../src/routes'
++
++test('the two tops are two routes', () => {
++  expect(parseRoute('/')).toEqual({ name: 'home' })
++  expect(parseRoute('/me')).toEqual({ name: 'me' })
++  expect(path.home).toBe('/')
++  expect(path.me).toBe('/me')
++})
++
++test('the statistics screen is its own route', () => {
++  expect(parseRoute('/stats')).toEqual({ name: 'stats' })
++  expect(path.stats).toBe('/stats')
++})
++
++test('the screens that were already there keep their paths', () => {
++  expect(parseRoute('/new')).toEqual({ name: 'create' })
++  expect(parseRoute('/scan')).toEqual({ name: 'scan' })
++  expect(parseRoute('/r/7QF2')).toEqual({ name: 'room', code: '7QF2' })
++  expect(parseRoute('/r/7QF2/')).toEqual({ name: 'room', code: '7QF2' })
++})
++
++test('a path that only starts like one of them is the top', () => {
++  for (const pathname of ['/medi', '/meme', '/newer', '/scanner', '/r', '/dev/']) {
++    expect(parseRoute(pathname)).toEqual({ name: 'home' })
++  }
++})
++
++test('a room code with an escape in it is decoded once', () => {
++  expect(parseRoute('/r/%E3%81%82')).toEqual({ name: 'room', code: 'あ' })
++})
+diff --git a/test/stats.test.ts b/test/stats.test.ts
+new file mode 100644
+index 0000000..49b1c38
+--- /dev/null
++++ b/test/stats.test.ts
+@@ -0,0 +1,167 @@
++import { env, SELF } from 'cloudflare:test'
++import { expect, test } from 'vitest'
++import type { PlayerStats } from '../game/stats'
++import { readStats } from '../worker/stats'
++import { ORIGIN, guest, register } from './account'
++
++/** The shape of one `hand_players` row, with every column given a default. */
++interface Row {
++  vpip?: number
++  pfr?: number
++  threeBet?: number
++  threeBetChance?: number
++  steal?: number
++  stealChance?: number
++  sawFlop?: number
++  foldedOn?: string | null
++  showdown?: number
++  wonShowdown?: number
++  wonHand?: number
++  actions?: Partial<Record<string, Partial<Record<'check' | 'call' | 'bet' | 'allin', number>>>>
++}
++
++/** Write one row the way the room's own insert does, for a player and a hand. */
++async function write(userId: string, hand: number, row: Row = {}): Promise<void> {
++  const counts = (street: string) => {
++    const given = row.actions?.[street] ?? {}
++    return {
++      check: given.check ?? 0,
++      call: given.call ?? 0,
++      bet: given.bet ?? 0,
++      allin: given.allin ?? 0,
++    }
++  }
++  const actions = {
++    preflop: counts('preflop'),
++    flop: counts('flop'),
++    turn: counts('turn'),
++    river: counts('river'),
++  }
++  await env.DB.prepare(
++    `INSERT INTO hand_players (
++       room_id, hand_no, played_at, user_id, seat, position, vpip, pfr, three_bet,
++       three_bet_opportunity, steal_attempt, steal_opportunity, saw_flop, folded_on,
++       went_showdown, won_showdown, won_hand, chips_won, actions, blinds
++     ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
++  )
++    .bind(
++      'room',
++      hand,
++      1,
++      userId,
++      0,
++      'btn',
++      row.vpip ?? 0,
++      row.pfr ?? 0,
++      row.threeBet ?? 0,
++      row.threeBetChance ?? 0,
++      row.steal ?? 0,
++      row.stealChance ?? 0,
++      row.sawFlop ?? 1,
++      row.foldedOn ?? null,
++      row.showdown ?? 0,
++      row.wonShowdown ?? 0,
++      row.wonHand ?? 0,
++      0,
++      JSON.stringify(actions),
++      '10/20',
++    )
++    .run()
++}
++
++test('the ten statistics are counted from one player’s rows and nobody else’s', async () => {
++  const alice = await register('Alice')
++  const bob = await register('Bob')
++  const id = alice.body.user.id
++
++  // A raised-and-taken-down hand: raised first in, saw every street, won it.
++  await write(id, 1, {
++    vpip: 1,
++    pfr: 1,
++    steal: 1,
++    stealChance: 1,
++    showdown: 1,
++    wonShowdown: 1,
++    wonHand: 1,
++    actions: { preflop: { bet: 1 }, flop: { bet: 1 }, turn: { check: 1 }, river: { check: 1 } },
++  })
++  // A hand called in the blinds, checked a flop and folded on it.
++  await write(id, 2, {
++    vpip: 1,
++    threeBetChance: 1,
++    foldedOn: 'flop',
++    actions: { preflop: { call: 1 }, flop: { check: 1 } },
++  })
++  // Folded in a stealing position, before a flop was dealt.
++  await write(id, 3, { stealChance: 1, sawFlop: 0, foldedOn: 'preflop' })
++  // 3-bet, bet the flop, jammed the turn and gave up the river.
++  await write(id, 4, {
++    vpip: 1,
++    pfr: 1,
++    threeBet: 1,
++    threeBetChance: 1,
++    foldedOn: 'river',
++    actions: { preflop: { bet: 2 }, flop: { bet: 1 }, turn: { allin: 1 } },
++  })
++
++  // Somebody else's hands, which the query must not see.
++  for (const hand of [1, 2, 3]) {
++    await write(bob.body.user.id, hand, { vpip: 1, pfr: 1, steal: 1, stealChance: 1, wonHand: 1 })
++  }
++
++  const expected: PlayerStats = {
++    hands: 4,
++    vpip: { numerator: 3, denominator: 4 },
++    pfr: { numerator: 2, denominator: 4 },
++    ats: { numerator: 1, denominator: 2 },
++    threeBet: { numerator: 1, denominator: 2 },
++    wtsd: { numerator: 1, denominator: 3 },
++    wsd: { numerator: 1, denominator: 1 },
++    wwsf: { numerator: 1, denominator: 3 },
++    folds: {
++      flop: { numerator: 1, denominator: 3 },
++      turn: { numerator: 0, denominator: 2 },
++      river: { numerator: 1, denominator: 2 },
++    },
++    aggression: { numerator: 6, denominator: 10 },
++    won: { numerator: 1, denominator: 4 },
++  }
++
++  expect(await readStats(env.DB, id)).toEqual(expected)
++  expect((await readStats(env.DB, bob.body.user.id)).hands).toBe(3)
++})
++
++test('a player with no hands has no division to make', async () => {
++  const account = await register('Nobody')
++  const stats = await readStats(env.DB, account.body.user.id)
++
++  expect(stats.hands).toBe(0)
++  expect(stats.vpip).toEqual({ numerator: 0, denominator: 0 })
++  expect(stats.aggression).toEqual({ numerator: 0, denominator: 0 })
++  expect(stats.folds.river).toEqual({ numerator: 0, denominator: 0 })
++})
++
++test('GET /api/stats answers the account whose token it is, and nobody else', async () => {
++  const alice = await register('Alice')
++  const bob = await register('Bob')
++  await write(alice.body.user.id, 1, { vpip: 1 })
++  await write(bob.body.user.id, 1, { vpip: 1 })
++  await write(bob.body.user.id, 2, { vpip: 1 })
++
++  const read = (token: string) =>
++    SELF.fetch(`${ORIGIN}/api/stats`, { headers: { Authorization: `Bearer ${token}` } })
++
++  const withoutToken = await SELF.fetch(`${ORIGIN}/api/stats`)
++  expect(withoutToken.status).toBe(401)
++
++  const alices = await read(alice.body.token)
++  expect(alices.status).toBe(200)
++  expect(((await alices.json()) as PlayerStats).hands).toBe(1)
++
++  const bobs = await read(bob.body.token)
++  expect(((await bobs.json()) as PlayerStats).hands).toBe(2)
++
++  // A guest's token is a name nobody's hands are ever written under.
++  const guests = await read((await guest()).token)
++  expect(((await guests.json()) as PlayerStats).hands).toBe(0)
++})
+diff --git a/test/table.ts b/test/table.ts
+new file mode 100644
+index 0000000..12089a7
+--- /dev/null
++++ b/test/table.ts
+@@ -0,0 +1,78 @@
++import { SELF } from 'cloudflare:test'
++import { expect } from 'vitest'
++import { ORIGIN } from './account'
++
++/** The snapshot a room sends a player. Only the fields a test reads back are named. */
++export interface WireState {
++  roomId: string
++  phase: string
++  seat: number | null
++  seats: number
++  holeCards: { rank: number; suit: string }[]
++  stack: number
++  bet: number
++  isTurn: boolean
++  callAmount: number
++  actionResult: unknown
++}
++
++export interface Wire {
++  type: 'state' | 'error'
++  code?: string
++  state?: WireState
++}
++
++/** A room made the way the screen makes one: through the API, with its settings. */
++export async function newRoom(
++  token: string,
++  settings: { smallBlind: number; bigBlind: number; seats: number },
++): Promise<string> {
++  const response = await SELF.fetch(`${ORIGIN}/api/rooms`, {
++    method: 'POST',
++    headers: { 'content-type': 'application/json', authorization: `Bearer ${token}` },
++    body: JSON.stringify(settings),
++  })
++  expect(response.status).toBe(201)
++  const room = (await response.json()) as { code: string }
++  return room.code
++}
++
++/** A room socket that keeps everything it is sent, so a test can read back. */
++export interface Client {
++  socket: WebSocket
++  log: Wire[]
++  send: (message: unknown) => void
++}
++
++export async function open(token: string, room: string): Promise<Client> {
++  const response = await SELF.fetch(`${ORIGIN}/api/rooms/${room}/ws?token=${token}`, {
++    headers: { Upgrade: 'websocket' },
++  })
++  expect(response.status).toBe(101)
++  const socket = response.webSocket
++  if (socket === null) throw new Error('expected a WebSocket')
++
++  const log: Wire[] = []
++  socket.addEventListener('message', (event) => {
++    log.push(JSON.parse(event.data as string) as Wire)
++  })
++  socket.accept()
++  return { socket, log, send: (message: unknown) => socket.send(JSON.stringify(message)) }
++}
++
++/** The first message after `from` that matches, waiting for it to arrive. */
++export async function until(
++  client: Client,
++  match: (message: Wire) => boolean,
++  from = 0,
++): Promise<Wire> {
++  let cursor = from
++  for (;;) {
++    while (cursor < client.log.length) {
++      const message = client.log[cursor]
++      cursor += 1
++      if (match(message)) return message
++    }
++    await new Promise((resolve) => setTimeout(resolve, 20))
++  }
++}
+diff --git a/test/ws.test.ts b/test/ws.test.ts
+index f739604..186efb6 100644
+--- a/test/ws.test.ts
++++ b/test/ws.test.ts
+@@ -1,6 +1,6 @@
+ import { SELF } from 'cloudflare:test'
+ import { expect, test, vi } from 'vitest'
+-import { ORIGIN, loginOptions, register } from './account'
++import { ORIGIN, guest, loginOptions, register } from './account'
+ 
+ async function upgrade(path: string, headers: Record<string, string> = {}): Promise<Response> {
+   return SELF.fetch(`${ORIGIN}${path}`, { headers: { Upgrade: 'websocket', ...headers } })
+@@ -52,6 +52,17 @@ test('a signed-in player reaches the room with the token in the query string', a
+   })
+ })
+ 
++test('a guest with no account reaches the room with the token in the query string', async () => {
++  const { token } = await guest()
++
++  const response = await upgrade(`/api/rooms/demo/ws?token=${token}`)
++  expect(response.status).toBe(101)
++  const socket = response.webSocket
++  if (socket === null) throw new Error('expected a WebSocket')
++  // Same contract as any other player: the room, the phase, and their own seat.
++  expect(await firstMessage(socket)).toMatchObject({ type: 'state', state: { seat: null } })
++})
++
+ test('a signed-in player reaches the room with a bearer token', async () => {
+   const { body } = await register('Bob')
+ 
+diff --git a/vitest.config.ts b/vitest.config.ts
+index 9bf1a39..bd2924e 100644
+--- a/vitest.config.ts
++++ b/vitest.config.ts
+@@ -4,8 +4,10 @@ import { defineConfig } from 'vitest/config'
+ // One suite, three kinds of test. `test/` drives the Worker itself (room sockets,
+ // passkeys, D1) and `game/` covers the poker rules on their own; both run in the
+ // Workers runtime the shipped code runs in, so a rule that reached for something
+-// the runtime has not got would fail here rather than in production. The `.mjs`
+-// test covers `scripts/provision.mjs`, which is plain ESM that Node runs as it is.
++// the runtime has not got would fail here rather than in production. `src/`
++// covers the browser-side rules that need no DOM — the install offer's state
++// machine. The `.mjs` test covers `scripts/provision.mjs`, which is plain ESM
++// that Node runs as it is.
+ export default defineConfig({
+   plugins: [
+     cloudflareTest(async () => ({
+@@ -20,7 +22,7 @@ export default defineConfig({
+     })),
+   ],
+   test: {
+-    include: ['game/**/*.test.ts', 'test/**/*.test.ts', 'test/**/*.test.mjs'],
++    include: ['game/**/*.test.ts', 'src/**/*.test.ts', 'test/**/*.test.ts', 'test/**/*.test.mjs'],
+     setupFiles: ['./test/setup.ts'],
+   },
+ })
+diff --git a/worker/auth/token.ts b/worker/auth/token.ts
+index 3e3e1c4..f23f233 100644
+--- a/worker/auth/token.ts
++++ b/worker/auth/token.ts
+@@ -60,6 +60,39 @@ export async function readSession(token: string, secret: string): Promise<Sessio
+   return { userId: claims.sub }
+ }
+ 
++/**
++ * A guest is a player with no account. Their id is signed and kept nowhere, and
++ * a room treats it as it treats any other player — which is why a guest can sit
++ * down, reconnect to their seat and play without a row in `users`. The prefix is
++ * the whole of what marks them out, and it is what lets the one endpoint that
++ * needs an account refuse a guest.
++ */
++const GUEST_PREFIX = 'guest:'
++
++export function isGuest(userId: string): boolean {
++  return userId.startsWith(GUEST_PREFIX)
++}
++
++/** A guest token, and when it stops working as a `Date.now()` value. */
++export interface GuestToken {
++  token: string
++  expiresAt: number
++}
++
++/**
++ * The token a player with no account plays under. It is a session token in every
++ * way a room cares about — same signature, same lifetime — because the room only
++ * ever sees the id the Worker verified.
++ */
++export async function issueGuest(secret: string): Promise<GuestToken> {
++  const exp = now() + SESSION_TTL_SECONDS
++  const token = await sign(
++    { kind: 'session', sub: `${GUEST_PREFIX}${crypto.randomUUID()}`, exp },
++    secret,
++  )
++  return { token, expiresAt: exp * 1000 }
++}
++
+ export async function issueChallenge(challenge: Challenge, secret: string): Promise<string> {
+   return sign(
+     {
+diff --git a/worker/index.ts b/worker/index.ts
+index 37b1ebf..d1dc7d2 100644
+--- a/worker/index.ts
++++ b/worker/index.ts
+@@ -1,9 +1,10 @@
+ import { asAuthenticatedUser } from './auth/identity'
+ import { handleAuthRequest } from './auth/routes'
+-import { readSession, type Session } from './auth/token'
++import { isGuest, issueGuest, readSession, type Session } from './auth/token'
+ import type { Env } from './env'
+ import { Room } from './room'
+ import { createRoom } from './rooms'
++import { readStats } from './stats'
+ 
+ export { Room }
+ 
+@@ -20,6 +21,21 @@ export default {
+       return handleAuthRequest(request, env, url)
+     }
+ 
++    // A player's record is their own: the token names the account, and the query
++    // reads nothing but that account's rows.
++    if (request.method === 'GET' && url.pathname === '/api/stats') {
++      const session = await sessionOf(request, env)
++      if (session === null) return new Response('Unauthorized', { status: 401 })
++      return Response.json(await readStats(env.DB, session.userId))
++    }
++
++    // A guest is a player with no account: a token signed here is the whole of
++    // who they are, and nothing about them is written down. That is what makes
++    // the QR on a friend's phone enough to sit down with.
++    if (request.method === 'POST' && url.pathname === '/api/guest') {
++      return Response.json(await issueGuest(env.AUTH_SECRET))
++    }
++
+     // The path decides first: an address nobody meant is a 404 whether or not it
+     // carried a token.
+     const target = targetOf(request, url)
+@@ -28,6 +44,14 @@ export default {
+     const session = await sessionOf(request, env)
+     if (session === null) return new Response('Unauthorized', { status: 401 })
+ 
++    // A guest sits at somebody else's table, but a room — and the four
++    // characters that name it — belongs to an account. The app sends a
++    // signed-out visitor to sign in instead, so only a hand-made request lands
++    // here.
++    if (target.kind === 'create' && isGuest(session.userId)) {
++      return new Response('Forbidden', { status: 403 })
++    }
++
+     if (target.kind === 'create') return createRoom(request, env)
+     return env.ROOM.getByName(target.id).fetch(asAuthenticatedUser(request, session.userId))
+   },
+diff --git a/worker/room.ts b/worker/room.ts
+index 1a055d0..47a20ee 100644
+--- a/worker/room.ts
++++ b/worker/room.ts
+@@ -14,6 +14,7 @@ import {
+   type ErrorCode,
+   type Game,
+ } from '../game/engine'
++import { extractHandPlayers, loggedAction, type LoggedAction } from '../game/stats'
+ import { authenticatedUserId } from './auth/identity'
+ import type { Env } from './env'
+ 
+@@ -39,6 +40,8 @@ interface Stored {
+   game: Game
+   /** Wall clock of the last change: the room's idle TTL is measured from it. */
+   lastActivity: number
++  /** Every action of the hand in progress, in order, for the statistics. */
++  actions: LoggedAction[]
+ }
+ 
+ /** The settings a room takes when it is created: its blinds and its table size. */
+@@ -65,7 +68,9 @@ export class Room extends DurableObject<Env> {
+     // Hibernation drops everything in memory, so the game is read back before
+     // the first message is handled.
+     ctx.blockConcurrencyWhile(async () => {
+-      this.room = (await ctx.storage.get<Stored>('room')) ?? null
++      const stored = (await ctx.storage.get<Stored>('room')) ?? null
++      // A room stored before the action log existed reads back without one.
++      this.room = stored === null ? null : { ...stored, actions: stored.actions ?? [] }
+     })
+   }
+ 
+@@ -108,7 +113,7 @@ export class Room extends DurableObject<Env> {
+     if (this.room !== null) return Response.json({ error: 'room_exists' }, { status: 409 })
+     const settings = (await request.json()) as RoomSettings
+     const game = this.newGame(settings)
+-    this.room = { game, lastActivity: Date.now() }
++    this.room = { game, lastActivity: Date.now(), actions: [] }
+     await this.persist()
+     return Response.json(
+       { code: game.roomId, smallBlind: game.smallBlind, bigBlind: game.bigBlind, seats: game.seats },
+@@ -143,7 +148,11 @@ export class Room extends DurableObject<Env> {
+ 
+     if (canDeal(room.game)) {
+       room.game = startHand(room.game)
++      room.actions = []
+       await this.persist()
++      // The blinds alone can put everyone all in, which settles the hand before
++      // anybody has acted.
++      await this.record(room)
+       this.broadcast()
+       return
+     }
+@@ -159,7 +168,7 @@ export class Room extends DurableObject<Env> {
+   private async openRoom(): Promise<Game> {
+     if (this.room !== null) return this.room.game
+     const game = this.newGame({})
+-    this.room = { game, lastActivity: Date.now() }
++    this.room = { game, lastActivity: Date.now(), actions: [] }
+     await this.persist()
+     return game
+   }
+@@ -224,11 +233,14 @@ export class Room extends DurableObject<Env> {
+ 
+     // The rules decide, not this object: the seat, the phase, the amount and
+     // the turn are all checked there, and a refusal leaves the game untouched.
+-    const outcome = act(room.game, seat, { action, amount })
++    const before = room.game
++    const outcome = act(before, seat, { action, amount })
+     if (!outcome.ok) return this.fail(socket, outcome.code)
+ 
+     room.game = outcome.game
++    room.actions.push(loggedAction(before, outcome.game, seat, action))
+     await this.persist()
++    await this.record(room)
+     this.broadcast()
+   }
+ 
+@@ -243,6 +255,59 @@ export class Room extends DurableObject<Env> {
+     await this.ctx.storage.setAlarm(Math.min(idleAt, dealAt))
+   }
+ 
++  /**
++   * Write the hand to D1 once it has settled, and do nothing while it is running.
++   * A hand that is live stays the room's own business; D1 is the record a player's
++   * statistics are counted from, one row per player who was dealt in with an
++   * account.
++   */
++  private async record(room: Stored): Promise<void> {
++    if (room.game.phase !== 'showdown') return
++    const rows = extractHandPlayers(room.game, room.actions, Date.now())
++    if (rows.length === 0) return
++
++    const insert = this.env.DB.prepare(
++      `INSERT INTO hand_players (
++         room_id, hand_no, played_at, user_id, seat, position, vpip, pfr, three_bet,
++         three_bet_opportunity, steal_attempt, steal_opportunity, saw_flop, folded_on,
++         went_showdown, won_showdown, won_hand, chips_won, actions, blinds
++       ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
++    )
++    try {
++      await this.env.DB.batch(
++        rows.map((row) =>
++          insert.bind(
++            row.roomId,
++            row.handNo,
++            row.playedAt,
++            row.userId,
++            row.seat,
++            row.position,
++            Number(row.vpip),
++            Number(row.pfr),
++            Number(row.threeBet),
++            Number(row.threeBetOpportunity),
++            Number(row.stealAttempt),
++            Number(row.stealOpportunity),
++            Number(row.sawFlop),
++            row.foldedOn,
++            Number(row.wentShowdown),
++            Number(row.wonShowdown),
++            Number(row.wonHand),
++            row.chipsWon,
++            JSON.stringify(row.actions),
++            row.blinds,
++          ),
++        ),
++      )
++    } catch (error) {
++      // The players are waiting for the showdown screen over a hand that is already
++      // settled and stored. A statistics row is a record of the hand, so losing one
++      // is worth an error in the log — but not the hand itself.
++      console.error('hand_players write failed', error)
++    }
++  }
++
+   private broadcast(): void {
+     const room = this.room
+     if (room === null) return
+diff --git a/worker/stats.ts b/worker/stats.ts
+new file mode 100644
+index 0000000..50e1917
+--- /dev/null
++++ b/worker/stats.ts
+@@ -0,0 +1,123 @@
++import type { PlayerStats, Ratio } from '../game/stats'
++
++/**
++ * One player's statistics, counted by D1 over the rows `hand_players` holds.
++ *
++ * The rows are the ones `extractHandPlayers` wrote — a hand it counted and the
++ * player's own seat in it — so what this module does is arithmetic and nothing
++ * else. Every statistic is a numerator and the chances it was taken out of:
++ * `user_id` is the only thing filtered on, which is what keeps one player's
++ * screen to one player's hands.
++ */
++
++/** What the boolean columns add up to. The names are the SQL's own. */
++interface Tally {
++  hands: number
++  vpip: number
++  pfr: number
++  steal: number
++  steal_chances: number
++  three_bet: number
++  three_bet_chances: number
++  saw_flop: number
++  showdowns: number
++  showdown_wins: number
++  flop_wins: number
++  flop_folds: number
++  turn_chances: number
++  turn_folds: number
++  river_chances: number
++  river_folds: number
++  won: number
++}
++
++/** How many of each action the player took on every street together. */
++interface ActionTally {
++  checks: number
++  calls: number
++  bets: number
++  allins: number
++}
++
++/**
++ * A player folds on the turn only if they were still in when it was dealt, so
++ * each street's rate is taken over the hands that reached it: the flop over the
++ * hands that saw one, the turn over those that did not fold on the flop, the
++ * river over those still in when it came.
++ */
++const TALLY = `
++  SELECT
++    COUNT(*) AS hands,
++    COALESCE(SUM(vpip), 0) AS vpip,
++    COALESCE(SUM(pfr), 0) AS pfr,
++    COALESCE(SUM(steal_attempt), 0) AS steal,
++    COALESCE(SUM(steal_opportunity), 0) AS steal_chances,
++    COALESCE(SUM(three_bet), 0) AS three_bet,
++    COALESCE(SUM(three_bet_opportunity), 0) AS three_bet_chances,
++    COALESCE(SUM(saw_flop), 0) AS saw_flop,
++    COALESCE(SUM(went_showdown), 0) AS showdowns,
++    COALESCE(SUM(won_showdown), 0) AS showdown_wins,
++    COALESCE(SUM(CASE WHEN saw_flop = 1 AND won_hand = 1 THEN 1 ELSE 0 END), 0) AS flop_wins,
++    COALESCE(SUM(CASE WHEN folded_on = 'flop' THEN 1 ELSE 0 END), 0) AS flop_folds,
++    COALESCE(SUM(CASE WHEN saw_flop = 1 AND (folded_on IS NULL OR folded_on IN ('turn', 'river'))
++                      THEN 1 ELSE 0 END), 0) AS turn_chances,
++    COALESCE(SUM(CASE WHEN folded_on = 'turn' THEN 1 ELSE 0 END), 0) AS turn_folds,
++    COALESCE(SUM(CASE WHEN saw_flop = 1 AND (folded_on IS NULL OR folded_on = 'river')
++                      THEN 1 ELSE 0 END), 0) AS river_chances,
++    COALESCE(SUM(CASE WHEN folded_on = 'river' THEN 1 ELSE 0 END), 0) AS river_folds,
++    COALESCE(SUM(won_hand), 0) AS won
++  FROM hand_players
++  WHERE user_id = ?`
++
++const STREETS = ['preflop', 'flop', 'turn', 'river'] as const
++
++/** One action's count on every street, from the per-street JSON the row holds. */
++function countOf(action: 'check' | 'call' | 'bet' | 'allin'): string {
++  return `(${STREETS.map((street) => `json_extract(actions, '$.${street}.${action}')`).join(' + ')})`
++}
++
++/**
++ * Aggression frequency: of the actions that were not a fold, the share that put
++ * chips in. A check is in the denominator on purpose — a player who checks a
++ * street instead of betting it is less aggressive than one who bets.
++ */
++const ACTIONS = `
++  SELECT
++    COALESCE(SUM(${countOf('check')}), 0) AS checks,
++    COALESCE(SUM(${countOf('call')}), 0) AS calls,
++    COALESCE(SUM(${countOf('bet')}), 0) AS bets,
++    COALESCE(SUM(${countOf('allin')}), 0) AS allins
++  FROM hand_players
++  WHERE user_id = ?`
++
++/** One player's statistics. A player with no hands gets zeroes, not a division. */
++export async function readStats(db: D1Database, userId: string): Promise<PlayerStats> {
++  const [tally, actions] = await Promise.all([
++    db.prepare(TALLY).bind(userId).first<Tally>(),
++    db.prepare(ACTIONS).bind(userId).first<ActionTally>(),
++  ])
++  // Both are aggregates: a row with zeroes comes back even when no hand does.
++  if (tally === null || actions === null) throw new Error('the statistics query returned no row')
++
++  const ratio = (numerator: number, denominator: number): Ratio => ({ numerator, denominator })
++  return {
++    hands: tally.hands,
++    vpip: ratio(tally.vpip, tally.hands),
++    pfr: ratio(tally.pfr, tally.hands),
++    ats: ratio(tally.steal, tally.steal_chances),
++    threeBet: ratio(tally.three_bet, tally.three_bet_chances),
++    wtsd: ratio(tally.showdowns, tally.saw_flop),
++    wsd: ratio(tally.showdown_wins, tally.showdowns),
++    wwsf: ratio(tally.flop_wins, tally.saw_flop),
++    folds: {
++      flop: ratio(tally.flop_folds, tally.saw_flop),
++      turn: ratio(tally.turn_folds, tally.turn_chances),
++      river: ratio(tally.river_folds, tally.river_chances),
++    },
++    aggression: ratio(
++      actions.bets + actions.allins,
++      actions.checks + actions.calls + actions.bets + actions.allins,
++    ),
++    won: ratio(tally.won, tally.hands),
++  }
++}
