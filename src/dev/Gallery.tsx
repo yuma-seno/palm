@@ -1,5 +1,7 @@
 import { useEffect, type ReactNode } from 'react'
+import { AfterGame } from '../screens/AfterGame'
 import { Home } from '../screens/Home'
+import { Me } from '../screens/Me'
 import { JoinScan } from '../screens/JoinScan'
 import { RoomCreate } from '../screens/RoomCreate'
 import { SeatWait } from '../screens/SeatWait'
@@ -46,16 +48,8 @@ const room: Room = { code: '7QF2', smallBlind: 25, bigBlind: 50, seats: 6 }
 const noop = () => undefined
 
 const screens: Record<string, ReactNode> = {
-  '01': (
-    <Home
-      displayName={null}
-      busy={false}
-      error={null}
-      onContinue={noop}
-      onCreate={noop}
-      onScan={noop}
-    />
-  ),
+  '01': <Home busy={false} error={null} onContinue={noop} onJoin={noop} />,
+  '01m': <Me onCreate={noop} onJoin={noop} />,
   '02': <RoomCreate room={room} ready={false} error={null} onStart={noop} />,
   '03': <JoinScan onJoin={noop} onClose={noop} />,
   '04': <SeatWait seat={3} onLeave={noop} />,
@@ -71,6 +65,7 @@ const screens: Record<string, ReactNode> = {
   ),
   '09': (
     <Showdown
+      onLeave={noop}
       state={{
         ...idle,
         phase: 'showdown',
@@ -81,6 +76,7 @@ const screens: Record<string, ReactNode> = {
     />
   ),
   '10': <Table state={{ ...idle, isTurn: true }} showHint onAction={noop} onHintDone={noop} />,
+  '11': <AfterGame busy={false} error={null} onContinue={noop} onLater={noop} />,
 }
 
 export function Gallery() {

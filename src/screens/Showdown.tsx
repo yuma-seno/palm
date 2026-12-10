@@ -10,8 +10,12 @@ import { formatAmount, formatSigned, type TableState } from '../game'
  * 09 — the showdown. Your two cards, turned up, the hand they make and what the
  * hand did to your stack. Nobody else's cards: whoever won is visible across
  * the table (spec §4).
+ *
+ * The way out of the room is here rather than only on the way in: a hand ends
+ * and the table deals the next one, so a player who is done has to be able to
+ * say so from the screen that says the hand is over.
  */
-export function Showdown({ state }: { state: TableState }) {
+export function Showdown({ state, onLeave }: { state: TableState; onLeave: () => void }) {
   const [first, second] = state.holeCards
   const delta = state.delta
   return (
@@ -109,6 +113,23 @@ export function Showdown({ state }: { state: TableState }) {
           style={{ height: 2, background: 'rgba(224,174,85,0.7)' }}
         />
       </div>
+
+      <button
+        type="button"
+        onClick={onLeave}
+        style={{
+          position: 'absolute',
+          left: 0,
+          right: 0,
+          top: y(730),
+          textAlign: 'center',
+          fontSize: 13,
+          letterSpacing: '0.04em',
+          color: 'var(--ivory-50)',
+        }}
+      >
+        ルームを出る
+      </button>
     </div>
   )
 }
