@@ -1,8 +1,10 @@
 import { x, y } from '../ui/design'
 import { Felt } from '../ui/Felt'
+import { InviteLink } from '../ui/InviteLink'
 import { LiveEdge } from '../ui/LiveEdge'
 import { Pill } from '../ui/Pill'
 import { Qr } from '../ui/Qr'
+import { path } from '../router'
 import type { Room } from '../api'
 
 /**
@@ -22,6 +24,9 @@ export function RoomCreate({
   error: string | null
   onStart: () => void
 }) {
+  // The one link a guest opens: what the QR carries and what the buttons share.
+  const url = room === null ? null : `${window.location.origin}${path.room(room.code)}`
+
   return (
     <div className="screen">
       <Felt />
@@ -67,7 +72,7 @@ export function RoomCreate({
           justifyContent: 'center',
         }}
       >
-        {room && <Qr text={`${window.location.origin}/r/${room.code}`} size={QR_SIZE()} />}
+        {url !== null && <Qr text={url} size={QR_SIZE()} />}
       </div>
 
       <div
@@ -126,13 +131,15 @@ export function RoomCreate({
         </div>
       )}
 
+      {url !== null && <InviteLink url={url} top={y(544)} />}
+
       {room && (
         <div
           style={{
             position: 'absolute',
             left: 0,
             right: 0,
-            top: y(578),
+            top: y(604),
             textAlign: 'center',
             fontSize: 13,
             color: 'var(--ivory-50)',
