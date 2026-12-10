@@ -1,11 +1,15 @@
 import { x, y } from '../ui/design'
+import { enterFullscreen } from '../fullscreen'
 import { LiveEdge } from '../ui/LiveEdge'
 import { Felt } from '../ui/Felt'
 
 /** 04 — seated, waiting for the host to deal (spec §4). */
 export function SeatWait({ seat, onLeave }: { seat: number; onLeave: () => void }) {
   return (
-    <div className="screen">
+    // The first tap a seated player makes. It is the one moment a browser will
+    // grant fullscreen, and a guest is the one who needs it: no app installed,
+    // so an address bar otherwise stays on the screen for the whole game.
+    <div className="screen" onPointerDown={enterFullscreen}>
       <Felt />
       <LiveEdge on={false} />
 

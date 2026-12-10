@@ -1,78 +1,9 @@
-import { SELF } from 'cloudflare:test'
 import { expect, test } from 'vitest'
 import { seatAt } from '../src/game'
-import { ORIGIN, register } from './account'
+import { guest, register } from './account'
+import { newRoom, open, until, type Client, type Wire, type WireState } from './table'
 
-interface Card {
-  rank: number
-  suit: string
-}
-
-interface WireState {
-  roomId: string
-  phase: string
-  seat: number | null
-  seats: number
-  holeCards: Card[]
-  stack: number
-  bet: number
-  isTurn: boolean
-  callAmount: number
-  actionResult: unknown
-}
-
-interface Wire {
-  type: 'state' | 'error'
-  code?: string
-  state?: WireState
-}
-
-/** A room made the way the screen makes one: through the API, with its settings. */
-async function newRoom(
-  token: string,
-  settings: { smallBlind: number; bigBlind: number; seats: number },
-): Promise<string> {
-  const response = await SELF.fetch(`${ORIGIN}/api/rooms`, {
-    method: 'POST',
-    headers: { 'content-type': 'application/json', authorization: `Bearer ${token}` },
-    body: JSON.stringify(settings),
-  })
-  expect(response.status).toBe(201)
-  const room = (await response.json()) as { code: string }
-  return room.code
-}
-
-/** A room socket that keeps everything it is sent, so a test can read back. */
-async function open(token: string, room: string) {
-  const response = await SELF.fetch(`${ORIGIN}/api/rooms/${room}/ws?token=${token}`, {
-    headers: { Upgrade: 'websocket' },
-  })
-  expect(response.status).toBe(101)
-  const socket = response.webSocket
-  if (socket === null) throw new Error('expected a WebSocket')
-
-  const log: Wire[] = []
-  socket.addEventListener('message', (event) => {
-    log.push(JSON.parse(event.data as string) as Wire)
-  })
-  socket.accept()
-  return { socket, log, send: (message: unknown) => socket.send(JSON.stringify(message)) }
-}
-
-type Client = Awaited<ReturnType<typeof open>>
-
-/** The first message after `from` that matches, waiting for it to arrive. */
-async function until(client: Client, match: (message: Wire) => boolean, from = 0): Promise<Wire> {
-  let cursor = from
-  for (;;) {
-    while (cursor < client.log.length) {
-      const message = client.log[cursor]
-      cursor += 1
-      if (match(message)) return message
-    }
-    await new Promise((resolve) => setTimeout(resolve, 20))
-  }
-}
+type Card = WireState['holeCards'][number]
 
 /** Send an action and hand back the snapshot the room answered with. */
 async function act(client: Client, action: Record<string, unknown>): Promise<WireState> {
@@ -230,3 +161,44 @@ test('a full table refuses every seat, and the walk ends at the room\'s own size
   // never reached it, because it stopped at the room's two seats.
   expect(refusals).toEqual(['seat_taken', 'seat_taken'])
 }, 30000)
+
+test('a guest comes back to the seat they left when the page reloads', async () => {
+  const player = await guest()
+
+  const first = await open(player.token, 'guest-seat')
+  await until(first, (m) => m.type === 'state')
+  first.send({ type: 'join', seat: 2 })
+  await until(first, (m) => m.state?.seat === 2)
+
+  // A reload is a new socket carrying the token this browser kept.
+  const reloaded = await open(player.token, 'guest-seat')
+  expect((await until(reloaded, (m) => m.type === 'state')).state?.seat).toBe(2)
+})
+
+test(
+  'two guests with no accounts are dealt a hand and play it',
+  async () => {
+    const guests = [await guest(), await guest()]
+
+    const table: Client[] = []
+    for (const [seat, player] of guests.entries()) {
+      const client = await open(player.token, 'guests')
+      await until(client, (m) => m.type === 'state')
+      client.send({ type: 'join', seat })
+      await until(client, (m) => m.state?.seat === seat)
+      table.push(client)
+    }
+
+    // Nothing about a player comes from D1, so the room deals to two players who
+    // never signed in exactly as it deals to two who did.
+    const dealt = (m: Wire) => m.state?.phase === 'preflop'
+    expect((await until(table[0], dealt)).state?.isTurn).toBe(true)
+    for (const client of table) {
+      expect((await until(client, dealt)).state?.holeCards).toHaveLength(2)
+    }
+
+    expect((await act(table[0], { action: 'call' })).phase).toBe('preflop')
+    expect((await act(table[1], { action: 'check' })).phase).toBe('flop')
+  },
+  30000,
+)

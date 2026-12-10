@@ -4,7 +4,7 @@ import { InviteLink } from '../ui/InviteLink'
 import { LiveEdge } from '../ui/LiveEdge'
 import { Pill } from '../ui/Pill'
 import { Qr } from '../ui/Qr'
-import { path } from '../router'
+import { path } from '../routes'
 import type { Room } from '../api'
 
 /**

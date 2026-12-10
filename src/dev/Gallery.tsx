@@ -1,12 +1,16 @@
 import { useEffect, type ReactNode } from 'react'
+import { AfterGame } from '../screens/AfterGame'
 import { Home } from '../screens/Home'
+import { Me } from '../screens/Me'
 import { JoinScan } from '../screens/JoinScan'
 import { RoomCreate } from '../screens/RoomCreate'
 import { SeatWait } from '../screens/SeatWait'
 import { Showdown } from '../screens/Showdown'
+import { Stats } from '../screens/Stats'
 import { Table } from '../screens/Table'
 import type { Room } from '../api'
 import type { TableState } from '../game'
+import type { PlayerStats } from '../../game/stats'
 
 /**
  * Dev only: one screen at a time with fixed data, so each can be laid against
@@ -45,17 +49,46 @@ const room: Room = { code: '7QF2', smallBlind: 25, bigBlind: 50, seats: 6 }
 
 const noop = () => undefined
 
+/** 128 hands as a player's statistics read once they add up. */
+const played: PlayerStats = {
+  hands: 128,
+  vpip: { numerator: 31, denominator: 128 },
+  pfr: { numerator: 25, denominator: 128 },
+  ats: { numerator: 14, denominator: 38 },
+  threeBet: { numerator: 6, denominator: 84 },
+  wtsd: { numerator: 22, denominator: 84 },
+  wsd: { numerator: 12, denominator: 22 },
+  wwsf: { numerator: 26, denominator: 84 },
+  folds: {
+    flop: { numerator: 12, denominator: 84 },
+    turn: { numerator: 6, denominator: 61 },
+    river: { numerator: 3, denominator: 44 },
+  },
+  aggression: { numerator: 96, denominator: 180 },
+  won: { numerator: 46, denominator: 128 },
+}
+
+const none: PlayerStats = {
+  hands: 0,
+  vpip: { numerator: 0, denominator: 0 },
+  pfr: { numerator: 0, denominator: 0 },
+  ats: { numerator: 0, denominator: 0 },
+  threeBet: { numerator: 0, denominator: 0 },
+  wtsd: { numerator: 0, denominator: 0 },
+  wsd: { numerator: 0, denominator: 0 },
+  wwsf: { numerator: 0, denominator: 0 },
+  folds: {
+    flop: { numerator: 0, denominator: 0 },
+    turn: { numerator: 0, denominator: 0 },
+    river: { numerator: 0, denominator: 0 },
+  },
+  aggression: { numerator: 0, denominator: 0 },
+  won: { numerator: 0, denominator: 0 },
+}
+
 const screens: Record<string, ReactNode> = {
-  '01': (
-    <Home
-      displayName={null}
-      busy={false}
-      error={null}
-      onContinue={noop}
-      onCreate={noop}
-      onScan={noop}
-    />
-  ),
+  '01': <Home busy={false} error={null} onContinue={noop} onJoin={noop} />,
+  '01m': <Me onCreate={noop} onJoin={noop} onStats={noop} />,
   '02': <RoomCreate room={room} ready={false} error={null} onStart={noop} />,
   '03': <JoinScan onJoin={noop} onClose={noop} />,
   '04': <SeatWait seat={3} onLeave={noop} />,
@@ -71,6 +104,7 @@ const screens: Record<string, ReactNode> = {
   ),
   '09': (
     <Showdown
+      onLeave={noop}
       state={{
         ...idle,
         phase: 'showdown',
@@ -81,6 +115,9 @@ const screens: Record<string, ReactNode> = {
     />
   ),
   '10': <Table state={{ ...idle, isTurn: true }} showHint onAction={noop} onHintDone={noop} />,
+  '11': <AfterGame busy={false} error={null} onContinue={noop} onLater={noop} />,
+  '12': <Stats stats={played} failed={false} onBack={noop} />,
+  '12e': <Stats stats={none} failed={false} onBack={noop} />,
 }
 
 export function Gallery() {

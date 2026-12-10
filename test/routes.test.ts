@@ -1,0 +1,31 @@
+import { expect, test } from 'vitest'
+import { parseRoute, path } from '../src/routes'
+
+test('the two tops are two routes', () => {
+  expect(parseRoute('/')).toEqual({ name: 'home' })
+  expect(parseRoute('/me')).toEqual({ name: 'me' })
+  expect(path.home).toBe('/')
+  expect(path.me).toBe('/me')
+})
+
+test('the statistics screen is its own route', () => {
+  expect(parseRoute('/stats')).toEqual({ name: 'stats' })
+  expect(path.stats).toBe('/stats')
+})
+
+test('the screens that were already there keep their paths', () => {
+  expect(parseRoute('/new')).toEqual({ name: 'create' })
+  expect(parseRoute('/scan')).toEqual({ name: 'scan' })
+  expect(parseRoute('/r/7QF2')).toEqual({ name: 'room', code: '7QF2' })
+  expect(parseRoute('/r/7QF2/')).toEqual({ name: 'room', code: '7QF2' })
+})
+
+test('a path that only starts like one of them is the top', () => {
+  for (const pathname of ['/medi', '/meme', '/newer', '/scanner', '/r', '/dev/']) {
+    expect(parseRoute(pathname)).toEqual({ name: 'home' })
+  }
+})
+
+test('a room code with an escape in it is decoded once', () => {
+  expect(parseRoute('/r/%E3%81%82')).toEqual({ name: 'room', code: 'あ' })
+})

@@ -7,7 +7,8 @@
  * is then the room's own state, not a second copy kept on this side.
  */
 import { startAuthentication, startRegistration } from '@simplewebauthn/browser'
-import type { Session } from './session'
+import type { PlayerStats } from '../game/stats'
+import type { GuestToken, Session } from './session'
 
 export class ApiError extends Error {
   readonly status: number
@@ -82,6 +83,17 @@ export async function continueWithPasskey(displayName?: string): Promise<Session
   return verified('/api/auth/login/verify', answer, login.challengeToken)
 }
 
+/**
+ * A token for a player with no account. The Worker signs one and writes nothing
+ * down; this browser keeps it, which is what brings the guest back to the seat
+ * they left when the page reloads.
+ */
+export async function requestGuestToken(): Promise<GuestToken> {
+  const response = await post('/api/guest', {})
+  if (!response.ok) throw await failure(response)
+  return (await response.json()) as GuestToken
+}
+
 export interface Room {
   /** The four characters the QR carries: `/r/<code>`. */
   code: string
@@ -97,4 +109,13 @@ export async function createRoom(
   const response = await post('/api/rooms', settings, token)
   if (!response.ok) throw await failure(response)
   return (await response.json()) as Room
+}
+
+/** The statistics of the account the token names, and nobody else's. */
+export async function fetchStats(token: string): Promise<PlayerStats> {
+  const response = await fetch('/api/stats', {
+    headers: { authorization: `Bearer ${token}` },
+  })
+  if (!response.ok) throw await failure(response)
+  return (await response.json()) as PlayerStats
 }

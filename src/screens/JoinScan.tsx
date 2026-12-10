@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { x, y } from '../ui/design'
-import { roomCodeFrom } from '../router'
+import { roomCodeFrom } from '../routes'
 
 interface Detection {
   rawValue: string
