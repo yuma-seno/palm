@@ -1,10 +1,15 @@
 import { useCallback, useEffect, useState } from 'react'
-import { continueWithPasskey, createRoom, type Room } from './api'
-import { go, path, useRoute } from './router'
-import { loadSession, saveSession, type Session } from './session'
+import { createRoom, type Room } from './api'
+import { afterGamePending, clearAfterGame, markAfterGame } from './afterGame'
+import { go, useRoute } from './router'
+import { path } from './routes'
+import { loadSession, type Session } from './session'
+import { useSignIn } from './useSignIn'
 import { useRoom } from './useRoom'
+import { AfterGame } from './screens/AfterGame'
 import { Home } from './screens/Home'
 import { JoinScan } from './screens/JoinScan'
+import { Me } from './screens/Me'
 import { RoomCreate } from './screens/RoomCreate'
 import { SeatWait } from './screens/SeatWait'
 import { Showdown } from './screens/Showdown'
@@ -21,59 +26,61 @@ export default function App() {
   const [session, setSession] = useState<Session | null>(loadSession)
 
   if (route.name === 'create') {
-    return session ? <CreateRoute session={session} /> : <HomeRoute session={null} onSession={setSession} />
+    return session ? <CreateRoute session={session} /> : <TopRoute onSession={setSession} />
   }
   if (route.name === 'scan') {
     return session ? (
       <JoinScan onJoin={(code) => go(path.room(code))} onClose={() => go(path.home)} />
     ) : (
-      <HomeRoute session={null} onSession={setSession} />
+      <TopRoute onSession={setSession} />
     )
   }
   if (route.name === 'room') {
     return session ? (
-      <RoomRoute code={route.code} session={session} onLeave={() => go(path.home)} />
+      <RoomRoute code={route.code} session={session} />
     ) : (
-      <HomeRoute session={null} onSession={setSession} />
+      <TopRoute onSession={setSession} />
     )
   }
-  return <HomeRoute session={session} onSession={setSession} />
+  return session ? <MeRoute /> : <TopRoute onSession={setSession} />
 }
 
-function HomeRoute({
-  session,
-  onSession,
-}: {
-  session: Session | null
-  onSession: (session: Session) => void
-}) {
-  const [busy, setBusy] = useState(false)
-  const [error, setError] = useState<string | null>(null)
+/**
+ * `/` and `/me` are two names for the same question — whether this device holds
+ * a passkey — so the screen is chosen by the answer, not by which of the two was
+ * opened. A signed-in player on `/` gets the signed-in top rather than a
+ * redirect: `go()` pushes a history entry, and a back button that bounces
+ * between the two is worse than one pair of URLs with one screen.
+ */
+function MeRoute() {
+  return <Me onCreate={() => go(path.create)} onJoin={() => go(path.scan)} />
+}
 
-  const signIn = async () => {
-    setBusy(true)
-    setError(null)
-    try {
-      const next = await continueWithPasskey()
-      saveSession(next)
-      onSession(next)
-    } catch {
-      setError('パスキーを使えませんでした。もう一度お試しください')
-    } finally {
-      setBusy(false)
-    }
+/** The top for a device with no passkey, and the offer a finished hand leaves. */
+function TopRoute({ onSession }: { onSession: (session: Session) => void }) {
+  const { busy, error, signIn } = useSignIn(onSession)
+  const [invited, setInvited] = useState(afterGamePending)
+
+  if (invited) {
+    return (
+      <AfterGame
+        busy={busy}
+        error={error}
+        onContinue={() => {
+          // Answered either way: a refused passkey leaves the screen up, and a
+          // reload should not put the same question again.
+          clearAfterGame()
+          void signIn()
+        }}
+        onLater={() => {
+          clearAfterGame()
+          setInvited(false)
+        }}
+      />
+    )
   }
 
-  return (
-    <Home
-      displayName={session?.user.displayName ?? null}
-      busy={busy}
-      error={error}
-      onContinue={signIn}
-      onCreate={() => go(path.create)}
-      onScan={() => go(path.scan)}
-    />
-  )
+  return <Home busy={busy} error={error} onContinue={signIn} onJoin={() => go(path.scan)} />
 }
 
 /** 02, and the hand-off to the table the moment the room starts. */
@@ -103,15 +110,7 @@ function CreateRoute({ session }: { session: Session }) {
   return <RoomCreate room={room} ready={ready} error={error} onStart={start} />
 }
 
-function RoomRoute({
-  code,
-  session,
-  onLeave,
-}: {
-  code: string
-  session: Session
-  onLeave: () => void
-}) {
+function RoomRoute({ code, session }: { code: string; session: Session }) {
   const { state, connection, error, act } = useRoom(code, session.token)
   const [hintSeen, setHintSeen] = useState(() => localStorage.getItem(HINT_KEY) === 'seen')
 
@@ -119,6 +118,14 @@ function RoomRoute({
     localStorage.setItem(HINT_KEY, 'seen')
     setHintSeen(true)
   }, [])
+
+  // Walking out of a room that dealt is what the top's account offer is for;
+  // walking out of one that never did is the same as closing the app, and leaves
+  // no invitation behind.
+  const leave = () => {
+    if (state !== null && state.phase !== 'waiting') markAfterGame()
+    go(path.home)
+  }
 
   if (state === null || state.seat === null) {
     return (
@@ -143,7 +150,7 @@ function RoomRoute({
             place to be stuck: the way out is the same one screen 04 offers. */}
         <button
           type="button"
-          onClick={onLeave}
+          onClick={leave}
           style={{
             position: 'absolute',
             left: 0,
@@ -161,8 +168,8 @@ function RoomRoute({
     )
   }
 
-  if (state.phase === 'waiting') return <SeatWait seat={state.seat} onLeave={onLeave} />
-  if (state.phase === 'showdown') return <Showdown state={state} />
+  if (state.phase === 'waiting') return <SeatWait seat={state.seat} onLeave={leave} />
+  if (state.phase === 'showdown') return <Showdown state={state} onLeave={leave} />
 
   const send = (action: Action, amount?: number) => act(action, amount)
 
