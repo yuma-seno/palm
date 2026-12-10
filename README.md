@@ -36,7 +36,7 @@ npm run dev        # http://localhost:5173/
 | 画面 | 場所 | 何が出るか |
 | --- | --- | --- |
 | 01 ホーム | `src/screens/Home.tsx` | パスキーで続ける |
-| 02 ルーム作成 | `src/screens/RoomCreate.tsx` | QR と 4 文字のコード、開始ボタン |
+| 02 ルーム作成 | `src/screens/RoomCreate.tsx` | QR と 4 文字のコード、リンクのコピー／共有、開始ボタン |
 | 03 参加 | `src/screens/JoinScan.tsx` | カメラで QR を読む／コードを手入力 |
 | 04 着席待ち | `src/screens/SeatWait.tsx` | 席に着くまでの待ち |
 | 05〜08 対局 | `src/screens/Table.tsx` | 状態・ベット・コミット・手札・スタックを 1 枚で兼ねる |
