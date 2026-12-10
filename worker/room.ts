@@ -18,7 +18,8 @@ import { extractHandPlayers, loggedAction, type LoggedAction } from '../game/sta
 import { authenticatedUserId } from './auth/identity'
 import type { Env } from './env'
 
-/** How long a room lives with nothing happening in it, before its storage goes. */const ROOM_TTL_MS = 6 * 60 * 60 * 1000
+/** How long a room lives with nothing happening in it, before its storage goes. */
+const ROOM_TTL_MS = 6 * 60 * 60 * 1000
 
 /** How long the table waits after the last change before dealing the next hand. */
 const DEAL_DELAY_MS = 5_000

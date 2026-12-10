@@ -71,14 +71,18 @@ export function loggedAction(
   seat: number,
   action: ActionType,
 ): LoggedAction {
+  const was = playerAt(before, seat)
+  const amount = (playerAt(after, seat)?.totalBet ?? 0) - (was?.totalBet ?? 0)
   return {
     seat,
     // `act` refuses a game that is not in a betting street, so a game it accepted
     // an action on has one.
     street: before.phase as Street,
     action,
-    amount: (playerAt(after, seat)?.totalBet ?? 0) - (playerAt(before, seat)?.totalBet ?? 0),
-    raised: after.currentBet > before.currentBet,
+    amount,
+    // Chips beyond what a call would have cost. Read from `before`, because a
+    // raise that closes a street leaves `currentBet` back at 0 in the settled game.
+    raised: amount > before.currentBet - (was?.bet ?? 0),
   }
 }
 
@@ -167,9 +171,8 @@ const NO_FACTS: PreflopFacts = {
 /**
  * What each player's preflop actions add up to, read in the order they happened:
  * a 3-bet is a raise over a raise, and a steal is a raise with nobody in front of
- * it. Only a `bet` counts — it is what a raise of the current price is called on
- * the wire — and an all-in that raises counts only where `raised` says the price
- * moved.
+ * it. A raise is any action that moved the price — a `bet`, or an all-in too big
+ * to be a call — because the screen sends a jam as `allin` and not as a `bet`.
  */
 function preflopFacts(
   log: readonly LoggedAction[],
@@ -184,15 +187,15 @@ function preflopFacts(
     if (entry.action === 'call' || entry.action === 'bet' || entry.action === 'allin') {
       fact.vpip = true
     }
-    if (entry.action === 'bet') {
+    if (entry.raised) {
       fact.pfr = true
       if (raised) fact.threeBet = true
       const position = positions.get(entry.seat)
       if (foldedBefore && (position === 'co' || position === 'btn' || position === 'sb')) {
         fact.stealAttempt = true
       }
+      raised = true
     }
-    if (entry.raised) raised = true
     if (entry.action !== 'fold') foldedBefore = false
     facts.set(entry.seat, fact)
   }

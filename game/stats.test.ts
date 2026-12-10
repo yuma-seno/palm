@@ -172,6 +172,7 @@ describe('a hand that runs out with everyone all in', () => {
     const rows = extractHandPlayers(hand.game, hand.log, NOW)
     expect(row(rows, 2)).toMatchObject({
       vpip: true,
+      pfr: false,
       threeBet: false,
       sawFlop: true,
       wentShowdown: true,
@@ -189,6 +190,10 @@ describe('a hand that runs out with everyone all in', () => {
       })
       expect(row(rows, seat).actions.preflop.allin).toBe(1)
     }
+    // The button's jam was the hand's only raise; the other two all-ins were calls
+    // of a price already set.
+    expect(row(rows, 0)).toMatchObject({ pfr: true, threeBet: false, stealAttempt: true })
+    expect(row(rows, 1)).toMatchObject({ pfr: false, threeBet: false, stealAttempt: false })
     // Every street after the flop was dealt, not bet.
     expect(row(rows, 0).actions.river).toEqual({ check: 0, call: 0, bet: 0, allin: 0 })
   })
@@ -249,6 +254,76 @@ describe('a heads-up hand', () => {
       chipsWon: 20,
     })
     expect(row(rows, 1)).toMatchObject({ foldedOn: 'preflop', chipsWon: -20 })
+  })
+})
+
+describe('a jam', () => {
+  it('opens as a raise and a steal attempt when the price was still the blind', () => {
+    const hand = deal(table(['alice', 'bob', 'carol']))
+    play(hand, 0, { action: 'allin' })
+    play(hand, 1, { action: 'fold' })
+    play(hand, 2, { action: 'fold' })
+    expect(hand.game.phase).toBe('showdown')
+
+    const rows = extractHandPlayers(hand.game, hand.log, NOW)
+    expect(row(rows, 0)).toMatchObject({
+      position: 'btn',
+      vpip: true,
+      pfr: true,
+      threeBet: false,
+      stealAttempt: true,
+      wonHand: true,
+    })
+  })
+
+  it('is a 3-bet when it raises a raise', () => {
+    const hand = deal(table(['alice', 'bob', 'carol', 'dave']))
+    play(hand, 3, { action: 'bet', amount: 60 })
+    play(hand, 0, { action: 'allin' })
+    play(hand, 1, { action: 'fold' })
+    play(hand, 2, { action: 'fold' })
+    play(hand, 3, { action: 'fold' })
+    expect(hand.game.phase).toBe('showdown')
+
+    const rows = extractHandPlayers(hand.game, hand.log, NOW)
+    expect(row(rows, 0)).toMatchObject({
+      vpip: true,
+      pfr: true,
+      threeBet: true,
+      stealAttempt: false,
+    })
+    expect(row(rows, 3)).toMatchObject({
+      pfr: true,
+      threeBet: false,
+      stealAttempt: true,
+      foldedOn: 'preflop',
+    })
+  })
+
+  it('is still a raise when it closes the street it was made on', () => {
+    // Heads-up with a short stack each: the button jams and the big blind jams
+    // over it, which puts both all in and ends preflop inside the second raise.
+    const hand = deal(table(['alice', 'bob'], [100, 200]))
+    play(hand, 0, { action: 'allin' })
+    play(hand, 1, { action: 'allin' })
+    expect(hand.game.phase).toBe('showdown')
+
+    expect(hand.log[1]).toMatchObject({ seat: 1, action: 'allin', raised: true })
+    const rows = extractHandPlayers(hand.game, hand.log, NOW)
+    expect(row(rows, 1)).toMatchObject({
+      vpip: true,
+      pfr: true,
+      threeBet: true,
+      stealAttempt: false,
+      wentShowdown: true,
+    })
+    expect(row(rows, 0)).toMatchObject({
+      vpip: true,
+      pfr: true,
+      threeBet: false,
+      stealAttempt: true,
+      wentShowdown: true,
+    })
   })
 })
 
