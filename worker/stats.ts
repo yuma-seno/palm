@@ -40,10 +40,11 @@ interface ActionTally {
 }
 
 /**
- * A player folds on the turn only if they were still in when it was dealt, so
- * each street's rate is taken over the hands that reached it: the flop over the
- * hands that saw one, the turn over those that did not fold on the flop, the
- * river over those still in when it came.
+ * A player folds on the turn only if the turn was dealt and they were still in
+ * when it came, so each street's rate is taken over the hands that reached it.
+ * The row keeps how far the hand dealt in `last_street`, which is what narrows
+ * those hands: without it, a hand that ended on the flop would put its winner
+ * into the turn's and the river's denominators.
  */
 const TALLY = `
   SELECT
@@ -59,10 +60,11 @@ const TALLY = `
     COALESCE(SUM(won_showdown), 0) AS showdown_wins,
     COALESCE(SUM(CASE WHEN saw_flop = 1 AND won_hand = 1 THEN 1 ELSE 0 END), 0) AS flop_wins,
     COALESCE(SUM(CASE WHEN folded_on = 'flop' THEN 1 ELSE 0 END), 0) AS flop_folds,
-    COALESCE(SUM(CASE WHEN saw_flop = 1 AND (folded_on IS NULL OR folded_on IN ('turn', 'river'))
+    COALESCE(SUM(CASE WHEN last_street IN ('turn', 'river')
+                       AND (folded_on IS NULL OR folded_on IN ('turn', 'river'))
                       THEN 1 ELSE 0 END), 0) AS turn_chances,
     COALESCE(SUM(CASE WHEN folded_on = 'turn' THEN 1 ELSE 0 END), 0) AS turn_folds,
-    COALESCE(SUM(CASE WHEN saw_flop = 1 AND (folded_on IS NULL OR folded_on = 'river')
+    COALESCE(SUM(CASE WHEN last_street = 'river' AND (folded_on IS NULL OR folded_on = 'river')
                       THEN 1 ELSE 0 END), 0) AS river_chances,
     COALESCE(SUM(CASE WHEN folded_on = 'river' THEN 1 ELSE 0 END), 0) AS river_folds,
     COALESCE(SUM(won_hand), 0) AS won

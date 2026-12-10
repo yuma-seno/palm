@@ -17,6 +17,7 @@ interface HandRow {
   steal_attempt: number
   saw_flop: number
   folded_on: string | null
+  last_street: string
   went_showdown: number
   won_showdown: number
   won_hand: number
@@ -148,6 +149,8 @@ test(
     expect(first.filter((row) => row.won_hand === 1).length).toBeGreaterThanOrEqual(1)
     expect(first.reduce((sum, row) => sum + row.chips_won, 0)).toBe(0)
     expect(first.every((row) => row.folded_on === null)).toBe(true)
+    // Everyone called and checked to the end, so the hand dealt all five cards.
+    expect(first.every((row) => row.last_street === 'river')).toBe(true)
     expect(JSON.parse(first[2].actions)).toMatchObject({
       preflop: { check: 1, call: 0, bet: 0, allin: 0 },
     })

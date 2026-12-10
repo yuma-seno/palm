@@ -60,6 +60,13 @@ export interface HandPlayerRow {
   stealOpportunity: boolean
   sawFlop: boolean
   foldedOn: Street | null
+  /**
+   * The last street the hand dealt. A fold can only be taken on a street that
+   * reached the player, so the turn and river fold rates are taken over the
+   * hands those streets reached — a hand that ended on the flop puts nobody
+   * into their denominators, winner or not.
+   */
+  lastStreet: Street
   wentShowdown: boolean
   wonShowdown: boolean
   wonHand: boolean
@@ -162,6 +169,15 @@ export function extractHandPlayers(
   // ends before that, and counting it would put a hand nobody played a flop in
   // into the denominators of the flop and showdown statistics.
   const flopDealt = game.community.length >= 3
+  // How far the hand dealt: 0 is preflop, 3 flop, 4 turn and 5 river.
+  const lastStreet: Street =
+    game.community.length >= 5
+      ? 'river'
+      : game.community.length === 4
+        ? 'turn'
+        : game.community.length >= 3
+          ? 'flop'
+          : 'preflop'
 
   const rows: HandPlayerRow[] = []
   for (const player of dealtIn) {
@@ -187,6 +203,7 @@ export function extractHandPlayers(
       stealOpportunity: facts.stealOpportunity,
       sawFlop: folded !== 'preflop' && flopDealt,
       foldedOn: folded,
+      lastStreet,
       wentShowdown,
       wonShowdown: wentShowdown && delta > 0,
       wonHand: delta > 0,

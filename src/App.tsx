@@ -154,11 +154,11 @@ function RoomRoute({ code, session }: { code: string; session: Session | null })
     setHintSeen(true)
   }, [])
 
-  // Walking out of a room that dealt is what the top's account offer is for;
-  // walking out of one that never did is the same as closing the app, and leaves
-  // no invitation behind.
+  // Walking out of a room this player dealt into is what the top's account
+  // offer is for; walking out of one they never sat down in is the same as
+  // closing the app, and leaves no invitation behind.
   const leave = () => {
-    if (state !== null && state.phase !== 'waiting') markAfterGame()
+    if (state !== null && state.seat !== null && state.phase !== 'waiting') markAfterGame()
     go(path.home)
   }
 

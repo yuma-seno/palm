@@ -270,8 +270,8 @@ export class Room extends DurableObject<Env> {
       `INSERT INTO hand_players (
          room_id, hand_no, played_at, user_id, seat, position, vpip, pfr, three_bet,
          three_bet_opportunity, steal_attempt, steal_opportunity, saw_flop, folded_on,
-         went_showdown, won_showdown, won_hand, chips_won, actions, blinds
-       ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+         last_street, went_showdown, won_showdown, won_hand, chips_won, actions, blinds
+       ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     )
     try {
       await this.env.DB.batch(
@@ -291,6 +291,7 @@ export class Room extends DurableObject<Env> {
             Number(row.stealOpportunity),
             Number(row.sawFlop),
             row.foldedOn,
+            row.lastStreet,
             Number(row.wentShowdown),
             Number(row.wonShowdown),
             Number(row.wonHand),

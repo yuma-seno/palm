@@ -14,6 +14,7 @@ interface Row {
   stealChance?: number
   sawFlop?: number
   foldedOn?: string | null
+  lastStreet?: string
   showdown?: number
   wonShowdown?: number
   wonHand?: number
@@ -41,8 +42,8 @@ async function write(userId: string, hand: number, row: Row = {}): Promise<void>
     `INSERT INTO hand_players (
        room_id, hand_no, played_at, user_id, seat, position, vpip, pfr, three_bet,
        three_bet_opportunity, steal_attempt, steal_opportunity, saw_flop, folded_on,
-       went_showdown, won_showdown, won_hand, chips_won, actions, blinds
-     ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+       last_street, went_showdown, won_showdown, won_hand, chips_won, actions, blinds
+     ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
   )
     .bind(
       'room',
@@ -59,6 +60,7 @@ async function write(userId: string, hand: number, row: Row = {}): Promise<void>
       row.stealChance ?? 0,
       row.sawFlop ?? 1,
       row.foldedOn ?? null,
+      row.lastStreet ?? 'preflop',
       row.showdown ?? 0,
       row.wonShowdown ?? 0,
       row.wonHand ?? 0,
@@ -83,6 +85,7 @@ test('the ten statistics are counted from one player’s rows and nobody else’
     showdown: 1,
     wonShowdown: 1,
     wonHand: 1,
+    lastStreet: 'river',
     actions: { preflop: { bet: 1 }, flop: { bet: 1 }, turn: { check: 1 }, river: { check: 1 } },
   })
   // A hand called in the blinds, checked a flop and folded on it.
@@ -90,6 +93,7 @@ test('the ten statistics are counted from one player’s rows and nobody else’
     vpip: 1,
     threeBetChance: 1,
     foldedOn: 'flop',
+    lastStreet: 'turn',
     actions: { preflop: { call: 1 }, flop: { check: 1 } },
   })
   // Folded in a stealing position, before a flop was dealt.
@@ -101,6 +105,7 @@ test('the ten statistics are counted from one player’s rows and nobody else’
     threeBet: 1,
     threeBetChance: 1,
     foldedOn: 'river',
+    lastStreet: 'river',
     actions: { preflop: { bet: 2 }, flop: { bet: 1 }, turn: { allin: 1 } },
   })
 
@@ -129,6 +134,21 @@ test('the ten statistics are counted from one player’s rows and nobody else’
 
   expect(await readStats(env.DB, id)).toEqual(expected)
   expect((await readStats(env.DB, bob.body.user.id)).hands).toBe(3)
+})
+
+test('a hand that settled before a street puts nobody into that street’s fold rate', async () => {
+  const account = await register('ShortHand')
+  const id = account.body.user.id
+
+  // A winner on the flop: saw it, never folded, and the turn was never dealt.
+  await write(id, 1, { sawFlop: 1, foldedOn: null, lastStreet: 'flop', wonHand: 1 })
+  // A winner on the turn: the turn was dealt, the river was not.
+  await write(id, 2, { sawFlop: 1, foldedOn: null, lastStreet: 'turn', wonHand: 1 })
+
+  const stats = await readStats(env.DB, id)
+  // The flop winner reaches no fold rate; the turn winner only reaches the turn's.
+  expect(stats.folds.turn).toEqual({ numerator: 0, denominator: 1 })
+  expect(stats.folds.river).toEqual({ numerator: 0, denominator: 0 })
 })
 
 test('a player with no hands has no division to make', async () => {

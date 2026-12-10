@@ -82,6 +82,9 @@ describe('a hand that ends before the flop', () => {
       userId: 'carol',
       sawFlop: false,
       foldedOn: null,
+      // The hand ended before the flop: the turn and river rates have nothing
+      // from it to be taken over.
+      lastStreet: 'preflop',
       wentShowdown: false,
       wonShowdown: false,
       wonHand: true,
@@ -120,6 +123,7 @@ describe('a hand that reaches a showdown', () => {
     expect(row(rows, 0)).toMatchObject({
       userId: 'alice',
       position: 'btn',
+      lastStreet: 'river',
       vpip: true,
       pfr: false,
       stealAttempt: false,
