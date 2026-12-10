@@ -6,7 +6,8 @@
  * `wrangler deploy` creates them. A D1 database is not: it is made through the
  * account API and its id has to be in the configuration the deploy reads. This
  * script finds the database or creates it, writes its id — and the account the
- * token belongs to — into the built configuration, and applies the migrations.
+ * token belongs to, or the one `CLOUDFLARE_ACCOUNT_ID` names — into the built
+ * configuration, and applies the migrations.
  *
  * An account's workers.dev subdomain is the other. `wrangler deploy` asks a
  * first-time account whether to register one instead of registering it, and a
@@ -143,6 +144,31 @@ export async function accountOfToken(
         `wrangler whoami --json said: ${whoamiMessage}`,
     )
   }
+}
+
+/**
+ * The account this deployment is for, as `{ id, name }`. `CLOUDFLARE_ACCOUNT_ID`
+ * answers it when it is set, and then nothing is discovered: a named account
+ * needs no discovery, and every discovery path needs a permission the token may
+ * not carry — `Account Settings Read` for `/accounts`, `User Memberships Read`
+ * for whoami — so a valid token can fail to name its own account.
+ *
+ * Only the id is known from the variable, so an account named this way is
+ * `{ id }` with no `name`, and the caller falls back to the Worker's name.
+ *
+ * Empty leaves the account to be found as it was: the account API when there is a
+ * token to call it with, whoami otherwise. `env` is an argument rather than
+ * `process.env` so both answers are testable without the suite's environment.
+ */
+export async function accountOfEnv(
+  env,
+  fetchImpl = fetch,
+  readWhoami = () => JSON.parse(wrangler(['whoami', '--json'])),
+) {
+  const named = env.CLOUDFLARE_ACCOUNT_ID ?? ''
+  if (named !== '') return { id: named }
+  const token = env.CLOUDFLARE_API_TOKEN ?? ''
+  return token === '' ? firstAccount(readWhoami()) : accountOfToken(token, fetchImpl, readWhoami)
 }
 
 /**
@@ -317,14 +343,13 @@ async function main() {
   }
 
   const token = process.env.CLOUDFLARE_API_TOKEN ?? ''
-  // A CI deploy arrives with a token, and asking the account API with it is the
-  // cheaper of the two ways to find the account. Without one — `wrangler login`
-  // leaves no token behind — there is nothing to call that API with, and whoami
-  // is what knows the answer.
-  const account =
-    token === '' ? firstAccount(JSON.parse(wrangler(['whoami', '--json']))) : await accountOfToken(token)
+  const account = await accountOfEnv(process.env)
   const accountId = account.id
-  log(`the API token belongs to the account ${account.name} (${accountId})`)
+  log(
+    account.name === undefined
+      ? `the account is ${accountId} (from CLOUDFLARE_ACCOUNT_ID)`
+      : `the API token belongs to the account ${account.name} (${accountId})`,
+  )
 
   // Said in the environment from here on: a person can belong to more than one
   // account, and every later command has to act on the token's own.
@@ -353,8 +378,9 @@ async function main() {
   } else {
     // The account's own name is the one the person recognises in the URL. The
     // Worker's name is the fallback for an account named in characters a DNS
-    // label cannot hold — a name in Japanese, say.
-    const subdomain = subdomainSlug(account.name) || subdomainSlug(config.name)
+    // label cannot hold — a name in Japanese, say — and the only name there is
+    // when CLOUDFLARE_ACCOUNT_ID named the account.
+    const subdomain = subdomainSlug(account.name ?? '') || subdomainSlug(config.name)
     const registered = await ensureSubdomain({
       accountId,
       subdomain,
