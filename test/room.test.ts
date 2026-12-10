@@ -1,7 +1,7 @@
 import { SELF } from 'cloudflare:test'
 import { expect, test } from 'vitest'
 import { seatAt } from '../src/game'
-import { ORIGIN, register } from './account'
+import { ORIGIN, guest, register } from './account'
 
 interface Card {
   rank: number
@@ -230,3 +230,44 @@ test('a full table refuses every seat, and the walk ends at the room\'s own size
   // never reached it, because it stopped at the room's two seats.
   expect(refusals).toEqual(['seat_taken', 'seat_taken'])
 }, 30000)
+
+test('a guest comes back to the seat they left when the page reloads', async () => {
+  const player = await guest()
+
+  const first = await open(player.token, 'guest-seat')
+  await until(first, (m) => m.type === 'state')
+  first.send({ type: 'join', seat: 2 })
+  await until(first, (m) => m.state?.seat === 2)
+
+  // A reload is a new socket carrying the token this browser kept.
+  const reloaded = await open(player.token, 'guest-seat')
+  expect((await until(reloaded, (m) => m.type === 'state')).state?.seat).toBe(2)
+})
+
+test(
+  'two guests with no accounts are dealt a hand and play it',
+  async () => {
+    const guests = [await guest(), await guest()]
+
+    const table: Client[] = []
+    for (const [seat, player] of guests.entries()) {
+      const client = await open(player.token, 'guests')
+      await until(client, (m) => m.type === 'state')
+      client.send({ type: 'join', seat })
+      await until(client, (m) => m.state?.seat === seat)
+      table.push(client)
+    }
+
+    // Nothing about a player comes from D1, so the room deals to two players who
+    // never signed in exactly as it deals to two who did.
+    const dealt = (m: Wire) => m.state?.phase === 'preflop'
+    expect((await until(table[0], dealt)).state?.isTurn).toBe(true)
+    for (const client of table) {
+      expect((await until(client, dealt)).state?.holeCards).toHaveLength(2)
+    }
+
+    expect((await act(table[0], { action: 'call' })).phase).toBe('preflop')
+    expect((await act(table[1], { action: 'check' })).phase).toBe('flop')
+  },
+  30000,
+)

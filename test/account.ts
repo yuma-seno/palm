@@ -4,6 +4,7 @@ import type {
   PublicKeyCredentialRequestOptionsJSON,
 } from '@simplewebauthn/server'
 import { expect } from 'vitest'
+import type { GuestToken } from '../worker/auth/token'
 import { assertPasskey, createPasskey, type Passkey } from './authenticator'
 
 export const ORIGIN = 'https://example.com'
@@ -62,4 +63,11 @@ export async function signIn(passkey: Passkey, userId: string): Promise<AuthBody
   const verifyResponse = await post('/api/auth/login/verify', { response, challengeToken })
   expect(verifyResponse.status).toBe(200)
   return verifyResponse.json<AuthBody>()
+}
+
+/** A player with no account: the token the Worker signs is the whole of them. */
+export async function guest(): Promise<GuestToken> {
+  const response = await post('/api/guest')
+  expect(response.status).toBe(200)
+  return response.json<GuestToken>()
 }

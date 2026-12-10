@@ -60,6 +60,39 @@ export async function readSession(token: string, secret: string): Promise<Sessio
   return { userId: claims.sub }
 }
 
+/**
+ * A guest is a player with no account. Their id is signed and kept nowhere, and
+ * a room treats it as it treats any other player — which is why a guest can sit
+ * down, reconnect to their seat and play without a row in `users`. The prefix is
+ * the whole of what marks them out, and it is what lets the one endpoint that
+ * needs an account refuse a guest.
+ */
+const GUEST_PREFIX = 'guest:'
+
+export function isGuest(userId: string): boolean {
+  return userId.startsWith(GUEST_PREFIX)
+}
+
+/** A guest token, and when it stops working as a `Date.now()` value. */
+export interface GuestToken {
+  token: string
+  expiresAt: number
+}
+
+/**
+ * The token a player with no account plays under. It is a session token in every
+ * way a room cares about — same signature, same lifetime — because the room only
+ * ever sees the id the Worker verified.
+ */
+export async function issueGuest(secret: string): Promise<GuestToken> {
+  const exp = now() + SESSION_TTL_SECONDS
+  const token = await sign(
+    { kind: 'session', sub: `${GUEST_PREFIX}${crypto.randomUUID()}`, exp },
+    secret,
+  )
+  return { token, expiresAt: exp * 1000 }
+}
+
 export async function issueChallenge(challenge: Challenge, secret: string): Promise<string> {
   return sign(
     {

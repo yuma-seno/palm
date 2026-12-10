@@ -1,6 +1,6 @@
 import { asAuthenticatedUser } from './auth/identity'
 import { handleAuthRequest } from './auth/routes'
-import { readSession, type Session } from './auth/token'
+import { isGuest, issueGuest, readSession, type Session } from './auth/token'
 import type { Env } from './env'
 import { Room } from './room'
 import { createRoom } from './rooms'
@@ -20,6 +20,13 @@ export default {
       return handleAuthRequest(request, env, url)
     }
 
+    // A guest is a player with no account: a token signed here is the whole of
+    // who they are, and nothing about them is written down. That is what makes
+    // the QR on a friend's phone enough to sit down with.
+    if (request.method === 'POST' && url.pathname === '/api/guest') {
+      return Response.json(await issueGuest(env.AUTH_SECRET))
+    }
+
     // The path decides first: an address nobody meant is a 404 whether or not it
     // carried a token.
     const target = targetOf(request, url)
@@ -27,6 +34,14 @@ export default {
 
     const session = await sessionOf(request, env)
     if (session === null) return new Response('Unauthorized', { status: 401 })
+
+    // A guest sits at somebody else's table, but a room — and the four
+    // characters that name it — belongs to an account. The app sends a
+    // signed-out visitor to sign in instead, so only a hand-made request lands
+    // here.
+    if (target.kind === 'create' && isGuest(session.userId)) {
+      return new Response('Forbidden', { status: 403 })
+    }
 
     if (target.kind === 'create') return createRoom(request, env)
     return env.ROOM.getByName(target.id).fetch(asAuthenticatedUser(request, session.userId))
