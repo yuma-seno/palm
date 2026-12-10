@@ -13,14 +13,15 @@ function rememberedSeat(code: string, seats: number): number {
   return clampRemembered(Number(sessionStorage.getItem(seatKey(code))), seats)
 }
 
-export function useRoom(code: string, token: string) {
+export function useRoom(code: string, token: string | null) {
   const [state, setState] = useState<TableState | null>(null)
   const [connection, setConnection] = useState<Connection>('connecting')
   const [error, setError] = useState<string | null>(null)
   const socket = useRef<RoomSocket | null>(null)
 
   useEffect(() => {
-    if (code === '') return
+    // No token yet is a guest who is still being signed in: nothing to connect.
+    if (code === '' || token === null) return
     const url = new URL(`/api/rooms/${encodeURIComponent(code)}/ws`, window.location.href)
     url.protocol = url.protocol === 'https:' ? 'wss:' : 'ws:'
     url.searchParams.set('token', token)
