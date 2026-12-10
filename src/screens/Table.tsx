@@ -11,6 +11,7 @@ import { useBetDrag } from '../table/useBetDrag'
 import { Felt } from '../ui/Felt'
 import { LiveEdge } from '../ui/LiveEdge'
 import { Y_COMMIT, y, Y_STATE } from '../ui/design'
+import { enterFullscreenOnce } from '../fullscreenOnce'
 import { vibrate } from '../haptics'
 import { sound } from '../sound'
 import type { Action, TableState } from '../game'
@@ -108,7 +109,10 @@ export function Table({
   }
 
   return (
-    <div ref={root} className="screen gesture">
+    // A player seated after the game has started never passes the waiting screen
+    // that asks for the whole screen, so the table asks on their first tap. The
+    // screen keeps no flag of its own: it unmounts for the showdown between hands.
+    <div ref={root} className="screen gesture" onPointerDown={enterFullscreenOnce}>
       <Felt />
       <LiveEdge on={state.isTurn} />
 
