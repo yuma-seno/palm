@@ -45,7 +45,19 @@ export interface HandPlayerRow {
   vpip: boolean
   pfr: boolean
   threeBet: boolean
+  /**
+   * Whether the preflop price was already raised when this player acted. A 3-bet
+   * is only a 3-bet against a raise, so the row records the chance to make one
+   * and not just the act.
+   */
+  threeBetOpportunity: boolean
   stealAttempt: boolean
+  /**
+   * Whether it was folded to this player in a stealing position. Same reason as
+   * the 3-bet: "attempted to steal" divided by every hand played is not a steal
+   * rate.
+   */
+  stealOpportunity: boolean
   sawFlop: boolean
   foldedOn: Street | null
   wentShowdown: boolean
@@ -55,6 +67,31 @@ export interface HandPlayerRow {
   actions: StreetActions
   /** The blinds of the room the hand was played in, as `"10/20"`. */
   blinds: string
+}
+
+/**
+ * How often out of how many chances. The API answers with both and lets the
+ * screen divide, so a card can show the sample behind a percentage and nothing
+ * ever divides by zero.
+ */
+export interface Ratio {
+  numerator: number
+  denominator: number
+}
+
+/** The ten statistics `hand_players` adds up to, as `GET /api/stats` returns them. */
+export interface PlayerStats {
+  hands: number
+  vpip: Ratio
+  pfr: Ratio
+  ats: Ratio
+  threeBet: Ratio
+  wtsd: Ratio
+  wsd: Ratio
+  wwsf: Ratio
+  folds: { flop: Ratio; turn: Ratio; river: Ratio }
+  aggression: Ratio
+  won: Ratio
 }
 
 /**
@@ -145,7 +182,9 @@ export function extractHandPlayers(
       vpip: facts.vpip,
       pfr: facts.pfr,
       threeBet: facts.threeBet,
+      threeBetOpportunity: facts.threeBetOpportunity,
       stealAttempt: facts.stealAttempt,
+      stealOpportunity: facts.stealOpportunity,
       sawFlop: folded !== 'preflop' && flopDealt,
       foldedOn: folded,
       wentShowdown,
@@ -163,14 +202,18 @@ interface PreflopFacts {
   vpip: boolean
   pfr: boolean
   threeBet: boolean
+  threeBetOpportunity: boolean
   stealAttempt: boolean
+  stealOpportunity: boolean
 }
 
 const NO_FACTS: PreflopFacts = {
   vpip: false,
   pfr: false,
   threeBet: false,
+  threeBetOpportunity: false,
   stealAttempt: false,
+  stealOpportunity: false,
 }
 
 /**
@@ -178,6 +221,12 @@ const NO_FACTS: PreflopFacts = {
  * a 3-bet is a raise over a raise, and a steal is a raise with nobody in front of
  * it. A raise is any action that moved the price — a `bet`, or an all-in too big
  * to be a call — because the screen sends a jam as `allin` and not as a `bet`.
+ *
+ * The chances are read off the same walk. A steal belongs to the first action:
+ * either it was folded round to a stealing position or it was not. A 3-bet
+ * belongs to every action with somebody else's raise standing, because a player
+ * whose first action was an open can be raised into and re-raise over it — the
+ * raise they answer is not always the first thing they meet.
  */
 function preflopFacts(
   log: readonly LoggedAction[],
@@ -188,7 +237,14 @@ function preflopFacts(
   let foldedBefore = true
   for (const entry of log) {
     if (entry.street !== 'preflop') continue
+    const first = !facts.has(entry.seat)
     const fact = facts.get(entry.seat) ?? { ...NO_FACTS }
+    if (first) {
+      const position = positions.get(entry.seat)
+      fact.stealOpportunity =
+        foldedBefore && (position === 'co' || position === 'btn' || position === 'sb')
+    }
+    if (raised) fact.threeBetOpportunity = true
     if (entry.action === 'call' || entry.action === 'bet' || entry.action === 'allin') {
       fact.vpip = true
     }

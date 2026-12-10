@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
-import { createRoom, type Room } from './api'
+import { createRoom, fetchStats, type Room } from './api'
 import { afterGamePending, clearAfterGame, markAfterGame } from './afterGame'
 import { usePlayerToken } from './player'
 import { go, useRoute } from './router'
@@ -7,6 +7,7 @@ import { path } from './routes'
 import { loadSession, type Session } from './session'
 import { useSignIn } from './useSignIn'
 import { useRoom } from './useRoom'
+import type { PlayerStats } from '../game/stats'
 import { AfterGame } from './screens/AfterGame'
 import { Home } from './screens/Home'
 import { JoinScan } from './screens/JoinScan'
@@ -14,6 +15,7 @@ import { Me } from './screens/Me'
 import { RoomCreate } from './screens/RoomCreate'
 import { SeatWait } from './screens/SeatWait'
 import { Showdown } from './screens/Showdown'
+import { Stats } from './screens/Stats'
 import { Table } from './screens/Table'
 import { y } from './ui/design'
 import { Felt } from './ui/Felt'
@@ -35,6 +37,9 @@ export default function App() {
   if (route.name === 'scan') {
     return <JoinScan onJoin={(code) => go(path.room(code))} onClose={() => go(path.home)} />
   }
+  if (route.name === 'stats') {
+    return session ? <StatsRoute session={session} /> : <TopRoute onSession={setSession} />
+  }
   if (route.name === 'room') {
     return <RoomRoute code={route.code} session={session} />
   }
@@ -49,7 +54,35 @@ export default function App() {
  * between the two is worse than one pair of URLs with one screen.
  */
 function MeRoute() {
-  return <Me onCreate={() => go(path.create)} onJoin={() => go(path.scan)} />
+  return (
+    <Me
+      onCreate={() => go(path.create)}
+      onJoin={() => go(path.scan)}
+      onStats={() => go(path.stats)}
+    />
+  )
+}
+
+/** The statistics screen, read once for the account this device is signed in as. */
+function StatsRoute({ session }: { session: Session }) {
+  const [stats, setStats] = useState<PlayerStats | null>(null)
+  const [failed, setFailed] = useState(false)
+
+  useEffect(() => {
+    let live = true
+    fetchStats(session.token)
+      .then((value) => {
+        if (live) setStats(value)
+      })
+      .catch(() => {
+        if (live) setFailed(true)
+      })
+    return () => {
+      live = false
+    }
+  }, [session.token])
+
+  return <Stats stats={stats} failed={failed} onBack={() => go(path.me)} />
 }
 
 /** The top for a device with no passkey, and the offer a finished hand leaves. */

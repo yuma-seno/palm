@@ -7,11 +7,16 @@ import { Brand } from './Brand'
  * The top with an account. What a returning player does, in the order the table
  * wants it: open a room of their own, sit down at somebody else's, or look at
  * how they have been playing.
- *
- * The stats screen is `50`'s; this is where its door is, and until that screen
- * exists the door is a label rather than a press that goes nowhere.
  */
-export function Me({ onCreate, onJoin }: { onCreate: () => void; onJoin: () => void }) {
+export function Me({
+  onCreate,
+  onJoin,
+  onStats,
+}: {
+  onCreate: () => void
+  onJoin: () => void
+  onStats: () => void
+}) {
   return (
     <div className="screen">
       <Felt />
@@ -66,7 +71,13 @@ export function Me({ onCreate, onJoin }: { onCreate: () => void; onJoin: () => v
         }}
       />
       <div style={{ position: 'absolute', left: 0, right: 0, top: y(750), textAlign: 'center' }}>
-        <div style={{ fontSize: 13, letterSpacing: '0.03em', color: 'var(--ivory-64)' }}>成績</div>
+        <button
+          type="button"
+          onClick={onStats}
+          style={{ fontSize: 13, letterSpacing: '0.03em', color: 'var(--ivory-64)' }}
+        >
+          成績
+        </button>
         <div
           style={{
             paddingTop: 8,
@@ -75,7 +86,7 @@ export function Me({ onCreate, onJoin }: { onCreate: () => void; onJoin: () => v
             color: 'var(--ivory-50)',
           }}
         >
-          集計の画面は準備中です
+          打ったハンドの集計を見る
         </div>
       </div>
     </div>

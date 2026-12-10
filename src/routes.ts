@@ -6,6 +6,7 @@
 export type Route =
   | { name: 'home' }
   | { name: 'me' }
+  | { name: 'stats' }
   | { name: 'create' }
   | { name: 'scan' }
   | { name: 'room'; code: string }
@@ -13,6 +14,7 @@ export type Route =
 export const path = {
   home: '/',
   me: '/me',
+  stats: '/stats',
   create: '/new',
   scan: '/scan',
   room: (code: string) => `/r/${code}`,
@@ -23,6 +25,7 @@ export function parseRoute(pathname: string): Route {
   const parts = pathname.split('/').filter(Boolean)
   if (parts.length === 0) return { name: 'home' }
   if (parts[0] === 'me') return { name: 'me' }
+  if (parts[0] === 'stats') return { name: 'stats' }
   if (parts[0] === 'new') return { name: 'create' }
   if (parts[0] === 'scan') return { name: 'scan' }
   if (parts[0] === 'r' && parts[1]) return { name: 'room', code: decodeURIComponent(parts[1]) }

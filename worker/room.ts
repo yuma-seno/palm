@@ -269,9 +269,9 @@ export class Room extends DurableObject<Env> {
     const insert = this.env.DB.prepare(
       `INSERT INTO hand_players (
          room_id, hand_no, played_at, user_id, seat, position, vpip, pfr, three_bet,
-         steal_attempt, saw_flop, folded_on, went_showdown, won_showdown, won_hand,
-         chips_won, actions, blinds
-       ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+         three_bet_opportunity, steal_attempt, steal_opportunity, saw_flop, folded_on,
+         went_showdown, won_showdown, won_hand, chips_won, actions, blinds
+       ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     )
     try {
       await this.env.DB.batch(
@@ -286,7 +286,9 @@ export class Room extends DurableObject<Env> {
             Number(row.vpip),
             Number(row.pfr),
             Number(row.threeBet),
+            Number(row.threeBetOpportunity),
             Number(row.stealAttempt),
+            Number(row.stealOpportunity),
             Number(row.sawFlop),
             row.foldedOn,
             Number(row.wentShowdown),
