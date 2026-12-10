@@ -57,7 +57,12 @@ export interface HandPlayerRow {
   blinds: string
 }
 
-/** How a guest's identity reads: a guest's hand belongs to nobody's statistics. */
+/**
+ * How a guest's identity reads: a guest's hand belongs to nobody's statistics.
+ * The id itself is made in `worker/auth/token.ts` (`isGuest`), which this module
+ * cannot import without taking the Worker's runtime into the poker rules —
+ * `test/hand-players.test.ts` is what holds the two spellings together.
+ */
 const GUEST = 'guest:'
 
 /**

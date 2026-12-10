@@ -1,6 +1,6 @@
 import { env } from 'cloudflare:test'
 import { expect, test } from 'vitest'
-import { register } from './account'
+import { guest, register } from './account'
 import { newRoom, open, until, type Client, type WireState } from './table'
 
 /** One row of `hand_players`, as D1 hands it back. */
@@ -25,9 +25,13 @@ interface HandRow {
   blinds: string
 }
 
-/** Everything D1 holds about the hands played so far, in the order they were played. */
-async function handRows(): Promise<HandRow[]> {
-  const { results } = await env.DB.prepare('SELECT * FROM hand_players ORDER BY hand_no, seat').all<HandRow>()
+/** Everything D1 holds about one room's hands, in the order they were played. */
+async function handRows(room: string): Promise<HandRow[]> {
+  const { results } = await env.DB.prepare(
+    'SELECT * FROM hand_players WHERE room_id = ? ORDER BY hand_no, seat',
+  )
+    .bind(room)
+    .all<HandRow>()
   return results
 }
 
@@ -55,6 +59,25 @@ async function take(
       index === actor
         ? undefined
         : until(client, (message) => message.type === 'state', marks[index]),
+    ),
+  )
+}
+
+/** Open a socket and take the seat: the two messages a player sits down with. */
+async function seat(token: string, room: string, seatNumber: number): Promise<Client> {
+  const client = await open(token, room)
+  await until(client, (message) => message.type === 'state')
+  client.send({ type: 'join', seat: seatNumber })
+  await until(client, (message) => message.state?.seat === seatNumber)
+  return client
+}
+
+/** Wait for the room to deal the next hand to every player at the table. */
+async function dealt(table: Client[]): Promise<void> {
+  const marks = table.map((client) => client.log.length)
+  await Promise.all(
+    table.map((client, index) =>
+      until(client, (message) => message.state?.phase === 'preflop', marks[index]),
     ),
   )
 }
@@ -87,37 +110,25 @@ test(
     const code = await newRoom(accounts[0].body.token, { smallBlind: 10, bigBlind: 20, seats: 4 })
 
     const table: Client[] = []
-    for (const [seat, account] of accounts.entries()) {
-      const client = await open(account.body.token, code)
-      await until(client, (message) => message.type === 'state')
-      client.send({ type: 'join', seat })
-      await until(client, (message) => message.state?.seat === seat)
-      table.push(client)
+    for (const [seatNumber, account] of accounts.entries()) {
+      table.push(await seat(account.body.token, code, seatNumber))
     }
 
     // The first hand: nobody folds, so all four are still in at the showdown.
-    await Promise.all(
-      table.map((client) => until(client, (message) => message.state?.phase === 'preflop')),
-    )
+    await dealt(table)
     await playHand(table)
 
     // The room deals again on its own once the table has been quiet for a moment.
-    const marks = table.map((client) => client.log.length)
-    await Promise.all(
-      table.map((client, index) =>
-        until(client, (message) => message.state?.phase === 'preflop', marks[index]),
-      ),
-    )
+    await dealt(table)
     // The second hand: the first player to act folds.
     const folder = table.findIndex((client) => latest(client)?.isTurn === true)
     expect(folder).toBeGreaterThanOrEqual(0)
     await take(table, folder, { action: 'fold' })
     await playHand(table)
 
-    const rows = await handRows()
+    const rows = await handRows(code)
     expect(rows).toHaveLength(8)
     for (const row of rows) {
-      expect(row.room_id).toBe(code)
       expect(row.blinds).toBe('10/20')
       expect(userIds).toContain(row.user_id)
       expect(row.played_at).toBeGreaterThan(0)
@@ -145,11 +156,40 @@ test(
     expect(second.map((row) => row.user_id)).toEqual(userIds)
     const folded = second.filter((row) => row.folded_on !== null)
     expect(folded).toHaveLength(1)
-    expect(folded[0]).toMatchObject({ folded_on: 'preflop', saw_flop: 0, went_showdown: 0, won_hand: 0 })
+    expect(folded[0]).toMatchObject({
+      folded_on: 'preflop',
+      saw_flop: 0,
+      went_showdown: 0,
+      won_hand: 0,
+    })
     const stayed = second.filter((row) => row.folded_on === null)
     expect(stayed).toHaveLength(3)
     expect(stayed.every((row) => row.saw_flop === 1 && row.went_showdown === 1)).toBe(true)
     expect(second.reduce((sum, row) => sum + row.chips_won, 0)).toBe(0)
+  },
+  30_000,
+)
+
+test(
+  'a hand played only by guests writes no row',
+  async () => {
+    // The room is made by an account, but nobody with one sits down: both seats
+    // belong to guests, and a guest's hand is nobody's statistics.
+    const host = await register('Host')
+    const code = await newRoom(host.body.token, { smallBlind: 10, bigBlind: 20, seats: 4 })
+
+    const table = [
+      await seat((await guest()).token, code, 0),
+      await seat((await guest()).token, code, 1),
+    ]
+
+    await dealt(table)
+    await playHand(table)
+    expect(phaseOf(table)).toBe('showdown')
+
+    // The account four sit in the other test: the write path itself is known to
+    // work, so an empty room here says the guests are the reason.
+    expect(await handRows(code)).toEqual([])
   },
   30_000,
 )
