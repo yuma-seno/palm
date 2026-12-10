@@ -1,0 +1,281 @@
+diff --git a/.github/atomaton/config.yaml b/.github/atomaton/config.yaml
+index 1055e62..39a902b 100644
+--- a/.github/atomaton/config.yaml
++++ b/.github/atomaton/config.yaml
+@@ -74,17 +74,19 @@ deploy:
+   #
+   # `production` is everything this project needs in Cloudflare:
+   #
+-  #   - `npm run deploy` builds, then `scripts/provision.mjs` takes the account id
+-  #     from CLOUDFLARE_API_TOKEN, creates the `palm-poker` D1 database when the
+-  #     account has none, writes both ids into the built configuration and applies
+-  #     the migrations, then `wrangler deploy` ships the Worker.
++  #   - `npm run deploy` builds, then `scripts/provision.mjs` takes the account
++  #     CLOUDFLARE_ACCOUNT_ID names and skips account discovery, creates the
++  #     `palm-poker` D1 database when the account has none, writes both ids into the
++  #     built configuration and applies the migrations, then `wrangler deploy` ships
++  #     the Worker. Every command in this job gets the variable, so wrangler's own
++  #     account discovery is skipped as well.
+   #   - the second command sets the one thing `wrangler deploy` does not: AUTH_SECRET,
+   #     which signs session tokens. It comes from the repository rather than being
+   #     generated here, so that a deploy can never rotate a live signing key, and it
+   #     is set after the Worker exists on the first deployment.
+   on_merge:
+     - name: production
+-      secrets: [CLOUDFLARE_API_TOKEN, AUTH_SECRET]
++      secrets: [CLOUDFLARE_API_TOKEN, CLOUDFLARE_ACCOUNT_ID, AUTH_SECRET]
+       commands:
+         - npm run deploy
+         - 'test -n "$AUTH_SECRET" || { echo "AUTH_SECRET is empty: add the repository secret AUTH_SECRET" >&2; exit 1; }; printf "%s" "$AUTH_SECRET" | npx wrangler secret put AUTH_SECRET'
+diff --git a/README.md b/README.md
+index 7268951..b0d3250 100644
+--- a/README.md
++++ b/README.md
+@@ -125,9 +125,10 @@ Worker は検証に通ったリクエストへ `X-User-Id` ヘッダを付けて
+ 
+ ## デプロイ
+ 
+-main にマージされるたびに、Cloudflare の構成ごと自動で公開されます。人が設定するのは GitHub のシークレット 2 つだけです（Cloudflare の API トークンと、パスキーの署名鍵）。手順の全文は [`docs/deploy.md`](docs/deploy.md) にあります。
++main にマージされるたびに、Cloudflare の構成ごと自動で公開されます。人が設定するのは GitHub のシークレット 3 つだけです（Cloudflare の API トークンとアカウント ID、パスキーの署名鍵）。手順の全文は [`docs/deploy.md`](docs/deploy.md) にあります。
+ 
+ - `CLOUDFLARE_API_TOKEN`（リポジトリのシークレット）— Workers と D1 を触れるトークン。Cloudflare の「Edit Cloudflare Workers」テンプレートに `D1` の `Edit` を足して作ります
++- `CLOUDFLARE_ACCOUNT_ID`（リポジトリのシークレット）— 配備先のアカウント ID。設定すると provision も wrangler もアカウント発見をせず、この ID を使います
+ - `AUTH_SECRET`（リポジトリのシークレット）— `openssl rand -hex 32` の実行結果。パスキー認証のトークンに署名する鍵です
+ 
+ `npm run deploy` が 1 コマンドで次の順に進みます（CI でも手元でも同じです）。
+@@ -136,7 +137,7 @@ main にマージされるたびに、Cloudflare の構成ごと自動で公開
+ 2. `node scripts/provision.mjs` — D1 の用意とマイグレーションの適用
+ 3. `wrangler deploy`
+ 
+-手順 2 が [`scripts/provision.mjs`](scripts/provision.mjs) です。トークンからアカウント ID を読み、`palm-poker` の D1 データベースを探して（無ければ作り）、その id をビルド済みの `dist/palm_poker/wrangler.json` に書き込みます。`wrangler deploy` はこのファイルを読むので、`wrangler.jsonc` は `00000000-...` の仮の値のままです。ローカル開発もこのままで動きます。
++手順 2 が [`scripts/provision.mjs`](scripts/provision.mjs) です。`CLOUDFLARE_ACCOUNT_ID` をアカウントとして使い（無ければトークンから読み）、`palm-poker` の D1 データベースを探して（無ければ作り）、その id をビルド済みの `dist/palm_poker/wrangler.json` に書き込みます。`wrangler deploy` はこのファイルを読むので、`wrangler.jsonc` は `00000000-...` の仮の値のままです。ローカル開発もこのままで動きます。
+ 
+ `AUTH_SECRET` は `wrangler deploy` では設定されません。CI はデプロイの後に `wrangler secret put` で Worker のシークレットとして入れます（`config.yaml` の `deploy.on_merge`）。手元で試すときは `npx wrangler login` のあと `npm run deploy` です。
+ 
+diff --git a/docs/deploy.md b/docs/deploy.md
+index ddce119..8a8a448 100644
+--- a/docs/deploy.md
++++ b/docs/deploy.md
+@@ -1,13 +1,13 @@
+ # Palm Poker: Cloudflare へのデプロイ手順
+ 
+-人が設定するのは GitHub のシークレット 2 つだけです（Cloudflare の API トークンと、パスキーの署名鍵）。それが済むと、main にマージされるたびに、Cloudflare 側の構成ごと自動で更新されます。
++人が設定するのは GitHub のシークレット 3 つだけです（Cloudflare の API トークンとアカウント ID、パスキーの署名鍵）。それが済むと、main にマージされるたびに、Cloudflare 側の構成ごと自動で更新されます。
+ 
+ ## 何が自動で、何が人の手か
+ 
+ main へのマージで `npm run deploy` が走り、次の順に進みます。
+ 
+ 1. `npm run build` — `dist/client` と `dist/palm_poker` を作る
+-2. `node scripts/provision.mjs` — トークンからアカウント ID を読み、`palm-poker` の D1 データベースを探す（無ければ作る）。得た `database_id` をビルド済みの `dist/palm_poker/wrangler.json` に書き、`migrations/0001_auth.sql` を適用する。最後に `workers.dev` のサブドメインを確かめ、無ければ Cloudflare の API で登録する（アカウント名の slug。他のアカウントが同じ名前を持っていれば末尾に 4 文字を足した名前）
++2. `node scripts/provision.mjs` — `CLOUDFLARE_ACCOUNT_ID` をアカウントとして使う（設定されていなければトークンからアカウントを読む）。`palm-poker` の D1 データベースを探す（無ければ作る）。得た `database_id` をビルド済みの `dist/palm_poker/wrangler.json` に書き、`migrations/0001_auth.sql` を適用する。最後に `workers.dev` のサブドメインを確かめ、無ければ Cloudflare の API で登録する（アカウント名の slug。アカウント名が分からないときは Worker 名 `palm-poker` の slug。他のアカウントが同じ名前を持っていれば末尾に 4 文字を足した名前）
+ 3. `wrangler deploy` — Worker・Durable Object・静的アセットを公開する
+ 
+ リポジトリの `wrangler.jsonc` は仮の `database_id` のままです。provision はビルド成果物だけを書き換えるので、ローカル開発はアカウントなしで今までどおり動きます。
+@@ -26,20 +26,23 @@ main へのマージで `npm run deploy` が走り、次の順に進みます。
+ 
+ 手順 3 が要ります。Cloudflare が公開しているテンプレートの権限一覧（https://developers.cloudflare.com/fundamentals/api/reference/template/）によると、「Edit Cloudflare Workers」が与えるのは Workers Routes・Workers Scripts・Workers KV Storage・Workers Tail・Workers R2 Storage・Account Settings・User Details・User Memberships で、D1 は入っていません。`D1` の `Edit` は D1 への書き込み権限です（https://developers.cloudflare.com/fundamentals/api/reference/permissions/）。足し忘れると、最初のデプロイが `d1 list` の認証エラーで止まります。
+ 
+-アカウント ID はこのトークンから provision が読むので、調べて設定する必要はありません。テンプレートにはアカウントを読むための `Account Settings Read` と `User Memberships Read` が入っています。provision はまず `GET /accounts` を呼び、これが断られたときだけ `wrangler whoami` に切り替わります。`GET /accounts` が要るのは `Account Settings Read` だけで、`wrangler whoami` のアカウント発見は `User Memberships Read` に依存します（この権限が無いと whoami は「Failed to automatically retrieve account IDs」で落ちます）。つまりテンプレートの権限を削らずに発行すればどちらの経路でも動き、`User Memberships Read` を外したトークンでも `GET /accounts` の側で通ります。トークンが 2 つ以上のアカウントを読める場合は、どちらに配備するかを provision は決められないので、一覧を名指しして止まります。そのときは Account Resources を 1 アカウントに絞って再発行してください。
++アカウント ID はこのトークンから provision が読めるので、必須ではありません。テンプレートにはアカウントを読むための `Account Settings Read` と `User Memberships Read` が入っています。provision はまず `GET /accounts` を呼び、これが断られたときだけ `wrangler whoami` に切り替わります。`GET /accounts` が要るのは `Account Settings Read` だけで、`wrangler whoami` のアカウント発見は `User Memberships Read` に依存します（この権限が無いと whoami は「Failed to automatically retrieve account IDs」で落ちます）。つまりテンプレートの権限を削らずに発行すればどちらの経路でも動き、`User Memberships Read` を外したトークンでも `GET /accounts` の側で通ります。トークンが 2 つ以上のアカウントを読める場合は、どちらに配備するかを provision は決められないので、一覧を名指しして止まります。そのときは Account Resources を 1 アカウントに絞って再発行してください。
+ 
+-## 2. GitHub のシークレット 2 つ
++手順 2 で `CLOUDFLARE_ACCOUNT_ID` を設定しておけば、provision はこのアカウント発見そのものを行わないので、上の 2 つの権限のどちらにも頼りません。
+ 
+-https://github.com/yuma-seno/palm/settings/secrets/actions を開き、「New repository secret」で次の 2 つを登録します。
++## 2. GitHub のシークレット 3 つ
++
++https://github.com/yuma-seno/palm/settings/secrets/actions を開き、「New repository secret」で次の 3 つを登録します。
+ 
+ | Name | Value |
+ | --- | --- |
+ | `CLOUDFLARE_API_TOKEN` | 手順 1 のトークン |
++| `CLOUDFLARE_ACCOUNT_ID` | アカウント ID。ダッシュボードの右側に出ているか、`npx wrangler whoami` で分かります |
+ | `AUTH_SECRET` | `openssl rand -hex 32` の出力（64 文字） |
+ 
+ `AUTH_SECRET` はパスキー認証のトークンに署名する鍵です。デプロイのたびに作り直すと、そのつど全員のトークンが無効になります。Worker のシークレットとして初回だけ生成し、以後は読まない案も検討しましたが、値を持ち出せず、入れ替えが「消して次のデプロイに任せる」になるため、リポジトリのシークレットを正としています。デプロイは毎回この値で Worker のシークレットを上書きするので、両者がずれることはありません。
+ 
+-`CLOUDFLARE_ACCOUNT_ID` は要りません。以前の手順で登録した場合は消してかまいません。
++`CLOUDFLARE_ACCOUNT_ID` は、deploy の job のコマンドすべてに同じ名前の環境変数として渡ります。provision はアカウント発見（`GET /accounts` も `wrangler whoami` も）を丸ごと飛ばしてこの ID を使うので、トークンがアカウントを読めなくても D1 の段に進めます。同じ変数が `wrangler deploy` と `wrangler secret put` にも渡るので、wrangler 自身のアカウント発見もそこで省かれます。未設定でも動きますが、その場合は provision がトークンからアカウントを読むので、`Account Settings Read` か `User Memberships Read` のどちらかがトークンに要ります（手順 1）。設定しておくほうが確実です。
+ 
+ ## 3. 最初のデプロイ
+ 
+@@ -55,7 +58,8 @@ https://github.com/yuma-seno/palm/settings/secrets/actions を開き、「New re
+ 
+ | 行 | 意味 |
+ | --- | --- |
+-| `provision: the API token belongs to the account ...` | トークンからアカウントを読めた |
++| `provision: the account is ... (from CLOUDFLARE_ACCOUNT_ID)` | `CLOUDFLARE_ACCOUNT_ID` をそのままアカウントとして使った（アカウント発見はしていない）。ID だけなのでアカウント名は出ません |
++| `provision: the API token belongs to the account ...` | 変数が無く、トークンからアカウントを読めた（`CLOUDFLARE_ACCOUNT_ID` を設定していればこの行は出ません） |
+ | `provision: the D1 database ... is ...` | `palm-poker` のデータベースが見つかった（この前に `has no D1 database ... creating it` が出れば作った） |
+ | `provision: wrote the account and the database id into ...` | ビルド済みの設定を書き換えた |
+ | `provision: applied the migrations to ...` | マイグレーションが通った |
+diff --git a/scripts/provision.mjs b/scripts/provision.mjs
+index 5516ee3..ad16639 100644
+--- a/scripts/provision.mjs
++++ b/scripts/provision.mjs
+@@ -6,7 +6,8 @@
+  * `wrangler deploy` creates them. A D1 database is not: it is made through the
+  * account API and its id has to be in the configuration the deploy reads. This
+  * script finds the database or creates it, writes its id — and the account the
+- * token belongs to — into the built configuration, and applies the migrations.
++ * token belongs to, or the one `CLOUDFLARE_ACCOUNT_ID` names — into the built
++ * configuration, and applies the migrations.
+  *
+  * An account's workers.dev subdomain is the other. `wrangler deploy` asks a
+  * first-time account whether to register one instead of registering it, and a
+@@ -145,6 +146,31 @@ export async function accountOfToken(
+   }
+ }
+ 
++/**
++ * The account this deployment is for, as `{ id, name }`. `CLOUDFLARE_ACCOUNT_ID`
++ * answers it when it is set, and then nothing is discovered: a named account
++ * needs no discovery, and every discovery path needs a permission the token may
++ * not carry — `Account Settings Read` for `/accounts`, `User Memberships Read`
++ * for whoami — so a valid token can fail to name its own account.
++ *
++ * Only the id is known from the variable, so an account named this way is
++ * `{ id }` with no `name`, and the caller falls back to the Worker's name.
++ *
++ * Empty leaves the account to be found as it was: the account API when there is a
++ * token to call it with, whoami otherwise. `env` is an argument rather than
++ * `process.env` so both answers are testable without the suite's environment.
++ */
++export async function accountOfEnv(
++  env,
++  fetchImpl = fetch,
++  readWhoami = () => JSON.parse(wrangler(['whoami', '--json'])),
++) {
++  const named = env.CLOUDFLARE_ACCOUNT_ID ?? ''
++  if (named !== '') return { id: named }
++  const token = env.CLOUDFLARE_API_TOKEN ?? ''
++  return token === '' ? firstAccount(readWhoami()) : accountOfToken(token, fetchImpl, readWhoami)
++}
++
+ /**
+  * The id of `name` among `wrangler d1 list --json`'s databases, or null when the
+  * account has no such database yet. That listing answers with `[{uuid, name, ...}]`.
+@@ -317,14 +343,13 @@ async function main() {
+   }
+ 
+   const token = process.env.CLOUDFLARE_API_TOKEN ?? ''
+-  // A CI deploy arrives with a token, and asking the account API with it is the
+-  // cheaper of the two ways to find the account. Without one — `wrangler login`
+-  // leaves no token behind — there is nothing to call that API with, and whoami
+-  // is what knows the answer.
+-  const account =
+-    token === '' ? firstAccount(JSON.parse(wrangler(['whoami', '--json']))) : await accountOfToken(token)
++  const account = await accountOfEnv(process.env)
+   const accountId = account.id
+-  log(`the API token belongs to the account ${account.name} (${accountId})`)
++  log(
++    account.name === undefined
++      ? `the account is ${accountId} (from CLOUDFLARE_ACCOUNT_ID)`
++      : `the API token belongs to the account ${account.name} (${accountId})`,
++  )
+ 
+   // Said in the environment from here on: a person can belong to more than one
+   // account, and every later command has to act on the token's own.
+@@ -353,8 +378,9 @@ async function main() {
+   } else {
+     // The account's own name is the one the person recognises in the URL. The
+     // Worker's name is the fallback for an account named in characters a DNS
+-    // label cannot hold — a name in Japanese, say.
+-    const subdomain = subdomainSlug(account.name) || subdomainSlug(config.name)
++    // label cannot hold — a name in Japanese, say — and the only name there is
++    // when CLOUDFLARE_ACCOUNT_ID named the account.
++    const subdomain = subdomainSlug(account.name ?? '') || subdomainSlug(config.name)
+     const registered = await ensureSubdomain({
+       accountId,
+       subdomain,
+diff --git a/test/provision.test.mjs b/test/provision.test.mjs
+index f7963b2..46930b8 100644
+--- a/test/provision.test.mjs
++++ b/test/provision.test.mjs
+@@ -3,7 +3,7 @@ import { resolve } from 'node:path'
+ import { describe, expect, it } from 'vitest'
+ import {
+   accountIdOf,
+-  accountOfToken,
++  accountOfEnv,
+   databaseIdOf,
+   ensureSubdomain,
+   provisioned,
+@@ -164,7 +164,7 @@ function ensure(overrides) {
+ // the stub above and stand in for whoami with a function: the fallback would
+ // otherwise run `npx wrangler` against whatever credential the machine has.
+ 
+-function discover(responses, whoami) {
++function fromEnv(env, responses, whoami) {
+   const { fetchImpl, calls } = stub(responses)
+   const asked = []
+   const readWhoami = () => {
+@@ -172,9 +172,12 @@ function discover(responses, whoami) {
+     if (whoami instanceof Error) throw whoami
+     return whoami
+   }
+-  return { calls, asked, run: () => accountOfToken('token', fetchImpl, readWhoami) }
++  return { calls, asked, run: () => accountOfEnv(env, fetchImpl, readWhoami) }
+ }
+ 
++/** The environment a deploy has when nothing names the account: the token is the only way to it. */
++const discover = (responses, whoami) => fromEnv({ CLOUDFLARE_API_TOKEN: 'token' }, responses, whoami)
++
+ const ACCOUNT_NOT_LISTED = {
+   status: 403,
+   body: { success: false, errors: [{ code: 10000, message: 'Authentication error' }] },
+@@ -239,6 +242,53 @@ describe('the account a token belongs to', () => {
+   })
+ })
+ 
++// A deploy job that names the account does not ask for it: the id is the whole
++// answer, and the only thing left unknown is the name the subdomain is made from.
++
++const NOT_ASKED = new Error('the account must not be discovered')
++
++describe('the account CLOUDFLARE_ACCOUNT_ID names', () => {
++  it('is that id, with no request to the account API and no whoami', async () => {
++    const { calls, asked, run } = fromEnv(
++      { CLOUDFLARE_ACCOUNT_ID: WHOAMI.accounts[0].id, CLOUDFLARE_API_TOKEN: 'token' },
++      [],
++      NOT_ASKED,
++    )
++
++    await expect(run()).resolves.toEqual({ id: WHOAMI.accounts[0].id })
++    expect(calls).toEqual([])
++    expect(asked).toEqual([])
++  })
++
++  it('is that id even with no token, as the deploy after a `wrangler login` has none', async () => {
++    const { calls, asked, run } = fromEnv({ CLOUDFLARE_ACCOUNT_ID: 'env-account' }, [], NOT_ASKED)
++
++    await expect(run()).resolves.toEqual({ id: 'env-account' })
++    expect(calls).toEqual([])
++    expect(asked).toEqual([])
++  })
++
++  it('is discovered from the token when the variable is empty', async () => {
++    const { calls, asked, run } = fromEnv(
++      { CLOUDFLARE_ACCOUNT_ID: '', CLOUDFLARE_API_TOKEN: 'token' },
++      [{ body: { success: true, result: [WHOAMI.accounts[0]] } }],
++      WHOAMI,
++    )
++
++    await expect(run()).resolves.toEqual(WHOAMI.accounts[0])
++    expect(calls.map((call) => call.url)).toEqual([ACCOUNTS_URL])
++    expect(asked).toEqual([])
++  })
++
++  it('is read from whoami when neither the variable nor a token is there', async () => {
++    const { calls, asked, run } = fromEnv({}, [], WHOAMI)
++
++    await expect(run()).resolves.toEqual(WHOAMI.accounts[0])
++    expect(calls).toEqual([])
++    expect(asked).toHaveLength(1)
++  })
++})
++
+ describe('the workers.dev subdomain a first deploy needs', () => {
+   it('is the one the account already has, and is not registered a second time', async () => {
+     const { fetchImpl, calls } = stub([{ body: { success: true, result: { subdomain: 'someone' } } }])
