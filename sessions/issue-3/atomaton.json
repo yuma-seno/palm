@@ -6,7 +6,7 @@
     },
     {
       "role": "user",
-      "content": "Issue #3: アカウントがなくても対局できるようにしたい\n**Labels:** atomaton/waiting-for-person\n\nアカウントを持ってる人がルームを作ったら、それ以外の人は QR コードを読み込むことで、ルームに参加できるようにしたい。\nログインしてればそのアカウントで参加でき、してなければ参加できない。\n\nちょっと話は違うけど、ゲストとして入ってきた人はPWAとしてインストールしてないからただのブラウザ画面で開くじゃん？\nそしたら画面にバーが出てきてしまうけど、それは結構嫌だな。PWAとしてインストールしなくても全画面表示にする方法ってある？",
+      "content": "Issue #3: アカウントがなくても対局できるようにしたい\n**Labels:** atomaton/in-progress\n\nアカウントを持ってる人がルームを作ったら、それ以外の人は QR コードを読み込むことで、ルームに参加できるようにしたい。\nログインしてればそのアカウントで参加でき、してなければ参加できない。\n\nちょっと話は違うけど、ゲストとして入ってきた人はPWAとしてインストールしてないからただのブラウザ画面で開くじゃん？\nそしたら画面にバーが出てきてしまうけど、それは結構嫌だな。PWAとしてインストールしなくても全画面表示にする方法ってある？",
       "atoma_metadata": {
         "author": "yuma-seno",
         "created_at": "2026-12-08T06:03:57Z",
@@ -511,14 +511,105 @@
       "role": "tool",
       "content": "{\"dispatched\":[\"#47→engineer\",\"#48→engineer\",\"#49→engineer\"],\"failed\":[],\"complete\":true,\"note\":\"Every sub-agent is running. This session ends here, and resumes when all sub-issues are closed.\"}",
       "tool_call_id": "chatcmpl-tool-8979dc4800941507"
+    },
+    {
+      "role": "user",
+      "content": "<details><summary>Report</summary>\n\n**Sub-issue #47**\n\n#47 の仕事は `atomaton/issue-3` に入っています。受け入れ基準 6 項目のうち 5 項目はマージされた head で確認でき、全画面の 1 項目はコードまでで実機の確認が残ります。\n\n| 基準 | 判定 | 根拠 |\n| --- | --- | --- |\n| 未ログインで QR・部屋番号から着席し、アクション送信からショーダウンまで | 満たす | `src/App.tsx` の scan/room 分岐がセッションを要求しなくなり、`src/player.ts` がゲストトークンを取ってから接続します。ショーダウン画面は自分の state だけで描くので、名前にもアカウントにも依存しません。 |\n| 全員未ログインの 2 名でもハンドが進む | 満たす | `test/room.test.ts` の「two guests with no accounts are dealt a hand and play it」— 参加 → preflop → call → check → flop を実サーバーで通しています。 |\n| ゲストは users テーブルに行を持たない | 満たす | `test/guest.test.ts` が、トークンの id を `users` から引いて行がないことを見ています。 |\n| ページ再読み込み後、同じ席に戻る | 満たす（トークンの有効期限内） | `test/room.test.ts` の「a guest comes back to the seat they left when the page reloads」— 同じトークンの新しいソケットが最初の state で同じ席を受け取ります。 |\n| ルーム作成（/new）は未ログインだとログインを促す | 満たす | `/new` の分岐は変更なし。API 側もゲストのトークンでは 403 で、`test/guest.test.ts` がそれを見ています。 |\n| Android Chrome で着席後のタップでアドレスバーが消える／iOS で壊れない | コードまで・実機は未確認 | `src/fullscreen.ts` を着席直後の画面のタップから呼び、API が欠けていても拒否されても何もしない形です。 |\n\n**残っていること**\n\n- 実機での確認が要ります。Android Chrome（PWA 未インストール）で `/r/<code>` を開き、着席後の待ち画面をタップしてアドレスバーが消えるか、iOS Safari で画面が崩れないか。この環境からは実行できません。\n- 対局が始まった後に着席した人は待ち画面を通らないため、その経路では全画面を要求しません。直すなら `Table` の最初のタップで `enterFullscreen()` を呼ぶ形ですが、一度だけ要求するようにしないと、バーを自分で戻した人を毎回引き戻します。この run の作業ツリーは `main` のままで #51 の変更を含まないため、検証できないまま別 PR を出すことはしませんでした。#48 がクライアントの画面を触るので、そこで一緒に置くのが素直です。\n- 未ログインの `/` に QR・部屋番号の導線を置くのは #48 の担当です。この issue は `/scan` と `/r/<code>` が未ログインで通るところまでで、`/` の画面は変えていません。\n\nLinked pull requests:\n- #51 ゲスト参加: アカウントなしで QR・部屋番号から着席する (done)\n\n</details>",
+      "atoma_metadata": {
+        "author": "github-actions[bot]",
+        "created_at": "2026-12-10T17:41:50Z",
+        "event_type": "issue_comment",
+        "id": 7594947195,
+        "layer": "github-context",
+        "source": "github"
+      }
+    },
+    {
+      "role": "user",
+      "content": "<details><summary>Report</summary>\n\n**Sub-issue #48**\n\n`#48` の受け入れ基準は、`#3` のブランチ（`atomaton/issue-3` の head `4a6581d`）で満たされています。PR #52 の head `4c247c5` の `atomaton-check` は success で、マージ後のブランチから直接読んだ `src/App.tsx` が #51 のゲスト経路（`usePlayerToken`・`player.failed`）と #52 の 2 画面の振り分け（`MeRoute`・`TopRoute`・`AfterGame`・`leave` の印）を両方持っていました。`src/screens/Me.tsx`・`src/afterGame.ts`・`test/routes.test.ts` も同じブランチにあります。\n\n| 受け入れ基準 | 確認したこと |\n| --- | --- |\n| 未ログインで `/` に参加導線とログインボタン | ブラウザ（390x844）で `ルームに参加する`・`QR を読み取るか、部屋番号で入ります`・`パスキーで続ける` が出る |\n| ログイン済みで `/` に `/me` 相当の画面 | `palm.session` ありで `/` と `/me` が同じ画面（`ルームを作る`・`ルームに参加する`・`成績`）になる |\n| 対局後にトップへ戻れる | `09` に `ルームを出る` があり、`leave` が `/` へ戻す。ショーダウンの画面でスタックと重ならないことも確認 |\n| 未ログインで戻ると誘導 → パスキー登録 → ログイン済みトップ | 印がある `/` が `対局おつかれさまでした`・`アカウントを作る`・`あとで` を出し、`あとで` が印を消す。`アカウントを作る` は #11 の `continueWithPasskey()` を呼び、session が入れば `/me` になる（session ありの描画は確認済み） |\n| 通常訪問で誘導が出ない | 印を書くのは `leave` だけ。印のない `/` は通常のトップ |\n| 既存の動線（RoomCreate → テーブル） | `CreateRoute` は変更なし。CI（typecheck・119 tests・build）が success |\n\n実機で一度踏んでおくと確実なのは 2 点で、どちらもこの issue の欠陥ではありません。ゲスト 2 人でハンドを流してルームを出る往復は通しでは踏んでおらず、印を書く側と読む側を別々に確かめています（ハンドそのものは #47 の `test/room.test.ts` がカバー）。パスキー登録の証明（attestation）は仮想の認証器か実機が要るため、API 側の `test/auth.test.ts` と、押した先が既存経路であることの確認までです。\n\n<details><summary>マージ後のブランチで確かめた根拠</summary>\n\n- `get_pr(52)` は `state: MERGED`、base は `atomaton/issue-3`。`get_branch('atomaton/issue-3')` の head は `4a6581d`。\n- `get_check_runs('4c247c5')` は `atomaton-check: success`。\n- `atomaton/issue-3` の `src/App.tsx` を raw で読み、`afterGamePending` / `markAfterGame` / `usePlayerToken` / `AfterGame` / `path` from `./routes` が同居していることを確認。`src/screens/Me.tsx`・`src/afterGame.ts`・`test/routes.test.ts` も同ブランチに存在。\n- この repo のブラウザ確認は、マージされたのと同じ木（`4c247c5` の作業ツリー）に対して dev サーバー + headless chromium で行ったもの（`/`・`/me`・`/scan`・`/new`・印あり/なし・`あとで`・`ルームを作る`）。\n\n</details>\n\nLinked pull requests:\n- #52 トップをログイン状態で 2 画面に分け、対局後にアカウント作成へ導く (done)\n\n</details>",
+      "atoma_metadata": {
+        "author": "github-actions[bot]",
+        "created_at": "2026-12-10T17:51:59Z",
+        "event_type": "issue_comment",
+        "id": 7595221306,
+        "layer": "github-context",
+        "source": "github"
+      }
+    },
+    {
+      "role": "user",
+      "content": "<details><summary>Report</summary>\n\n**Sub-issue #49**\n\n#49 の受け入れ基準 4 点は、`atomaton/issue-3` にマージされた PR #53 の head で満たされています。#3 のブランチへ届いた時点でこの issue の作業は完了です。\n\n| 受け入れ基準 | 確認したこと |\n| --- | --- |\n| 4 人で数ハンド打つと、アカウント持ち × ハンド数の行が D1 に入る | 4 アカウントで 2 ハンド打ち、`hand_players` に 8 行。`user_id` は 4 人ぶん、`room_id`・`blinds`・`played_at` も期待どおり（`test/hand-players.test.ts` の 1 件目） |\n| ゲストだけのハンドは行が入らない | アカウントが作った部屋にゲスト 2 人だけを座らせて 1 ハンド打ち、その部屋の行は 0（`test/hand-players.test.ts` の 2 件目） |\n| 抽出関数の unit テスト（全員フォールド / ショーダウン / all-in ランアウト / 3-bet / ヘッズアップ） | 9 ケース。ジャム 3 種とゲスト・アカウントなしの席も含む（`game/stats.test.ts`） |\n| 既存の engine テストが壊れない | 全 126 件が通る（`npm test`）。`npm run typecheck` と `npm run build` も通る |\n\n確認は 2 つに分かれます。1 つは PR head の CI（`atomaton-check`）で、push 前の手元の実行も同じ結果でした。もう 1 つはマージ後の姿で、`atomaton/issue-3` の head にある `game/stats.ts`・`migrations/0002_hand_players.sql`・`test/hand-players.test.ts` を読み、push した内容と一致することを確かめています。マージコミット自体には check run がありません（`get_check_runs` が空）。「マージ後に再実行して緑」ではなく「PR head で緑、その内容がそのまま入っている」という形の確認です。\n\n#50 への申し送り。`saw_flop` は仕様文の「プリフロップでフォールドしていない」ではなく「フロップが配られて、まだ残っていた」で入っています（`game/stats.ts:144`）。全員フォールドで終わったハンドを WTSD / WWSF の分母に入れないための読み替えです。ゲストの除外は綴りが 2 つ（`game/stats.ts:61` と `worker/auth/token.ts:70`）あり、`test/hand-players.test.ts:173` が両者の一致を押さえています。片方を変えるとこのテストが落ちるので、黙ってゲストの行が入ることはありません。\n\nLinked pull requests:\n- #53 ハンドごとの成績を D1 に書く（統計の元データ） (done)\n\n</details>",
+      "atoma_metadata": {
+        "author": "github-actions[bot]",
+        "created_at": "2026-12-10T18:12:42Z",
+        "event_type": "issue_comment",
+        "id": 7595811004,
+        "layer": "github-context",
+        "source": "github"
+      }
+    },
+    {
+      "role": "user",
+      "content": "Atomaton: All sub-tasks completed (last: #49). Re-invoking the parent's agent for aggregation.",
+      "atoma_metadata": {
+        "author": "github-actions[bot]",
+        "created_at": "2026-12-10T18:12:44Z",
+        "event_type": "issue_comment",
+        "id": 7595812063,
+        "layer": "github-context",
+        "source": "github"
+      }
+    },
+    {
+      "role": "user",
+      "content": "The people you may call in your closing message: @yuma-seno. @yuma-seno is the one this work belongs to.\n\nA closing message calls at most one thing: one agent, as a line holding nothing but `/name`; or one of those people, as a single `@login`; or nobody, and the machinery tells the person this work belongs to. A mention of one of them is a call — write one only when you are handing the work to them. Two calls, an agent and a person or two of either, are refused: the message is posted with its mentions left as text, nothing in it is started, and the machinery makes the call itself."
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "chatcmpl-tool-a15e86aa277e800d",
+          "type": "function",
+          "function": {
+            "name": "create_sub_issue",
+            "arguments": "{\"body\": \"## 背景\\n\\n#47 でゲスト参加に全画面要求（src/fullscreen.ts の enterFullscreen）を入れたが、着席直後の待ち画面（SeatWait）のタップからしか呼ばれていない。対局が始まった後に着席したプレイヤーは待ち画面を通らないため、その経路では全画面にならない。\\n\\n#47 の報告からの申し送り: 「直すなら Table の最初のタップで enterFullscreen() を呼ぶ形だが、一度だけ要求するようにしないと、バーを自分で戻した人を毎回引き戻す」。\\n\\n## やること\\n\\n- Table 画面で、そのルームでの最初のタップのときだけ enterFullscreen() を呼ぶ。呼んだあとは二度と自動で呼ばない（バーを自分で戻したプレイヤーを引き戻さない）。セッション単位のフラグ（localStorage か sessionStorage でもよい。実装側で決めてよい）で管理する。\\n- enterFullscreen の呼び出しは例外を握りつぶす既有の作法（src/fullscreen.ts）に乗せる。\\n\\n## 受け入れ基準（観測可能）\\n\\n- 対局開始後に着席したプレイヤーも、最初のタップで全画面化が試みられる。以降のタップでは呼ばれない。\\n- 全画面化に失敗した環境（iOS Safari など）でも、タップに画面の変化やエラーが出ない。\\n\\n## 検証\\n\\nnpm test / npm run typecheck / npm run build。\\n\\n## close 条件\\n\\n上記の受け入れ基準が、#3 のブランチに向けてマージされた PR の head で確認できること。エンジニア自身が PR の CI 結果で確認して close する。実機（Android Chrome・iOS Safari）での確認はエンジニアにはできず、#3 のマージ後に依頼者へ残る旨を PR 本文に書くこと。\", \"title\": \"全画面化を対局中の着席経路にも効かせる（Table の最初のタップ）\"}"
+          }
+        }
+      ],
+      "reasoning_content": "All three children (#47, #48, #49) are done and merged into atomaton/issue-3. The pending dependent child #50 (stats screen) can now be launched — its dependencies (hand_players data via #49, /me top screen via #48) are landed. Also #47's report noted the fullscreen follow-up (enterFullscreen on Table for mid-game seaters) could be folded into client work.\n\nSo this aggregation run: launch #50 → engineer now. Then when #50 returns, deliver #3 via create_pr.\n\nShould I also handle the fullscreen gap? #47 suggested adding enterFullscreen on Table's first tap, to be done alongside #48's client work — but #48 is already merged. I could add a small sub-issue for it, or fold it into #50's scope? #50 is stats screen — unrelated. A tiny sub-issue for fullscreen on mid-game join could be filed. But maybe simpler: include in #50? No — mixing. The gap is minor: only players seated after hand start (rare). Worth a small sub-issue? It was an original ask from yuma-seno (dislike of the bar). The main path (seated before game starts via waiting screen) is covered. I'd file a small sub-issue for it and dispatch with #50 — it's a small independent client change. Let me create it and launch both.\n\nActually, keep it lean: create the small fullscreen issue (#) and launch #50 + fullscreen issue in one launch_sub_agent call.\n\nNow write the issue body for fullscreen follow-up.",
+      "finish_reason": "tool_calls"
+    },
+    {
+      "role": "tool",
+      "content": "{\"number\":54,\"url\":\"https://github.com/yuma-seno/palm/issues/54\",\"parent\":3}",
+      "tool_call_id": "chatcmpl-tool-a15e86aa277e800d"
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "chatcmpl-tool-9eb1cf7055b43363",
+          "type": "function",
+          "function": {
+            "name": "launch_sub_agent",
+            "arguments": "{\"tasks\": [{\"agent\": \"engineer\", \"issue\": 50}, {\"agent\": \"engineer\", \"issue\": 54}]}"
+          }
+        }
+      ],
+      "finish_reason": "tool_calls"
+    },
+    {
+      "role": "tool",
+      "content": "{\"dispatched\":[\"#50→engineer\",\"#54→engineer\"],\"failed\":[],\"complete\":true,\"note\":\"Every sub-agent is running. This session ends here, and resumes when all sub-issues are closed.\"}",
+      "tool_call_id": "chatcmpl-tool-9eb1cf7055b43363"
     }
   ],
   "metadata": {
     "github_context": {
       "agent": "atomaton",
-      "event_count": 3,
+      "event_count": 7,
       "session_number": "3",
-      "snapshot_hash": "bd641d4d4fad2a253c84d4567075edf906bf80869833c37861a1799e726cbe67",
+      "snapshot_hash": "4319fcf104e7d305a4d10a2e75b24b873577a0e6c414924dd682181f8f29204f",
       "type": "issue",
       "version": 1
     }
@@ -568,6 +659,24 @@
         }
       },
       "started": "2026-12-10T17:23:31Z"
+    },
+    {
+      "compactions": 0,
+      "ended": "2026-12-10T18:14:27Z",
+      "ended_because": "completed",
+      "iterations": 2,
+      "loop_recoveries": 0,
+      "messages": 58,
+      "seconds": 43,
+      "server_calls": {
+        "atomaton": {
+          "launch_sub_agent": 1
+        },
+        "github": {
+          "create_sub_issue": 1
+        }
+      },
+      "started": "2026-12-10T18:13:44Z"
     }
   ]
 }
