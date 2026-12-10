@@ -46,9 +46,9 @@ export interface HandPlayerRow {
   pfr: boolean
   threeBet: boolean
   /**
-   * Whether the preflop price was already raised when this player first acted.
-   * A 3-bet is only a 3-bet against a raise, so the row records the chance to
-   * make one and not just the act.
+   * Whether the preflop price was already raised when this player acted. A 3-bet
+   * is only a 3-bet against a raise, so the row records the chance to make one
+   * and not just the act.
    */
   threeBetOpportunity: boolean
   stealAttempt: boolean
@@ -222,9 +222,11 @@ const NO_FACTS: PreflopFacts = {
  * it. A raise is any action that moved the price — a `bet`, or an all-in too big
  * to be a call — because the screen sends a jam as `allin` and not as a `bet`.
  *
- * The two opportunities are read off the same walk, at the player's first action
- * of the hand: that is the moment the chance to 3-bet or to steal either exists
- * or does not.
+ * The chances are read off the same walk. A steal belongs to the first action:
+ * either it was folded round to a stealing position or it was not. A 3-bet
+ * belongs to every action with somebody else's raise standing, because a player
+ * whose first action was an open can be raised into and re-raise over it — the
+ * raise they answer is not always the first thing they meet.
  */
 function preflopFacts(
   log: readonly LoggedAction[],
@@ -239,10 +241,10 @@ function preflopFacts(
     const fact = facts.get(entry.seat) ?? { ...NO_FACTS }
     if (first) {
       const position = positions.get(entry.seat)
-      fact.threeBetOpportunity = raised
       fact.stealOpportunity =
         foldedBefore && (position === 'co' || position === 'btn' || position === 'sb')
     }
+    if (raised) fact.threeBetOpportunity = true
     if (entry.action === 'call' || entry.action === 'bet' || entry.action === 'allin') {
       fact.vpip = true
     }

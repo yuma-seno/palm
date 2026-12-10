@@ -227,15 +227,44 @@ describe('a hand with a 3-bet', () => {
     // re-raise over it is not.
     expect(row(rows, 3).stealAttempt).toBe(true)
     expect(row(rows, 0).stealAttempt).toBe(false)
-    // The chances are the mirror of that: the cut-off was not raised into, and
-    // by the time the button acted the price had already gone up.
-    expect(row(rows, 3)).toMatchObject({ stealOpportunity: true, threeBetOpportunity: false })
+    // The chances are the mirror of that, and a chance is a hand where a raise
+    // was standing at any point the player acted: the cut-off met the button's
+    // re-raise when it came back round and called it, so its hand is in the
+    // denominator too — the column counts any raise over a raise, so the chance
+    // has to as well.
+    expect(row(rows, 3)).toMatchObject({ stealOpportunity: true, threeBetOpportunity: true })
     expect(row(rows, 0)).toMatchObject({ stealOpportunity: false, threeBetOpportunity: true })
     // The blinds were raised into, so they had a 3-bet to take and folded instead.
     expect(row(rows, 1)).toMatchObject({ threeBetOpportunity: true, threeBet: false })
     expect(row(rows, 2)).toMatchObject({ threeBetOpportunity: true, threeBet: false })
     expect(row(rows, 1)).toMatchObject({ foldedOn: 'preflop', sawFlop: false, chipsWon: -10 })
     expect(row(rows, 2)).toMatchObject({ foldedOn: 'preflop', sawFlop: false, chipsWon: -20 })
+  })
+})
+
+describe('a 4-bet', () => {
+  it('had a chance to re-raise even though its first action was an open', () => {
+    const hand = deal(table(['alice', 'bob', 'carol', 'dave']))
+
+    // Four-handed: the cut-off opens, the button re-raises, the blinds fold, and
+    // the cut-off re-raises over that. The chance to 3-bet arrived after the
+    // cut-off had already acted once, so a first-action-only chance would leave
+    // this row with a 3-bet and no chance to have made one.
+    play(hand, 3, { action: 'bet', amount: 60 })
+    play(hand, 0, { action: 'bet', amount: 180 })
+    play(hand, 1, { action: 'fold' })
+    play(hand, 2, { action: 'fold' })
+    play(hand, 3, { action: 'bet', amount: 540 })
+    play(hand, 0, { action: 'fold' })
+    expect(hand.game.phase).toBe('showdown')
+
+    const rows = extractHandPlayers(hand.game, hand.log, NOW)
+    expect(row(rows, 3)).toMatchObject({
+      pfr: true,
+      threeBet: true,
+      threeBetOpportunity: true,
+      stealAttempt: true,
+    })
   })
 })
 
