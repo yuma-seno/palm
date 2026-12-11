@@ -1,7 +1,6 @@
 import type { CSSProperties } from 'react'
 import type { PlayerStats, Ratio } from '../../game/stats'
 import { y } from '../ui/design'
-import { Felt } from '../ui/Felt'
 
 /**
  * The statistics screen: the ten numbers a player's hands add up to, each with
@@ -121,7 +120,6 @@ export function Stats({
 }) {
   return (
     <div className="screen">
-      <Felt />
 
       <div style={{ position: 'absolute', left: 0, right: 0, top: y(72), textAlign: 'center' }}>
         <div style={{ fontSize: 17, letterSpacing: '0.08em' }}>成績</div>

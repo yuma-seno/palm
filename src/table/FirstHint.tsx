@@ -40,7 +40,7 @@ export function FirstHint({ onDone }: { onDone: () => void }) {
     <div
       className="gesture"
       onPointerDown={next}
-      style={{ position: 'absolute', inset: 0, background: 'rgba(8,8,10,0.62)' }}
+      style={{ position: 'absolute', inset: 0, background: 'rgba(7,7,8,0.62)' }}
     >
       {/* where the cards will be once they are held: a ghost centred under each
           lifted card */}

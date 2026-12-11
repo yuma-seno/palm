@@ -1,21 +1,38 @@
-/* The design's tokens (spec §3, §6) and the base every screen sits on.
-   Monotone theme (issue #64): one near-black scale for the room, one warm white
-   for the ink. --acc is the accent slot and currently sits at the same white as
-   --fg, so no colour carries a meaning of its own; --red survives only on a
-   card's hearts and diamonds, where the convention is the meaning. */
+/* 墨と朱 (designs/111, palm-direction.svg). Six colours, nothing between them:
+   one flat black ground, paper for text, and a single red that means a bet,
+   your turn, or the dealer button. The ground carries no gradient, no weave and
+   no vignette (rule 1); strength comes from the size and weight of the type
+   (rule 2), and only what is in hand carries a shadow (rule 3). */
 :root {
-  --bg-950: #08080a;
-  --bg-900: #0d0d0f;
-  --bg-800: #131315;
-  --bg-700: #19191c;
-  --bg-600: #222225;
-  --fg: #f1f1ef;
-  --fg-64: rgba(241, 241, 239, 0.64);
-  --fg-50: rgba(241, 241, 239, 0.5);
-  --acc: #f1f1ef;
-  --acc-dim: rgba(241, 241, 239, 0.3);
-  --red: #c7453c;
-  --ink: #101013;
+  /* 墨 — the ground. */
+  --bg-950: #070708;
+  /* 面 — a face laid on it. */
+  --bg-800: #121214;
+  /* 面 2 — the face that is raised. */
+  --bg-700: #1c1c1f;
+  /* 紙 — text, and the card. */
+  --fg: #f6f4ee;
+  --fg-64: rgba(246, 244, 238, 0.64);
+  --fg-50: rgba(246, 244, 238, 0.5);
+  /* 灰 — a word that is there but carries nothing. */
+  --muted: #9a999e;
+  /* 朱 — a bet, your turn, the dealer button. Nowhere else (rule 4). */
+  --acc: #ee5a3c;
+  --acc-dim: rgba(238, 90, 60, 0.3);
+  /* The card's hearts and diamonds are the same 朱, so a red on the table means
+     one thing whichever surface it is on. */
+  --red: #ee5a3c;
+
+  /* Type (palm-direction.svg, TYPE). Numbers are large, light and tight; a label
+     is small and opened up; the body is plain. */
+  --font: "Noto Sans JP", -apple-system, "Hiragino Sans", "Yu Gothic", sans-serif;
+  --w-num: 300;
+  --w-head: 500;
+  --w-body: 400;
+  --w-label: 500;
+  --track-num: -0.035em;
+  --track-head: -0.01em;
+  --track-label: 0.12em;
 
   --ease-out: cubic-bezier(0.2, 0, 0, 1);
   --ease-fold: cubic-bezier(0.4, 0, 0.7, 0.2);
@@ -48,10 +65,10 @@ body {
   overscroll-behavior: none;
   color: var(--fg);
   background: var(--bg-950);
-  font-family: -apple-system, "Hiragino Sans", "Noto Sans JP", "Yu Gothic", sans-serif;
+  font-family: var(--font);
   font-size: 17px;
-  font-weight: 500;
-  letter-spacing: 0.02em;
+  font-weight: var(--w-body);
+  letter-spacing: 0;
   -webkit-font-smoothing: antialiased;
   -webkit-tap-highlight-color: transparent;
 }
@@ -89,35 +106,15 @@ button {
   pointer-events: none;
 }
 
-/* The felt in three layers: lamp light from the pot's side, the weave, the
-   vignette (spec §3.6). The weave and vignette carry the touch of a table
-   surface; the lamp is the same light, neutralised. */
-.felt-lamp {
-  background: radial-gradient(
-    82% 82% at 50% 14%,
-    #17171a 0%,
-    var(--bg-800) 42%,
-    var(--bg-900) 100%
-  );
-}
-
-.felt-weave {
-  background-image:
-    repeating-linear-gradient(45deg, rgba(255, 255, 255, 0.022) 0 1px, transparent 1px 6px),
-    repeating-linear-gradient(-45deg, rgba(0, 0, 0, 0.1) 0 1px, transparent 1px 6px);
-}
-
-.felt-vignette {
-  background: radial-gradient(72% 72% at 50% 46%, transparent 58%, rgba(0, 0, 0, 0.45) 100%);
-}
-
 .num {
   font-variant-numeric: tabular-nums;
+  font-weight: var(--w-num);
+  letter-spacing: var(--track-num);
 }
 
-/* The quiet material (issue #64): a face, an edge that holds weight, and a
-   hint of light along the top. No drop shadow — things sit, they do not
-   float. Only carried chips keep a drop shadow, because they are in hand. */
+/* The quiet material: a face, an edge that holds weight, and a hint of light
+   along the top. No drop shadow — things sit, they do not float. Only carried
+   chips keep a drop shadow, because they are in hand. */
 .mat {
   background: var(--bg-800);
   box-shadow:

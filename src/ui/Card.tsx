@@ -9,7 +9,7 @@ const PATHS: Record<Exclude<Suit, 'c'>, string> = {
   d: 'M50 6 L87 50 L50 94 L13 50Z',
 }
 
-const RED = '#c7453c'
+const RED = 'var(--red)'
 const INK = '#101013'
 
 export function SuitPath({ suit, size }: { suit: Suit; size: number }) {

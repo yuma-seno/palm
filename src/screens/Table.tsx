@@ -10,7 +10,6 @@ import { Knock } from '../table/Knock'
 import { OddsPanel } from '../table/OddsPanel'
 import { Stack } from '../table/Stack'
 import { useBetDrag } from '../table/useBetDrag'
-import { Felt } from '../ui/Felt'
 import { LiveEdge } from '../ui/LiveEdge'
 import { Pill } from '../ui/Pill'
 import { DESIGN_H, Y_COMMIT, Y_SATURATE, y, Y_STATE } from '../ui/design'
@@ -179,7 +178,6 @@ export function Table({
     // that asks for the whole screen, so the table asks on their first tap. The
     // screen keeps no flag of its own: it unmounts for the showdown between hands.
     <div ref={root} className="screen gesture" onPointerDown={enterFullscreenOnce}>
-      <Felt />
       <LiveEdge on={state.isTurn || move !== null} />
 
       {/* Stepping away, and the way back. It sits in the top corner, as far from
@@ -256,7 +254,7 @@ export function Table({
 
       <Stack stack={state.stack} dim={carrying} onGrab={grabStack} />
 
-      {peeking && <div className="layer" style={{ background: 'rgba(8,8,10,0.26)' }} />}
+      {peeking && <div className="layer" style={{ background: 'rgba(7,7,8,0.26)' }} />}
 
       {state.holeCards.length > 0 && (
         <Hand

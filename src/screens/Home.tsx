@@ -1,6 +1,5 @@
 import { useState } from 'react'
 import { y } from '../ui/design'
-import { Felt } from '../ui/Felt'
 import { InstallPrompt } from '../ui/Install'
 import { Pill } from '../ui/Pill'
 import { Brand } from './Brand'
@@ -27,7 +26,6 @@ export function Home({
   const [needsAccount, setNeedsAccount] = useState(false)
   return (
     <div className="screen">
-      <Felt />
       <Brand />
 
       <Pill onPress={onJoin} style={{ top: y(520) }}>
