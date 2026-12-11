@@ -18,11 +18,13 @@ export interface WireState {
   actionResult: unknown
   /** Whether this player has stepped away: the seat is held, the hands are not dealt to it. */
   away: boolean
+  /** The dealer's moves, for the one seat whose account is the room's dealer. */
+  dealer: { canDeal: boolean; canReveal: boolean } | null
 }
 
 /** The messages a player's socket receives. */
 export interface Wire {
-  type: 'state' | 'error'
+  type: 'state' | 'error' | 'room_closed'
   code?: string
   state?: WireState
 }
@@ -62,7 +64,7 @@ export interface DealerWireState {
 
 /** The messages the dealer's socket receives. */
 export interface DealerWire {
-  type: 'dealer_state' | 'error'
+  type: 'dealer_state' | 'error' | 'room_closed'
   code?: string
   state?: DealerWireState
 }
@@ -84,8 +86,10 @@ export async function newRoom(
 
 /**
  * A room socket that keeps everything it is sent, so a test can read back. What
- * arrives is decided by the token: a player is sent `state`, and the room's
- * creator `dealer_state`.
+ * arrives is decided by the connection: a player is sent `state`, and a
+ * connection that asks for `view=dealer` is sent the table — as long as its
+ * account is the room's dealer. Without the argument the connection is a
+ * player's, whatever account it carries.
  */
 export interface Client<M = Wire> {
   socket: WebSocket
@@ -93,8 +97,15 @@ export interface Client<M = Wire> {
   send: (message: unknown) => void
 }
 
-export async function open<M = Wire>(token: string, room: string): Promise<Client<M>> {
-  const response = await SELF.fetch(`${ORIGIN}/api/rooms/${room}/ws?token=${token}`, {
+export async function open<M = Wire>(
+  token: string,
+  room: string,
+  view?: 'dealer',
+): Promise<Client<M>> {
+  const url = new URL(`${ORIGIN}/api/rooms/${room}/ws`)
+  url.searchParams.set('token', token)
+  if (view !== undefined) url.searchParams.set('view', view)
+  const response = await SELF.fetch(url.toString(), {
     headers: { Upgrade: 'websocket' },
   })
   expect(response.status).toBe(101)

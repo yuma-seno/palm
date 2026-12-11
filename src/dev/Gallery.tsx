@@ -8,8 +8,9 @@ import { SeatWait } from '../screens/SeatWait'
 import { Showdown } from '../screens/Showdown'
 import { Stats } from '../screens/Stats'
 import { Table } from '../screens/Table'
+import { Dealer } from '../screens/Dealer'
 import type { Room } from '../api'
-import type { TableState } from '../game'
+import type { DealerState, TableState } from '../game'
 import type { PlayerStats } from '../../game/stats'
 
 /**
@@ -38,6 +39,13 @@ import type { PlayerStats } from '../../game/stats'
  * the showdown's, and the statistics screen after the read failed. They are
  * injected (`armed`, `failed`), not tapped, for the same reason.
  *
+ * 04d, 05r and 09e are the dealer's own phone: the same screens with the room's
+ * account in the seat, which is the one case the deal and the reveal are shown
+ * in at all.
+ *
+ * `dealer` is the room creator's board — the one screen that is not a phone
+ * held upright, so it needs a window wider than it is tall.
+ *
  * The state below is the Room's own `ClientState`: a screen added here cannot be
  * given a field the server does not send.
  */
@@ -47,6 +55,7 @@ const idle: TableState = {
   seat: 3,
   seats: 6,
   hasDealer: false,
+  dealer: null,
   holeCards: [
     { rank: 14, suit: 's' },
     { rank: 13, suit: 'h' },
@@ -54,6 +63,8 @@ const idle: TableState = {
   community: [],
   stack: 1250,
   bet: 125,
+  pot: 750,
+  currentBet: 375,
   isTurn: false,
   callAmount: 250,
   minBet: 500,
@@ -67,7 +78,46 @@ const idle: TableState = {
 
 const room: Room = { code: '7QF2', smallBlind: 25, bigBlind: 50, seats: 6 }
 
+/**
+ * The dealer's board. It has no design number — it is not one of the phone
+ * screens the mock-ups draw — so its key is the word `dealer`, and it has to be
+ * opened with the window wider than it is tall: in portrait the board asks for
+ * the turn instead of drawing itself.
+ */
+const board: DealerState = {
+  roomId: '7QF2',
+  phase: 'turn',
+  seats: 6,
+  hand: 12,
+  button: 2,
+  community: [
+    { rank: 10, suit: 's' },
+    { rank: 11, suit: 'h' },
+    { rank: 2, suit: 'd' },
+    { rank: 14, suit: 'c' },
+  ],
+  awaitingReveal: true,
+  currentBet: 250,
+  lastRaise: 250,
+  pots: [],
+  smallBlind: 25,
+  bigBlind: 50,
+  canDeal: false,
+  wentToShowdown: false,
+  players: [
+    { seat: 0, stack: 900, bet: 250, totalBet: 750, inHand: true, folded: false, allIn: false, result: null, handName: null },
+    { seat: 1, stack: 1200, bet: 0, totalBet: 150, inHand: true, folded: true, allIn: false, result: null, handName: null },
+    { seat: 2, stack: 0, bet: 500, totalBet: 1500, inHand: true, folded: false, allIn: true, result: null, handName: null },
+    { seat: 3, stack: 1875, bet: 250, totalBet: 750, inHand: true, folded: false, allIn: false, result: null, handName: null },
+    { seat: 4, stack: 640, bet: 250, totalBet: 750, inHand: true, folded: false, allIn: false, result: null, handName: null },
+    { seat: 5, stack: 2200, bet: 250, totalBet: 400, inHand: true, folded: false, allIn: false, result: null, handName: null },
+  ],
+}
+
 const noop = () => undefined
+
+/** The dealer's moves in a gallery frame: nothing is connected, so they do nothing. */
+const dealerMoves = { onDealerMove: noop, onAway: noop }
 
 /** 128 hands as a player's statistics read once they add up. */
 const played: PlayerStats = {
@@ -111,29 +161,56 @@ const screens: Record<string, ReactNode> = {
   '01m': <Me onCreate={noop} onJoin={noop} onStats={noop} />,
   '02': <RoomCreate room={room} ready={false} error={null} onStart={noop} />,
   '03': <JoinScan onJoin={noop} onClose={noop} />,
-  '04': <SeatWait seat={3} onLeave={noop} />,
-  '04c': <SeatWait seat={3} onLeave={noop} armed />,
-  '04w': <SeatWait seat={3} onLeave={noop} armed warnLostSeat />,
-  '05': <Table state={idle} showHint={false} onAction={noop} onAway={noop} onHintDone={noop} />,
+  '04': <SeatWait seat={3} dealer={null} {...dealerMoves} onLeave={noop} />,
+  '04c': <SeatWait seat={3} dealer={null} {...dealerMoves} armed onLeave={noop} />,
+  '04w': <SeatWait seat={3} dealer={null} {...dealerMoves} armed warnLostSeat onLeave={noop} />,
+  // 04d is 04 on the dealer's own phone: the seat holds the room's account, so
+  // the deal is offered here rather than waited for.
+  '04d': (
+    <SeatWait
+      seat={3}
+      dealer={{ canDeal: true, canReveal: false }}
+      {...dealerMoves}
+      onLeave={noop}
+    />
+  ),
+  '05': <Table state={idle} showHint={false} onAction={noop} {...dealerMoves} onHintDone={noop} />,
   // 05a is the seat that has stepped away: the word at the top says so and the
   // one control on the felt is the way back. The room keeps the seat and the
   // chips on it, so nothing else on this screen changes.
-  '05a': <Table state={{ ...idle, away: true }} showHint={false} onAction={noop} onAway={noop} onHintDone={noop} />,
-  '06': <Table state={{ ...idle, isTurn: true }} showHint={false} onAction={(a, n) => console.log('action', a, n)} onAway={noop} onHintDone={noop} />,
+  '05a': <Table state={{ ...idle, away: true }} showHint={false} onAction={noop} {...dealerMoves} onHintDone={noop} />,
+  // 05r is 05 while a street waits to be opened, on the dealer's own phone: the
+  // one button the playing screens ever show.
+  '05r': (
+    <Table
+      state={{ ...idle, dealer: { canDeal: false, canReveal: true } }}
+      showHint={false}
+      onAction={noop}
+      onDealerMove={(move) => console.log('dealer', move)}
+      onAway={noop}
+      onHintDone={noop}
+    />
+  ),
+  // 05f is the hand already folded: the cards are gone and the word is what the
+  // other seats see for the rest of the hand.
+  '05f': (
+    <Table state={idle} folded showHint={false} onAction={noop} {...dealerMoves} onHintDone={noop} />
+  ),
+  '06': <Table state={{ ...idle, isTurn: true }} showHint={false} onAction={(a, n) => console.log('action', a, n)} {...dealerMoves} onHintDone={noop} />,
   '06n': (
     <Table
       state={{ ...idle, isTurn: true, callAmount: 0, minBet: 175 }}
       showHint={false}
       onAction={(a, n) => console.log('action', a, n)}
-      onAway={noop}
+      {...dealerMoves}
       onHintDone={noop}
     />
   ),
   '07': (
-    <Table state={{ ...idle, isTurn: true }} peek showHint={false} onAction={noop} onAway={noop} onHintDone={noop} />
+    <Table state={{ ...idle, isTurn: true }} peek showHint={false} onAction={noop} {...dealerMoves} onHintDone={noop} />
   ),
   '07f': (
-    <Table state={{ ...idle, isTurn: true }} arm showHint={false} onAction={noop} onAway={noop} onHintDone={noop} />
+    <Table state={{ ...idle, isTurn: true }} arm showHint={false} onAction={noop} {...dealerMoves} onHintDone={noop} />
   ),
   // 07s is 07 with a straight flush on the river: the longest row the odds
   // panel ever draws, beside the cards it must not touch.
@@ -158,34 +235,34 @@ const screens: Record<string, ReactNode> = {
       peek
       showHint={false}
       onAction={noop}
-      onAway={noop}
+      {...dealerMoves}
       onHintDone={noop}
     />
   ),
   '08': (
     <Table
-      state={{ ...idle, isTurn: true }}
+      state={{ ...idle, isTurn: true, callAmount: 0 }}
       carried={{ drag: { kind: 'bet', x: 195, y: 430, amount: 375, past: false }, from: { x: 348, y: 792 } }}
       showHint={false}
       onAction={noop}
-      onAway={noop}
+      {...dealerMoves}
       onHintDone={noop}
     />
   ),
   '08p': (
     <Table
-      state={{ ...idle, isTurn: true }}
+      state={{ ...idle, isTurn: true, callAmount: 0 }}
       carried={{ drag: { kind: 'bet', x: 195, y: 300, amount: 375, past: true }, from: { x: 348, y: 792 } }}
       showHint={false}
       onAction={noop}
-      onAway={noop}
+      {...dealerMoves}
       onHintDone={noop}
     />
   ),
   '09': (
     <Showdown
       onLeave={noop}
-      onAway={noop}
+      {...dealerMoves}
       state={{
         ...idle,
         phase: 'showdown',
@@ -200,7 +277,7 @@ const screens: Record<string, ReactNode> = {
   '09a': (
     <Showdown
       onLeave={noop}
-      onAway={noop}
+      {...dealerMoves}
       state={{
         ...idle,
         phase: 'showdown',
@@ -214,8 +291,8 @@ const screens: Record<string, ReactNode> = {
   '09c': (
     <Showdown
       onLeave={noop}
-      onAway={noop}
       armed
+      {...dealerMoves}
       state={{
         ...idle,
         phase: 'showdown',
@@ -230,7 +307,7 @@ const screens: Record<string, ReactNode> = {
   '09d': (
     <Showdown
       onLeave={noop}
-      onAway={noop}
+      {...dealerMoves}
       state={{
         ...idle,
         phase: 'showdown',
@@ -241,11 +318,29 @@ const screens: Record<string, ReactNode> = {
       }}
     />
   ),
-  '10': <Table state={{ ...idle, isTurn: true }} showHint onAction={noop} onAway={noop} onHintDone={noop} />,
+  // 09e is the same showdown on the dealer's own phone: the line hands the deal
+  // to the player holding it, and the deal button is under the cards.
+  '09e': (
+    <Showdown
+      onLeave={noop}
+      {...dealerMoves}
+      state={{
+        ...idle,
+        phase: 'showdown',
+        hasDealer: true,
+        dealer: { canDeal: true, canReveal: false },
+        stack: 1875,
+        handName: 'フラッシュ',
+        delta: 375,
+      }}
+    />
+  ),
+  '10': <Table state={{ ...idle, isTurn: true }} showHint onAction={noop} {...dealerMoves} onHintDone={noop} />,
   '11': <AfterGame busy={false} error={null} onContinue={noop} onLater={noop} />,
   '12': <Stats stats={played} failed={false} onBack={noop} onRetry={noop} />,
   '12e': <Stats stats={none} failed={false} onBack={noop} onRetry={noop} />,
   '12f': <Stats stats={null} failed onBack={noop} onRetry={noop} />,
+  dealer: <Dealer state={board} connection="open" error={null} onDeal={noop} onLeave={noop} />,
 }
 
 export function Gallery() {

@@ -14,6 +14,7 @@ const ended: TableState = {
   seat: 3,
   seats: 6,
   hasDealer: true,
+  dealer: null,
   holeCards: [
     { rank: 14, suit: 's' },
     { rank: 13, suit: 's' },
@@ -21,6 +22,8 @@ const ended: TableState = {
   community: [],
   stack: 1875,
   bet: 0,
+  pot: 0,
+  currentBet: 0,
   isTurn: false,
   callAmount: 0,
   minBet: 50,
@@ -34,7 +37,11 @@ const ended: TableState = {
 
 const render = (state: TableState) =>
   renderToStaticMarkup(
-    createElement(Showdown, { state, onLeave: () => undefined, onAway: () => undefined }),
+    createElement(Showdown, {
+      state,
+      onLeave: () => undefined,
+      onAway: () => undefined,
+    }),
   )
 
 describe('the showdown of a seat that is away', () => {

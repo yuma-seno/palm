@@ -5,7 +5,7 @@ import { ChipStack } from '../ui/Chip'
 import { Felt } from '../ui/Felt'
 import { LeaveConfirm } from '../ui/LeaveConfirm'
 import { LiveEdge } from '../ui/LiveEdge'
-import { formatAmount, formatSigned, type TableState } from '../game'
+import { formatAmount, formatSigned, MIN_PLAYERS, type TableState } from '../game'
 
 /**
  * 09 — the showdown. Your two cards, turned up, the hand they make and what the
@@ -141,7 +141,11 @@ export function Showdown({
           color: 'var(--fg-50)',
         }}
       >
-        {state.hasDealer ? 'ディーラーが次のハンドを配ります' : 'まもなく次の手'}
+        {state.dealer === null
+          ? state.hasDealer
+            ? 'ディーラーが次のハンドを配ります'
+            : 'まもなく次の手'
+          : `${MIN_PLAYERS} 人からはじめられます`}
       </div>
       {/* The bar belongs to the countdown a dealerless room runs: a room with a
           dealer deals when that person says so, and a bar filling to nothing

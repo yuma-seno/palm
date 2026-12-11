@@ -2,15 +2,33 @@ import { expect, test } from 'vitest'
 import {
   amountFromDrag,
   betAction,
+  betScale,
   clampRemembered,
   formatAmount,
+  formatMultiple,
   formatSigned,
   seatAt,
   SEATS,
+  snapAmount,
 } from '../src/game'
 import { backoff, decode, encode } from '../src/room'
 
-const range = { startY: 792, topY: 60, min: 300, max: 1250, step: 50 }
+/**
+ * A bet into a 600 pot, with 100 as the smallest bet and a 1,800 stack: the
+ * reference is half the pot, and every notch is another half pot.
+ */
+const bet = {
+  startY: 792,
+  lineY: 330,
+  topY: 210,
+  min: 100,
+  max: 1800,
+  unit: 600,
+  reference: 300,
+}
+
+/** The same table with 200 already bet, so the reference is 600 — three times it. */
+const raise = { ...bet, min: 400, unit: 200, reference: 600 }
 
 test('amounts are grouped and carry no currency sign', () => {
   expect(formatAmount(1250)).toBe('1,250')
@@ -19,34 +37,107 @@ test('amounts are grouped and carry no currency sign', () => {
   expect(formatSigned(-375)).toBe('-375')
 })
 
+test('a multiple reads as a number of the pot or of the bet', () => {
+  expect(formatMultiple(0.5)).toBe('0.5')
+  expect(formatMultiple(1)).toBe('1')
+  expect(formatMultiple(1.5)).toBe('1.5')
+  expect(formatMultiple(3)).toBe('3')
+  // Chips are whole, so a multiple of an odd pot keeps to one decimal.
+  expect(formatMultiple(125 / 50)).toBe('2.5')
+  expect(formatMultiple(70 / 30)).toBe('2.3')
+})
+
+test('a bet counts in pots and a raise in the bet it has to beat', () => {
+  expect(betScale({ pot: 600, currentBet: 0, callAmount: 0 })).toEqual({
+    of: 'pot',
+    unit: 600,
+    reference: 300,
+  })
+  expect(betScale({ pot: 600, currentBet: 200, callAmount: 200 })).toEqual({
+    of: 'bet',
+    unit: 200,
+    reference: 600,
+  })
+})
+
+test('nothing to call is a bet, even with chips already out', () => {
+  // The big blind checking its option has 20 out and 0 to call: three times the
+  // bet would be three times a bet nobody made.
+  expect(betScale({ pot: 30, currentBet: 20, callAmount: 0 })).toMatchObject({ of: 'pot' })
+})
+
+test('the amount snaps to half a unit, no smaller than the minimum and no bigger than the stack', () => {
+  const range = { min: 100, max: 1800, unit: 600 }
+  expect(snapAmount(10, range)).toBe(100)
+  expect(snapAmount(160, range)).toBe(300)
+  expect(snapAmount(140, range)).toBe(100)
+  expect(snapAmount(340, range)).toBe(300)
+  expect(snapAmount(460, range)).toBe(600)
+  expect(snapAmount(1700, range)).toBe(1800)
+  expect(snapAmount(9000, range)).toBe(1800)
+  // A stack that is not a multiple of the notch is still the whole stack.
+  expect(snapAmount(1700, { ...range, max: 1700 })).toBe(1700)
+  // An odd unit leaves half-chip notches: the amount lands on a whole chip.
+  expect(snapAmount(19, { min: 1, max: 100, unit: 25 })).toBe(25)
+  expect(snapAmount(18, { min: 1, max: 100, unit: 25 })).toBe(13)
+})
+
 test('chips are worth nothing until they leave the stack', () => {
-  expect(amountFromDrag(792, range)).toBe(0)
-  expect(amountFromDrag(850, range)).toBe(0)
+  expect(amountFromDrag(792, bet)).toBe(0)
+  expect(amountFromDrag(850, bet)).toBe(0)
 })
 
-test('a carried stack is worth the smallest raise at first and all-in at the top', () => {
-  expect(amountFromDrag(780, range)).toBe(300)
-  expect(amountFromDrag(60, range)).toBe(1250)
-  expect(amountFromDrag(0, range)).toBe(1250)
+test('the smallest bet is asked for as soon as the chips leave the stack', () => {
+  expect(amountFromDrag(780, bet)).toBe(100)
+  expect(amountFromDrag(780, raise)).toBe(400)
 })
 
-test('every amount is on a chip boundary and never outside the stack', () => {
-  for (let y = 800; y >= 0; y -= 7) {
-    const amount = amountFromDrag(y, range)
-    if (amount === 0) continue
-    expect(amount % range.step).toBe(0)
-    expect(amount).toBeGreaterThanOrEqual(Math.min(range.min, range.max))
-    expect(amount).toBeLessThanOrEqual(range.max)
-  }
+test('the commit line asks for the reference: half the pot, or three times the bet', () => {
+  expect(amountFromDrag(330, bet)).toBe(300)
+  expect(amountFromDrag(330, raise)).toBe(600)
 })
 
-test('more travel is never worth less', () => {
+test('the whole stack arrives at the band above the line, not at the top of the screen', () => {
+  expect(amountFromDrag(210, bet)).toBe(1800)
+  expect(amountFromDrag(150, bet)).toBe(1800)
+  expect(amountFromDrag(0, bet)).toBe(1800)
+  // A stack that is not on the notch is still reachable, all-in.
+  expect(amountFromDrag(210, { ...bet, max: 1700 })).toBe(1700)
+})
+
+test('below the line the amount climbs to the reference instead of snapping', () => {
+  // A release short of the line sends nothing, and the first notch of the grid
+  // is the reference itself: inside the travel the number is a way up.
+  expect(amountFromDrag(600, bet)).toBe(125)
+  expect(amountFromDrag(500, bet)).toBe(190)
+  expect(amountFromDrag(400, bet)).toBe(255)
+})
+
+test('every amount a release can send is a notch of the reference', () => {
   let previous = 0
-  for (let y = 792; y >= 60; y -= 4) {
-    const amount = amountFromDrag(y, range)
+  for (let y = 800; y >= 0; y -= 3) {
+    const amount = amountFromDrag(y, bet)
     expect(amount).toBeGreaterThanOrEqual(previous)
+    expect(amount === 0 || amount >= Math.min(bet.min, bet.max)).toBe(true)
+    expect(amount).toBeLessThanOrEqual(bet.max)
+    // Above the line — and at it, where a release commits — the amount is a
+    // multiple of half the pot, or the two ends the table sets itself.
+    if (y <= bet.lineY && amount !== bet.min && amount !== bet.max) {
+      expect(amount % (bet.unit / 2)).toBe(0)
+    }
     previous = amount
   }
+})
+
+test('the band above the line is where the pot multiples are chosen', () => {
+  // Below the line the amount is a way up to the reference; above it the
+  // multiples of half the pot come one after the other, and the whole stack is
+  // the far edge of that band.
+  const above = [300, 290, 280, 270, 260, 250, 240, 230, 220, 210].map((y) =>
+    amountFromDrag(y, bet),
+  )
+  expect(new Set(above).size).toBeGreaterThan(3)
+  expect(above.at(-1)).toBe(1800)
 })
 
 test('carrying the whole stack is an all-in, not a bet', () => {

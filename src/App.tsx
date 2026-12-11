@@ -16,6 +16,7 @@ import { Home } from './screens/Home'
 import { JoinScan } from './screens/JoinScan'
 import { Me } from './screens/Me'
 import { RoomCreate } from './screens/RoomCreate'
+import { RoomClosed } from './screens/RoomClosed'
 import { SeatWait } from './screens/SeatWait'
 import { Showdown } from './screens/Showdown'
 import { Stats } from './screens/Stats'
@@ -24,6 +25,7 @@ import { Felt } from './ui/Felt'
 import { LeaveConfirm } from './ui/LeaveConfirm'
 import { LiveEdge } from './ui/LiveEdge'
 import type { Action } from './game'
+import type { DealerAction } from './dealerMove'
 
 const HINT_KEY = 'palm.hint'
 
@@ -60,8 +62,10 @@ export default function App() {
   if (route.name === 'room') {
     return <RoomRoute code={route.code} session={session} />
   }
-  // The room's creator runs the table rather than sitting at it, and only an
-  // account can create a room: a guest that opened this address signs in first.
+  // The board the room is dealt from, by default. The same account may also
+  // sit down on the shared link, and then it deals from its seat too. Only an
+  // account can create a room, so a guest that opened this address signs in
+  // first.
   if (route.name === 'dealer') {
     return session ? (
       <DealerRoute code={route.code} session={session} />
@@ -181,7 +185,7 @@ function CreateRoute({ session, onSignOut }: { session: Session; onSignOut: () =
 
 /** The board on the creator's device: the same room, seen as the whole table. */
 function DealerRoute({ code, session }: { code: string; session: Session }) {
-  const { state, connection, error, deal } = useDealer(code, session.token)
+  const { state, connection, error, deal, close } = useDealer(code, session.token)
   // The board is a room's screen, so the way out is the one on it: the browser's
   // back button would leave a hand waiting for a dealer who is no longer there.
   useRoomBackGuard(code)
@@ -191,14 +195,20 @@ function DealerRoute({ code, session }: { code: string; session: Session }) {
       connection={connection}
       error={error}
       onDeal={deal}
-      onLeave={() => go(path.home)}
+      // A dealer holds no seat, so there is nothing for it to give up: leaving
+      // the board closes the table, which is what the players are told.
+      onLeave={() => {
+        close()
+        go(path.home)
+      }}
     />
   )
 }
 
 function RoomRoute({ code, session }: { code: string; session: Session | null }) {
   const player = usePlayerToken(session)
-  const { state, connection, error, act, setAway } = useRoom(code, player.token)
+  const { state, connection, error, closed, act, setAway, leave: leaveRoom, deal, reveal } =
+    useRoom(code, player.token)
   const [hintSeen, setHintSeen] = useState(() => localStorage.getItem(HINT_KEY) === 'seen')
 
   // The way out of a room is on its screens, not on the browser's back button —
@@ -214,11 +224,18 @@ function RoomRoute({ code, session }: { code: string; session: Session | null })
     setHintSeen(true)
   }, [])
 
+  // The dealer's two moves go up the same socket as this seat's own actions: the
+  // room decides by the account, not by the screen the connection is on.
+  const dealerAction = (move: DealerAction) => (move === 'deal' ? deal() : reveal())
+
   // Walking out of a room this player dealt into is what the top's account
   // offer is for; walking out of one they never sat down in is the same as
   // closing the app, and leaves no invitation behind.
   const leave = () => {
     if (state !== null && state.seat !== null && state.phase !== 'waiting') markAfterGame()
+    // The room is told before the socket goes: a socket that merely closes keeps
+    // its seat for a reconnect, and a player leaving is not coming back to it.
+    leaveRoom()
     go(path.home)
   }
 
@@ -226,6 +243,8 @@ function RoomRoute({ code, session }: { code: string; session: Session | null })
   // chips on it; an account holder at the same table can sit down again.
   const seatNotComingBack =
     session === null && state !== null && state.seat !== null && state.phase !== 'waiting'
+
+  if (closed) return <RoomClosed onHome={() => go(path.home)} />
 
   if (state === null || state.seat === null) {
     return (
@@ -258,7 +277,15 @@ function RoomRoute({ code, session }: { code: string; session: Session | null })
   }
 
   if (state.phase === 'waiting')
-    return <SeatWait seat={state.seat} onLeave={leave} warnLostSeat={seatNotComingBack} />
+    return (
+      <SeatWait
+        seat={state.seat}
+        dealer={state.dealer}
+        onDealerMove={dealerAction}
+        onLeave={leave}
+        warnLostSeat={seatNotComingBack}
+      />
+    )
   if (state.phase === 'showdown')
     return (
       <Showdown
@@ -277,6 +304,7 @@ function RoomRoute({ code, session }: { code: string; session: Session | null })
       showHint={!hintSeen && state.isTurn}
       onAction={send}
       onAway={setAway}
+      onDealerMove={dealerAction}
       onHintDone={hintDone}
     />
   )

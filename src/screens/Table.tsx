@@ -5,33 +5,43 @@ import { CommitLine } from '../table/CommitLine'
 import { DragLayer } from '../table/DragLayer'
 import { FirstHint } from '../table/FirstHint'
 import { Hand } from '../table/Hand'
+import { startsHand } from '../table/handStart'
 import { Knock } from '../table/Knock'
 import { OddsPanel } from '../table/OddsPanel'
 import { Stack } from '../table/Stack'
 import { useBetDrag } from '../table/useBetDrag'
 import { Felt } from '../ui/Felt'
 import { LiveEdge } from '../ui/LiveEdge'
-import { Y_COMMIT, y, Y_STATE } from '../ui/design'
+import { Pill } from '../ui/Pill'
+import { DESIGN_H, Y_COMMIT, Y_SATURATE, y, Y_STATE } from '../ui/design'
+import { dealerMove, type DealerAction } from '../dealerMove'
 import { enterFullscreenOnce } from '../fullscreenOnce'
 import { vibrate } from '../haptics'
 import { sound } from '../sound'
 import { handOdds, type CategoryOdds } from '../../game/odds'
-import type { Action, TableState } from '../game'
+import { betScale, type Action, type TableState } from '../game'
 import type { DragView } from '../table/useBetDrag'
 
 /**
  * 05, 06, 07 and 08 — one screen. It is nearly empty when it is not your turn,
  * and on your turn it grows only what you can act on: the call chips, the line,
  * and the word. Every action is a gesture on this screen (spec §2, principle 4).
+ *
+ * The one button is the dealer's: a street the betting closed waits for the
+ * dealer to open it, and while the dealer's own phone sits in a seat that wait
+ * is this screen's. It is not a gesture because it is not a poker action — it is
+ * the table being run, and the same button the board offers.
  */
 export function Table({
   state,
   showHint,
   onAction,
   onAway,
+  onDealerMove,
   onHintDone,
   peek,
   arm,
+  folded,
   carried,
 }: {
   state: TableState
@@ -39,39 +49,54 @@ export function Table({
   onAction: (action: Action, amount?: number) => void
   /** Step away from the table, or come back to it. The room keeps the seat. */
   onAway: (away: boolean) => void
+  onDealerMove: (move: DealerAction) => void
   onHintDone: () => void
   /** Dev gallery only: hold the hand's lifted state open without a gesture. */
   peek?: boolean
   /** Dev gallery only: hold the armed fold carry open without a gesture. */
   arm?: boolean
+  /** Dev gallery only: the hand already folded, without the gesture that folds it. */
+  folded?: boolean
   /** Dev gallery only: show chips mid-carry, as if a drag were running. */
   carried?: { drag: DragView; from: { x: number; y: number } }
 }) {
   const root = useRef<HTMLDivElement>(null)
-  const [lineY, setLineY] = useState(500)
+  // The two lines a bet drag reads: the one a release commits past, and the one
+  // above it where the whole stack arrives. Both are drawn at design positions
+  // and measured against the screen the gesture is actually on.
+  const [height, setHeight] = useState(DESIGN_H)
+  const lineY = (height * Y_COMMIT) / DESIGN_H
+  const topY = (height * Y_SATURATE) / DESIGN_H
   const [heldPeek, setPeeking] = useState(false)
   const peeking = peek ?? arm ?? heldPeek
   const [odds, setOdds] = useState<CategoryOdds[]>([])
   const oddsOf = useRef<{ cards: string; odds: CategoryOdds[] } | null>(null)
-  const [folded, setFolded] = useState(false)
+  const [heldFold, setHeldFold] = useState(false)
+  const isFolded = folded ?? heldFold
   const grabFrom = useRef({ x: 0, y: 0 })
   const longPress = useRef(0)
+  const move = dealerMove(state.dealer, state.phase)
 
   useEffect(() => {
-    const measure = () => setLineY((root.current?.clientHeight ?? 844) * (Y_COMMIT / 844))
+    const measure = () => setHeight(root.current?.clientHeight ?? DESIGN_H)
     measure()
     window.addEventListener('resize', measure)
     return () => window.removeEventListener('resize', measure)
   }, [])
 
-  // A new hand hands you cards again, whatever you did with the last ones.
-  useEffect(() => setFolded(false), [state.phase])
+  // A fold belongs to the hand, not to the street: it is cleared when the next
+  // hand is dealt, and not when the flop opens.
+  useEffect(() => {
+    if (startsHand(state.phase)) setHeldFold(false)
+  }, [state.phase])
 
+  const scale = betScale(state)
   const { drag, begin, promoteToAllIn } = useBetDrag({
     min: state.minBet,
     max: state.stack + state.bet,
-    step: state.bigBlind,
+    scale,
     lineY,
+    topY,
     onCross: () => {
       vibrate('medium')
       sound.chip()
@@ -137,7 +162,7 @@ export function Table({
 
   const fold = () => {
     if (!state.isTurn) return
-    setFolded(true)
+    setHeldFold(true)
     vibrate('heavy')
     sound.flip()
     onAction('fold')
@@ -155,7 +180,7 @@ export function Table({
     // screen keeps no flag of its own: it unmounts for the showdown between hands.
     <div ref={root} className="screen gesture" onPointerDown={enterFullscreenOnce}>
       <Felt />
-      <LiveEdge on={state.isTurn} />
+      <LiveEdge on={state.isTurn || move !== null} />
 
       {/* Stepping away, and the way back. It sits in the top corner, as far from
           the felt's gestures as the screen gets, in the quietest weight the text
@@ -205,6 +230,15 @@ export function Table({
 
       <BetZone amount={state.bet} dim={!state.isTurn || carrying || peeking} />
 
+      {/* The dealer's button sits where the chips land, not under the thumb: the
+          hand owns the thumb, and while a street waits to be opened neither the
+          hand nor a bet is playable. */}
+      {move !== null && (
+        <Pill onPress={() => onDealerMove(move.move)} style={{ top: y(430) }}>
+          {move.label}
+        </Pill>
+      )}
+
       {(state.isTurn || carrying) && (
         <CommitLine lit={drag?.past ?? carried?.drag.past ?? false} />
       )}
@@ -227,7 +261,7 @@ export function Table({
       {state.holeCards.length > 0 && (
         <Hand
           cards={state.holeCards}
-          folded={folded}
+          folded={isFolded}
           dimmed={carrying}
           peek={peek}
           arm={arm}
@@ -241,9 +275,13 @@ export function Table({
       <OddsPanel odds={peek === true ? readOdds() : odds} peeking={peeking} />
 
       {drag !== null ? (
-        <DragLayer drag={drag} from={grabFrom.current} />
+        <DragLayer drag={drag} from={grabFrom.current} scale={drag.kind === 'bet' ? scale : null} />
       ) : carried ? (
-        <DragLayer drag={carried.drag} from={carried.from} />
+        <DragLayer
+          drag={carried.drag}
+          from={carried.from}
+          scale={carried.drag.kind === 'bet' ? scale : null}
+        />
       ) : null}
 
       {showHint && <FirstHint onDone={onHintDone} />}

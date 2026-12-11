@@ -33,6 +33,16 @@ function hosted(seats: number[]): Game {
   return game
 }
 
+/** A room with a dealer, playing in its own seat: the phone and the board are one account. */
+function dealerSeated(): Game {
+  const game = createGame({ roomId: 'room', dealer: 'host' })
+  const host = joinSeat(game, 0, 'host')
+  if (!host.ok) throw new Error(host.code)
+  const player = joinSeat(host.game, 1, 'player-1')
+  if (!player.ok) throw new Error(player.code)
+  return player.game
+}
+
 function play(game: Game, seat: number, action: { action: 'check' | 'call' | 'fold' | 'allin' }): Game {
   const outcome = act(game, seat, action)
   if (!outcome.ok) throw new Error(`seat ${seat} ${action.action}: ${outcome.code}`)
@@ -93,6 +103,8 @@ describe('the state a client is sent', () => {
       'bigBlind',
       'callAmount',
       'community',
+      'currentBet',
+      'dealer',
       'delta',
       'handName',
       'hasDealer',
@@ -100,6 +112,7 @@ describe('the state a client is sent', () => {
       'isTurn',
       'minBet',
       'phase',
+      'pot',
       'roomId',
       'seat',
       'seats',
@@ -113,6 +126,19 @@ describe('the state a client is sent', () => {
     expect(viewFor(game, 0)).toMatchObject({ seat: 0, isTurn: true, callAmount: 20, bet: 0 })
     expect(viewFor(game, 1)).toMatchObject({ seat: 1, isTurn: false, callAmount: 10, bet: 10 })
     expect(viewFor(game, 2)).toMatchObject({ seat: 2, isTurn: false, callAmount: 0, bet: 20 })
+  })
+
+  it('counts the pot in the middle and the price to call for everyone', () => {
+    let game = startHand(table([0, 1, 2]), lowRandom)
+    // The blinds are in the middle before anyone acts.
+    expect(viewFor(game, 0)).toMatchObject({ pot: 30, currentBet: 20 })
+    game = play(game, 0, { action: 'call' })
+    // A call adds the caller's chips to the pot and leaves the price where it is.
+    expect(viewFor(game, 1)).toMatchObject({ pot: 50, currentBet: 20, callAmount: 10 })
+    // The same pot and price from every seat: both are on the table, and the
+    // screen sizes a carried bet against them.
+    expect([0, 1, 2].map((seat) => viewFor(game, seat).pot)).toEqual([50, 50, 50])
+    expect([0, 1, 2].map((seat) => viewFor(game, seat).currentBet)).toEqual([20, 20, 20])
   })
 
   it('reports the player’s own last action', () => {
@@ -129,10 +155,13 @@ describe('the state a client is sent', () => {
       seat: null,
       seats: 9,
       hasDealer: false,
+      dealer: null,
       holeCards: [],
       community: [],
       stack: 0,
       bet: 0,
+      pot: 30,
+      currentBet: 20,
       isTurn: false,
       callAmount: 0,
       minBet: 0,
@@ -161,10 +190,33 @@ describe('the state a client is sent', () => {
     expect(viewFor(startHand(hosted([0, 1]), lowRandom), 0).hasDealer).toBe(true)
     expect(viewFor(startHand(table([0, 1]), lowRandom), 0).hasDealer).toBe(false)
 
-    // The identity behind the dealer is the room's own business: it can seat
-    // nobody, so no seat needs to know which account it is.
+    // The identity behind the dealer is the room's own business: a seat knows
+    // whether this room deals by hand, not which account does it.
     const body = JSON.stringify(viewFor(startHand(hosted([0, 1]), lowRandom), 0))
     expect(body).not.toContain('host')
+  })
+
+  it('offers the dealer’s moves to the dealer’s own seat and to no other', () => {
+    const seated = dealerSeated()
+    // Nothing is dealt and two players are seated, so the hand can start; the
+    // dealer's phone offers that, and no other phone is told about it.
+    expect(viewFor(seated, 0).dealer).toEqual({ canDeal: true, canReveal: false })
+    expect(viewFor(seated, 1).dealer).toBeNull()
+    expect(viewFor(seated, null).dealer).toBeNull()
+
+    // The betting closes on the players' own actions, and the street waits for
+    // the one seat that may open it.
+    const closed = play(play(startHand(seated, lowRandom), 0, { action: 'call' }), 1, {
+      action: 'check',
+    })
+    expect(closed.awaitingReveal).toBe(true)
+    expect(viewFor(closed, 0).dealer).toEqual({ canDeal: false, canReveal: true })
+    expect(viewFor(closed, 1).dealer).toBeNull()
+
+    // A room nobody owns has no dealer anywhere, and neither does a room whose
+    // dealer is not sitting in it.
+    expect(viewFor(startHand(table([0, 1]), lowRandom), 0).dealer).toBeNull()
+    expect(viewFor(startHand(hosted([0, 1]), lowRandom), 0).dealer).toBeNull()
   })
 })
 

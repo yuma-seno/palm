@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { createDeck, type Card } from './cards'
-import { evaluate, FLUSH, PAIR, STRAIGHT_FLUSH } from './hand'
+import { evaluate, FLUSH, PAIR, STRAIGHT, STRAIGHT_FLUSH } from './hand'
 import { handOdds, PREFLOP_TRIALS } from './odds'
 import { parseCards } from './testing'
 
@@ -19,6 +19,11 @@ function probabilityOf(odds: { category: number; probability: number }[], catego
 
 function totalProbability(odds: { probability: number }[]) {
   return odds.reduce((sum, odd) => sum + odd.probability, 0)
+}
+
+/** The categories the player already holds, rather than is drawing to. */
+function madeCategories(odds: { category: number; made: boolean }[]) {
+  return odds.filter((odd) => odd.made).map((odd) => odd.category)
 }
 
 /** An independent brute-force count of a final category, for the exact streets. */
@@ -49,8 +54,24 @@ describe('handOdds', () => {
     const hole = parseCards('Ah 9h')
     const board = parseCards('Kh Qh 2c 3d Th')
     const odds = handOdds(hole, board)
-    expect(odds).toEqual([{ category: FLUSH, probability: 1 }])
+    expect(odds).toEqual([{ category: FLUSH, probability: 1, made: true }])
     expect(evaluate([...hole, ...board]).category).toBe(FLUSH)
+  })
+
+  it('marks the category already held from the flop on, and only that one', () => {
+    // A flush on the flop is already held; a full house or better is not.
+    const flop = handOdds(parseCards('Ah Kh'), parseCards('Qh 7h 2h'))
+    expect(madeCategories(flop)).toEqual([FLUSH])
+    // The turn is read the same way: the straight is held, the flush is not.
+    const turn = handOdds(parseCards('7d 8d'), parseCards('9d Td Jc 2h'))
+    expect(madeCategories(turn)).toEqual([STRAIGHT])
+    expect(turn.find((odd) => odd.category === FLUSH)?.made).toBe(false)
+  })
+
+  it('marks nothing as held before the flop', () => {
+    const odds = handOdds(parseCards('7s 8s'), [], seeded(7))
+    expect(odds.length).toBeGreaterThan(0)
+    expect(odds.every((odd) => odd.made === false)).toBe(true)
   })
 
   it('enumerates the flop exactly, matching a brute-force count', () => {

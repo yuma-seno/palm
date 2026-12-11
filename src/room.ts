@@ -1,32 +1,39 @@
 /**
  * The room socket (#12's contract).
  *
- * Client to server: `join`, `action`, the player's `away`, and the dealer's
- * `dealer`. Server to client: `state` for a player and `dealer_state` for the
- * room's creator, sent once immediately on connect and again after every
- * change, plus `error`.
+ * Client to server: `join`, `action`, the player's `away` and `leave`, and the
+ * dealer's `dealer`. Server to client: `state` for a player and `dealer_state`
+ * for the room's creator, sent once immediately on connect and again after every
+ * change, plus `error` and `room_closed`.
  * Because every state is a whole filtered snapshot, a dropped connection
  * recovers by reconnecting — there is no gap to replay.
  */
 import type { Action, DealerState, TableState } from './game'
 
-/** What a dealer may do: deal a hand, or open the street the betting closed. */
-export type DealerAction = 'deal' | 'reveal'
+/**
+ * What a dealer may do: deal a hand, open the street the betting closed, or close
+ * the table. A dealer does not leave a seat — it never held one — so its way out
+ * is the table's: closing it tells every player and ends the room.
+ */
+export type DealerAction = 'deal' | 'reveal' | 'close'
 
 export type ClientMessage =
   | { type: 'join'; seat: number }
   | { type: 'action'; action: Action; amount?: number }
   | { type: 'away'; away: boolean }
   | { type: 'dealer'; action: DealerAction }
+  /** Leaving the seat for good, unlike a socket that dropped and may come back. */
+  | { type: 'leave' }
 
 export type ServerMessage =
   | { type: 'state'; state: TableState }
   | { type: 'dealer_state'; state: DealerState }
+  | { type: 'room_closed' }
   | { type: 'error'; code: string }
 
 export const encode = (message: ClientMessage): string => JSON.stringify(message)
 
-/** Anything that is not one of the three messages is not a message. */
+/** Anything that is not one of the messages is not a message. */
 export function decode(raw: string): ServerMessage | null {
   let value: unknown
   try {
@@ -42,6 +49,7 @@ export function decode(raw: string): ServerMessage | null {
       return { type: 'dealer_state', state: message.state as DealerState }
     }
   }
+  if (message.type === 'room_closed') return { type: 'room_closed' }
   if (message.type === 'error' && typeof message.code === 'string') {
     return { type: 'error', code: message.code }
   }
@@ -58,6 +66,8 @@ export interface RoomHandlers {
   onState?: (state: TableState) => void
   /** The dealer's snapshot of the whole table: only the room's creator is sent one. */
   onDealerState?: (state: DealerState) => void
+  /** The table is gone: nobody at it has a seat to come back to. */
+  onClosed?: () => void
   onError: (code: string) => void
   onConnection: (connection: Connection) => void
 }
@@ -95,7 +105,7 @@ export class RoomSocket {
     this.sendMessage(amount === undefined ? { type: 'action', action } : { type: 'action', action, amount })
   }
 
-  /** The dealer's two moves. A socket the room does not treat as the dealer is refused. */
+  /** The dealer's moves. A socket the room does not treat as the dealer is refused. */
   dealer(action: DealerAction) {
     this.sendMessage({ type: 'dealer', action })
   }
@@ -107,6 +117,14 @@ export class RoomSocket {
    */
   away(away: boolean) {
     this.sendMessage({ type: 'away', away })
+  }
+
+  /**
+   * Give up the seat. A socket that merely closes leaves the seat behind for a
+   * reconnect; this is the one that does not come back, so the room is told.
+   */
+  leave() {
+    this.sendMessage({ type: 'leave' })
   }
 
   stop() {
@@ -134,7 +152,12 @@ export class RoomSocket {
       if (message === null) return
       if (message.type === 'state') this.handlers.onState?.(message.state)
       else if (message.type === 'dealer_state') this.handlers.onDealerState?.(message.state)
-      else this.handlers.onError(message.code)
+      else if (message.type === 'room_closed') {
+        // There is no room left to reconnect to, so the retry this socket would
+        // otherwise start has nothing to reach.
+        this.stopped = true
+        this.handlers.onClosed?.()
+      } else this.handlers.onError(message.code)
     })
     socket.addEventListener('close', () => {
       if (this.stopped) return

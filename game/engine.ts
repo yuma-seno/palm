@@ -27,7 +27,6 @@ export type ErrorCode =
   | 'cannot_check'
   | 'not_enough_chips'
   | 'nothing_to_reveal'
-  | 'is_dealer'
 
 export interface ActionResult {
   action: ActionType
@@ -61,6 +60,12 @@ export interface Player {
   result: ActionResult | null
   /** The hand this player turned over at the showdown; null during a hand and after a fold. */
   handName: string | null
+  /**
+   * Left the table while the hand in progress was running. Out of the betting
+   * like a folded player, but still here because their chips are in the pot:
+   * `settle` drops the seat once the pots are paid.
+   */
+  left: boolean
 }
 
 /**
@@ -78,9 +83,10 @@ export interface Game {
   /** How many seats this room has. Never more than `MAX_SEATS`. */
   seats: number
   /**
-   * The verified identity that opened the room. A dealer is not seated: it deals
-   * each hand and opens each street, and the button is `button`, not this. Null
-   * for a room nobody owns, which deals and opens itself.
+   * The verified identity that opened the room. It deals each hand and opens
+   * each street, from its own screen or from a seat it took itself, and the
+   * button is `button`, not this. Null for a room nobody owns, which deals and
+   * opens itself.
    */
   dealer: string | null
   /** Betting has closed and the next street waits for the dealer to open it. */
@@ -177,9 +183,6 @@ export function joinSeat(game: Game, seat: number, playerId: string | null): Out
   if (!Number.isInteger(seat) || seat < 0 || seat >= game.seats) {
     return { ok: false, code: 'seat_out_of_range' }
   }
-  // The room's owner runs the table from outside it. Sitting down would hand the
-  // dealer its own seat back, and the board would be a player's phone again.
-  if (game.dealer !== null && playerId === game.dealer) return { ok: false, code: 'is_dealer' }
   if (playerAt(game, seat) !== null) return { ok: false, code: 'seat_taken' }
   const next = clone(game)
   next.players.push({
@@ -197,6 +200,7 @@ export function joinSeat(game: Game, seat: number, playerId: string | null): Out
     acted: false,
     result: null,
     handName: null,
+    left: false,
   })
   next.players.sort((a, b) => a.seat - b.seat)
   return { ok: true, game: next }
@@ -214,11 +218,45 @@ export function vacateSeat(game: Game, seat: number): Outcome {
 }
 
 /**
+ * A player leaving the table of their own accord. Between hands the seat goes at
+ * once; inside a hand the chips already committed cannot be handed back, so the
+ * player is folded and their seat is kept until `settle` has paid the pots, which
+ * is what leaves their chips in the pot and their cards out of the showdown.
+ *
+ * A seat nobody holds is a leave that already happened, so it is not refused.
+ */
+export function leaveSeat(game: Game, seat: number): Game {
+  if (playerAt(game, seat) === null) return clone(game)
+  const next = clone(game)
+  const player = playerAt(next, seat) as Player
+
+  const betweenHands = next.phase === 'waiting' || next.phase === 'showdown'
+  if (betweenHands || !player.inHand) {
+    next.players = next.players.filter((each) => each.seat !== seat)
+    return next
+  }
+
+  player.left = true
+  if (!player.folded) {
+    player.folded = true
+    player.result = { action: 'fold', amount: 0 }
+    const live = next.players.filter((each) => each.inHand && !each.folded)
+    if (live.length <= 1) settle(next, live)
+    // The fold is this player's action, so the turn moves on from their seat —
+    // and only from there: advancing from anywhere else would hand the turn to
+    // the wrong side of the table.
+    else if (next.toAct === seat) advance(next, seat)
+  }
+  return next
+}
+
+/**
  * Step away from the table, or come back to it. The seat is kept — this is a
- * flag, not `vacateSeat` — but the hand in progress does not wait for a player
- * who is not there: going away folds them out of it, and the chips they already
- * committed stay in the pot. A hand dealt while they are away is dealt without
- * them, so the turn never comes round to a seat that is not at the table.
+ * flag, not `vacateSeat` and not `leaveSeat` — but the hand in progress does not
+ * wait for a player who is not there: going away folds them out of it, and the
+ * chips they already committed stay in the pot. A hand dealt while they are away
+ * is dealt without them, so the turn never comes round to a seat that is not at
+ * the table.
  */
 export function setAway(game: Game, seat: number, away: boolean): Outcome {
   const player = playerAt(game, seat)
@@ -423,6 +461,14 @@ export interface ClientState {
    * need the fact, not the id.
    */
   hasDealer: boolean
+  /**
+   * The dealer's two moves, filled in for the one seat that is the room's dealer
+   * and null for every other. The dealer may sit down, and the screen it plays
+   * on then offers what its other screen does — the same account either way.
+   * Both flags are public facts (whether a hand may be dealt, and whether a
+   * street waits to be opened), so no seat learns anything the table hides.
+   */
+  dealer: { canDeal: boolean; canReveal: boolean } | null
   holeCards: Card[]
   /**
    * The cards of the board that have been dealt so far, empty before the flop.
@@ -436,6 +482,19 @@ export interface ClientState {
   stack: number
   /** Chips this player has committed in the current round. */
   bet: number
+  /**
+   * Chips in the middle of the table: every player's contribution to the hand so
+   * far. Public — the pot is what every seat can see and count — and what a bet
+   * is sized against on screen, where half of it is the reference the commit
+   * line asks for.
+   */
+  pot: number
+  /**
+   * Chips to match in the current round, whatever this player has out already:
+   * the price of a raise. Public too — everyone at the table is told what it
+   * costs to stay in — and three times it is the reference a raise is sized from.
+   */
+  currentBet: number
   isTurn: boolean
   /** Chips this player still has to put in to call, capped at their stack. */
   callAmount: number
@@ -466,21 +525,31 @@ export interface ClientState {
  *
  * The board is here because it is the table's, not one player's: the cards lie
  * face up between the seats, every player reads the same ones, and the odds the
- * peek offers are computed from them. `dealerViewFor` is the dealer's snapshot,
- * which adds the move that opens the next street.
+ * peek offers are computed from them. The pot and the price to call are here for
+ * the same reason — chips in the middle and the amount to match are counted by
+ * everybody — and they are what the screen sizes a carried bet against.
+ * `dealerViewFor` is the dealer's snapshot, which adds the move that opens the
+ * next street.
  */
 export function viewFor(game: Game, seat: number | null): ClientState {
   const player = seat === null ? null : playerAt(game, seat)
+  // The deal waits for a person in a room with a dealer, and that person may be
+  // in one of the seats: the seat holding the dealer's account is the one told
+  // what the dealer may do, and no other seat is.
+  const dealing = player !== null && game.dealer !== null && player.playerId === game.dealer
   return {
     roomId: game.roomId,
     phase: game.phase,
     seat: player === null ? null : player.seat,
     seats: game.seats,
     hasDealer: game.dealer !== null,
+    dealer: dealing ? { canDeal: canDeal(game), canReveal: game.awaitingReveal } : null,
     holeCards: player === null ? [] : [...player.hole],
     community: [...game.community],
     stack: player === null ? 0 : player.stack,
     bet: player === null ? 0 : player.bet,
+    pot: game.players.reduce((sum, other) => sum + other.totalBet, 0),
+    currentBet: game.currentBet,
     isTurn: player !== null && game.toAct === player.seat,
     callAmount:
       player === null
@@ -714,6 +783,11 @@ function settle(game: Game, live: Player[]): void {
     const value = values.get(player.seat)
     player.handName = value === undefined ? null : handName(value)
   }
+  // The pots are paid, so a player who left mid-hand is gone from the table now.
+  // Their chips are already in `pots` — that is why the seat outlived the leave
+  // — and the hand's statistics record the players still seated at the settle,
+  // so a leaver's own row for this hand is not written.
+  game.players = game.players.filter((player) => !player.left)
   game.phase = 'showdown'
 }
 

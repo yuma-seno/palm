@@ -3,12 +3,18 @@ import { RoomSocket, type Connection } from './room'
 import type { DealerState } from './game'
 
 /**
- * The room creator's connection: the whole table instead of one seat.
+ * The board's connection: the whole table instead of one seat.
  *
- * There is no seat to walk here — the dealer holds none — and nothing to ask
- * for once connected: the room sends the table the moment the socket opens and
- * again after every change. A reconnect returns the same snapshot, so the
- * screen needs no recovery of its own.
+ * `view=dealer` is what asks for it, and the room answers only the account that
+ * created it — any other connection gets a player's snapshot and is treated as
+ * the player it is. That is what lets one account run the table here and play
+ * from a seat on another connection: the role is the connection's, the authority
+ * is the account's.
+ *
+ * There is no seat to walk here and nothing to ask for once connected: the room
+ * sends the table the moment the socket opens and again after every change. A
+ * reconnect returns the same snapshot, so the screen needs no recovery of its
+ * own.
  */
 export function useDealer(code: string, token: string | null) {
   const [state, setState] = useState<DealerState | null>(null)
@@ -21,6 +27,7 @@ export function useDealer(code: string, token: string | null) {
     const url = new URL(`/api/rooms/${encodeURIComponent(code)}/ws`, window.location.href)
     url.protocol = url.protocol === 'https:' ? 'wss:' : 'ws:'
     url.searchParams.set('token', token)
+    url.searchParams.set('view', 'dealer')
 
     const room = new RoomSocket(url.toString(), {
       onDealerState: (next) => {
@@ -32,10 +39,11 @@ export function useDealer(code: string, token: string | null) {
       onState: () => setError('このルームのディーラーではありません'),
       onError: (errorCode) => setError(errorCode),
       onConnection: setConnection,
+      onClosed: () => setError('このルームはお開きになりました'),
     })
     socket.current = room
-    // No seat is asked for: the dealer holds none, and the first snapshot
-    // arrives by itself.
+    // No seat is asked for: this connection is the board, and the first
+    // snapshot arrives by itself.
     room.start(null)
 
     return () => {
@@ -46,6 +54,8 @@ export function useDealer(code: string, token: string | null) {
 
   const deal = useCallback(() => socket.current?.dealer('deal'), [])
   const reveal = useCallback(() => socket.current?.dealer('reveal'), [])
+  /** The dealer's way out: closing the table, since it holds no seat to leave. */
+  const close = useCallback(() => socket.current?.dealer('close'), [])
 
-  return { state, connection, error, deal, reveal }
+  return { state, connection, error, deal, reveal, close }
 }
