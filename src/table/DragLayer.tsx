@@ -67,6 +67,9 @@ export function DragLayer({ drag, from }: { drag: DragView; from: { x: number; y
         </svg>
       )}
 
+      {/* The all-in long press is spoken here, in the carry, where it happens
+          (issue #67). FirstHint keeps to peek, knock and fold: hints stay
+          auxiliary and never grow a fourth frame. */}
       <div
         style={{
           position: 'absolute',
@@ -75,10 +78,13 @@ export function DragLayer({ drag, from }: { drag: DragView; from: { x: number; y
           top: y(800),
           textAlign: 'center',
           fontSize: 11,
+          lineHeight: 1.7,
           color: 'var(--fg-50)',
         }}
       >
         ラインを越えると確定 ・ 手前で離すと戻る
+        <br />
+        押さえたままにするとオールイン
       </div>
     </div>
   )

@@ -22,6 +22,10 @@ import type { PlayerStats } from '../../game/stats'
  * with nothing to call, which is the only state where a knock is a check — the
  * gesture needs somewhere to be exercised.
  *
+ * 07f and 08p are the states issue #67's changes hold open: the fold carry
+ * armed past the threshold (`arm`) and a carry past the confirm line
+ * (`past`). They sit beside 07 and 08 so the states #66 added keep their keys.
+ *
  * The state below is the Room's own `ClientState`: a screen added here cannot be
  * given a field the server does not send.
  */
@@ -106,10 +110,22 @@ const screens: Record<string, ReactNode> = {
   '07': (
     <Table state={{ ...idle, isTurn: true }} peek showHint={false} onAction={noop} onHintDone={noop} />
   ),
+  '07f': (
+    <Table state={{ ...idle, isTurn: true }} arm showHint={false} onAction={noop} onHintDone={noop} />
+  ),
   '08': (
     <Table
       state={{ ...idle, isTurn: true }}
       carried={{ drag: { kind: 'bet', x: 195, y: 430, amount: 375, past: false }, from: { x: 348, y: 792 } }}
+      showHint={false}
+      onAction={noop}
+      onHintDone={noop}
+    />
+  ),
+  '08p': (
+    <Table
+      state={{ ...idle, isTurn: true }}
+      carried={{ drag: { kind: 'bet', x: 195, y: 300, amount: 375, past: true }, from: { x: 348, y: 792 } }}
       showHint={false}
       onAction={noop}
       onHintDone={noop}
