@@ -133,7 +133,7 @@ const screens: Record<string, ReactNode> = {
       state={{ ...idle, dealer: { canDeal: false, canReveal: true } }}
       showHint={false}
       onAction={noop}
-      {...dealerMoves}
+      onDealerMove={(move) => console.log('dealer', move)}
       onHintDone={noop}
     />
   ),
