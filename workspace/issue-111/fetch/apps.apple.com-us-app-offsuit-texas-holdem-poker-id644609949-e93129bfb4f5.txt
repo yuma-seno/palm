@@ -1,0 +1,624 @@
+# Offsuit: Texas Holdem Poker
+
+ Learn GTO & Play with Friends
+
+ Only for iPhone
+
+ Free · In‑App Purchases
+
+- [3.7K Ratings 4.6 - - - - -](#productRatings)
+
+- [Age Rating 18+ Years](#information)
+
+- [Chart #151 Casino](https://apps.apple.com/us/iphone/charts/7006?chart=top-free)
+
+- [Developer Offsuit Games, Inc.](https://apps.apple.com/us/developer/offsuit-games-inc/id1675983538?platform=iphone)
+
+- [Language EN English](#information)
+
+- [Size 177.3 MB](#information)
+
+-
+
+-
+
+-
+
+-
+
+-
+
+-
+
+-
+
+ iPhone
+
+ Join Offsuit, the ultimate poker app where you can play with friends and learn poker! Whether you’re a novice or a seasoned player, Offsuit has everything you need to enjoy and master your poker skills.
+
+Key Features:
+
+• Track Your Progress: Use advanced in-game poker tools and analytics to monitor and enhance your performance.
+• Social Gameplay: Discover, add, and play with new friends, expanding your poker network.
+• Private Tables: Host exclusive private games for you and your friends.
+• Variety of Games: Enjoy a wide range of cash games and tournaments with random opponents for endless excitement.
+• Customization: Personalize your gameplay with a variety of cool cosmetic items.
+• Realistic AI Opponents: Challenge yourself against AI players who simulate real poker strategies in both cash games and tournaments.
+• Global Leaderboards: Compete with players worldwide, climb the leaderboards, and win exciting prizes.
+
+Built by poker fans for poker fans, Offsuit is dedicated to delivering a fair and thrilling poker experience. Our AI opponents are designed to mimic real-life poker play, ensuring a genuine and challenging gameplay environment. We never manipulate cards or game outcomes, ensuring every hand is dealt fairly.
+
+Offsuit is intended for entertainment purposes only and does not offer real money gambling or any opportunity to win real money or physical prizes based on poker gameplay. Success in this game does not imply or guarantee future success at real money gambling.
+
+While Offsuit is free to download and play, you have the option to purchase virtual items with real money within the game.
+
+Terms of Service: https://www.offsuit.app/terms
+Privacy Policy: https://www.offsuit.app/privacy
+
+ [## Ratings & Reviews](https://apps.apple.com/us/app/6446099491?see-all=reviews&platform=iphone)
+
+- 4.6
+
+ out of 5
+
+ 3.7K Ratings
+
+-
+
+### Great game
+
+-
+
+-
+
+-
+
+-
+
+-
+
+ 08/31/2024 AvoidApp
+
+ Ive spent a long time looking for a good poker app, and this is it. Not ad invested bloatware like all its competitors. If I could make a couple suggestions, the swiping between your chip stack/face/current best hand and the win %/potential outs window is a bit clunky. I’d recommend getting rid of the face which doesn’t really add anything, and having all 4 items in that window. Would be a big improvement gameplay wise, and since you are already not deliberately not competing in the bells and w
+histles department, you really don’t lose much. Similarly, the betting could be improved if you just had check, BB, 1/2 pot, and pot buttons on one row, and then the slider on another. The switching between makes everything less fluid and elegant in an app where the that is generally a strong suit, and should be avoided if possible. And neither change should be too intensive work wise.Lastly, the computers pre-flop betting mechanics are completely insane. In a 2k buy in, betting 10x the blinds w
+hen they are $10 is fine. But for one computer every hand to bet half of their 2k stack pre-flop is wildly unrealistic and kills gameplay. I understand you use it to increase skip ad revenue, but if you do it so much it drives your already small player base away, that’s bad for you.
+
+# Great game
+
+-
+
+-
+
+-
+
+-
+
+-
+
+ 08/31/2024 AvoidApp
+
+ Ive spent a long time looking for a good poker app, and this is it. Not ad invested bloatware like all its competitors. If I could make a couple suggestions, the swiping between your chip stack/face/current best hand and the win %/potential outs window is a bit clunky. I’d recommend getting rid of the face which doesn’t really add anything, and having all 4 items in that window. Would be a big improvement gameplay wise, and since you are already not deliberately not competing in the bells and w
+histles department, you really don’t lose much. Similarly, the betting could be improved if you just had check, BB, 1/2 pot, and pot buttons on one row, and then the slider on another. The switching between makes everything less fluid and elegant in an app where the that is generally a strong suit, and should be avoided if possible. And neither change should be too intensive work wise.Lastly, the computers pre-flop betting mechanics are completely insane. In a 2k buy in, betting 10x the blinds w
+hen they are $10 is fine. But for one computer every hand to bet half of their 2k stack pre-flop is wildly unrealistic and kills gameplay. I understand you use it to increase skip ad revenue, but if you do it so much it drives your already small player base away, that’s bad for you.
+
+-
+
+### My favorite poker app but has a massive fatal flaw.
+
+-
+
+-
+
+-
+
+-
+
+-
+
+ 10/02/2024 Fxw22
+
+ I love the format of this game. Its simplicity, the vertical format and ui, no ads, etc. However the ai opponents regardless of each update can be quickly identified and exploited to benefit the player. I can play the 25 million buy in private island tournaments, and just push bets to the desired amount, and all in bet shove every time and win 98% of the hands. It’s ridiculous and you can easily tell what ai opponents have in their hands based on when they bet. This is a massive problem. I just
+ want to play poker, but I can full clear a win in 25 million buy in every single time in less than 10 minutes. The new ai opponent test game mode, you can max buy in, shove every hand for a good hour, and walk away with 300+ million easily. The entire ai system needs to be reworked, they need to bluff, and notice patterns like going all in every hand and counter by also going all in. The platform itself is perfect, the ai is completely broken.
+
+ Developer Response Thank you for your detailed feedback! We're thrilled to hear that you enjoy the format, simplicity, and ad-free experience of Offsuit. We appreciate your insights regarding the AI opponents, and we understand your concerns. Our team is actively working on improving the AI to provide a more realistic and challenging experience. Your suggestions about bluffs and recognizing patterns are valuable, and we’ll definitely consider them in our upcoming updates. Stay tuned for improve
+ments, and keep enjoying the game. If you have any more feedback, we’re all ears!
+
+# My favorite poker app but has a massive fatal flaw.
+
+-
+
+-
+
+-
+
+-
+
+-
+
+ 10/02/2024 Fxw22
+
+ I love the format of this game. Its simplicity, the vertical format and ui, no ads, etc. However the ai opponents regardless of each update can be quickly identified and exploited to benefit the player. I can play the 25 million buy in private island tournaments, and just push bets to the desired amount, and all in bet shove every time and win 98% of the hands. It’s ridiculous and you can easily tell what ai opponents have in their hands based on when they bet. This is a massive problem. I just
+ want to play poker, but I can full clear a win in 25 million buy in every single time in less than 10 minutes. The new ai opponent test game mode, you can max buy in, shove every hand for a good hour, and walk away with 300+ million easily. The entire ai system needs to be reworked, they need to bluff, and notice patterns like going all in every hand and counter by also going all in. The platform itself is perfect, the ai is completely broken. Developer Response 11/08/2024
+
+ Thank you for your detailed feedback! We're thrilled to hear that you enjoy the format, simplicity, and ad-free experience of Offsuit. We appreciate your insights regarding the AI opponents, and we understand your concerns. Our team is actively working on improving the AI to provide a more realistic and challenging experience. Your suggestions about bluffs and recognizing patterns are valuable, and we’ll definitely consider them in our upcoming updates. Stay tuned for improvements, and keep enj
+oying the game. If you have any more feedback, we’re all ears!
+
+-
+
+### Great game, a few things to make it awesome
+
+-
+
+-
+
+-
+
+-
+
+-
+
+ 08/18/2025 Bobrizzical
+
+ First of all, lots of comments say the game is rigged, and I think this is untrue. It’s really easy to say it’s rigged when you get a bad streak and live poker feels this way sometimes too. The ai is good, if a little repetitive at times, I have never had a game where every ai goes in post flop and that’s a little weird especially for low stakes. My biggest issue is how slow the ai games are. If the speed could be changed in setting or you could auto fold for skips that would be amazing. Especi
+ally since after a few hours of gameplay you have more skips than you know what to do with. Another mildly annoying thing is that if the app restarts while you’re in a tournament, it doesn’t go back into the tournament, you just lose. Also, an achievements system and player tournaments would be next level. Also different versions or custom stuff(like 2 7 bluff pots) would be sweet
+
+# Great game, a few things to make it awesome
+
+-
+
+-
+
+-
+
+-
+
+-
+
+ 08/18/2025 Bobrizzical
+
+ First of all, lots of comments say the game is rigged, and I think this is untrue. It’s really easy to say it’s rigged when you get a bad streak and live poker feels this way sometimes too. The ai is good, if a little repetitive at times, I have never had a game where every ai goes in post flop and that’s a little weird especially for low stakes. My biggest issue is how slow the ai games are. If the speed could be changed in setting or you could auto fold for skips that would be amazing. Especi
+ally since after a few hours of gameplay you have more skips than you know what to do with. Another mildly annoying thing is that if the app restarts while you’re in a tournament, it doesn’t go back into the tournament, you just lose. Also, an achievements system and player tournaments would be next level. Also different versions or custom stuff(like 2 7 bluff pots) would be sweet
+
+-
+
+### Perfect.
+
+-
+
+-
+
+-
+
+-
+
+-
+
+ 05/17/2023 Jakepearl13
+
+ When you look up poker on the AppStore, most of the apps you get are bloated, flashy online games that take up valuable storage, and push ads and microtransactions down your throat, never failing to mention their exclusive bundles and offers every time you open the app. Yeah, there’s 2 or 3 offline poker apps,but it’s practically niche,and what’s on offer still takes up SO much space!Offsuit is much different. Besides it’s minimal design that makes it fit in with more tech-oriented apps, it onl
+y takes up 50mb, has optional microtransactions and ads! And it’s completely offline to boot, with no registration nessecary! The only downside is that there ARE no accounts as of writing, but the app mentions that the developers are working on adding that in. If you wanna get better at poker, or just want to have fun with it without risking actual money, I’d say to download this one. It’s free, after all!
+
+ Developer Response Thanks so much for your support! We created Offsuit for the exact reasons you mentioned, so we’re glad to hear that you enjoy it :)We’ve recently added optional user accounts and we’re currently working on an optional league that ranks users based on weekly performance!
+
+# Perfect.
+
+-
+
+-
+
+-
+
+-
+
+-
+
+ 05/17/2023 Jakepearl13
+
+ When you look up poker on the AppStore, most of the apps you get are bloated, flashy online games that take up valuable storage, and push ads and microtransactions down your throat, never failing to mention their exclusive bundles and offers every time you open the app. Yeah, there’s 2 or 3 offline poker apps,but it’s practically niche,and what’s on offer still takes up SO much space!Offsuit is much different. Besides it’s minimal design that makes it fit in with more tech-oriented apps, it onl
+y takes up 50mb, has optional microtransactions and ads! And it’s completely offline to boot, with no registration nessecary! The only downside is that there ARE no accounts as of writing, but the app mentions that the developers are working on adding that in. If you wanna get better at poker, or just want to have fun with it without risking actual money, I’d say to download this one. It’s free, after all! Developer Response 06/17/2023
+
+ Thanks so much for your support! We created Offsuit for the exact reasons you mentioned, so we’re glad to hear that you enjoy it :)We’ve recently added optional user accounts and we’re currently working on an optional league that ranks users based on weekly performance!
+
+-
+
+-
+
+-
+
+-
+
+# Version History
+
+- Our biggest update yet!
+
+• Complete redesign, with themes that recolor the whole app
+• Private games are now free for everyone
+• 100+ new card backs, 30+ new emotes, plus card faces in 3 styles
+• Redesigned fortune wheel, slot and vaults (formerly chests)
+• Animated avatars and smoother gameplay
+• Credits replace skips, reveals and spins
+• Easier ways to add and join friends
+
+ 3.1.0 Dec 3
+
+- Improved performance and fixed some pesky bugs.
+
+ 2.7.1 09/12/2025
+
+- Measure your progress with new professional stats!
+
+• Added comprehensive poker statistics - Track 11 key metrics including VPIP, PFR, ATS, 3-BET, and more
+• Filter stats by game mode and share them with your friends
+• Updated player profiles with new stats, playing styles, and item collections
+• Improved player style chart accuracy
+
+ 2.7.0 09/09/2025
+
+- Improved performance and fixed some pesky bugs.
+
+ 2.6.3 06/18/2025
+
+- Improved performance and fixed some pesky bugs.
+
+ 2.6.2 06/10/2025
+
+- Improved performance and fixed some pesky bugs.
+
+ 2.6.1 05/28/2025
+
+- Introducing our biggest rewards update ever!
+
+• New seasons: Progress through 40 monthly levels on free and premium tracks to earn amazing rewards
+
+• Hero drops: Unlock mystery rewards with 5 quality tiers - the higher the tier, the better the prizes!
+
+• Lucky reels & fortune wheel: Spin to win chips, gems and more with our new features
+
+• Visual upgrades: Enjoy redesigned currencies and chests for a more premium experience
+
+• Balanced gameplay: Refined XP distribution for fairer leaderboard competition
+
+Plus enhanced subscriber benefits, daily rewards, and more ways to earn free prizes!
+
+ 2.6.0 05/04/2025
+
+- Improved performance and fixed some pesky bugs.
+
+ 2.5.0 01/08/2025
+
+- Improved performance and fixed some pesky bugs.
+
+ 2.4.0 11/10/2024
+
+- Improved performance and fixed some pesky bugs.
+
+ 2.3.7 10/29/2024
+
+- Improved performance and fixed some pesky bugs.
+
+ 2.3.6 10/23/2024
+
+- Improved performance and fixed some pesky bugs.
+
+ 2.3.5 10/11/2024
+
+- Improved performance and fixed some pesky bugs.
+
+ 2.3.4 10/06/2024
+
+- Improved performance and fixed some pesky bugs.
+
+ 2.3.3 10/03/2024
+
+- Improved performance and fixed some pesky bugs.
+
+ 2.3.2 10/02/2024
+
+- Improved performance and fixed some pesky bugs.
+
+ 2.3.1 10/01/2024
+
+- This update brings the new "AI Arena" game mode and a range of customization options like emotes, card backs, and avatars. We've improved in-game animations and added new stats features. There are also new gameplay enhancements, including hand reveals and tournament rebuys.
+
+ 2.3.0 09/26/2024
+
+- Improved performance and fixed some pesky bugs.
+
+ 2.2.4 06/12/2024
+
+- Improved performance and fixed some pesky bugs.
+
+ 2.2.2 05/19/2024
+
+- Improved performance and fixed some pesky bugs.
+
+ 2.2.1 05/13/2024
+
+- Now you can create private games just for you and your buddies. Plus, we've added a handy hand rankings cheat sheet so you can always know where you stand. And we've thrown in some other cool surprises to really kick your poker fun into high gear.
+
+ 2.2.0 05/10/2024
+
+- Skip the random matchmaking! Now you can add friends and invite them directly to cash games for guaranteed fun.
+
+ 2.1.0 02/26/2024
+
+- Improved performance and fixed some pesky bugs.
+
+ 2.0.5 01/16/2024
+
+- We've added the ability to delete an account and fixed some bugs.
+
+ 2.0.4 01/11/2024
+
+- Multiplayer is now available for all players.
+
+ 2.0.3 01/09/2024
+
+ Our biggest update yet!
+
+• Complete redesign, with themes that recolor the whole app
+• Private games are now free for everyone
+• 100+ new card backs, 30+ new emotes, plus card faces in 3 styles
+• Redesigned fortune wheel, slot and vaults (formerly chests)
+• Animated avatars and smoother gameplay
+• Credits replace skips, reveals and spins
+• Easier ways to add and join friends
+
+ Version 3.1.0 Dec 3
+
+# App Privacy
+
+ The developer, **Offsuit Games, Inc.**, indicated that the app’s privacy practices may include handling of data as described below. This information has not been verified by Apple. For more information, see the [developer’s privacy policy](https://www.offsuit.app/privacy).
+
+ To help you better understand the developer’s responses, see [Privacy Definitions and Examples](https://apps.apple.com/us/iphone/story/id1539235847).
+
+Privacy practices may vary, for example, based on the features you use or your age. [Learn More](https://apps.apple.com/us/iphone/story/id1538632801)
+
+### Data Used to Track You
+
+ The following data may be used to track you across apps and websites owned by other companies:
+
+- Purchases
+
+- Identifiers
+
+- Usage Data
+
+### Data Linked to You
+
+ The following data, which may be collected and linked to your identity, may be used for the following purposes:
+
+#### Third-Party Advertising
+
+- Location
+- Coarse Location
+
+- Identifiers
+- Device ID
+
+- Usage Data
+- Advertising Data
+
+#### Developer’s Advertising or Marketing
+
+- Purchases
+- Purchase History
+
+- Location
+- Coarse Location
+
+- Identifiers
+- Device ID
+
+- Usage Data
+- Advertising Data
+
+#### Analytics
+
+- Purchases
+- Purchase History
+
+- Location
+- Coarse Location
+
+- Identifiers
+- User ID
+
+- Device ID
+
+- Usage Data
+- Product Interaction
+
+- Advertising Data
+
+- Diagnostics
+- Crash Data
+
+#### App Functionality
+
+- Purchases
+- Purchase History
+
+- Location
+- Coarse Location
+
+- Contact Info
+- Email Address
+
+- Name
+
+- Identifiers
+- User ID
+
+- Device ID
+
+- Diagnostics
+- Crash Data
+
+- Other Data
+- Other Data Types
+
+### Data Not Linked to You
+
+ The following data, which may be collected but is not linked to your identity, may be used for the following purposes:
+
+#### Third-Party Advertising
+
+- Diagnostics
+- Other Diagnostic Data
+
+#### Developer’s Advertising or Marketing
+
+- Diagnostics
+- Other Diagnostic Data
+
+#### Analytics
+
+- Diagnostics
+- Performance Data
+
+- Other Diagnostic Data
+
+#### App Functionality
+
+- Diagnostics
+- Other Diagnostic Data
+
+ The developer, **Offsuit Games, Inc.**, indicated that the app’s privacy practices may include handling of data as described below. For more information, see the [developer’s privacy policy](https://www.offsuit.app/privacy).
+
+-
+
+### Data Used to Track You
+
+ The following data may be used to track you across apps and websites owned by other companies:
+
+- Purchases
+
+- Identifiers
+
+- Usage Data
+
+-
+
+### Data Linked to You
+
+ The following data may be collected and linked to your identity:
+
+- Purchases
+
+- Location
+
+- Contact Info
+
+- Identifiers
+
+- Usage Data
+
+- Diagnostics
+
+- Other Data
+
+-
+
+### Data Not Linked to You
+
+ The following data may be collected but it is not linked to your identity:
+
+- Diagnostics
+
+ Privacy practices may vary, for example, based on the features you use or your age. [Learn More](https://apps.apple.com/us/iphone/story/id1538632801)
+
+## Accessibility
+
+ The developer has not yet indicated which accessibility features this app supports. [Learn More](https://apps.apple.com/story/id1814164299)
+
+## Information
+
+ Seller Offsuit Games, Inc.
+
+Size 177.3 MB
+
+Category Casino
+
+Compatibility Requires iOS 15.0 or later.
+- **iPhone**
+Requires iOS 15.0 or later.
+
+-
+
+- **iPod touch**
+Requires iOS 15.0 or later.
+
+Languages English
+
+Age Rating 18+
+- 18+
+
+- [Learn More](https://apps.apple.com/us/iphone/story/id1825160725)
+
+-
+
+- **Frequent**
+Simulated Gambling
+
+**Infrequent**
+Contests
+
+**Contains**
+Loot Boxes
+Advertising
+
+In-App Purchases Yes
+- Starter Chips Pack $0.99
+
+- Basic Chips Pack $4.99
+
+- Offsuit Premium $4.99
+
+- Starter Gems Pack $0.99
+
+- Classic Chips Pack $9.99
+
+- Basic Gems Pack $4.99
+
+- Large Chips Pack $19.99
+
+- Classic Gems Pack $9.99
+
+- Offsuit Premium $35.99
+
+- Large Gems Pack $19.99
+
+- [Learn More](https://apps.apple.com/us/iphone/story/id1436214772)
+
+Copyright © Offsuit Games, Inc.
+
+- [Developer Website](https://offsuit.app)
+
+- [Privacy Policy](https://www.offsuit.app/privacy)
+
+ [## More by Offsuit Games, Inc.](https://apps.apple.com/us/developer/offsuit-games-inc/id1675983538)
+
+- [View Offsuit: Blackjack 21 Hit, stand, split, count cards](https://apps.apple.com/us/app/offsuit-blackjack-21/id6749341906)
+
+ [## You Might Also Like](https://apps.apple.com/us/app/6446099491?see-all=customers-also-bought-apps&platform=iphone)
+
+- [View Poker with Friends – EasyPoker Texas Hold'em & Omaha Poker](https://apps.apple.com/us/app/poker-with-friends-easypoker/id1317006618)
+
+- [View Pokerrrr 2: Texas Holdem Poker The World Is Your Poker Table.](https://apps.apple.com/us/app/pokerrrr-2-texas-holdem-poker/id592081067)
+
+- [View MONOPOLY Poker - Texas Holdem The Official Poker Tycoon Game](https://apps.apple.com/us/app/monopoly-poker-texas-holdem/id1448884851)
+
+- [View PokerStars Play Money Poker Texas Holdem and Omaha Games](https://apps.apple.com/us/app/pokerstars-play-money-poker/id606944207)
+
+- [View Poker Heat: Texas Holdem Games Online Hold em with Friends](https://apps.apple.com/us/app/poker-heat-texas-holdem-games/id480523695)
+
+- [View WSOP Texas Holdem Poker Game Card Games for Poker Lovers](https://apps.apple.com/us/app/wsop-texas-holdem-poker-game/id719525810)
+
+- [View Blackjack 21: Strategy Trainer Train Real Casino Situations](https://apps.apple.com/us/app/blackjack-21-strategy-trainer/id597239290)
+
+- [View Video Poker Classic ® Official Video Poker Games](https://apps.apple.com/us/app/video-poker-classic/id1092611311)
+
+- [View Governor of Poker - Holdem Wild West Cards & Slot](https://apps.apple.com/us/app/governor-of-poker-holdem/id877638937)
+
+- [View Mega Hit Poker: Texas Holdem Play Online Texas Holdem Poker](https://apps.apple.com/us/app/mega-hit-poker-texas-holdem/id1150250440)
