@@ -40,3 +40,17 @@ publish 先は orphan ブランチ business-docs、target は `designs/111/<name
 - farBand(): BTN pill rect(302,216,64,30,paper,15) + BTN 13px/700; bet label 10px at (24,240), amount 20px at (66,240); stack 92px at (195,190); stateWord at y=92.
 - Direction board: 1200x1600, 9 rules (6-9 = 縦の前後 / 奥は向かいが読める大きさ / 押すだけ / ディーラーは中央).
 - No PIL/convert/ffmpeg in this image: crop by rendering an HTML that offsets the SVG in a small window (see crop.html).
+
+## Round 7 (issue #111) — bet is the hero, track sizing, 2/5 + BB ante, cards side by side
+- faceCard(x,y,w,rank,suit,scaleX): index at bottom-right (rank right-aligned at 0.85w,
+  baseline h-0.50w; pip under it). scaleX<1 = mid-turn. No rotation param any more.
+- hand({y,w=96,face,cards=[['A','h'],['K','h']]}): side by side, x0 centred.
+- farBand: badge at (24,72); labels y128; bet 64px at (22,196) accent; stack 26px right (366,196).
+- badge({x,y,w,label,btn}): BTN = accent fill; SB/BB = outline.
+- topRow: 7QF2 / 2 / 5 · アンティ 5 (centre) / 3番 (right).
+- rankTable(): 10 ranks, 2 cols (x 24 and 200, width 158), rows 574+19i.
+- raiseRow: steppers ±5/±1 at y278 (x 24/62/294/332), amount 44px y306, ref line y332,
+  track y372 x24..310 + all-in tick 366, labels y397, レイズ y414 w252 + 戻る w80.
+- makeEdits on sheet: phones 8 + showdown + 2 dealer = same 1300x2103.
+- Motion storyboard palm-motion.svg (1200x1240): A blinds, B deal, C flip.
+- Direction board now 1200x1800, 12 rules; material row 2 = badges + track.
