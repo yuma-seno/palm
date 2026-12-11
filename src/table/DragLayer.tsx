@@ -68,14 +68,17 @@ export function DragLayer({ drag, from }: { drag: DragView; from: { x: number; y
       )}
 
       {/* The all-in long press is spoken here, in the carry, where it happens
-          (issue #67). FirstHint keeps to peek, knock and fold: hints stay
-          auxiliary and never grow a fourth frame. */}
+          (issue #67) — and only for a bet carry: the timer lives on the stack's
+          grab alone, so the call never promotes. FirstHint keeps to peek,
+          knock and fold: hints stay auxiliary and never grow a fourth frame. */}
       <div
         style={{
           position: 'absolute',
           left: 0,
           right: 0,
-          top: y(800),
+          // Two lines end just above the safe area (810 at 844): the bottom
+          // band is the home indicator's.
+          top: y(770),
           textAlign: 'center',
           fontSize: 11,
           lineHeight: 1.7,
@@ -83,8 +86,12 @@ export function DragLayer({ drag, from }: { drag: DragView; from: { x: number; y
         }}
       >
         ラインを越えると確定 ・ 手前で離すと戻る
-        <br />
-        押さえたままにするとオールイン
+        {drag.kind === 'bet' && (
+          <>
+            <br />
+            押さえたままにするとオールイン
+          </>
+        )}
       </div>
     </div>
   )

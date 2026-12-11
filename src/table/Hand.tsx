@@ -93,8 +93,8 @@ export function Hand({
     const travel = origin.current - event.clientY
     const past = foldArmed(travel)
     if (past && !armed$.current) {
-      // Crossing the line is worth the same light tap the bet line gives; the
-      // heavy beat and the flip stay with the commit itself.
+      // A light tap says the line is crossed; the heavy beat and the flip stay
+      // with the commit itself.
       vibrate('light')
     }
     armed$.current = past
@@ -144,22 +144,6 @@ export function Hand({
       onPointerUp={() => settle(true)}
       onPointerCancel={() => settle(false)}
     >
-      {armedNow && (
-        <div
-          style={{
-            position: 'absolute',
-            left: -42,
-            width: 180,
-            top: -64,
-            textAlign: 'center',
-            fontSize: 34,
-            color: 'var(--acc)',
-            whiteSpace: 'nowrap',
-          }}
-        >
-          フォールド
-        </div>
-      )}
       <motion.div
         animate={{ y: folded ? 0 : ride }}
         transition={{
@@ -168,6 +152,24 @@ export function Hand({
         }}
         style={{ position: 'absolute', inset: 0 }}
       >
+        {/* The word rides with the cards: it sits a fixed distance above the
+            card tops, so crossing the line always shows it, never under them. */}
+        {armedNow && (
+          <div
+            style={{
+              position: 'absolute',
+              left: 0,
+              width: 180,
+              top: -64,
+              textAlign: 'center',
+              fontSize: 34,
+              color: 'var(--acc)',
+              whiteSpace: 'nowrap',
+            }}
+          >
+            フォールド
+          </div>
+        )}
         {cards.map((card, index) => (
           <motion.div
             key={index}
