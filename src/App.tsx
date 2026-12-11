@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
-import { createRoom, fetchStats, ApiError, type Room } from './api'
+import { createRoom, fetchStats, ApiError } from './api'
 import { afterGamePending, clearAfterGame, markAfterGame } from './afterGame'
-import { markRoomVisited } from './install'
 import { usePlayerToken } from './player'
 import { go, useRoomBackGuard, useRoute } from './router'
 import { path } from './routes'
@@ -15,7 +14,6 @@ import { Dealer } from './screens/Dealer'
 import { Home } from './screens/Home'
 import { JoinScan } from './screens/JoinScan'
 import { Me } from './screens/Me'
-import { RoomCreate } from './screens/RoomCreate'
 import { RoomClosed } from './screens/RoomClosed'
 import { SeatWait } from './screens/SeatWait'
 import { Showdown } from './screens/Showdown'
@@ -72,7 +70,7 @@ export default function App() {
       <TopRoute onSession={setSession} />
     )
   }
-  return session ? <MeRoute /> : <TopRoute onSession={setSession} />
+  return session ? <MeRoute session={session} /> : <TopRoute onSession={setSession} />
 }
 
 /**
@@ -82,9 +80,27 @@ export default function App() {
  * redirect: `go()` pushes a history entry, and a back button that bounces
  * between the two is worse than one pair of URLs with one screen.
  */
-function MeRoute() {
+function MeRoute({ session }: { session: Session }) {
+  const [stats, setStats] = useState<PlayerStats | null>(null)
+
+  // The strip on the top is a glance at the same numbers the statistics screen
+  // reads in full. A read that fails leaves the dashes rather than a refusal:
+  // the screen it opens says what went wrong, and the cards still work.
+  useEffect(() => {
+    let live = true
+    fetchStats(session.token)
+      .then((value) => {
+        if (live) setStats(value)
+      })
+      .catch(() => undefined)
+    return () => {
+      live = false
+    }
+  }, [session.token])
+
   return (
     <Me
+      stats={stats}
       onCreate={() => go(path.create)}
       onJoin={() => go(path.scan)}
       onStats={() => go(path.stats)}
@@ -154,14 +170,18 @@ function TopRoute({ onSession }: { onSession: (session: Session) => void }) {
   return <Home busy={busy} error={error} onContinue={signIn} onJoin={() => go(path.scan)} />
 }
 
-/** 02, and the way to the board the room is run from. */
+/**
+ * 02 — opening a table. The room's own screen is the dealer's board, so this
+ * route has none of its own: it makes the room and lands on it. What it shows
+ * while the Worker answers is the wait, and what it shows if the answer is no is
+ * the refusal — the board is not a place to explain either.
+ */
 function CreateRoute({ session, onSignOut }: { session: Session; onSignOut: () => void }) {
-  const [room, setRoom] = useState<Room | null>(null)
   const [error, setError] = useState<string | null>(null)
 
   useEffect(() => {
     createRoom({ smallBlind: 25, bigBlind: 50, seats: 6 }, session.token)
-      .then(setRoom)
+      .then((room) => go(path.dealer(room.code)))
       .catch((failure: unknown) => {
         // 401 is the token being refused, not the room: it expired, or it was
         // signed with a secret this deployment no longer has. The tap that
@@ -169,17 +189,45 @@ function CreateRoute({ session, onSignOut }: { session: Session; onSignOut: () =
         // Every other refusal — a bad setting, a Worker that is down — is the
         // room's own answer and stays on the screen that asked.
         if (failure instanceof ApiError && failure.status === 401) onSignOut()
-        else setError('ルームを作れませんでした')
+        else setError('卓を開けませんでした')
       })
   }, [session.token, onSignOut])
 
-  // The host is the room's dealer: there is no seat to wait for here, and no
-  // hand to be dealt until the host is on the board to deal it.
-  const start = () => {
-    if (room !== null) go(path.dealer(room.code))
-  }
-
-  return <RoomCreate room={room} ready={room !== null} error={error} onStart={start} />
+  return (
+    <div className="screen">
+      <div
+        style={{
+          position: 'absolute',
+          left: 0,
+          right: 0,
+          top: '50%',
+          transform: 'translateY(-50%)',
+          textAlign: 'center',
+          fontSize: 13,
+          color: 'var(--fg-50)',
+        }}
+      >
+        {error ?? '卓を作っています…'}
+      </div>
+      {error !== null && (
+        <button
+          type="button"
+          onClick={() => go(path.home)}
+          style={{
+            position: 'absolute',
+            left: 0,
+            right: 0,
+            bottom: 'calc(var(--safe-bottom) + 24px)',
+            textAlign: 'center',
+            fontSize: 13,
+            color: 'var(--fg-64)',
+          }}
+        >
+          トップへ
+        </button>
+      )}
+    </div>
+  )
 }
 
 /** The board on the creator's device: the same room, seen as the whole table. */
@@ -190,6 +238,7 @@ function DealerRoute({ code, session }: { code: string; session: Session }) {
   useRoomBackGuard(code)
   return (
     <Dealer
+      code={code}
       state={state}
       connection={connection}
       error={error}
@@ -213,10 +262,6 @@ function RoomRoute({ code, session }: { code: string; session: Session | null })
   // The way out of a room is on its screens, not on the browser's back button —
   // for as long as this route is up, whatever the hand is doing.
   useRoomBackGuard(code)
-
-  // Every way into a room ends here, which is where the install offer learns
-  // that this player has played (it waits for that before it appears).
-  useEffect(() => markRoomVisited(), [])
 
   const hintDone = useCallback(() => {
     localStorage.setItem(HINT_KEY, 'seen')
@@ -263,7 +308,7 @@ function RoomRoute({ code, session }: { code: string; session: Session | null })
           {player.failed
             ? '入室できませんでした'
             : connection === 'lost'
-              ? 'つながりを待っています'
+              ? '接続しています'
               : '着席しています…'}
           {error !== null && connection !== 'lost' ? `（${error}）` : ''}
         </div>

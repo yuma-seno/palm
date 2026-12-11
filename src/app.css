@@ -16,6 +16,9 @@
   --fg-50: rgba(246, 244, 238, 0.5);
   /* 灰 — a word that is there but carries nothing. */
   --muted: #9a999e;
+  /* 紙の上 — the type the paper card carries, which the ground's greys cannot. */
+  --ink-on-paper: #161618;
+  --sub-on-paper: #55545a;
   /* 朱 — a bet, your turn, the dealer button. Nowhere else (rule 4). */
   --acc: #ee5a3c;
   --acc-dim: rgba(238, 90, 60, 0.3);

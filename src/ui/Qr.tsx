@@ -29,8 +29,8 @@ export function Qr({ text, size }: { text: string; size: number }) {
   }
 
   return (
-    <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} aria-label="ルームの QR コード">
-      <rect width={size} height={size} fill="#f4f4f2" />
+    <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} aria-label="卓の QR コード">
+      <rect width={size} height={size} fill="#f6f4ee" />
       {runs.map((run, i) => (
         <rect
           key={i}
@@ -38,9 +38,49 @@ export function Qr({ text, size }: { text: string; size: number }) {
           y={run.y}
           width={run.width}
           height={scale}
-          fill="#101013"
+          fill="#161618"
         />
       ))}
     </svg>
   )
 }
+
+/**
+ * The QR as a picture rather than as a code: the two cards on Home promise a
+ * scanner and a four-character code, and a scannable code belongs on the screen
+ * the table is actually opened on. Drawn on the same 21-module grid a real code
+ * uses, so the promise looks like the thing it stands for.
+ */
+export function QrGlyph({ size }: { size: number }) {
+  const unit = size / 21
+  const finder = (col: number, row: number) => (
+    <>
+      <rect x={col * unit} y={row * unit} width={unit * 7} height={unit * 7} rx={unit * 0.8} fill="currentColor" />
+      <rect x={(col + 1) * unit} y={(row + 1) * unit} width={unit * 5} height={unit * 5} fill="var(--fg)" />
+      <rect x={(col + 2) * unit} y={(row + 2) * unit} width={unit * 3} height={unit * 3} fill="currentColor" />
+    </>
+  )
+  return (
+    <svg
+      width={size}
+      height={size}
+      viewBox={`0 0 ${size} ${size}`}
+      aria-hidden="true"
+      style={{ color: 'var(--bg-950)', display: 'block' }}
+    >
+      {finder(1, 1)}
+      {finder(13, 1)}
+      {finder(1, 13)}
+      {MODULES.map(([col, row]) => (
+        <rect key={`${col},${row}`} x={col * unit} y={row * unit} width={unit} height={unit} fill="currentColor" />
+      ))}
+    </svg>
+  )
+}
+
+/** The scattered modules of the glyph, in the 21x21 grid the finders sit in. */
+const MODULES: [number, number][] = [
+  [9, 2], [11, 4], [9, 6], [2, 9], [4, 11], [6, 9], [9, 9], [11, 11],
+  [13, 9], [15, 11], [17, 13], [13, 13], [17, 17], [11, 15], [15, 15],
+  [9, 17], [19, 3], [12, 18], [18, 9], [7, 13], [13, 6],
+]

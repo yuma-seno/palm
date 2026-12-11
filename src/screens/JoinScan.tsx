@@ -171,7 +171,7 @@ export function JoinScan({
           opacity: 0.8,
         }}
       >
-        友達のルームの QR を枠に入れる
+        QR を枠に入れる
       </div>
 
       <div
@@ -224,7 +224,7 @@ export function JoinScan({
             gap: 20,
           }}
         >
-          <label style={{ fontSize: 13, color: 'var(--fg-64)' }}>ルームのコード</label>
+          <label style={{ fontSize: 13, color: 'var(--fg-64)' }}>卓のコード</label>
           <input
             autoFocus
             value={code}

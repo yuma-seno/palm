@@ -36,10 +36,10 @@ export function useDealer(code: string, token: string | null) {
       },
       // A player's snapshot on this route means this token is not the creator's:
       // the room decides that by the token, and says so by what it sends.
-      onState: () => setError('このルームのディーラーではありません'),
+      onState: () => setError('この卓のディーラーではありません'),
       onError: (errorCode) => setError(errorCode),
       onConnection: setConnection,
-      onClosed: () => setError('このルームはお開きになりました'),
+      onClosed: () => setError('この卓はお開きになりました'),
     })
     socket.current = room
     // No seat is asked for: this connection is the board, and the first

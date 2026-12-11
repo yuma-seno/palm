@@ -2,10 +2,10 @@
  * Installing the app to the home screen (issue #2).
  *
  * Chrome fires `beforeinstallprompt` once the app qualifies; the event has to
- * be caught with `preventDefault()` and can be replayed once, from a tap. It
- * can fire before React mounts, so the listener is registered here, at import.
+ * be caught with `preventDefault()` and can be replayed once, from a tap. It can
+ * fire before React mounts, so the listener is registered here, at import.
  * iOS never fires it — the only install is "ホーム画面に追加" inside the share
- * sheet — so there the offer is instructions rather than an event.
+ * sheet — so there the bar's button opens the steps instead of a prompt.
  */
 
 /** Chrome's event; the DOM lib does not know its shape. */
@@ -15,29 +15,28 @@ interface BeforeInstallPromptEvent extends Event {
 }
 
 /**
- * What Home shows: the two ways to install, the plain hint, or nothing at all.
+ * What the bar at the foot of Home does when it is pressed: replay the browser's
+ * prompt, walk through the share sheet, or stay away.
  */
-export type InstallState = 'prompt' | 'ios' | 'hint' | 'none'
+export type InstallState = 'prompt' | 'steps' | 'none'
 
 /** What Home remembers between visits. */
 export interface InstallSignals {
   standalone: boolean
   ios: boolean
   hasPrompt: boolean
-  playedRoom: boolean
   dismissedAt: number | null
 }
 
 /**
- * A closed offer stays away for a week: long enough not to nag, short enough
- * that someone who changes their mind meets it again.
+ * A closed bar stays away for a week: long enough not to nag, short enough that
+ * someone who changes their mind meets it again.
  */
 export const SNOOZE_MS = 7 * 24 * 60 * 60 * 1000
 
-const ROOM_KEY = 'palm.install.room'
 const DISMISS_KEY = 'palm.install.dismissed'
 
-/** Just the slice of localStorage the two flags need, so tests can pass a map. */
+/** Just the slice of localStorage the flag needs, so tests can pass a map. */
 type Store = Pick<Storage, 'getItem' | 'setItem'>
 
 let held: BeforeInstallPromptEvent | null = null
@@ -64,21 +63,18 @@ if (typeof window !== 'undefined') {
 }
 
 /**
- * What Home should show, decided from the signals alone. Pure so the rule can
+ * What the bar should do, decided from the signals alone. Pure so the rule can
  * be read — and tested — without a browser.
  */
 export function installState(signals: InstallSignals, now: number): InstallState {
   // An installed app never asks to be installed, whatever else is true.
   if (signals.standalone) return 'none'
-  // The hint is what is left for a browser with no route of its own. Where
-  // there is a route, an offer we are not making right now is simply not made:
-  // a first visit and a closed one both stay quiet rather than nagging.
-  const route: InstallState | null = signals.ios ? 'ios' : signals.hasPrompt ? 'prompt' : null
-  if (route === null) return 'hint'
-  // Someone who has not played yet has no reason to want it on the home screen.
-  if (!signals.playedRoom) return 'none'
   if (signals.dismissedAt !== null && now - signals.dismissedAt < SNOOZE_MS) return 'none'
-  return route
+  // iOS has no prompt to replay, so its route is always the steps. A browser
+  // that has not said it can install has no route to offer, and the bar waits
+  // for it rather than opening a dialog that leads nowhere.
+  if (signals.ios) return 'steps'
+  return signals.hasPrompt ? 'prompt' : 'none'
 }
 
 export function isIos(): boolean {
@@ -98,17 +94,9 @@ function isStandalone(): boolean {
   )
 }
 
-/** Remembers that this browser has been in a room; the offer waits for that. */
-export function markRoomVisited(store: Store = localStorage) {
-  store.setItem(ROOM_KEY, '1')
-}
-
-export function visitedRoom(store: Store = localStorage): boolean {
-  return store.getItem(ROOM_KEY) !== null
-}
-
 export function dismissInstall(store: Store = localStorage, now = Date.now()) {
   store.setItem(DISMISS_KEY, String(now))
+  changed()
 }
 
 export function dismissedAt(store: Store = localStorage): number | null {
@@ -129,7 +117,7 @@ export async function promptInstall(): Promise<void> {
     await event.userChoice
   } catch {
     // A withdrawn prompt (already installed, policy) rejects; the offer is
-    // gone either way and the line Home always shows takes over.
+    // gone either way.
   }
 }
 
@@ -147,7 +135,6 @@ export function installSnapshot(): InstallState {
       standalone: isStandalone(),
       ios: isIos(),
       hasPrompt: held !== null,
-      playedRoom: visitedRoom(),
       dismissedAt: dismissedAt(),
     },
     Date.now(),

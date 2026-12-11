@@ -1,109 +1,173 @@
 import type { CSSProperties } from 'react'
+import { useState } from 'react'
 import type { PlayerStats, Ratio } from '../../game/stats'
 import { y } from '../ui/design'
+import { RateBar, rate } from '../ui/RateBar'
 
 /**
- * The statistics screen: the ten numbers a player's hands add up to, each with
- * what it counts and what a good one looks like.
+ * 12 — the statistics screen (palm-stats). The three numbers checked first are
+ * rings, because an arc against two ticks is read before the digits beside it;
+ * the six that follow are lines, because they are read one against another; and
+ * the three folds are bars side by side, because they are one measure on three
+ * streets and the shape is the point.
  *
- * The ideals are the ones for online 6-max, which is a reference and not a
- * target: a friendly table in the same room is looser and swings wider, and the
- * screen says so once at the top rather than on every card.
+ * Nothing here is red. 朱 means a bet, a turn, or the dealer button (rule 4),
+ * and none of these numbers is any of those.
  *
- * A ratio the player has no sample for — never having faced a raise, say — reads
- * as a dash rather than 0%, because 0 out of 0 is not a rate.
+ * Every name carries an i: the definition and the band a good one sits in, from
+ * the wording this screen already had, on the sheet the app already uses.
  */
 
-const CARD: CSSProperties = {
-  padding: '12px 14px 11px',
-  borderRadius: 14,
+/** What each rate counts, and the band a good one sits in. */
+const DEFS: Record<string, { definition: string; ideal: string }> = {
+  VPIP: {
+    definition: 'プリフロップでブラインド以外のチップを出したハンドの割合',
+    ideal: '理想 20〜30%（25% 前後）',
+  },
+  PFR: {
+    definition: 'プリフロップでレイズしたハンドの割合',
+    ideal: '理想 16〜24%（20% 前後）・VPIP との差が 2〜6pt だと収まります',
+  },
+  勝率: {
+    definition: '参加したハンドのうち勝った割合',
+    ideal: '目安はなし（人数で変わるため）。記録はログイン後のハンドだけです',
+  },
+  ATS: {
+    definition: '自分の前に全員フォールドした状態で CO・BTN・SB からレイズした割合',
+    ideal: '理想 35〜50%',
+  },
+  '3-BET': {
+    definition: 'プリフロップで再レイズした割合',
+    ideal: '理想 5〜8%',
+  },
+  WTSD: {
+    definition: 'フロップを見たハンドのうち、ショーダウンまで行った割合',
+    ideal: '理想 25〜30%',
+  },
+  WSD: {
+    definition: 'ショーダウンまで行ったハンドのうち勝った割合',
+    ideal: '理想 50〜60%',
+  },
+  WWSF: {
+    definition: 'フロップを見たハンドのうち勝った割合',
+    ideal: '理想 30〜35%・上の WSD と並べて見ます',
+  },
+  ストリート別フォールド: {
+    definition: 'フロップ・ターン・リバーのそれぞれでフォールドした割合',
+    ideal: '理想 10〜20% → 10〜15% → 5〜10%（下流ほど下がる）',
+  },
+  アグレッション: {
+    definition: 'フォールド以外のアクションのうち bet・all-in の割合（check も分母）',
+    ideal: '理想 50〜60%',
+  },
 }
 
-const NAME: CSSProperties = { fontSize: 15, letterSpacing: '0.04em' }
-
-const DEFINITION: CSSProperties = {
-  paddingTop: 6,
-  fontSize: 11,
-  lineHeight: 1.65,
-  letterSpacing: '0.01em',
-  color: 'var(--fg-64)',
-}
-
-const IDEAL: CSSProperties = {
-  paddingTop: 5,
-  fontSize: 11,
-  letterSpacing: '0.01em',
-  color: 'var(--fg-50)',
-}
+/** The bands the bars and rings mark: the range a good rate sits in. */
+const BAND = {
+  vpip: [0.2, 0.3],
+  pfr: [0.16, 0.24],
+  ats: [0.35, 0.5],
+  threeBet: [0.05, 0.08],
+  wtsd: [0.25, 0.3],
+  wsd: [0.5, 0.6],
+  wwsf: [0.3, 0.35],
+  aggression: [0.5, 0.6],
+} as const
 
 function percent(ratio: Ratio): string {
   if (ratio.denominator === 0) return '—'
   return `${Math.round((ratio.numerator / ratio.denominator) * 100)}%`
 }
 
-/** One value: how often, and out of how many. */
-function Value({ label, ratio, size }: { label?: string; ratio: Ratio; size: number }) {
+/** The three at the top, in the order they are read. */
+const RINGED = [
+  { name: 'VPIP', key: 'vpip' },
+  { name: 'PFR', key: 'pfr' },
+  { name: '勝率', key: 'won' },
+] as const
+
+const ROWED = [
+  { name: 'ATS', key: 'ats' },
+  { name: '3-BET', key: 'threeBet' },
+  { name: 'WTSD', key: 'wtsd' },
+  { name: 'WSD', key: 'wsd' },
+  { name: 'WWSF', key: 'wwsf' },
+  { name: 'アグレッション', key: 'aggression' },
+] as const
+
+const STREETS = [
+  { name: 'フロップ', key: 'flop' },
+  { name: 'ターン', key: 'turn' },
+  { name: 'リバー', key: 'river' },
+] as const
+
+const INFO: CSSProperties = {
+  display: 'flex',
+  alignItems: 'center',
+  justifyContent: 'center',
+  width: 44,
+  height: 44,
+  marginLeft: -5,
+  marginRight: -13,
+}
+
+/** The i beside a name; pressing it opens the definition. */
+function InfoButton({ onPress, label }: { onPress: () => void; label: string }) {
   return (
-    <div style={{ textAlign: label === undefined ? 'right' : 'center' }}>
-      {label !== undefined && (
-        <div style={{ fontSize: 10, letterSpacing: '0.02em', color: 'var(--fg-50)' }}>
-          {label}
-        </div>
-      )}
-      <div
-        className="num"
-        style={{ fontSize: size, fontWeight: 700, lineHeight: 1.3, color: 'var(--fg)' }}
-      >
-        {percent(ratio)}
-      </div>
-      <div className="num" style={{ fontSize: 10, color: 'var(--fg-50)' }}>
-        {ratio.numerator}/{ratio.denominator}
-      </div>
-    </div>
+    <button type="button" onClick={onPress} aria-label={`${label} の説明`} style={INFO}>
+      <svg width={14} height={14} viewBox="0 0 14 14" aria-hidden="true">
+        <circle cx={7} cy={7} r={6.5} fill="none" stroke="var(--fg)" strokeOpacity={0.34} />
+        <text x={7} y={10.2} fontSize={9.5} fontWeight={600} fill="var(--muted)" textAnchor="middle">
+          i
+        </text>
+      </svg>
+    </button>
   )
 }
 
 /**
- * One card. A statistic with three values — the streets — puts them in a row
- * under its name; everything else has the one number opposite the name.
+ * One ring: the track, the arc the value draws, and the band as two ticks
+ * outside it. The ticks are on the outside because the arc already owns the
+ * inside, where a tick would be read as part of the value.
  */
-function StatCard({
-  name,
-  definition,
-  ideal,
-  values,
-}: {
-  name: string
-  definition: string
-  ideal: string
-  values: { label?: string; ratio: Ratio }[]
-}) {
+function Ring({ value, band }: { value: number | null; band?: readonly number[] }) {
+  const r = 44
+  const w = 7
+  const c = 56
+  const end = (share: number, radius: number) => {
+    const a = -Math.PI / 2 + share * 2 * Math.PI
+    return [c + radius * Math.cos(a), c + radius * Math.sin(a)]
+  }
+  const share = value ?? 0
+  const arc = share <= 0.01 ? null : end(share, r)
   return (
-    <section className="mat" style={CARD}>
-      {values.length > 1 ? (
-        <>
-          <div style={NAME}>{name}</div>
-          <div
-            style={{
-              display: 'grid',
-              gridTemplateColumns: `repeat(${values.length}, 1fr)`,
-              paddingTop: 8,
-            }}
-          >
-            {values.map((value) => (
-              <Value key={value.label} label={value.label} ratio={value.ratio} size={18} />
-            ))}
-          </div>
-        </>
-      ) : (
-        <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between' }}>
-          <div style={NAME}>{name}</div>
-          <Value ratio={values[0].ratio} size={22} />
-        </div>
+    <svg width={112} height={112} viewBox="0 0 112 112" aria-hidden="true">
+      <circle cx={c} cy={c} r={r} fill="none" stroke="var(--fg)" strokeOpacity={0.07} strokeWidth={w} />
+      {arc !== null && (
+        <path
+          d={`M${c} ${c - r} A${r} ${r} 0 ${share > 0.5 ? 1 : 0} 1 ${arc[0]} ${arc[1]}`}
+          fill="none"
+          stroke="var(--fg)"
+          strokeWidth={w}
+        />
       )}
-      <div style={DEFINITION}>{definition}</div>
-      <div style={IDEAL}>{ideal}</div>
-    </section>
+      {band?.map((at) => {
+        const [x0, y0] = end(at, r + w / 2 + 2)
+        const [x1, y1] = end(at, r + w / 2 + 8)
+        return (
+          <line
+            key={at}
+            x1={x0}
+            y1={y0}
+            x2={x1}
+            y2={y1}
+            stroke="var(--fg)"
+            strokeOpacity={0.9}
+            strokeWidth={2}
+          />
+        )
+      })}
+    </svg>
   )
 }
 
@@ -112,137 +176,21 @@ export function Stats({
   failed,
   onBack,
   onRetry,
+  defaultOpen,
 }: {
   stats: PlayerStats | null
   failed: boolean
   onBack: () => void
   onRetry: () => void
+  /** Dev gallery only: the sheet already open, without a tap. */
+  defaultOpen?: string
 }) {
-  return (
-    <div className="screen">
+  const [open, setOpen] = useState<string | null>(defaultOpen ?? null)
 
-      <div style={{ position: 'absolute', left: 0, right: 0, top: y(72), textAlign: 'center' }}>
-        <div style={{ fontSize: 17, letterSpacing: '0.08em' }}>成績</div>
-      </div>
-      {/* The label is drawn where it always was; the 12px padding around it is
-          what makes the target 44px tall without moving the type. */}
-      <button
-        type="button"
-        onClick={onBack}
-        style={{
-          position: 'absolute',
-          left: 8,
-          top: `calc(${y(72)} - 14px)`,
-          minHeight: 44,
-          padding: '0 12px',
-          display: 'flex',
-          alignItems: 'center',
-          fontSize: 13,
-          letterSpacing: '0.03em',
-          color: 'var(--fg-64)',
-        }}
-      >
-        ‹ トップ
-      </button>
-
-      {stats !== null && stats.hands > 0 ? (
-        <>
-          <div
-            style={{
-              position: 'absolute',
-              left: 20,
-              right: 20,
-              top: y(112),
-              fontSize: 11,
-              lineHeight: 1.6,
-              color: 'var(--fg-50)',
-            }}
-          >
-            {`ログインしてから打った ${stats.hands} ハンドの記録です。理想値はオンライン 6-max の経験的な目安で、対面の気楽な卓では振れ幅が大きく出ます。`}
-          </div>
-
-          <div
-            style={{
-              position: 'absolute',
-              left: 0,
-              right: 0,
-              top: y(186),
-              bottom: 0,
-              overflowY: 'auto',
-              overscrollBehavior: 'contain',
-              display: 'flex',
-              flexDirection: 'column',
-              gap: 8,
-              padding: '0 16px 40px',
-            }}
-          >
-            <StatCard
-              name="VPIP"
-              definition="プリフロップでブラインド以外のチップを出したハンドの割合"
-              ideal="理想 20〜30%（25% 前後）"
-              values={[{ ratio: stats.vpip }]}
-            />
-            <StatCard
-              name="PFR"
-              definition="プリフロップでレイズしたハンドの割合"
-              ideal="理想 16〜24%（20% 前後）・VPIP との差が 2〜6pt だと収まります"
-              values={[{ ratio: stats.pfr }]}
-            />
-            <StatCard
-              name="ATS"
-              definition="自分の前に全員フォールドした状態で CO・BTN・SB からレイズした割合"
-              ideal="理想 35〜50%"
-              values={[{ ratio: stats.ats }]}
-            />
-            <StatCard
-              name="3-BET"
-              definition="プリフロップで再レイズした割合"
-              ideal="理想 5〜8%"
-              values={[{ ratio: stats.threeBet }]}
-            />
-            <StatCard
-              name="WTSD"
-              definition="フロップを見たハンドのうち、ショーダウンまで行った割合"
-              ideal="理想 25〜30%"
-              values={[{ ratio: stats.wtsd }]}
-            />
-            <StatCard
-              name="WSD"
-              definition="ショーダウンまで行ったハンドのうち勝った割合"
-              ideal="理想 50〜60%"
-              values={[{ ratio: stats.wsd }]}
-            />
-            <StatCard
-              name="WWSF"
-              definition="フロップを見たハンドのうち勝った割合"
-              ideal="理想 30〜35%・上の WSD と並べて見ます"
-              values={[{ ratio: stats.wwsf }]}
-            />
-            <StatCard
-              name="ストリート別フォールド率"
-              definition="フロップ・ターン・リバーのそれぞれでフォールドした割合"
-              ideal="理想 10〜20% → 10〜15% → 5〜10%（下流ほど下がる）"
-              values={[
-                { label: 'フロップ', ratio: stats.folds.flop },
-                { label: 'ターン', ratio: stats.folds.turn },
-                { label: 'リバー', ratio: stats.folds.river },
-              ]}
-            />
-            <StatCard
-              name="Aggression frequency"
-              definition="フォールド以外のアクションのうち bet・all-in の割合（check も分母）"
-              ideal="理想 50〜60%"
-              values={[{ ratio: stats.aggression }]}
-            />
-            <StatCard
-              name="勝率"
-              definition="参加したハンドのうち勝った割合"
-              ideal="目安はなし（人数で変わるため）。記録はログイン後のハンドだけです"
-              values={[{ ratio: stats.won }]}
-            />
-          </div>
-        </>
-      ) : (
+  if (stats === null || stats.hands === 0) {
+    return (
+      <div className="screen">
+        <Title onBack={onBack} />
         <div
           style={{
             position: 'absolute',
@@ -283,7 +231,344 @@ export function Stats({
             </div>
           )}
         </div>
+      </div>
+    )
+  }
+
+  const sheet = open === null ? null : DEFS[open]
+
+  return (
+    <div className="screen">
+      <Title onBack={onBack} hands={stats.hands} />
+
+      {RINGED.map((ring, index) => {
+        const ratio = stats[ring.key]
+        return (
+          <div key={ring.key} style={{ position: 'absolute', left: 40 + index * 99, top: y(144) }}>
+            <Ring value={rate(ratio)} band={ring.key === 'won' ? undefined : BAND[ring.key]} />
+            <div
+              className="num"
+              style={{
+                position: 'absolute',
+                inset: 0,
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                fontSize: 22,
+                fontWeight: 600,
+                pointerEvents: 'none',
+              }}
+            >
+              {percent(ratio)}
+            </div>
+            <div
+              style={{
+                position: 'absolute',
+                left: '50%',
+                top: 110,
+                height: 44,
+                transform: 'translateX(-50%)',
+                display: 'flex',
+                alignItems: 'center',
+                whiteSpace: 'nowrap',
+                fontSize: 15,
+                lineHeight: 1,
+              }}
+            >
+              {ring.name}
+              <InfoButton onPress={() => setOpen(ring.name)} label={ring.name} />
+            </div>
+            <div
+              className="num"
+              style={{
+                position: 'absolute',
+                left: '50%',
+                top: 147,
+                transform: 'translateX(-50%)',
+                whiteSpace: 'nowrap',
+                fontSize: 11,
+                lineHeight: 1,
+                color: 'var(--fg-50)',
+                pointerEvents: 'none',
+              }}
+            >
+              {ring.key === 'won'
+                ? `${ratio.numerator} 勝`
+                : `${ratio.numerator} / ${ratio.denominator}`}
+            </div>
+          </div>
+        )
+      })}
+
+      <div
+        style={{
+          position: 'absolute',
+          left: 24,
+          right: 24,
+          top: y(336),
+          height: 1,
+          background: 'var(--fg)',
+          opacity: 0.07,
+        }}
+      />
+
+      {ROWED.map((row, index) => {
+        const ratio = stats[row.key]
+        return (
+          <div key={row.key} style={{ position: 'absolute', left: 0, right: 0, top: y(352 + index * 50) }}>
+            <div
+              style={{
+                position: 'absolute',
+                left: 24,
+                right: 24,
+                top: 0,
+                height: 44,
+                display: 'flex',
+                alignItems: 'center',
+                fontSize: 15,
+                lineHeight: 1,
+              }}
+            >
+              {row.name}
+              <InfoButton onPress={() => setOpen(row.name)} label={row.name} />
+              <span className="num" style={{ marginLeft: 'auto', fontSize: 17 }}>
+                {percent(ratio)}
+              </span>
+            </div>
+            <RateBar value={rate(ratio)} band={BAND[row.key]} style={{ left: 24, right: 24, top: 38 }} />
+          </div>
+        )
+      })}
+
+      <div style={{ position: 'absolute', left: 24, right: 0, top: y(660) }}>
+        <div
+          style={{
+            height: 44,
+            display: 'flex',
+            alignItems: 'center',
+            fontSize: 13,
+            lineHeight: 1,
+            color: 'var(--muted)',
+          }}
+        >
+          ストリート別フォールド
+          <InfoButton
+            onPress={() => setOpen('ストリート別フォールド')}
+            label="ストリート別フォールド"
+          />
+        </div>
+      </div>
+      {STREETS.map((street, index) => {
+        const ratio = stats.folds[street.key]
+        const value = rate(ratio)
+        const height = ((value ?? 0) / 0.15) * 78
+        return (
+          <div key={street.key} style={{ position: 'absolute', left: 24 + index * 118, top: y(698) }}>
+            <div
+              className="num"
+              style={{
+                position: 'absolute',
+                left: 64,
+                top: 82 - height,
+                transform: 'translateX(-100%)',
+                fontSize: 13,
+                color: 'var(--muted)',
+              }}
+            >
+              {percent(ratio)}
+            </div>
+            <div
+              style={{
+                position: 'absolute',
+                left: 0,
+                top: 102 - height,
+                width: 64,
+                height,
+                borderRadius: 3,
+                background: 'var(--fg)',
+              }}
+            />
+            <div
+              style={{
+                position: 'absolute',
+                left: 0,
+                top: 112,
+                width: 96,
+                fontSize: 12,
+                lineHeight: 1,
+                whiteSpace: 'nowrap',
+                color: 'var(--fg-50)',
+              }}
+            >
+              {street.name}
+            </div>
+          </div>
+        )
+      })}
+
+      {sheet !== undefined && sheet !== null && open !== null && (
+        <InfoSheet name={open} value={valueOf(stats, open)} definition={sheet.definition} ideal={sheet.ideal} onClose={() => setOpen(null)} />
       )}
+    </div>
+  )
+}
+
+/** The title, which is also the way back: the design has no room for a button. */
+function Title({ onBack, hands }: { onBack: () => void; hands?: number }) {
+  return (
+    <>
+      <button
+        type="button"
+        onClick={onBack}
+        style={{
+          position: 'absolute',
+          left: 0,
+          top: y(40),
+          minHeight: 44,
+          padding: '0 24px',
+          display: 'flex',
+          alignItems: 'center',
+          fontSize: 30,
+          fontWeight: 500,
+          letterSpacing: '-0.01em',
+        }}
+      >
+        成績
+      </button>
+      {hands !== undefined && (
+        <div
+          className="num"
+          style={{
+            position: 'absolute',
+            right: 24,
+            top: y(59),
+            fontSize: 13,
+            color: 'var(--fg-50)',
+          }}
+        >
+          {hands.toLocaleString('en-US')} ハンド
+        </div>
+      )}
+    </>
+  )
+}
+
+/** The number the i was pressed beside, as the sheet's right-hand side. */
+function valueOf(stats: PlayerStats, name: string): string {
+  if (name === '勝率') return percent(stats.won)
+  const ring = RINGED.find((r) => r.name === name)
+  if (ring !== undefined) return percent(stats[ring.key])
+  const row = ROWED.find((r) => r.name === name)
+  if (row !== undefined) return percent(stats[row.key])
+  return ''
+}
+
+/** What the i opens: the name, the value, what it counts, and the band. */
+function InfoSheet({
+  name,
+  value,
+  definition,
+  ideal,
+  onClose,
+}: {
+  name: string
+  value: string
+  definition: string
+  ideal: string
+  onClose: () => void
+}) {
+  return (
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-label={name}
+      style={{ position: 'absolute', inset: 0, zIndex: 1 }}
+    >
+      <button
+        type="button"
+        onClick={onClose}
+        aria-label="閉じる"
+        style={{
+          position: 'absolute',
+          inset: 0,
+          background: '#000000',
+          opacity: 0.58,
+        }}
+      />
+      <div
+        style={{
+          position: 'absolute',
+          left: 0,
+          right: 0,
+          bottom: 0,
+          top: y(500),
+          borderTopLeftRadius: 24,
+          borderTopRightRadius: 24,
+          background: 'var(--bg-700)',
+        }}
+      >
+        <div
+          style={{
+            position: 'absolute',
+            left: '50%',
+            top: 14,
+            width: 36,
+            height: 4,
+            marginLeft: -18,
+            borderRadius: 2,
+            background: 'var(--fg)',
+            opacity: 0.18,
+          }}
+        />
+        <div style={{ position: 'absolute', left: 32, top: 64, display: 'flex', alignItems: 'baseline', right: 32 }}>
+          <div style={{ fontSize: 24, fontWeight: 600 }}>{name}</div>
+          <div className="num" style={{ marginLeft: 'auto', fontSize: 24, color: 'var(--muted)' }}>
+            {value}
+          </div>
+        </div>
+        <div
+          style={{
+            position: 'absolute',
+            left: 32,
+            right: 32,
+            top: 110,
+            fontSize: 14,
+            lineHeight: 1.85,
+          }}
+        >
+          {definition}
+        </div>
+        <div
+          style={{
+            position: 'absolute',
+            left: 32,
+            right: 32,
+            top: 192,
+            fontSize: 12,
+            color: 'var(--fg-50)',
+          }}
+        >
+          {ideal}
+        </div>
+        <button
+          type="button"
+          onClick={onClose}
+          style={{
+            position: 'absolute',
+            left: 32,
+            right: 32,
+            bottom: 52,
+            height: 56,
+            borderRadius: 28,
+            background: 'var(--fg)',
+            color: 'var(--ink-on-paper)',
+            fontSize: 16,
+            fontWeight: 600,
+          }}
+        >
+          閉じる
+        </button>
+      </div>
     </div>
   )
 }
