@@ -1,0 +1,561 @@
+diff --git a/index.html b/index.html
+index 8a55894f..ce549570 100644
+--- a/index.html
++++ b/index.html
+@@ -3,13 +3,13 @@
+   <head>
+     <meta charset="UTF-8" />
+     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+-    <meta name="theme-color" content="#08080A" />
++    <meta name="theme-color" content="#070708" />
+     <meta name="mobile-web-app-capable" content="yes" />
+     <meta name="apple-mobile-web-app-capable" content="yes" />
+     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+     <meta name="apple-mobile-web-app-title" content="Palm Poker" />
+     <link rel="manifest" href="/manifest.webmanifest" />
+-    <link rel="apple-touch-icon" href="/icons/icon-192.png" />
++    <link rel="apple-touch-icon" href="/icons/icon-180.png" />
+     <link rel="icon" type="image/png" href="/icons/icon-192.png" />
+     <title>Palm Poker</title>
+   </head>
+diff --git a/public/icons/mark-maskable.svg b/public/icons/mark-maskable.svg
+index 57b6addf..e3a2127c 100644
+--- a/public/icons/mark-maskable.svg
++++ b/public/icons/mark-maskable.svg
+@@ -1,19 +1 @@
+-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 192 192" width="192" height="192">
+-<defs>
+-  <radialGradient id="lamp" cx="50%" cy="14%" r="82%">
+-    <stop offset="0%" stop-color="#17171A"/><stop offset="42%" stop-color="#131315"/><stop offset="100%" stop-color="#0D0D0F"/>
+-  </radialGradient>
+-  <pattern id="weave" width="6" height="6" patternUnits="userSpaceOnUse">
+-    <path d="M0 6 L6 0" stroke="#FFFFFF" stroke-opacity="0.022" stroke-width="1"/>
+-    <path d="M0 0 L6 6" stroke="#000000" stroke-opacity="0.10" stroke-width="1"/>
+-  </pattern>
+-</defs>
+-<rect width="192" height="192" fill="#131315"/>
+-<rect width="192" height="192" fill="url(#lamp)"/>
+-<rect width="192" height="192" fill="url(#weave)"/>
+-<g transform="translate(44.48 34.4) scale(1.12)">
+-    <path d="M12 22 a12 12 0 0 1 12 -12 h32 l24 24 v54 a12 12 0 0 1 -12 12 h-44 a12 12 0 0 1 -12 -12 Z" fill="#F4F4F2"/>
+-    <path d="M56 10 l24 24 h-14 a10 10 0 0 1 -10 -10 Z" fill="#141417"/>
+-    <g transform="translate(31 46) scale(0.34)"><path d="M50 8 C46 34 17 47 17 64 c0 11 8 19 18 19 3 0 6-1 8-3 l-5 16 h24 l-5-16 c2 2 5 3 8 3 10 0 18-8 18-19 0-17-29-30-33-56Z" fill="#101013"/></g>
+-  </g>
+-</svg>
+\ No newline at end of file
++<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96"><rect x="0" y="0" width="96" height="96" fill="#070708" /><path d="M31.28 16.32 H61.2 L70 25.12 V74.4 A5.279999999999999 5.279999999999999 0 0 1 64.72 79.68 H31.28 A5.279999999999999 5.279999999999999 0 0 1 26 74.4 V21.6 A5.279999999999999 5.279999999999999 0 0 1 31.28 16.32 Z" fill="#F6F4EE"/><path d="M61.2 16.32 L70 25.12 L61.2 25.12 Z" fill="#EE5A3C"/><g transform="translate(39.2 39.57312) scale(0.176)"><path d="M50 8 C46 34 17 47 17 64 c0 11 8 19 18 19 3 0 6-1 8-3 l-5 16 h24 l-5-16 c2 2 5 3 8 3 10 0 18-8 18-19 0-17-29-30-33-56Z" fill="#161618"/></g></svg>
+diff --git a/public/icons/mark.svg b/public/icons/mark.svg
+index ca9520ec..d69dfad5 100644
+--- a/public/icons/mark.svg
++++ b/public/icons/mark.svg
+@@ -1,19 +1 @@
+-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 192 192" width="192" height="192">
+-<defs>
+-  <radialGradient id="lamp" cx="50%" cy="14%" r="82%">
+-    <stop offset="0%" stop-color="#17171A"/><stop offset="42%" stop-color="#131315"/><stop offset="100%" stop-color="#0D0D0F"/>
+-  </radialGradient>
+-  <pattern id="weave" width="6" height="6" patternUnits="userSpaceOnUse">
+-    <path d="M0 6 L6 0" stroke="#FFFFFF" stroke-opacity="0.022" stroke-width="1"/>
+-    <path d="M0 0 L6 6" stroke="#000000" stroke-opacity="0.10" stroke-width="1"/>
+-  </pattern>
+-</defs>
+-<rect width="192" height="192" rx="42" fill="#131315"/>
+-<rect width="192" height="192" rx="42" fill="url(#lamp)"/>
+-<rect width="192" height="192" rx="42" fill="url(#weave)"/>
+-<g transform="translate(27.92 14.6) scale(1.48)">
+-    <path d="M12 22 a12 12 0 0 1 12 -12 h32 l24 24 v54 a12 12 0 0 1 -12 12 h-44 a12 12 0 0 1 -12 -12 Z" fill="#F4F4F2"/>
+-    <path d="M56 10 l24 24 h-14 a10 10 0 0 1 -10 -10 Z" fill="#141417"/>
+-    <g transform="translate(31 46) scale(0.34)"><path d="M50 8 C46 34 17 47 17 64 c0 11 8 19 18 19 3 0 6-1 8-3 l-5 16 h24 l-5-16 c2 2 5 3 8 3 10 0 18-8 18-19 0-17-29-30-33-56Z" fill="#101013"/></g>
+-  </g>
+-</svg>
+\ No newline at end of file
++<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96"><rect x="0" y="0" width="96" height="96" rx="22" fill="#070708" /><path d="M25.2 4.800000000000004 H66 L78 16.800000000000004 V83.99999999999999 A7.199999999999999 7.199999999999999 0 0 1 70.8 91.19999999999999 H25.2 A7.199999999999999 7.199999999999999 0 0 1 18 83.99999999999999 V12.000000000000004 A7.199999999999999 7.199999999999999 0 0 1 25.2 4.800000000000004 Z" fill="#F6F4EE"/><path d="M66 4.800000000000004 L78 16.800000000000004 L66 16.800000000000004 Z" fill="#EE5A3C"/><g transform="translate(36 36.5088) scale(0.24)"><path d="M50 8 C46 34 17 47 17 64 c0 11 8 19 18 19 3 0 6-1 8-3 l-5 16 h24 l-5-16 c2 2 5 3 8 3 10 0 18-8 18-19 0-17-29-30-33-56Z" fill="#161618"/></g></svg>
+diff --git a/public/manifest.webmanifest b/public/manifest.webmanifest
+index 60f1c090..9025719e 100644
+--- a/public/manifest.webmanifest
++++ b/public/manifest.webmanifest
+@@ -7,8 +7,8 @@
+   "scope": "/",
+   "display": "standalone",
+   "orientation": "any",
+-  "background_color": "#08080A",
+-  "theme_color": "#08080A",
++  "background_color": "#070708",
++  "theme_color": "#070708",
+   "icons": [
+     { "src": "/icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+     { "src": "/icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+diff --git a/src/App.tsx b/src/App.tsx
+index 115d3058..b698e9fd 100644
+--- a/src/App.tsx
++++ b/src/App.tsx
+@@ -21,7 +21,6 @@ import { SeatWait } from './screens/SeatWait'
+ import { Showdown } from './screens/Showdown'
+ import { Stats } from './screens/Stats'
+ import { Table } from './screens/Table'
+-import { Felt } from './ui/Felt'
+ import { LeaveConfirm } from './ui/LeaveConfirm'
+ import { LiveEdge } from './ui/LiveEdge'
+ import type { Action } from './game'
+@@ -249,7 +248,6 @@ function RoomRoute({ code, session }: { code: string; session: Session | null })
+   if (state === null || state.seat === null) {
+     return (
+       <div className="screen">
+-        <Felt />
+         <LiveEdge on={false} />
+         <div
+           style={{
+diff --git a/src/app.css b/src/app.css
+index 64655d9c..dec5101a 100644
+--- a/src/app.css
++++ b/src/app.css
+@@ -1,21 +1,38 @@
+-/* The design's tokens (spec §3, §6) and the base every screen sits on.
+-   Monotone theme (issue #64): one near-black scale for the room, one warm white
+-   for the ink. --acc is the accent slot and currently sits at the same white as
+-   --fg, so no colour carries a meaning of its own; --red survives only on a
+-   card's hearts and diamonds, where the convention is the meaning. */
++/* 墨と朱 (designs/111, palm-direction.svg). Six colours, nothing between them:
++   one flat black ground, paper for text, and a single red that means a bet,
++   your turn, or the dealer button. The ground carries no gradient, no weave and
++   no vignette (rule 1); strength comes from the size and weight of the type
++   (rule 2), and only what is in hand carries a shadow (rule 3). */
+ :root {
+-  --bg-950: #08080a;
+-  --bg-900: #0d0d0f;
+-  --bg-800: #131315;
+-  --bg-700: #19191c;
+-  --bg-600: #222225;
+-  --fg: #f1f1ef;
+-  --fg-64: rgba(241, 241, 239, 0.64);
+-  --fg-50: rgba(241, 241, 239, 0.5);
+-  --acc: #f1f1ef;
+-  --acc-dim: rgba(241, 241, 239, 0.3);
+-  --red: #c7453c;
+-  --ink: #101013;
++  /* 墨 — the ground. */
++  --bg-950: #070708;
++  /* 面 — a face laid on it. */
++  --bg-800: #121214;
++  /* 面 2 — the face that is raised. */
++  --bg-700: #1c1c1f;
++  /* 紙 — text, and the card. */
++  --fg: #f6f4ee;
++  --fg-64: rgba(246, 244, 238, 0.64);
++  --fg-50: rgba(246, 244, 238, 0.5);
++  /* 灰 — a word that is there but carries nothing. */
++  --muted: #9a999e;
++  /* 朱 — a bet, your turn, the dealer button. Nowhere else (rule 4). */
++  --acc: #ee5a3c;
++  --acc-dim: rgba(238, 90, 60, 0.3);
++  /* The card's hearts and diamonds are the same 朱, so a red on the table means
++     one thing whichever surface it is on. */
++  --red: #ee5a3c;
++
++  /* Type (palm-direction.svg, TYPE). Numbers are large, light and tight; a label
++     is small and opened up; the body is plain. */
++  --font: "Noto Sans JP", -apple-system, "Hiragino Sans", "Yu Gothic", sans-serif;
++  --w-num: 300;
++  --w-head: 500;
++  --w-body: 400;
++  --w-label: 500;
++  --track-num: -0.035em;
++  --track-head: -0.01em;
++  --track-label: 0.12em;
+ 
+   --ease-out: cubic-bezier(0.2, 0, 0, 1);
+   --ease-fold: cubic-bezier(0.4, 0, 0.7, 0.2);
+@@ -48,10 +65,10 @@ body {
+   overscroll-behavior: none;
+   color: var(--fg);
+   background: var(--bg-950);
+-  font-family: -apple-system, "Hiragino Sans", "Noto Sans JP", "Yu Gothic", sans-serif;
++  font-family: var(--font);
+   font-size: 17px;
+-  font-weight: 500;
+-  letter-spacing: 0.02em;
++  font-weight: var(--w-body);
++  letter-spacing: 0;
+   -webkit-font-smoothing: antialiased;
+   -webkit-tap-highlight-color: transparent;
+ }
+@@ -89,35 +106,15 @@ button {
+   pointer-events: none;
+ }
+ 
+-/* The felt in three layers: lamp light from the pot's side, the weave, the
+-   vignette (spec §3.6). The weave and vignette carry the touch of a table
+-   surface; the lamp is the same light, neutralised. */
+-.felt-lamp {
+-  background: radial-gradient(
+-    82% 82% at 50% 14%,
+-    #17171a 0%,
+-    var(--bg-800) 42%,
+-    var(--bg-900) 100%
+-  );
+-}
+-
+-.felt-weave {
+-  background-image:
+-    repeating-linear-gradient(45deg, rgba(255, 255, 255, 0.022) 0 1px, transparent 1px 6px),
+-    repeating-linear-gradient(-45deg, rgba(0, 0, 0, 0.1) 0 1px, transparent 1px 6px);
+-}
+-
+-.felt-vignette {
+-  background: radial-gradient(72% 72% at 50% 46%, transparent 58%, rgba(0, 0, 0, 0.45) 100%);
+-}
+-
+ .num {
+   font-variant-numeric: tabular-nums;
++  font-weight: var(--w-num);
++  letter-spacing: var(--track-num);
+ }
+ 
+-/* The quiet material (issue #64): a face, an edge that holds weight, and a
+-   hint of light along the top. No drop shadow — things sit, they do not
+-   float. Only carried chips keep a drop shadow, because they are in hand. */
++/* The quiet material: a face, an edge that holds weight, and a hint of light
++   along the top. No drop shadow — things sit, they do not float. Only carried
++   chips keep a drop shadow, because they are in hand. */
+ .mat {
+   background: var(--bg-800);
+   box-shadow:
+diff --git a/src/screens/AfterGame.tsx b/src/screens/AfterGame.tsx
+index 7ff93cf3..f6486747 100644
+--- a/src/screens/AfterGame.tsx
++++ b/src/screens/AfterGame.tsx
+@@ -1,5 +1,4 @@
+ import { y } from '../ui/design'
+-import { Felt } from '../ui/Felt'
+ import { Pill } from '../ui/Pill'
+ import { Brand } from './Brand'
+ 
+@@ -22,7 +21,6 @@ export function AfterGame({
+ }) {
+   return (
+     <div className="screen">
+-      <Felt />
+       <Brand />
+ 
+       <div
+diff --git a/src/screens/Dealer.tsx b/src/screens/Dealer.tsx
+index 803cd045..ee81b543 100644
+--- a/src/screens/Dealer.tsx
++++ b/src/screens/Dealer.tsx
+@@ -4,7 +4,6 @@ import { boardBox, type BoardBox } from '../dealerBoard'
+ import { enterFullscreenOnce } from '../fullscreenOnce'
+ import { formatAmount, MIN_PLAYERS, type DealerSeat, type DealerState, type Phase } from '../game'
+ import { CardFace } from '../ui/Card'
+-import { Felt } from '../ui/Felt'
+ import { LeaveConfirm } from '../ui/LeaveConfirm'
+ import { LiveEdge } from '../ui/LiveEdge'
+ import { Pill } from '../ui/Pill'
+@@ -73,7 +72,6 @@ export function Dealer({
+   if (state === null) {
+     return (
+       <div className="screen">
+-        <Felt />
+         <LiveEdge on={false} />
+         <div style={{ ...CENTRE, fontSize: 13, color: 'var(--fg-64)' }}>
+           {connection === 'lost'
+@@ -98,7 +96,6 @@ export function Dealer({
+ 
+   return (
+     <div className="screen gesture" style={boardStyle(board)} onPointerDown={enterFullscreenOnce}>
+-      <Felt />
+       <LiveEdge on={next !== null} />
+ 
+       <div
+@@ -229,7 +226,7 @@ export function Dealer({
+             bottom: 84,
+             transform: 'translateX(-50%)',
+             fontSize: 11,
+-            color: 'var(--red)',
++            color: 'var(--muted)',
+           }}
+         >
+           つながりを待っています
+diff --git a/src/screens/Home.tsx b/src/screens/Home.tsx
+index e5a273fc..d95f65cf 100644
+--- a/src/screens/Home.tsx
++++ b/src/screens/Home.tsx
+@@ -1,6 +1,5 @@
+ import { useState } from 'react'
+ import { y } from '../ui/design'
+-import { Felt } from '../ui/Felt'
+ import { InstallPrompt } from '../ui/Install'
+ import { Pill } from '../ui/Pill'
+ import { Brand } from './Brand'
+@@ -27,7 +26,6 @@ export function Home({
+   const [needsAccount, setNeedsAccount] = useState(false)
+   return (
+     <div className="screen">
+-      <Felt />
+       <Brand />
+ 
+       <Pill onPress={onJoin} style={{ top: y(520) }}>
+diff --git a/src/screens/JoinScan.tsx b/src/screens/JoinScan.tsx
+index 044aa803..302ff91e 100644
+--- a/src/screens/JoinScan.tsx
++++ b/src/screens/JoinScan.tsx
+@@ -67,7 +67,7 @@ export function JoinScan({
+   }, [onJoin])
+ 
+   return (
+-    <div className="screen" style={{ background: '#08080a' }}>
++    <div className="screen" style={{ background: 'var(--bg-950)' }}>
+       <video
+         ref={video}
+         autoPlay
+@@ -79,11 +79,9 @@ export function JoinScan({
+           width: '100%',
+           height: '100%',
+           objectFit: 'cover',
+-          background: camera === 'on' ? '#000' : '#08080a',
++          background: camera === 'on' ? '#000' : 'var(--bg-950)',
+         }}
+       />
+-      <div className="layer felt-lamp" style={{ opacity: camera === 'on' ? 0.35 : 1 }} />
+-      <div className="layer felt-weave" />
+ 
+       {/* The frame: everything outside it is dimmed, the corners are brass. */}
+       <div
+@@ -94,7 +92,7 @@ export function JoinScan({
+           width: x(242),
+           aspectRatio: '1',
+           borderRadius: 20,
+-          boxShadow: '0 0 0 200vmax rgba(8,8,10,0.62)',
++          boxShadow: '0 0 0 200vmax rgba(7,7,8,0.62)',
+           border: '1px solid rgba(241,241,239,0.08)',
+         }}
+       >
+@@ -218,7 +216,7 @@ export function JoinScan({
+           style={{
+             position: 'absolute',
+             inset: 0,
+-            background: 'rgba(8,8,10,0.82)',
++            background: 'rgba(7,7,8,0.82)',
+             display: 'flex',
+             flexDirection: 'column',
+             alignItems: 'center',
+diff --git a/src/screens/Me.tsx b/src/screens/Me.tsx
+index 34a16ea7..06f14f88 100644
+--- a/src/screens/Me.tsx
++++ b/src/screens/Me.tsx
+@@ -1,5 +1,4 @@
+ import { y } from '../ui/design'
+-import { Felt } from '../ui/Felt'
+ import { Pill } from '../ui/Pill'
+ import { Brand } from './Brand'
+ 
+@@ -19,7 +18,6 @@ export function Me({
+ }) {
+   return (
+     <div className="screen">
+-      <Felt />
+       <Brand />
+ 
+       <Pill onPress={onCreate} style={{ top: y(520) }}>
+diff --git a/src/screens/RoomClosed.tsx b/src/screens/RoomClosed.tsx
+index 162ef288..2347df45 100644
+--- a/src/screens/RoomClosed.tsx
++++ b/src/screens/RoomClosed.tsx
+@@ -1,4 +1,3 @@
+-import { Felt } from '../ui/Felt'
+ import { LiveEdge } from '../ui/LiveEdge'
+ import { Pill } from '../ui/Pill'
+ 
+@@ -10,7 +9,6 @@ import { Pill } from '../ui/Pill'
+ export function RoomClosed({ onHome }: { onHome: () => void }) {
+   return (
+     <div className="screen">
+-      <Felt />
+       <LiveEdge on={false} />
+       <div
+         style={{
+diff --git a/src/screens/RoomCreate.tsx b/src/screens/RoomCreate.tsx
+index ae7260c1..ca036b65 100644
+--- a/src/screens/RoomCreate.tsx
++++ b/src/screens/RoomCreate.tsx
+@@ -1,5 +1,4 @@
+ import { x, y } from '../ui/design'
+-import { Felt } from '../ui/Felt'
+ import { InviteLink } from '../ui/InviteLink'
+ import { LiveEdge } from '../ui/LiveEdge'
+ import { Pill } from '../ui/Pill'
+@@ -29,7 +28,6 @@ export function RoomCreate({
+ 
+   return (
+     <div className="screen">
+-      <Felt />
+       <LiveEdge on={false} />
+ 
+       <div
+diff --git a/src/screens/SeatWait.tsx b/src/screens/SeatWait.tsx
+index 12a0d7eb..fa11b30b 100644
+--- a/src/screens/SeatWait.tsx
++++ b/src/screens/SeatWait.tsx
+@@ -2,7 +2,6 @@ import { x, y } from '../ui/design'
+ import { enterFullscreen } from '../fullscreen'
+ import { LeaveConfirm } from '../ui/LeaveConfirm'
+ import { LiveEdge } from '../ui/LiveEdge'
+-import { Felt } from '../ui/Felt'
+ import { Pill } from '../ui/Pill'
+ import { dealerMove, type DealerAction } from '../dealerMove'
+ import { MIN_PLAYERS, type TableState } from '../game'
+@@ -35,7 +34,6 @@ export function SeatWait({
+     // grant fullscreen, and a guest is the one who needs it: no app installed,
+     // so an address bar otherwise stays on the screen for the whole game.
+     <div className="screen" onPointerDown={enterFullscreen}>
+-      <Felt />
+       <LiveEdge on={move !== null} />
+ 
+       <div
+diff --git a/src/screens/Showdown.tsx b/src/screens/Showdown.tsx
+index b384d1c5..aa842385 100644
+--- a/src/screens/Showdown.tsx
++++ b/src/screens/Showdown.tsx
+@@ -2,7 +2,6 @@ import { motion } from 'motion/react'
+ import { x, y, thumb } from '../ui/design'
+ import { CardFace } from '../ui/Card'
+ import { ChipStack } from '../ui/Chip'
+-import { Felt } from '../ui/Felt'
+ import { LeaveConfirm } from '../ui/LeaveConfirm'
+ import { LiveEdge } from '../ui/LiveEdge'
+ import { Pill } from '../ui/Pill'
+@@ -54,7 +53,6 @@ export function Showdown({
+   const move = dealerMove(state.dealer, state.phase)
+   return (
+     <div className="screen">
+-      <Felt />
+       <LiveEdge on={move !== null} />
+ 
+       {/* The table's control, in the place the table keeps it: a seat that is
+diff --git a/src/screens/Stats.tsx b/src/screens/Stats.tsx
+index 6cb95fc6..83c9d38e 100644
+--- a/src/screens/Stats.tsx
++++ b/src/screens/Stats.tsx
+@@ -1,7 +1,6 @@
+ import type { CSSProperties } from 'react'
+ import type { PlayerStats, Ratio } from '../../game/stats'
+ import { y } from '../ui/design'
+-import { Felt } from '../ui/Felt'
+ 
+ /**
+  * The statistics screen: the ten numbers a player's hands add up to, each with
+@@ -121,7 +120,6 @@ export function Stats({
+ }) {
+   return (
+     <div className="screen">
+-      <Felt />
+ 
+       <div style={{ position: 'absolute', left: 0, right: 0, top: y(72), textAlign: 'center' }}>
+         <div style={{ fontSize: 17, letterSpacing: '0.08em' }}>成績</div>
+diff --git a/src/screens/Table.tsx b/src/screens/Table.tsx
+index e981004c..14f241e5 100644
+--- a/src/screens/Table.tsx
++++ b/src/screens/Table.tsx
+@@ -10,7 +10,6 @@ import { Knock } from '../table/Knock'
+ import { OddsPanel } from '../table/OddsPanel'
+ import { Stack } from '../table/Stack'
+ import { useBetDrag } from '../table/useBetDrag'
+-import { Felt } from '../ui/Felt'
+ import { LiveEdge } from '../ui/LiveEdge'
+ import { Pill } from '../ui/Pill'
+ import { DESIGN_H, Y_COMMIT, Y_SATURATE, y, Y_STATE } from '../ui/design'
+@@ -179,7 +178,6 @@ export function Table({
+     // that asks for the whole screen, so the table asks on their first tap. The
+     // screen keeps no flag of its own: it unmounts for the showdown between hands.
+     <div ref={root} className="screen gesture" onPointerDown={enterFullscreenOnce}>
+-      <Felt />
+       <LiveEdge on={state.isTurn || move !== null} />
+ 
+       {/* Stepping away, and the way back. It sits in the top corner, as far from
+@@ -256,7 +254,7 @@ export function Table({
+ 
+       <Stack stack={state.stack} dim={carrying} onGrab={grabStack} />
+ 
+-      {peeking && <div className="layer" style={{ background: 'rgba(8,8,10,0.26)' }} />}
++      {peeking && <div className="layer" style={{ background: 'rgba(7,7,8,0.26)' }} />}
+ 
+       {state.holeCards.length > 0 && (
+         <Hand
+diff --git a/src/table/FirstHint.tsx b/src/table/FirstHint.tsx
+index e1672f6c..d3f924c3 100644
+--- a/src/table/FirstHint.tsx
++++ b/src/table/FirstHint.tsx
+@@ -40,7 +40,7 @@ export function FirstHint({ onDone }: { onDone: () => void }) {
+     <div
+       className="gesture"
+       onPointerDown={next}
+-      style={{ position: 'absolute', inset: 0, background: 'rgba(8,8,10,0.62)' }}
++      style={{ position: 'absolute', inset: 0, background: 'rgba(7,7,8,0.62)' }}
+     >
+       {/* where the cards will be once they are held: a ghost centred under each
+           lifted card */}
+diff --git a/src/ui/Card.tsx b/src/ui/Card.tsx
+index f921d830..7e9a4e94 100644
+--- a/src/ui/Card.tsx
++++ b/src/ui/Card.tsx
+@@ -9,7 +9,7 @@ const PATHS: Record<Exclude<Suit, 'c'>, string> = {
+   d: 'M50 6 L87 50 L50 94 L13 50Z',
+ }
+ 
+-const RED = '#c7453c'
++const RED = 'var(--red)'
+ const INK = '#101013'
+ 
+ export function SuitPath({ suit, size }: { suit: Suit; size: number }) {
+diff --git a/src/ui/Felt.tsx b/src/ui/Felt.tsx
+deleted file mode 100644
+index 63268f03..00000000
+--- a/src/ui/Felt.tsx
++++ /dev/null
+@@ -1,13 +0,0 @@
+-import type { ReactNode } from 'react'
+-
+-/** The felt ground every screen sits on (spec §3.6). */
+-export function Felt({ children }: { children?: ReactNode }) {
+-  return (
+-    <>
+-      <div className="layer felt-lamp" />
+-      <div className="layer felt-weave" />
+-      <div className="layer felt-vignette" />
+-      {children}
+-    </>
+-  )
+-}
+diff --git a/src/ui/Install.tsx b/src/ui/Install.tsx
+index e9de36c4..e0e1d540 100644
+--- a/src/ui/Install.tsx
++++ b/src/ui/Install.tsx
+@@ -6,7 +6,6 @@ import {
+   subscribeInstall,
+ } from '../install'
+ import { y } from './design'
+-import { Felt } from './Felt'
+ import { Pill } from './Pill'
+ 
+ /**
+@@ -95,7 +94,7 @@ function ShareSheet({ onClose }: { onClose: () => void }) {
+         position: 'absolute',
+         inset: 0,
+         zIndex: 1,
+-        background: 'var(--bg-900)',
++        background: 'var(--bg-950)',
+         display: 'flex',
+         flexDirection: 'column',
+         alignItems: 'center',
+@@ -104,12 +103,8 @@ function ShareSheet({ onClose }: { onClose: () => void }) {
+         textAlign: 'center',
+       }}
+     >
+-      <Felt />
+-      {/* The felt layers are placed out of flow, so they paint above static
+-          content; the dialog's own children need a placed box to sit on top. */}
+       <div
+         style={{
+-          position: 'relative',
+           display: 'flex',
+           flexDirection: 'column',
+           alignItems: 'center',
