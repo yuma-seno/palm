@@ -1,0 +1,32 @@
+{
+  "messages": [
+    {
+      "role": "user",
+      "content": "Issue #121: 対局系画面の実装（対局・レイズシート・席選択・待ち・ショーダウン）\n**Labels:** atomaton/sub-issue, atomaton/launched\n**Sub-issue of:** #111\n\n**Sub-issue of:** #111\n\n# 対局系画面の実装（対局・レイズシート・席選択・待ち・ショーダウン）\n\nトークン基盤（トークン基盤の子 issue）の上に、対局まわりの画面を `designs/111` に合わせて作り直す。\n\n## スコープ\n- **対局画面**: 縦方向＝卓の前後。奥（上）にベット額（132px、主役）・スタック（60px）・BTN/SB/BB バッジ（BTN は朱塗り、高さ 48px・文字 21px）と部屋コード・席番・「あなたの番」（自分の番は朱）。中段にアクションボタン（フォールド / コール / レイズ、48〜54% 高）。手前（下）に手札。場のカードはプレイヤー画面に出さない\n- **手札**: 横並び・44px 重ね・普段は中央、押している間だけ右へ 55px。数字とマークは右下。役の確率は手札の左に 7 行（ワンペア〜フォーカード、「それ以上の役ができる確率」、ストレートフラッシュなし）。既存 `OddsPanel` の `SHOWN = 4` と「成立中」表示はこの形に置き換え\n- **レイズシート**: 下から上がる背景付きオーバーレイ。−5/−1/+1/+5（チップ単位）、額表示、基準値と倍率、目盛りは「2倍=最小 / 3倍=基準（初期位置）/ 5倍=幅6割 / 右端=オールイン」のレンジ（横スワイプ＋ボタン）、確定と戻る\n- **数字の段**: ベットとスタックは合わせて帯に収まる最大の段を選ぶ（132/60 → 112/52 → 96/44 → 82/38 → 70/32）、6桁以上は万で丸め（125,000 → 12.5万）。帯の高さ・ベースライン不変\n- **席選択**: 最大 10 席、スタジアム型の卓。3 番が手前中央・時計回り。空席は輪郭のみ、着席済みは面、選択中は朱の縁。ここに配るボタンは置かない\n- **待ち画面**: 席選択後の待機。同じ卓の形・並び\n- **ショーダウン**: 奥=スタック、中=結果（役・収支）、手前=自分の手札。「退室する」ボタン\n- **ブラインド**: 2/5、BB アンティ 5 に変更（デザイン上の値。実データ側の整合は既存のゲーム設定箇所に合わせる）\n\n## 制約\n- 正: `business-docs` ブランチ `designs/111/` の SVG/PNG（`palm-table`, `palm-table-raise`, `palm-table-peek`, `palm-table-wait`, `palm-seat`, `palm-wait`, `palm-showdown`, `palm-numbers`）\n- 操作は押すだけ。ドラッグはレイズの額トラックのみ\n- 配る・めくる・アンティのアニメーションは別の子 issue。この子では静止状態まで\n\n## 検収\n- 8 席以上の対局でも数字の段が落ちて重ならない\n- レイズシートで 2倍/3倍/5倍/オールインの位置が仕様どおり\n- 席選択が 10 席で機能する\n\n## クローズ条件\nこの issue の親ブランチに対する PR がマージされ、対局フロー（着席→対局→レイズ→ショーダウン）が designs/111 のモックアップどおり動くことが CI（ビルド・テスト・ギャラリー）で確認できること。",
+      "atoma_metadata": {
+        "source": "github",
+        "layer": "github-context",
+        "event_type": "issue_opened",
+        "id": "issue-121",
+        "author": "github-actions[bot]",
+        "created_at": "2026-12-11T18:37:00Z"
+      }
+    },
+    {
+      "role": "user",
+      "content": "The people you may call in your closing message: @yuma-seno. @yuma-seno is the one this work belongs to.\n\nA closing message calls at most one thing: one agent, as a line holding nothing but `/name`; or one of those people, as a single `@login`; or nobody, and the machinery tells the person this work belongs to. A mention of one of them is a call — write one only when you are handing the work to them. Two calls, an agent and a person or two of either, are refused: the message is posted with its mentions left as text, nothing in it is started, and the machinery makes the call itself."
+    },
+    {
+      "role": "user",
+      "content": "This run was started by the `atomaton` agent, which is waiting on your result. When you finish, report back to it: end your response with a line holding nothing but `/atomaton`, followed by what you concluded and what it should do next. Do not end with a plain comment and no such line -- the agent that started you would never be told the work is done."
+    }
+  ],
+  "metadata": {
+    "github_context": {
+      "version": 1,
+      "snapshot_hash": "75845c5390c630d232f1e6c57642732325a2448fdb6b88ce25e717673888f17f",
+      "event_count": 1,
+      "agent": "engineer"
+    }
+  }
+}
