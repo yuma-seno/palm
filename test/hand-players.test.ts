@@ -141,7 +141,7 @@ test(
     // four accounts, and every hand begins when the dealer deals it.
     const host = await register('Host')
     const code = await newRoom(host.body.token, { smallBlind: 10, bigBlind: 20, seats: 4 })
-    const dealer = await open<DealerWire>(host.body.token, code)
+    const dealer = await open<DealerWire>(host.body.token, code, 'dealer')
     expect((await until(dealer, () => true)).type).toBe('dealer_state')
 
     const table: Client[] = []
@@ -214,7 +214,7 @@ test(
     // belong to guests, and a guest's hand is nobody's statistics.
     const host = await register('Host')
     const code = await newRoom(host.body.token, { smallBlind: 10, bigBlind: 20, seats: 4 })
-    const dealer = await open<DealerWire>(host.body.token, code)
+    const dealer = await open<DealerWire>(host.body.token, code, 'dealer')
     await until(dealer, () => true)
 
     const table = [

@@ -34,10 +34,19 @@ const DEALER_ACTIONS: readonly string[] = ['deal', 'reveal']
 /** Error codes on the wire: the rules' own, plus the ones only a socket sees. */
 type WireCode = ErrorCode | 'invalid_message' | 'not_dealer'
 
+/** Which of the two roles a connection holds: the dealer's board, or a seat. */
+type View = 'dealer' | 'player'
+
 /** Per-socket state, written with the Hibernation API so it outlives eviction. */
 interface Attachment {
   seat: number | null
   playerId: string
+  /**
+   * Decided by the connection rather than by the account, because the dealer's
+   * account has two of them: the shared link it sits down on, and the board it
+   * deals from, which asks for `view=dealer`.
+   */
+  view: View
 }
 
 /** Everything this object owns, under one storage key. */
@@ -114,15 +123,20 @@ export class Room extends DurableObject<Env> {
     // hibernate between messages instead of billing for an idle room.
     this.ctx.acceptWebSocket(pair[1])
 
-    // A player who already holds a seat lands back on it, so a reconnect is
-    // complete once this first snapshot arrives. The dealer holds no seat and
-    // is sent the table instead — the same branch on a reconnect as on a first
-    // connection, because the room decides by the token and nothing else.
-    const dealer = this.isDealer(playerId)
-    const seat = dealer ? null : (playerById(game, playerId)?.seat ?? null)
-    pair[1].serializeAttachment({ seat, playerId } satisfies Attachment)
-    if (dealer) this.sendDealer(pair[1], dealerViewFor(game))
-    else this.send(pair[1], viewFor(game, seat))
+    // The role belongs to the connection: the shared link is a player's screen
+    // even when the account it carries opened the room, and the board asks for
+    // its own view. A seat comes back through `playerById` on a player's
+    // connection, and the board holds none.
+    const view: View =
+      new URL(request.url).searchParams.get('view') === 'dealer' ? 'dealer' : 'player'
+    const seat = view === 'player' ? (playerById(game, playerId)?.seat ?? null) : null
+    const attachment: Attachment = { seat, playerId, view }
+    pair[1].serializeAttachment(attachment)
+    if (this.isBoard(attachment)) {
+      this.sendDealer(pair[1], dealerViewFor(game))
+    } else {
+      this.send(pair[1], viewFor(game, seat))
+    }
 
     return new Response(null, { status: 101, webSocket: pair[0] })
   }
@@ -376,9 +390,9 @@ export class Room extends DurableObject<Env> {
       // A socket that closed between the change and this broadcast must not
       // cost the players after it their snapshot.
       try {
-        const { seat, playerId } = this.attachmentOf(socket)
-        if (this.isDealer(playerId)) this.sendDealer(socket, dealerViewFor(room.game))
-        else this.send(socket, viewFor(room.game, seat))
+        const attachment = this.attachmentOf(socket)
+        if (this.isBoard(attachment)) this.sendDealer(socket, dealerViewFor(room.game))
+        else this.send(socket, viewFor(room.game, attachment.seat))
       } catch {
         continue
       }
@@ -399,6 +413,16 @@ export class Room extends DurableObject<Env> {
     return dealer !== null && dealer === playerId
   }
 
+  /**
+   * Whether a connection is the board: it asked for the dealer's view, and the
+   * account it carries is the room's dealer. Any other connection is a player's,
+   * even when it asked — what a seat may do is decided by `isDealer` alone, so a
+   * player who adds `view=dealer` to the link is handed their own snapshot.
+   */
+  private isBoard(attachment: Attachment): boolean {
+    return attachment.view === 'dealer' && this.isDealer(attachment.playerId)
+  }
+
   private fail(socket: WebSocket, code: WireCode): void {
     socket.send(JSON.stringify({ type: 'error', code }))
   }
@@ -407,7 +431,7 @@ export class Room extends DurableObject<Env> {
     // Written in `fetch` before the socket is handed back, so the fallback is
     // only reached by a socket that never got one.
     const stored = socket.deserializeAttachment() as Attachment | null
-    return stored ?? { seat: null, playerId: '' }
+    return stored ?? { seat: null, playerId: '', view: 'player' }
   }
 
   /** A seat is live while a socket holds it. */

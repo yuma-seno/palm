@@ -41,6 +41,7 @@ const idle: TableState = {
   seat: 3,
   seats: 6,
   hasDealer: false,
+  dealer: null,
   holeCards: [
     { rank: 14, suit: 's' },
     { rank: 13, suit: 'h' },
