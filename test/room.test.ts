@@ -1,5 +1,5 @@
 import { env, runInDurableObject } from 'cloudflare:test'
-import { expect, test } from 'vitest'
+import { expect, test, vi } from 'vitest'
 import { seatAt } from '../src/game'
 import { guest, register } from './account'
 import {
@@ -377,4 +377,185 @@ test('a room with a dealer never arms a hand of its own', async () => {
   const alarm = await runInDurableObject(stub, (_room, state) => state.storage.getAlarm())
   expect(alarm).not.toBeNull()
   expect((alarm as number) - Date.now()).toBeGreaterThan(60_000)
+})
+
+test('a player who leaves gives the seat up at once', async () => {
+  const host = await register('Host')
+  const code = await newRoom(host.body.token, { smallBlind: 5, bigBlind: 10, seats: 2 })
+  const dealer = await open<DealerWire>(host.body.token, code)
+  await until(dealer, () => true)
+
+  const alice = await register('Alice')
+  const first = await open(alice.body.token, code)
+  await until(first, (m) => m.type === 'state')
+  first.send({ type: 'join', seat: 0 })
+  await until(first, (m) => m.state?.seat === 0)
+  await until(dealer, (m) => m.state?.players.length === 1)
+
+  // Leaving is not the socket dropping: the seat goes, so the socket that left
+  // holds none and the dealer's table does not go on showing them.
+  const ownMark = first.log.length
+  const dealerMark = dealer.log.length
+  first.send({ type: 'leave' })
+
+  expect((await until(first, (m) => m.type === 'state', ownMark)).state?.seat).toBeNull()
+  expect((await until(dealer, (m) => m.type === 'dealer_state', dealerMark)).state?.players).toEqual(
+    [],
+  )
+
+  // And the seat is free rather than held for a reconnect: somebody else takes it.
+  const bob = await register('Bob')
+  const second = await open(bob.body.token, code)
+  await until(second, (m) => m.type === 'state')
+  second.send({ type: 'join', seat: 0 })
+  expect((await until(second, (m) => m.state?.seat === 0)).state).toMatchObject({ seat: 0 })
+})
+
+test('the dealer closing the table tells every player and ends the room', async () => {
+  const host = await register('Host')
+  const code = await newRoom(host.body.token, { smallBlind: 5, bigBlind: 10, seats: 2 })
+  const dealer = await open<DealerWire>(host.body.token, code)
+  await until(dealer, () => true)
+
+  const table: Client[] = []
+  for (const [seat, account] of [await register('Alice'), await register('Bob')].entries()) {
+    const client = await open(account.body.token, code)
+    await until(client, (m) => m.type === 'state')
+    client.send({ type: 'join', seat })
+    await until(client, (m) => m.state?.seat === seat)
+    table.push(client)
+  }
+  await until(dealer, (m) => m.state?.players.length === 2)
+
+  // Closing the table is the dealer's way out, and the answer is not a seat.
+  const marks = table.map((client) => client.log.length)
+  const dealerMark = dealer.log.length
+  dealer.send({ type: 'dealer', action: 'close' })
+
+  for (const [index, client] of table.entries()) {
+    expect(await until(client, (m) => m.type === 'room_closed', marks[index])).toEqual({
+      type: 'room_closed',
+    })
+  }
+  expect(await until(dealer, (m) => m.type === 'room_closed', dealerMark)).toEqual({
+    type: 'room_closed',
+  })
+
+  // The game is gone, and the code is not a table again: a client that kept the
+  // address is told what happened instead of being sat down at a new room.
+  const stub = env.ROOM.getByName(code)
+  const stored = await runInDurableObject(stub, (_room, state) => state.storage.get('room'))
+  expect(stored).toBeUndefined()
+
+  const again = await open((await register('Carol')).body.token, code)
+  expect(await until(again, (m) => m.type === 'room_closed')).toEqual({ type: 'room_closed' })
+})
+
+test('a table one player is left at is not dealt to', async () => {
+  const host = await register('Host')
+  const code = await newRoom(host.body.token, { smallBlind: 5, bigBlind: 10, seats: 3 })
+  const dealer = await open<DealerWire>(host.body.token, code)
+  await until(dealer, () => true)
+
+  const table: Client[] = []
+  for (const [seat, account] of [await register('Alice'), await register('Bob')].entries()) {
+    const client = await open(account.body.token, code)
+    await until(client, (m) => m.type === 'state')
+    client.send({ type: 'join', seat })
+    await until(client, (m) => m.state?.seat === seat)
+    table.push(client)
+  }
+  expect((await until(dealer, (m) => m.state?.canDeal === true)).state?.players).toHaveLength(2)
+
+  const dealerMark = dealer.log.length
+  table[1].send({ type: 'leave' })
+  const alone = await until(dealer, (m) => m.type === 'dealer_state', dealerMark)
+  expect(alone.state?.players).toHaveLength(1)
+  // The one player left has no hand to play, and the dealer is not offered one.
+  expect(alone.state?.canDeal).toBe(false)
+
+  const mark = dealer.log.length
+  dealer.send({ type: 'dealer', action: 'deal' })
+  expect(await until(dealer, (m) => m.type === 'error', mark)).toEqual({
+    type: 'error',
+    code: 'wrong_phase',
+  })
+
+  // Nothing is armed to deal either: the only alarm left is the one that closes
+  // a table nobody is connected to.
+  const stub = env.ROOM.getByName(code)
+  const alarm = await runInDurableObject(stub, (_room, state) => state.storage.getAlarm())
+  expect((alarm as number) - Date.now()).toBeGreaterThan(60_000)
+})
+
+test('a table nobody is connected to is closed by its own timer', async () => {
+  const host = await register('Host')
+  const code = await newRoom(host.body.token, { smallBlind: 5, bigBlind: 10, seats: 2 })
+  const dealer = await open<DealerWire>(host.body.token, code)
+  await until(dealer, () => true)
+
+  const table: Client[] = []
+  for (const [seat, player] of [await guest(), await guest()].entries()) {
+    const client = await open(player.token, code)
+    await until(client, (m) => m.type === 'state')
+    client.send({ type: 'join', seat })
+    await until(client, (m) => m.state?.seat === seat)
+    table.push(client)
+  }
+  await until(dealer, (m) => m.state?.canDeal === true)
+  dealer.send({ type: 'dealer', action: 'deal' })
+  await until(table[0], (m) => m.state?.phase === 'preflop')
+
+  // Every phone goes away without a leave. The seats are kept for the reconnect
+  // this design promises, so nothing at the table knows it is over.
+  dealer.socket.close()
+  for (const client of table) client.socket.close()
+  await settled()
+
+  const stub = env.ROOM.getByName(code)
+  const scheduled = await runInDurableObject(stub, (_room, state) => state.storage.getAlarm())
+  expect((scheduled as number) - Date.now()).toBeLessThanOrEqual(16 * 60 * 1000)
+
+  // Time passes with nobody at the table: the room's own timer closes it, hand
+  // in progress and all.
+  vi.useFakeTimers({ toFake: ['Date'] })
+  try {
+    vi.setSystemTime(Date.now() + 16 * 60 * 1000)
+    await runInDurableObject(stub, (room) => room.alarm())
+  } finally {
+    vi.useRealTimers()
+  }
+
+  const left = await runInDurableObject(stub, (_room, state) => state.storage.get('room'))
+  expect(left).toBeUndefined()
+})
+
+test('a player who leaves mid-hand is folded out and paid out of the seat', async () => {
+  const host = await register('Host')
+  const code = await newRoom(host.body.token, { smallBlind: 5, bigBlind: 10, seats: 2 })
+  const dealer = await open<DealerWire>(host.body.token, code)
+  await until(dealer, () => true)
+
+  const table: Client[] = []
+  for (const [seat, player] of [await guest(), await guest()].entries()) {
+    const client = await open(player.token, code)
+    await until(client, (m) => m.type === 'state')
+    client.send({ type: 'join', seat })
+    await until(client, (m) => m.state?.seat === seat)
+    table.push(client)
+  }
+  await until(dealer, (m) => m.state?.canDeal === true)
+  dealer.send({ type: 'dealer', action: 'deal' })
+  await until(table[0], (m) => m.state?.phase === 'preflop')
+
+  // The big blind gives up mid-hand. The chips are already in the pot, so the
+  // hand is folded out and settled rather than the seat vanishing under it.
+  const mark = dealer.log.length
+  table[1].send({ type: 'leave' })
+  const dealt = await until(dealer, (m) => m.state?.phase === 'showdown', mark)
+  // Heads-up: the player left takes the 15 both blinds posted, and the seat goes.
+  expect(dealt.state?.players.map((player) => player.seat)).toEqual([0])
+  expect(dealt.state?.pots.reduce((sum, pot) => sum + pot.amount, 0)).toBe(15)
+  // One player is not a hand, so the next one is not offered.
+  expect(dealt.state?.canDeal).toBe(false)
 })

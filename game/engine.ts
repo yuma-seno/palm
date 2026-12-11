@@ -55,6 +55,12 @@ export interface Player {
   result: ActionResult | null
   /** The hand this player turned over at the showdown; null during a hand and after a fold. */
   handName: string | null
+  /**
+   * Left the table while the hand in progress was running. Out of the betting
+   * like a folded player, but still here because their chips are in the pot:
+   * `settle` drops the seat once the pots are paid.
+   */
+  left: boolean
 }
 
 /**
@@ -177,6 +183,7 @@ export function joinSeat(game: Game, seat: number, playerId: string | null): Out
     acted: false,
     result: null,
     handName: null,
+    left: false,
   })
   next.players.sort((a, b) => a.seat - b.seat)
   return { ok: true, game: next }
@@ -191,6 +198,39 @@ export function vacateSeat(game: Game, seat: number): Outcome {
   const next = clone(game)
   next.players = next.players.filter((player) => player.seat !== seat)
   return { ok: true, game: next }
+}
+
+/**
+ * A player leaving the table of their own accord. Between hands the seat goes at
+ * once; inside a hand the chips already committed cannot be handed back, so the
+ * player is folded and their seat is kept until `settle` has paid the pots, which
+ * is what leaves their chips in the pot and their cards out of the showdown.
+ *
+ * A seat nobody holds is a leave that already happened, so it is not refused.
+ */
+export function leaveSeat(game: Game, seat: number): Game {
+  if (playerAt(game, seat) === null) return clone(game)
+  const next = clone(game)
+  const player = playerAt(next, seat) as Player
+
+  const betweenHands = next.phase === 'waiting' || next.phase === 'showdown'
+  if (betweenHands || !player.inHand) {
+    next.players = next.players.filter((each) => each.seat !== seat)
+    return next
+  }
+
+  player.left = true
+  if (!player.folded) {
+    player.folded = true
+    player.result = { action: 'fold', amount: 0 }
+    const live = next.players.filter((each) => each.inHand && !each.folded)
+    if (live.length <= 1) settle(next, live)
+    // The fold is this player's action, so the turn moves on from their seat —
+    // and only from there: advancing from anywhere else would hand the turn to
+    // the wrong side of the table.
+    else if (next.toAct === seat) advance(next, seat)
+  }
+  return next
 }
 
 /**
@@ -629,6 +669,11 @@ function settle(game: Game, live: Player[]): void {
     const value = values.get(player.seat)
     player.handName = value === undefined ? null : handName(value)
   }
+  // The pots are paid, so a player who left mid-hand is gone from the table now.
+  // Their chips are already in `pots` — that is why the seat outlived the leave
+  // — and the hand's statistics record the players still seated at the settle,
+  // so a leaver's own row for this hand is not written.
+  game.players = game.players.filter((player) => !player.left)
   game.phase = 'showdown'
 }
 

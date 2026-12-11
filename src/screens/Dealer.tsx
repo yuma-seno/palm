@@ -71,7 +71,7 @@ export function Dealer({
         <div style={{ ...CENTRE, marginTop: 34, fontSize: 12, color: 'var(--fg-50)' }}>
           この画面は卓のボードです
         </div>
-        <LeaveConfirm onLeave={onLeave} style={LEAVE} />
+        <LeaveConfirm closing onLeave={onLeave} style={LEAVE} />
       </div>
     )
   }
@@ -88,7 +88,7 @@ export function Dealer({
               ? error
               : 'ディーラーとして接続しています…'}
         </div>
-        <LeaveConfirm onLeave={onLeave} style={LEAVE} />
+        <LeaveConfirm closing onLeave={onLeave} style={LEAVE} />
       </div>
     )
   }
@@ -209,7 +209,7 @@ export function Dealer({
         </div>
       )}
 
-      <LeaveConfirm onLeave={onLeave} style={LEAVE} />
+      <LeaveConfirm closing onLeave={onLeave} style={LEAVE} />
 
       {error !== null && connection !== 'lost' && (
         <div
