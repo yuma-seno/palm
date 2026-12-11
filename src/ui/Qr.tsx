@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import QRCode from 'qrcode'
 
 /**
- * A QR drawn module by module, dark ink on ivory so it reads in a dark room
+ * A QR drawn module by module, dark ink on warm white so it reads in a dark room
  * (spec §4, screen 02). `qrcode` gives the matrix; the drawing is a few rects.
  */
 export function Qr({ text, size }: { text: string; size: number }) {
@@ -30,7 +30,7 @@ export function Qr({ text, size }: { text: string; size: number }) {
 
   return (
     <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} aria-label="ルームの QR コード">
-      <rect width={size} height={size} fill="#f2eddf" />
+      <rect width={size} height={size} fill="#f4f4f2" />
       {runs.map((run, i) => (
         <rect
           key={i}
@@ -38,7 +38,7 @@ export function Qr({ text, size }: { text: string; size: number }) {
           y={run.y}
           width={run.width}
           height={scale}
-          fill="#0f1a15"
+          fill="#101013"
         />
       ))}
     </svg>

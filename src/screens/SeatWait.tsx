@@ -1,10 +1,22 @@
 import { x, y } from '../ui/design'
 import { enterFullscreen } from '../fullscreen'
+import { LeaveConfirm } from '../ui/LeaveConfirm'
 import { LiveEdge } from '../ui/LiveEdge'
 import { Felt } from '../ui/Felt'
 
 /** 04 — seated, waiting for the host to deal (spec §4). */
-export function SeatWait({ seat, onLeave }: { seat: number; onLeave: () => void }) {
+export function SeatWait({
+  seat,
+  onLeave,
+  warnLostSeat = false,
+  armed = false,
+}: {
+  seat: number
+  onLeave: () => void
+  warnLostSeat?: boolean
+  /** Dev gallery only: show the way out already asking. */
+  armed?: boolean
+}) {
   return (
     // The first tap a seated player makes. It is the one moment a browser will
     // grant fullscreen, and a guest is the one who needs it: no app installed,
@@ -23,7 +35,7 @@ export function SeatWait({ seat, onLeave }: { seat: number; onLeave: () => void 
           marginLeft: -66,
           marginTop: -66,
           borderRadius: '50%',
-          background: 'rgba(224,174,85,0.04)',
+          background: 'rgba(241,241,239,0.04)',
         }}
       />
       <div
@@ -36,7 +48,7 @@ export function SeatWait({ seat, onLeave }: { seat: number; onLeave: () => void 
           marginLeft: -56,
           marginTop: -56,
           borderRadius: '50%',
-          border: '1px dashed rgba(224,174,85,0.18)',
+          border: '1px dashed rgba(241,241,239,0.18)',
         }}
       />
       <div
@@ -49,8 +61,8 @@ export function SeatWait({ seat, onLeave }: { seat: number; onLeave: () => void 
           marginLeft: -42,
           marginTop: -42,
           borderRadius: '50%',
-          background: 'var(--felt-700)',
-          border: '1px solid rgba(224,174,85,0.35)',
+          background: 'var(--bg-700)',
+          border: '1px solid rgba(241,241,239,0.35)',
         }}
       />
       {/* The brass dot on the ring marks your seat's angle at the table. */}
@@ -64,7 +76,7 @@ export function SeatWait({ seat, onLeave }: { seat: number; onLeave: () => void 
           marginLeft: -3,
           marginTop: -3,
           borderRadius: '50%',
-          background: 'var(--brass)',
+          background: 'var(--acc)',
         }}
       />
       <div
@@ -102,28 +114,13 @@ export function SeatWait({ seat, onLeave }: { seat: number; onLeave: () => void 
           top: y(504),
           textAlign: 'center',
           fontSize: 13,
-          color: 'var(--ivory-64)',
+          color: 'var(--fg-64)',
         }}
       >
         ディーラーがはじめるのを待っています
       </div>
 
-      <button
-        type="button"
-        onClick={onLeave}
-        style={{
-          position: 'absolute',
-          left: 0,
-          right: 0,
-          top: y(780),
-          textAlign: 'center',
-          fontSize: 13,
-          letterSpacing: '0.04em',
-          color: 'var(--ivory-50)',
-        }}
-      >
-        ルームを出る
-      </button>
+      <LeaveConfirm onLeave={onLeave} warnLostSeat={warnLostSeat} armed={armed} />
     </div>
   )
 }

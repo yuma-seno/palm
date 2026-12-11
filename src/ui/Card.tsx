@@ -10,7 +10,7 @@ const PATHS: Record<Exclude<Suit, 'c'>, string> = {
 }
 
 const RED = '#c7453c'
-const INK = '#0f1a15'
+const INK = '#101013'
 
 export function SuitPath({ suit, size }: { suit: Suit; size: number }) {
   // The pip sprite is drawn at 100 and scaled into place by the caller, so a
@@ -34,8 +34,8 @@ export function SuitPath({ suit, size }: { suit: Suit; size: number }) {
 /** The mark: a card with its corner turned up (spec §3.7). */
 export function CardMark({
   size,
-  card = '#f2eddf',
-  fold = '#a9711f',
+  card = '#f4f4f2',
+  fold = '#141417',
   pip = INK,
   showPip = true,
 }: {
@@ -62,7 +62,7 @@ export function CardMark({
 }
 
 /**
- * The face: ivory, rank and suit in the top-left and again turned 180° in the
+ * The face: warm white, rank and suit in the top-left and again turned 180° in the
  * bottom-right. Nothing in the middle — at 96px the rank reads from one place.
  */
 export function CardFace({ rank, suit, width }: { rank: number; suit: Suit; width: number }) {
@@ -72,7 +72,7 @@ export function CardFace({ rank, suit, width }: { rank: number; suit: Suit; widt
   const rs = label.length === 1 ? width * 0.25 : width * 0.195
   return (
     <svg width={width} height={h} viewBox={`0 0 ${width} ${h}`} aria-hidden="true">
-      <rect width={width} height={h} rx={r} fill="#f2eddf" />
+      <rect width={width} height={h} rx={r} fill="#f4f4f2" />
       <rect
         x={0.5}
         y={0.5}
@@ -107,7 +107,7 @@ export function CardFace({ rank, suit, width }: { rank: number; suit: Suit; widt
 const height = (width: number) => width * 1.44
 
 /**
- * The back: felt green, a double brass rule, the mark at 40% at 42% strength.
+ * The back: near-black, a double white rule, the mark at 40% at 42% strength.
  * Busier than this and the back starts competing with the face it hides.
  */
 export function CardBack({ width, dim = 1 }: { width: number; dim?: number }) {
@@ -128,7 +128,7 @@ export function CardBack({ width, dim = 1 }: { width: number; dim?: number }) {
           <stop offset="100%" stopColor="#FFFFFF" stopOpacity="0" />
         </linearGradient>
       </defs>
-      <rect width={width} height={h} rx={r} fill="#16261f" />
+      <rect width={width} height={h} rx={r} fill="#141417" />
       <rect width={width} height={h} rx={r} fill={`url(#weave-${id})`} />
       <rect
         x={i}
@@ -137,7 +137,7 @@ export function CardBack({ width, dim = 1 }: { width: number; dim?: number }) {
         height={h - 2 * i}
         rx={r * 0.6}
         fill="none"
-        stroke="#e0ae55"
+        stroke="#f1f1ef"
         strokeOpacity={0.3}
       />
       <rect
@@ -147,16 +147,16 @@ export function CardBack({ width, dim = 1 }: { width: number; dim?: number }) {
         height={h - 2 * j}
         rx={r * 0.45}
         fill="none"
-        stroke="#e0ae55"
+        stroke="#f1f1ef"
         strokeOpacity={0.12}
       />
       <g transform={`translate(${width / 2} ${h / 2}) scale(${(width * 0.4) / 100}) translate(-50 -50)`}>
         <g opacity={0.42}>
           <path
             d="M12 22 a12 12 0 0 1 12 -12 h32 l24 24 v54 a12 12 0 0 1 -12 12 h-44 a12 12 0 0 1 -12 -12 Z"
-            fill="#e0ae55"
+            fill="#f1f1ef"
           />
-          <path d="M56 10 l24 24 h-14 a10 10 0 0 1 -10 -10 Z" fill="#e0ae55" />
+          <path d="M56 10 l24 24 h-14 a10 10 0 0 1 -10 -10 Z" fill="#f1f1ef" />
         </g>
       </g>
       <rect width={width} height={h} rx={r} fill={`url(#sheen-${id})`} />

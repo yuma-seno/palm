@@ -3,6 +3,7 @@ import { x, y, thumb } from '../ui/design'
 import { CardFace } from '../ui/Card'
 import { ChipStack } from '../ui/Chip'
 import { Felt } from '../ui/Felt'
+import { LeaveConfirm } from '../ui/LeaveConfirm'
 import { LiveEdge } from '../ui/LiveEdge'
 import { formatAmount, formatSigned, type TableState } from '../game'
 
@@ -13,9 +14,22 @@ import { formatAmount, formatSigned, type TableState } from '../game'
  *
  * The way out of the room is here rather than only on the way in: a hand ends
  * and the table deals the next one, so a player who is done has to be able to
- * say so from the screen that says the hand is over.
+ * say so from the screen that says the hand is over. It sits at the bottom
+ * edge, away from the bar that counts down to the next hand, so the two are
+ * never read as one thing.
  */
-export function Showdown({ state, onLeave }: { state: TableState; onLeave: () => void }) {
+export function Showdown({
+  state,
+  onLeave,
+  warnLostSeat = false,
+  armed = false,
+}: {
+  state: TableState
+  onLeave: () => void
+  warnLostSeat?: boolean
+  /** Dev gallery only: show the way out already asking. */
+  armed?: boolean
+}) {
   const [first, second] = state.holeCards
   const delta = state.delta
   return (
@@ -57,7 +71,9 @@ export function Showdown({ state, onLeave }: { state: TableState; onLeave: () =>
           textAlign: 'center',
           fontSize: 40,
           fontWeight: 700,
-          color: delta >= 0 ? 'var(--brass)' : 'var(--ivory)',
+          // The sign carries win or lose; the brightness only backs it up.
+          // Colour is not allowed to mean anything on its own (issue #64).
+          color: delta >= 0 ? 'var(--fg)' : 'var(--fg-50)',
         }}
       >
         {formatSigned(delta)}
@@ -89,7 +105,7 @@ export function Showdown({ state, onLeave }: { state: TableState; onLeave: () =>
           textAlign: 'center',
           fontSize: 11,
           letterSpacing: '0.06em',
-          color: 'var(--ivory-50)',
+          color: 'var(--fg-50)',
         }}
       >
         まもなく次の手
@@ -102,7 +118,7 @@ export function Showdown({ state, onLeave }: { state: TableState; onLeave: () =>
           top: y(654),
           height: 2,
           borderRadius: 1,
-          background: 'rgba(242,237,223,0.1)',
+          background: 'rgba(241,241,239,0.1)',
           overflow: 'hidden',
         }}
       >
@@ -110,26 +126,11 @@ export function Showdown({ state, onLeave }: { state: TableState; onLeave: () =>
           initial={{ width: '0%' }}
           animate={{ width: '100%' }}
           transition={{ duration: 8, ease: 'linear' }}
-          style={{ height: 2, background: 'rgba(224,174,85,0.7)' }}
+          style={{ height: 2, background: 'rgba(241,241,239,0.7)' }}
         />
       </div>
 
-      <button
-        type="button"
-        onClick={onLeave}
-        style={{
-          position: 'absolute',
-          left: 0,
-          right: 0,
-          top: y(730),
-          textAlign: 'center',
-          fontSize: 13,
-          letterSpacing: '0.04em',
-          color: 'var(--ivory-50)',
-        }}
-      >
-        ルームを出る
-      </button>
+      <LeaveConfirm onLeave={onLeave} warnLostSeat={warnLostSeat} armed={armed} />
     </div>
   )
 }
