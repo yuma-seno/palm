@@ -246,7 +246,7 @@ write('palm-home-me.svg', homeScreen({ signedIn: true }))
 
 /* ---------------- direction board ---------------- */
 {
-  const w = 1200, h = 1530
+  const w = 1200, h = 1600
   let s = head(w, h)
   s += text({ x: 64, y: 92, size: 12, weight: 700, tracking: '0.2em', fill: C.muted, text: 'PALM POKER / DESIGN DIRECTION' })
   s += text({ x: 60, y: 196, size: 76, weight: 300, tracking: '-0.02em', text: '墨と朱' })
@@ -307,8 +307,9 @@ write('palm-home-me.svg', homeScreen({ signedIn: true }))
     '3  影は「手に持つもの」だけ。カードと、運んでいるチップ。',
     '4  朱は賭け金と自分の番。それ以外の場所では使わない。',
     '5  文言は行動だけ。説明と、言い換えの重複を置かない。',
-    '6  画面の縦は卓の前後。前は手札、中はアクション、奥はスタック。',
-    '7  ディーラー画面は卓の中央。ボードとポット、コードとQR、解散だけ。',
+    '6  画面の縦は卓の前後。手前（下）は手札と役、中はアクション、奥（上）はスタック・ベット・ボタン。',
+    '7  奥に置く数字は向かいの席が読む。スタックは画面で一番大きく。',
+    '8  ディーラー画面は卓の中央。ボードとポット、コードとQR、解散だけ。',
   ]
   rules.forEach((r, i) => {
     s += text({ x: 64, y: 1246 + i * 40, size: 15, weight: 400, fill: C.ink, text: r })
@@ -340,7 +341,7 @@ console.log('wrote', fs.readdirSync(OUT))
 
 /* ================= screens v3 (the screen is a seat at the table) ================= */
 
-const LINE_Y = 440
+const LINE_Y = 420
 
 /** The hairline at the table edge (LiveEdge): accent on your turn, a quarter of it otherwise. */
 function liveEdge(on) {
@@ -369,11 +370,25 @@ function topRow({ dim = false } = {}) {
   )
 }
 
-function stateWord({ label, on }) {
-  return text({
-    x: 195, y: 88, size: 12.5, weight: 600, tracking: '0.18em',
-    fill: on ? C.accent : C.faint, anchor: 'middle', text: label,
-  })
+/**
+ * The far band, at the top of the screen: the end of the table you sit opposite,
+ * so every other seat reads it from across the felt. The stack is the largest
+ * number on the screen for that reason; the bet and the button stand beside it.
+ */
+function farBand({ bet, btn, dim, carry }) {
+  let s = text({ x: 195, y: 178, size: 92, weight: 300, tracking: '-0.04em', anchor: 'middle', text: '1,250' })
+  if (bet) {
+    const o = carry ? 0.45 : dim ? 0.6 : 1
+    s += `<g opacity="${o}">`
+    s += text({ x: 24, y: 218, size: 9.5, weight: 600, tracking: '0.14em', fill: C.faint, text: 'ベット' })
+    s += text({ x: 62, y: 218, size: 18, weight: 400, text: bet })
+    s += `</g>`
+  }
+  if (btn) {
+    s += rect(330, 202, 36, 19, C.paper, 9.5)
+    s += text({ x: 348, y: 215, size: 9, weight: 700, tracking: '0.08em', fill: C.ground, anchor: 'middle', text: 'BTN' })
+  }
+  return s
 }
 
 /** The line the chips meet: release at it to call, past it to raise. */
@@ -385,7 +400,19 @@ function callLine({ dim = false }) {
   return s
 }
 
-/** What the held hand is likely to become, at the front beside the cards (OddsPanel). */
+/** The action band: whose turn it is, or the amount you are carrying, then the line. */
+function actionBand({ status, on, carry, dim }) {
+  let s = ''
+  if (carry) {
+    s += text({ x: 195, y: 300, size: 32, weight: 300, tracking: '-0.03em', anchor: 'middle', text: carry.amount })
+    s += text({ x: 195, y: 326, size: 10, weight: 500, fill: C.faint, anchor: 'middle', text: carry.multiple })
+  } else if (status) {
+    s += text({ x: 195, y: 300, size: 12.5, weight: 600, tracking: '0.18em', fill: on ? C.accent : C.faint, anchor: 'middle', text: status })
+  }
+  return s + callLine({ dim })
+}
+
+/** What the held hand is likely to become, beside the cards at the near end (OddsPanel). */
 const ODDS = [
   ['フラッシュ', '2%'],
   ['ストレート', '8%'],
@@ -394,65 +421,42 @@ const ODDS = [
 ]
 function oddsPanel() {
   return ODDS.map(([name, pct], i) =>
-    text({ x: 340, y: 176 + i * 22, size: 10.5, weight: 400, fill: C.faint, anchor: 'end', text: name }) +
-    text({ x: 366, y: 176 + i * 22, size: 10.5, weight: 500, fill: C.ink, anchor: 'end', text: pct })
+    text({ x: 340, y: 636 + i * 22, size: 10.5, weight: 400, fill: C.faint, anchor: 'end', text: name }) +
+    text({ x: 366, y: 636 + i * 22, size: 10.5, weight: 500, fill: C.ink, anchor: 'end', text: pct })
   ).join('')
 }
 
 /**
- * 05–08. The screen's height is the table's depth: the hand at the front (the
- * side that faces the middle of the table), the action in the middle, and what
- * the seat owns — stack, bet, button — at the back under the thumb.
+ * 05–08. The screen's height is the table's depth, read from your seat: the top
+ * is the far end, toward the middle of the table, where what the other seats
+ * read sits — the stack, the bet, the button. The middle is the action. The
+ * bottom is your own end: the hand, under your thumb, and the odds beside it.
  */
 function tableScreen({
-  status = 'あなたの番', live = true, dim = false, chipsY = 620,
+  status = 'あなたの番', live = true, dim = false, chipsY = 545,
   carry = null, bet = null, btn = false, peek = false,
 }) {
   let s = head(390, 844)
   s += liveEdge(live)
   s += topRow({ dim })
-  if (!peek) s += stateWord({ label: status, on: live })
-
-  // the front: the two cards, face down until pressed
-  if (!peek) {
-    s += backCardClipped({ x: 24, y: 118, w: 96, rot: -5, id: 'h1' })
-    s += backCardClipped({ x: 88, y: 110, w: 96, rot: 4, id: 'h2' })
-  }
-
-  // the middle: the call line and, while chips are carried, the amount above them
-  s += callLine({ dim })
-  if (carry) {
-    s += text({ x: 195, y: 300, size: 32, weight: 300, tracking: '-0.03em', anchor: 'middle', text: carry.amount })
-    s += text({ x: 195, y: 326, size: 10, weight: 500, fill: C.faint, anchor: 'middle', text: carry.multiple })
-  }
+  s += farBand({ bet, btn, dim, carry })
+  s += actionBand({ status: peek ? '' : status, on: live, carry, dim })
   s += `<g opacity="${dim ? 0.35 : 1}">${chipStack({ x: 195, y: chipsY, w: 66, count: 3 })}</g>`
-
-  // the back: what the seat owns
-  if (bet) {
-    const o = carry ? 0.45 : dim ? 0.6 : 1
-    s += `<g opacity="${o}">`
-    s += text({ x: 24, y: 690, size: 9.5, weight: 600, tracking: '0.14em', fill: C.faint, text: 'ベット' })
-    s += text({ x: 62, y: 690, size: 18, weight: 400, text: bet })
-    s += `</g>`
-  }
-  if (btn) {
-    s += rect(330, 674, 36, 19, C.paper, 9.5)
-    s += text({ x: 348, y: 687, size: 9, weight: 700, tracking: '0.08em', fill: C.ground, anchor: 'middle', text: 'BTN' })
-  }
-  s += text({ x: 195, y: 778, size: 92, weight: 300, tracking: '-0.04em', anchor: 'middle', text: '1,250' })
-
   if (peek) {
     s += rect(0, 0, 390, 844, '#08080A', 0, 'fill-opacity="0.26"')
-    s += faceCard({ x: 20, y: 132, w: 112, rank: 'A', suit: 's', rot: -8 })
-    s += faceCard({ x: 92, y: 126, w: 112, rank: 'K', suit: 'h', rot: 6 })
+    s += faceCard({ x: 96, y: 580, w: 116, rank: 'A', suit: 's', rot: -8 })
+    s += faceCard({ x: 156, y: 574, w: 116, rank: 'K', suit: 'h', rot: 6 })
     s += oddsPanel()
+  } else {
+    s += backCardClipped({ x: 107, y: 604, w: 116, rot: -5, id: 'h1' })
+    s += backCardClipped({ x: 167, y: 596, w: 116, rot: 4, id: 'h2' })
   }
   return s
 }
 
 write('palm-table.svg', tableScreen({ bet: '250', btn: true }))
 write('palm-table-raise.svg', tableScreen({
-  chipsY: 380, carry: { amount: '750', multiple: 'ポットの 1.5 倍' }, bet: '250', btn: true,
+  chipsY: 375, carry: { amount: '750', multiple: 'ポットの 1.5 倍' }, bet: '250', btn: true,
 }))
 write('palm-table-peek.svg', tableScreen({ bet: '250', btn: true, peek: true }))
 write('palm-table-wait.svg', tableScreen({ status: '2番の番', live: false, dim: true, bet: '250' }))
@@ -516,12 +520,11 @@ write('palm-table-wait.svg', tableScreen({ status: '2番の番', live: false, di
   let s = head(390, 844)
   s += liveEdge(false)
   s += topRow({})
-  s += faceCard({ x: 94, y: 132, w: 112, rank: 'A', suit: 'h', rot: -7 })
-  s += faceCard({ x: 184, y: 126, w: 112, rank: 'K', suit: 'h', rot: 6 })
-  s += text({ x: 195, y: 366, size: 16, weight: 500, anchor: 'middle', text: 'フラッシュ' })
-  s += text({ x: 195, y: 438, size: 56, weight: 300, tracking: '-0.03em', fill: C.accent, anchor: 'middle', text: '+375' })
-  s += chipStack({ x: 195, y: 640, w: 62, count: 3 })
-  s += text({ x: 195, y: 748, size: 64, weight: 300, tracking: '-0.04em', anchor: 'middle', text: '1,875' })
+  s += text({ x: 195, y: 178, size: 92, weight: 300, tracking: '-0.04em', anchor: 'middle', text: '1,875' })
+  s += text({ x: 195, y: 300, size: 16, weight: 500, anchor: 'middle', text: 'フラッシュ' })
+  s += text({ x: 195, y: 380, size: 56, weight: 300, tracking: '-0.03em', fill: C.accent, anchor: 'middle', text: '+375' })
+  s += faceCard({ x: 96, y: 580, w: 116, rank: 'A', suit: 'h', rot: -7 })
+  s += faceCard({ x: 156, y: 574, w: 116, rank: 'K', suit: 'h', rot: 6 })
   s += text({ x: 195, y: 806, size: 12, weight: 500, fill: C.muted, anchor: 'middle', text: '退室する' })
   write('palm-showdown.svg', s)
 }
