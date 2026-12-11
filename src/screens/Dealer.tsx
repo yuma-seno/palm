@@ -8,7 +8,9 @@ import { Felt } from '../ui/Felt'
 import { LeaveConfirm } from '../ui/LeaveConfirm'
 import { LiveEdge } from '../ui/LiveEdge'
 import { Pill } from '../ui/Pill'
-import type { Connection } from '../room'/**
+import type { Connection } from '../room'
+
+/**
  * The room creator's screen: the board itself, lying on the table in landscape
  * while the players hold their own phones. The room deals and opens by itself,
  * so the one move left here is the hand it leaves standing — the one a showdown
