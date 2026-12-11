@@ -237,13 +237,22 @@ export function setAway(game: Game, seat: number, away: boolean): Outcome {
   // make, and stepping away must not cost them the share of the pot they can win.
   if (next.phase === 'waiting' || next.phase === 'showdown') return { ok: true, game: next }
   if (!target.inHand || target.folded || target.allIn) return { ok: true, game: next }
-  // A street the dealer has yet to open has no decision left in it: the fold
-  // stands, and opening that street is what settles the hand.
-  if (next.awaitingReveal) return { ok: true, game: next }
 
   target.folded = true
   target.result = { action: 'fold', amount: 0 }
-  advance(next, seat)
+  const live = next.players.filter((player) => player.inHand && !player.folded)
+  // The fold can be the one that ends the hand, whether the street is open or is
+  // still waiting in the deck for its opening.
+  if (live.length <= 1) {
+    settle(next, live)
+    return { ok: true, game: next }
+  }
+  // Only the fold that takes the turn moves it on. `advance` walks the order from
+  // the seat that just acted, so running it for a seat anywhere else would hand
+  // the turn to whoever sits left of that seat and pass over the player whose
+  // turn it is. A street waiting to be opened has no turn to move either: it is
+  // opened from `awaitingReveal`, and the folded seat is skipped then.
+  if (next.toAct === seat) advance(next, seat)
   return { ok: true, game: next }
 }
 
@@ -319,7 +328,10 @@ export function act(
   }
   if (game.toAct !== seat) return { ok: false, code: 'not_your_turn' }
   const acting = playerAt(game, seat)
-  if (acting === null || !acting.inHand || acting.folded || acting.allIn) {
+  // An away seat has no move to make: stepping away folds it out of the hand, so
+  // the turn never comes to it — this is the guard that says so rather than
+  // leaving the promise to the callers that set the flag.
+  if (acting === null || !acting.inHand || acting.folded || acting.allIn || acting.away) {
     return { ok: false, code: 'not_your_turn' }
   }
 
@@ -671,6 +683,9 @@ function openStreet(game: Game): void {
 /** Pay out every pot and end the hand. `live` is the players who did not fold. */
 function settle(game: Game, live: Player[]): void {
   game.toAct = null
+  // A settled hand has no street left in the deck: the room opens whatever
+  // `awaitingReveal` names, so a hand that is over must not say it is waiting.
+  game.awaitingReveal = false
   const showdown = live.length > 1
   game.wentToShowdown = showdown
   if (showdown) {

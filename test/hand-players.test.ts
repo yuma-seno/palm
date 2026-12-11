@@ -276,6 +276,14 @@ test(
     const stayed = rows.filter((row) => row.folded_on === null)
     expect(stayed).toHaveLength(2)
     expect(stayed.every((row) => row.saw_flop === 1 && row.went_showdown === 1)).toBe(true)
+
+    // Stepping away after the hand is over changes no hand: the rows of the hand
+    // that just settled are written once, so this adds none.
+    const other = (leaver + 1) % table.length
+    const mark = table[other].log.length
+    table[other].send({ type: 'away', away: true })
+    await until(table[other], (m) => m.state?.away === true, mark)
+    expect(await handRows(code)).toHaveLength(3)
   },
   30_000,
 )

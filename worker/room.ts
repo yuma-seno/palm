@@ -309,8 +309,9 @@ export class Room extends DurableObject<Env> {
 
     await this.persist()
     // Stepping away can be the fold that ends the hand, and the statistics of a
-    // settled hand are written here and not only from `take`.
-    await this.record(room)
+    // settled hand are written on the change that settles it — the room may be
+    // sent `away` again after the hand is over, and a hand is written once.
+    if (before.phase !== 'showdown' && room.game.phase === 'showdown') await this.record(room)
     this.broadcast()
   }
 

@@ -498,4 +498,49 @@ describe('stepping away', () => {
       code: 'not_seated',
     })
   })
+
+  it('does not move the turn when a seat that is not to act steps away', () => {
+    const game = startHand(table([0, 1, 2]), lowRandom)
+    expect(game.toAct).toBe(0)
+    // Seat 1 sits behind the player to act. Its fold leaves the turn on seat 0
+    // rather than handing seat 2 the move out of order.
+    const after = stepAway(game, 1, true)
+    expect(playerAt(after, 1)!.folded).toBe(true)
+    expect(after.toAct).toBe(0)
+  })
+
+  it('folds a seat that steps away while a street waits to be opened', () => {
+    // A room with a dealer stops at every close, so seat 1 steps away with the
+    // flop still in the deck and no turn held by anyone.
+    let game = startHand(hosted([0, 1, 2]), lowRandom)
+    game = play(game, 0, { action: 'call' })
+    game = play(game, 1, { action: 'call' })
+    game = play(game, 2, { action: 'check' })
+    expect(game.awaitingReveal).toBe(true)
+
+    game = stepAway(game, 1, true)
+    expect(playerAt(game, 1)).toMatchObject({ away: true, folded: true })
+    expect(game.toAct).toBeNull()
+
+    // Opening the street is what moves the hand on, and the turn it lands on is a
+    // seat that is at the table: the away seat is never asked to act.
+    game = reveal(game)
+    expect(game.phase).toBe('flop')
+    expect(game.toAct).toBe(2)
+  })
+
+  it('ends the hand when the fold under a waiting street leaves one seat in it', () => {
+    // The same state with the fold taking the last other player out: the hand is
+    // over even though the street was never opened, and nothing is left waiting
+    // for the room to open it.
+    let game = startHand(hosted([0, 1]), lowRandom)
+    game = play(game, 0, { action: 'call' })
+    game = play(game, 1, { action: 'check' })
+    expect(game.awaitingReveal).toBe(true)
+
+    game = stepAway(game, 1, true)
+    expect(game.phase).toBe('showdown')
+    expect(game.wentToShowdown).toBe(false)
+    expect(game.awaitingReveal).toBe(false)
+  })
 })
