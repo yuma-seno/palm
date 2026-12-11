@@ -3,6 +3,7 @@ import { enterFullscreenOnce } from '../fullscreenOnce'
 import { formatAmount, MIN_PLAYERS, type DealerSeat, type DealerState, type Phase } from '../game'
 import { CardFace } from '../ui/Card'
 import { Felt } from '../ui/Felt'
+import { LeaveConfirm } from '../ui/LeaveConfirm'
 import { LiveEdge } from '../ui/LiveEdge'
 import { Pill } from '../ui/Pill'
 import type { Connection } from '../room'
@@ -38,6 +39,12 @@ const PHASE_LABEL: Record<Phase, string> = {
 
 const TAG = { fontSize: 10, letterSpacing: '0.04em', color: 'var(--fg-64)' }
 
+/**
+ * Where the way out sits on this screen. The middle of the bottom edge is the
+ * deal button's here, so the question goes in the corner it is not using.
+ */
+const LEAVE = { left: 20, right: 'auto' } as const
+
 export function Dealer({
   state,
   connection,
@@ -64,7 +71,7 @@ export function Dealer({
         <div style={{ ...CENTRE, marginTop: 34, fontSize: 12, color: 'var(--fg-50)' }}>
           この画面は卓のボードです
         </div>
-        <Leave onLeave={onLeave} />
+        <LeaveConfirm onLeave={onLeave} style={LEAVE} />
       </div>
     )
   }
@@ -81,7 +88,7 @@ export function Dealer({
               ? error
               : 'ディーラーとして接続しています…'}
         </div>
-        <Leave onLeave={onLeave} />
+        <LeaveConfirm onLeave={onLeave} style={LEAVE} />
       </div>
     )
   }
@@ -202,7 +209,7 @@ export function Dealer({
         </div>
       )}
 
-      <Leave onLeave={onLeave} />
+      <LeaveConfirm onLeave={onLeave} style={LEAVE} />
 
       {error !== null && connection !== 'lost' && (
         <div
@@ -289,25 +296,6 @@ function statusOf(state: DealerState): string {
       : 'はじめられます'
   }
   return 'ベット中'
-}
-
-function Leave({ onLeave }: { onLeave: () => void }) {
-  return (
-    <button
-      type="button"
-      onClick={onLeave}
-      style={{
-        position: 'absolute',
-        left: 20,
-        bottom: 16,
-        fontSize: 12,
-        letterSpacing: '0.04em',
-        color: 'var(--fg-50)',
-      }}
-    >
-      ルームを出る
-    </button>
-  )
 }
 
 const CENTRE = {

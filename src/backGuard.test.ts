@@ -103,6 +103,21 @@ describe('holdBack', () => {
     expect(browser.depth).toBe(2)
   })
 
+  it('holds the dealer’s board the same way as a player’s table', () => {
+    const board = path.dealer(code)
+    const browser = fakeBrowser()
+    browser.go(path.home)
+    browser.go(board)
+
+    expect(browser.here).toEqual({ path: board, state: GUARD })
+
+    for (let press = 0; press < 3; press++) {
+      browser.back()
+      expect(browser.pathname).toBe(board)
+    }
+    expect(browser.depth).toBe(3)
+  })
+
   it('adds nothing when the entry it is already on is the guard', () => {
     // A reload keeps `history.state`, and coming back to a room left earlier in
     // this tab lands on the guard entry, so both arrive already held.
@@ -127,14 +142,23 @@ describe('holdBack', () => {
   })
 
   it('leaves every screen that is not this room alone', () => {
-    for (const elsewhere of [path.home, path.me, path.stats, path.scan, path.room('WXYZ')]) {
+    const elsewhere = [
+      path.home,
+      path.me,
+      path.stats,
+      path.scan,
+      path.room('WXYZ'),
+      // Another room's board is another room: this guard is not its keeper.
+      path.dealer('WXYZ'),
+    ]
+    for (const screen of elsewhere) {
       const browser = fakeBrowser()
-      browser.go(elsewhere)
+      browser.go(screen)
       const depth = browser.depth
 
-      holdBack(browser.history, elsewhere, code)
+      holdBack(browser.history, screen, code)
 
-      expect(browser.depth, elsewhere).toBe(depth)
+      expect(browser.depth, screen).toBe(depth)
     }
   })
 })

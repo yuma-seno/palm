@@ -25,6 +25,7 @@ export function useRoute(): Route {
  * another. See `src/backGuard.ts` for why that is what holds the screen, and why
  * the app's own exit still works — by then the path is no longer the room's.
  *
+ * Both of the room's screens carry it: the players' table and the dealer's board.
  * Re-registered when the code changes, which is the room this screen is showing.
  */
 export function useRoomBackGuard(code: string) {

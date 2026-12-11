@@ -40,6 +40,7 @@ const idle: TableState = {
   phase: 'preflop',
   seat: 3,
   seats: 6,
+  hasDealer: false,
   holeCards: [
     { rank: 14, suit: 's' },
     { rank: 13, suit: 'h' },
@@ -185,6 +186,21 @@ const screens: Record<string, ReactNode> = {
       state={{
         ...idle,
         phase: 'showdown',
+        stack: 1875,
+        handName: 'フラッシュ',
+        delta: 375,
+      }}
+    />
+  ),
+  // 09d is 09 in a room with a dealer: the next hand begins when that person
+  // deals it, so the line says so and no countdown bar runs under it.
+  '09d': (
+    <Showdown
+      onLeave={noop}
+      state={{
+        ...idle,
+        phase: 'showdown',
+        hasDealer: true,
         stack: 1875,
         handName: 'フラッシュ',
         delta: 375,

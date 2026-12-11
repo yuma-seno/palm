@@ -19,12 +19,20 @@ export function LeaveConfirm({
   onLeave,
   warnLostSeat = false,
   armed = false,
+  style,
 }: {
   onLeave: () => void
   /** A guest leaving mid-hand: the seat and the chips on it do not come back. */
   warnLostSeat?: boolean
   /** Dev gallery only: show the question without a tap. */
   armed?: boolean
+  /**
+   * Where the question sits along the bottom edge. Centred is the default: every
+   * screen that offers it is a phone held upright, and the way out belongs under
+   * the thumb. The dealer's board is landscape and its one button owns the
+   * middle of that edge, so the question moves to the corner there.
+   */
+  style?: CSSProperties
 }) {
   const [asking, setAsking] = useState(armed)
 
@@ -38,6 +46,7 @@ export function LeaveConfirm({
         bottom: 'var(--safe-bottom)',
         display: 'flex',
         justifyContent: 'center',
+        ...style,
       }}
     >
       <button

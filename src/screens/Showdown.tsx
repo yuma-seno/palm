@@ -13,10 +13,10 @@ import { formatAmount, formatSigned, type TableState } from '../game'
  * the table (spec §4).
  *
  * The way out of the room is here rather than only on the way in: a hand ends
- * and the table deals the next one, so a player who is done has to be able to
- * say so from the screen that says the hand is over. It sits at the bottom
- * edge, away from the bar that counts down to the next hand, so the two are
- * never read as one thing.
+ * and another one comes — dealt by the room's dealer, or by the room itself —
+ * so a player who is done has to be able to say so from the screen that says the
+ * hand is over. It sits at the bottom edge, away from the line about the next
+ * hand, so the two are never read as one thing.
  */
 export function Showdown({
   state,
@@ -108,27 +108,32 @@ export function Showdown({
           color: 'var(--fg-50)',
         }}
       >
-        まもなく次の手
+        {state.hasDealer ? 'ディーラーが次のハンドを配ります' : 'まもなく次の手'}
       </div>
-      <div
-        style={{
-          position: 'absolute',
-          left: 24,
-          right: 24,
-          top: y(654),
-          height: 2,
-          borderRadius: 1,
-          background: 'rgba(241,241,239,0.1)',
-          overflow: 'hidden',
-        }}
-      >
-        <motion.div
-          initial={{ width: '0%' }}
-          animate={{ width: '100%' }}
-          transition={{ duration: 8, ease: 'linear' }}
-          style={{ height: 2, background: 'rgba(241,241,239,0.7)' }}
-        />
-      </div>
+      {/* The bar belongs to the countdown a dealerless room runs: a room with a
+          dealer deals when that person says so, and a bar filling to nothing
+          would be a promise the room does not keep. */}
+      {!state.hasDealer && (
+        <div
+          style={{
+            position: 'absolute',
+            left: 24,
+            right: 24,
+            top: y(654),
+            height: 2,
+            borderRadius: 1,
+            background: 'rgba(241,241,239,0.1)',
+            overflow: 'hidden',
+          }}
+        >
+          <motion.div
+            initial={{ width: '0%' }}
+            animate={{ width: '100%' }}
+            transition={{ duration: 8, ease: 'linear' }}
+            style={{ height: 2, background: 'rgba(241,241,239,0.7)' }}
+          />
+        </div>
+      )}
 
       <LeaveConfirm onLeave={onLeave} warnLostSeat={warnLostSeat} armed={armed} />
     </div>

@@ -38,13 +38,15 @@ function isRoomGuard(state: unknown): boolean {
 
 /**
  * Whether the room has to put another entry on the stack right now: it is showing
- * on screen, and the entry underneath the browser's cursor is not already a guard.
- * A `popstate` onto another screen — the exit the app's own button took — asks for
- * nothing, which is how walking out stays walking out.
+ * on screen — as a player's table or as the dealer's board — and the entry
+ * underneath the browser's cursor is not already a guard. A `popstate` onto
+ * another screen — the exit the app's own button took — asks for nothing, which
+ * is how walking out stays walking out.
  */
 function needsBackGuard(pathname: string, code: string, state: unknown): boolean {
   const route = parseRoute(pathname)
-  if (route.name !== 'room' || route.code !== code) return false
+  const inRoom = (route.name === 'room' || route.name === 'dealer') && route.code === code
+  if (!inRoom) return false
   return !isRoomGuard(state)
 }
 

@@ -37,6 +37,7 @@ test('a signed-in player reaches the room with the token in the query string', a
       phase: 'waiting',
       seat: null,
       seats: 9,
+      hasDealer: false,
       holeCards: [],
       community: [],
       stack: 0,

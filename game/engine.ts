@@ -348,6 +348,14 @@ export interface ClientState {
   seat: number | null
   /** How many seats this room has: the seat numbers this client may ask for. */
   seats: number
+  /**
+   * Whether this room is run by a dealer: the table does not deal itself, so the
+   * next hand starts when that person deals it rather than on a timer. The
+   * showdown screen counts down to the next hand, which would count down to
+   * nothing here, so it is told. Who the dealer is stays out of this: the players
+   * need the fact, not the id.
+   */
+  hasDealer: boolean
   holeCards: Card[]
   /**
    * The cards of the board that have been dealt so far, empty before the flop.
@@ -395,6 +403,7 @@ export function viewFor(game: Game, seat: number | null): ClientState {
     phase: game.phase,
     seat: player === null ? null : player.seat,
     seats: game.seats,
+    hasDealer: game.dealer !== null,
     holeCards: player === null ? [] : [...player.hole],
     community: [...game.community],
     stack: player === null ? 0 : player.stack,

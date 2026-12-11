@@ -94,6 +94,7 @@ describe('the state a client is sent', () => {
       'community',
       'delta',
       'handName',
+      'hasDealer',
       'holeCards',
       'isTurn',
       'minBet',
@@ -126,6 +127,7 @@ describe('the state a client is sent', () => {
       phase: 'preflop',
       seat: null,
       seats: 9,
+      hasDealer: false,
       holeCards: [],
       community: [],
       stack: 0,
@@ -149,6 +151,18 @@ describe('the state a client is sent', () => {
   it('says how big the table is, so a player knows when it is full', () => {
     const game = createGame({ roomId: 'room', seats: 4 })
     expect(viewFor(game, null).seats).toBe(4)
+  })
+
+  it('says whether the room has a dealer, and never who it is', () => {
+    // The showdown counts down to a next hand the room deals itself; a room with
+    // a dealer has none of that coming, so the player is told which room it is in.
+    expect(viewFor(startHand(hosted([0, 1]), lowRandom), 0).hasDealer).toBe(true)
+    expect(viewFor(startHand(table([0, 1]), lowRandom), 0).hasDealer).toBe(false)
+
+    // The identity behind the dealer is the room's own business: it can seat
+    // nobody, so no seat needs to know which account it is.
+    const body = JSON.stringify(viewFor(startHand(hosted([0, 1]), lowRandom), 0))
+    expect(body).not.toContain('host')
   })
 })
 
