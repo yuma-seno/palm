@@ -27,7 +27,7 @@ function table(seats: number[], stacks?: number[]): Game {
   return game
 }
 
-/** A table with a dealer: the room's owner, who holds no seat at it. */
+/** A table with a dealer: the room's owner, who in this fixture takes no seat. */
 function hosted(seats: number[]): Game {
   let game = createGame({ roomId: 'room', dealer: 'host' })
   for (const seat of seats) {

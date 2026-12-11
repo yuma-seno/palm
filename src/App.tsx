@@ -61,8 +61,10 @@ export default function App() {
   if (route.name === 'room') {
     return <RoomRoute code={route.code} session={session} />
   }
-  // The room's creator runs the table rather than sitting at it, and only an
-  // account can create a room: a guest that opened this address signs in first.
+  // The board the room is dealt from, by default. The same account may also
+  // sit down on the shared link, and then it deals from its seat too. Only an
+  // account can create a room, so a guest that opened this address signs in
+  // first.
   if (route.name === 'dealer') {
     return session ? (
       <DealerRoute code={route.code} session={session} />

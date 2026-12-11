@@ -138,8 +138,8 @@ test('a taken seat is refused, and the next one round the table is taken instead
 
 test('a full table refuses every seat, and the walk ends at the room\'s own size', async () => {
   const abc = [await register('Alice'), await register('Bob'), await register('Carol')]
-  // The room's owner runs the table rather than sitting at it, so the two seats
-  // belong to players.
+  // The room's owner takes no seat in this test, so the two seats belong to
+  // the players.
   const host = await register('Host')
   const code = await newRoom(host.body.token, { smallBlind: 5, bigBlind: 10, seats: 2 })
 
@@ -252,19 +252,32 @@ test('a player who asks for the dealer’s view is still a player', async () => 
   const alice = await register('Alice')
   const code = await newRoom(host.body.token, { smallBlind: 5, bigBlind: 10, seats: 2 })
 
-  const player = await open(alice.body.token, code, 'dealer')
-  expect((await until(player, () => true)).type).toBe('state')
+  // Alice sits first, on a plain connection. The board's address carries no
+  // seat of its own — it belongs to whoever the room's dealer is.
+  const phone = await open(alice.body.token, code)
+  phone.send({ type: 'join', seat: 0 })
+  expect((await until(phone, (m) => m.state?.seat === 0)).state?.seat).toBe(0)
+
+  // Asking for the dealer's view does not take the seat with it: the view
+  // decides which snapshot a connection is sent, and a player's seat follows
+  // the account, not the view.
+  const dealerView = await open(alice.body.token, code, 'dealer')
+  const first = await until(dealerView, () => true)
+  expect(first.type).toBe('state')
+  expect((first as { state?: WireState }).state?.seat).toBe(0)
 
   // The view decides which snapshot a connection is sent, not what it may do:
   // the dealer's authority stays with the account.
-  player.send({ type: 'dealer', action: 'deal' })
-  expect(await until(player, (m) => m.type === 'error')).toEqual({
-    type: 'error',
-    code: 'not_dealer',
-  })
+  dealerView.send({ type: 'dealer', action: 'deal' })
+  const refused = await until(dealerView, (m) => m.type === 'error')
+  expect(refused).toEqual({ type: 'error', code: 'not_dealer' })
 
-  player.send({ type: 'join', seat: 0 })
-  expect((await until(player, (m) => m.state?.seat === 0)).state?.seat).toBe(0)
+  // The seat follows the account on this connection too, so asking for another
+  // seat is refused the way it is for any seated player — the not_dealer answer
+  // is the one before it, read from a mark past it.
+  dealerView.send({ type: 'join', seat: 1 })
+  const second = await until(dealerView, (m) => m.type === 'error', dealerView.log.indexOf(refused) + 1)
+  expect(second).toEqual({ type: 'error', code: 'seat_taken' })
 })
 
 test(

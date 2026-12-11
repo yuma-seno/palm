@@ -125,17 +125,18 @@ export class Room extends DurableObject<Env> {
 
     // The role belongs to the connection: the shared link is a player's screen
     // even when the account it carries opened the room, and the board asks for
-    // its own view. A seat comes back through `playerById` on a player's
-    // connection, and the board holds none.
+    // its own view. The seat follows the role, not the view — a player who asks
+    // for the dealer's view is still a player, and their seat comes back through
+    // `playerById` — so the board alone holds none.
     const view: View =
       new URL(request.url).searchParams.get('view') === 'dealer' ? 'dealer' : 'player'
-    const seat = view === 'player' ? (playerById(game, playerId)?.seat ?? null) : null
-    const attachment: Attachment = { seat, playerId, view }
+    const attachment: Attachment = { seat: null, playerId, view }
+    if (!this.isBoard(attachment)) attachment.seat = playerById(game, playerId)?.seat ?? null
     pair[1].serializeAttachment(attachment)
     if (this.isBoard(attachment)) {
       this.sendDealer(pair[1], dealerViewFor(game))
     } else {
-      this.send(pair[1], viewFor(game, seat))
+      this.send(pair[1], viewFor(game, attachment.seat))
     }
 
     return new Response(null, { status: 101, webSocket: pair[0] })
@@ -416,8 +417,8 @@ export class Room extends DurableObject<Env> {
   /**
    * Whether a connection is the board: it asked for the dealer's view, and the
    * account it carries is the room's dealer. Any other connection is a player's,
-   * even when it asked — what a seat may do is decided by `isDealer` alone, so a
-   * player who adds `view=dealer` to the link is handed their own snapshot.
+   * even when it asked — what a seat may do is decided by `isDealer` alone, and
+   * the seat a player's connection holds is theirs whatever it asked for.
    */
   private isBoard(attachment: Attachment): boolean {
     return attachment.view === 'dealer' && this.isDealer(attachment.playerId)
