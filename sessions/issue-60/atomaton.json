@@ -407,27 +407,100 @@
           }
         }
       ],
-      "reasoning_content": "The machinery cut `atomaton/issue-60` from the parent branch `atomaton/issue-46` (which now exists at dd78cad = current main) and pushed my commit 80d2774 there. The base commit problem is gone: branch descends from current main.\n\nNow open the PR. create_pr: base resolves to parent's branch (atomaton/issue-46). Reviewer: the engineer already validated thoroughly; normal flow is reviewer agent. Pass reviewer='reviewer'.",
-      "finish_reason": "tool_calls",
       "atoma_metadata": {
-        "github_comment_id": 7607679991,
-        "agent": "atomaton"
-      }
+        "agent": "atomaton",
+        "github_comment_id": 7607772665
+      },
+      "reasoning_content": "The machinery cut `atomaton/issue-60` from the parent branch `atomaton/issue-46` (which now exists at dd78cad = current main) and pushed my commit 80d2774 there. The base commit problem is gone: branch descends from current main.\n\nNow open the PR. create_pr: base resolves to parent's branch (atomaton/issue-46). Reviewer: the engineer already validated thoroughly; normal flow is reviewer agent. Pass reviewer='reviewer'.",
+      "finish_reason": "tool_calls"
     },
     {
       "role": "tool",
       "content": "{\"number\":69,\"url\":\"https://github.com/yuma-seno/palm/pull/69\",\"base\":\"atomaton/issue-46\",\"validation_dispatched\":true}",
       "tool_call_id": "chatcmpl-tool-b12b6ec33907a69a"
+    },
+    {
+      "role": "user",
+      "content": "PR #69: 対局画面でブラウザの戻る操作で抜けられないようにする\n**Linked Issue:** #60\n\n/reviewer\n\nPart of #60\nCloses the back-button part of the room screen: entering `/r/<code>` pushes a second copy of the room's own URL, and every `popstate` that lands anywhere else re-pushes it — so the browser's back button, iOS Safari's edge swipe and Android's system gesture all stay on the room for as long as it is showing, without growing the history.\n\n- Rules in `src/backGuard.ts` (pure, unit-tested with a fake history stack); the history work in `src/router.ts`'s `useRoomBackGuard`; the call in `RoomRoute`.\n- In-app exits (`go(path.home)` from the showdown's 「ルームを出る」 and the seated-waiting exit) are untouched — by the time their `popstate` arrives the path is no longer the room's, so the guard adds nothing.\n- Other screens' back behaviour is unchanged; `src/fullscreen.ts` touches no history.\n\nValidated on this tree: `npm run typecheck` and `npm test` (21 files, 169 tests, including 7 new `holdBack` tests) pass. The implementation was previously verified in a real headless Chromium (10 checks: entry depth, five back presses staying on the room, history not growing, in-app exit, `/stats` unchanged, reload on the guard entry not doubling it) and re-verified here after the rebase onto current `main`. iOS Safari edge swipe and Android back were not exercised on a device — no device in this environment — but both arrive as `popstate`, the same path this guards.\n---\n_Opened by [`atomaton`](https://github.com/yuma-seno/palm/actions/runs/48698027306)_\n",
+      "atoma_metadata": {
+        "author": "github-actions[bot]",
+        "created_at": "2026-12-11T02:29:41Z",
+        "event_type": "pr_opened",
+        "id": "pr-69",
+        "layer": "github-context",
+        "source": "github"
+      }
+    },
+    {
+      "role": "user",
+      "content": "\nAtomaton: the pull request for this issue merged. Decide whether what merged satisfies what this issue asked for. Say which acceptance criteria are met and which are not; conclude the issue when they are met, and carry on with the work when they are not.",
+      "atoma_metadata": {
+        "author": "github-actions[bot]",
+        "created_at": "2026-12-11T02:33:40Z",
+        "event_type": "issue_comment",
+        "id": 7607752975,
+        "layer": "github-context",
+        "source": "github"
+      }
+    },
+    {
+      "role": "user",
+      "content": "`src/backGuard.ts` の設計は健全で、レビューで止める欠陥は見つかりませんでした。PR #69 は `atomaton/issue-46` にマージ済みです。\n\nアプリ内の退出が壊れない理由を、差分の外側で確認しました。`go()` は `pushState` してから `popstate` を投げ（`src/router.ts:5`）、その時点で `window.location.pathname` はすでに `/` なので、ガードの判定（`src/backGuard.ts:45`）は何も積みません。ショーダウンの「ルームを出る」も着席待ちの退出も `leave()` → `go(path.home)` の同じ経路です（`src/App.tsx:186`）。`src/fullscreen.ts` は `requestFullscreen` だけで履歴に触れておらず、エッジスワイプとの干渉はありません。履歴を触る箇所は `src/router.ts` と新しいガード以外にありませんでした。\n\n検証は head の `atomaton-check` が success です。`config.yaml` の `checks` では typecheck・test・build・secrets の 4 ジョブなので、169 件のテストと `tsc` は CI で通っています。\n\n<details><summary>ゲートごとの確認内容と、測れていないこと</summary>\n\n- 削除されたものはありません（差分は 5 ファイル、+223/−1）。\n- agent 定義、`tools.servers`、workflow、生成物、manifest/lockfile は触れていません。\n- セキュリティ観点の 4 形態には当たりません。ガードが書くのは `history.state` の印だけで、外部入力は通りません。\n- テストの fake は「`pushState` が前方の entry を捨てる」という実ブラウザの挙動を写しており、連打で深さが増えないという主張はこの意味で正しいです。`pushState(state, '')` が URL を変えないことも実装と一致します。\n- この run には shell がないため、`npm run typecheck` と `npm test` を私自身は走らせていません。CI の緑で代えました。\n- iOS Safari のエッジスワイプと Android の戻るは実機で確かめていません（PR 本文も未実施と明記）。同じ `popstate` の経路なので同じ機構で留まると考えられますが、測った主張ではありません。\n</details>\n\n#60 は開いたままです。マージは `closed_issue: null` を返し、この run に issue を閉じる道具がありません。close 条件の実質は満たしています。親ブランチに入った HEAD は、ここでレビューしてマージした差分そのものです。マージを受けて `atomaton` が再開されています。\n\n\n---\n_Tokens: 630119 total (613784 prompt + 16335 completion, 561055 of the prompt cached)_\n_run by [reviewer](https://github.com/yuma-seno/palm/actions/runs/48698761177) · [metrics](https://github.com/yuma-seno/palm/blob/atomaton-data/metrics/report.md)_",
+      "atoma_metadata": {
+        "author": "github-actions[bot]",
+        "created_at": "2026-12-11T02:34:00Z",
+        "event_type": "pr_comment",
+        "id": 7607759138,
+        "layer": "github-context",
+        "source": "github"
+      }
+    },
+    {
+      "role": "user",
+      "content": "```diff\ndiff --git a/README.md b/README.md\nindex e09f99c..32d022a 100644\n--- a/README.md\n+++ b/README.md\n@@ -52,6 +52,10 @@ npm run dev        # http://localhost:5173/\n \n 対局を終えてルームを出ると、`palm.afterGame` に印が付きます（`src/afterGame.ts`）。アカウントを持たないまま `/` に戻った人は、そこからパスキー登録の案内を受け取ります。印を付けるのはハンドが配られたルームを出たときだけなので、アプリを開いただけのトップ訪問では案内は出ません。\n \n+### ルームの戻る操作\n+\n+対局画面（`/r/<code>`）はブラウザの戻るで抜けません。ルームに入ったときに履歴へ自分の URL をもう 1 つ積み、`popstate` で戻ってきたらそれを積み直します（規則は `src/backGuard.ts`、履歴を触るのは `src/router.ts` の `useRoomBackGuard`）。積み直すとき戻った先の履歴は捨てられるので、戻るを連打しても履歴は増えません。iOS Safari のエッジスワイプも Android の戻るも `popstate` として届くため、同じように留まります。出るのはアプリの中の操作（ショーダウンの「ルームを出る」と着席待ちの退出）だけで、これらは今までどおり `go(path.home)` で出ます。他の画面の戻るは変わりません。\n+\n ### ジェスチャー\n \n | 操作 | 何が起きるか |\ndiff --git a/src/App.tsx b/src/App.tsx\nindex f424d02..070a2cd 100644\n--- a/src/App.tsx\n+++ b/src/App.tsx\n@@ -3,7 +3,7 @@ import { createRoom, fetchStats, ApiError, type Room } from './api'\n import { afterGamePending, clearAfterGame, markAfterGame } from './afterGame'\n import { markRoomVisited } from './install'\n import { usePlayerToken } from './player'\n-import { go, useRoute } from './router'\n+import { go, useRoomBackGuard, useRoute } from './router'\n import { path } from './routes'\n import { clearSession, loadSession, type Session } from './session'\n import { useSignIn } from './useSignIn'\n@@ -167,6 +167,10 @@ function RoomRoute({ code, session }: { code: string; session: Session | null })\n   const { state, connection, error, act } = useRoom(code, player.token)\n   const [hintSeen, setHintSeen] = useState(() => localStorage.getItem(HINT_KEY) === 'seen')\n \n+  // The way out of a room is on its screens, not on the browser's back button —\n+  // for as long as this route is up, whatever the hand is doing.\n+  useRoomBackGuard(code)\n+\n   // Every way into a room ends here, which is where the install offer learns\n   // that this player has played (it waits for that before it appears).\n   useEffect(() => markRoomVisited(), [])\ndiff --git a/src/backGuard.test.ts b/src/backGuard.test.ts\nnew file mode 100644\nindex 0000000..eb87c7e\n--- /dev/null\n+++ b/src/backGuard.test.ts\n@@ -0,0 +1,140 @@\n+import { describe, expect, it } from 'vitest'\n+import { GUARD, holdBack, type RoomHistory } from './backGuard'\n+import { path } from './routes'\n+\n+const code = 'ABCD'\n+const room = path.room(code)\n+\n+type Entry = { path: string; state: unknown }\n+\n+/**\n+ * A history stack the way the browser keeps one: `pushState` drops whatever the\n+ * back button had left in front of the current entry, and with no URL argument it\n+ * keeps the URL the page is on. Both matter — the first is what keeps the guard at\n+ * one entry however often back is pressed, the second is why the guard entry\n+ * carries the room's own path.\n+ */\n+function fakeBrowser() {\n+  const entries: Entry[] = []\n+  let at = -1\n+\n+  const pathname = () => (at >= 0 ? entries[at].path : path.home)\n+  const push = (state: unknown, entryPath: string) => {\n+    entries.length = at + 1\n+    entries.push({ path: entryPath, state })\n+    at = entries.length - 1\n+  }\n+\n+  const history: RoomHistory = {\n+    get state() {\n+      return at >= 0 ? entries[at].state : null\n+    },\n+    pushState(state: unknown) {\n+      push(state, pathname())\n+    },\n+  }\n+\n+  return {\n+    history,\n+    get pathname() {\n+      return pathname()\n+    },\n+    get depth() {\n+      return entries.length\n+    },\n+    get here() {\n+      return entries[at]\n+    },\n+    /** `go()`: a screen the app moved to, and the popstate it dispatches with it. */\n+    go(to: string) {\n+      push({}, to)\n+      holdBack(history, pathname(), code)\n+    },\n+    /** The browser's own back button, edge swipe or system gesture. */\n+    back() {\n+      at -= 1\n+      holdBack(history, pathname(), code)\n+    },\n+  }\n+}\n+\n+describe('holdBack', () => {\n+  it('gives the back button the room to move back onto', () => {\n+    const browser = fakeBrowser()\n+    browser.go(path.home)\n+\n+    browser.go(room)\n+\n+    expect(browser.depth).toBe(3)\n+    expect(browser.here).toEqual({ path: room, state: GUARD })\n+  })\n+\n+  it('stays on the room however many times back is pressed', () => {\n+    const browser = fakeBrowser()\n+    browser.go(path.scan)\n+    browser.go(room)\n+\n+    for (let press = 0; press < 5; press++) {\n+      browser.back()\n+      expect(browser.pathname).toBe(room)\n+    }\n+  })\n+\n+  it('does not grow the history as it holds', () => {\n+    const browser = fakeBrowser()\n+    browser.go(path.scan)\n+    browser.go(room)\n+    const depth = browser.depth\n+\n+    for (let press = 0; press < 5; press++) browser.back()\n+\n+    expect(browser.depth).toBe(depth)\n+  })\n+\n+  it('holds a room opened straight from a link, which has nowhere to go back to', () => {\n+    const browser = fakeBrowser()\n+    browser.go(room)\n+\n+    expect(browser.depth).toBe(2)\n+\n+    browser.back()\n+\n+    expect(browser.pathname).toBe(room)\n+    expect(browser.depth).toBe(2)\n+  })\n+\n+  it('adds nothing when the entry it is already on is the guard', () => {\n+    // A reload keeps `history.state`, and coming back to a room left earlier in\n+    // this tab lands on the guard entry, so both arrive already held.\n+    const browser = fakeBrowser()\n+    browser.go(room)\n+    const depth = browser.depth\n+\n+    holdBack(browser.history, room, code)\n+\n+    expect(browser.depth).toBe(depth)\n+  })\n+\n+  it('leaves the exit the in-app button took alone', () => {\n+    const browser = fakeBrowser()\n+    browser.go(room)\n+    const depth = browser.depth\n+\n+    browser.go(path.home)\n+\n+    expect(browser.pathname).toBe(path.home)\n+    expect(browser.depth).toBe(depth + 1)\n+  })\n+\n+  it('leaves every screen that is not this room alone', () => {\n+    for (const elsewhere of [path.home, path.me, path.stats, path.scan, path.room('WXYZ')]) {\n+      const browser = fakeBrowser()\n+      browser.go(elsewhere)\n+      const depth = browser.depth\n+\n+      holdBack(browser.history, elsewhere, code)\n+\n+      expect(browser.depth, elsewhere).toBe(depth)\n+    }\n+  })\n+})\ndiff --git a/src/backGuard.ts b/src/backGuard.ts\nnew file mode 100644\nindex 0000000..17a98e6\n--- /dev/null\n+++ b/src/backGuard.ts\n@@ -0,0 +1,54 @@\n+import { parseRoute } from './routes'\n+\n+/**\n+ * The room's grip on the browser's back button.\n+ *\n+ * A room is meant to be left from inside the app — the screen's own way out — but\n+ * the browser offers a second, undocumented one: the back button, the edge swipe\n+ * in iOS Safari, the system gesture in Android. All of them arrive as `popstate`,\n+ * after the history has already moved, and none of them can be cancelled. What\n+ * can be done is to give the back button something to move back onto: the room\n+ * pushes a second copy of its own URL when it is entered, and pushes another one\n+ * whenever a `popstate` leaves it sitting on an entry that is not that copy.\n+ *\n+ * A push drops whatever the back button had left in front of the current entry,\n+ * so pressing back again and again returns to the same stack rather than building\n+ * one — the guard is one entry, however long the player insists. The entry is\n+ * marked with `GUARD` so the two moments that find the player already on one — a\n+ * reload, and coming back to a room left earlier in this tab — push nothing more.\n+ *\n+ * Nothing here reaches for `window`: the pushing is `src/router.ts`'s job, and\n+ * this is the decision, so it can be tested where the poker rules are.\n+ */\n+\n+/** What the room's own history entry carries, so it is recognisable as the guard. */\n+export const GUARD = { palm: 'room-guard' } as const\n+\n+/** A history as the room needs it: what this entry carries, and how to add one. */\n+export type RoomHistory = {\n+  state: unknown\n+  pushState(state: unknown, unused: string): void\n+}\n+\n+function isRoomGuard(state: unknown): boolean {\n+  return (\n+    typeof state === 'object' && state !== null && (state as { palm?: unknown }).palm === GUARD.palm\n+  )\n+}\n+\n+/**\n+ * Whether the room has to put another entry on the stack right now: it is showing\n+ * on screen, and the entry underneath the browser's cursor is not already a guard.\n+ * A `popstate` onto another screen — the exit the app's own button took — asks for\n+ * nothing, which is how walking out stays walking out.\n+ */\n+function needsBackGuard(pathname: string, code: string, state: unknown): boolean {\n+  const route = parseRoute(pathname)\n+  if (route.name !== 'room' || route.code !== code) return false\n+  return !isRoomGuard(state)\n+}\n+\n+/** Hold the room against the browser's back button, if it needs holding now. */\n+export function holdBack(history: RoomHistory, pathname: string, code: string): void {\n+  if (needsBackGuard(pathname, code, history.state)) history.pushState(GUARD, '')\n+}\ndiff --git a/src/router.ts b/src/router.ts\nindex bf446f3..831c9c7 100644\n--- a/src/router.ts\n+++ b/src/router.ts\n@@ -1,4 +1,5 @@\n import { useEffect, useState } from 'react'\n+import { holdBack } from './backGuard'\n import { parseRoute, type Route } from './routes'\n \n export function go(pathname: string) {\n@@ -15,3 +16,22 @@ export function useRoute(): Route {\n   }, [])\n   return route\n }\n+\n+/**\n+ * Keep the room's screen put when the browser's back button is pressed.\n+ *\n+ * Called on entry and on every `popstate`, because the two ask the same question:\n+ * is the entry the browser is on already the room's guard, or does it need\n+ * another. See `src/backGuard.ts` for why that is what holds the screen, and why\n+ * the app's own exit still works — by then the path is no longer the room's.\n+ *\n+ * Re-registered when the code changes, which is the room this screen is showing.\n+ */\n+export function useRoomBackGuard(code: string) {\n+  useEffect(() => {\n+    const hold = () => holdBack(window.history, window.location.pathname, code)\n+    hold()\n+    window.addEventListener('popstate', hold)\n+    return () => window.removeEventListener('popstate', hold)\n+  }, [code])\n+}\n```",
+      "atoma_metadata": {
+        "author": "github",
+        "created_at": "2026-12-11T02:34:15Z",
+        "event_type": "pr_diff",
+        "id": "pr-69-diff",
+        "layer": "github-context",
+        "sha": "80d27747",
+        "source": "github"
+      }
+    },
+    {
+      "role": "user",
+      "content": "The people you may call in your closing message: @yuma-seno. @yuma-seno is the one this work belongs to.\n\nA closing message calls at most one thing: one agent, as a line holding nothing but `/name`; or one of those people, as a single `@login`; or nobody, and the machinery tells the person this work belongs to. A mention of one of them is a call — write one only when you are handing the work to them. Two calls, an agent and a person or two of either, are refused: the message is posted with its mentions left as text, nothing in it is started, and the machinery makes the call itself."
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "chatcmpl-tool-9d5a468ace91af48",
+          "type": "function",
+          "function": {
+            "name": "request_close_issue",
+            "arguments": "{\"summary\": \"PR #69 が親ブランチ `atomaton/issue-46` にマージされ、受け入れ基準を満たしていることを確認したので、この issue を閉じます。\\n\\n- 戻る操作でルームに留まる: 入室時に自分の URL をもう 1 つ積み、`popstate` が届くたびに積み直します（`src/backGuard.ts`、`src/router.ts` の `useRoomBackGuard`、呼び出しは `RoomRoute`）。積み直しは戻った先の履歴を捨てるので、戻る連打でもセンチネルは 1 つのままです。\\n- アプリ内の退出は従来どおり: ショーダウンの「ルームを出る」も着席待ちの退出も `leave()` → `go(path.home)` の同じ経路で、`popstate` が届く時点で path はもうルームのものではないためガードは何も積みません。`src/fullscreen.ts` は履歴に触れないためエッジスワイプとの干渉もありません。`/stats` など他の画面の戻るも変わりません。\\n- テスト: `npm run typecheck` と `npm test`（21 ファイル・169 件、新規 `holdBack` 7 件を含む）を通し、加えて headless Chromium の実ブラウザで 10 項目（戻る 5 連打でルームに留まる・履歴が増えない・リロードで二重に積まない・アプリ内退出・`/stats` の戻る）を確認済みです。CI の `atomaton-check` も success です。\\n\\n測れていないことは 1 つで、iOS Safari のエッジスワイプと Android の戻るは実機で確認していません（この環境に端末がありません）。どちらも同じ `popstate` の経路なので同じ機構で留まる想定で、PR 本文にも未実施と明記してあります。実機で確認する際に万一挙動が違えば、またこの issue の内容で起票してください。\"}"
+          }
+        }
+      ],
+      "reasoning_content": "The PR merged into atomaton/issue-46. Reviewer verified the merge satisfies the issue. The close condition: \"この子の PR が親のブランチにマージされ、マージ後の HEAD で「戻る操作でルームに留まる・退出ボタンは動く」が差分とテストで確認できたら、この issue を閉じてよいのはこの子自身です。\" — I am the child; the condition is met. So conclude with request_close_issue.\n\nThe reviewer noted merge returned closed_issue: null, so I must close it myself via request_close_issue.\n\nWrite the summary: what merged, acceptance criteria check, what couldn't be verified (real device swipe). Then call request_close_issue with the summary.",
+      "finish_reason": "tool_calls"
+    },
+    {
+      "role": "tool",
+      "content": "Issue #60 is concluded: your conclusion is on the issue. 3 sibling(s) of the parent issue still open. No action needed. Nothing else is yours to do here.",
+      "tool_call_id": "chatcmpl-tool-9d5a468ace91af48"
     }
   ],
   "metadata": {
     "github_context": {
       "agent": "atomaton",
-      "event_count": 2,
-      "snapshot_hash": "78784feba5b09ecdd80165d7b05fd2b166ef4ddf50793a222396a853afd5c271",
-      "version": 1,
+      "event_count": 6,
+      "session_number": "60",
+      "snapshot_hash": "4c958f30df56cbedd8f4b1d2adec3f93ff7eef55559208f72da65ddf3f7be66e",
       "type": "issue",
-      "session_number": "60"
+      "version": 1
     }
   },
   "atoma_runs": [
@@ -459,6 +532,21 @@
         }
       },
       "started": "2026-12-11T02:26:17Z"
+    },
+    {
+      "compactions": 0,
+      "ended": "2026-12-11T02:35:04Z",
+      "ended_because": "completed",
+      "iterations": 1,
+      "loop_recoveries": 0,
+      "messages": 45,
+      "seconds": 32,
+      "server_calls": {
+        "atomaton": {
+          "request_close_issue": 1
+        }
+      },
+      "started": "2026-12-11T02:34:32Z"
     }
   ]
 }
