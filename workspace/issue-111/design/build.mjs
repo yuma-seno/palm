@@ -453,14 +453,16 @@ function homeScreen({ signedIn }) {
       s += text({ x, y: 674, size: 11, weight: 500, fill: C.muted, text: l })
     })
   } else {
-    s += qrCard('卓に入る', 'QR か 4 文字のコード', 226, 184)
-    s += rect(24, 430, 342, 118, C.surf, 26)
-    s += text({ x: 48, y: 484, size: 26, weight: 600, text: '卓を開く' })
-    s += text({ x: 48, y: 518, size: 14, weight: 400, fill: C.muted, text: '友達に QR を見せる' })
-    s += rect(272, 464, 66, 34, C.surf2, 17)
-    s += text({ x: 305, y: 486, size: 12, weight: 500, fill: C.muted, anchor: 'middle', text: 'パスキー' })
+    // two cards only, so the block sits where the screen is balanced, not where the
+    // tagline used to hold the bottom edge
+    const t = 306
+    s += qrCard('卓に入る', 'QR か 4 文字のコード', t, 184)
+    s += rect(24, t + 204, 342, 118, C.surf, 26)
+    s += text({ x: 48, y: t + 258, size: 26, weight: 600, text: '卓を開く' })
+    s += text({ x: 48, y: t + 292, size: 14, weight: 400, fill: C.muted, text: '友達に QR を見せる' })
+    s += rect(272, t + 238, 66, 34, C.surf2, 17)
+    s += text({ x: 305, y: t + 260, size: 12, weight: 500, fill: C.muted, anchor: 'middle', text: 'パスキー' })
   }
-  s += text({ x: 195, y: 786, size: 14, weight: 400, fill: C.faint, anchor: 'middle', text: 'スマホを伏せて、卓を囲む' })
   return s
 }
 
