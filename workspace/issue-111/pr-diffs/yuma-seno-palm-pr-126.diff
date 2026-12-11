@@ -1,0 +1,4987 @@
+diff --git a/game/engine.test.ts b/game/engine.test.ts
+index 30d0c674..f9ab0452 100644
+--- a/game/engine.test.ts
++++ b/game/engine.test.ts
+@@ -8,6 +8,7 @@ import {
+   DEFAULT_STACK,
+   joinSeat,
+   leaveSeat,
++  MAX_SEATS,
+   playerAt,
+   revealStreet,
+   setAway,
+@@ -85,7 +86,7 @@ describe('the table', () => {
+   it('refuses a seat that is taken or out of range', () => {
+     const game = table([0])
+     expect(joinSeat(game, 0, null)).toEqual({ ok: false, code: 'seat_taken' })
+-    expect(joinSeat(game, 9, null)).toEqual({ ok: false, code: 'seat_out_of_range' })
++    expect(joinSeat(game, MAX_SEATS, null)).toEqual({ ok: false, code: 'seat_out_of_range' })
+     expect(joinSeat(game, -1, null)).toEqual({ ok: false, code: 'seat_out_of_range' })
+     expect(joinSeat(game, 1.5, null)).toEqual({ ok: false, code: 'seat_out_of_range' })
+     expect(joinSeat(game, 8, null)).toMatchObject({ ok: true })
+@@ -198,7 +199,7 @@ describe('betting', () => {
+     expect(game.wentToShowdown).toBe(false)
+     // The small blind's 10 and the big blind's own 20: the uncalled half of the
+     // big blind is a pot of its own and comes back the same way.
+-    expect(game.pots.reduce((sum, pot) => sum + pot.amount, 0)).toBe(30)
++    expect(game.players.reduce((sum, other) => sum + other.totalBet, 0)).toBe(30)
+     expect(game.pots.flatMap((pot) => pot.winners)).toEqual([1, 1])
+     expect(playerAt(game, 1)!.stack).toBe(DEFAULT_STACK + 10)
+     expect(playerAt(game, 0)!.stack).toBe(DEFAULT_STACK - 10)
+@@ -640,3 +641,40 @@ describe('stepping away', () => {
+     expect(game.awaitingReveal).toBe(false)
+   })
+ })
++
++describe('the big blind ante', () => {
++  /** A three-handed table playing the design's 2/5 with a 5 ante. */
++  function anteTable(ante = 5): Game {
++    let game = createGame({ roomId: 'room', ante })
++    for (const seat of [0, 1, 2]) {
++      const joined = joinSeat(game, seat, null)
++      if (!joined.ok) throw new Error(joined.code)
++      game = joined.game
++    }
++    return game
++  }
++
++  it('comes out of the big blind before the blinds, and is pot money', () => {
++    const game = startHand(anteTable(), lowRandom)
++    const big = playerAt(game, game.blinds?.big as number)
++    // The ante and the blind, in that order.
++    expect(big?.stack).toBe(DEFAULT_STACK - 5 - 20)
++    expect(big?.bet).toBe(20)
++    // The ante is in the middle with the blinds: chips that were paid, not bet.
++    const middle = game.players.reduce((sum, other) => sum + other.totalBet, 0)
++    expect(middle).toBe(5 + 10 + 20)
++  })
++
++  it('is not a price anybody has to call', () => {
++    const game = startHand(anteTable(), lowRandom)
++    // The blind is still the bet to beat: an ante is paid, not matched.
++    expect(game.currentBet).toBe(20)
++    expect(game.lastRaise).toBe(20)
++  })
++
++  it('is nothing at all unless the room asks for it', () => {
++    const game = startHand(table([0, 1, 2]), lowRandom)
++    expect(game.ante).toBe(0)
++    expect(game.players.reduce((sum, other) => sum + other.totalBet, 0)).toBe(30)
++  })
++})
+diff --git a/game/engine.ts b/game/engine.ts
+index 083ae286..8cec7a92 100644
+--- a/game/engine.ts
++++ b/game/engine.ts
+@@ -100,10 +100,23 @@ export interface Game {
+   wentToShowdown: boolean
+   smallBlind: number
+   bigBlind: number
++  /**
++   * Chips the big blind pays before the blinds, on top of them: the ante is in
++   * the pot from the deal and is nobody's bet, so it neither sets the price to
++   * call nor counts toward matching it. 0 for a table with no ante.
++   */
++  ante: number
+   startingStack: number
+   phase: Phase
+   hand: number
+   button: number | null
++  /**
++   * The seats the blinds came from this hand. Public like the button: the ring
++   * of badges on every phone is read from across the table, and heads-up the
++   * button posts the small blind itself, which is why this is kept as the seats
++   * the deal chose rather than worked out again by whoever draws them.
++   */
++  blinds: { small: number; big: number } | null
+   players: Player[]
+   deck: Card[]
+   community: Card[]
+@@ -116,7 +129,7 @@ export interface Game {
+ }
+ 
+ export const MIN_PLAYERS = 2
+-export const MAX_SEATS = 9
++export const MAX_SEATS = 10
+ export const DEFAULT_SMALL_BLIND = 10
+ export const DEFAULT_BIG_BLIND = 20
+ /** 100 big blinds at the default 10/20. */
+@@ -130,6 +143,8 @@ export interface RoomConfig {
+   dealer?: string
+   smallBlind?: number
+   bigBlind?: number
++  /** The big blind's ante, in chips. Omitted: no ante. */
++  ante?: number
+   startingStack?: number
+ }
+ 
+@@ -146,10 +161,12 @@ export function createGame(config: RoomConfig): Game {
+     wentToShowdown: false,
+     smallBlind,
+     bigBlind,
++    ante: config.ante ?? 0,
+     startingStack: config.startingStack ?? DEFAULT_STACK,
+     phase: 'waiting',
+     hand: 0,
+     button: null,
++    blinds: null,
+     players: [],
+     deck: [],
+     community: [],
+@@ -345,6 +362,10 @@ export function startHand(game: Game, random: Random = cryptoRandom): Game {
+   const headsUp = seats.length === 2
+   const smallBlindSeat = headsUp ? next.button : nextSeat(next, next.button, seats)
+   const bigBlindSeat = nextSeat(next, smallBlindSeat, seats)
++  next.blinds = { small: smallBlindSeat, big: bigBlindSeat }
++  // The ante comes out of the big blind's stack before the blinds do, and it is
++  // not a bet: it is in the pot, and the price to call is still the big blind.
++  postAnte(next, bigBlindSeat, next.ante)
+   postBlind(next, smallBlindSeat, next.smallBlind)
+   postBlind(next, bigBlindSeat, next.bigBlind)
+ 
+@@ -453,6 +474,12 @@ export interface ClientState {
+   seat: number | null
+   /** How many seats this room has: the seat numbers this client may ask for. */
+   seats: number
++  /**
++   * Which seats hold a player. The seats are the table's own furniture — who is
++   * sitting in them reads from across it — and the seat map draws the empty ones
++   * as an outline, so it is told the whole row, not only this seat.
++   */
++  taken: boolean[]
+   /**
+    * Whether this room is run by a dealer: the table does not deal itself, so the
+    * next hand starts when that person deals it rather than on a timer. The
+@@ -496,6 +523,11 @@ export interface ClientState {
+    */
+   currentBet: number
+   isTurn: boolean
++  /**
++   * Whose turn it is, for the word above the numbers: a table says "2番の番",
++   * and the seats read it without the screen having to ask anybody.
++   */
++  toAct: number | null
+   /** Chips this player still has to put in to call, capped at their stack. */
+   callAmount: number
+   /**
+@@ -505,6 +537,13 @@ export interface ClientState {
+   minBet: number
+   smallBlind: number
+   bigBlind: number
++  /** The big blind's ante, shown beside the blinds. 0 when the table has none. */
++  ante: number
++  /**
++   * The badge this seat wears this hand: the button, or the blind it posted.
++   * Null between hands, and for a seat that is not in one.
++   */
++  post: 'button' | 'small' | 'big' | null
+   actionResult: ActionResult | null
+   /** The hand this player turned over at the showdown, named; null before then. */
+   handName: string | null
+@@ -542,6 +581,7 @@ export function viewFor(game: Game, seat: number | null): ClientState {
+     phase: game.phase,
+     seat: player === null ? null : player.seat,
+     seats: game.seats,
++    taken: Array.from({ length: game.seats }, (_, index) => playerAt(game, index) !== null),
+     hasDealer: game.dealer !== null,
+     dealer: dealing ? { canDeal: canDeal(game), canReveal: game.awaitingReveal } : null,
+     holeCards: player === null ? [] : [...player.hole],
+@@ -551,6 +591,7 @@ export function viewFor(game: Game, seat: number | null): ClientState {
+     pot: game.players.reduce((sum, other) => sum + other.totalBet, 0),
+     currentBet: game.currentBet,
+     isTurn: player !== null && game.toAct === player.seat,
++    toAct: game.toAct,
+     callAmount:
+       player === null
+         ? 0
+@@ -561,6 +602,17 @@ export function viewFor(game: Game, seat: number | null): ClientState {
+         : Math.min(game.currentBet + game.lastRaise, player.stack + player.bet),
+     smallBlind: game.smallBlind,
+     bigBlind: game.bigBlind,
++    ante: game.ante,
++    post:
++      player === null || game.blinds === null
++        ? null
++        : game.button === player.seat
++          ? 'button'
++          : game.blinds.small === player.seat
++            ? 'small'
++            : game.blinds.big === player.seat
++              ? 'big'
++              : null,
+     actionResult: player === null ? null : player.result,
+     handName: player === null ? null : player.handName,
+     delta: player === null ? 0 : player.stack - player.stackAtStart,
+@@ -657,6 +709,20 @@ function postBlind(game: Game, seat: number, blind: number): void {
+   commit(player, Math.min(blind, player.stack))
+ }
+ 
++/**
++ * The big blind's ante: chips into the pot without a bet beside them, which is
++ * why it cannot go through `commit` — `bet` is what this round is matched
++ * against, and the ante is not part of that.
++ */
++function postAnte(game: Game, seat: number, ante: number): void {
++  const player = playerAt(game, seat)
++  if (player === null || ante <= 0) return
++  const paid = Math.min(ante, player.stack)
++  player.stack -= paid
++  player.totalBet += paid
++  if (player.stack === 0) player.allIn = true
++}
++
+ function commit(player: Player, paid: number): void {
+   player.stack -= paid
+   player.bet += paid
+diff --git a/game/odds.test.ts b/game/odds.test.ts
+index 96e94528..7ac18cbb 100644
+--- a/game/odds.test.ts
++++ b/game/odds.test.ts
+@@ -1,7 +1,7 @@
+ import { describe, expect, it } from 'vitest'
+ import { createDeck, type Card } from './cards'
+ import { evaluate, FLUSH, PAIR, STRAIGHT, STRAIGHT_FLUSH } from './hand'
+-import { handOdds, PREFLOP_TRIALS } from './odds'
++import { atLeastOdds, handOdds, PREFLOP_TRIALS } from './odds'
+ import { parseCards } from './testing'
+ 
+ /** A seeded Lehmer generator: the same seed, the same sampled runout. */
+@@ -156,3 +156,38 @@ describe('handOdds', () => {
+     expect(PREFLOP_TRIALS).toBeGreaterThanOrEqual(2000)
+   })
+ })
++
++describe('the rows the peeked hand shows', () => {
++  it('reads "or better": each row is that hand and everything above it', () => {
++    // One pair is the bottom row, four of a kind the top, and the straight
++    // flush is folded into the flush rather than given a row of its own.
++    const odds = [
++      { category: 1, probability: 0.4 },
++      { category: 2, probability: 0.1 },
++      { category: 3, probability: 0.05 },
++      { category: 8, probability: 0.01 },
++    ]
++    // Read strongest-first and summed, then listed the way the panel lists it:
++    // one pair at the top, four of a kind at the bottom (designs/111).
++    expect(atLeastOdds(odds)).toEqual([
++      { category: 1, probability: 0.56 },
++      { category: 2, probability: 0.16 },
++      { category: 3, probability: 0.05 + 0.01 },
++    ])
++  })
++
++  it('draws seven rows at most, and never one for a high card', () => {
++    const everyRow = Array.from({ length: 9 }, (_, category) => ({
++      category,
++      probability: 0.01,
++    }))
++    const rows = atLeastOdds(everyRow)
++    expect(rows).toHaveLength(7)
++    expect(rows[0].category).toBe(1)
++    expect(rows.at(-1)?.category).toBe(7)
++  })
++
++  it('has nothing to say about a hand that is not dealt', () => {
++    expect(atLeastOdds([])).toEqual([])
++  })
++})
+diff --git a/game/odds.ts b/game/odds.ts
+index 04bfee1c..58936620 100644
+--- a/game/odds.ts
++++ b/game/odds.ts
+@@ -39,6 +39,32 @@ export interface CategoryOdds {
+  * probabilities sum to 1: every runout ends in exactly one category, and the
+  * one the player already holds is flagged `made`.
+  */
++/**
++ * The chance the player ends up with at least each category — what the odds
++ * panel shows. `handOdds` answers "exactly this"; a table reads "or better", so
++ * each row is the sum of that category and everything above it. Straight flush
++ * is not a row of its own: it is rare enough that it belongs inside flush.
++ *
++ * The order is the panel's: the weakest row at the top, four of a kind at the
++ * bottom, so the numbers fall as the hand they name gets rarer. `handOdds`
++ * answers most-likely-first, which is why this sorts before it sums — a
++ * cumulative total is only "or better" when it is read strongest-first.
++ */
++export function atLeastOdds(
++  odds: readonly { category: number; probability: number }[],
++): { category: number; probability: number }[] {
++  const strongestFirst = [...odds].sort((a, b) => b.category - a.category)
++  const rows: { category: number; probability: number }[] = []
++  let atLeast = 0
++  for (const odd of strongestFirst) {
++    atLeast += odd.probability
++    if (odd.category >= 1 && odd.category <= 7) {
++      rows.push({ category: odd.category, probability: atLeast })
++    }
++  }
++  return rows.reverse()
++}
++
+ export function handOdds(
+   hole: readonly Card[],
+   community: readonly Card[],
+diff --git a/game/view.test.ts b/game/view.test.ts
+index 25a471cc..c665375d 100644
+--- a/game/view.test.ts
++++ b/game/view.test.ts
+@@ -98,6 +98,7 @@ describe('the state a client is sent', () => {
+ 
+     expect(Object.keys(first).sort()).toEqual([
+       'actionResult',
++      'ante',
+       'away',
+       'bet',
+       'bigBlind',
+@@ -112,12 +113,15 @@ describe('the state a client is sent', () => {
+       'isTurn',
+       'minBet',
+       'phase',
++      'post',
+       'pot',
+       'roomId',
+       'seat',
+       'seats',
+       'smallBlind',
+       'stack',
++      'taken',
++      'toAct',
+     ])
+   })
+ 
+@@ -153,7 +157,8 @@ describe('the state a client is sent', () => {
+       roomId: 'room',
+       phase: 'preflop',
+       seat: null,
+-      seats: 9,
++      seats: 10,
++      taken: [true, true, false, false, false, false, false, false, false, false],
+       hasDealer: false,
+       dealer: null,
+       holeCards: [],
+@@ -163,10 +168,13 @@ describe('the state a client is sent', () => {
+       pot: 30,
+       currentBet: 20,
+       isTurn: false,
++      toAct: 0,
+       callAmount: 0,
+       minBet: 0,
+       smallBlind: 10,
+       bigBlind: 20,
++      ante: 0,
++      post: null,
+       actionResult: null,
+       handName: null,
+       delta: 0,
+@@ -263,6 +271,29 @@ describe('the showdown a client is sent', () => {
+   })
+ })
+ 
++describe('what the table reads from a seat across it', () => {
++  it('names the seats that are taken, so the ring can be drawn', () => {
++    const game = startHand(table([0, 2]), lowRandom)
++    expect(viewFor(game, 0).taken).toEqual([true, false, true, false, false, false, false, false, false, false])
++  })
++
++  it('gives the seat with the button the button badge', () => {
++    const game = startHand(table([0, 2]), lowRandom)
++    const button = game.button as number
++    expect(viewFor(game, button).post).toBe('button')
++    // Heads-up the button posts the small blind itself, so the other seat is the
++    // one wearing the big blind.
++    const other = [0, 2].find((seat) => seat !== button) as number
++    expect(viewFor(game, other).post).toBe('big')
++  })
++
++  it('says whose turn it is', () => {
++    const game = startHand(table([0, 1, 2]), lowRandom)
++    expect(viewFor(game, 0).toAct).toBe(game.toAct)
++    expect(game.toAct).not.toBeNull()
++  })
++})
++
+ describe('the state the dealer is sent', () => {
+   it('is the public table, with the board it has opened and nobody’s hand', () => {
+     const view = dealerViewFor(startHand(hosted([0, 1]), lowRandom))
+diff --git a/src/App.tsx b/src/App.tsx
+index b698e9fd..01165877 100644
+--- a/src/App.tsx
++++ b/src/App.tsx
+@@ -8,7 +8,7 @@ import { path } from './routes'
+ import { clearSession, loadSession, type Session } from './session'
+ import { useSignIn } from './useSignIn'
+ import { useDealer } from './useDealer'
+-import { useRoom } from './useRoom'
++import { rememberedSeat, useRoom } from './useRoom'
+ import type { PlayerStats } from '../game/stats'
+ import { AfterGame } from './screens/AfterGame'
+ import { Dealer } from './screens/Dealer'
+@@ -17,17 +17,16 @@ import { JoinScan } from './screens/JoinScan'
+ import { Me } from './screens/Me'
+ import { RoomCreate } from './screens/RoomCreate'
+ import { RoomClosed } from './screens/RoomClosed'
++import { SeatSelect } from './screens/SeatSelect'
+ import { SeatWait } from './screens/SeatWait'
+ import { Showdown } from './screens/Showdown'
+ import { Stats } from './screens/Stats'
+ import { Table } from './screens/Table'
+ import { LeaveConfirm } from './ui/LeaveConfirm'
+ import { LiveEdge } from './ui/LiveEdge'
+-import type { Action } from './game'
++import { SEATS, type Action } from './game'
+ import type { DealerAction } from './dealerMove'
+ 
+-const HINT_KEY = 'palm.hint'
+-
+ export default function App() {
+   const route = useRoute()
+   const [session, setSession] = useState<Session | null>(loadSession)
+@@ -160,7 +159,12 @@ function CreateRoute({ session, onSignOut }: { session: Session; onSignOut: () =
+   const [error, setError] = useState<string | null>(null)
+ 
+   useEffect(() => {
+-    createRoom({ smallBlind: 25, bigBlind: 50, seats: 6 }, session.token)
++    // The table the design draws: 2/5 with the big blind's ante of 5, and the
++    // ten seats the seat ring is sized for.
++    createRoom(
++      { smallBlind: 2, bigBlind: 5, ante: 5, seats: SEATS },
++      session.token,
++    )
+       .then(setRoom)
+       .catch((failure: unknown) => {
+         // 401 is the token being refused, not the room: it expired, or it was
+@@ -206,9 +210,8 @@ function DealerRoute({ code, session }: { code: string; session: Session }) {
+ 
+ function RoomRoute({ code, session }: { code: string; session: Session | null }) {
+   const player = usePlayerToken(session)
+-  const { state, connection, error, closed, act, setAway, leave: leaveRoom, deal, reveal } =
++  const { state, connection, error, closed, join, act, setAway, leave: leaveRoom, deal, reveal } =
+     useRoom(code, player.token)
+-  const [hintSeen, setHintSeen] = useState(() => localStorage.getItem(HINT_KEY) === 'seen')
+ 
+   // The way out of a room is on its screens, not on the browser's back button —
+   // for as long as this route is up, whatever the hand is doing.
+@@ -218,11 +221,6 @@ function RoomRoute({ code, session }: { code: string; session: Session | null })
+   // that this player has played (it waits for that before it appears).
+   useEffect(() => markRoomVisited(), [])
+ 
+-  const hintDone = useCallback(() => {
+-    localStorage.setItem(HINT_KEY, 'seen')
+-    setHintSeen(true)
+-  }, [])
+-
+   // The dealer's two moves go up the same socket as this seat's own actions: the
+   // room decides by the account, not by the screen the connection is on.
+   const dealerAction = (move: DealerAction) => (move === 'deal' ? deal() : reveal())
+@@ -245,7 +243,9 @@ function RoomRoute({ code, session }: { code: string; session: Session | null })
+ 
+   if (closed) return <RoomClosed onHome={() => go(path.home)} />
+ 
+-  if (state === null || state.seat === null) {
++  // The table is only known once a state has arrived, and a connection that has
++  // not opened has no seat to ask for: the wait is on this screen either way.
++  if (state === null || (state.seat === null && (connection !== 'open' || player.failed))) {
+     return (
+       <div className="screen">
+         <LiveEdge on={false} />
+@@ -264,21 +264,30 @@ function RoomRoute({ code, session }: { code: string; session: Session | null })
+             ? '入室できませんでした'
+             : connection === 'lost'
+               ? 'つながりを待っています'
+-              : '着席しています…'}
+-          {error !== null && connection !== 'lost' ? `（${error}）` : ''}
++              : '入室しています…'}
+         </div>
+-        {/* A full room and a lost connection both end here, and neither is a
+-            place to be stuck: the way out is the same one screen 04 offers. */}
+-        <LeaveConfirm onLeave={leave} warnLostSeat={seatNotComingBack} />
++        {/* A lost connection ends here, and it is not a place to be stuck: the
++            way out is the same one every room screen offers. */}
++        <LeaveConfirm onLeave={leave} warnLostSeat={seatNotComingBack} label="退出する" />
+       </div>
+     )
+   }
+ 
++  if (state.seat === null)
++    return (
++      <SeatSelect
++        state={state}
++        preferred={rememberedSeat(code, state.seats)}
++        error={error}
++        onSit={join}
++        onLeave={leave}
++      />
++    )
++
+   if (state.phase === 'waiting')
+     return (
+       <SeatWait
+-        seat={state.seat}
+-        dealer={state.dealer}
++        state={state}
+         onDealerMove={dealerAction}
+         onLeave={leave}
+         warnLostSeat={seatNotComingBack}
+@@ -295,16 +304,12 @@ function RoomRoute({ code, session }: { code: string; session: Session | null })
+       />
+     )
+ 
+-  const send = (action: Action, amount?: number) => act(action, amount)
+-
+   return (
+     <Table
+       state={state}
+-      showHint={!hintSeen && state.isTurn}
+-      onAction={send}
++      onAction={(action: Action, amount?: number) => act(action, amount)}
+       onAway={setAway}
+       onDealerMove={dealerAction}
+-      onHintDone={hintDone}
+     />
+   )
+ }
+diff --git a/src/api.ts b/src/api.ts
+index 725fd2c5..a9594f09 100644
+--- a/src/api.ts
++++ b/src/api.ts
+@@ -103,7 +103,7 @@ export interface Room {
+ }
+ 
+ export async function createRoom(
+-  settings: { smallBlind: number; bigBlind: number; seats: number },
++  settings: { smallBlind: number; bigBlind: number; seats: number; ante?: number },
+   token: string,
+ ): Promise<Room> {
+   const response = await post('/api/rooms', settings, token)
+diff --git a/src/dev/Gallery.tsx b/src/dev/Gallery.tsx
+index d9fa3309..a65b9783 100644
+--- a/src/dev/Gallery.tsx
++++ b/src/dev/Gallery.tsx
+@@ -4,6 +4,7 @@ import { Home } from '../screens/Home'
+ import { Me } from '../screens/Me'
+ import { JoinScan } from '../screens/JoinScan'
+ import { RoomCreate } from '../screens/RoomCreate'
++import { SeatSelect } from '../screens/SeatSelect'
+ import { SeatWait } from '../screens/SeatWait'
+ import { Showdown } from '../screens/Showdown'
+ import { Stats } from '../screens/Stats'
+@@ -53,7 +54,8 @@ const idle: TableState = {
+   roomId: '7QF2',
+   phase: 'preflop',
+   seat: 3,
+-  seats: 6,
++  seats: 10,
++  taken: [false, false, true, true, false, false, false, false, false, false],
+   hasDealer: false,
+   dealer: null,
+   holeCards: [
+@@ -64,19 +66,22 @@ const idle: TableState = {
+   stack: 1250,
+   bet: 125,
+   pot: 750,
+-  currentBet: 375,
++  currentBet: 250,
+   isTurn: false,
++  toAct: 1,
+   callAmount: 250,
+   minBet: 500,
+-  smallBlind: 25,
+-  bigBlind: 50,
++  smallBlind: 2,
++  bigBlind: 5,
++  ante: 5,
++  post: 'button',
+   actionResult: null,
+   handName: null,
+   delta: 0,
+   away: false,
+ }
+ 
+-const room: Room = { code: '7QF2', smallBlind: 25, bigBlind: 50, seats: 6 }
++const room: Room = { code: '7QF2', smallBlind: 2, bigBlind: 5, seats: 10 }
+ 
+ /**
+  * The dealer's board. It has no design number — it is not one of the phone
+@@ -161,58 +166,86 @@ const screens: Record<string, ReactNode> = {
+   '01m': <Me onCreate={noop} onJoin={noop} onStats={noop} />,
+   '02': <RoomCreate room={room} ready={false} error={null} onStart={noop} />,
+   '03': <JoinScan onJoin={noop} onClose={noop} />,
+-  '04': <SeatWait seat={3} dealer={null} {...dealerMoves} onLeave={noop} />,
+-  '04c': <SeatWait seat={3} dealer={null} {...dealerMoves} armed onLeave={noop} />,
+-  '04w': <SeatWait seat={3} dealer={null} {...dealerMoves} armed warnLostSeat onLeave={noop} />,
++  // 04a is the chooser: the ring the room sends before anybody sits down, with
++  // this device's remembered seat already under the finger.
++  '04a': (
++    <SeatSelect
++      state={{
++        ...idle,
++        seat: null,
++        post: null,
++        toAct: null,
++        taken: [false, true, false, false, false, false, false, false, true, false],
++      }}
++      preferred={2}
++      error={null}
++      onSit={noop}
++      onLeave={noop}
++    />
++  ),
++  '04': <SeatWait state={{ ...idle, phase: 'waiting', post: null, toAct: null }} {...dealerMoves} onLeave={noop} />,
++  '04c': (
++    <SeatWait state={{ ...idle, phase: 'waiting', post: null, toAct: null }} {...dealerMoves} armed onLeave={noop} />
++  ),
++  '04w': (
++    <SeatWait
++      state={{ ...idle, phase: 'waiting', post: null, toAct: null }}
++      {...dealerMoves}
++      armed
++      warnLostSeat
++      onLeave={noop}
++    />
++  ),
+   // 04d is 04 on the dealer's own phone: the seat holds the room's account, so
+   // the deal is offered here rather than waited for.
+   '04d': (
+     <SeatWait
+-      seat={3}
+-      dealer={{ canDeal: true, canReveal: false }}
++      state={{
++        ...idle,
++        phase: 'waiting',
++        post: null,
++        toAct: null,
++        dealer: { canDeal: true, canReveal: false },
++      }}
+       {...dealerMoves}
+       onLeave={noop}
+     />
+   ),
+-  '05': <Table state={idle} showHint={false} onAction={noop} {...dealerMoves} onHintDone={noop} />,
+-  // 05a is the seat that has stepped away: the word at the top says so and the
+-  // one control on the felt is the way back. The room keeps the seat and the
+-  // chips on it, so nothing else on this screen changes.
+-  '05a': <Table state={{ ...idle, away: true }} showHint={false} onAction={noop} {...dealerMoves} onHintDone={noop} />,
++  '05': <Table state={idle} onAction={noop} {...dealerMoves} />,
++  // 05a is the seat that has stepped away: the far side says so and the one
++  // control it offers is the way back. The room keeps the seat and the chips.
++  '05a': <Table state={{ ...idle, away: true }} onAction={noop} {...dealerMoves} />,
+   // 05r is 05 while a street waits to be opened, on the dealer's own phone: the
+   // one button the playing screens ever show.
+   '05r': (
+     <Table
+       state={{ ...idle, dealer: { canDeal: false, canReveal: true } }}
+-      showHint={false}
+       onAction={noop}
+-      onDealerMove={(move) => console.log('dealer', move)}
++      onDealerMove={noop}
+       onAway={noop}
+-      onHintDone={noop}
+     />
+   ),
+   // 05f is the hand already folded: the cards are gone and the word is what the
+   // other seats see for the rest of the hand.
+   '05f': (
+-    <Table state={idle} folded showHint={false} onAction={noop} {...dealerMoves} onHintDone={noop} />
++    <Table
++      state={{ ...idle, isTurn: false, actionResult: { action: 'fold', amount: 0 } }}
++      onAction={noop}
++      {...dealerMoves}
++    />
+   ),
+-  '06': <Table state={{ ...idle, isTurn: true }} showHint={false} onAction={(a, n) => console.log('action', a, n)} {...dealerMoves} onHintDone={noop} />,
++  '06': <Table state={{ ...idle, isTurn: true }} onAction={noop} {...dealerMoves} />,
+   '06n': (
+     <Table
+-      state={{ ...idle, isTurn: true, callAmount: 0, minBet: 175 }}
+-      showHint={false}
+-      onAction={(a, n) => console.log('action', a, n)}
++      state={{ ...idle, isTurn: true, callAmount: 0, minBet: 10 }}
++      onAction={noop}
+       {...dealerMoves}
+-      onHintDone={noop}
+     />
+   ),
+-  '07': (
+-    <Table state={{ ...idle, isTurn: true }} peek showHint={false} onAction={noop} {...dealerMoves} onHintDone={noop} />
+-  ),
+-  '07f': (
+-    <Table state={{ ...idle, isTurn: true }} arm showHint={false} onAction={noop} {...dealerMoves} onHintDone={noop} />
+-  ),
+-  // 07s is 07 with a straight flush on the river: the longest row the odds
++  // 07 is the hand lifted: the cards turn over and slide right, and the odds
++  // take the room that opens on the left.
++  '07': <Table state={{ ...idle, isTurn: true }} peek onAction={noop} {...dealerMoves} />,
++  // 07s is 07 on a river that made a straight flush: the strongest row the odds
+   // panel ever draws, beside the cards it must not touch.
+   '07s': (
+     <Table
+@@ -233,32 +266,13 @@ const screens: Record<string, ReactNode> = {
+         isTurn: true,
+       }}
+       peek
+-      showHint={false}
+-      onAction={noop}
+-      {...dealerMoves}
+-      onHintDone={noop}
+-    />
+-  ),
+-  '08': (
+-    <Table
+-      state={{ ...idle, isTurn: true, callAmount: 0 }}
+-      carried={{ drag: { kind: 'bet', x: 195, y: 430, amount: 375, past: false }, from: { x: 348, y: 792 } }}
+-      showHint={false}
+-      onAction={noop}
+-      {...dealerMoves}
+-      onHintDone={noop}
+-    />
+-  ),
+-  '08p': (
+-    <Table
+-      state={{ ...idle, isTurn: true, callAmount: 0 }}
+-      carried={{ drag: { kind: 'bet', x: 195, y: 300, amount: 375, past: true }, from: { x: 348, y: 792 } }}
+-      showHint={false}
+       onAction={noop}
+       {...dealerMoves}
+-      onHintDone={noop}
+     />
+   ),
++  // 08 is the raise sheet: the one drag the design keeps, at the reference the
++  // thumb starts on.
++  '08': <Table state={{ ...idle, isTurn: true }} raise onAction={noop} {...dealerMoves} />,
+   '09': (
+     <Showdown
+       onLeave={noop}
+@@ -312,6 +326,7 @@ const screens: Record<string, ReactNode> = {
+         ...idle,
+         phase: 'showdown',
+         hasDealer: true,
++        dealer: null,
+         stack: 1875,
+         handName: 'フラッシュ',
+         delta: 375,
+@@ -319,7 +334,7 @@ const screens: Record<string, ReactNode> = {
+     />
+   ),
+   // 09e is the same showdown on the dealer's own phone: the line hands the deal
+-  // to the player holding it, and the deal button is under the cards.
++  // to the player holding it, and the deal button is under the result.
+   '09e': (
+     <Showdown
+       onLeave={noop}
+@@ -335,7 +350,6 @@ const screens: Record<string, ReactNode> = {
+       }}
+     />
+   ),
+-  '10': <Table state={{ ...idle, isTurn: true }} showHint onAction={noop} {...dealerMoves} onHintDone={noop} />,
+   '11': <AfterGame busy={false} error={null} onContinue={noop} onLater={noop} />,
+   '12': <Stats stats={played} failed={false} onBack={noop} onRetry={noop} />,
+   '12e': <Stats stats={none} failed={false} onBack={noop} onRetry={noop} />,
+diff --git a/src/game.ts b/src/game.ts
+index 73afa6bf..6072edcd 100644
+--- a/src/game.ts
++++ b/src/game.ts
+@@ -1,19 +1,18 @@
+ /**
+- * What the screen knows about the table, and the arithmetic that turns a finger
+- * position into a number.
++ * What the screen knows about the table, and how its numbers are written.
+  *
+  * The types are the room's own (`game/`), not a second declaration of them: the
+  * server filters every state to the player it is sending to, and there is no
+  * field for another player's stack, for anyone else's cards, or for anything
+  * that is not on the table for everyone to read — the screen's rule ("your
+  * information only", spec §2) is enforced by the type, not by remembering not
+- * to render something. The pot and the bet to beat are in it because both are
+- * on the table: chips in the middle and the price to call are counted by every
+- * seat, and a carried bet is sized against them. A dealer is the one screen that
+- * is sent the table instead (`DealerState`): chips, the board that has been
+- * opened, and no hand until the showdown names one.
++ * to render something. What the seats do read from each other is in it because
++ * it is on the table: the pot, the price to call, and who is sitting where. A
++ * dealer is the one screen that is sent the table instead (`DealerState`):
++ * chips, the board that has been opened, and no hand until the showdown names
++ * one.
+  */
+-import { MAX_SEATS, type ActionType, type ClientState } from '../game/engine'
++import { MAX_SEATS, type ActionType } from '../game/engine'
+ 
+ export type {
+   ActionResult,
+@@ -31,19 +30,10 @@ export { MIN_PLAYERS } from '../game/engine'
+ /** How many seats a table has at most: the wire's seats are 0 to SEATS - 1. */
+ export const SEATS = MAX_SEATS
+ 
+-/**
+- * The seat to ask for on the `attempt`-th try in a room with `seats` seats: 0 is
+- * the seat the player hoped for, and each refusal moves one seat round the table
+- * from there. Null once every seat has said no, which is a full room.
+- */
+-export function seatAt(start: number, attempt: number, seats: number): number | null {
+-  return attempt < seats ? (start + attempt) % seats : null
+-}
+-
+ /**
+  * A seat remembered for a room whose code can come back in use after its TTL
+- * with a different table size: inside the table it is kept, outside it the walk
+- * starts at 0 rather than skipping seats.
++ * with a different table size: inside the table it is kept, outside it the
++ * chooser opens on the first seat rather than on one that is not there.
+  */
+ export function clampRemembered(seat: number, seats: number): number {
+   return Number.isInteger(seat) && seat >= 0 && seat < seats ? seat : 0
+@@ -59,113 +49,13 @@ export function formatSigned(n: number): string {
+   return `${n >= 0 ? '+' : '-'}${formatAmount(Math.abs(n))}`
+ }
+ 
+-const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v))
+-
+-/**
+- * What a carried bet is measured against. A bet is sized in pots and a raise in
+- * the bet it has to beat; the commit line asks for half of one and three times
+- * the other — the two sizes a table thinks in.
+- */
+-export interface BetScale {
+-  /** What one multiple counts: the pot to bet into, or the bet that is out. */
+-  of: 'pot' | 'bet'
+-  /** What one multiple is worth. */
+-  unit: number
+-  /** The amount the commit line asks for: half the pot, or three times the bet. */
+-  reference: number
+-}
+-
+-/**
+- * Which unit the drag counts in. "Nothing to call" is a bet even when chips are
+- * already out — the big blind checking its option bets into the pot — so the
+- * price to call decides, not whether this player has put anything in this round.
+- */
+-export function betScale(
+-  state: Pick<ClientState, 'pot' | 'currentBet' | 'callAmount'>,
+-): BetScale {
+-  if (state.callAmount > 0) {
+-    return { of: 'bet', unit: state.currentBet, reference: state.currentBet * 3 }
+-  }
+-  return { of: 'pot', unit: state.pot, reference: state.pot / 2 }
+-}
+-
+-export interface DragRange {
+-  /** Where the finger starts: the stack's centre. */
+-  startY: number
+-  /** The confirm line: the reference here, and a release below it returns. */
+-  lineY: number
+-  /** Where the drag saturates: the whole stack, a band above the line. */
+-  topY: number
+-  /** The smallest legal bet. */
+-  min: number
+-  /** The whole stack. */
+-  max: number
+-  /** What one multiple is worth: see `BetScale`. */
+-  unit: number
+-  /** The amount the confirm line asks for: see `BetScale`. */
+-  reference: number
+-}
+-
+-/** The part of a `DragRange` the snapping reads. */
+-export type SnapRange = Pick<DragRange, 'min' | 'max' | 'unit'>
+-
+-/**
+- * The nearest multiple of half a unit — half the pot, or half the bet — kept
+- * inside what the table pays: never under the smallest legal bet (a stack too
+- * short for one is all-in), and the whole stack once the drag has asked for it
+- * or more. A unit of 0 is no pot to count in, which leaves every chip a step of
+- * its own.
+- */
+-export function snapAmount(raw: number, r: SnapRange): number {
+-  if (raw >= r.max) return r.max
+-  const notch = Math.max(r.unit / 2, 1)
+-  const stepped = Math.round(Math.round(raw / notch) * notch)
+-  return clamp(stepped, Math.min(r.min, r.max), r.max)
+-}
+-
+-/**
+- * The amount the chips in hand are worth, from how far up the screen they have
+- * been carried: nothing at the start, the smallest bet as soon as they leave the
+- * stack, a climb to the reference at the confirm line, and the whole stack in the
+- * band above it, where it snaps to the multiples of half a unit.
+- *
+- * The confirm line is where the reference sits because that is the only place a
+- * bet of that size can be committed at all — the line is where the release
+- * counts. Everything past it is the whole stack, and it grows geometrically
+- * there: each further half-unit costs less travel than the one before, so a
+- * stack many pots deep still lands on its multiples instead of putting all of it
+- * in the last few pixels.
+- *
+- * Below the line the amount climbs rather than snaps. The grid's first point is
+- * the reference itself, so snapping there would show the smallest bet for most
+- * of the swipe — and a release below the line sends nothing, so the number there
+- * is a way up, not a choice. Every amount a release can send is on the grid.
+- *
+- * The amount is what the round will hold once the chips land — the wire's `bet`
+- * is a total, not the chips being added — so the number under the finger is the
+- * number the table shows afterwards.
+- */
+-export function amountFromDrag(y: number, r: DragRange): number {
+-  if (y >= r.startY || r.max <= 0) return 0
+-  const reference = clamp(r.reference, 1, r.max)
+-  const above = r.lineY - y
+-  if (above <= 0) {
+-    const toLine = Math.max(r.startY - r.lineY, 1)
+-    const climbed = Math.round(clamp((r.startY - y) / toLine, 0, 1) * reference)
+-    return clamp(climbed, Math.min(r.min, r.max), r.max)
+-  }
+-  const band = Math.max(r.lineY - r.topY, 1)
+-  if (above >= band) return r.max
+-  return snapAmount(reference * (r.max / reference) ** (above / band), r)
+-}
+-
+-/** `0.5` / `1` / `1.5` — the multiple a carried bet is of the pot or of the bet. */
++/** `0.5` / `1` / `1.5` — the multiple of the bet a raise is being sized at. */
+ export function formatMultiple(n: number): string {
+   const rounded = Math.round(n * 10) / 10
+   return Number.isInteger(rounded) ? `${rounded}` : rounded.toFixed(1)
+ }
+ 
+-/** Carrying the whole stack is an all-in, not a bet of the same size. */
++/** The whole stack is an all-in, not a bet of the same size. */
+ export function betAction(amount: number, allIn: number): ActionType {
+   return amount >= allIn ? 'allin' : 'bet'
+ }
+diff --git a/src/screens/SeatSelect.tsx b/src/screens/SeatSelect.tsx
+new file mode 100644
+index 00000000..bf7dc714
+--- /dev/null
++++ b/src/screens/SeatSelect.tsx
+@@ -0,0 +1,122 @@
++import { useState } from 'react'
++import { SeatMap } from '../table/SeatMap'
++import { LeaveConfirm } from '../ui/LeaveConfirm'
++import { LiveEdge } from '../ui/LiveEdge'
++import { x, y } from '../ui/design'
++import { enterFullscreenOnce } from '../fullscreenOnce'
++import { formatAmount, type TableState } from '../game'
++
++/**
++ * 04a — choosing a seat (designs/111, palm-seat). The room sends the table it
++ * turned out to be and which of its seats are held, so the ring is drawn before
++ * anyone sits down: the empty ones are outlines, the taken ones are faces, and
++ * the one your finger is on is ringed in 朱.
++ *
++ * Nothing here deals. A seat is a place to be dealt to, and the deal is the
++ * dealer's, so the only two things on the screen are the seat and the way out.
++ */
++export function SeatSelect({
++  state,
++  preferred,
++  error,
++  onSit,
++  onLeave,
++  warnLostSeat = false,
++  armed = false,
++}: {
++  state: TableState
++  /** The seat this device held last time, clamped to this table. */
++  preferred: number
++  error: string | null
++  onSit: (seat: number) => void
++  onLeave: () => void
++  warnLostSeat?: boolean
++  /** Dev gallery only: show the way out already asking. */
++  armed?: boolean
++}) {
++  const [chosen, setChosen] = useState(preferred)
++  const held = state.taken[chosen] === true
++  const full = state.taken.every(Boolean)
++
++  return (
++    <div className="screen" onPointerDown={enterFullscreenOnce}>
++      <LiveEdge on={false} />
++
++      <div
++        style={{
++          position: 'absolute',
++          left: x(24),
++          right: x(24),
++          top: y(30),
++          display: 'flex',
++          justifyContent: 'space-between',
++          alignItems: 'baseline',
++          fontSize: 13,
++          color: 'var(--muted)',
++        }}
++      >
++        <span style={{ letterSpacing: '0.06em' }}>{state.roomId}</span>
++        <span>
++          {state.smallBlind}/{state.bigBlind}
++          {state.ante > 0 ? ` ・ アンティ ${formatAmount(state.ante)}` : ''}
++        </span>
++        <span style={{ width: 40 }} />
++      </div>
++
++      <div
++        style={{
++          position: 'absolute',
++          left: 0,
++          right: 0,
++          top: y(134),
++          textAlign: 'center',
++          fontSize: 17,
++          letterSpacing: '0.02em',
++          color: 'var(--fg-64)',
++        }}
++      >
++        席を選ぶ
++      </div>
++
++      <SeatMap seats={state.seats} taken={state.taken} mine={null} chosen={chosen} onChoose={setChosen} />
++
++      {error !== null && (
++        <div
++          style={{
++            position: 'absolute',
++            left: 0,
++            right: 0,
++            top: y(650),
++            textAlign: 'center',
++            fontSize: 13,
++            color: 'var(--acc)',
++          }}
++        >
++          {error}
++        </div>
++      )}
++
++      <button
++        type="button"
++        disabled={held || full}
++        onClick={() => onSit(chosen)}
++        style={{
++          position: 'absolute',
++          left: 24,
++          right: 24,
++          top: y(675),
++          height: 57,
++          borderRadius: 29,
++          background: held || full ? 'var(--bg-700)' : 'var(--fg)',
++          color: held || full ? 'var(--fg-50)' : 'var(--bg-950)',
++          fontSize: 17,
++          letterSpacing: '0.02em',
++        }}
++      >
++        {full ? '満席です' : held ? 'その席は埋まっています' : `${chosen + 1}番に座る`}
++      </button>
++
++      <LeaveConfirm onLeave={onLeave} warnLostSeat={warnLostSeat} armed={armed} label="退出する" />
++    </div>
++  )
++}
+diff --git a/src/screens/SeatWait.tsx b/src/screens/SeatWait.tsx
+index fa11b30b..256fc28f 100644
+--- a/src/screens/SeatWait.tsx
++++ b/src/screens/SeatWait.tsx
+@@ -1,34 +1,38 @@
+-import { x, y } from '../ui/design'
++import { SeatMap } from '../table/SeatMap'
+ import { enterFullscreen } from '../fullscreen'
+ import { LeaveConfirm } from '../ui/LeaveConfirm'
+ import { LiveEdge } from '../ui/LiveEdge'
+ import { Pill } from '../ui/Pill'
++import { x, y } from '../ui/design'
+ import { dealerMove, type DealerAction } from '../dealerMove'
+ import { MIN_PLAYERS, type TableState } from '../game'
+ 
+ /**
+- * 04 — seated, waiting for the host to deal (spec §4). The dealer's own phone
+- * deals from here too: a waiting hand is on this screen, so this is where the
+- * deal button belongs for the one seat that may start it.
++ * 04 — seated, waiting for the first hand (designs/111, palm-wait). The ring is
++ * the chooser's ring, with this device's own seat ringed in 朱 and filled, so the
++ * screen that says you are in the room is the same picture as the one that put
++ * you there.
++ *
++ * The dealer's own phone deals from here too: a waiting hand is on this screen,
++ * so this is where the deal button belongs for the one seat that may start it.
+  */
+ export function SeatWait({
+-  seat,
+-  dealer,
++  state,
+   onDealerMove,
+   onLeave,
+   warnLostSeat = false,
+   armed = false,
+ }: {
+-  seat: number
+-  /** The dealer's moves, non-null only for the seat holding the room's account. */
+-  dealer: TableState['dealer']
++  state: TableState
+   onDealerMove: (move: DealerAction) => void
+   onLeave: () => void
+   warnLostSeat?: boolean
+   /** Dev gallery only: show the way out already asking. */
+   armed?: boolean
+ }) {
+-  const move = dealerMove(dealer, 'waiting')
++  const move = dealerMove(state.dealer, 'waiting')
++  const seated = state.seat
++  const count = state.taken.filter(Boolean).length
+   return (
+     // The first tap a seated player makes. It is the one moment a browser will
+     // grant fullscreen, and a guest is the one who needs it: no app installed,
+@@ -39,109 +43,78 @@ export function SeatWait({
+       <div
+         style={{
+           position: 'absolute',
+-          left: x(195),
+-          top: y(374),
+-          width: 132,
+-          height: 132,
+-          marginLeft: -66,
+-          marginTop: -66,
+-          borderRadius: '50%',
+-          background: 'rgba(241,241,239,0.04)',
+-        }}
+-      />
+-      <div
+-        style={{
+-          position: 'absolute',
+-          left: x(195),
+-          top: y(374),
+-          width: 112,
+-          height: 112,
+-          marginLeft: -56,
+-          marginTop: -56,
+-          borderRadius: '50%',
+-          border: '1px dashed rgba(241,241,239,0.18)',
+-        }}
+-      />
+-      <div
+-        style={{
+-          position: 'absolute',
+-          left: x(195),
+-          top: y(374),
+-          width: 84,
+-          height: 84,
+-          marginLeft: -42,
+-          marginTop: -42,
+-          borderRadius: '50%',
+-          background: 'var(--bg-700)',
+-          border: '1px solid rgba(241,241,239,0.35)',
+-        }}
+-      />
+-      {/* The brass dot on the ring marks your seat's angle at the table. */}
+-      <div
+-        style={{
+-          position: 'absolute',
+-          left: x(195),
+-          top: y(332),
+-          width: 6,
+-          height: 6,
+-          marginLeft: -3,
+-          marginTop: -3,
+-          borderRadius: '50%',
+-          background: 'var(--acc)',
+-        }}
+-      />
+-      <div
+-        style={{
+-          position: 'absolute',
+-          left: 0,
+-          right: 0,
+-          top: y(358),
+-          textAlign: 'center',
+-          fontSize: 26,
+-          fontWeight: 500,
+-          fontVariantNumeric: 'tabular-nums',
++          left: x(24),
++          right: x(24),
++          top: y(30),
++          display: 'flex',
++          justifyContent: 'space-between',
++          alignItems: 'baseline',
++          fontSize: 13,
++          color: 'var(--muted)',
+         }}
+       >
+-        {seat + 1}
++        <span style={{ letterSpacing: '0.06em' }}>{state.roomId}</span>
++        <span>
++          {state.smallBlind}/{state.bigBlind}
++          {state.ante > 0 ? ` ・ アンティ ${state.ante}` : ''}
++        </span>
++        <span style={{ fontVariantNumeric: 'tabular-nums' }}>
++          {seated === null ? '' : `${seated + 1}番`}
++        </span>
+       </div>
+ 
++      <SeatMap seats={state.seats} taken={state.taken} mine={seated} />
++
+       <div
+         style={{
+           position: 'absolute',
+           left: 0,
+           right: 0,
+-          top: y(470),
++          top: y(556),
+           textAlign: 'center',
+           fontSize: 17,
+         }}
+       >
+-        {seat + 1} 番目に着席しました
++        {seated === null ? '' : `${seated + 1}番に着席しました`}
+       </div>
+       <div
+         style={{
+           position: 'absolute',
+           left: 0,
+           right: 0,
+-          top: y(504),
++          top: y(590),
+           textAlign: 'center',
+           fontSize: 13,
+           color: 'var(--fg-64)',
+         }}
+       >
+-        {dealer === null
++        {state.dealer === null
+           ? 'ディーラーがはじめるのを待っています'
+           : move !== null
+             ? 'あなたが配ります'
+             : `${MIN_PLAYERS} 人からはじめられます`}
+       </div>
++      <div
++        style={{
++          position: 'absolute',
++          left: 0,
++          right: 0,
++          top: y(624),
++          textAlign: 'center',
++          fontSize: 12,
++          color: 'var(--muted)',
++        }}
++      >
++        {count}人が着席
++      </div>
+ 
+       {move !== null && (
+-        <Pill onPress={() => onDealerMove(move.move)} style={{ top: y(538) }}>
++        <Pill paper onPress={() => onDealerMove(move.move)} style={{ top: y(660) }}>
+           {move.label}
+         </Pill>
+       )}
+ 
+-      <LeaveConfirm onLeave={onLeave} warnLostSeat={warnLostSeat} armed={armed} />
++      <LeaveConfirm onLeave={onLeave} warnLostSeat={warnLostSeat} armed={armed} label="退出する" />
+     </div>
+   )
+ }
+diff --git a/src/screens/Showdown.test.ts b/src/screens/Showdown.test.ts
+index 5bb6016a..740d2f02 100644
+--- a/src/screens/Showdown.test.ts
++++ b/src/screens/Showdown.test.ts
+@@ -12,7 +12,8 @@ const ended: TableState = {
+   roomId: '7QF2',
+   phase: 'showdown',
+   seat: 3,
+-  seats: 6,
++  seats: 10,
++  taken: [false, false, true, false, false, false, false, false, false, false],
+   hasDealer: true,
+   dealer: null,
+   holeCards: [
+@@ -25,10 +26,13 @@ const ended: TableState = {
+   pot: 0,
+   currentBet: 0,
+   isTurn: false,
++  toAct: null,
+   callAmount: 0,
+   minBet: 50,
+-  smallBlind: 25,
+-  bigBlind: 50,
++  smallBlind: 2,
++  bigBlind: 5,
++  ante: 5,
++  post: 'button',
+   actionResult: null,
+   handName: 'フラッシュ',
+   delta: 375,
+diff --git a/src/screens/Showdown.tsx b/src/screens/Showdown.tsx
+index aa842385..96c23ad8 100644
+--- a/src/screens/Showdown.tsx
++++ b/src/screens/Showdown.tsx
+@@ -1,30 +1,31 @@
+ import { motion } from 'motion/react'
+-import { x, y, thumb } from '../ui/design'
+-import { CardFace } from '../ui/Card'
+-import { ChipStack } from '../ui/Chip'
++import { CardRow } from '../table/Cards'
+ import { LeaveConfirm } from '../ui/LeaveConfirm'
+ import { LiveEdge } from '../ui/LiveEdge'
+ import { Pill } from '../ui/Pill'
++import { x, y } from '../ui/design'
+ import { dealerMove, type DealerAction } from '../dealerMove'
+ import { formatAmount, formatSigned, MIN_PLAYERS, type TableState } from '../game'
+ 
+ /**
+- * 09 — the showdown. Your two cards, turned up, the hand they make and what the
+- * hand did to your stack. Nobody else's cards: whoever won is visible across
+- * the table (spec §4).
++ * The result is drawn as big as its sign allows: four digits and a sign still
++ * have to fit between the margins, and a number that runs off the screen is a
++ * number nobody reads.
++ */
++function resultSize(delta: number): number {
++  return Math.abs(delta) >= 10000 ? 56 : Math.abs(delta) >= 1000 ? 68 : 76
++}
++
++/**
++ * 09 — the showdown (designs/111, palm-showdown), read in the same three
++ * depths as the table: the far side at the top is the stack this hand left you,
++ * the middle is what the hand was and what it paid, and the near side is your
++ * two cards, turned up. Nobody else's cards: whoever won is visible across the
++ * table.
+  *
+  * The way out of the room is here rather than only on the way in: a hand ends
+- * and another one comes — dealt by the room's dealer, or by the room itself —
+- * so a player who is done has to be able to say so from the screen that says the
+- * hand is over. It sits at the bottom edge, away from the line about the next
+- * hand, so the two are never read as one thing.
+- *
+- * The way back is here too. Stepping away folds the seat out of the hand it was
+- * in, and if that hand ends the player lands on this screen, where the next hand
+- * is a button or a countdown away and nothing in between puts them back at the
+- * table. The control is the table's — top corner, quietest weight, same size —
+- * because it is the same decision reached from one screen further on. Only the
+- * way back is here: there is no hand on this screen to fold out of.
++ * and another one comes, so a player who is done has to be able to say so from
++ * the screen that says the hand is over.
+  *
+  * The dealer's own phone deals the next hand from here, and after a hand the
+  * two seats compared it is the only place that can: the room deals every other
+@@ -48,27 +49,47 @@ export function Showdown({
+   /** Dev gallery only: show the way out already asking. */
+   armed?: boolean
+ }) {
+-  const [first, second] = state.holeCards
+   const delta = state.delta
+   const move = dealerMove(state.dealer, state.phase)
+   return (
+     <div className="screen">
+       <LiveEdge on={move !== null} />
+ 
+-      {/* The table's control, in the place the table keeps it: a seat that is
+-          away has this one thing to say here, so the button appears only for it. */}
++      <div
++        style={{
++          position: 'absolute',
++          left: x(24),
++          right: x(24),
++          top: y(30),
++          display: 'flex',
++          justifyContent: 'space-between',
++          alignItems: 'baseline',
++          fontSize: 13,
++          color: 'var(--muted)',
++        }}
++      >
++        <span style={{ letterSpacing: '0.06em' }}>{state.roomId}</span>
++        <span>
++          {state.smallBlind}/{state.bigBlind}
++          {state.ante > 0 ? ` ・ アンティ ${formatAmount(state.ante)}` : ''}
++        </span>
++        <span style={{ fontVariantNumeric: 'tabular-nums' }}>
++          {state.seat === null ? '' : `${state.seat + 1}番`}
++        </span>
++      </div>
++
++      {/* A seat that is away has this one thing to say here, so the control that
++          brings it back appears only for it. */}
+       {state.away && (
+         <button
+           type="button"
+           onClick={() => onAway(false)}
+           style={{
+             position: 'absolute',
+-            right: 8,
+-            top: 'calc(var(--safe-top) + 2px)',
+-            minWidth: 44,
+-            minHeight: 44,
+-            padding: '10px 14px',
+-            fontSize: 12,
++            right: x(24),
++            top: y(96),
++            padding: '8px 0 8px 12px',
++            fontSize: 11,
+             letterSpacing: '0.08em',
+             color: 'var(--fg)',
+           }}
+@@ -77,43 +98,35 @@ export function Showdown({
+         </button>
+       )}
+ 
+-      {first && (
+-        <div style={{ position: 'absolute', left: x(74), top: y(214), transform: 'rotate(-6deg)' }}>
+-          <CardFace rank={first.rank} suit={first.suit} width={118} />
+-        </div>
+-      )}
+-      {second && (
+-        <div style={{ position: 'absolute', left: x(178), top: y(206), transform: 'rotate(5deg)' }}>
+-          <CardFace rank={second.rank} suit={second.suit} width={118} />
+-        </div>
+-      )}
+-
+       <div
+         style={{
+           position: 'absolute',
+           left: 0,
+           right: 0,
+-          top: y(466),
++          top: y(132),
+           textAlign: 'center',
+           fontSize: 17,
+-          letterSpacing: '0.06em',
++          letterSpacing: '0.04em',
++          color: 'var(--fg-64)',
+         }}
+       >
+         {state.handName ?? ''}
+       </div>
++
++      {/* The result is the number the hand turns on, so it is the biggest thing
++          on the screen — and the sign carries win or lose, with the colour only
++          backing it up. */}
+       <div
+         className="num"
+         style={{
+           position: 'absolute',
+           left: 0,
+           right: 0,
+-          top: y(505),
++          top: y(178),
+           textAlign: 'center',
+-          fontSize: 40,
+-          fontWeight: 700,
+-          // The sign carries win or lose; the brightness only backs it up.
+-          // Colour is not allowed to mean anything on its own (issue #64).
+-          color: delta >= 0 ? 'var(--fg)' : 'var(--fg-50)',
++          fontSize: resultSize(delta),
++          lineHeight: 1.05,
++          color: delta >= 0 ? 'var(--acc)' : 'var(--fg-64)',
+         }}
+       >
+         {formatSigned(delta)}
+@@ -122,18 +135,28 @@ export function Showdown({
+       <div
+         style={{
+           position: 'absolute',
+-          right: 24,
+-          top: thumb(792),
+-          transform: 'translateY(-50%)',
++          left: 0,
++          right: 0,
++          top: y(292),
++          textAlign: 'center',
++          fontSize: 13,
++          color: 'var(--muted)',
++        }}
++      >
++        スタック {formatAmount(state.stack)}
++      </div>
++
++      <div
++        style={{
++          position: 'absolute',
++          left: 0,
++          right: 0,
++          top: y(400),
+           display: 'flex',
+-          alignItems: 'center',
+-          gap: 10,
++          justifyContent: 'center',
+         }}
+       >
+-        <ChipStack denom={500} count={4} width={36} />
+-        <span className="num" style={{ fontSize: 17 }}>
+-          {formatAmount(state.stack)}
+-        </span>
++        <CardRow cards={state.holeCards} width={148} />
+       </div>
+ 
+       <div
+@@ -141,7 +164,7 @@ export function Showdown({
+           position: 'absolute',
+           left: 0,
+           right: 0,
+-          top: y(628),
++          top: y(648),
+           textAlign: 'center',
+           fontSize: 11,
+           letterSpacing: '0.06em',
+@@ -157,7 +180,7 @@ export function Showdown({
+             : `${MIN_PLAYERS} 人からはじめられます`}
+       </div>
+       {move !== null && (
+-        <Pill onPress={() => onDealerMove(move.move)} style={{ top: y(668) }}>
++        <Pill paper onPress={() => onDealerMove(move.move)} style={{ top: y(678) }}>
+           {move.label}
+         </Pill>
+       )}
+@@ -170,10 +193,10 @@ export function Showdown({
+             position: 'absolute',
+             left: 24,
+             right: 24,
+-            top: y(654),
++            top: y(700),
+             height: 2,
+             borderRadius: 1,
+-            background: 'rgba(241,241,239,0.1)',
++            background: 'var(--bg-700)',
+             overflow: 'hidden',
+           }}
+         >
+@@ -181,12 +204,12 @@ export function Showdown({
+             initial={{ width: '0%' }}
+             animate={{ width: '100%' }}
+             transition={{ duration: 8, ease: 'linear' }}
+-            style={{ height: 2, background: 'rgba(241,241,239,0.7)' }}
++            style={{ height: 2, background: 'var(--fg-64)' }}
+           />
+         </div>
+       )}
+ 
+-      <LeaveConfirm onLeave={onLeave} warnLostSeat={warnLostSeat} armed={armed} />
++      <LeaveConfirm onLeave={onLeave} warnLostSeat={warnLostSeat} armed={armed} label="退室する" />
+     </div>
+   )
+ }
+diff --git a/src/screens/Table.tsx b/src/screens/Table.tsx
+index 14f241e5..bf83401c 100644
+--- a/src/screens/Table.tsx
++++ b/src/screens/Table.tsx
+@@ -1,202 +1,166 @@
+-import { useEffect, useRef, useState } from 'react'
+-import { BetZone } from '../table/BetZone'
+-import { CallChips } from '../table/CallChips'
+-import { CommitLine } from '../table/CommitLine'
+-import { DragLayer } from '../table/DragLayer'
+-import { FirstHint } from '../table/FirstHint'
++import { useState } from 'react'
+ import { Hand } from '../table/Hand'
+-import { startsHand } from '../table/handStart'
+-import { Knock } from '../table/Knock'
++import { Numbers } from '../table/Numbers'
+ import { OddsPanel } from '../table/OddsPanel'
+-import { Stack } from '../table/Stack'
+-import { useBetDrag } from '../table/useBetDrag'
++import { RaiseSheet } from '../table/RaiseSheet'
+ import { LiveEdge } from '../ui/LiveEdge'
+ import { Pill } from '../ui/Pill'
+-import { DESIGN_H, Y_COMMIT, Y_SATURATE, y, Y_STATE } from '../ui/design'
++import { x, y } from '../ui/design'
+ import { dealerMove, type DealerAction } from '../dealerMove'
+ import { enterFullscreenOnce } from '../fullscreenOnce'
+ import { vibrate } from '../haptics'
+ import { sound } from '../sound'
+-import { handOdds, type CategoryOdds } from '../../game/odds'
+-import { betScale, type Action, type TableState } from '../game'
+-import type { DragView } from '../table/useBetDrag'
++import { atLeastOdds, handOdds } from '../../game/odds'
++import { betAction, formatAmount, type Action, type TableState } from '../game'
++
++/** The action row's margins and the gap between its pills, in design px. */
++const ACTIONS = { left: 24, gap: 9 }
+ 
+ /**
+- * 05, 06, 07 and 08 — one screen. It is nearly empty when it is not your turn,
+- * and on your turn it grows only what you can act on: the call chips, the line,
+- * and the word. Every action is a gesture on this screen (spec §2, principle 4).
++ * 05, 06 and 08 — the table (designs/111, palm-table).
++ *
++ * Read top to bottom, the screen is the table's depth: the far side at the top
++ * is what the seats opposite read from your phone — the bet, your stack and the
++ * badge you are wearing — and the near side at the bottom is what only you see,
++ * the two cards. Between them is the one row that is yours to press.
+  *
+- * The one button is the dealer's: a street the betting closed waits for the
+- * dealer to open it, and while the dealer's own phone sits in a seat that wait
+- * is this screen's. It is not a gesture because it is not a poker action — it is
+- * the table being run, and the same button the board offers.
++ * There is no gesture left on this screen. Fold, call and raise are buttons, the
++ * cards turn over under a thumb, and the only thing that drags is the amount on
++ * the raise sheet. A hand cannot be folded by accident because nothing on the
++ * felt folds it.
+  */
+ export function Table({
+   state,
+-  showHint,
+   onAction,
+   onAway,
+   onDealerMove,
+-  onHintDone,
+   peek,
+-  arm,
+-  folded,
+-  carried,
++  raise: openRaise,
+ }: {
+   state: TableState
+-  showHint: boolean
+   onAction: (action: Action, amount?: number) => void
+   /** Step away from the table, or come back to it. The room keeps the seat. */
+   onAway: (away: boolean) => void
+   onDealerMove: (move: DealerAction) => void
+-  onHintDone: () => void
+-  /** Dev gallery only: hold the hand's lifted state open without a gesture. */
++  /** Dev gallery only: hold the cards lifted, or the raise sheet open. */
+   peek?: boolean
+-  /** Dev gallery only: hold the armed fold carry open without a gesture. */
+-  arm?: boolean
+-  /** Dev gallery only: the hand already folded, without the gesture that folds it. */
+-  folded?: boolean
+-  /** Dev gallery only: show chips mid-carry, as if a drag were running. */
+-  carried?: { drag: DragView; from: { x: number; y: number } }
++  raise?: boolean
+ }) {
+-  const root = useRef<HTMLDivElement>(null)
+-  // The two lines a bet drag reads: the one a release commits past, and the one
+-  // above it where the whole stack arrives. Both are drawn at design positions
+-  // and measured against the screen the gesture is actually on.
+-  const [height, setHeight] = useState(DESIGN_H)
+-  const lineY = (height * Y_COMMIT) / DESIGN_H
+-  const topY = (height * Y_SATURATE) / DESIGN_H
+-  const [heldPeek, setPeeking] = useState(false)
+-  const peeking = peek ?? arm ?? heldPeek
+-  const [odds, setOdds] = useState<CategoryOdds[]>([])
+-  const oddsOf = useRef<{ cards: string; odds: CategoryOdds[] } | null>(null)
+-  const [heldFold, setHeldFold] = useState(false)
+-  const isFolded = folded ?? heldFold
+-  const grabFrom = useRef({ x: 0, y: 0 })
+-  const longPress = useRef(0)
++  const [held, setHolding] = useState(false)
++  const [raising, setRaising] = useState(openRaise === true)
++  const peeking = peek === true || held
++  const [odds, setOdds] = useState<{ category: number; probability: number }[]>(() =>
++    peek === true ? atLeastOdds(handOdds(state.holeCards, state.community)) : [],
++  )
+   const move = dealerMove(state.dealer, state.phase)
++  const folded = state.actionResult?.action === 'fold'
+ 
+-  useEffect(() => {
+-    const measure = () => setHeight(root.current?.clientHeight ?? DESIGN_H)
+-    measure()
+-    window.addEventListener('resize', measure)
+-    return () => window.removeEventListener('resize', measure)
+-  }, [])
+-
+-  // A fold belongs to the hand, not to the street: it is cleared when the next
+-  // hand is dealt, and not when the flop opens.
+-  useEffect(() => {
+-    if (startsHand(state.phase)) setHeldFold(false)
+-  }, [state.phase])
+-
+-  const scale = betScale(state)
+-  const { drag, begin, promoteToAllIn } = useBetDrag({
+-    min: state.minBet,
+-    max: state.stack + state.bet,
+-    scale,
+-    lineY,
+-    topY,
+-    onCross: () => {
+-      vibrate('medium')
+-      sound.chip()
+-    },
+-    onCommit: (action, amount) => {
+-      vibrate('medium')
+-      sound.confirm()
+-      onAction(action, amount)
+-    },
+-  })
+-
+-  // A fixed carry (dev gallery) reads the same to the rest of the screen as a
+-  // real one: the things that step back while chips are in hand step back here.
+-  const carrying = drag !== null || carried !== undefined
+-
+-  useEffect(() => {
+-    const clear = () => window.clearTimeout(longPress.current)
+-    window.addEventListener('pointerup', clear)
+-    window.addEventListener('pointercancel', clear)
+-    return () => {
+-      window.removeEventListener('pointerup', clear)
+-      window.removeEventListener('pointercancel', clear)
+-    }
+-  }, [])
+-
+-  const centreOf = (element: Element) => {
+-    const rect = element.getBoundingClientRect()
+-    return { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 }
+-  }
+-
+-  const grabStack = (event: React.PointerEvent) => {
+-    if (!state.isTurn || drag !== null) return
+-    grabFrom.current = centreOf(event.currentTarget)
+-    begin('bet', event)
+-    window.clearTimeout(longPress.current)
+-    longPress.current = window.setTimeout(promoteToAllIn, 450)
+-  }
+-
+-  const grabCall = (event: React.PointerEvent) => {
+-    if (!state.isTurn || drag !== null) return
+-    grabFrom.current = centreOf(event.currentTarget)
+-    begin('call', event, state.callAmount)
+-  }
+-
+-  // Lifting the cards is the only thing that asks for the odds, so they are
+-  // sampled here rather than on a render: sampling a preflop board walks a few
+-  // thousand runouts, and the felt deals a street on renders of its own. The
+-  // result is kept per set of cards, so pressing again costs nothing.
+-  const readOdds = () => {
+-    const cards = [...state.holeCards, ...state.community]
+-      .map((card) => `${card.rank}${card.suit}`)
+-      .join('')
+-    if (oddsOf.current?.cards !== cards) {
+-      oddsOf.current = { cards, odds: handOdds(state.holeCards, state.community) }
+-    }
+-    return oddsOf.current.odds
++  // The odds are only read when the cards are lifted, and only from the cards
++  // this seat holds: sampling a preflop runout is a thousand hands of work, and
++  // a screen that rendered it would stall the deal.
++  const lift = (on: boolean) => {
++    setHolding(on)
++    if (on) setOdds(atLeastOdds(handOdds(state.holeCards, state.community)))
+   }
+ 
+-  const lift = (on: boolean) => {
+-    setPeeking(on)
+-    if (on) setOdds(readOdds())
++  const press = (action: Action, amount?: number) => {
++    vibrate('light')
++    sound.confirm()
++    onAction(action, amount)
+   }
+ 
+-  const fold = () => {
++  const raise = () => {
+     if (!state.isTurn) return
+-    setHeldFold(true)
+-    vibrate('heavy')
+-    sound.flip()
+-    onAction('fold')
++    vibrate('light')
++    setRaising(true)
+   }
+ 
+-  const checking = () => {
+-    vibrate('light')
++  const confirmRaise = (amount: number) => {
++    setRaising(false)
++    vibrate('medium')
+     sound.confirm()
+-    onAction('check')
++    onAction(betAction(amount, state.stack + state.bet), amount)
+   }
+ 
++  const answer = state.callAmount > 0 ? `コール ${formatAmount(state.callAmount)}` : 'チェック'
++
+   return (
+-    // A player seated after the game has started never passes the waiting screen
+-    // that asks for the whole screen, so the table asks on their first tap. The
+-    // screen keeps no flag of its own: it unmounts for the showdown between hands.
+-    <div ref={root} className="screen gesture" onPointerDown={enterFullscreenOnce}>
++    <div className="screen" onPointerDown={enterFullscreenOnce}>
+       <LiveEdge on={state.isTurn || move !== null} />
+ 
+-      {/* Stepping away, and the way back. It sits in the top corner, as far from
+-          the felt's gestures as the screen gets, in the quietest weight the text
+-          scale has: it is what a player reaches for when they are putting the
+-          phone down, not something to catch on the way to a bet. No question is
+-          asked — the seat and the chips on it stay — and the room answers with
+-          the snapshot that turns the word below into 離席中. */}
++      {/* The top line is the room's own: which table this is, what it costs to
++          sit in it, and which seat you took. */}
++      <div
++        style={{
++          position: 'absolute',
++          left: x(24),
++          right: x(24),
++          top: y(30),
++          display: 'flex',
++          justifyContent: 'space-between',
++          alignItems: 'baseline',
++          fontSize: 13,
++          color: 'var(--muted)',
++        }}
++      >
++        <span style={{ letterSpacing: '0.06em' }}>{state.roomId}</span>
++        <span>
++          {state.smallBlind}/{state.bigBlind}
++          {state.ante > 0 ? ` ・ アンティ ${formatAmount(state.ante)}` : ''}
++        </span>
++        <span style={{ fontVariantNumeric: 'tabular-nums' }}>
++          {state.seat === null ? '' : `${state.seat + 1}番`}
++        </span>
++      </div>
++
++      {/* The far side: the badge this seat wears, and the word for whose turn it
++          is. Both are read from across the table, so both are the size of text
++          rather than the size of a caption. */}
++      <div
++        style={{
++          position: 'absolute',
++          left: x(24),
++          right: x(24),
++          top: y(68),
++          height: 48,
++          display: 'flex',
++          alignItems: 'center',
++          gap: 20,
++        }}
++      >
++        {state.post !== null && <Badge post={state.post} state={state} />}
++        <span
++          style={{
++            fontSize: 21,
++            letterSpacing: '-0.01em',
++            color: state.isTurn ? 'var(--acc)' : 'var(--fg-64)',
++            whiteSpace: 'nowrap',
++          }}
++        >
++          {state.away
++            ? '離席中'
++            : state.isTurn
++              ? 'あなたの番'
++              : state.toAct === null
++                ? ''
++                : `${state.toAct + 1}番の番`}
++        </span>
++      </div>
++
++      <Numbers bet={state.bet} stack={state.stack} dim={!state.isTurn} />
++
++      {/* Stepping away sits under the seat's own number, out of the lane the bet
++          and the stack own: it is what a player reaches for when putting the
++          phone down, not something to catch on the way to a raise. */}
+       <button
+         type="button"
+         onClick={() => onAway(!state.away)}
+         style={{
+           position: 'absolute',
+-          right: 8,
+-          top: 'calc(var(--safe-top) + 2px)',
+-          minWidth: 44,
+-          minHeight: 44,
+-          padding: '10px 14px',
+-          fontSize: 12,
++          right: x(24),
++          top: y(320),
++          padding: '8px 0 8px 12px',
++          fontSize: 11,
+           letterSpacing: '0.08em',
+           color: state.away ? 'var(--fg)' : 'var(--fg-50)',
+         }}
+@@ -204,85 +168,138 @@ export function Table({
+         {state.away ? '復席' : '離席'}
+       </button>
+ 
+-      {/* One word at the top of the felt: whose move it is, or that this seat is
+-          not at the table. Away takes the turn's place, because there is no turn
+-          to announce — the hand in progress folded this player out of it and the
+-          next one is dealt without them. */}
+-      {(state.away || (state.isTurn && !peeking)) && (
++      {/* The middle of the screen is the row of actions, or the dealer's one
++          button where a street is waiting to be opened. It cannot be both: a
++          street that has closed has no bet to fold to. */}
++      {move !== null ? (
++        <Pill paper onPress={() => onDealerMove(move.move)} style={{ top: y(468) }}>
++          {move.label}
++        </Pill>
++      ) : (
+         <div
+           style={{
+             position: 'absolute',
+-            left: 0,
+-            right: 0,
+-            top: y(Y_STATE - 10),
+-            textAlign: 'center',
+-            fontSize: 13,
+-            letterSpacing: '0.18em',
+-            textIndent: '0.18em',
+-            color: state.away ? 'var(--fg-50)' : 'var(--acc)',
++            left: x(ACTIONS.left),
++            right: x(ACTIONS.left),
++            top: y(468),
++            display: 'flex',
++            gap: ACTIONS.gap,
+           }}
+         >
+-          {state.away ? '離席中' : 'あなたの番'}
++          <ActionButton
++            label="フォールド"
++            fontSize={12}
++            disabled={!state.isTurn}
++            onPress={() => {
++              if (!state.isTurn) return
++              setHolding(false)
++              press('fold')
++            }}
++          />
++          <ActionButton
++            label={answer}
++            fontSize={14}
++            tone="fill"
++            disabled={!state.isTurn}
++            onPress={() => press(state.callAmount > 0 ? 'call' : 'check')}
++          />
++          <ActionButton
++            label="レイズ"
++            fontSize={13}
++            disabled={!state.isTurn}
++            onPress={raise}
++          />
+         </div>
+       )}
+ 
+-      <BetZone amount={state.bet} dim={!state.isTurn || carrying || peeking} />
+-
+-      {/* The dealer's button sits where the chips land, not under the thumb: the
+-          hand owns the thumb, and while a street waits to be opened neither the
+-          hand nor a bet is playable. */}
+-      {move !== null && (
+-        <Pill onPress={() => onDealerMove(move.move)} style={{ top: y(430) }}>
+-          {move.label}
+-        </Pill>
+-      )}
+-
+-      {(state.isTurn || carrying) && (
+-        <CommitLine lit={drag?.past ?? carried?.drag.past ?? false} />
+-      )}
+-
+-      {/* A bet to call cannot be knocked past — chips are the only answer, so
+-          the knock is off while one is on the table. */}
+-      <Knock
+-        enabled={state.isTurn && !carrying && state.callAmount === 0}
+-        onCheck={checking}
+-      />
+-
+-      {state.isTurn && state.callAmount > 0 && !carrying && !peeking && (
+-        <CallChips amount={state.callAmount} onGrab={grabCall} />
+-      )}
+-
+-      <Stack stack={state.stack} dim={carrying} onGrab={grabStack} />
+-
+-      {peeking && <div className="layer" style={{ background: 'rgba(7,7,8,0.26)' }} />}
++      {/* Lifting the cards puts everything above them back: the bet, the
++          buttons, the badge. Only the hand and its odds stay lit. */}
++      {peeking && <div className="layer" style={{ background: 'rgba(7, 7, 8, 0.55)' }} />}
+ 
+       {state.holeCards.length > 0 && (
+         <Hand
+           cards={state.holeCards}
+-          folded={isFolded}
+-          dimmed={carrying}
+-          peek={peek}
+-          arm={arm}
++          folded={folded}
++          dimmed={state.away}
++          fixed={peek}
+           onPeek={lift}
+-          onFold={fold}
+         />
+       )}
+ 
+-      {/* The dev gallery holds the lift open without a gesture, so its picture
+-          asks for the odds on the render that draws it. */}
+-      <OddsPanel odds={peek === true ? readOdds() : odds} peeking={peeking} />
++      <OddsPanel odds={odds} peeking={peeking} />
+ 
+-      {drag !== null ? (
+-        <DragLayer drag={drag} from={grabFrom.current} scale={drag.kind === 'bet' ? scale : null} />
+-      ) : carried ? (
+-        <DragLayer
+-          drag={carried.drag}
+-          from={carried.from}
+-          scale={carried.drag.kind === 'bet' ? scale : null}
++      {raising && (
++        <RaiseSheet
++          track={{
++            unit: state.currentBet > 0 ? state.currentBet : state.bigBlind,
++            min: state.minBet,
++            max: state.stack + state.bet,
++          }}
++          onConfirm={confirmRaise}
++          onClose={() => setRaising(false)}
+         />
+-      ) : null}
+-
+-      {showHint && <FirstHint onDone={onHintDone} />}
++      )}
+     </div>
+   )
+ }
++
++/** The button badge: 朱 for the button, an outline for a blind (designs/111). */
++function Badge({ post, state }: { post: 'button' | 'small' | 'big'; state: TableState }) {
++  const label = post === 'button' ? 'BTN' : post === 'small' ? `SB ${state.smallBlind}` : `BB ${state.bigBlind}`
++  const filled = post === 'button'
++  return (
++    <span
++      style={{
++        display: 'grid',
++        placeItems: 'center',
++        height: 48,
++        padding: '0 18px',
++        borderRadius: 24,
++        fontSize: 21,
++        lineHeight: 1,
++        whiteSpace: 'nowrap',
++        background: filled ? 'var(--acc)' : 'transparent',
++        color: filled ? 'var(--bg-950)' : 'var(--fg-64)',
++        border: filled ? 'none' : '1px solid rgba(246, 244, 238, 0.18)',
++      }}
++    >
++      {label}
++    </span>
++  )
++}
++
++/** One of the three actions: a pill wide enough for the longest word, and pressable. */
++function ActionButton({
++  label,
++  fontSize,
++  tone = 'outline',
++  disabled,
++  onPress,
++}: {
++  label: string
++  fontSize: number
++  tone?: 'outline' | 'fill'
++  disabled: boolean
++  onPress: () => void
++}) {
++  return (
++    <button
++      type="button"
++      disabled={disabled}
++      onClick={onPress}
++      style={{
++        flex: 1,
++        height: 50,
++        borderRadius: 25,
++        fontSize,
++        whiteSpace: 'nowrap',
++        background: tone === 'fill' ? 'var(--fg)' : 'transparent',
++        color: tone === 'fill' ? 'var(--bg-950)' : 'var(--fg)',
++        border: tone === 'fill' ? 'none' : '1px solid rgba(246, 244, 238, 0.18)',
++        cursor: disabled ? 'default' : 'pointer',
++      }}
++    >
++      {label}
++    </button>
++  )
++}
+diff --git a/src/table/BetZone.tsx b/src/table/BetZone.tsx
+deleted file mode 100644
+index b6b4f641..00000000
+--- a/src/table/BetZone.tsx
++++ /dev/null
+@@ -1,33 +0,0 @@
+-import { ChipStack } from '../ui/Chip'
+-import { y, Y_BET } from '../ui/design'
+-import { formatAmount } from '../game'
+-
+-/**
+- * What you have already pushed out toward the pot, and nothing else about it.
+- * Like the stack, the amount is sized to be read from another seat: it is the
+- * number the rest of the table came to see.
+- */
+-export function BetZone({ amount, dim }: { amount: number; dim: boolean }) {
+-  return (
+-    <div
+-      style={{
+-        position: 'absolute',
+-        left: 0,
+-        right: 0,
+-        top: y(Y_BET),
+-        transform: 'translateY(-50%)',
+-        display: 'flex',
+-        justifyContent: 'center',
+-        alignItems: 'center',
+-        gap: 10,
+-        opacity: dim ? 0.5 : 1,
+-        pointerEvents: 'none',
+-      }}
+-    >
+-      <ChipStack denom={500} count={2} width={34} />
+-      <span className="num" style={{ fontSize: 26, color: dim ? 'var(--fg-64)' : 'var(--fg)' }}>
+-        {formatAmount(amount)}
+-      </span>
+-    </div>
+-  )
+-}
+diff --git a/src/table/CallChips.tsx b/src/table/CallChips.tsx
+deleted file mode 100644
+index 9b1b040a..00000000
+--- a/src/table/CallChips.tsx
++++ /dev/null
+@@ -1,69 +0,0 @@
+-import { ChipStack } from '../ui/Chip'
+-import { thumb, x, CALL_Y } from '../ui/design'
+-import { formatAmount } from '../game'
+-
+-/**
+- * The call, with the exact chips already pulled out of your stack and waiting
+- * under the thumb (spec §4, 06): no number to type, no menu to open.
+- *
+- * The circle that shows is 54px; the ring that listens is 72px (issue #67).
+- * The visible chips keep their size, and the hit area grows around them
+- * transparently — a thumb's worth of margin on a gesture this small.
+- */
+-export function CallChips({
+-  amount,
+-  onGrab,
+-}: {
+-  amount: number
+-  onGrab: (event: React.PointerEvent) => void
+-}) {
+-  return (
+-    <div
+-      className="gesture"
+-      onPointerDown={onGrab}
+-      style={{
+-        position: 'absolute',
+-        left: x(314),
+-        top: thumb(CALL_Y),
+-        width: 72,
+-        height: 72,
+-        marginLeft: -36,
+-        marginTop: -36,
+-      }}
+-    >
+-      <div
+-        className="grab"
+-        style={{
+-          position: 'absolute',
+-          inset: 9,
+-          borderRadius: '50%',
+-          background: 'rgba(241,241,239,0.06)',
+-          border: '1px dashed rgba(241,241,239,0.45)',
+-        }}
+-      />
+-      <div
+-        style={{
+-          position: 'absolute',
+-          left: 36,
+-          top: 44,
+-          transform: 'translate(-50%, -50%)',
+-        }}
+-      >
+-        <ChipStack denom={100} count={3} width={32} />
+-      </div>
+-      <div
+-        style={{
+-          position: 'absolute',
+-          left: 0,
+-          right: 0,
+-          top: -14,
+-          textAlign: 'center',
+-          fontSize: 13,
+-          whiteSpace: 'nowrap',
+-        }}
+-      >
+-        コール {formatAmount(amount)}
+-      </div>
+-    </div>
+-  )
+-}
+diff --git a/src/table/Cards.tsx b/src/table/Cards.tsx
+new file mode 100644
+index 00000000..74a8a1e7
+--- /dev/null
++++ b/src/table/Cards.tsx
+@@ -0,0 +1,43 @@
++import { CardFace } from '../ui/Card'
++import type { Card } from '../game'
++
++/** One card's width, how much of it the next covers, and how far along it sits. */
++export const CARD_W = 140
++export const CARD_OVERLAP = 33
++export const CARD_STEP = CARD_W - CARD_OVERLAP
++/** The whole pair, edge to edge. */
++export const CARDS_W = CARD_W + CARD_STEP
++
++/**
++ * The two cards side by side, face up: the showdown's only picture, and the
++ * shape the table's hand has once it is turned (designs/111).
++ */
++export function CardRow({
++  cards,
++  width = CARD_W,
++}: {
++  cards: Card[]
++  width?: number
++}) {
++  const step = width - CARD_OVERLAP
++  return (
++    <div style={{ position: 'relative', width: width + step, height: width * 1.44 }}>
++      {cards.map((card, index) => (
++        // The shadow is what makes one card sit on the other: two paper faces
++        // meeting edge to edge are one white shape (rule 3 — only what is in
++        // hand is lifted off the felt).
++        <div
++          key={index}
++          style={{
++            position: 'absolute',
++            left: index * step,
++            top: 0,
++            filter: 'drop-shadow(0 8px 18px rgba(0, 0, 0, 0.55))',
++          }}
++        >
++          <CardFace rank={card.rank} suit={card.suit} width={width} />
++        </div>
++      ))}
++    </div>
++  )
++}
+diff --git a/src/table/CommitLine.tsx b/src/table/CommitLine.tsx
+deleted file mode 100644
+index 6f66ec27..00000000
+--- a/src/table/CommitLine.tsx
++++ /dev/null
+@@ -1,38 +0,0 @@
+-import { motion } from 'motion/react'
+-import { y, Y_COMMIT } from '../ui/design'
+-
+-/**
+- * The line a drag has to cross before it counts (spec §3, principle 3): a
+- * dashed hairline while your turn is live, lit the moment the chips are
+- * past it. Nothing else in the app is allowed to glow at the same time.
+- */
+-export function CommitLine({ lit }: { lit: boolean }) {
+-  return (
+-    <div style={{ position: 'absolute', left: 0, right: 0, top: y(Y_COMMIT), pointerEvents: 'none' }}>
+-      {lit && (
+-        <div
+-          style={{
+-            position: 'absolute',
+-            left: 0,
+-            right: 0,
+-            top: -34,
+-            height: 68,
+-            background: 'radial-gradient(200px 34px at 50% 50%, rgba(241,241,239,0.14), rgba(241,241,239,0))',
+-          }}
+-        />
+-      )}
+-      <motion.div
+-        animate={{ opacity: 1 }}
+-        transition={{ duration: 0.16, ease: [0.2, 0, 0, 1] }}
+-        style={{
+-          position: 'absolute',
+-          left: 24,
+-          right: 24,
+-          height: lit ? 1.5 : 1,
+-          background: lit ? 'var(--acc)' : 'transparent',
+-          borderTop: lit ? 'none' : '1px dashed rgba(241,241,239,0.28)',
+-        }}
+-      />
+-    </div>
+-  )
+-}
+diff --git a/src/table/DragLayer.tsx b/src/table/DragLayer.tsx
+deleted file mode 100644
+index 0b41ba6f..00000000
+--- a/src/table/DragLayer.tsx
++++ /dev/null
+@@ -1,128 +0,0 @@
+-import { ChipStack } from '../ui/Chip'
+-import { y } from '../ui/design'
+-import { formatAmount, formatMultiple, type BetScale } from '../game'
+-import type { DragView } from './useBetDrag'
+-
+-/**
+- * Chips in hand (spec §4, 08): they leave the stack under the finger with no
+- * lag, the amount sits above them at 40px, and the trail back to the stack says
+- * where they came from. Only the amount and what it is a multiple of are
+- * readable while they are carried — the cards and the stack step back.
+- */
+-export function DragLayer({
+-  drag,
+-  from,
+-  scale,
+-}: {
+-  drag: DragView
+-  from: { x: number; y: number }
+-  /** What a bet drag counts in, and what one of it is called; null for a call. */
+-  scale: BetScale | null
+-}) {
+-  return (
+-    <div className="layer">
+-      <svg style={{ position: 'absolute', inset: 0, width: '100%', height: '100%' }}>
+-        <path
+-          d={`M${from.x} ${from.y} C${from.x - 4} ${from.y - 92} ${drag.x + 36} ${drag.y + 82} ${drag.x} ${drag.y}`}
+-          fill="none"
+-          stroke="rgba(241,241,239,0.2)"
+-          strokeWidth={1.5}
+-          strokeDasharray="2 7"
+-        />
+-      </svg>
+-
+-      <div
+-        style={{
+-          position: 'absolute',
+-          left: drag.x,
+-          top: drag.y,
+-          transform: 'translate(-50%, -50%)',
+-          filter: 'drop-shadow(0 8px 14px rgba(0,0,0,0.45))',
+-        }}
+-      >
+-        <ChipStack denom={500} count={4} width={48} />
+-      </div>
+-
+-      {drag.amount > 0 && (
+-        <div
+-          className="num"
+-          style={{
+-            position: 'absolute',
+-            left: drag.x,
+-            top: drag.y - 100,
+-            width: 200,
+-            marginLeft: -100,
+-            textAlign: 'center',
+-            fontSize: 40,
+-            fontWeight: 700,
+-            // past is said by the lit line and the arcs; the number stays put.
+-            color: 'var(--fg)',
+-          }}
+-        >
+-          {formatAmount(drag.amount)}
+-        </div>
+-      )}
+-
+-      {/* The multiple the amount is, so a bet is chosen by shape — half the pot,
+-          three times the bet — and not by reading a number mid-swipe. */}
+-      {scale !== null && drag.amount > 0 && (
+-        <div
+-          className="num"
+-          style={{
+-            position: 'absolute',
+-            left: drag.x,
+-            top: drag.y - 50,
+-            width: 200,
+-            marginLeft: -100,
+-            textAlign: 'center',
+-            fontSize: 12,
+-            letterSpacing: '0.04em',
+-            color: 'var(--fg-64)',
+-          }}
+-        >
+-          {scale.of === 'pot' ? 'ポット' : 'ベット'}の {formatMultiple(drag.amount / scale.unit)} 倍
+-        </div>
+-      )}
+-
+-      {drag.past && (
+-        <svg
+-          width={60}
+-          height={20}
+-          style={{ position: 'absolute', left: drag.x - 30, top: drag.y - 80, pointerEvents: 'none' }}
+-        >
+-          <g stroke="rgba(241,241,239,0.5)" strokeWidth={1.6} fill="none" strokeLinecap="round">
+-            <path d="M12 3 a10 10 0 0 0 0 14" />
+-            <path d="M48 3 a10 10 0 0 1 0 14" />
+-          </g>
+-        </svg>
+-      )}
+-
+-      {/* The all-in long press is spoken here, in the carry, where it happens
+-          (issue #67) — and only for a bet carry: the timer lives on the stack's
+-          grab alone, so the call never promotes. FirstHint keeps to peek,
+-          knock and fold: hints stay auxiliary and never grow a fourth frame. */}
+-      <div
+-        style={{
+-          position: 'absolute',
+-          left: 0,
+-          right: 0,
+-          // Two lines end just above the safe area (810 at 844): the bottom
+-          // band is the home indicator's.
+-          top: y(770),
+-          textAlign: 'center',
+-          fontSize: 11,
+-          lineHeight: 1.7,
+-          color: 'var(--fg-50)',
+-        }}
+-      >
+-        ラインを越えると確定 ・ 手前で離すと戻る
+-        {drag.kind === 'bet' && (
+-          <>
+-            <br />
+-            押さえたままにするとオールイン
+-          </>
+-        )}
+-      </div>
+-    </div>
+-  )
+-}
+diff --git a/src/table/FirstHint.tsx b/src/table/FirstHint.tsx
+deleted file mode 100644
+index d3f924c3..00000000
+--- a/src/table/FirstHint.tsx
++++ /dev/null
+@@ -1,199 +0,0 @@
+-import { useState } from 'react'
+-import { motion } from 'motion/react'
+-import { x, y, thumb, HAND_CY } from '../ui/design'
+-import { CardBack } from '../ui/Card'
+-
+-interface Page {
+-  title: string
+-  note: string
+-  at: { x: number; y: number }
+-  arrow: 'down' | 'up' | 'knock'
+-}
+-
+-/**
+- * 10 — the hint that appears on your first turn and never again (spec §4): a
+- * fingertip, a ghost of where the cards go, and one line. The other two
+- * gestures are drawn in the same shape.
+- *
+- * It is a help, not a step in the game, so it never moves on its own: a tap
+- * turns the page, so a player who is reading is not hurried and one who already
+- * knows the gestures is one tap from the table.
+- */
+-const PAGES: Page[] = [
+-  { title: '押したまま、手前に', note: '離すと、伏せたまま戻ります', at: { x: 196, y: 700 }, arrow: 'down' },
+-  { title: '卓を 2 回たたく', note: 'ノックでチェック', at: { x: 195, y: 410 }, arrow: 'knock' },
+-  { title: 'カードを上へ', note: 'スワイプでフォールド', at: { x: 196, y: 700 }, arrow: 'up' },
+-]
+-
+-export function FirstHint({ onDone }: { onDone: () => void }) {
+-  const [page, setPage] = useState(0)
+-  const last = page + 1 >= PAGES.length
+-
+-  const next = () => {
+-    if (last) onDone()
+-    else setPage(page + 1)
+-  }
+-
+-  const current = PAGES[page]
+-
+-  return (
+-    <div
+-      className="gesture"
+-      onPointerDown={next}
+-      style={{ position: 'absolute', inset: 0, background: 'rgba(7,7,8,0.62)' }}
+-    >
+-      {/* where the cards will be once they are held: a ghost centred under each
+-          lifted card */}
+-      <div
+-        style={{ position: 'absolute', left: x(65), top: thumb(HAND_CY + 40), marginTop: -69, opacity: 0.3 }}
+-      >
+-        <CardBack width={108} />
+-      </div>
+-      <div
+-        style={{ position: 'absolute', left: x(159), top: thumb(HAND_CY + 36), marginTop: -69, opacity: 0.22 }}
+-      >
+-        <CardBack width={108} />
+-      </div>
+-
+-      <div
+-        style={{
+-          position: 'absolute',
+-          left: x(current.at.x),
+-          top: y(current.at.y),
+-          width: 68,
+-          height: 76,
+-          marginLeft: -34,
+-          marginTop: -38,
+-          borderRadius: '50%',
+-          background: 'rgba(241,241,239,0.13)',
+-        }}
+-      />
+-      <div
+-        style={{
+-          position: 'absolute',
+-          left: x(current.at.x),
+-          top: y(current.at.y),
+-          width: 42,
+-          height: 42,
+-          marginLeft: -21,
+-          marginTop: -21,
+-          borderRadius: '50%',
+-          border: '2px solid rgba(241,241,239,0.85)',
+-        }}
+-      />
+-      <div
+-        style={{
+-          position: 'absolute',
+-          left: x(current.at.x),
+-          top: y(current.at.y),
+-          width: 12,
+-          height: 12,
+-          marginLeft: -6,
+-          marginTop: -6,
+-          borderRadius: '50%',
+-          background: 'rgba(241,241,239,0.55)',
+-        }}
+-      />
+-
+-      {current.arrow === 'knock' ? (
+-        <svg
+-          width={120}
+-          height={120}
+-          style={{
+-            position: 'absolute',
+-            left: x(current.at.x),
+-            top: y(current.at.y),
+-            marginLeft: -60,
+-            marginTop: -60,
+-          }}
+-        >
+-          <circle cx={60} cy={60} r={34} fill="none" stroke="rgba(241,241,239,0.4)" strokeWidth={2} />
+-          <circle cx={60} cy={60} r={52} fill="none" stroke="rgba(241,241,239,0.18)" strokeWidth={2} />
+-        </svg>
+-      ) : (
+-        <svg
+-          width={40}
+-          height={70}
+-          style={{
+-            position: 'absolute',
+-            left: x(196),
+-            marginLeft: -20,
+-            top: current.arrow === 'down' ? y(726) : y(724),
+-          }}
+-        >
+-          <g
+-            transform={current.arrow === 'up' ? 'rotate(180 20 35)' : undefined}
+-            fill="none"
+-            stroke="var(--acc)"
+-            strokeLinecap="round"
+-          >
+-            <path d="M20 2 V58" strokeWidth={2} strokeOpacity={0.55} strokeDasharray="1 8" />
+-            <path d="M11 48 l9 14 l9 -14" strokeWidth={2} strokeOpacity={0.9} />
+-          </g>
+-        </svg>
+-      )}
+-
+-      <div
+-        style={{
+-          position: 'absolute',
+-          left: 0,
+-          right: 0,
+-          top: y(448),
+-          textAlign: 'center',
+-          fontSize: 17,
+-          letterSpacing: '0.04em',
+-        }}
+-      >
+-        {current.title}
+-      </div>
+-      <div
+-        style={{
+-          position: 'absolute',
+-          left: 0,
+-          right: 0,
+-          top: y(477),
+-          textAlign: 'center',
+-          fontSize: 13,
+-          color: 'var(--fg-64)',
+-        }}
+-      >
+-        {current.note}
+-      </div>
+-
+-      <div
+-        style={{
+-          position: 'absolute',
+-          left: 0,
+-          right: 0,
+-          top: y(529),
+-          display: 'flex',
+-          justifyContent: 'center',
+-          gap: 18,
+-        }}
+-      >
+-        {PAGES.map((_, index) => (
+-          <motion.div
+-            key={index}
+-            animate={{ opacity: index === page ? 0.9 : 0.22 }}
+-            style={{ width: 6, height: 6, borderRadius: '50%', background: 'var(--acc)' }}
+-          />
+-        ))}
+-      </div>
+-
+-      <div
+-        style={{
+-          position: 'absolute',
+-          left: 0,
+-          right: 0,
+-          top: y(803),
+-          textAlign: 'center',
+-          fontSize: 11,
+-          letterSpacing: '0.04em',
+-          color: 'var(--fg-64)',
+-        }}
+-      >
+-        どこでもタップで{last ? '閉じる' : '次へ'}
+-      </div>
+-    </div>
+-  )
+-}
+diff --git a/src/table/Hand.tsx b/src/table/Hand.tsx
+index 6f17d171..4c61879c 100644
+--- a/src/table/Hand.tsx
++++ b/src/table/Hand.tsx
+@@ -1,229 +1,129 @@
+-import { useEffect, useRef, useState } from 'react'
+-import { motion } from 'motion/react'
++import { useState } from 'react'
+ import { CardBack, CardFace } from '../ui/Card'
+-import { thumb, x, HAND_CY } from '../ui/design'
++import { y } from '../ui/design'
+ import { usePrefersReducedMotion } from '../ui/usePrefersReducedMotion'
+-import { vibrate } from '../haptics'
+-import { foldArmed } from './foldThreshold'
+ import type { Card } from '../game'
++import { CARD_STEP, CARD_W, CARDS_W } from './Cards'
+ 
+-/**
+- * The two cards are the other thing a seat shows the table: at 112 they read
+- * from across it, and the lift takes them to 132. The fan starts at 64 rather
+- * than the mock-up's 84, which was measured for 96: at 112 the second card
+- * reaches the call chips' band on a 375-wide phone instead.
+- */
+-const W = 112
+-const H = W * 1.44
++/** The card, and the pair's own measurements, come from the shared row. */
++const W = CARD_W
++const STEP = CARD_STEP
++const TOTAL = CARDS_W
+ 
+-/** Held: the cards come up out of the field, larger and face up. */
+-const PEEK = [
+-  { x: -1, y: 15, rotate: -8, scale: 132 / W },
+-  { x: 9, y: 9, rotate: 6, scale: 132 / W },
+-]
+-const REST = [
+-  { x: 0, y: 0, rotate: -7, scale: 1 },
+-  { x: 0, y: 0, rotate: 7, scale: 1 },
+-]
++/** How far the hand slides over while a thumb is on it, in px. */
++export const LIFT = 55
+ 
+-/** How far the cards ride the finger before the ride is capped, in px. */
+-const RIDE = 150
+-/** The gallery's fixed armed carry holds the cards this far up. */
+-const ARMED_LIFT = 120
++/** How long the pair takes to slide over, and a face to turn, in ms. */
++const SLIDE = 160
++const TURN = 120
++
++/** Where the middle of the hand sits, in design px from the top. */
++const HAND_CY = 712
+ 
+ /**
+- * Your two cards: pressed to see them, carried up to fold (spec §4, 07 and §5).
+- * Neither hands the screen a button — the gesture is the thing.
++ * Your two cards, side by side and named in the corner they are read from.
++ *
++ * Pressing one turns them over and slides the pair to the right — the odds take
++ * the room that opens on the left — and lifting the thumb turns them back. That
++ * is the whole of the hand's own behaviour: folding is a button now, on the row
++ * above, so nothing here can fold a hand by accident (designs/111, rule 5:
++ * everything is a press, and the only drag is the raise's amount).
+  *
+- * Crossing the fold threshold does not commit (issue #67): it only arms the
+- * fold — the word shows and the cards ride the finger — and the commit waits
+- * for the finger to lift. Released short of the line, the carry comes back.
++ * The turn and the slide are CSS transitions on plain style, not an animation
++ * library's: a card that is face-down must be face-down on the first paint,
++ * whatever the browser decides to do with a script-driven keyframe.
+  */
+ export function Hand({
+   cards,
+   folded,
+   dimmed,
+   onPeek,
+-  onFold,
+-  peek: fixedPeek,
+-  arm: fixedArm,
++  fixed,
+ }: {
+   cards: Card[]
+   folded: boolean
+   dimmed: boolean
+   onPeek: (peeking: boolean) => void
+-  onFold: () => void
+-  /** Dev gallery only: hold the lifted state open without a gesture. */
+-  peek?: boolean
+-  /** Dev gallery only: hold the armed fold carry open without a gesture. */
+-  arm?: boolean
++  /** Dev gallery only: hold the lifted state open without a thumb. */
++  fixed?: boolean
+ }) {
+   const [holding, setHolding] = useState(false)
+-  const [armed, setArmed] = useState(false)
+-  const [riding, setRiding] = useState(0)
+-  // A fixed state (the dev gallery) is a picture, not a movement: it shows the
+-  // lifted arrangement even when reduced motion would keep the cards in place.
+-  const peeking = fixedPeek ?? fixedArm ?? holding
+-  // Lifting a card is the one movement rule 6 replaces; the face still comes
+-  // in on a 120ms crossfade, so pressing is as legible as it was.
++  const peeking = fixed === true || holding
+   const still = usePrefersReducedMotion()
+-  const armed$ = useRef(false)
+-  const armedNow = fixedArm ?? armed
+-  // The fixed armed carry holds the cards partway up the finger's line.
+-  const ride = fixedArm ? ARMED_LIFT : riding
+-  const origin = useRef<number | null>(null)
+-  const folded$ = useRef(false)
+-  folded$.current = folded
+ 
+-  // After a fold the ride is spent; a dealt hand starts from the felt again.
+-  useEffect(() => {
+-    if (!folded) setRiding(0)
+-  }, [folded])
++  if (folded) {
++    return (
++      <div
++        style={{
++          position: 'absolute',
++          left: 0,
++          right: 0,
++          top: y(HAND_CY - 10),
++          textAlign: 'center',
++          fontSize: 13,
++          letterSpacing: '0.18em',
++          textIndent: '0.18em',
++          color: 'var(--fg-50)',
++        }}
++      >
++        フォールド
++      </div>
++    )
++  }
+ 
+-  const start = (event: React.PointerEvent) => {
+-    if (folded) return
++  const down = (event: React.PointerEvent) => {
+     event.currentTarget.setPointerCapture(event.pointerId)
+-    origin.current = event.clientY
+-    armed$.current = false
+-    setArmed(false)
+-    setRiding(0)
+     setHolding(true)
+     onPeek(true)
+   }
+ 
+-  const move = (event: React.PointerEvent) => {
+-    if (origin.current === null || folded$.current) return
+-    // Upward travel is a fold carry; staying put is a peek. The threshold is
+-    // far enough that a thumb resting on the cards never folds them by
+-    // accident, and passing it only arms — release makes the decision.
+-    const travel = origin.current - event.clientY
+-    const past = foldArmed(travel)
+-    if (past && !armed$.current) {
+-      // A light tap says the line is crossed; the heavy beat and the flip stay
+-      // with the commit itself.
+-      vibrate('light')
+-    }
+-    armed$.current = past
+-    setArmed(past)
+-    if (travel > 0) setRiding(Math.min(travel, RIDE))
+-  }
+-
+-  const settle = (commit: boolean) => {
+-    // A cancelled pointer never commits: only a lifted finger past the line does.
+-    const decided = commit && origin.current !== null && armed$.current && !folded$.current
+-    origin.current = null
+-    armed$.current = false
+-    setArmed(false)
++  const up = () => {
+     setHolding(false)
+     onPeek(false)
+-    if (decided) {
+-      // The ride eases out with the fold itself; resetting it here would snap.
+-      onFold()
+-    } else {
+-      setRiding(0)
+-    }
+   }
+ 
+-  const target = (index: number) => {
+-    if (folded) {
+-      if (still) return { ...REST[index], opacity: 0 }
+-      return { y: -320, rotate: index === 0 ? -22 : 20, scale: 1, opacity: 0 }
+-    }
+-    if (peeking && (!still || fixedPeek !== undefined || fixedArm !== undefined))
+-      return { ...PEEK[index], opacity: 1 }
+-    return { ...REST[index], opacity: 1 }
+-  }
++  const turn = still ? undefined : `opacity ${TURN}ms linear`
+ 
+   return (
+     <div
+       className="gesture"
++      onPointerDown={down}
++      onPointerUp={up}
++      onPointerCancel={up}
+       style={{
+         position: 'absolute',
+-        left: x(64),
+-        top: thumb(HAND_CY),
+-        width: W,
+-        height: H,
+-        marginTop: -H / 2,
++        left: '50%',
++        // The pair slides over to make room for the odds; the transition is the
++        // same one the faces turn on, so the screen moves as one thing.
++        marginLeft: -TOTAL / 2 + (peeking ? LIFT : 0),
++        transition: still ? undefined : `margin-left ${SLIDE}ms cubic-bezier(0.2, 0, 0, 1)`,
++        top: y(HAND_CY - (W * 1.44) / 2),
++        width: TOTAL,
++        height: W * 1.44,
+       }}
+-      onPointerDown={start}
+-      onPointerMove={move}
+-      onPointerUp={() => settle(true)}
+-      onPointerCancel={() => settle(false)}
+     >
+-      <motion.div
+-        animate={{ y: folded ? 0 : ride }}
+-        transition={{
+-          duration: folded ? 0.22 : still ? 0 : 0.16,
+-          ease: [0.2, 0, 0, 1],
+-        }}
+-        style={{ position: 'absolute', inset: 0 }}
+-      >
+-        {/* The word rides with the cards: it sits a fixed distance above the
+-            card tops, so crossing the line always shows it, never under them. */}
+-        {armedNow && (
+-          <div
+-            style={{
+-              position: 'absolute',
+-              left: 0,
+-              width: 180,
+-              top: -64,
+-              textAlign: 'center',
+-              fontSize: 34,
+-              color: 'var(--acc)',
+-              whiteSpace: 'nowrap',
+-            }}
+-          >
+-            フォールド
+-          </div>
+-        )}
+-        {cards.map((card, index) => (
+-          <motion.div
+-            key={index}
+-            animate={target(index)}
+-            transition={{
+-              duration: still ? 0.12 : folded ? 0.22 : peeking ? 0.24 : 0.18,
+-              ease: folded ? [0.4, 0, 0.7, 0.2] : [0.2, 0, 0, 1],
+-            }}
+-            style={{ position: 'absolute', left: index * 84, top: 0, width: W, height: H }}
+-          >
+-            <motion.div
+-              animate={{ opacity: peeking ? 0 : 1 }}
+-              transition={{ duration: 0.12 }}
+-              style={{ position: 'absolute', inset: 0 }}
+-            >
+-              <CardBack width={W} dim={dimmed && !peeking ? 0.45 : 1} />
+-            </motion.div>
+-            <motion.div
+-              animate={{ opacity: peeking ? 1 : 0 }}
+-              transition={{ duration: 0.12 }}
+-              style={{ position: 'absolute', inset: 0 }}
+-            >
+-              <CardFace rank={card.rank} suit={card.suit} width={W} />
+-            </motion.div>
+-          </motion.div>
+-        ))}
+-      </motion.div>
+-
+-      {/* Folded, the cards leave the field and the word takes their place. The
+-          cards alone said it only while they were flying; from the next seat
+-          the empty felt of a folded player has to say it for the rest of the
+-          hand, so the word stays where the cards were. */}
+-      {folded && (
++      {cards.map((card, index) => (
++        // The shadow makes one card sit on the other: two paper faces meeting
++        // edge to edge are one white shape (designs/111, rule 3).
+         <div
++          key={index}
+           style={{
+             position: 'absolute',
+-            left: W / 2,
+-            top: H / 2,
+-            transform: 'translate(-50%,-50%)',
+-            fontSize: 34,
+-            letterSpacing: '0.06em',
+-            whiteSpace: 'nowrap',
+-            color: 'var(--fg)',
++            left: index * STEP,
++            top: 0,
++            width: W,
++            height: W * 1.44,
++            filter: 'drop-shadow(0 8px 18px rgba(0, 0, 0, 0.55))',
+           }}
+         >
+-          フォールド
++          <div style={{ position: 'absolute', inset: 0, opacity: peeking ? 0 : 1, transition: turn }}>
++            <CardBack width={W} dim={dimmed ? 0.45 : 1} />
++          </div>
++          <div style={{ position: 'absolute', inset: 0, opacity: peeking ? 1 : 0, transition: turn }}>
++            <CardFace rank={card.rank} suit={card.suit} width={W} />
++          </div>
+         </div>
+-      )}
++      ))}
+     </div>
+   )
+ }
+diff --git a/src/table/Knock.tsx b/src/table/Knock.tsx
+deleted file mode 100644
+index ae902ade..00000000
+--- a/src/table/Knock.tsx
++++ /dev/null
+@@ -1,117 +0,0 @@
+-import { useRef, useState } from 'react'
+-import { motion } from 'motion/react'
+-import { y } from '../ui/design'
+-
+-interface Ripple {
+-  id: number
+-  x: number
+-  y: number
+-  strong: boolean
+-}
+-
+-const WINDOW = 320
+-const LIFE = 480
+-
+-/**
+- * Knock twice on the table to check (spec §4, 06 and §5). Two taps inside 320ms
+- * commit; a single tap is worth nothing, so a thumb landing on the felt by
+- * accident never checks. The ripple is the confirmation, and the word says what
+- * went out.
+- */
+-export function Knock({ enabled, onCheck }: { enabled: boolean; onCheck: () => void }) {
+-  const [ripples, setRipples] = useState<Ripple[]>([])
+-  const [label, setLabel] = useState<Ripple | null>(null)
+-  const last = useRef(0)
+-
+-  const tap = (event: React.PointerEvent) => {
+-    if (!enabled) return
+-    const now = performance.now()
+-    const strong = now - last.current < WINDOW
+-    last.current = strong ? 0 : now
+-    const ripple = { id: now, x: event.clientX, y: event.clientY, strong }
+-    setRipples((all) => [...all, ripple])
+-    window.setTimeout(() => {
+-      setRipples((all) => all.filter((r) => r.id !== ripple.id))
+-      setLabel((current) => (current?.id === ripple.id ? null : current))
+-    }, LIFE + 140)
+-    if (strong) {
+-      setLabel(ripple)
+-      onCheck()
+-    }
+-  }
+-
+-  return (
+-    <>
+-      <div
+-        className="gesture"
+-        onPointerDown={tap}
+-        style={{
+-          position: 'absolute',
+-          left: 0,
+-          right: 0,
+-          top: y(250),
+-          height: y(310),
+-          // An inert band over the felt is not a target: while the knock cannot
+-          // fire it must not swallow taps meant for what is drawn beneath it —
+-          // the dealer's button on this screen sits in this band.
+-          pointerEvents: enabled ? undefined : 'none',
+-        }}
+-      />
+-      <div className="layer">
+-        {ripples.map((ripple) => (
+-          <div key={ripple.id} style={{ position: 'absolute', left: ripple.x, top: ripple.y }}>
+-            <motion.div
+-              initial={{ scale: 0.4, opacity: 0.5 }}
+-              animate={{ scale: ripple.strong ? 2.6 : 2, opacity: 0 }}
+-              transition={{ duration: LIFE / 1000, ease: [0.2, 0, 0, 1] }}
+-              style={{
+-                position: 'absolute',
+-                left: -26,
+-                top: -26,
+-                width: 52,
+-                height: 52,
+-                borderRadius: '50%',
+-                border: '2px solid rgba(241,241,239,0.45)',
+-              }}
+-            />
+-            {ripple.strong && (
+-              <motion.div
+-                initial={{ scale: 0.6, opacity: 0.4 }}
+-                animate={{ scale: 3.4, opacity: 0 }}
+-                transition={{ duration: 0.6, ease: [0.2, 0, 0, 1] }}
+-                style={{
+-                  position: 'absolute',
+-                  left: -26,
+-                  top: -26,
+-                  width: 52,
+-                  height: 52,
+-                  borderRadius: '50%',
+-                  border: '2px solid rgba(241,241,239,0.16)',
+-                }}
+-              />
+-            )}
+-          </div>
+-        ))}
+-        {label && (
+-          <motion.div
+-            key={label.id}
+-            initial={{ opacity: 1 }}
+-            animate={{ opacity: 0 }}
+-            transition={{ duration: 0.62, ease: 'easeOut' }}
+-            style={{
+-              position: 'absolute',
+-              left: 0,
+-              right: 0,
+-              top: label.y - 17,
+-              textAlign: 'center',
+-              fontSize: 34,
+-              color: 'var(--acc)',
+-            }}
+-          >
+-            チェック
+-          </motion.div>
+-        )}
+-      </div>
+-    </>
+-  )
+-}
+diff --git a/src/table/Numbers.tsx b/src/table/Numbers.tsx
+new file mode 100644
+index 00000000..4a1990be
+--- /dev/null
++++ b/src/table/Numbers.tsx
+@@ -0,0 +1,80 @@
++import { useLayoutEffect, useRef, useState } from 'react'
++import { x, y } from '../ui/design'
++import { BAND, fitTier, formatCompact, TIERS } from './numbers'
++
++/**
++ * The bet and the stack, the biggest thing on the screen (designs/111,
++ * palm-table). They share one band: the bet at the left in 朱 — it is the number
++ * the hand turns on — and the stack at the right, which the seats across the
++ * table read from your phone.
++ *
++ * A number that grows a digit comes down a tier rather than running into the
++ * other, and the tier is chosen from the width the two would take rather than
++ * from laying them out first: the band's height and baseline are fixed, so a
++ * bigger stack never moves anything below it.
++ */
++export function Numbers({
++  bet,
++  stack,
++  dim,
++}: {
++  bet: number
++  stack: number
++  /**
++   * A number that is not yours to move yet: the bet goes dark 朱 and the stack
++   * greys, which is the whole of what the wait state changes up here.
++   */
++  dim: boolean
++}) {
++  const betText = formatCompact(bet)
++  const stackText = formatCompact(stack)
++  const band = useRef<HTMLDivElement>(null)
++  const [room, setRoom] = useState(342)
++
++  useLayoutEffect(() => {
++    const measured = band.current?.getBoundingClientRect().width
++    if (measured !== undefined && measured > 0) setRoom(measured)
++  }, [])
++
++  const tier = fitTier(betText, stackText, room)
++  const size = TIERS[tier]
++
++  return (
++    <div style={{ position: 'absolute', left: x(24), right: x(24), top: y(BAND.label) }}>
++      <div style={{ display: 'flex', justifyContent: 'space-between', lineHeight: 1 }}>
++        <span style={label}>ベット</span>
++        <span style={label}>スタック</span>
++      </div>
++      {/* One row, two baselines: the numbers are different sizes and sit on the
++          same line, which is the only alignment a bet and a stack have. */}
++      <div
++        ref={band}
++        style={{
++          display: 'flex',
++          alignItems: 'baseline',
++          justifyContent: 'space-between',
++          height: BAND.baseline - BAND.label - 11,
++          marginTop: 8,
++          opacity: dim ? 0.45 : 1,
++        }}
++      >
++        <span
++          className="num"
++          style={{ fontSize: size.bet, lineHeight: 1, color: 'var(--acc)' }}
++        >
++          {betText}
++        </span>
++        <span className="num" style={{ fontSize: size.stack, lineHeight: 1 }}>
++          {stackText}
++        </span>
++      </div>
++    </div>
++  )
++}
++
++const label = {
++  fontSize: 11,
++  fontWeight: 500,
++  letterSpacing: '0.12em',
++  color: 'var(--muted)',
++} as const
+diff --git a/src/table/OddsPanel.tsx b/src/table/OddsPanel.tsx
+index 965889d5..309431b1 100644
+--- a/src/table/OddsPanel.tsx
++++ b/src/table/OddsPanel.tsx
+@@ -1,70 +1,64 @@
+-import { motion } from 'motion/react'
+ import { categoryName } from '../../game/hand'
+-import { thumb, x, HAND_CY } from '../ui/design'
+-import type { CategoryOdds } from '../../game/odds'
++import { y } from '../ui/design'
++import { usePrefersReducedMotion } from '../ui/usePrefersReducedMotion'
+ 
+-/** How many of the strongest categories the panel shows, and its cutoff. */
+-const SHOWN = 4
+-const FLOOR = 0.02
++/** Where the seven rows start, how far apart they are and how wide, in design px. */
++const TOP = 618
++const LINE = 17.5
++const WIDTH = 86
+ 
+ /**
+- * Where a lifted hand ends, measured from the hand's own left edge: the second
+- * card sits 84px along, and the lift widens it from 112 to 132 and carries it
+- * 9px right — 84 + 112 + 10 + 9 = 215px past `x(64)`. Everything to the right
+- * of that is the felt the panel may use: about 105px on the design's 390, and
+- * less on a narrower screen. That is narrower than a category name, so a name
+- * wraps rather than running onto the cards.
+- */
+-const CARDS_RIGHT = `calc(${x(64)} + 215px)`
+-
+-/**
+- * What the hand is likely to become, read while the cards are held. It sits in
+- * the felt to the right of the hand: the cards under the thumb are the peek,
+- * and the felt above them is where the fold gesture travels. It takes no
+- * pointer events, so neither gesture is the panel's.
++ * What the hand is likely to become, read while a thumb is on the cards
++ * (designs/111, palm-table-peek).
+  *
+- * Its edges are the screen's, not the hand's — the hand's own box is one card
+- * wide, and the panel beside it starts where the lifted cards end.
++ * The rows are "this or better" — a table asks whether it will make a flush,
++ * not whether a flush will be exactly what it ends with — so each is the sum of
++ * that category and every stronger one. Seven rows, one pair through four of a
++ * kind: a straight flush is rare enough to live inside the flush row, and a high
++ * card is not a hand anyone is waiting for.
++ *
++ * It sits in the room the hand opens by sliding right, to the left of the cards,
++ * and takes no pointer events: the thumb stays the hand's. The rows rise from
++ * one pair to four of a kind, so the numbers fall as the hand gets rarer — the
++ * shape reads at a glance without reading a word.
+  */
+-export function OddsPanel({ odds, peeking }: { odds: CategoryOdds[]; peeking: boolean }) {
+-  const shown = odds.filter((odd) => odd.probability >= FLOOR).slice(0, SHOWN)
++export function OddsPanel({
++  odds,
++  peeking,
++}: {
++  odds: { category: number; probability: number }[]
++  peeking: boolean
++}) {
++  const still = usePrefersReducedMotion()
+   return (
+-    <motion.div
+-      animate={{ opacity: peeking ? 1 : 0 }}
+-      transition={{ duration: 0.12 }}
++    <div
+       style={{
+         position: 'absolute',
+-        left: CARDS_RIGHT,
+-        right: 6,
+-        top: thumb(HAND_CY - 52),
+-        textAlign: 'right',
++        left: 24,
++        width: WIDTH,
++        top: y(TOP),
+         pointerEvents: 'none',
+-        color: 'var(--fg-64)',
+-        fontSize: 11,
+-        lineHeight: 1.8,
+-        letterSpacing: '0.04em',
++        fontSize: 12,
++        lineHeight: `${LINE}px`,
++        color: 'var(--muted)',
++        opacity: peeking ? 1 : 0,
++        transition: still ? undefined : 'opacity 120ms linear',
+       }}
+     >
+-      {shown.map((odd) => (
+-        <div key={odd.category} style={{ display: 'flex', gap: 6, justifyContent: 'flex-end' }}>
+-          {/* `min-width: 0` is what lets this shrink below its text, so a long
+-              name breaks into the column and keeps the row right-aligned; the
+-              percentage beside it never narrows. */}
+-          <span style={{ color: 'var(--fg-50)', minWidth: 0 }}>
+-            {categoryName(odd.category)}
++      {odds.map((odd) => (
++        <div key={odd.category} style={{ display: 'flex', justifyContent: 'space-between', gap: 6 }}>
++          <span style={{ whiteSpace: 'nowrap' }}>{categoryName(odd.category)}</span>
++          <span className="num" style={{ color: 'var(--fg)', flexShrink: 0 }}>
++            {format(odd.probability)}
+           </span>
+-          {/* A category the hand already holds is not a chance: a percentage
+-              beside it reads as though the hand were still to come, so it is
+-              named as held instead. */}
+-          {odd.made ? (
+-            <span style={{ flexShrink: 0 }}>成立中</span>
+-          ) : (
+-            <span className="num" style={{ flexShrink: 0 }}>
+-              {Math.round(odd.probability * 100)}%
+-            </span>
+-          )}
+         </div>
+       ))}
+-    </motion.div>
++    </div>
+   )
+ }
++
++/** A whole percentage as a whole number, and anything smaller with one decimal. */
++function format(probability: number): string {
++  const percent = probability * 100
++  return `${percent < 1 ? percent.toFixed(1) : Math.round(percent)}%`
++}
+diff --git a/src/table/RaiseSheet.tsx b/src/table/RaiseSheet.tsx
+new file mode 100644
+index 00000000..c269dd3d
+--- /dev/null
++++ b/src/table/RaiseSheet.tsx
+@@ -0,0 +1,266 @@
++import { useRef, useState } from 'react'
++import { motion } from 'motion/react'
++import { formatAmount, formatMultiple } from '../game'
++import { y } from '../ui/design'
++import { usePrefersReducedMotion } from '../ui/usePrefersReducedMotion'
++import {
++  raiseAmount,
++  raisePosition,
++  raiseReference,
++  RAISE_STEPS,
++  stepPosition,
++  type RaiseTrack,
++} from './raise'
++
++/** The chips a stepper moves, either side of the amount. */
++const STEPS = [-5, -1, 1, 5] as const
++
++/** The sheet's height at the design's 844, and the least it is ever given. */
++const SHEET = 400
++
++/**
++ * The raise, from the bottom (designs/111, palm-table-raise).
++ *
++ * A sheet rather than a gesture: the amount is set on the track — the one drag
++ * the design keeps — or by the four chip steppers beside it, and confirmed by
++ * the button. It covers the table while it is up, because the amount is the only
++ * thing being decided and the felt behind it is dimmed like a thing put down.
++ *
++ * The track counts in multiples of the price to call: 2× is the smallest legal
++ * raise, 3× is the reference the thumb starts on, 5× sits six tenths along, and
++ * the right end is the whole stack.
++ */
++export function RaiseSheet({
++  track,
++  onConfirm,
++  onClose,
++}: {
++  track: RaiseTrack
++  onConfirm: (amount: number) => void
++  onClose: () => void
++}) {
++  const [amount, setAmount] = useState(() => raiseReference(track))
++  const bar = useRef<HTMLDivElement>(null)
++  const held = useRef(false)
++  const still = usePrefersReducedMotion()
++  const reference = raiseReference(track)
++  const allIn = amount >= track.max
++  const position = raisePosition(amount, track)
++
++  const slide = (event: React.PointerEvent) => {
++    const rect = bar.current?.getBoundingClientRect()
++    if (!rect || rect.width === 0) return
++    setAmount(raiseAmount((event.clientX - rect.left) / rect.width, track))
++  }
++
++  const nudge = (chips: number) => setAmount(raiseAmount(raisePosition(amount + chips, track), track))
++
++  return (
++    <motion.div
++      initial={{ y: still ? 0 : SHEET }}
++      animate={{ y: 0 }}
++      transition={{ duration: still ? 0 : 0.24, ease: [0.2, 0, 0, 1] }}
++      className="gesture"
++      style={{
++        position: 'absolute',
++        left: 0,
++        right: 0,
++        // The design starts the sheet at 444 of 844; the min() keeps it deep
++        // enough to hold its rows on a shorter phone rather than crowding them.
++        top: `min(${y(444)}, calc(100% - ${SHEET}px))`,
++        bottom: 0,
++        background: 'var(--bg-800)',
++        borderRadius: '24px 24px 0 0',
++        boxShadow: '0 -1px 0 rgba(246, 244, 238, 0.06)',
++      }}
++    >
++      <div
++        style={{
++          position: 'absolute',
++          left: '50%',
++          top: 14,
++          width: 44,
++          height: 4,
++          marginLeft: -22,
++          borderRadius: 2,
++          background: 'var(--bg-700)',
++        }}
++      />
++
++      {STEPS.map((chips, index) => (
++        <button
++          key={chips}
++          type="button"
++          onClick={() => nudge(chips)}
++          aria-label={chips > 0 ? `${chips} 増やす` : `${-chips} 減らす`}
++          style={{
++            position: 'absolute',
++            left: index < 2 ? 24 + index * 56 : 314 - (3 - index) * 56,
++            top: 52,
++            width: 52,
++            height: 52,
++            borderRadius: '50%',
++            border: '1px solid rgba(246, 244, 238, 0.18)',
++            fontSize: 15,
++            fontVariantNumeric: 'tabular-nums',
++          }}
++        >
++          {chips > 0 ? `+${chips}` : chips}
++        </button>
++      ))}
++
++      <div
++        className="num"
++        style={{
++          position: 'absolute',
++          left: 0,
++          right: 0,
++          top: 112,
++          textAlign: 'center',
++          fontSize: allIn ? 48 : 60,
++          lineHeight: 1.1,
++        }}
++      >
++        {allIn ? 'オールイン' : formatAmount(amount)}
++      </div>
++
++      <div
++        style={{
++          position: 'absolute',
++          left: 0,
++          right: 0,
++          top: 190,
++          textAlign: 'center',
++          fontSize: 12,
++          letterSpacing: '0.04em',
++          color: 'var(--muted)',
++        }}
++      >
++        {`基準 ${formatAmount(reference)}・${
++          track.unit > 0 ? formatMultiple(amount / track.unit) : '0'
++        }倍`}
++      </div>
++
++      {/* The track. The finger owns the whole row, not the 1px line: the line is
++          the scale, and a scale you have to hit exactly is not a slider. */}
++      <div
++        ref={bar}
++        onPointerDown={(event) => {
++          held.current = true
++          event.currentTarget.setPointerCapture(event.pointerId)
++          slide(event)
++        }}
++        onPointerMove={(event) => {
++          if (held.current) slide(event)
++        }}
++        onPointerUp={() => {
++          held.current = false
++        }}
++        onPointerCancel={() => {
++          held.current = false
++        }}
++        style={{ position: 'absolute', left: 24, right: 24, top: 226, height: 44 }}
++      >
++        <div
++          style={{
++            position: 'absolute',
++            left: 0,
++            right: 0,
++            top: '50%',
++            height: 1,
++            background: 'rgba(246, 244, 238, 0.18)',
++          }}
++        />
++        {Array.from({ length: 11 }, (_, index) => index / 10).map((at) => {
++          const labelled = at === 1 || RAISE_STEPS.some((step) => stepPosition(step) === at)
++          return (
++            <div
++              key={at}
++              style={{
++                position: 'absolute',
++                left: `${at * 100}%`,
++                top: '50%',
++                width: 1,
++                height: labelled ? 12 : 6,
++                marginTop: labelled ? -6 : -3,
++                background: 'rgba(246, 244, 238, 0.18)',
++              }}
++            />
++          )
++        })}
++        <div
++          style={{
++            position: 'absolute',
++            left: `${position * 100}%`,
++            top: '50%',
++            width: 18,
++            height: 18,
++            marginLeft: -9,
++            marginTop: -9,
++            borderRadius: '50%',
++            background: 'var(--acc)',
++          }}
++        />
++      </div>
++
++      {RAISE_STEPS.map((step) => (
++        <span
++          key={step}
++          style={{
++            position: 'absolute',
++            left: `calc(24px + (100% - 48px) * ${stepPosition(step)})`,
++            top: 264,
++            transform: 'translateX(-50%)',
++            fontSize: 11,
++            color: 'var(--muted)',
++            fontVariantNumeric: 'tabular-nums',
++          }}
++        >
++          {step}
++        </span>
++      ))}
++      <span style={{ position: 'absolute', right: 24, top: 264, fontSize: 11, color: 'var(--muted)' }}>
++        オールイン
++      </span>
++
++      <div
++        style={{
++          position: 'absolute',
++          left: 24,
++          right: 24,
++          bottom: `calc(var(--safe-bottom) + 15px)`,
++          display: 'flex',
++          gap: 12,
++        }}
++      >
++        <button
++          type="button"
++          onClick={() => onConfirm(amount)}
++          style={{
++            flex: 1,
++            height: 55,
++            borderRadius: 28,
++            background: 'var(--fg)',
++            color: 'var(--bg-950)',
++            fontSize: 17,
++          }}
++        >
++          {allIn ? 'オールイン' : 'レイズ'}
++        </button>
++        <button
++          type="button"
++          onClick={onClose}
++          style={{
++            width: 78,
++            height: 55,
++            borderRadius: 28,
++            border: '1px solid rgba(246, 244, 238, 0.18)',
++            fontSize: 15,
++          }}
++        >
++          戻る
++        </button>
++      </div>
++    </motion.div>
++  )
++}
+diff --git a/src/table/SeatMap.tsx b/src/table/SeatMap.tsx
+new file mode 100644
+index 00000000..1c5d101c
+--- /dev/null
++++ b/src/table/SeatMap.tsx
+@@ -0,0 +1,101 @@
++import { seatPoint } from './seats'
++import { x, y } from '../ui/design'
++
++/**
++ * The table as the seats see it (designs/111, palm-seat): a stadium — a long
++ * oval with the seats around it — and the seat in front of you is the third.
++ *
++ * Nothing here is a way to deal, and nothing here is a gesture: a seat is a
++ * place to be, and the buttons belong to the screen around it.
++ */
++
++/** The stadium's own outline, inside the seat ring. */
++const TABLE = { cx: 195, cy: 405, rx: 126, ry: 76 }
++
++/**
++ * The seat ring, shared by the seat chooser and the screen that waits for the
++ * deal. A seat with nobody in it is an outline; one that is taken is a face; the
++ * one this device holds is ringed in 朱. Nothing here is a way to deal — the
++ * seats are the table's, and the buttons belong to the screen around them.
++ */
++export function SeatMap({
++  seats,
++  taken,
++  mine,
++  chosen,
++  onChoose,
++}: {
++  seats: number
++  taken: boolean[]
++  /** The seat this device holds, if it holds one. */
++  mine: number | null
++  /** The seat under the finger, before it is sat in. */
++  chosen?: number | null
++  onChoose?: (seat: number) => void
++}) {
++  return (
++    <>
++      <div
++        style={{
++          position: 'absolute',
++          left: x(TABLE.cx - TABLE.rx),
++          top: y(TABLE.cy - TABLE.ry),
++          width: x(TABLE.rx * 2),
++          height: y(TABLE.ry * 2),
++          borderRadius: '50%',
++          border: '1px solid rgba(246, 244, 238, 0.12)',
++        }}
++      />
++      <div
++        style={{
++          position: 'absolute',
++          left: x(TABLE.cx - TABLE.rx + 8),
++          top: y(TABLE.cy - TABLE.ry + 6),
++          width: x(TABLE.rx * 2 - 16),
++          height: y(TABLE.ry * 2 - 12),
++          borderRadius: '50%',
++          border: '1px solid rgba(246, 244, 238, 0.05)',
++        }}
++      />
++      {Array.from({ length: seats }, (_, seat) => {
++        const point = seatPoint(seat, seats)
++        const isMine = mine === seat
++        const isChosen = chosen === seat
++        const held = taken[seat] === true
++        return (
++          <button
++            key={seat}
++            type="button"
++            disabled={onChoose === undefined || held}
++            aria-label={`${seat + 1}番`}
++            aria-pressed={isMine || isChosen}
++            onPointerDown={() => onChoose?.(seat)}
++            style={{
++              position: 'absolute',
++              left: x(point.x),
++              top: y(point.y),
++              width: 46,
++              height: 46,
++              marginLeft: -23,
++              marginTop: -23,
++              borderRadius: '50%',
++              display: 'grid',
++              placeItems: 'center',
++              fontSize: 12,
++              fontVariantNumeric: 'tabular-nums',
++              color: held || isMine || isChosen ? 'var(--fg)' : 'var(--fg-50)',
++              background: held ? 'var(--bg-700)' : 'transparent',
++              border: isMine || isChosen ? '2px solid var(--acc)' : '1px solid rgba(246, 244, 238, 0.18)',
++              // The ring around the seat you are taking is the one thing that
++              // says the choice is yours, so it is drawn outside the seat too.
++              boxShadow: isMine || isChosen ? '0 0 0 4px var(--bg-950)' : undefined,
++              cursor: onChoose === undefined || held ? 'default' : 'pointer',
++            }}
++          >
++            {seat + 1}
++          </button>
++        )
++      })}
++    </>
++  )
++}
+diff --git a/src/table/Stack.tsx b/src/table/Stack.tsx
+deleted file mode 100644
+index ade728c6..00000000
+--- a/src/table/Stack.tsx
++++ /dev/null
+@@ -1,44 +0,0 @@
+-import { ChipStack } from '../ui/Chip'
+-import { thumb, FEET } from '../ui/design'
+-import { formatAmount } from '../game'
+-
+-/**
+- * Your stack, at the thumb. Pressing it carries chips toward the pot; holding
+- * it takes the whole stack (spec §4, 06 and §5).
+- *
+- * The number is read from the other side of the table as much as from your own
+- * thumb: the seats at a real table glance at each other's screens, so the chips
+- * are a mark beside it and the amount is what the row is sized for.
+- */
+-export function Stack({
+-  stack,
+-  dim,
+-  onGrab,
+-}: {
+-  stack: number
+-  dim: boolean
+-  onGrab: (event: React.PointerEvent) => void
+-}) {
+-  return (
+-    <div
+-      className="gesture grab"
+-      onPointerDown={onGrab}
+-      style={{
+-        position: 'absolute',
+-        right: 24,
+-        top: thumb(FEET),
+-        transform: 'translateY(-50%)',
+-        display: 'flex',
+-        alignItems: 'center',
+-        gap: 10,
+-        borderRadius: 24,
+-        opacity: dim ? 0.35 : 1,
+-      }}
+-    >
+-      <ChipStack denom={500} count={4} width={36} />
+-      <span className="num" style={{ fontSize: 26 }}>
+-        {formatAmount(stack)}
+-      </span>
+-    </div>
+-  )
+-}
+diff --git a/src/table/foldThreshold.test.ts b/src/table/foldThreshold.test.ts
+deleted file mode 100644
+index 39122de6..00000000
+--- a/src/table/foldThreshold.test.ts
++++ /dev/null
+@@ -1,14 +0,0 @@
+-import { describe, expect, it } from 'vitest'
+-import { FOLD_THRESHOLD, foldArmed } from './foldThreshold'
+-
+-describe('foldArmed', () => {
+-  it('arms only past the threshold, never at it', () => {
+-    expect(foldArmed(FOLD_THRESHOLD)).toBe(false)
+-    expect(foldArmed(FOLD_THRESHOLD + 1)).toBe(true)
+-  })
+-
+-  it('a resting thumb or a downward travel never arms', () => {
+-    expect(foldArmed(0)).toBe(false)
+-    expect(foldArmed(-30)).toBe(false)
+-  })
+-})
+diff --git a/src/table/foldThreshold.ts b/src/table/foldThreshold.ts
+deleted file mode 100644
+index ca4f473c..00000000
+--- a/src/table/foldThreshold.ts
++++ /dev/null
+@@ -1,12 +0,0 @@
+-/**
+- * The fold carry is decided when the finger lifts, not when the travel passes
+- * the line (issue #67): past the threshold the fold only arms — the word shows
+- * and the cards ride the finger — and a release past the line commits. A thumb
+- * that slid too far can come back and release short to keep the seat.
+- */
+-export const FOLD_THRESHOLD = 44
+-
+-/** Whether an upward travel, in px, has gone far enough to arm the fold. */
+-export function foldArmed(travelUp: number): boolean {
+-  return travelUp > FOLD_THRESHOLD
+-}
+diff --git a/src/table/handStart.test.ts b/src/table/handStart.test.ts
+deleted file mode 100644
+index 9247dd87..00000000
+--- a/src/table/handStart.test.ts
++++ /dev/null
+@@ -1,14 +0,0 @@
+-import { describe, expect, it } from 'vitest'
+-import { startsHand } from './handStart'
+-
+-describe('startsHand', () => {
+-  it('is the deal, not the streets it goes on to', () => {
+-    expect(startsHand('preflop')).toBe(true)
+-    for (const phase of ['flop', 'turn', 'river'] as const) expect(startsHand(phase)).toBe(false)
+-  })
+-
+-  it('neither the wait before a deal nor the showdown after it is a new hand', () => {
+-    expect(startsHand('waiting')).toBe(false)
+-    expect(startsHand('showdown')).toBe(false)
+-  })
+-})
+diff --git a/src/table/handStart.ts b/src/table/handStart.ts
+deleted file mode 100644
+index dfaa6ed7..00000000
+--- a/src/table/handStart.ts
++++ /dev/null
+@@ -1,16 +0,0 @@
+-import type { Phase } from '../game'
+-
+-/**
+- * Whether a snapshot is a hand being dealt rather than a turn of the hand
+- * already running. A fold belongs to the hand, not to the street: the seat is
+- * out until the next deal, so a player who folded preflop is still out on the
+- * river. Clearing the fold when the flop opened brought the cards back and took
+- * the word away, and from the next seat that player looked still in it.
+- *
+- * `preflop` is the one phase a hand begins in — `startHand` sets it, and
+- * `settle` always ends a hand at `showdown` — so any other phase is the same
+- * hand, however many streets it has been through.
+- */
+-export function startsHand(phase: Phase): boolean {
+-  return phase === 'preflop'
+-}
+diff --git a/src/table/numbers.test.ts b/src/table/numbers.test.ts
+new file mode 100644
+index 00000000..7cfd46bc
+--- /dev/null
++++ b/src/table/numbers.test.ts
+@@ -0,0 +1,46 @@
++import { describe, expect, it } from 'vitest'
++import { fitTier, formatCompact, textWidth, TIERS } from './numbers'
++
++/** The room between the band's two margins at the design's 390. */
++const ROOM = 390 - 48
++
++describe('the two numbers at the top of the table', () => {
++  it('keeps the design size while the pair fits', () => {
++    expect(fitTier('5', '1,250', ROOM)).toBe(0)
++    expect(TIERS[0]).toEqual({ bet: 132, stack: 60 })
++  })
++
++  it('comes down a tier rather than letting the two meet', () => {
++    // A bet of 125 beside a stack of 1,250 is the pair that does not fit.
++    expect(fitTier('125', '1,250', ROOM)).toBe(2)
++    expect(fitTier('1,250', '12,500', ROOM)).toBeGreaterThan(1)
++    expect(fitTier('12,500', '125,000', ROOM)).toBe(TIERS.length - 1)
++  })
++
++  it('never goes past the smallest tier, even when nothing fits', () => {
++    expect(fitTier('999,999', '999,999', ROOM)).toBe(TIERS.length - 1)
++  })
++
++  it('counts the pair, not each number on its own', () => {
++    // Either number alone fits the band at the biggest size; together they do not.
++    expect(textWidth('999', TIERS[0].bet)).toBeLessThan(ROOM)
++    expect(textWidth('999', TIERS[0].bet) * 2).toBeGreaterThan(ROOM)
++    expect(fitTier('999', '999', ROOM)).toBeGreaterThan(0)
++  })
++})
++
++describe('a number in the band', () => {
++  it('is chips under six digits', () => {
++    expect(formatCompact(0)).toBe('0')
++    expect(formatCompact(5)).toBe('5')
++    expect(formatCompact(1250)).toBe('1,250')
++    expect(formatCompact(99999)).toBe('99,999')
++  })
++
++  it('is ten-thousands from six digits up', () => {
++    expect(formatCompact(100000)).toBe('10万')
++    expect(formatCompact(120000)).toBe('12万')
++    expect(formatCompact(125000)).toBe('12.5万')
++    expect(formatCompact(1250000)).toBe('125万')
++  })
++})
+diff --git a/src/table/numbers.ts b/src/table/numbers.ts
+new file mode 100644
+index 00000000..ae3e0361
+--- /dev/null
++++ b/src/table/numbers.ts
+@@ -0,0 +1,64 @@
++/**
++ * The two numbers at the top of the table, and the four steps they may come
++ * down to. The band has a fixed height and a fixed baseline: only the size
++ * inside it changes, so the rest of the screen never moves when a stack grows a
++ * digit (designs/111, palm-numbers).
++ */
++
++/** Bet and stack, largest first: the first pair that fits the band is drawn. */
++export const TIERS = [
++  { bet: 132, stack: 60 },
++  { bet: 112, stack: 52 },
++  { bet: 96, stack: 44 },
++  { bet: 82, stack: 38 },
++  { bet: 70, stack: 32 },
++] as const
++
++/**
++ * How wide a glyph is at font-size 1, in em. Digits in a tabular face all take
++ * the same advance; the separators in these two numbers are the only others
++ * that appear before 万 does.
++ */
++const ADVANCE: Record<string, number> = { ',': 0.28, '.': 0.28, 万: 1 }
++
++/** The width a number takes at a size, without asking a browser to lay it out. */
++export function textWidth(text: string, size: number): number {
++  let em = 0
++  for (const glyph of text) em += ADVANCE[glyph] ?? 0.6
++  return em * size
++}
++
++/**
++ * The height of the band, and where the two numbers sit in it: a label, the
++ * numbers under it, and the baseline they share.
++ */
++export const BAND = { label: 150, baseline: 262 }
++
++/**
++ * Which of the tiers the pair fits in, given the room between the margins.
++ *
++ * A tier is taken when the two numbers fit `available` side by side with a gap
++ * between them. When nothing fits — a nine-digit stack on a narrow phone — the
++ * smallest is used: two numbers closer than the gap read better than one number
++ * run through the other.
++ */
++export function fitTier(bet: string, stack: string, available: number): number {
++  const gap = 16
++  for (let tier = 0; tier < TIERS.length; tier += 1) {
++    const { bet: betSize, stack: stackSize } = TIERS[tier]
++    if (textWidth(bet, betSize) + textWidth(stack, stackSize) + gap <= available) return tier
++  }
++  return TIERS.length - 1
++}
++
++/**
++ * `1,250`, and `12.5万` from six digits up: a stack of 125,000 is read as a
++ * number of ten-thousands in the band, where the digits are too many to hold.
++ * Nothing is rounded that still fits — five digits stay chips.
++ */
++export function formatCompact(n: number): string {
++  const amount = Math.round(n)
++  if (Math.abs(amount) < 100000) return amount.toLocaleString('en-US')
++  const man = Math.round((amount / 10000) * 10) / 10
++  return `${Number.isInteger(man) ? man : man.toFixed(1)}万`
++}
+diff --git a/src/table/raise.test.ts b/src/table/raise.test.ts
+new file mode 100644
+index 00000000..aaecd739
+--- /dev/null
++++ b/src/table/raise.test.ts
+@@ -0,0 +1,57 @@
++import { describe, expect, it } from 'vitest'
++import { raiseAmount, raisePosition, raiseReference, stepPosition } from './raise'
++
++/**
++ * The sheet's own numbers: a bet of 5 to raise, a stack of 1,250 already out 5,
++ * so the smallest legal raise is 10 and the whole stack is 1,255.
++ */
++const track = { unit: 5, min: 10, max: 1255 }
++
++describe('the raise track', () => {
++  it('puts the multiples where the design draws them', () => {
++    // 2× at the left end, 3× a fifth along, 5× at six tenths, the stack at the end.
++    expect(stepPosition(2)).toBe(0)
++    expect(stepPosition(3)).toBeCloseTo(0.2)
++    expect(stepPosition(4)).toBeCloseTo(0.4)
++    expect(stepPosition(5)).toBeCloseTo(0.6)
++  })
++
++  it('asks for that multiple at each of those positions', () => {
++    expect(raiseAmount(0, track)).toBe(10)
++    expect(raiseAmount(stepPosition(3), track)).toBe(15)
++    expect(raiseAmount(stepPosition(4), track)).toBe(20)
++    expect(raiseAmount(stepPosition(5), track)).toBe(25)
++  })
++
++  it('is the whole stack at the right end', () => {
++    expect(raiseAmount(1, track)).toBe(track.max)
++  })
++
++  it('starts on three times the bet', () => {
++    expect(raiseReference(track)).toBe(15)
++    expect(raisePosition(raiseReference(track), track)).toBeCloseTo(0.2)
++  })
++
++  it('draws the thumb where a stepper put the amount', () => {
++    expect(raisePosition(10, track)).toBeCloseTo(0)
++    expect(raisePosition(15, track)).toBeCloseTo(0.2)
++    expect(raisePosition(25, track)).toBeCloseTo(0.6)
++    expect(raisePosition(track.max, track)).toBeCloseTo(1)
++  })
++
++  it('never asks for less than the smallest legal raise, or more than the stack', () => {
++    for (const at of [-1, 0, 0.1, 0.5, 0.75, 1, 2]) {
++      const amount = raiseAmount(at, track)
++      expect(amount).toBeGreaterThanOrEqual(track.min)
++      expect(amount).toBeLessThanOrEqual(track.max)
++    }
++  })
++
++  it('spreads a short stack over the whole track instead of ending at 2×', () => {
++    // Six chips is under five times the bet: every position is still reachable.
++    const short = { unit: 5, min: 10, max: 16 }
++    expect(raiseAmount(0, short)).toBe(10)
++    expect(raiseAmount(1, short)).toBe(16)
++    expect(raisePosition(16, short)).toBeCloseTo(1)
++  })
++})
+diff --git a/src/table/raise.ts b/src/table/raise.ts
+new file mode 100644
+index 00000000..0660a096
+--- /dev/null
++++ b/src/table/raise.ts
+@@ -0,0 +1,76 @@
++/**
++ * Where a raise sits on its track (designs/111, palm-table-raise).
++ *
++ * The track is read in multiples of the price to call: twice is the smallest
++ * legal raise, three times is the reference — where the thumb starts — and five
++ * times is six tenths of the way along. Everything past that is the shape of a
++ * stack that has fewer chips than that, up to the whole of it at the right end.
++ * A ladder in one unit would put all-in a few pixels from five times, and a
++ * ladder in chips would put the three useful sizes in the first half-inch.
++ */
++
++/** The multiples the track labels, left to right. */
++export const RAISE_STEPS = [2, 3, 4, 5] as const
++
++/** Where 5× sits: six tenths along, so the four multiples divide the first 60%. */
++export const FIVE_POSITION = 0.6
++
++const clamp = (value: number, low: number, high: number) =>
++  Math.min(high, Math.max(low, value))
++
++/** What the track is drawn against: the unit it counts, and the chips at each end. */
++export interface RaiseTrack {
++  /** What one multiple is worth: the bet to raise, or the big blind in an unbet pot. */
++  unit: number
++  /** The smallest legal total for the round. */
++  min: number
++  /** The whole stack, once this round's chips are added to it. */
++  max: number
++}
++
++/** Where a multiple of the unit sits along the track, 0 to 1. */
++export function stepPosition(step: number): number {
++  return clamp(((step - 2) / 3) * FIVE_POSITION, 0, FIVE_POSITION)
++}
++
++/** The amount the track asks for at `position`, kept inside what the table pays. */
++export function raiseAmount(position: number, track: RaiseTrack): number {
++  const max = Math.max(track.max, 1)
++  const min = clamp(track.min, Math.min(1, max), max)
++  const low = Math.max(1, Math.min(min, max))
++  const five = track.unit * 5
++  if (track.unit <= 0 || five >= max) {
++    // A stack too short for five times the bet: the whole track is the range
++    // between the smallest raise and the stack itself.
++    return clamp(Math.round(low + position * (max - low)), low, max)
++  }
++  if (position <= FIVE_POSITION) {
++    const amount = low + (position / FIVE_POSITION) * (five - low)
++    return clamp(Math.round(amount), low, max)
++  }
++  const climbed = five + ((position - FIVE_POSITION) / (1 - FIVE_POSITION)) * (max - five)
++  return clamp(Math.round(climbed), low, max)
++}
++
++/**
++ * The reverse: where an amount sits along the track. The thumb is drawn from
++ * this, so an amount set by a stepper and one set by a finger land in the same
++ * place.
++ */
++export function raisePosition(amount: number, track: RaiseTrack): number {
++  const max = Math.max(track.max, 1)
++  const min = clamp(track.min, Math.min(1, max), max)
++  const five = track.unit * 5
++  if (track.unit <= 0 || five >= max) {
++    return clamp((amount - min) / Math.max(max - min, 1), 0, 1)
++  }
++  if (amount <= five) {
++    return clamp(((amount - min) / Math.max(five - min, 1)) * FIVE_POSITION, 0, FIVE_POSITION)
++  }
++  return FIVE_POSITION + ((amount - five) / Math.max(max - five, 1)) * (1 - FIVE_POSITION)
++}
++
++/** The reference: three times the bet, where the thumb starts. */
++export function raiseReference(track: RaiseTrack): number {
++  return clamp(Math.round(track.unit * 3), Math.min(track.min, track.max), track.max)
++}
+diff --git a/src/table/seats.test.ts b/src/table/seats.test.ts
+new file mode 100644
+index 00000000..e42f8bed
+--- /dev/null
++++ b/src/table/seats.test.ts
+@@ -0,0 +1,36 @@
++import { describe, expect, it } from 'vitest'
++import { SEAT_RING, seatPoint } from './seats'
++
++describe('the seat ring', () => {
++  it('puts the third seat at the front, under your thumb', () => {
++    const third = seatPoint(2, 10)
++    expect(third.x).toBeCloseTo(SEAT_RING.cx)
++    expect(third.y).toBeCloseTo(SEAT_RING.cy + SEAT_RING.ry)
++  })
++
++  it('counts round clockwise: the fourth seat is to its left, the second to its right', () => {
++    expect(seatPoint(3, 10).x).toBeLessThan(SEAT_RING.cx)
++    expect(seatPoint(1, 10).x).toBeGreaterThan(SEAT_RING.cx)
++    // Both are on the near side, either side of the seat in front.
++    expect(seatPoint(3, 10).y).toBeGreaterThan(SEAT_RING.cy)
++    expect(seatPoint(1, 10).y).toBeGreaterThan(SEAT_RING.cy)
++  })
++
++  it('puts eight and nine opposite', () => {
++    expect(seatPoint(7, 10).y).toBeCloseTo(SEAT_RING.cy - SEAT_RING.ry)
++  })
++
++  it('gives every seat of a full table a place of its own', () => {
++    const places = Array.from({ length: 10 }, (_, seat) => seatPoint(seat, 10))
++    const keys = new Set(places.map((point) => `${Math.round(point.x)},${Math.round(point.y)}`))
++    expect(keys.size).toBe(10)
++  })
++
++  it('keeps a smaller table on the same ring', () => {
++    // The ring is the room's size, not the biggest table's: seat 3 is still in
++    // front, and six seats still get six places around the oval.
++    expect(seatPoint(2, 6).y).toBeCloseTo(SEAT_RING.cy + SEAT_RING.ry)
++    const places = Array.from({ length: 6 }, (_, seat) => seatPoint(seat, 6))
++    expect(new Set(places.map((point) => `${Math.round(point.x)},${Math.round(point.y)}`)).size).toBe(6)
++  })
++})
+diff --git a/src/table/seats.ts b/src/table/seats.ts
+new file mode 100644
+index 00000000..b16a090d
+--- /dev/null
++++ b/src/table/seats.ts
+@@ -0,0 +1,21 @@
++/**
++ * Where a seat sits around the table (designs/111, palm-seat). The ring is a
++ * stadium: the seats go round one oval, and the numbering is the table's own.
++ */
++export interface Ring {
++  cx: number
++  cy: number
++  /** Half the width and half the height of the seat ring, in design px. */
++  rx: number
++  ry: number
++}
++
++export const SEAT_RING: Ring = { cx: 195, cy: 412, rx: 148, ry: 105 }
++
++/** The middle of a seat's circle, in design px. `index` is the seat, from 0. */
++export function seatPoint(index: number, seats: number, ring: Ring = SEAT_RING) {
++  // Seat 3 (index 2) sits at the bottom centre; each seat after it is one step
++  // further round clockwise, which on a screen is a step toward the left.
++  const turn = -((index - 2) / seats) * Math.PI * 2
++  return { x: ring.cx + ring.rx * Math.sin(turn), y: ring.cy + ring.ry * Math.cos(turn) }
++}
+diff --git a/src/table/useBetDrag.ts b/src/table/useBetDrag.ts
+deleted file mode 100644
+index a2c5ccec..00000000
+--- a/src/table/useBetDrag.ts
++++ /dev/null
+@@ -1,114 +0,0 @@
+-import { useCallback, useEffect, useRef, useState } from 'react'
+-import { amountFromDrag, betAction, type Action, type BetScale } from '../game'
+-
+-export interface DragView {
+-  kind: 'bet' | 'call' | 'allin'
+-  /** Where the chips are, in screen px. */
+-  x: number
+-  y: number
+-  /** What the round holds once these chips land: the wire's `bet` is a total. */
+-  amount: number
+-  /** True once the chips are past the confirm line and would commit. */
+-  past: boolean
+-}
+-
+-export interface DragConfig {
+-  /** The smallest legal bet, as a total for the round. */
+-  min: number
+-  /** All-in: the whole stack, plus what is already out this round. */
+-  max: number
+-  /** What the amount counts in: the pot to bet into, or the bet to raise. */
+-  scale: BetScale
+-  /** The confirm line, in screen px. */
+-  lineY: number
+-  /** Where a bet drag reaches the whole stack: a band above the line. */
+-  topY: number
+-  onCross: () => void
+-  onCommit: (action: Action, amount: number) => void
+-}
+-
+-/**
+- * Carrying chips: down on the stack or on the call chips, up toward the pot, and
+- * only a release past the line commits (spec §3, principle 3). Nothing bounces
+- * after a commit; a release before the line springs back.
+- */
+-export function useBetDrag(config: DragConfig) {
+-  const [drag, setDrag] = useState<DragView | null>(null)
+-  const drag$ = useRef<DragView | null>(null)
+-  const startY$ = useRef(0)
+-  const config$ = useRef(config)
+-  config$.current = config
+-
+-  const apply = useCallback((next: DragView | null) => {
+-    drag$.current = next
+-    setDrag(next)
+-  }, [])
+-
+-  const begin = useCallback(
+-    (kind: DragView['kind'], event: React.PointerEvent, amount = 0) => {
+-      const origin = { x: event.clientX, y: event.clientY }
+-      startY$.current = origin.y
+-
+-      const move = (pointer: PointerEvent) => {
+-        const current = drag$.current
+-        if (current === null) return
+-        const { min, max, scale, lineY, topY, onCross } = config$.current
+-        const next: DragView = {
+-          kind: current.kind,
+-          x: pointer.clientX,
+-          y: pointer.clientY,
+-          amount:
+-            current.kind === 'allin'
+-              ? max
+-              : current.kind === 'call'
+-                ? current.amount
+-                : amountFromDrag(pointer.clientY, {
+-                    startY: startY$.current,
+-                    lineY,
+-                    topY,
+-                    min,
+-                    max,
+-                    ...scale,
+-                  }),
+-          past: pointer.clientY <= lineY,
+-        }
+-        if (next.past && !current.past) onCross()
+-        apply(next)
+-      }
+-
+-      const finish = (commit: boolean) => {
+-        window.removeEventListener('pointermove', move)
+-        window.removeEventListener('pointerup', up)
+-        window.removeEventListener('pointercancel', cancel)
+-        const current = drag$.current
+-        apply(null)
+-        if (!commit || current === null || !current.past) return
+-        const action =
+-          current.kind === 'call' ? 'call' : betAction(current.amount, config$.current.max)
+-        config$.current.onCommit(action, current.amount)
+-      }
+-
+-      const up = () => finish(true)
+-      const cancel = () => finish(false)
+-
+-      // The chips are under the finger from the first frame (spec §5, rule 1).
+-      apply({ kind, x: origin.x, y: origin.y, amount, past: origin.y <= config$.current.lineY })
+-      window.addEventListener('pointermove', move)
+-      window.addEventListener('pointerup', up)
+-      window.addEventListener('pointercancel', cancel)
+-    },
+-    [apply],
+-  )
+-
+-  /** A long press takes the whole stack instead of a bet from it. */
+-  const promoteToAllIn = useCallback(() => {
+-    const current = drag$.current
+-    if (current === null || current.kind !== 'bet') return
+-    if (Math.abs(current.y - startY$.current) > 12) return
+-    apply({ ...current, kind: 'allin', amount: config$.current.max })
+-  }, [apply])
+-
+-  useEffect(() => () => apply(null), [apply])
+-
+-  return { drag, begin, promoteToAllIn }
+-}
+diff --git a/src/ui/Card.tsx b/src/ui/Card.tsx
+index 7e9a4e94..6c57aada 100644
+--- a/src/ui/Card.tsx
++++ b/src/ui/Card.tsx
+@@ -62,44 +62,35 @@ export function CardMark({
+ }
+ 
+ /**
+- * The face: warm white, rank and suit in the top-left and again turned 180° in the
+- * bottom-right. Nothing in the middle — at 96px the rank reads from one place.
++ * The face: warm white, and the card named where the thumb leaves it — rank and
++ * pip in the bottom-right corner, in the suit's own colour (designs/111). The
++ * top-left index of a card dealt by a person is not there: this one is read
++ * under a thumb, and one index is enough at any size.
+  */
+ export function CardFace({ rank, suit, width }: { rank: number; suit: Suit; width: number }) {
+   const label = rankLabel(rank)
+   const h = width * 1.44
+-  const r = width * 0.1
+-  const rs = label.length === 1 ? width * 0.25 : width * 0.195
++  const r = width * 0.11
++  const size = label.length === 1 ? width * 0.36 : width * 0.28
++  const pip = width * 0.21
++  const red = suit === 'h' || suit === 'd'
+   return (
+     <svg width={width} height={h} viewBox={`0 0 ${width} ${h}`} aria-hidden="true">
+-      <rect width={width} height={h} rx={r} fill="#f4f4f2" />
+-      <rect
+-        x={0.5}
+-        y={0.5}
+-        width={width - 1}
+-        height={h - 1}
+-        rx={r - 0.5}
+-        fill="none"
+-        stroke={INK}
+-        strokeOpacity={0.1}
+-      />
+-      {[0, 180].map((turn) => (
+-        <g key={turn} transform={turn ? `translate(${width} ${h}) rotate(180)` : undefined}>
+-          <text
+-            x={width * 0.105}
+-            y={h * 0.215}
+-            fontSize={rs}
+-            fontWeight={700}
+-            fill={INK}
+-            paintOrder="stroke"
+-          >
+-            {label}
+-          </text>
+-          <g transform={`translate(${width * 0.185 - (width * 0.155) / 2} ${h * 0.335 - (width * 0.155) / 2})`}>
+-            <SuitPath suit={suit} size={width * 0.155} />
+-          </g>
+-        </g>
+-      ))}
++      <rect width={width} height={h} rx={r} fill="var(--fg)" />
++      <text
++        x={width * 0.82}
++        y={h * 0.78}
++        textAnchor="end"
++        fontSize={size}
++        fontWeight={500}
++        letterSpacing="-0.02em"
++        fill={red ? RED : INK}
++      >
++        {label}
++      </text>
++      <g transform={`translate(${width * 0.78 - pip / 2} ${h * 0.82})`}>
++        <SuitPath suit={suit} size={pip} />
++      </g>
+     </svg>
+   )
+ }
+@@ -128,7 +119,7 @@ export function CardBack({ width, dim = 1 }: { width: number; dim?: number }) {
+           <stop offset="100%" stopColor="#FFFFFF" stopOpacity="0" />
+         </linearGradient>
+       </defs>
+-      <rect width={width} height={h} rx={r} fill="#141417" />
++      <rect width={width} height={h} rx={r} fill="var(--bg-700)" />
+       <rect width={width} height={h} rx={r} fill={`url(#weave-${id})`} />
+       <rect
+         x={i}
+@@ -137,7 +128,7 @@ export function CardBack({ width, dim = 1 }: { width: number; dim?: number }) {
+         height={h - 2 * i}
+         rx={r * 0.6}
+         fill="none"
+-        stroke="#f1f1ef"
++        stroke="var(--fg)"
+         strokeOpacity={0.3}
+       />
+       <rect
+@@ -147,16 +138,16 @@ export function CardBack({ width, dim = 1 }: { width: number; dim?: number }) {
+         height={h - 2 * j}
+         rx={r * 0.45}
+         fill="none"
+-        stroke="#f1f1ef"
++        stroke="var(--fg)"
+         strokeOpacity={0.12}
+       />
+       <g transform={`translate(${width / 2} ${h / 2}) scale(${(width * 0.4) / 100}) translate(-50 -50)`}>
+         <g opacity={0.42}>
+           <path
+             d="M12 22 a12 12 0 0 1 12 -12 h32 l24 24 v54 a12 12 0 0 1 -12 12 h-44 a12 12 0 0 1 -12 -12 Z"
+-            fill="#f1f1ef"
++            fill="var(--fg)"
+           />
+-          <path d="M56 10 l24 24 h-14 a10 10 0 0 1 -10 -10 Z" fill="#f1f1ef" />
++          <path d="M56 10 l24 24 h-14 a10 10 0 0 1 -10 -10 Z" fill="var(--fg)" />
+         </g>
+       </g>
+       <rect width={width} height={h} rx={r} fill={`url(#sheen-${id})`} />
+diff --git a/src/ui/Chip.tsx b/src/ui/Chip.tsx
+deleted file mode 100644
+index 4b76e9bb..00000000
+--- a/src/ui/Chip.tsx
++++ /dev/null
+@@ -1,91 +0,0 @@
+-/**
+- * A stack of chips seen from three-quarters above (lib.py): the side of the
+- * stack, then each chip's face, then the top one with its rim spots. Height in
+- * the screen is how a stack says how much is in it.
+- */
+-
+-/** The four denominations, each a brightness and a rim spot colour — the
+- * denominations read by how light the face is, never by hue (issue #64). */
+-export const DENOM = {
+-  25: { base: '#45454a', spot: '#d6d6d9' },
+-  100: { base: '#2c2c30', spot: '#9a9aa0' },
+-  500: { base: '#e3e3e1', spot: '#101013' },
+-  1000: { base: '#8f8f95', spot: '#f1f1ef' },
+-} as const
+-
+-export type Denom = keyof typeof DENOM
+-
+-export function ChipStack({
+-  denom,
+-  count,
+-  width,
+-}: {
+-  denom: Denom
+-  count: number
+-  width: number
+-}) {
+-  const { base, spot } = DENOM[denom]
+-  const r = width / 2
+-  const ry = width * 0.3
+-  const gap = width * 0.2
+-  const top = -(count - 1) * gap
+-  const h = -top + ry * 2
+-  const spots = Array.from({ length: 6 }, (_, i) => {
+-    const a = ((30 + i * 60) * Math.PI) / 180
+-    return { cx: r * 0.62 * Math.cos(a), cy: r * 0.62 * Math.sin(a) }
+-  })
+-
+-  return (
+-    <svg
+-      width={width}
+-      height={h}
+-      viewBox={`${-r} ${top - ry} ${width} ${h}`}
+-      overflow="visible"
+-      aria-hidden="true"
+-    >
+-      <ellipse cx={0} cy={ry * 0.7} rx={r * 1.06} ry={ry * 0.8} fill="#000000" fillOpacity={0.42} />
+-      <rect x={-r} y={top} width={width} height={-top} fill={base} />
+-      <rect x={-r} y={top} width={width * 0.3} height={-top} fill="#000000" fillOpacity={0.22} />
+-      <rect x={r * 0.42} y={top} width={width * 0.58} height={-top} fill="#FFFFFF" fillOpacity={0.1} />
+-      <ellipse cx={0} cy={0} rx={r} ry={ry} fill={base} />
+-      <ellipse cx={0} cy={0} rx={r} ry={ry} fill="#000000" fillOpacity={0.28} />
+-      {Array.from({ length: count - 1 }, (_, k) => {
+-        const cy = -(k + 1) * gap
+-        return (
+-          <g key={k}>
+-            <ellipse cx={0} cy={cy} rx={r} ry={ry} fill={base} />
+-            <path
+-              d={`M${-r} ${cy} a${r} ${ry} 0 0 0 ${width} 0`}
+-              fill="none"
+-              stroke="#000000"
+-              strokeOpacity={0.3}
+-            />
+-            <path
+-              d={`M${-r} ${cy} a${r} ${ry} 0 0 1 ${width} 0`}
+-              fill="none"
+-              stroke="#FFFFFF"
+-              strokeOpacity={0.07}
+-            />
+-          </g>
+-        )
+-      })}
+-      <ellipse cx={0} cy={top} rx={r} ry={ry} fill={base} />
+-      {spots.map((s, i) => (
+-        <ellipse
+-          key={i}
+-          cx={s.cx}
+-          cy={top + s.cy}
+-          rx={width * 0.085}
+-          ry={width * 0.055}
+-          fill={spot}
+-          fillOpacity={0.9}
+-        />
+-      ))}
+-      <ellipse cx={0} cy={top} rx={r * 0.46} ry={ry * 0.46} fill="none" stroke="#000000" strokeOpacity={0.22} />
+-      <ellipse cx={0} cy={top} rx={r} ry={ry} fill="none" stroke="#FFFFFF" strokeOpacity={0.12} />
+-    </svg>
+-  )
+-}
+-
+-/** How tall a stack of `count` chips at `width` draws, so layouts can reserve it. */
+-export const stackHeight = (width: number, count: number) => (count - 1) * width * 0.2 + width * 0.6
+diff --git a/src/ui/LeaveConfirm.tsx b/src/ui/LeaveConfirm.tsx
+index 96134087..e7d5ab5b 100644
+--- a/src/ui/LeaveConfirm.tsx
++++ b/src/ui/LeaveConfirm.tsx
+@@ -20,6 +20,7 @@ export function LeaveConfirm({
+   warnLostSeat = false,
+   armed = false,
+   closing = false,
++  label = 'ルームを出る',
+   style,
+ }: {
+   onLeave: () => void
+@@ -32,6 +33,8 @@ export function LeaveConfirm({
+    * whether to close the table, and the wording says so.
+    */
+   closing?: boolean
++  /** What the button says before it asks: the table's screens say 退室する. */
++  label?: string
+   /**
+    * Where the question sits along the bottom edge. Centred is the default: every
+    * screen that offers it is a phone held upright, and the way out belongs under
+@@ -82,7 +85,7 @@ export function LeaveConfirm({
+         ) : closing ? (
+           '卓をお開きにする'
+         ) : (
+-          'ルームを出る'
++          label
+         )}
+       </button>
+     </div>
+diff --git a/src/ui/Pill.tsx b/src/ui/Pill.tsx
+index 37aa2985..a37885df 100644
+--- a/src/ui/Pill.tsx
++++ b/src/ui/Pill.tsx
+@@ -10,12 +10,15 @@ export function Pill({
+   children,
+   onPress,
+   quiet = false,
++  paper = false,
+   disabled = false,
+   style,
+ }: {
+   children: ReactNode
+   onPress: () => void
+   quiet?: boolean
++  /** The one action a screen is asking for: paper, with the ground's ink on it. */
++  paper?: boolean
+   disabled?: boolean
+   style?: CSSProperties
+ }) {
+@@ -31,11 +34,11 @@ export function Pill({
+         right: 24,
+         height: 58,
+         borderRadius: 29,
+-        background: quiet ? 'rgba(241,241,239,0.05)' : 'var(--bg-700)',
+-        border: `1px solid ${
+-          quiet ? 'rgba(241,241,239,0.12)' : 'rgba(241,241,239,0.45)'
+-        }`,
+-        color: quiet ? 'var(--fg-50)' : 'var(--fg)',
++        background: paper ? 'var(--fg)' : quiet ? 'rgba(241,241,239,0.05)' : 'var(--bg-700)',
++        border: paper
++          ? 'none'
++          : `1px solid ${quiet ? 'rgba(241,241,239,0.12)' : 'rgba(241,241,239,0.45)'}`,
++        color: paper ? 'var(--bg-950)' : quiet ? 'var(--fg-50)' : 'var(--fg)',
+         fontSize: 17,
+         letterSpacing: '0.04em',
+         ...style,
+diff --git a/src/useRoom.ts b/src/useRoom.ts
+index a6e64304..3d05e809 100644
+--- a/src/useRoom.ts
++++ b/src/useRoom.ts
+@@ -1,18 +1,18 @@
+ import { useCallback, useEffect, useRef, useState } from 'react'
+ import { RoomSocket, type Connection } from './room'
+-import { clampRemembered, seatAt, SEATS, type Action, type TableState } from './game'
++import { clampRemembered, SEATS, type Action, type TableState } from './game'
+ 
+-/** Remembered per room, so coming back reclaims the seat you already had. */
++/** Remembered per room, so the seat chooser opens on the seat you had. */
+ const seatKey = (code: string) => `palm.seat.${code}`
+ 
+-/** Every seat took one look and said no: the table is full, and that is not an error code. */
+-const SEAT_FULL = '満席です'
+-
+ /** The seat this device last held in the room, clamped to the table there is. */
+-function rememberedSeat(code: string, seats: number): number {
++export function rememberedSeat(code: string, seats: number): number {
+   return clampRemembered(Number(sessionStorage.getItem(seatKey(code))), seats)
+ }
+ 
++/** What the room says when the seat under the finger went to somebody else. */
++const SEAT_TAKEN = 'その席は埋まりました'
++
+ export function useRoom(code: string, token: string | null) {
+   const [state, setState] = useState<TableState | null>(null)
+   const [connection, setConnection] = useState<Connection>('connecting')
+@@ -28,61 +28,29 @@ export function useRoom(code: string, token: string | null) {
+     url.protocol = url.protocol === 'https:' ? 'wss:' : 'ws:'
+     url.searchParams.set('token', token)
+ 
+-    // The seat to ask for next, how big the table turned out to be, and how many
+-    // seats have said no since one was taken. Nothing is requested until the
+-    // first state of a connection arrives: the room sends one the moment a
+-    // socket opens, it names the table this room turned out to be — a code can
+-    // come back after its TTL with a different seat count — and it carries this
+-    // device's own seat when the connection already holds one.
+-    const seek = { seat: 0, seats: SEATS, refusals: 0 }
+-    let awaitingFirstState = false
+-
+     const room: RoomSocket = new RoomSocket(url.toString(), {
+       onState: (next) => {
+         setState(next)
+         setError(null)
+-        seek.seats = next.seats
+-        if (next.seat !== null) {
+-          // Seated: this connection holds a seat, whatever the walk was doing.
+-          seek.seat = next.seat
+-          seek.refusals = 0
+-          sessionStorage.setItem(seatKey(code), String(next.seat))
+-        } else if (awaitingFirstState) {
+-          // The one moment the remembered seat matters: this connection holds
+-          // no seat yet, so ask for the one this device last held, clamped to
+-          // this room's table, and let the walk go on from there. States that
+-          // arrive later with nobody seated — other players joining, acting —
+-          // leave the walk alone.
+-          awaitingFirstState = false
+-          seek.seat = rememberedSeat(code, next.seats)
+-          seek.refusals = 0
+-          room.join(seek.seat)
+-        }
++        // A connection that already holds a seat keeps it across a reconnect,
++        // and the seat is remembered for the chooser that follows a lost one.
++        if (next.seat !== null) sessionStorage.setItem(seatKey(code), String(next.seat))
+       },
+       onError: (errorCode) => {
+-        // A seat somebody else holds, or one past the end of this table, is
+-        // refused rather than fatal: ask for the next one round, and give up
+-        // only once every seat has said no.
+-        if (errorCode !== 'seat_taken' && errorCode !== 'seat_out_of_range') {
+-          return setError(errorCode)
+-        }
+-        seek.refusals += 1
+-        const next = seatAt(seek.seat, 1, seek.seats)
+-        if (next === null || seek.refusals >= seek.seats) return setError(SEAT_FULL)
+-        seek.seat = next
+-        room.join(next)
+-      },
+-      onConnection: (next) => {
+-        setConnection(next)
+-        // Every socket opens without a seat of its own, with a state on its
+-        // way: that state is where the seat is decided, on reconnect too.
+-        awaitingFirstState = next === 'open'
++        // A seat somebody else took while the chooser was open is not fatal:
++        // the next state names the seats that are held, and the ring redraws.
++        setError(
++          errorCode === 'seat_taken' || errorCode === 'seat_out_of_range'
++            ? SEAT_TAKEN
++            : errorCode,
++        )
+       },
++      onConnection: (next) => setConnection(next),
+       onClosed: () => setClosed(true),
+     })
+     socket.current = room
+-    // No seat is named here: the join waits for the first state, which is also
+-    // where a seat this device already holds comes back on its own.
++    // Nothing is joined here: the screen asks for a seat by name, and the room
++    // is the one that says whether it is still free.
+     room.start(null)
+ 
+     return () => {
+@@ -91,6 +59,9 @@ export function useRoom(code: string, token: string | null) {
+     }
+   }, [code, token])
+ 
++  /** Take a seat by name. The room answers with the state, or with SEAT_TAKEN. */
++  const join = useCallback((seat: number) => socket.current?.join(seat), [])
++
+   const act = useCallback(
+     (action: Action, amount?: number) => socket.current?.act(action, amount),
+     [],
+@@ -112,5 +83,8 @@ export function useRoom(code: string, token: string | null) {
+   /** Away is the room's state, not this screen's: it comes back in the next snapshot. */
+   const setAway = useCallback((away: boolean) => socket.current?.away(away), [])
+ 
+-  return { state, connection, error, closed, act, setAway, leave, deal, reveal }
++  return { state, connection, error, closed, join, act, setAway, leave, deal, reveal }
+ }
++
++/** The widest table a room may be made with, which the chooser also assumes. */
++export { SEATS }
+diff --git a/test/game.test.ts b/test/game.test.ts
+index 46336bcf..405c1f03 100644
+--- a/test/game.test.ts
++++ b/test/game.test.ts
+@@ -1,35 +1,7 @@
+ import { expect, test } from 'vitest'
+-import {
+-  amountFromDrag,
+-  betAction,
+-  betScale,
+-  clampRemembered,
+-  formatAmount,
+-  formatMultiple,
+-  formatSigned,
+-  seatAt,
+-  SEATS,
+-  snapAmount,
+-} from '../src/game'
++import { betAction, clampRemembered, formatAmount, formatMultiple, formatSigned } from '../src/game'
+ import { backoff, decode, encode } from '../src/room'
+ 
+-/**
+- * A bet into a 600 pot, with 100 as the smallest bet and a 1,800 stack: the
+- * reference is half the pot, and every notch is another half pot.
+- */
+-const bet = {
+-  startY: 792,
+-  lineY: 330,
+-  topY: 210,
+-  min: 100,
+-  max: 1800,
+-  unit: 600,
+-  reference: 300,
+-}
+-
+-/** The same table with 200 already bet, so the reference is 600 — three times it. */
+-const raise = { ...bet, min: 400, unit: 200, reference: 600 }
+-
+ test('amounts are grouped and carry no currency sign', () => {
+   expect(formatAmount(1250)).toBe('1,250')
+   expect(formatAmount(0)).toBe('0')
+@@ -37,114 +9,32 @@ test('amounts are grouped and carry no currency sign', () => {
+   expect(formatSigned(-375)).toBe('-375')
+ })
+ 
+-test('a multiple reads as a number of the pot or of the bet', () => {
++test('a multiple reads as a number of the bet', () => {
+   expect(formatMultiple(0.5)).toBe('0.5')
+   expect(formatMultiple(1)).toBe('1')
+   expect(formatMultiple(1.5)).toBe('1.5')
+   expect(formatMultiple(3)).toBe('3')
+-  // Chips are whole, so a multiple of an odd pot keeps to one decimal.
++  // Chips are whole, so a multiple of an odd bet keeps to one decimal.
+   expect(formatMultiple(125 / 50)).toBe('2.5')
+   expect(formatMultiple(70 / 30)).toBe('2.3')
+ })
+ 
+-test('a bet counts in pots and a raise in the bet it has to beat', () => {
+-  expect(betScale({ pot: 600, currentBet: 0, callAmount: 0 })).toEqual({
+-    of: 'pot',
+-    unit: 600,
+-    reference: 300,
+-  })
+-  expect(betScale({ pot: 600, currentBet: 200, callAmount: 200 })).toEqual({
+-    of: 'bet',
+-    unit: 200,
+-    reference: 600,
+-  })
+-})
+-
+-test('nothing to call is a bet, even with chips already out', () => {
+-  // The big blind checking its option has 20 out and 0 to call: three times the
+-  // bet would be three times a bet nobody made.
+-  expect(betScale({ pot: 30, currentBet: 20, callAmount: 0 })).toMatchObject({ of: 'pot' })
+-})
+-
+-test('the amount snaps to half a unit, no smaller than the minimum and no bigger than the stack', () => {
+-  const range = { min: 100, max: 1800, unit: 600 }
+-  expect(snapAmount(10, range)).toBe(100)
+-  expect(snapAmount(160, range)).toBe(300)
+-  expect(snapAmount(140, range)).toBe(100)
+-  expect(snapAmount(340, range)).toBe(300)
+-  expect(snapAmount(460, range)).toBe(600)
+-  expect(snapAmount(1700, range)).toBe(1800)
+-  expect(snapAmount(9000, range)).toBe(1800)
+-  // A stack that is not a multiple of the notch is still the whole stack.
+-  expect(snapAmount(1700, { ...range, max: 1700 })).toBe(1700)
+-  // An odd unit leaves half-chip notches: the amount lands on a whole chip.
+-  expect(snapAmount(19, { min: 1, max: 100, unit: 25 })).toBe(25)
+-  expect(snapAmount(18, { min: 1, max: 100, unit: 25 })).toBe(13)
+-})
+-
+-test('chips are worth nothing until they leave the stack', () => {
+-  expect(amountFromDrag(792, bet)).toBe(0)
+-  expect(amountFromDrag(850, bet)).toBe(0)
+-})
+-
+-test('the smallest bet is asked for as soon as the chips leave the stack', () => {
+-  expect(amountFromDrag(780, bet)).toBe(100)
+-  expect(amountFromDrag(780, raise)).toBe(400)
+-})
+-
+-test('the commit line asks for the reference: half the pot, or three times the bet', () => {
+-  expect(amountFromDrag(330, bet)).toBe(300)
+-  expect(amountFromDrag(330, raise)).toBe(600)
+-})
+-
+-test('the whole stack arrives at the band above the line, not at the top of the screen', () => {
+-  expect(amountFromDrag(210, bet)).toBe(1800)
+-  expect(amountFromDrag(150, bet)).toBe(1800)
+-  expect(amountFromDrag(0, bet)).toBe(1800)
+-  // A stack that is not on the notch is still reachable, all-in.
+-  expect(amountFromDrag(210, { ...bet, max: 1700 })).toBe(1700)
+-})
+-
+-test('below the line the amount climbs to the reference instead of snapping', () => {
+-  // A release short of the line sends nothing, and the first notch of the grid
+-  // is the reference itself: inside the travel the number is a way up.
+-  expect(amountFromDrag(600, bet)).toBe(125)
+-  expect(amountFromDrag(500, bet)).toBe(190)
+-  expect(amountFromDrag(400, bet)).toBe(255)
+-})
+-
+-test('every amount a release can send is a notch of the reference', () => {
+-  let previous = 0
+-  for (let y = 800; y >= 0; y -= 3) {
+-    const amount = amountFromDrag(y, bet)
+-    expect(amount).toBeGreaterThanOrEqual(previous)
+-    expect(amount === 0 || amount >= Math.min(bet.min, bet.max)).toBe(true)
+-    expect(amount).toBeLessThanOrEqual(bet.max)
+-    // Above the line — and at it, where a release commits — the amount is a
+-    // multiple of half the pot, or the two ends the table sets itself.
+-    if (y <= bet.lineY && amount !== bet.min && amount !== bet.max) {
+-      expect(amount % (bet.unit / 2)).toBe(0)
+-    }
+-    previous = amount
+-  }
+-})
+-
+-test('the band above the line is where the pot multiples are chosen', () => {
+-  // Below the line the amount is a way up to the reference; above it the
+-  // multiples of half the pot come one after the other, and the whole stack is
+-  // the far edge of that band.
+-  const above = [300, 290, 280, 270, 260, 250, 240, 230, 220, 210].map((y) =>
+-    amountFromDrag(y, bet),
+-  )
+-  expect(new Set(above).size).toBeGreaterThan(3)
+-  expect(above.at(-1)).toBe(1800)
+-})
+-
+-test('carrying the whole stack is an all-in, not a bet', () => {
++test('the whole stack is an all-in, not a bet of the same size', () => {
+   expect(betAction(1250, 1250)).toBe('allin')
+   expect(betAction(1200, 1250)).toBe('bet')
+ })
+ 
++test('a seat remembered from a bigger table is brought inside this one', () => {
++  // A room code can come back in use after its TTL with fewer seats than the
++  // seat this tab remembers. `clampRemembered` keeps a seat inside the table
++  // and sends one past its end back to 0, which is where the chooser opens.
++  expect(clampRemembered(5, 2)).toBe(0)
++  expect(clampRemembered(1, 2)).toBe(1)
++  expect(clampRemembered(0, 6)).toBe(0)
++  expect(clampRemembered(-1, 6)).toBe(0)
++  expect(clampRemembered(1.5, 6)).toBe(0)
++})
++
+ test('the socket speaks the two documented client messages', () => {
+   expect(encode({ type: 'join', seat: 3 })).toBe('{"type":"join","seat":3}')
+   expect(encode({ type: 'action', action: 'bet', amount: 400 })).toBe(
+@@ -169,52 +59,3 @@ test('a state and an error are messages; anything else is dropped', () => {
+ test('reconnection backs off and then holds at eight seconds', () => {
+   expect([0, 1, 2, 3, 4, 5, 6].map(backoff)).toEqual([500, 1000, 2000, 4000, 8000, 8000, 8000])
+ })
+-
+-test('a seat that is taken moves the player one seat round the table, then the room is full', () => {
+-  // 0 is the seat the player hoped for; each refusal is one seat further on.
+-  expect(seatAt(0, 0, SEATS)).toBe(0)
+-  expect(seatAt(0, 1, SEATS)).toBe(1)
+-  expect(seatAt(8, 1, SEATS)).toBe(0)
+-  expect(seatAt(8, 2, SEATS)).toBe(1)
+-  // Nine seats: every one of them has been refused by the tenth try.
+-  expect(seatAt(3, SEATS - 1, SEATS)).toBe(2)
+-  expect(seatAt(3, SEATS, SEATS)).toBeNull()
+-})
+-
+-test('the walk stops at the size of the room, not at the biggest table there is', () => {
+-  const asked: number[] = []
+-  for (let attempt = 0; ; attempt += 1) {
+-    const seat = seatAt(4, attempt, 6)
+-    if (seat === null) break
+-    asked.push(seat)
+-  }
+-  // Every seat of a six-seat room once, and the seventh try is a full table.
+-  expect(asked).toEqual([4, 5, 0, 1, 2, 3])
+-})
+-
+-test('a seat remembered from a bigger table starts the walk over from seat 0', () => {
+-  // A room code can come back in use after its TTL with fewer seats than the
+-  // seat this tab remembers. `clampRemembered` keeps a seat inside the table
+-  // and sends one past its end back to 0.
+-  expect(clampRemembered(5, 2)).toBe(0)
+-  expect(clampRemembered(1, 2)).toBe(1)
+-  expect(clampRemembered(0, 6)).toBe(0)
+-  expect(clampRemembered(-1, 6)).toBe(0)
+-  expect(clampRemembered(1.5, 6)).toBe(0)
+-})
+-
+-test('a walk from a clamped seat still reaches a seat the first refusals skipped', () => {
+-  // Seat 0 is taken in a two-seat room and this tab remembered seat 5 from a
+-  // bigger table: the clamped walk starts at 0, is refused, and asks 1 —
+-  // which is empty — before the walk runs out.
+-  const asked: number[] = []
+-  const start = clampRemembered(5, 2)
+-  for (let attempt = 0; ; attempt += 1) {
+-    const seat = seatAt(start, attempt, 2)
+-    if (seat === null) break
+-    asked.push(seat)
+-    // The empty seat is found before the walk runs out, so it is seated.
+-    if (seat === 1) break
+-  }
+-  expect(asked).toEqual([0, 1])
+-})
+diff --git a/test/room.test.ts b/test/room.test.ts
+index 56929189..905028be 100644
+--- a/test/room.test.ts
++++ b/test/room.test.ts
+@@ -1,6 +1,6 @@
+ import { env, runInDurableObject } from 'cloudflare:test'
+ import { expect, test, vi } from 'vitest'
+-import { seatAt } from '../src/game'
++
+ import { readStats } from '../worker/stats'
+ import { guest, register } from './account'
+ import {
+@@ -137,7 +137,7 @@ test('a taken seat is refused, and the next one round the table is taken instead
+   expect((await until(second, (m) => m.state?.seat === 1)).state).toMatchObject({ seat: 1 })
+ })
+ 
+-test('a full table refuses every seat, and the walk ends at the room\'s own size', async () => {
++test('a full table refuses every seat it has', async () => {
+   const abc = [await register('Alice'), await register('Bob'), await register('Carol')]
+   // The room's owner takes no seat in this test, so the two seats belong to
+   // the players.
+@@ -154,25 +154,23 @@ test('a full table refuses every seat, and the walk ends at the room\'s own size
+     seated.push(client)
+   }
+ 
+-  // The third walks the table the way the screen does: the state says how many
+-  // seats there are, and each refusal moves on until the walk returns nothing.
++  // The third asks for every seat the state names, and every one of them is
++  // refused: the chooser draws them as taken and the sit button is off.
+   const last = await open(abc[2].body.token, code)
+   const first = await until(last, (m) => m.type === 'state')
+   expect(first.state?.seats).toBe(2)
+ 
+   let cursor = last.log.length
+   const refusals: string[] = []
+-  for (let attempt = 0; ; attempt += 1) {
+-    const seat = seatAt(0, attempt, first.state?.seats as number)
+-    if (seat === null) break
++  const seats = first.state?.seats as number
++  for (let seat = 0; seat < seats; seat += 1) {
+     last.send({ type: 'join', seat })
+     const refusal = await until(last, (m) => m.type !== 'state', cursor)
+     cursor = last.log.length
+     expect(refusal.type).toBe('error')
+     refusals.push(refusal.code as string)
+   }
+-  // Both seats said no, and a third ask would have been past the table: the walk
+-  // never reached it, because it stopped at the room's two seats.
++  // Both seats said no, and the chooser never asks about a third.
+   expect(refusals).toEqual(['seat_taken', 'seat_taken'])
+ }, 30000)
+ 
+diff --git a/test/rooms.test.ts b/test/rooms.test.ts
+index 689266af..cb8397ab 100644
+--- a/test/rooms.test.ts
++++ b/test/rooms.test.ts
+@@ -74,7 +74,7 @@ test('a table that cannot be played is refused', async () => {
+   const { body: session } = await register('Mallory')
+   for (const body of [
+     { smallBlind: 50, bigBlind: 10, seats: 6 }, // a big blind below the small one
+-    { smallBlind: 25, bigBlind: 50, seats: 10 }, // more seats than a table has
++    { smallBlind: 25, bigBlind: 50, seats: 11 }, // more seats than a table has
+     { smallBlind: 25, bigBlind: 50, seats: 1 }, // fewer than two players
+     { smallBlind: 0, bigBlind: 50, seats: 6 }, // chips are counted in whole numbers above zero
+   ]) {
+diff --git a/test/ws.test.ts b/test/ws.test.ts
+index a388f4e8..3bc28478 100644
+--- a/test/ws.test.ts
++++ b/test/ws.test.ts
+@@ -36,7 +36,8 @@ test('a signed-in player reaches the room with the token in the query string', a
+       roomId: 'demo',
+       phase: 'waiting',
+       seat: null,
+-      seats: 9,
++      seats: 10,
++      taken: [false, false, false, false, false, false, false, false, false, false],
+       hasDealer: false,
+       dealer: null,
+       holeCards: [],
+@@ -46,10 +47,13 @@ test('a signed-in player reaches the room with the token in the query string', a
+       pot: 0,
+       currentBet: 0,
+       isTurn: false,
++      toAct: null,
+       callAmount: 0,
+       minBet: 0,
+       smallBlind: 10,
+       bigBlind: 20,
++      ante: 0,
++      post: null,
+       actionResult: null,
+       handName: null,
+       delta: 0,
+diff --git a/worker/room.ts b/worker/room.ts
+index c222ab91..1db53306 100644
+--- a/worker/room.ts
++++ b/worker/room.ts
+@@ -86,6 +86,8 @@ export interface RoomSettings {
+   smallBlind: number
+   bigBlind: number
+   seats: number
++  /** The big blind's ante, in chips. Omitted: the table plays without one. */
++  ante?: number
+   /** The verified identity that created the room: it deals and opens the board. */
+   dealer?: string
+ }
+@@ -315,6 +317,7 @@ export class Room extends DurableObject<Env> {
+       dealer: settings.dealer,
+       smallBlind: settings.smallBlind,
+       bigBlind: settings.bigBlind,
++      ante: settings.ante,
+     })
+   }
+ 
+diff --git a/worker/rooms.ts b/worker/rooms.ts
+index 244135e9..2f7e11ec 100644
+--- a/worker/rooms.ts
++++ b/worker/rooms.ts
+@@ -69,10 +69,13 @@ function readSettings(body: Record<string, unknown> | null): RoomSettings | null
+   const smallBlind = body.smallBlind ?? DEFAULT_SMALL_BLIND
+   const bigBlind = body.bigBlind ?? DEFAULT_BIG_BLIND
+   const seats = body.seats ?? MAX_SEATS
++  const ante = body.ante ?? 0
+   if (!positiveInteger(smallBlind) || !positiveInteger(bigBlind)) return null
+   if (bigBlind < smallBlind) return null
+   if (!positiveInteger(seats) || seats < MIN_PLAYERS || seats > MAX_SEATS) return null
+-  return { smallBlind, bigBlind, seats }
++  // An ante is chips like any other: a whole positive number, or none at all.
++  if (ante !== 0 && !positiveInteger(ante)) return null
++  return { smallBlind, bigBlind, seats, ante }
+ }
+ 
+ function positiveInteger(value: unknown): value is number {
