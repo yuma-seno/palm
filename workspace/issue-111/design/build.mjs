@@ -20,6 +20,45 @@ const C = {
 }
 const FONT = 'Palm'
 
+// The card shadow, the only shadow in the system (rule 3), and the one filter.
+const defsHatch = `<defs>
+  <filter id="cardshadow" x="-20%" y="-20%" width="140%" height="140%">
+    <feDropShadow dx="0" dy="2" stdDeviation="5" flood-color="#000000" flood-opacity="0.55"/>
+  </filter>
+</defs>`
+
+/** The one filled button shape: paper for the action that commits, surface for the rest. */
+function pill({ x, y, w, h, label, kind = 'quiet', size = 14, weight = 500 }) {
+  const half = h / 2
+  if (kind === 'primary') {
+    return rect(x, y, w, h, C.paper, half) +
+      text({ x: x + w / 2, y: y + half + size * 0.36, size, weight, fill: C.cardInk, anchor: 'middle', text: label })
+  }
+  return rect(x, y, w, h, C.surf, half, `stroke="${C.ink}" stroke-opacity="0.14" stroke-width="1"`) +
+    text({ x: x + w / 2, y: y + half + size * 0.36, size, weight, fill: C.ink, anchor: 'middle', text: label })
+}
+
+// The mark: the app's own card, folded corner in the accent, spade in the middle.
+const WORDMARK = `<path d="M12 22 a12 12 0 0 1 12 -12 h32 l24 24 v54 a12 12 0 0 1 -12 12 h-44 a12 12 0 0 1 -12 -12 Z" fill="#F6F4EE"/>
+    <path d="M56 10 l24 24 h-14 a10 10 0 0 1 -10 -10 Z" fill="#EE5A3C"/>
+    <g transform="translate(31 46) scale(0.34)"><path d="M50 8 C46 34 17 47 17 64 c0 11 8 19 18 19 3 0 6-1 8-3 l-5 16 h24 l-5-16 c2 2 5 3 8 3 10 0 18-8 18-19 0-17-29-30-33-56Z" fill="#161618"/></g>`
+function mark({ x = 24, y = 38, s = 0.28 }) {
+  return `<g transform="translate(${x} ${y}) scale(${s})">${WORDMARK}</g>`
+}
+
+// The QR glyph, drawn once on an 88 box and scaled.
+const QR = `<rect x="0" y="0" width="88" height="88" rx="8.8" fill="#F6F4EE" /><rect x="4.190476190476191" y="4.190476190476191" width="29.333333333333336" height="29.333333333333336" rx="3.352380952380953" fill="#161618"/><rect x="8.380952380952381" y="8.380952380952381" width="20.952380952380953" height="20.952380952380953" fill="#F6F4EE"/><rect x="12.571428571428573" y="12.571428571428573" width="12.571428571428573" height="12.571428571428573" fill="#161618"/><rect x="54.47619047619048" y="4.190476190476191" width="29.333333333333336" height="29.333333333333336" rx="3.352380952380953" fill="#161618"/><rect x="58.66666666666667" y="8.380952380952381" width="20.952380952380953" height="20.952380952380953" fill="#F6F4EE"/><rect x="62.85714285714286" y="12.571428571428573" width="12.571428571428573" height="12.571428571428573" fill="#161618"/><rect x="4.190476190476191" y="54.47619047619048" width="29.333333333333336" height="29.333333333333336" rx="3.352380952380953" fill="#161618"/><rect x="8.380952380952381" y="58.66666666666667" width="20.952380952380953" height="20.952380952380953" fill="#F6F4EE"/><rect x="12.571428571428573" y="62.85714285714286" width="12.571428571428573" height="12.571428571428573" fill="#161618"/><rect x="37.714285714285715" y="8.380952380952381" width="4.190476190476191" height="4.190476190476191" fill="#161618"/><rect x="46.095238095238095" y="16.761904761904763" width="4.190476190476191" height="4.190476190476191" fill="#161618"/><rect x="37.714285714285715" y="25.142857142857146" width="4.190476190476191" height="4.190476190476191" fill="#161618"/><rect x="8.380952380952381" y="37.714285714285715" width="4.190476190476191" height="4.190476190476191" fill="#161618"/><rect x="16.761904761904763" y="46.095238095238095" width="4.190476190476191" height="4.190476190476191" fill="#161618"/><rect x="25.142857142857146" y="37.714285714285715" width="4.190476190476191" height="4.190476190476191" fill="#161618"/><rect x="37.714285714285715" y="37.714285714285715" width="4.190476190476191" height="4.190476190476191" fill="#161618"/><rect x="46.095238095238095" y="46.095238095238095" width="4.190476190476191" height="4.190476190476191" fill="#161618"/><rect x="54.47619047619048" y="37.714285714285715" width="4.190476190476191" height="4.190476190476191" fill="#161618"/><rect x="62.85714285714286" y="46.095238095238095" width="4.190476190476191" height="4.190476190476191" fill="#161618"/><rect x="71.23809523809524" y="54.47619047619048" width="4.190476190476191" height="4.190476190476191" fill="#161618"/><rect x="54.47619047619048" y="54.47619047619048" width="4.190476190476191" height="4.190476190476191" fill="#161618"/><rect x="71.23809523809524" y="71.23809523809524" width="4.190476190476191" height="4.190476190476191" fill="#161618"/><rect x="46.095238095238095" y="62.85714285714286" width="4.190476190476191" height="4.190476190476191" fill="#161618"/><rect x="62.85714285714286" y="62.85714285714286" width="4.190476190476191" height="4.190476190476191" fill="#161618"/><rect x="37.714285714285715" y="71.23809523809524" width="4.190476190476191" height="4.190476190476191" fill="#161618"/><rect x="79.61904761904762" y="12.571428571428573" width="4.190476190476191" height="4.190476190476191" fill="#161618"/><rect x="50.28571428571429" y="75.42857142857143" width="4.190476190476191" height="4.190476190476191" fill="#161618"/><rect x="75.42857142857143" y="37.714285714285715" width="4.190476190476191" height="4.190476190476191" fill="#161618"/><rect x="29.333333333333336" y="54.47619047619048" width="4.190476190476191" height="4.190476190476191" fill="#161618"/><rect x="54.47619047619048" y="25.142857142857146" width="4.190476190476191" height="4.190476190476191" fill="#161618"/>`
+function qrGlyph({ x, y, s = 88 }) {
+  return `<g transform="translate(${x} ${y}) scale(${s / 88})">${QR}</g>`
+}
+
+const head = (w, h) =>
+  `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${w} ${h}"><style>__FONT__</style>${defsHatch}${rect(0, 0, w, h, C.ground)}`
+
+function write(name, body) {
+  fs.writeFileSync(path.join(OUT, name), body + '</svg>\n')
+}
+
 const esc = (s) =>
   String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
 
@@ -85,232 +124,6 @@ function backCardClipped({ x, y, w, id }) {
   </g>`
 }
 
-/** The two hole cards, side by side at the thumb — never fanned, never overlapping. */
-function hand({ y = 654, w = 104, face = false, cards = [['A', 'h'], ['K', 'h']] }) {
-  // A hand, not a fan: two cards lying side by side with a thumb's width of overlap.
-  const step = w - 14
-  const x0 = 390 - 24 - (w + step)
-  return cards
-    .map(([rank, suit], i) =>
-      face
-        ? faceCard({ x: x0 + i * step, y, w, rank, suit })
-        : backCardClipped({ x: x0 + i * step, y, w, id: `h${i}` }),
-    )
-    .join('')
-}
-
-const defsHatch = `<defs>
-  <filter id="cardshadow" x="-20%" y="-20%" width="140%" height="140%">
-    <feDropShadow dx="0" dy="2" stdDeviation="5" flood-color="#000000" flood-opacity="0.55"/>
-  </filter>
-</defs>`
-
-function pill({ x, y, w, h, label, kind = 'quiet', size = 15, weight = 500 }) {
-  const fill = kind === 'primary' ? C.paper : C.surf
-  const color = kind === 'primary' ? C.ground : C.ink
-  return `${rect(x, y, w, h, fill, h / 2)}
-    ${text({ x: x + w / 2, y: y + h / 2 + size * 0.36, size, weight, fill: color, anchor: 'middle', text: label })}`
-}
-
-function chipStack({ x, y, w = 62, count = 3 }) {
-  const r = w / 2, ry = w * 0.28, gap = w * 0.13
-  const top = y - (count - 1) * gap
-  let s = `<ellipse cx="${x}" cy="${y + ry * 1.5}" rx="${r * 1.04}" ry="${ry * 0.62}" fill="#000" fill-opacity="0.55"/>`
-  // the side of the stack, from the top face down to the bottom chip
-  s += `<rect x="${x - r}" y="${top}" width="${w}" height="${(count - 1) * gap + ry}" fill="#D8D6CF" rx="${ry}"/>`
-  s += `<rect x="${x - r}" y="${top}" width="${w * 0.3}" height="${(count - 1) * gap + ry}" fill="#000" fill-opacity="0.14"/>`
-  // the chips from the bottom up, so each rim sits over the one below it
-  for (let k = 0; k < count; k++) {
-    const cy = y - k * gap
-    if (k < count - 1) s += `<path d="M${x - r} ${cy} a${r} ${ry} 0 0 0 ${w} 0" fill="none" stroke="${C.ground}" stroke-opacity="0.35" stroke-width="1"/>`
-  }
-  s += `<ellipse cx="${x}" cy="${top}" rx="${r}" ry="${ry}" fill="${C.paper}"/>`
-  for (let i = 0; i < 6; i++) {
-    const a = ((30 + i * 60) * Math.PI) / 180
-    const cx = x + r * 0.74 * Math.cos(a), cy = top + ry * 0.74 * Math.sin(a)
-    s += `<ellipse cx="${cx}" cy="${cy}" rx="${w * 0.04}" ry="${w * 0.026}" fill="${C.ground}" fill-opacity="0.5"/>`
-  }
-  s += `<ellipse cx="${x}" cy="${top}" rx="${r * 0.52}" ry="${ry * 0.52}" fill="none" stroke="${C.ground}" stroke-opacity="0.18"/>`
-  return s
-}
-
-function qrGlyph({ x, y, s, fg, bg }) {
-  const m = s / 21
-  const finder = (gx, gy) =>
-    `<rect x="${gx * m}" y="${gy * m}" width="${7 * m}" height="${7 * m}" rx="${m * 0.8}" fill="${fg}"/>` +
-    `<rect x="${(gx + 1) * m}" y="${(gy + 1) * m}" width="${5 * m}" height="${5 * m}" fill="${bg}"/>` +
-    `<rect x="${(gx + 2) * m}" y="${(gy + 2) * m}" width="${3 * m}" height="${3 * m}" fill="${fg}"/>`
-  const dots = [[9, 2], [11, 4], [9, 6], [2, 9], [4, 11], [6, 9], [9, 9], [11, 11], [13, 9], [15, 11], [17, 13], [13, 13], [17, 17], [11, 15], [15, 15], [9, 17], [19, 3], [12, 18], [18, 9], [7, 13], [13, 6]]
-  return `<g transform="translate(${x} ${y})">${rect(0, 0, s, s, bg, s * 0.1)}${finder(1, 1)}${finder(13, 1)}${finder(1, 13)}${dots.map(([dx, dy]) => `<rect x="${dx * m}" y="${dy * m}" width="${m}" height="${m}" fill="${fg}"/>`).join('')}</g>`
-}
-
-const head = (w, h) =>
-  `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${w} ${h}"><style>__FONT__</style>${defsHatch}${rect(0, 0, w, h, C.ground)}`
-
-function write(name, body) {
-  fs.writeFileSync(path.join(OUT, name), body + '</svg>\n')
-}
-
-/* ---------------- 01 home ---------------- */
-function homeScreen({ signedIn }) {
-  const w = 390, h = 844
-  let s = head(w, h)
-  s += `<g transform="translate(24 38) scale(0.28)">
-    <path d="M12 22 a12 12 0 0 1 12 -12 h32 l24 24 v54 a12 12 0 0 1 -12 12 h-44 a12 12 0 0 1 -12 -12 Z" fill="${C.paper}"/>
-    <path d="M56 10 l24 24 h-14 a10 10 0 0 1 -10 -10 Z" fill="${C.accent}"/>
-    <g transform="translate(31 46) scale(0.34)"><path d="${SUIT.s}" fill="${C.cardInk}"/></g>
-  </g>`
-  s += text({ x: 66, y: 60, size: 11, weight: 700, tracking: '0.12em', text: 'PALM POKER' })
-  if (!signedIn) s += text({ x: 366, y: 60, size: 13, weight: 500, fill: C.muted, anchor: 'end', text: 'ログイン' })
-
-  // the one thing to do, as a card rather than a landing-page hero
-  const top = 232
-  s += rect(24, top, 342, 200, C.paper, 28)
-  s += text({ x: 48, y: top + 82, size: 30, weight: 600, tracking: '-0.02em', fill: C.cardInk, text: signedIn ? '卓を開く' : '卓に入る' })
-  s += text({ x: 48, y: top + 116, size: 12.5, weight: 400, fill: C.subOnPaper, text: signedIn ? '友達に QR を見せる' : 'QR か 4 文字のコード' })
-  s += qrGlyph({ x: 252, y: top + 56, s: 88, fg: C.cardInk, bg: C.paper })
-
-  // the other way in
-  const other = top + 216
-  s += rect(24, other, 342, 112, C.surf, 24)
-  s += text({ x: 48, y: other + 52, size: 17, weight: 500, text: signedIn ? '卓に入る' : '卓を開く' })
-  s += text({ x: 48, y: other + 78, size: 12, weight: 400, fill: C.muted, text: signedIn ? 'QR か 4 文字のコード' : '友達に QR を見せる' })
-  if (!signedIn) {
-    s += rect(270, other + 43, 72, 26, C.surf2, 13)
-    s += text({ x: 306, y: other + 61, size: 10.5, weight: 600, fill: C.muted, anchor: 'middle', text: 'パスキー' })
-  }
-
-  // a signed-in top carries the record; a guest one does not pretend to
-  if (signedIn) {
-    const stats = other + 128
-    s += rect(24, stats, 342, 140, C.surf, 22)
-    s += text({ x: 48, y: stats + 38, size: 12, weight: 500, fill: C.muted, text: '成績' })
-    const cols = [['128', 'ハンド', 48], ['24%', 'VPIP', 178], ['20%', 'PFR', 288]]
-    for (const [n, l, x] of cols) {
-      s += text({ x, y: stats + 96, size: 34, weight: 300, tracking: '-0.03em', text: n })
-      s += text({ x, y: stats + 118, size: 10, weight: 500, fill: C.muted, text: l })
-    }
-  }
-
-  s += text({ x: 195, y: 790, size: 11, weight: 400, fill: C.faint, anchor: 'middle', text: 'スマホを伏せて、卓を囲む' })
-  return s
-}
-write('palm-home.svg', homeScreen({ signedIn: false }))
-write('palm-home-me.svg', homeScreen({ signedIn: true }))
-
-/* ---------------- direction board ---------------- */
-{
-  const w = 1200, h = 1800
-  let s = head(w, h)
-  s += text({ x: 64, y: 92, size: 12, weight: 700, tracking: '0.2em', fill: C.muted, text: 'PALM POKER / DESIGN DIRECTION' })
-  s += text({ x: 60, y: 196, size: 76, weight: 300, tracking: '-0.02em', text: '墨と朱' })
-  s += text({ x: 64, y: 250, size: 20, weight: 400, fill: C.muted, text: '面は黒、文字は紙、色は朱ひとつ。数字は大きく細く、区切りは線ではなく余白で。' })
-
-  // palette
-  s += text({ x: 64, y: 330, size: 11, weight: 600, tracking: '0.16em', fill: C.faint, text: 'PALETTE' })
-  const sw = [
-    ['墨', C.ground, 'GROUND', C.ink],
-    ['面', C.surf, 'SURFACE', C.muted],
-    ['面 2', C.surf2, 'SURFACE 2', C.muted],
-    ['紙', C.paper, 'PAPER', C.ground],
-    ['朱', C.accent, 'ACCENT', C.ground],
-    ['灰', C.muted, 'MUTED', C.ground],
-  ]
-  sw.forEach(([name, color, role, labelColor], i) => {
-    const x = 64 + i * 178
-    s += rect(x, 352, 158, 158, color, 18, color === C.ground ? `stroke="${C.ink}" stroke-opacity="0.10"` : '')
-    s += text({ x: x + 14, y: 392, size: 13, weight: 600, fill: labelColor, text: name })
-    s += text({ x: x + 14, y: 486, size: 10, weight: 500, fill: labelColor, text: color.toUpperCase() })
-    s += text({ x, y: 538, size: 10, weight: 600, tracking: '0.14em', fill: C.faint, text: role })
-  })
-  s += text({ x: 64, y: 576, size: 13, weight: 400, fill: C.muted, text: '朱は「賭け金」「自分の番」「ディーラーボタン」にだけ使う。カードの赤と同じ色なので、卓の上の赤がひとつの意味になる。' })
-
-  // type
-  s += text({ x: 64, y: 650, size: 11, weight: 600, tracking: '0.16em', fill: C.faint, text: 'TYPE / Noto Sans JP' })
-  s += text({ x: 56, y: 760, size: 96, weight: 300, tracking: '-0.035em', text: '125,000' })
-  s += text({ x: 64, y: 826, size: 32, weight: 500, text: '卓に入る' })
-  s += text({ x: 64, y: 866, size: 13, weight: 500, fill: C.muted, text: 'ポット・ベット・レイズ・ショーダウン' })
-  const specs = [
-    ['数字', '300 / -0.035em', 760],
-    ['見出し', '500 / -0.01em', 802],
-    ['本文', '400 / 0', 844],
-    ['ラベル', '500 / 0.02em', 886],
-  ]
-  specs.forEach(([a, b, y]) => {
-    s += text({ x: 900, y, size: 12, weight: 600, fill: C.ink, text: a })
-    s += text({ x: 1000, y, size: 12, weight: 400, fill: C.muted, text: b })
-  })
-
-  // material
-  s += text({ x: 64, y: 950, size: 11, weight: 600, tracking: '0.16em', fill: C.faint, text: 'MATERIAL' })
-  s += pill({ x: 64, y: 976, w: 230, h: 56, label: '卓に入る', kind: 'primary', size: 15, weight: 600 })
-  s += pill({ x: 312, y: 976, w: 230, h: 56, label: '卓を開く', kind: 'quiet', size: 15, weight: 500 })
-  s += faceCard({ x: 584, y: 960, w: 96, rank: 'A', suit: 's' })
-  s += backCardClipped({ x: 700, y: 960, w: 96, id: 'backdir' })
-  s += chipStack({ x: 884, y: 1030, w: 84, count: 3 })
-  s += text({ x: 884, y: 1108, size: 14, weight: 400, fill: C.ink, anchor: 'middle', text: '1,250' })
-  s += rect(1000, 992, 132, 40, C.surf, 20)
-  s += `<circle cx="1022" cy="1012" r="3" fill="${C.accent}"/>`
-  s += text({ x: 1034, y: 1017, size: 11, weight: 600, fill: C.accent, text: 'あなたの番' })
-
-  // the marks the table reads: position, the sized amount, a card mid-turn
-  s += badge({ x: 64, y: 1132, w: 52, label: 'BTN', btn: true })
-  s += badge({ x: 132, y: 1132, w: 58, label: 'SB 2' })
-  s += badge({ x: 206, y: 1132, w: 58, label: 'BB 5' })
-  const tx0 = 316, tx1 = 486
-  s += line(tx0, 1146, tx1, 1146, C.ink, 2, 0.10)
-  for (let i = 0; i < 5; i++) s += line(tx0 + (i * (tx1 - tx0)) / 4, 1140, tx0 + (i * (tx1 - tx0)) / 4, 1152, C.ink, 1, 0.24)
-  s += `<circle cx="${tx0 + (tx1 - tx0) / 4}" cy="1146" r="12" fill="${C.ground}"/><circle cx="${tx0 + (tx1 - tx0) / 4}" cy="1146" r="8.5" fill="${C.accent}"/>`
-  ;[['ボタンとブラインド', 64], ['額のトラック', tx0]].forEach(([l, x]) => {
-    s += text({ x, y: 1218, size: 10, weight: 500, fill: C.faint, text: l })
-  })
-
-  // rules
-  s += text({ x: 64, y: 1300, size: 11, weight: 600, tracking: '0.16em', fill: C.faint, text: 'RULES' })
-  const rules = [
-    '1  地はフラットな黒。グラデーションも、織り目も、ビネットも置かない。',
-    '2  強弱は文字の大きさと太さでつくる。色数と線の数ではつくらない。',
-    '3  影は「手に持つもの」だけ。カードと、運んでいるチップ。',
-    '4  朱は賭け金、自分の番、ディーラーボタン。それ以外の場所では使わない。',
-    '5  文言は行動だけ。説明と、言い換えの重複を置かない。',
-    '6  画面の縦は卓の前後。手前（下）は手札と役、中はアクション、奥（上）はベット・スタック・ボタン。',
-    '7  奥は、ベット額を一番大きく、スタックをその次に。離れた席のスマホでも読める大きさにする。',
-    '8  アクションは押すだけ。ドラッグはレイズの額だけ。目盛りは 2 倍が最小、3 倍が基準、5 倍が 6 割、右端がオールイン。',
-    '9  ディーラー画面は卓の中央。ボードとポット、コードとQR、解散だけ。',
-    '10  カードは横に並べ、少しだけ重ねる。数字とマークは右下。',
-    '11  役の確率は「それ以上の役ができる確率」。ワンペアから上まで、いつも全部出す。',
-    '12  配る・めくる・アンティは動きで見せる。同時に二つ動かさない。',
-  ]
-  rules.forEach((r, i) => {
-    s += text({ x: 64, y: 1346 + i * 38, size: 15, weight: 400, fill: C.ink, text: r })
-  })
-  write('palm-direction.svg', s)
-}
-
-/* ---------------- icon ---------------- */
-{
-  const body = (pad) => {
-    const cw = 96 - 2 * pad, ch = cw * 1.44
-    const x = 48 - cw / 2, y = 48 - ch / 2
-    const r = cw * 0.12, f = cw * 0.20
-    const card = `M${x + r} ${y} H${x + cw - f} L${x + cw} ${y + f} V${y + ch - r} A${r} ${r} 0 0 1 ${x + cw - r} ${y + ch} H${x + r} A${r} ${r} 0 0 1 ${x} ${y + ch - r} V${y + r} A${r} ${r} 0 0 1 ${x + r} ${y} Z`
-    const fold = `M${x + cw - f} ${y} L${x + cw} ${y + f} L${x + cw - f} ${y + f} Z`
-    const sp = cw * 0.40
-    return `<g>
-      <path d="${card}" fill="${C.paper}"/>
-      <path d="${fold}" fill="${C.accent}"/>
-      <g transform="translate(${48 - sp / 2} ${y + ch * 0.52 - sp * 0.55}) scale(${sp / 100})"><path d="${SUIT.s}" fill="${C.cardInk}"/></g>
-    </g>`
-  }
-  fs.writeFileSync(path.join(OUT, 'palm-icon.svg'), `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96">${rect(0, 0, 96, 96, C.ground, 22)}${body(18)}</svg>\n`)
-  fs.writeFileSync(path.join(OUT, 'palm-icon-maskable.svg'), `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96">${rect(0, 0, 96, 96, C.ground)}${body(26)}</svg>\n`)
-}
-
-console.log('wrote', fs.readdirSync(OUT))
-
-
-/* ================= screens v3 (the screen is a seat at the table) ================= */
-
 /** The hairline at the table edge (LiveEdge): accent on your turn, a quarter of it otherwise. */
 function liveEdge(on) {
   let s = `<defs>
@@ -326,96 +139,78 @@ function liveEdge(on) {
       <stop offset="1" stop-color="${C.ink}" stop-opacity="0"/>
     </linearGradient>`
   }
-  s += `</defs>` + rect(0, 0, 390, 2, 'url(#edge)')
-  if (on) s += rect(0, 2, 390, 44, 'url(#edgeglow)')
+  s += `</defs>` + rect(0, 0, 390, 3, 'url(#edge)')
+  if (on) s += rect(0, 3, 390, 46, 'url(#edgeglow)')
   return s
 }
 
 function topRow({ dim = false, seat = '3番' } = {}) {
   return (
-    text({ x: 24, y: 44, size: 11.5, weight: 600, tracking: '0.18em', fill: dim ? C.faint : C.muted, text: '7QF2' }) +
-    text({ x: 195, y: 44, size: 10, weight: 500, fill: C.faint, anchor: 'middle', text: '2 / 5 · アンティ 5' }) +
-    text({ x: 366, y: 44, size: 10.5, weight: 500, fill: C.faint, anchor: 'end', text: seat })
+    text({ x: 24, y: 48, size: 14, weight: 600, tracking: '0.16em', fill: dim ? C.faint : C.muted, text: '7QF2' }) +
+    text({ x: 195, y: 48, size: 13, weight: 500, fill: C.faint, anchor: 'middle', text: '2 / 5 · アンティ 5' }) +
+    text({ x: 366, y: 48, size: 14, weight: 500, fill: C.faint, anchor: 'end', text: seat })
   )
 }
 
 /** Whose turn it is: the whole table reads it, so it sits in the far band. */
 function stateWord({ label, on }) {
   return text({
-    x: 195, y: 94, size: 16, weight: 600, tracking: '0.16em',
+    x: 195, y: 100, size: 20, weight: 600, tracking: '0.14em',
     fill: on ? C.accent : C.faint, anchor: 'middle', text: label,
   })
 }
 
 /** Your seat's position. The button is the one mark on the felt that is filled. */
-function badge({ x = 24, y = 62, w = 62, h = 32, label, btn = false }) {
+function badge({ x = 24, y = 66, w = 92, h = 48, label, btn = false }) {
   if (btn) {
     return rect(x, y, w, h, C.accent, h / 2) +
-      text({ x: x + w / 2, y: y + h / 2 + 5.5, size: 14, weight: 700, tracking: '0.04em', fill: C.ground, anchor: 'middle', text: label })
+      text({ x: x + w / 2, y: y + h / 2 + 7.5, size: 20, weight: 700, tracking: '0.04em', fill: C.ground, anchor: 'middle', text: label })
   }
-  return rect(x, y, w, h, 'none', h / 2, `stroke="${C.ink}" stroke-opacity="0.24" stroke-width="1.5"`) +
-    text({ x: x + w / 2, y: y + h / 2 + 5.5, size: 14, weight: 600, fill: C.muted, anchor: 'middle', text: label })
+  return rect(x, y, w, h, 'none', h / 2, `stroke="${C.ink}" stroke-opacity="0.24" stroke-width="2"`) +
+    text({ x: x + w / 2, y: y + h / 2 + 7.5, size: 20, weight: 600, fill: C.muted, anchor: 'middle', text: label })
 }
 
 /**
  * The far band, at the top of the screen: the end of the table you sit opposite,
- * so every other seat reads it from across the felt. What is in front of you —
- * the bet — is the largest number, because that is what the table is looking at;
- * the stack sits beside it, still large enough to be read from a seat away.
+ * so every other seat reads it from across a big table. The bet is the largest
+ * number on the screen for that reason; the stack sits beside it, still large.
  */
 function farBand({ bet, pos = null, dim = false }) {
   const o = dim ? 0.5 : 1
   let s = `<g opacity="${o}">`
   if (pos) s += badge(pos)
-  s += text({ x: 24, y: 140, size: 11, weight: 600, tracking: '0.14em', fill: C.faint, text: 'ベット' })
-  s += text({ x: 366, y: 140, size: 11, weight: 600, tracking: '0.14em', fill: C.faint, anchor: 'end', text: 'スタック' })
-  s += text({ x: 20, y: 220, size: 88, weight: 300, tracking: '-0.04em', fill: C.accent, text: bet })
-  s += text({ x: 366, y: 220, size: 40, weight: 300, tracking: '-0.01em', anchor: 'end', text: '1,250' })
+  s += text({ x: 24, y: 158, size: 15, weight: 600, tracking: '0.12em', fill: C.faint, text: 'ベット' })
+  s += text({ x: 366, y: 158, size: 15, weight: 600, tracking: '0.12em', fill: C.faint, anchor: 'end', text: 'スタック' })
+  s += text({ x: 26, y: 272, size: 132, weight: 300, fill: C.accent, text: bet })
+  s += text({ x: 366, y: 272, size: 60, weight: 300, tracking: '-0.01em', anchor: 'end', text: '1,250' })
   s += `</g>`
   return s
 }
 
 /** The action row at the thumb: fold, call, raise. Pressed, never dragged. */
 function actionRow({ call = 'コール 5' } = {}) {
-  const y = 410, h = 48, w = 108
-  return pill({ x: 24, y, w, h, label: 'フォールド', kind: 'quiet', size: 12, weight: 500 })
-    + pill({ x: 141, y, w, h, label: call, kind: 'primary', size: 14, weight: 600 })
-    + pill({ x: 258, y, w, h, label: 'レイズ', kind: 'quiet', size: 13, weight: 500 })
+  const y = 470, h = 58, w = 108
+  return pill({ x: 24, y, w, h, label: 'フォールド', kind: 'quiet', size: 15, weight: 500 })
+    + pill({ x: 141, y, w, h, label: call, kind: 'primary', size: 17, weight: 600 })
+    + pill({ x: 258, y, w, h, label: 'レイズ', kind: 'quiet', size: 16, weight: 500 })
 }
 
-/**
- * The raise, measured from a reference: the amount is swiped along the track in
- * half-reference steps, and nudged by 1 and 5 chips from either side.
- */
-function raiseRow({ amount = '15', multiple = 'ベットの 3 倍', base = '15', step = 1 }) {
-  let s = ''
-  const sy = 278, sh = 32, sw = 34
-  ;[['−5', 24], ['−1', 62], ['+1', 294], ['+5', 332]].forEach(([l, x]) => {
-    s += pill({ x, y: sy, w: sw, h: sh, label: l, kind: 'quiet', size: 12, weight: 500 })
-  })
-  s += text({ x: 195, y: 306, size: 44, weight: 300, tracking: '-0.03em', anchor: 'middle', text: amount })
-  s += text({ x: 195, y: 332, size: 11, weight: 500, fill: C.faint, anchor: 'middle', text: `基準 ${base} · ${multiple}` })
-
-  // The scale the bet is read on: 2x is the smallest raise, 3x is the reference
-  // the amount starts at, 5x sits six tenths along, and the last tick is all-in.
-  const ty = 372, x0 = 24, x1 = 366, knee = x0 + (x1 - x0) * 0.6, steps = 6
-  s += line(x0, ty, x1, ty, C.ink, 2, 0.10)
-  for (let i = 0; i <= steps; i++) {
-    const x = x0 + (i * (knee - x0)) / steps
-    s += line(x, ty - 6, x, ty + 6, C.ink, 1, i === 2 ? 0.5 : 0.24)
-  }
-  s += line(x1, ty - 7, x1, ty + 7, C.ink, 1, 0.24)
-  const thumb = x0 + (2 * (knee - x0)) / steps
-  s += `<circle cx="${thumb}" cy="${ty}" r="12" fill="${C.ground}"/>`
-  s += `<circle cx="${thumb}" cy="${ty}" r="8.5" fill="${C.accent}"/>`
-  ;[[`2`, x0, 'start'], [`3`, thumb, 'middle'], [`4`, x0 + (4 * (knee - x0)) / steps, 'middle'],
-    [`5`, knee, 'middle'], ['オールイン', x1, 'end']].forEach(([l, x, anchor]) => {
-    s += text({ x, y: 397, size: 9.5, weight: l === '3' ? 600 : 500, fill: l === '3' ? C.ink : C.faint, anchor, text: l })
-  })
-
-  s += pill({ x: 24, y: 414, w: 252, h: 48, label: `レイズ ${amount}`, kind: 'primary', size: 14, weight: 600 })
-  s += pill({ x: 286, y: 414, w: 80, h: 48, label: '戻る', kind: 'quiet', size: 12, weight: 500 })
-  return s
+/** The two hole cards, side by side at the thumb — never fanned, never overlapping. */
+function hand({ y = 600, w = 150, face = false, shift = 0, cards = [['A', 'h'], ['K', 'h']] }) {
+  // A hand, not a fan: two cards lying on each other with the left one on top,
+  // so both bottom-right indices stay readable. Normally centred; the press that
+  // lifts them slides the pair right, which is what makes room for the odds.
+  const step = w - 44
+  const x0 = (390 - (w + step)) / 2 + shift
+  return cards
+    .map(([rank, suit], i) => ({ rank, suit, x: x0 + i * step, i }))
+    .reverse()
+    .map(({ rank, suit, x, i }) =>
+      face
+        ? faceCard({ x, y, w, rank, suit })
+        : backCardClipped({ x, y, w, id: `h${i}` }),
+    )
+    .join('')
 }
 
 /**
@@ -424,13 +219,53 @@ function raiseRow({ amount = '15', multiple = 'ベットの 3 倍', base = '15',
  */
 const RANKS = [
   ['ワンペア', '83%'], ['ツーペア', '39%'], ['スリーカード', '15%'], ['ストレート', '10%'],
-  ['フラッシュ', '5.8%'], ['フルハウス', '2.8%'], ['フォーカード', '0.2%'], ['ストレートフラッシュ', '0.03%'],
+  ['フラッシュ', '5.8%'], ['フルハウス', '2.8%'], ['フォーカード', '0.2%'],
 ]
 function rankTable() {
   return RANKS.map(([name, p], i) =>
-    text({ x: 24, y: 672 + i * 19, size: 10, weight: 400, fill: C.faint, text: name }) +
-    text({ x: 162, y: 672 + i * 19, size: 10, weight: 500, fill: C.ink, anchor: 'end', text: p }),
+    text({ x: 24, y: 640 + i * 19, size: 10, weight: 400, fill: C.faint, text: name }) +
+    text({ x: 114, y: 640 + i * 19, size: 10, weight: 500, fill: C.ink, anchor: 'end', text: p }),
   ).join('')
+}
+
+/**
+ * The amount is chosen on a sheet that comes up over the near end of the table:
+ * it carries its own surface, so the felt and the cards stay behind it and the
+ * far end — the bet it is measured against — stays in view.
+ */
+function raiseSheet({ amount = '15', multiple = 'ベットの 3 倍', base = '15', label = 'レイズ' }) {
+  let s = rect(0, 0, 390, 440, '#050506', 0, 'fill-opacity="0.42"')
+  s += `<path d="M0 468 Q0 440 28 440 H362 Q390 440 390 468 V844 H0 Z" fill="${C.surf}"/>`
+  s += line(28, 440.5, 362, 440.5, C.ink, 1, 0.10)
+  s += rect(171, 458, 48, 5, C.ink, 2.5, 'fill-opacity="0.16"')
+
+  const sy = 500, sh = 44, sw = 50
+  ;[['−5', 24], ['−1', 82], ['+1', 258], ['+5', 316]].forEach(([l, x]) => {
+    s += pill({ x, y: sy, w: sw, h: sh, label: l, kind: 'quiet', size: 15, weight: 500 })
+  })
+  s += text({ x: 195, y: 600, size: 82, weight: 300, tracking: '-0.03em', anchor: 'middle', text: amount })
+  s += text({ x: 195, y: 636, size: 13, weight: 500, fill: C.faint, anchor: 'middle', text: `基準 ${base} · ${multiple}` })
+
+  // The scale the amount is read on: 2x is the smallest raise, 3x is the reference
+  // a raise starts at, 5x sits six tenths along, and the last tick is all-in.
+  const ty = 676, x0 = 24, x1 = 366, knee = x0 + (x1 - x0) * 0.6, steps = 6, at = 2
+  s += line(x0, ty, x1, ty, C.ink, 2, 0.10)
+  for (let i = 0; i <= steps; i++) {
+    const x = x0 + (i * (knee - x0)) / steps
+    s += line(x, ty - 7, x, ty + 7, C.ink, 1, i === at ? 0.5 : 0.24)
+  }
+  s += line(x1, ty - 8, x1, ty + 8, C.ink, 1, 0.24)
+  const thumb = x0 + (at * (knee - x0)) / steps
+  s += `<circle cx="${thumb}" cy="${ty}" r="14" fill="${C.surf}"/>`
+  s += `<circle cx="${thumb}" cy="${ty}" r="10" fill="${C.accent}"/>`
+  ;[['2', x0, 'start'], ['3', thumb, 'middle'], ['4', x0 + (4 * (knee - x0)) / steps, 'middle'],
+    ['5', knee, 'middle'], ['オールイン', x1, 'end']].forEach(([l, x, anchor]) => {
+    s += text({ x, y: 704, size: 11, weight: l === '3' ? 600 : 500, fill: l === '3' ? C.ink : C.faint, anchor, text: l })
+  })
+
+  s += pill({ x: 24, y: 730, w: 252, h: 56, label: `${label} ${amount}`, kind: 'primary', size: 17, weight: 600 })
+  s += pill({ x: 286, y: 730, w: 80, h: 56, label: '戻る', kind: 'quiet', size: 14, weight: 500 })
+  return s
 }
 
 /**
@@ -440,30 +275,72 @@ function rankTable() {
  * can do. The bottom is your own end: the two cards, and every rank they can end in.
  */
 function tableScreen({
-  status = 'あなたの番', live = true, dim = false, actions = 'main', bet = '5',
-  pos = { label: 'BTN', w: 46, btn: true }, peek = false, raise = null,
+  status = 'あなたの番', live = true, dim = false, bet = '5',
+  pos = { label: 'BTN', w: 92, btn: true }, peek = false, sheet = null,
 }) {
   let s = head(390, 844)
   s += liveEdge(live)
   s += topRow({ dim })
   if (!peek) s += stateWord({ label: status, on: live })
   s += farBand({ bet, pos, dim })
-  if (actions === 'main') s += actionRow()
-  if (actions === 'raise') s += raiseRow(raise)
+  s += actionRow()
   if (peek) {
     s += rect(0, 0, 390, 844, '#08080A', 0, 'fill-opacity="0.26"')
     s += rankTable()
   }
-  s += hand({ y: 654, face: peek })
+  s += hand({ face: peek, shift: peek ? 55 : 0 })
+  if (sheet) s += raiseSheet(sheet)
   return s
 }
 
+/* ---------------- 01 home ---------------- */
+function homeScreen({ signedIn }) {
+  let s = head(390, 844)
+  s += mark({})
+  s += text({ x: 84, y: 66, size: 13, weight: 700, tracking: '0.22em', text: 'PALM POKER' })
+  if (!signedIn) s += text({ x: 366, y: 66, size: 15, weight: 500, fill: C.muted, anchor: 'end', text: 'ログイン' })
+
+  const qrCard = (title, sub, y, h) =>
+    rect(24, y, 342, h, C.paper, 30) +
+    text({ x: 48, y: y + 96, size: 38, weight: 600, tracking: '-0.01em', fill: C.cardInk, text: title }) +
+    text({ x: 48, y: y + 132, size: 15, weight: 400, fill: C.subOnPaper, text: sub }) +
+    qrGlyph({ x: 252, y: y + 62, s: 88 })
+
+  const darkCard = (title, sub, y, h) =>
+    rect(24, y, 342, h, C.surf, 26) +
+    text({ x: 48, y: y + 54, size: 26, weight: 600, text: title }) +
+    text({ x: 48, y: y + 88, size: 14, weight: 400, fill: C.muted, text: sub })
+
+  if (signedIn) {
+    s += qrCard('卓を開く', '友達に QR を見せる', 226, 184)
+    s += darkCard('卓に入る', 'QR か 4 文字のコード', 430, 118)
+    s += rect(24, 554, 342, 136, C.surf, 26)
+    s += text({ x: 48, y: 588, size: 11, weight: 600, tracking: '0.14em', fill: C.faint, text: '成績' })
+    ;[['128', 'ハンド', 48], ['24%', 'VPIP', 175], ['20%', 'PFR', 288]].forEach(([v, l, x]) => {
+      s += text({ x, y: 644, size: 40, weight: 300, tracking: '-0.02em', text: v })
+      s += text({ x, y: 672, size: 11, weight: 500, fill: C.muted, text: l })
+    })
+  } else {
+    s += qrCard('卓に入る', 'QR か 4 文字のコード', 226, 184)
+    s += rect(24, 430, 342, 118, C.surf, 26)
+    s += text({ x: 48, y: 484, size: 26, weight: 600, text: '卓を開く' })
+    s += text({ x: 48, y: 518, size: 14, weight: 400, fill: C.muted, text: '友達に QR を見せる' })
+    s += rect(272, 464, 66, 34, C.surf2, 17)
+    s += text({ x: 305, y: 486, size: 12, weight: 500, fill: C.muted, anchor: 'middle', text: 'パスキー' })
+  }
+  s += text({ x: 195, y: 786, size: 14, weight: 400, fill: C.faint, anchor: 'middle', text: 'スマホを伏せて、卓を囲む' })
+  return s
+}
+
+write('palm-home.svg', homeScreen({ signedIn: false }))
+write('palm-home-me.svg', homeScreen({ signedIn: true }))
+
 write('palm-table.svg', tableScreen({}))
-write('palm-table-raise.svg', tableScreen({ actions: 'raise', raise: { amount: '15', base: '15', multiple: 'ベットの 3 倍', step: 1 } }))
+write('palm-table-raise.svg', tableScreen({ sheet: { amount: '15', base: '15', multiple: 'ベットの 3 倍' } }))
 write('palm-table-peek.svg', tableScreen({ peek: true }))
 write('palm-table-wait.svg', tableScreen({
-  status: '2番の番', live: false, dim: true, actions: null,
-  pos: { label: 'BB 5', w: 50, btn: false },
+  status: '2番の番', live: false, dim: true,
+  pos: { label: 'BB 5', w: 108, btn: false },
 }))
 
 /* ---------------- 02 join ---------------- */
@@ -525,12 +402,12 @@ write('palm-table-wait.svg', tableScreen({
   let s = head(390, 844)
   s += liveEdge(false)
   s += topRow({})
-  s += text({ x: 195, y: 150, size: 15, weight: 500, fill: C.muted, anchor: 'middle', text: 'フラッシュ' })
-  s += text({ x: 195, y: 248, size: 76, weight: 300, tracking: '-0.04em', fill: C.accent, anchor: 'middle', text: '+37' })
-  s += text({ x: 195, y: 292, size: 13, weight: 400, fill: C.faint, anchor: 'middle', text: 'スタック 1,272' })
-  s += hand({ y: 528, face: true })
-  s += pill({ x: 24, y: 712, w: 342, h: 56, label: '次の手を配る', kind: 'primary', size: 16, weight: 600 })
-  s += text({ x: 195, y: 806, size: 12, weight: 500, fill: C.muted, anchor: 'middle', text: '退室する' })
+  s += text({ x: 195, y: 152, size: 18, weight: 500, fill: C.muted, anchor: 'middle', text: 'フラッシュ' })
+  s += text({ x: 195, y: 258, size: 96, weight: 300, tracking: '-0.04em', fill: C.accent, anchor: 'middle', text: '+37' })
+  s += text({ x: 195, y: 306, size: 15, weight: 400, fill: C.faint, anchor: 'middle', text: 'スタック 1,272' })
+  s += hand({ y: 400, face: true })
+  s += pill({ x: 24, y: 680, w: 342, h: 62, label: '次の手を配る', kind: 'primary', size: 18, weight: 600 })
+  s += text({ x: 195, y: 800, size: 14, weight: 500, fill: C.muted, anchor: 'middle', text: '退室する' })
   write('palm-showdown.svg', s)
 }
 
@@ -571,6 +448,108 @@ function dealerHand() {
 
 write('palm-dealer-wait.svg', dealerWait())
 write('palm-dealer.svg', dealerHand())
+
+/* ---------------- 13 direction board: what the screens are held to ---------------- */
+{
+  const w = 1200, h = 1800
+  let s = head(w, h)
+  s += text({ x: 64, y: 92, size: 12, weight: 700, tracking: '0.2em', fill: C.muted, text: 'PALM POKER / DESIGN DIRECTION' })
+  s += text({ x: 60, y: 196, size: 76, weight: 300, tracking: '-0.02em', text: '墨と朱' })
+  s += text({ x: 64, y: 250, size: 20, weight: 400, fill: C.muted, text: '面は黒、文字は紙、色は朱ひとつ。数字は大きく細く、区切りは線ではなく余白で。' })
+
+  s += text({ x: 64, y: 330, size: 11, weight: 600, tracking: '0.18em', fill: C.faint, text: 'PALETTE' })
+  ;[['墨', C.ground, '#070708', 'GROUND', C.ink, C.faint],
+    ['面', C.surf, '#121214', 'SURFACE', C.ink, C.faint],
+    ['面 2', C.surf2, '#1C1C1F', 'SURFACE 2', C.ink, C.faint],
+    ['紙', C.paper, '#F6F4EE', 'PAPER', C.cardInk, C.subOnPaper],
+    ['朱', C.accent, '#EE5A3C', 'ACCENT', C.cardInk, '#4A1F14'],
+    ['灰', C.muted, '#9A999E', 'MUTED', C.cardInk, '#4A494E'],
+  ].forEach(([ja, hex, code, en, ink, sub], i) => {
+    const x = 64 + i * 178
+    s += rect(x, 352, 158, 158, hex)
+    s += text({ x: x + 14, y: 392, size: 13, weight: 500, fill: ink, text: ja })
+    s += text({ x: x + 14, y: 486, size: 10, weight: 400, fill: sub, text: code })
+    s += text({ x: x - 14, y: 538, size: 10, weight: 500, tracking: '0.14em', fill: C.faint, text: en })
+  })
+  s += text({ x: 64, y: 576, size: 13, weight: 400, fill: C.muted, text: '朱は「賭け金」「自分の番」「ディーラーボタン」にだけ使う。カードの赤と同じ色なので、卓の上の赤がひとつの意味になる。' })
+
+  s += text({ x: 64, y: 650, size: 11, weight: 600, tracking: '0.18em', fill: C.faint, text: 'TYPE / Noto Sans JP' })
+  s += text({ x: 56, y: 770, size: 96, weight: 300, tracking: '-0.035em', text: '125,000' })
+  s += text({ x: 64, y: 836, size: 32, weight: 500, tracking: '-0.01em', text: '卓に入る' })
+  s += text({ x: 64, y: 876, size: 13, weight: 400, fill: C.muted, text: 'ポット・ベット・レイズ・ショーダウン' })
+  ;[['数字', '300 / -0.035em'], ['見出し', '500 / -0.01em'], ['本文', '400 / 0'], ['ラベル', '600 / 0.12em']].forEach(([k, v], i) => {
+    s += text({ x: 900, y: 770 + i * 42, size: 12, weight: 500, fill: C.muted, text: k })
+    s += text({ x: 1000, y: 770 + i * 42, size: 12, weight: 400, fill: C.faint, text: v })
+  })
+
+  s += text({ x: 64, y: 950, size: 11, weight: 600, tracking: '0.18em', fill: C.faint, text: 'MATERIAL' })
+  s += pill({ x: 64, y: 976, w: 230, h: 58, label: 'コール 5', kind: 'primary', size: 17, weight: 600 })
+  s += pill({ x: 312, y: 976, w: 230, h: 58, label: 'レイズ', kind: 'quiet', size: 16, weight: 500 })
+  s += backCardClipped({ x: 652, y: 960, w: 96, id: 'dir' })
+  s += faceCard({ x: 584, y: 960, w: 96, rank: 'A', suit: 'h' })
+  for (let i = 0; i < 4; i++) {
+    s += rect(842, 1036 - i * 13, 84, 14, i % 2 ? C.paper : '#2E2E33', 7,
+      i % 2 ? '' : `stroke="${C.ink}" stroke-opacity="0.28" stroke-width="1"`)
+  }
+  s += text({ x: 884, y: 1112, size: 14, weight: 400, fill: C.muted, anchor: 'middle', text: '1,250' })
+  s += rect(988, 992, 162, 48, 'none', 24, `stroke="${C.accent}" stroke-opacity="0.7" stroke-width="1.5"`)
+  s += text({ x: 1069, y: 1023, size: 20, weight: 600, tracking: '0.14em', fill: C.accent, anchor: 'middle', text: 'あなたの番' })
+
+  s += badge({ x: 64, y: 1132, w: 92, h: 48, label: 'BTN', btn: true })
+  s += badge({ x: 172, y: 1132, w: 92, h: 48, label: 'SB 2' })
+  s += badge({ x: 280, y: 1132, w: 92, h: 48, label: 'BB 5' })
+  s += text({ x: 64, y: 1230, size: 10, weight: 500, tracking: '0.14em', fill: C.faint, text: 'ボタンとブラインド' })
+
+  // the track at its real proportions: 2 at the left, 3 under the thumb, 5 at six tenths, all-in at the end
+  const tx0 = 460, tx1 = 640, knee = tx0 + (tx1 - tx0) * 0.6
+  s += line(tx0, 1156, tx1, 1156, C.ink, 2, 0.10)
+  for (let i = 0; i <= 6; i++) s += line(tx0 + (i * (knee - tx0)) / 6, 1149, tx0 + (i * (knee - tx0)) / 6, 1163, C.ink, 1, i === 2 ? 0.5 : 0.24)
+  s += line(tx1, 1148, tx1, 1164, C.ink, 1, 0.24)
+  s += `<circle cx="${tx0 + ((knee - tx0) * 2) / 6}" cy="1156" r="14" fill="${C.ground}"/>`
+  s += `<circle cx="${tx0 + ((knee - tx0) * 2) / 6}" cy="1156" r="10" fill="${C.accent}"/>`
+  ;[['2', tx0, 'start'], ['3', tx0 + ((knee - tx0) * 2) / 6, 'middle'], ['5', knee, 'middle'], ['オールイン', tx1, 'end']].forEach(([l, x, anchor]) => {
+    s += text({ x, y: 1184, size: 11, weight: 500, fill: C.faint, anchor, text: l })
+  })
+  s += text({ x: 460, y: 1230, size: 10, weight: 500, tracking: '0.14em', fill: C.faint, text: '額のトラック' })
+
+  s += text({ x: 64, y: 1300, size: 11, weight: 600, tracking: '0.18em', fill: C.faint, text: 'RULES' })
+  const rules = [
+    '地はフラットな黒。グラデーションも、織り目も、ビネットも置かない。',
+    '強弱は文字の大きさと太さでつくる。色数と線の数ではつくらない。',
+    '影は「手に持つもの」だけ。カードと、運んでいるチップ。',
+    '朱は賭け金、自分の番、ディーラーボタン。それ以外の場所では使わない。',
+    '文言は行動だけ。説明と、言い換えの重複を置かない。',
+    '画面の縦は卓の前後。手前（下）は手札と役、中はアクション、奥（上）はベット・スタック・ボタン。',
+    '奥は、ベット額を一番大きく、スタックをその次に。離れた席のスマホでも読める大きさにする。',
+    '額を決めるのは手前のシート。背景を持たせて卓の上に重ねる。目盛りは 2 倍が最小、3 倍が基準、5 倍が 6 割、右端がオールイン。',
+    'ディーラー画面は卓の中央。ボードとポット、コードとQR、解散だけ。',
+    'カードは横に並べ、少しだけ重ねる。普段は中央、押している間だけ右にずれる。数字とマークは右下。',
+    '役の確率は「それ以上の役ができる確率」。ワンペアから上まで、いつも全部出す。',
+    '配る・めくる・アンティは動きで見せる。同時に二つ動かさない。',
+  ]
+  rules.forEach((r, i) => {
+    s += text({ x: 64, y: 1346 + i * 38, size: 15, weight: 500, fill: C.faint, text: String(i + 1) })
+    s += text({ x: 104, y: 1346 + i * 38, size: 15, weight: 400, text: r })
+  })
+  write('palm-direction.svg', s)
+}
+
+/* ---------------- icon: the wordmark's card, at app-icon size ---------------- */
+{
+  const glyph = ({ x, y, w }) => {
+    const h = w * 1.44, r = w * 0.12, f = w * 0.2
+    return `<path d="M${x + r} ${y} H${x + w - f} L${x + w} ${y + f} V${y + h - r} A${r} ${r} 0 0 1 ${x + w - r} ${y + h} H${x + r} A${r} ${r} 0 0 1 ${x} ${y + h - r} V${y + r} A${r} ${r} 0 0 1 ${x + r} ${y} Z" fill="${C.paper}"/>`
+      + `<path d="M${x + w - f} ${y} L${x + w} ${y + f} L${x + w - f} ${y + f} Z" fill="${C.accent}"/>`
+      + `<g transform="translate(${x + w * 0.3} ${y + h * 0.367}) scale(${w * 0.004})"><path d="${SUIT.s}" fill="${C.cardInk}"/></g>`
+  }
+  const icon = ({ cw, r = 0 }) =>
+    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96">`
+    + rect(0, 0, 96, 96, C.ground, r)
+    + glyph({ x: (96 - cw) / 2, y: (96 - cw * 1.44) / 2, w: cw })
+    + '</svg>\n'
+  fs.writeFileSync(path.join(OUT, 'palm-icon.svg'), icon({ cw: 60, r: 22 }))
+  fs.writeFileSync(path.join(OUT, 'palm-icon-maskable.svg'), icon({ cw: 44 }))
+}
 
 /* ---------------- 12 motion: how the table moves ---------------- */
 {
