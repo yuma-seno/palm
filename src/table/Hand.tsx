@@ -4,6 +4,7 @@ import { y } from '../ui/design'
 import { usePrefersReducedMotion } from '../ui/usePrefersReducedMotion'
 import type { Card } from '../game'
 import { CARD_STEP, CARD_W, CARDS_W } from './Cards'
+import { DECK_CY, dealStyle, flipStyle, timings } from './motion'
 
 /** The card, and the pair's own measurements, come from the shared row. */
 const W = CARD_W
@@ -13,25 +14,34 @@ const TOTAL = CARDS_W
 /** How far the hand slides over while a thumb is on it, in px. */
 export const LIFT = 55
 
-/** How long the pair takes to slide over, and a face to turn, in ms. */
+/** How long the pair takes to slide over, in ms. */
 const SLIDE = 160
-const TURN = 120
 
 /** Where the middle of the hand sits, in design px from the top. */
 const HAND_CY = 712
 
+/** How far a dealt card falls: from the deck on the felt to the hand. */
+const FALL = HAND_CY - DECK_CY
+
 /**
  * Your two cards, side by side and named in the corner they are read from.
  *
- * Pressing one turns them over and slides the pair to the right — the odds take
- * the room that opens on the left — and lifting the thumb turns them back. That
- * is the whole of the hand's own behaviour: folding is a button now, on the row
- * above, so nothing here can fold a hand by accident (designs/111, rule 5:
- * everything is a press, and the only drag is the raise's amount).
+ * The pair arrives the way the design deals it: each card comes straight down
+ * from the middle of the table, in its own 120ms, one after the other
+ * (palm-motion, strip B). Pressing one turns them over — the back folds away
+ * over the card's top edge and the face is laid down in its place — and slides
+ * the pair to the right, the odds taking the room that opens on the left;
+ * lifting the thumb turns them back. That is the whole of the hand's own
+ * behaviour: folding is a button now, on the row above, so nothing here can fold
+ * a hand by accident (designs/111, rule 5: everything is a press, and the only
+ * drag is the raise's amount).
  *
- * The turn and the slide are CSS transitions on plain style, not an animation
- * library's: a card that is face-down must be face-down on the first paint,
- * whatever the browser decides to do with a script-driven keyframe.
+ * The timings are in `motion.ts` beside the rest of the spec, and `timings`
+ * hands back zeroes instead when the phone asks for less movement — the cards
+ * are then simply in the hand, face down, from the first paint. They are CSS
+ * transitions and keyframes on plain style, not an animation library's: a card
+ * that is face-down must be face-down on the first paint, whatever the browser
+ * decides to do with a script-driven keyframe.
  */
 export function Hand({
   cards,
@@ -50,6 +60,7 @@ export function Hand({
   const [holding, setHolding] = useState(false)
   const peeking = fixed === true || holding
   const still = usePrefersReducedMotion()
+  const m = timings(still)
 
   if (folded) {
     return (
@@ -82,7 +93,7 @@ export function Hand({
     onPeek(false)
   }
 
-  const turn = still ? undefined : `opacity ${TURN}ms linear`
+  const flip = flipStyle(peeking, m)
 
   return (
     <div
@@ -93,8 +104,8 @@ export function Hand({
       style={{
         position: 'absolute',
         left: '50%',
-        // The pair slides over to make room for the odds; the transition is the
-        // same one the faces turn on, so the screen moves as one thing.
+        // The pair slides over to make room for the odds while the face turns,
+        // in the same 160ms, so the screen moves as one thing.
         marginLeft: -TOTAL / 2 + (peeking ? LIFT : 0),
         transition: still ? undefined : `margin-left ${SLIDE}ms cubic-bezier(0.2, 0, 0, 1)`,
         top: y(HAND_CY - (W * 1.44) / 2),
@@ -114,12 +125,16 @@ export function Hand({
             width: W,
             height: W * 1.44,
             filter: 'drop-shadow(0 8px 18px rgba(0, 0, 0, 0.55))',
+            // The turn is seen from this far, in px: the card stands up as the
+            // back goes rather than shrinking flat.
+            perspective: 900,
+            ...(dealStyle(index, m, FALL) ?? {}),
           }}
         >
-          <div style={{ position: 'absolute', inset: 0, opacity: peeking ? 0 : 1, transition: turn }}>
+          <div style={flip.back}>
             <CardBack width={W} dim={dimmed ? 0.45 : 1} />
           </div>
-          <div style={{ position: 'absolute', inset: 0, opacity: peeking ? 1 : 0, transition: turn }}>
+          <div style={flip.face}>
             <CardFace rank={card.rank} suit={card.suit} width={W} />
           </div>
         </div>
