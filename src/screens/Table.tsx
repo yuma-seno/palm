@@ -5,6 +5,7 @@ import { CommitLine } from '../table/CommitLine'
 import { DragLayer } from '../table/DragLayer'
 import { FirstHint } from '../table/FirstHint'
 import { Hand } from '../table/Hand'
+import { startsHand } from '../table/handStart'
 import { Knock } from '../table/Knock'
 import { OddsPanel } from '../table/OddsPanel'
 import { Stack } from '../table/Stack'
@@ -70,8 +71,11 @@ export function Table({
     return () => window.removeEventListener('resize', measure)
   }, [])
 
-  // A new hand hands you cards again, whatever you did with the last ones.
-  useEffect(() => setHeldFold(false), [state.phase])
+  // A fold belongs to the hand, not to the street: it is cleared when the next
+  // hand is dealt, and not when the flop opens.
+  useEffect(() => {
+    if (startsHand(state.phase)) setHeldFold(false)
+  }, [state.phase])
 
   const scale = betScale(state)
   const { drag, begin, promoteToAllIn } = useBetDrag({
