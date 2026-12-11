@@ -346,6 +346,7 @@ const screens: Record<string, ReactNode> = {
       connection="open"
       error={null}
       onDeal={noop}
+      onReveal={noop}
       onLeave={noop}
     />
   ),
@@ -356,6 +357,18 @@ const screens: Record<string, ReactNode> = {
       connection="open"
       error={null}
       onDeal={noop}
+      onReveal={noop}
+      onLeave={noop}
+    />
+  ),
+  'dealer-reveal': (
+    <Dealer
+      code="7QF2"
+      state={{ ...board, awaitingReveal: true }}
+      connection="open"
+      error={null}
+      onDeal={noop}
+      onReveal={noop}
       onLeave={noop}
     />
   ),

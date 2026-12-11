@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import type { CSSProperties } from 'react'
 import { boardBox, type BoardBox } from '../dealerBoard'
+import { dealerMove } from '../dealerMove'
 import { enterFullscreenOnce } from '../fullscreenOnce'
 import { formatAmount, type DealerState } from '../game'
 import { path } from '../routes'
@@ -49,6 +50,7 @@ export function Dealer({
   connection,
   error,
   onDeal,
+  onReveal,
   onLeave,
 }: {
   /** The room's code, so the wait has something to show before the first snapshot. */
@@ -57,6 +59,7 @@ export function Dealer({
   connection: Connection
   error: string | null
   onDeal: () => void
+  onReveal: () => void
   onLeave: () => void
 }) {
   const board = useBoard()
@@ -65,6 +68,17 @@ export function Dealer({
   const pot = state === null ? 0 : state.players.reduce((sum, player) => sum + player.totalBet, 0)
   const url = `${window.location.origin}${path.room(roomId)}`
   const trouble = connection === 'lost' ? '接続しています' : error
+  // The room deals and opens a street on its own timer too, so the board offers
+  // the moves it would otherwise take: the hand a showdown decided (the room
+  // leaves that one standing) and a street the room is about to open. The words
+  // come from `dealerMove`, so the board and the dealer's own phone agree.
+  const move =
+    state === null
+      ? null
+      : dealerMove(
+          { canDeal: state.canDeal && state.wentToShowdown, canReveal: state.awaitingReveal },
+          state.phase,
+        )
 
   return (
     <div className="screen gesture" style={boardStyle(board)} onPointerDown={enterFullscreenOnce}>
@@ -211,7 +225,7 @@ export function Dealer({
                   width: CARD_W,
                   height: CARD_W * 1.44,
                   borderRadius: 8,
-                  border: '1px solid rgba(246,244,238,0.10)',
+                  border: '1px dashed rgba(246,244,238,0.16)',
                 }}
               />
             ) : (
@@ -221,13 +235,23 @@ export function Dealer({
             )
           })}
 
-          {state.canDeal && state.wentToShowdown && (
+          {move !== null && (
             <Pill
               primary
-              onPress={onDeal}
-              style={{ left: '50%', right: 'auto', width: 240, marginLeft: -120, bottom: 16 }}
+              onPress={move.move === 'deal' ? onDeal : onReveal}
+              style={{
+                left: '50%',
+                right: 'auto',
+                width: 240,
+                marginLeft: -120,
+                height: 44,
+                borderRadius: 22,
+                // Clear of the board: the cards end at 330 in the design's box,
+                // and a pill sitting on them hides the river.
+                bottom: 6,
+              }}
             >
-              <span style={{ fontSize: 15, fontWeight: 600 }}>次のハンドを配る</span>
+              <span style={{ fontSize: 15, fontWeight: 600 }}>{move.label}</span>
             </Pill>
           )}
           <LeaveConfirm closing onLeave={onLeave} style={CORNER} />

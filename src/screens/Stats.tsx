@@ -1,7 +1,7 @@
 import type { CSSProperties } from 'react'
 import { useState } from 'react'
 import type { PlayerStats, Ratio } from '../../game/stats'
-import { y } from '../ui/design'
+import { x, y } from '../ui/design'
 import { RateBar, rate } from '../ui/RateBar'
 
 /**
@@ -244,7 +244,7 @@ export function Stats({
       {RINGED.map((ring, index) => {
         const ratio = stats[ring.key]
         return (
-          <div key={ring.key} style={{ position: 'absolute', left: 40 + index * 99, top: y(144) }}>
+          <div key={ring.key} style={{ position: 'absolute', left: x(40 + index * 99), top: y(144) }}>
             <Ring value={rate(ratio)} band={ring.key === 'won' ? undefined : BAND[ring.key]} />
             <div
               className="num"
@@ -361,9 +361,12 @@ export function Stats({
       {STREETS.map((street, index) => {
         const ratio = stats.folds[street.key]
         const value = rate(ratio)
-        const height = ((value ?? 0) / 0.15) * 78
+        // The column is the scale, so a rate past 15% fills it and stops rather
+        // than climbing into the row above. The number beside it still says
+        // which side of the scale it fell on.
+        const height = Math.min(1, (value ?? 0) / 0.15) * 78
         return (
-          <div key={street.key} style={{ position: 'absolute', left: 24 + index * 118, top: y(698) }}>
+          <div key={street.key} style={{ position: 'absolute', left: x(24 + index * 118), top: y(698) }}>
             <div
               className="num"
               style={{

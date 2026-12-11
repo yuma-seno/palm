@@ -54,12 +54,16 @@ export function InstallBar() {
         >
           ホーム画面に追加
         </div>
+        {/* Both of these sit against the bar's right edge rather than at the
+            design's x: the bar itself is inset 24 either side, so a narrow
+            screen has less room inside it, and a fixed left would push the ×
+            out through the rounded corner. */}
         <button
           type="button"
           onClick={() => (state === 'prompt' ? void promptInstall() : setSteps(true))}
           style={{
             position: 'absolute',
-            left: 224,
+            right: 56,
             top: 15,
             width: 62,
             height: 38,
@@ -79,7 +83,7 @@ export function InstallBar() {
           aria-label="閉じる"
           style={{
             position: 'absolute',
-            left: 296,
+            right: 2,
             top: 9,
             width: 44,
             height: 44,

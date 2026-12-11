@@ -1,4 +1,4 @@
-import { y } from '../ui/design'
+import { x, y } from '../ui/design'
 import type { PlayerStats } from '../../game/stats'
 import { CardMark } from '../ui/Card'
 import { InstallBar } from '../ui/Install'
@@ -108,13 +108,17 @@ export function Me({
         </div>
         {(['vpip', 'pfr'] as const).map((key) => {
           const value = stats === null ? null : rate(stats[key])
+          // A share of the width, like everything else on the screen: the card
+          // is inset 24 either side, so the design's own x would put the second
+          // column through its right edge on a narrower phone.
+          const left = x(key === 'vpip' ? 134 : 238)
           return (
             <div key={key}>
               <div
                 className="num"
                 style={{
                   position: 'absolute',
-                  left: key === 'vpip' ? 134 : 238,
+                  left,
                   top: 67,
                   fontSize: 24,
                   lineHeight: 1,
@@ -122,14 +126,11 @@ export function Me({
               >
                 {value === null ? '—' : `${Math.round(value * 100)}%`}
               </div>
-              <RateBar
-                value={value}
-                style={{ left: key === 'vpip' ? 134 : 238, width: 96, top: 100 }}
-              />
+              <RateBar value={value} style={{ left, width: x(96), top: 100 }} />
               <div
                 style={{
                   position: 'absolute',
-                  left: key === 'vpip' ? 134 : 238,
+                  left,
                   top: 111,
                   fontSize: 11,
                   lineHeight: 1,
