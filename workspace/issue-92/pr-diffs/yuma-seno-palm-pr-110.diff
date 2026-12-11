@@ -1,5 +1,5 @@
 diff --git a/README.md b/README.md
-index 8bf34ae..b997c58 100644
+index 8bf34ae..fcf82fb 100644
 --- a/README.md
 +++ b/README.md
 @@ -41,7 +41,7 @@ npm run dev        # http://localhost:5173/
@@ -41,7 +41,7 @@ index 8bf34ae..b997c58 100644
  
  ```js
  // ブラウザのコンソールで（token は /api/auth/*/verify が返したもの）
-@@ -144,13 +153,15 @@ Worker は検証に通ったリクエストへ `X-User-Id` ヘッダを付けて
+@@ -144,13 +153,13 @@ Worker は検証に通ったリクエストへ `X-User-Id` ヘッダを付けて
  
  画面側は `src/room.ts` がこの socket を張ります。切断は 500ms から倍々で 8 秒頭打ちの間隔で繋ぎ直し、繋がったら `join` を送り直します（state は毎回まるごと来るので、取りこぼしの再生はしません）。
  
@@ -54,27 +54,22 @@ index 8bf34ae..b997c58 100644
  
 -`npm run dev` のあと `/dev/?s=05` を開くと、固定のデータで 1 画面ずつ出せます。使えるのは `01`・`01m`・`02`〜`09e`・`10`〜`12f` で、`01m` はログイン後のトップ、`12` は成績（ハンドあり）、`12e` はその 0 ハンドの表示、`12f` は成績の読み込みに失敗した表示、`11` は対局後のアカウント誘導、`05`・`06`・`10` は同じ対局画面（`06` は自分の番、`10` はヒントを重ねたところ、`06n` はコール額 0 でノックが効く状態）、`07` は手札をめくったところ、`07f` はフォールドのアーム中、`08` はチップを運んでいるところ、`08p` はその確定ライン越え、`09c` はショーダウンの退出確認中、`09d` はディーラー付きの部屋のショーダウン（次のハンドを待つバーが出ない）です。`04c`・`04w` は退出の確認中（`04w` はゲストが対局中に出るときの一文つき）、`04d`・`05r`・`09e` はディーラーのアカウントが席に着いている画面（着席待ちの「配る」、場を開くの待ち、ショーダウンの「次のハンドを配る」）、`05f` はフォールドしたあとの対局画面（手札のあった場所に「フォールド」が残ります）、`dealer` はディーラー画面で、こちらは窓を横向きにすると出ます。開発ビルドにだけ入り、`vite build` の成果物には入りません。デザインのモックと同じセーフエリア（上 59px / 下 34px）を当ててあるので、スクリーンショットの比較に使えます。
 +`npm run dev` のあと `/dev/?s=05` を開くと、固定のデータで 1 画面ずつ出せます。使えるのは `01`・`01m`・`02`〜`09e`・`10`〜`12f` で、`01m` はログイン後のトップ、`12` は成績（ハンドあり）、`12e` はその 0 ハンドの表示、`12f` は成績の読み込みに失敗した表示、`11` は対局後のアカウント誘導、`05`・`06`・`10` は同じ対局画面（`06` は自分の番、`10` はヒントを重ねたところ、`06n` はコール額 0 でノックが効く状態、`05a` は離席中の表示）、`07` は手札をめくったところ、`07f` はフォールドのアーム中、`08` はチップを運んでいるところ、`08p` はその確定ライン越え、`09a` は離席したままハンドが終わったショーダウン、`09c` はショーダウンの退出確認中、`09d` はディーラー付きの部屋のショーダウン（次のハンドを待つバーが出ない）です。`04c`・`04w` は退出の確認中（`04w` はゲストが対局中に出るときの一文つき）、`04d`・`05r`・`09e` はディーラーのアカウントが席に着いている画面（着席待ちの「配る」、場を開くの待ち、ショーダウンの「次のハンドを配る」）、`05f` はフォールドしたあとの対局画面（手札のあった場所に「フォールド」が残ります）、`dealer` はディーラー画面で、こちらは窓を横向きにすると出ます。開発ビルドにだけ入り、`vite build` の成果物には入りません。デザインのモックと同じセーフエリア（上 59px / 下 34px）を当ててあるので、スクリーンショットの比較に使えます。
-+
-+`npm run dev` のあと `/dev/?s=05` を開くと、固定のデータで 1 画面ずつ出せます。使えるのは `01`・`01m`・`02`〜`09e`・`10`〜`12f` で、`01m` はログイン後のトップ、`12` は成績（ハンドあり）、`12e` はその 0 ハンドの表示、`12f` は成績の読み込みに失敗した表示、`11` は対局後のアカウント誘導、`05`・`06`・`10` は同じ対局画面（`06` は自分の番、`10` はヒントを重ねたところ、`06n` はコール額 0 でノックが効く状態、`05a` は離席中の表示）、`07` は手札をめくったところ、`07f` はフォールドのアーム中、`08` はチップを運んでいるところ、`08p` はその確定ライン越え、`09a` は離席したままハンドが終わったショーダウン、`09c` はショーダウンの退出確認中、`09d` はディーラー付きの部屋のショーダウン（次のハンドを待つバーが出ない）です。`04c`・`04w` は退出の確認中（`04w` はゲストが対局中に出るときの一文つき）、`04d`・`05r`・`09e` はディーラーのアカウントが席に着いている画面（着席待ちの「配る」、場を開くの待ち、ショーダウンの「次のハンドを配る」）、`05f` はフォールドしたあとの対局画面（手札のあった場所に「フォールド」が残ります）、`dealer` はディーラー画面で、こちらは窓を横向きにすると出ます。開発ビルドにだけ入り、`vite build` の成果物には入りません。デザインのモックと同じセーフエリア（上 59px / 下 34px）を当ててあるので、スクリーンショットの比較に使えます。
  
  ### オフライン
  
 diff --git a/game/engine.test.ts b/game/engine.test.ts
-index ef81c24..9e1ac4d 100644
+index ef81c24..30d0c67 100644
 --- a/game/engine.test.ts
 +++ b/game/engine.test.ts
-@@ -7,9 +7,9 @@ import {
-   DEFAULT_SMALL_BLIND,
-   DEFAULT_STACK,
-   joinSeat,
--  leaveSeat,
+@@ -10,6 +10,7 @@ import {
+   leaveSeat,
    playerAt,
    revealStreet,
 +  setAway,
    startHand,
    type ActionType,
    type ErrorCode,
-@@ -193,6 +193,8 @@ describe('betting', () => {
+@@ -193,6 +194,8 @@ describe('betting', () => {
      let game = startHand(table([0, 1]), lowRandom)
      game = play(game, 0, { action: 'fold' })
      expect(game.phase).toBe('showdown')
@@ -83,7 +78,7 @@ index ef81c24..9e1ac4d 100644
      // The small blind's 10 and the big blind's own 20: the uncalled half of the
      // big blind is a pot of its own and comes back the same way.
      expect(game.pots.reduce((sum, pot) => sum + pot.amount, 0)).toBe(30)
-@@ -217,6 +219,7 @@ describe('betting', () => {
+@@ -217,6 +220,7 @@ describe('betting', () => {
      expect(game.community).toHaveLength(5)
      expect(game.pots.reduce((sum, pot) => sum + pot.amount, 0)).toBe(60)
      expect(chipsInStacks(game)).toBe(3000)
@@ -91,7 +86,7 @@ index ef81c24..9e1ac4d 100644
    })
  })
  
-@@ -277,6 +280,9 @@ describe('all-in', () => {
+@@ -277,6 +281,9 @@ describe('all-in', () => {
      expect(playerAt(game, 2)!.stack).toBe(DEFAULT_STACK - 10 + 13)
      expect(playerAt(game, 1)!.stack).toBe(DEFAULT_STACK - 5)
      expect(chipsInStacks(game)).toBe(3 * DEFAULT_STACK)
@@ -101,7 +96,7 @@ index ef81c24..9e1ac4d 100644
    })
  })
  
-@@ -373,11 +379,36 @@ describe('the dealer', () => {
+@@ -373,11 +380,36 @@ describe('the dealer', () => {
      let game = startHand(hosted([0, 1]), lowRandom)
      game = play(game, 0, { action: 'fold' })
      expect(game.phase).toBe('showdown')
@@ -138,17 +133,11 @@ index ef81c24..9e1ac4d 100644
    it('seats the dealer at its own table, and still deals by hand', () => {
      const game = createGame({ roomId: 'room', dealer: 'host' })
      const joined = joinSeat(game, 0, 'host')
-@@ -408,84 +439,121 @@ describe('the dealer', () => {
+@@ -489,3 +521,122 @@ describe('leaving the table', () => {
+     expect(canDeal(game)).toBe(false)
    })
  })
- 
--describe('leaving the table', () => {
--  it('empties the seat of a player who leaves between hands', () => {
--    const left = leaveSeat(table([0, 1]), 0)
--    expect(playerAt(left, 0)).toBeNull()
--    expect(playerAt(left, 1)).not.toBeNull()
--    // One player is not a hand, so there is no deal to make after this one.
--    expect(canDeal(left)).toBe(false)
++
 +describe('stepping away', () => {
 +  function stepAway(game: Game, seat: number, away: boolean): Game {
 +    const outcome = setAway(game, seat, away)
@@ -168,11 +157,8 @@ index ef81c24..9e1ac4d 100644
 +    expect(game.phase).toBe('preflop')
 +    expect(game.toAct).toBe(1)
 +    expect(reject(game, 0, { action: 'check' })).toBe('not_your_turn')
-   })
- 
--  it('leaves a seat nobody holds alone', () => {
--    const game = table([0, 1])
--    expect(leaveSeat(game, 4)).toEqual(game)
++  })
++
 +  it('ends the hand when the seat that steps away was the last one still in it', () => {
 +    let game = startHand(table([0, 1]), lowRandom)
 +    // Not this player's turn: going away still takes them out of the hand, and
@@ -181,15 +167,8 @@ index ef81c24..9e1ac4d 100644
 +    expect(game.phase).toBe('showdown')
 +    expect(game.wentToShowdown).toBe(false)
 +    expect(chipsInStacks(game)).toBe(2 * DEFAULT_STACK)
-   })
- 
--  it('folds a player who leaves mid-hand and keeps their chips in the pot', () => {
--    let game = startHand(table([0, 1, 2]), lowRandom)
--    // Three-handed the button posted the small blind, seat 2 the big blind and
--    // seat 0 acts first: the small blind walking away leaves 10 behind.
--    game = leaveSeat(game, 1)
--    expect(playerAt(game, 1)).toMatchObject({ folded: true, left: true })
--    // The seat outlives the leave because the chips in it cannot be handed back.
++  })
++
 +  it('leaves an all-in seat in the pot it is already in for', () => {
 +    let game = play(startHand(table([0, 1, 2]), lowRandom), 0, { action: 'allin' })
 +    game = stepAway(game, 0, true)
@@ -234,33 +213,21 @@ index ef81c24..9e1ac4d 100644
 +
 +  it('does not move the turn when a seat that is not to act steps away', () => {
 +    const game = startHand(table([0, 1, 2]), lowRandom)
-     expect(game.toAct).toBe(0)
++    expect(game.toAct).toBe(0)
 +    // Seat 1 sits behind the player to act. Its fold leaves the turn on seat 0
 +    // rather than handing seat 2 the move out of order.
 +    const after = stepAway(game, 1, true)
 +    expect(playerAt(after, 1)!.folded).toBe(true)
 +    expect(after.toAct).toBe(0)
 +  })
- 
++
 +  it('folds a seat that steps away while a street waits to be opened', () => {
 +    // A room with a dealer stops at every close, so seat 1 steps away with the
 +    // flop still in the deck and no turn held by anyone.
 +    let game = startHand(hosted([0, 1, 2]), lowRandom)
-     game = play(game, 0, { action: 'call' })
++    game = play(game, 0, { action: 'call' })
 +    game = play(game, 1, { action: 'call' })
-     game = play(game, 2, { action: 'check' })
--    for (const street of ['flop', 'turn', 'river'] as const) {
--      expect(game.phase).toBe(street)
--      game = play(game, 2, { action: 'check' })
--      game = play(game, 0, { action: 'check' })
--    }
--    expect(game.phase).toBe('showdown')
--    expect(playerAt(game, 1)).toBeNull()
--    // The blind the leaver had posted was won like any other chip in the pot:
--    // 10 from the small blind, 20 from the big blind, 20 from the call.
--    expect(game.pots.reduce((sum, pot) => sum + pot.amount, 0)).toBe(50)
--    // The stack they still had went with them; the 10 they had posted did not.
--    expect(chipsInStacks(game)).toBe(3 * DEFAULT_STACK - (DEFAULT_STACK - 10))
++    game = play(game, 2, { action: 'check' })
 +    expect(game.awaitingReveal).toBe(true)
 +
 +    game = stepAway(game, 1, true)
@@ -272,56 +239,23 @@ index ef81c24..9e1ac4d 100644
 +    game = reveal(game)
 +    expect(game.phase).toBe('flop')
 +    expect(game.toAct).toBe(2)
-   })
- 
--  it('leaves nothing for the dealer to open when a leave settles a closed street', () => {
++  })
++
 +  it('ends the hand when the fold under a waiting street leaves one seat in it', () => {
 +    // The same state with the fold taking the last other player out: the hand is
 +    // over even though the street was never opened, and nothing is left waiting
 +    // for the room to open it.
-     let game = startHand(hosted([0, 1]), lowRandom)
-     game = play(game, 0, { action: 'call' })
-     game = play(game, 1, { action: 'check' })
--    // The betting is closed and the flop is waiting for the dealer to open it.
-     expect(game.awaitingReveal).toBe(true)
- 
--    // The big blind goes home before that happens, which ends the hand on the spot.
--    game = leaveSeat(game, 1)
++    let game = startHand(hosted([0, 1]), lowRandom)
++    game = play(game, 0, { action: 'call' })
++    game = play(game, 1, { action: 'check' })
++    expect(game.awaitingReveal).toBe(true)
++
 +    game = stepAway(game, 1, true)
-     expect(game.phase).toBe('showdown')
++    expect(game.phase).toBe('showdown')
 +    expect(game.wentToShowdown).toBe(false)
-     expect(game.awaitingReveal).toBe(false)
--    // Opened anyway, the board would deal a sixth card and the pots would be paid
--    // a second time.
--    expect(revealStreet(game)).toEqual({ ok: false, code: 'nothing_to_reveal' })
--    expect(game.community).toEqual([])
--  })
--
--  it('moves the turn on when the player to act is the one who leaves', () => {
--    // Seat 0 is to act with its small blind in front of it.
--    const game = leaveSeat(startHand(table([0, 1, 2]), lowRandom), 0)
--    expect(game.toAct).toBe(1)
--    expect(playerAt(game, 0)).toMatchObject({ folded: true, left: true })
--  })
--
--  it('keeps the turn where it is when somebody else leaves', () => {
--    let game = play(startHand(table([0, 1, 2]), lowRandom), 0, { action: 'fold' })
--    expect(game.toAct).toBe(1)
--    // Seat 0 is already out of the betting, so leaving cannot move it.
--    game = leaveSeat(game, 0)
--    expect(game.toAct).toBe(1)
--    expect(playerAt(game, 0)).toMatchObject({ left: true })
--  })
--
--  it('settles the hand when the last opponent leaves it', () => {
--    // Heads-up: the button posted 10, the other seat 20.
--    const game = leaveSeat(startHand(table([0, 1]), lowRandom), 1)
--    expect(game.phase).toBe('showdown')
--    expect(playerAt(game, 1)).toBeNull()
--    expect(playerAt(game, 0)!.stack).toBe(DEFAULT_STACK - 10 + 30)
--    expect(canDeal(game)).toBe(false)
-   })
- })
++    expect(game.awaitingReveal).toBe(false)
++  })
++})
 diff --git a/game/engine.ts b/game/engine.ts
 index c6669cc..083ae28 100644
 --- a/game/engine.ts
@@ -571,7 +505,7 @@ index 2d362fb..25a471c 100644
      expect(view.pots.flatMap((pot) => pot.winners)).toEqual([1])
    })
 diff --git a/src/App.tsx b/src/App.tsx
-index d6a9182..b19f832 100644
+index d6a9182..115d305 100644
 --- a/src/App.tsx
 +++ b/src/App.tsx
 @@ -185,7 +185,7 @@ function CreateRoute({ session, onSignOut }: { session: Session; onSignOut: () =
@@ -604,17 +538,15 @@ index d6a9182..b19f832 100644
    const [hintSeen, setHintSeen] = useState(() => localStorage.getItem(HINT_KEY) === 'seen')
  
    // The way out of a room is on its screens, not on the browser's back button —
-@@ -293,8 +290,8 @@ function RoomRoute({ code, session }: { code: string; session: Session | null })
-     return (
-       <Showdown
+@@ -295,6 +292,7 @@ function RoomRoute({ code, session }: { code: string; session: Session | null })
          state={state}
--        onDealerMove={dealerAction}
+         onDealerMove={dealerAction}
          onLeave={leave}
 +        onAway={setAway}
          warnLostSeat={seatNotComingBack}
        />
      )
-@@ -306,6 +303,7 @@ function RoomRoute({ code, session }: { code: string; session: Session | null })
+@@ -306,6 +304,7 @@ function RoomRoute({ code, session }: { code: string; session: Session | null })
        state={state}
        showHint={!hintSeen && state.isTurn}
        onAction={send}
@@ -841,10 +773,10 @@ index da64f76..255dab3 100644
  }
 diff --git a/src/screens/Showdown.test.ts b/src/screens/Showdown.test.ts
 new file mode 100644
-index 0000000..f363453
+index 0000000..5bb6016
 --- /dev/null
 +++ b/src/screens/Showdown.test.ts
-@@ -0,0 +1,56 @@
+@@ -0,0 +1,57 @@
 +import { createElement } from 'react'
 +import { renderToStaticMarkup } from 'react-dom/server'
 +import { describe, expect, it } from 'vitest'
@@ -886,6 +818,7 @@ index 0000000..f363453
 +  renderToStaticMarkup(
 +    createElement(Showdown, {
 +      state,
++      onDealerMove: () => undefined,
 +      onLeave: () => undefined,
 +      onAway: () => undefined,
 +    }),
@@ -902,19 +835,10 @@ index 0000000..f363453
 +  })
 +})
 diff --git a/src/screens/Showdown.tsx b/src/screens/Showdown.tsx
-index 81bcb9f..ed7ab3d 100644
+index 81bcb9f..b384d1c 100644
 --- a/src/screens/Showdown.tsx
 +++ b/src/screens/Showdown.tsx
-@@ -5,8 +5,6 @@ import { ChipStack } from '../ui/Chip'
- import { Felt } from '../ui/Felt'
- import { LeaveConfirm } from '../ui/LeaveConfirm'
- import { LiveEdge } from '../ui/LiveEdge'
--import { Pill } from '../ui/Pill'
--import { dealerMove, type DealerAction } from '../dealerMove'
- import { formatAmount, formatSigned, MIN_PLAYERS, type TableState } from '../game'
- 
- /**
-@@ -20,30 +18,57 @@ import { formatAmount, formatSigned, MIN_PLAYERS, type TableState } from '../gam
+@@ -20,19 +20,31 @@ import { formatAmount, formatSigned, MIN_PLAYERS, type TableState } from '../gam
   * hand is over. It sits at the bottom edge, away from the line about the next
   * hand, so the two are never read as one thing.
   *
@@ -925,35 +849,33 @@ index 81bcb9f..ed7ab3d 100644
 + * is a button or a countdown away and nothing in between puts them back at the
 + * table. The control is the table's — top corner, quietest weight, same size —
 + * because it is the same decision reached from one screen further on. Only the
-+ * way back is here: there is no hand on this screen to fold out of, so there is
-+ * nothing to step away from.
++ * way back is here: there is no hand on this screen to fold out of.
++ *
++ * The dealer's own phone deals the next hand from here, and after a hand the
++ * two seats compared it is the only place that can: the room deals every other
++ * one itself.
   */
  export function Showdown({
    state,
--  onDealerMove,
+   onDealerMove,
    onLeave,
 +  onAway,
    warnLostSeat = false,
    armed = false,
  }: {
    state: TableState
--  onDealerMove: (move: DealerAction) => void
++  /** Deal the next hand from the dealer's own seat. */
+   onDealerMove: (move: DealerAction) => void
    onLeave: () => void
 +  /** Step back in from the seat this screen was reached on. */
 +  onAway: (away: boolean) => void
    warnLostSeat?: boolean
    /** Dev gallery only: show the way out already asking. */
    armed?: boolean
- }) {
-   const [first, second] = state.holeCards
-   const delta = state.delta
--  const move = dealerMove(state.dealer, state.phase)
-   return (
-     <div className="screen">
+@@ -45,6 +57,28 @@ export function Showdown({
        <Felt />
--      <LiveEdge on={move !== null} />
-+      <LiveEdge on={false} />
-+
+       <LiveEdge on={move !== null} />
+ 
 +      {/* The table's control, in the place the table keeps it: a seat that is
 +          away has this one thing to say here, so the button appears only for it. */}
 +      {state.away && (
@@ -975,27 +897,18 @@ index 81bcb9f..ed7ab3d 100644
 +          復席
 +        </button>
 +      )}
- 
++
        {first && (
          <div style={{ position: 'absolute', left: x(74), top: y(214), transform: 'rotate(-6deg)' }}>
-@@ -120,16 +145,8 @@ export function Showdown({
-           ? state.hasDealer
-             ? 'ディーラーが次のハンドを配ります'
-             : 'まもなく次の手'
--          : move !== null
--            ? 'あなたが次のハンドを配ります'
--            : `${MIN_PLAYERS} 人からはじめられます`}
-+          : `${MIN_PLAYERS} 人からはじめられます`}
+           <CardFace rank={first.rank} suit={first.suit} width={118} />
+@@ -124,7 +158,6 @@ export function Showdown({
+             ? 'あなたが次のハンドを配ります'
+             : `${MIN_PLAYERS} 人からはじめられます`}
        </div>
 -
--      {move !== null && (
--        <Pill onPress={() => onDealerMove(move.move)} style={{ top: y(668) }}>
--          {move.label}
--        </Pill>
--      )}
-       {/* The bar belongs to the countdown a dealerless room runs: a room with a
-           dealer deals when that person says so, and a bar filling to nothing
-           would be a promise the room does not keep. */}
+       {move !== null && (
+         <Pill onPress={() => onDealerMove(move.move)} style={{ top: y(668) }}>
+           {move.label}
 diff --git a/src/screens/Table.tsx b/src/screens/Table.tsx
 index 7fc48b4..e981004 100644
 --- a/src/screens/Table.tsx
