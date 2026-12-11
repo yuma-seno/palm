@@ -5,7 +5,9 @@ import { ChipStack } from '../ui/Chip'
 import { Felt } from '../ui/Felt'
 import { LeaveConfirm } from '../ui/LeaveConfirm'
 import { LiveEdge } from '../ui/LiveEdge'
-import { formatAmount, formatSigned, type TableState } from '../game'
+import { Pill } from '../ui/Pill'
+import { dealerMove, type DealerAction } from '../dealerMove'
+import { formatAmount, formatSigned, MIN_PLAYERS, type TableState } from '../game'
 
 /**
  * 09 — the showdown. Your two cards, turned up, the hand they make and what the
@@ -17,14 +19,19 @@ import { formatAmount, formatSigned, type TableState } from '../game'
  * so a player who is done has to be able to say so from the screen that says the
  * hand is over. It sits at the bottom edge, away from the line about the next
  * hand, so the two are never read as one thing.
+ *
+ * The dealer's own phone deals the next hand from here: this is the screen the
+ * end of a hand is on, and the line under the cards is already the invitation.
  */
 export function Showdown({
   state,
+  onDealerMove,
   onLeave,
   warnLostSeat = false,
   armed = false,
 }: {
   state: TableState
+  onDealerMove: (move: DealerAction) => void
   onLeave: () => void
   warnLostSeat?: boolean
   /** Dev gallery only: show the way out already asking. */
@@ -32,10 +39,11 @@ export function Showdown({
 }) {
   const [first, second] = state.holeCards
   const delta = state.delta
+  const move = dealerMove(state.dealer, state.phase)
   return (
     <div className="screen">
       <Felt />
-      <LiveEdge on={false} />
+      <LiveEdge on={move !== null} />
 
       {first && (
         <div style={{ position: 'absolute', left: x(74), top: y(214), transform: 'rotate(-6deg)' }}>
@@ -108,8 +116,20 @@ export function Showdown({
           color: 'var(--fg-50)',
         }}
       >
-        {state.hasDealer ? 'ディーラーが次のハンドを配ります' : 'まもなく次の手'}
+        {state.dealer === null
+          ? state.hasDealer
+            ? 'ディーラーが次のハンドを配ります'
+            : 'まもなく次の手'
+          : move !== null
+            ? 'あなたが次のハンドを配ります'
+            : `${MIN_PLAYERS} 人からはじめられます`}
       </div>
+
+      {move !== null && (
+        <Pill onPress={() => onDealerMove(move.move)} style={{ top: y(668) }}>
+          {move.label}
+        </Pill>
+      )}
       {/* The bar belongs to the countdown a dealerless room runs: a room with a
           dealer deals when that person says so, and a bar filling to nothing
           would be a promise the room does not keep. */}

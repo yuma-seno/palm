@@ -1,8 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { RoomSocket, type Connection } from './room'
 import { clampRemembered, seatAt, SEATS, type Action, type TableState } from './game'
-import { go } from './router'
-import { path } from './routes'
 
 /** Remembered per room, so coming back reclaims the seat you already had. */
 const seatKey = (code: string) => `palm.seat.${code}`
@@ -60,9 +58,6 @@ export function useRoom(code: string, token: string | null) {
         }
       },
       onError: (errorCode) => {
-        // No longer sent — the room seats the dealer now — and kept only until
-        // the dealer screen asks for its own view.
-        if (errorCode === 'is_dealer') return go(path.dealer(code))
         // A seat somebody else holds, or one past the end of this table, is
         // refused rather than fatal: ask for the next one round, and give up
         // only once every seat has said no.
@@ -98,5 +93,11 @@ export function useRoom(code: string, token: string | null) {
     [],
   )
 
-  return { state, connection, error, act }
+  // A seat does not take the dealer's authority away: these two go up the same
+  // socket as the table's actions, and the room checks the account, not the
+  // screen the connection came from.
+  const deal = useCallback(() => socket.current?.dealer('deal'), [])
+  const reveal = useCallback(() => socket.current?.dealer('reveal'), [])
+
+  return { state, connection, error, act, deal, reveal }
 }
