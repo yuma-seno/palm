@@ -26,12 +26,24 @@ test('a token whose payload was changed after signing is refused', async () => {
   expect(await readSession(tampered, SECRET)).toBeNull()
 })
 
+test('a session lasts a month, so a player who comes back is not asked again', async () => {
+  vi.useFakeTimers()
+  try {
+    vi.setSystemTime(new Date('2026-01-01T00:00:00Z'))
+    const token = await issueSession('user-1', SECRET)
+    vi.setSystemTime(new Date('2026-01-30T23:59:59Z'))
+    expect(await readSession(token, SECRET)).toEqual({ userId: 'user-1' })
+  } finally {
+    vi.useRealTimers()
+  }
+})
+
 test('an expired token is refused', async () => {
   vi.useFakeTimers()
   try {
     vi.setSystemTime(new Date('2026-01-01T00:00:00Z'))
     const token = await issueSession('user-1', SECRET)
-    vi.setSystemTime(new Date('2026-01-01T01:00:01Z'))
+    vi.setSystemTime(new Date('2026-01-31T00:00:01Z'))
     expect(await readSession(token, SECRET)).toBeNull()
   } finally {
     vi.useRealTimers()

@@ -32,11 +32,13 @@ function expiresAt(token: string): number | null {
 /**
  * The session this browser holds, unless its token has already run out.
  *
- * A session token lasts an hour (`worker/auth/token.ts`), so a device that comes
- * back later in the day holds one the Worker refuses. Reading that as signed in
- * leaves no way out: the room cannot be made, and the sign-in screen that would
- * renew the token is never shown again. A token with no readable expiry is
- * treated the same way, because nothing here can tell that it is still good.
+ * A session token lasts a month (`worker/auth/token.ts`), so a device that comes
+ * back later in the month holds one the Worker accepts without signing in again.
+ * A device that comes back after that holds one the Worker refuses, and reading
+ * it as signed in leaves no way out: the room cannot be made, and the sign-in
+ * screen that would renew the token is never shown again. A token with no
+ * readable expiry is treated the same way, because nothing here can tell that it
+ * is still good.
  */
 export function loadSession(): Session | null {
   const raw = localStorage.getItem(KEY)
