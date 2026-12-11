@@ -6,6 +6,7 @@ import { DragLayer } from '../table/DragLayer'
 import { FirstHint } from '../table/FirstHint'
 import { Hand } from '../table/Hand'
 import { Knock } from '../table/Knock'
+import { OddsPanel } from '../table/OddsPanel'
 import { Stack } from '../table/Stack'
 import { useBetDrag } from '../table/useBetDrag'
 import { Felt } from '../ui/Felt'
@@ -14,6 +15,7 @@ import { Y_COMMIT, y, Y_STATE } from '../ui/design'
 import { enterFullscreenOnce } from '../fullscreenOnce'
 import { vibrate } from '../haptics'
 import { sound } from '../sound'
+import { handOdds, type CategoryOdds } from '../../game/odds'
 import type { Action, TableState } from '../game'
 import type { DragView } from '../table/useBetDrag'
 
@@ -46,6 +48,8 @@ export function Table({
   const [lineY, setLineY] = useState(500)
   const [heldPeek, setPeeking] = useState(false)
   const peeking = peek ?? arm ?? heldPeek
+  const [odds, setOdds] = useState<CategoryOdds[]>([])
+  const oddsOf = useRef<{ cards: string; odds: CategoryOdds[] } | null>(null)
   const [folded, setFolded] = useState(false)
   const grabFrom = useRef({ x: 0, y: 0 })
   const longPress = useRef(0)
@@ -107,6 +111,25 @@ export function Table({
     if (!state.isTurn || drag !== null) return
     grabFrom.current = centreOf(event.currentTarget)
     begin('call', event, state.callAmount)
+  }
+
+  // Lifting the cards is the only thing that asks for the odds, so they are
+  // sampled here rather than on a render: sampling a preflop board walks a few
+  // thousand runouts, and the felt deals a street on renders of its own. The
+  // result is kept per set of cards, so pressing again costs nothing.
+  const readOdds = () => {
+    const cards = [...state.holeCards, ...state.community]
+      .map((card) => `${card.rank}${card.suit}`)
+      .join('')
+    if (oddsOf.current?.cards !== cards) {
+      oddsOf.current = { cards, odds: handOdds(state.holeCards, state.community) }
+    }
+    return oddsOf.current.odds
+  }
+
+  const lift = (on: boolean) => {
+    setPeeking(on)
+    if (on) setOdds(readOdds())
   }
 
   const fold = () => {
@@ -177,10 +200,14 @@ export function Table({
           dimmed={carrying}
           peek={peek}
           arm={arm}
-          onPeek={setPeeking}
+          onPeek={lift}
           onFold={fold}
         />
       )}
+
+      {/* The dev gallery holds the lift open without a gesture, so its picture
+          asks for the odds on the render that draws it. */}
+      <OddsPanel odds={peek === true ? readOdds() : odds} peeking={peeking} />
 
       {drag !== null ? (
         <DragLayer drag={drag} from={grabFrom.current} />

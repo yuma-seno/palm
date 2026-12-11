@@ -35,6 +35,11 @@ export function handName(value: HandValue): string {
   return NAMES[value.category]
 }
 
+/** The same names, for a category alone — what the odds panel shows. */
+export function categoryName(category: number): string {
+  return NAMES[category]
+}
+
 /** The best five-card hand in `cards` (5, 6 or 7 of them — seven at a showdown). */
 export function evaluate(cards: readonly Card[]): HandValue {
   if (cards.length < 5) throw new Error('a hand needs at least five cards')

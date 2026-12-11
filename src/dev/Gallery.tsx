@@ -43,6 +43,7 @@ const idle: TableState = {
     { rank: 14, suit: 's' },
     { rank: 13, suit: 'h' },
   ],
+  community: [],
   stack: 1250,
   bet: 125,
   isTurn: false,

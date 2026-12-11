@@ -330,6 +330,9 @@ test(
       for (const [seat, client] of table.entries()) {
         const state = await until(client, (m) => m.type === 'state', marks[seat])
         expect(state.state?.phase).toBe(street.phase)
+        // The board is on the table, not in the dealer's pocket: a player's
+        // phone is sent the cards the dealer just turned over.
+        expect(state.state?.community).toEqual(board.community)
       }
 
       if (street.phase !== 'river') {
@@ -346,11 +349,11 @@ test(
     expect(settled.state?.community).toHaveLength(5)
     expect(settled.state?.pots.reduce((sum, pot) => sum + pot.amount, 0)).toBe(20)
 
-    // The board is the dealer's, and the dealer's snapshot is nobody else's: no
-    // player's socket was sent either.
+    // The dealer's own snapshot never reaches a player's socket: the board is
+    // public and rides in the player's state, the dealer's view of the table is
+    // not.
     for (const client of table) {
       expect(JSON.stringify(client.log)).not.toContain('dealer_state')
-      expect(JSON.stringify(client.log)).not.toContain('"community"')
     }
   },
   30_000,

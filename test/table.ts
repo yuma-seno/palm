@@ -9,6 +9,8 @@ export interface WireState {
   seat: number | null
   seats: number
   holeCards: { rank: number; suit: string }[]
+  /** The board as far as it has been opened — public, so every seat has it. */
+  community: { rank: number; suit: string }[]
   stack: number
   bet: number
   isTurn: boolean

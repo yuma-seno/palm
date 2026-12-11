@@ -61,21 +61,37 @@ describe('the state a client is sent', () => {
     }
   })
 
-  it('carries no board and no other player’s chips', () => {
+  it('carries the board the way the table shows it, and no other player’s chips', () => {
     let game = startHand(table([0, 1, 2]), lowRandom)
     game = play(game, 0, { action: 'call' })
     game = play(game, 1, { action: 'call' })
     game = play(game, 2, { action: 'check' })
     expect(game.community).toHaveLength(3)
 
-    const view = viewFor(game, 0)
-    const body = JSON.stringify(view)
-    for (const signature of cardSignatures(game.community)) expect(body).not.toContain(signature)
-    expect(Object.keys(view).sort()).toEqual([
+    // The board is public — every seat reads the same cards off the table.
+    const [first, second, third] = [0, 1, 2].map((seat) => viewFor(game, seat))
+    expect(first.community).toEqual(game.community)
+    expect(second.community).toEqual(first.community)
+    expect(third.community).toEqual(first.community)
+
+    // Hole cards stay the opposite: only the player's own.
+    const body = JSON.stringify(first)
+    const otherHoleCards = game.players
+      .filter((player) => player.seat !== 0)
+      .flatMap((player) => player.hole)
+    for (const signature of cardSignatures(otherHoleCards)) {
+      expect(body).not.toContain(signature)
+    }
+
+    // Preflop the board is empty, as it is on the table.
+    expect(viewFor(startHand(table([0, 1]), lowRandom), 0).community).toEqual([])
+
+    expect(Object.keys(first).sort()).toEqual([
       'actionResult',
       'bet',
       'bigBlind',
       'callAmount',
+      'community',
       'delta',
       'handName',
       'holeCards',
@@ -111,6 +127,7 @@ describe('the state a client is sent', () => {
       seat: null,
       seats: 9,
       holeCards: [],
+      community: [],
       stack: 0,
       bet: 0,
       isTurn: false,
