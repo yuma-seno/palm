@@ -1,8 +1,89 @@
+diff --git a/README.md b/README.md
+index 6a131e63..ec0582fc 100644
+--- a/README.md
++++ b/README.md
+@@ -40,11 +40,11 @@ npm run dev        # http://localhost:5173/
+ | 成績 | `src/screens/Stats.tsx` | VPIP など 10 項目の値・定義・理想値 |
+ | 02 ルーム作成 | `src/screens/RoomCreate.tsx` | QR と 4 文字のコード、リンクのコピー／共有、開始ボタン |
+ | 03 参加 | `src/screens/JoinScan.tsx` | カメラで QR を読む／コードを手入力 |
+-| 04 着席待ち | `src/screens/SeatWait.tsx` | 席に着くまでの待ち |
+-| 05〜08 対局 | `src/screens/Table.tsx` | 状態・ベット・コミット・手札・スタックを 1 枚で兼ねる（右上に離席・復席） |
++| 04a 席を選ぶ | `src/screens/SeatSelect.tsx` | 10 席のスタジアム型の卓。空席は輪郭、着席済みは面、押した席が朱 |
++| 04 着席待ち | `src/screens/SeatWait.tsx` | 席に着くまでの待ち。同じ卓の形で、自分の席が朱 |
++| 05〜08 対局 | `src/screens/Table.tsx` | ベット・スタック・バッジ・手札・アクションを 1 枚で兼ねる。離席は自分の数字の下 |
+ | ディーラー（ボード） | `src/screens/Dealer.tsx` | 場のカードとポット、メタ情報だけ。横向きに置いて使う |
+-| 09 ショーダウン | `src/screens/Showdown.tsx` | 役・収支・次の手、ルームを出る |
+-| 10 初回ヒント | `src/table/FirstHint.tsx` | 初めての対局に重ねる 3 コマ |
++| 09 ショーダウン | `src/screens/Showdown.tsx` | 役・収支・スタック・手札、ルームを出る（ディーラーは「次のハンドを配る」） |
+ | 11 アカウントの誘導 | `src/screens/AfterGame.tsx` | 対局のあとに出すパスキー登録の案内 |
+ 
+ ### トップ
+@@ -59,32 +59,28 @@ npm run dev        # http://localhost:5173/
+ 
+ ディーラーのアカウントも共有リンク `/r/<code>` からそのまま席に着けます。役割はアカウントではなく接続ごとに決まるので、ディーラー画面は同じ人が開いても `view=dealer` を付けた別の接続として卓を受け取ります。席に着いたディーラーの対局画面には、ボードと同じ「配る」「場を開く」が出ます（他のプレイヤーの画面には出ません。文言と出し分けは `src/dealerMove.ts`）。
+ 
+-### ジェスチャー
++### 操作
+ 
+ | 操作 | 何が起きるか |
+ | --- | --- |
+-| 手札を押さえる | めくる。離すと戻る（押下 240ms / 解放 180ms） |
+-| 手札を上へ払う | フォールド。220ms |
+-| スタックを上へ運ぶ | ベット（相手のベットがあればレイズ）。運んだ高さが額になり、ラインの少し上でオールイン（長押しでもオールイン） |
+-| コールのチップを上へ運ぶ | コール |
+-| 卓を 2 回叩く | チェック。2 打目が 320ms 以内のときだけ効きます |
++| 手札を押さえる | めくる。離すと戻る（押下 240ms / 解放 180ms）。めくっているあいだ、役の確率が手札の左に出る |
++| フォールド / コール（チェック）を押す | そのまま送る。確認はありません |
++| レイズを押す | レイズシートが下から上がる |
++| 目盛りを横に払う | 額が動く。左端が 2 倍、3 倍（基準）が初期位置、5 倍が幅の 6 割、右端がオールイン |
++| −5 / −1 / +1 / +5 を押す | 額をチップ単位で刻む。2 倍より下、オールインより上へは行きません |
++| レイズ / 戻るを押す | その額を送る／シートを閉じる |
+ 
+-確定ラインを越えて指を離すと送信、越える前に離すとスタックへ戻ります（コミット後に跳ね返す動きはありません）。送られる額は、ラインの高さの額以上です。
++卓そのものはドラッグを受けません。額を運ぶ操作も確定ラインもなく、指を離した場所で何かが決まることはありません（issue #121）。
+ 
+-運んだ額は次のように決まります（`src/game.ts`、issue #88）。
++レイズの額は `src/table/raise.ts` が持ちます。基準はベット額の 3 倍（`raiseReference`）、目盛りの位置は `stepPosition`、その位置の額は `raiseAmount` です。最小ベットとスタック上限はそのまま守るので、浅いスタックではバー全体が 2 倍からオールインに縮みます。倍率は`基準 750・3倍`のようにシートに出すので、目盛りの数字を読まなくても意図した額かどうか分かります。
+ 
+-- 基準値はベットならポットの半分、レイズなら現在のベット額の 3 倍です。確定ラインの高さがその基準値になります。
+-- 確定ライン以降の額は、基準値の半分（ベットなら 0.5 ポット、レイズなら 0.5 ベット）刻みにスナップします。ラインより手前はスナップせず、基準値までなめらかに上がるだけです（そこでは離しても送信されないので、目安の数字です）。表の最小ベットとスタック上限はそのまま守るので、刻みから外れる額は最小ベットかオールインになります。
+-- 全額に届くのはラインの 120px 上（`src/ui/design.ts` の `Y_SATURATE`）で、そこから上はオールインです。ラインまでの普通のスワイプはポット相当の額に収まり、オールインは意図して上まで運んだときだけになります。ラインより上では額が等比で増えるので、深いスタックでも倍率を選べます。
+-- ドラッグ中は額の下に「ポットの 1.5 倍」「ベットの 3 倍」のように倍率を出します。
++押したことは振動と音（`src/haptics.ts` / `src/sound.ts`）で返します。触覚は補助で、iOS では鳴りません。画面はルームから返ってきた state で書き換わるので、押した瞬間に手元で額が動くことはありません。
+ 
+-触覚（`navigator.vibrate`）は補助で、iOS では鳴りません。光・音・ラインの発光が確認の本体です（`src/haptics.ts` / `src/sound.ts`）。
+-
+-`prefers-reduced-motion: reduce` のときは、持ち上がりと落下をその場のクロスフェード（120ms）に置き換えます。ラインの光は残します（spec §5 ルール 6）。
++`prefers-reduced-motion: reduce` のときは、レイズシートのせり上がりと、めくったときの札の回転をその場のクロスフェードに置き換えます（`src/ui/usePrefersReducedMotion.ts`）。
+ 
+ ### 離席
+ 
+-対局画面の右上に「離席」があります。押すとすぐに離席し、確認はありません（席もチップもそのまま残るので、聞くことがありません）。離席したプレイヤーは、そのハンドに参加していればフォールドで手から外れ、卓はその席を待たずに進みます。離席のあいだに配られるハンドには配られず、戻すと次のハンドから配られます。オールインしているときは降りる判断がないので、手はそのまま残ります。戻すときは同じ場所の「復席」を押します。離席はルームの状態なので、ハンドの進行中でも、画面を閉じて再接続しても変わりません。
++対局画面の自分の数字の下に「離席」があります。押すとすぐに離席し、確認はありません（席もチップもそのまま残るので、聞くことがありません）。離席したプレイヤーは、そのハンドに参加していればフォールドで手から外れ、卓はその席を待たずに進みます。離席のあいだに配られるハンドには配られず、戻すと次のハンドから配られます。オールインしているときは降りる判断がないので、手はそのまま残ります。戻すときは同じ場所の「復席」を押します。離席はルームの状態なので、ハンドの進行中でも、画面を閉じて再接続しても変わりません。
+ 
+ 離席したままハンドが終わるとショーダウン画面になりますが、そこにも「復席」があります。次のハンドが配られるのを待たずに戻れます。
+ 
+@@ -153,13 +149,13 @@ Worker は検証に通ったリクエストへ `X-User-Id` ヘッダを付けて
+ 
+ 画面側は `src/room.ts` がこの socket を張ります。切断は 500ms から倍々で 8 秒頭打ちの間隔で繋ぎ直し、繋がったら `join` を送り直します（state は毎回まるごと来るので、取りこぼしの再生はしません）。
+ 
+-ブラインドと席数は `POST /api/rooms` で決まり、以後そのルームの state が `smallBlind`・`bigBlind` として運びます（API を通さずに開いたルームは既定の 10/20・9 席で始まります）。`POST /api/rooms` で作ったルームは作った人がディーラーで、ディーラーのいないルームは今までどおり、2 人以上そろってから最後の変化が 5 秒続くと次のハンドが自動で始まります。
++ブラインド・アンティ・席数は `POST /api/rooms` で決まり、以後そのルームの state が `smallBlind`・`bigBlind`・`ante` として運びます（API を通さずに開いたルームは既定の 10/20・アンティなし・10 席で始まります）。アプリが作るルームは 2/5・ビッグブラインドのアンティ 5・10 席です（`src/App.tsx`）。アンティはビッグブラインドがブラインドの前に払うポットの金で、コールすべき額ではありません（`game/engine.ts`）。`POST /api/rooms` で作ったルームは作った人がディーラーで、ディーラーのいないルームは今までどおり、2 人以上そろってから最後の変化が 5 秒続くと次のハンドが自動で始まります。
+ 
+ ルームはアラームで自分を片づけます。最後の接続が切れてから 15 分たったルーム（切断しただけの席は再接続のために残るので、socket の有無で判断します）、または誰も何もしないまま 6 時間たったルームは、ハンドの途中でもお開きにしてストレージを消します。ディーラーが `close` したとき、退室で誰もいなくなったときも同じです。お開きになったルームのコードは使いません。
+ 
+ ### 開発用ギャラリー
+ 
+-`npm run dev` のあと `/dev/?s=05` を開くと、固定のデータで 1 画面ずつ出せます。使えるのは `01`・`01m`・`02`〜`09e`・`10`〜`12f` で、`01m` はログイン後のトップ、`12` は成績（ハンドあり）、`12e` はその 0 ハンドの表示、`12f` は成績の読み込みに失敗した表示、`11` は対局後のアカウント誘導、`05`・`06`・`10` は同じ対局画面（`06` は自分の番、`10` はヒントを重ねたところ、`06n` はコール額 0 でノックが効く状態、`05a` は離席中の表示）、`07` は手札をめくったところ、`07f` はフォールドのアーム中、`08` はチップを運んでいるところ、`08p` はその確定ライン越え、`09a` は離席したままハンドが終わったショーダウン、`09c` はショーダウンの退出確認中、`09d` はディーラー付きの部屋のショーダウン（次のハンドを待つバーが出ない）です。`04c`・`04w` は退出の確認中（`04w` はゲストが対局中に出るときの一文つき）、`04d`・`05r`・`09e` はディーラーのアカウントが席に着いている画面（着席待ちの「配る」、場を開くの待ち、ショーダウンの「次のハンドを配る」）、`05f` はフォールドしたあとの対局画面（手札のあった場所に「フォールド」が残ります）、`dealer` はディーラー画面で、こちらは窓を横向きにすると出ます。開発ビルドにだけ入り、`vite build` の成果物には入りません。デザインのモックと同じセーフエリア（上 59px / 下 34px）を当ててあるので、スクリーンショットの比較に使えます。
++`npm run dev` のあと `/dev/?s=05` を開くと、固定のデータで 1 画面ずつ出せます。使えるのは `01`・`01m`・`02`〜`09e`・`11`・`12`〜`12f` で、`01m` はログイン後のトップ、`12` は成績（ハンドあり）、`12e` はその 0 ハンドの表示、`12f` は成績の読み込みに失敗した表示、`11` は対局後のアカウント誘導、`04a` は席を選ぶ画面、`05` は対局画面（`06` は自分の番、`06n` はコール額 0 でチェックできる状態、`05a` は離席中の表示、`05f` はフォールドしたあと）、`07` は手札をめくったところ（`07s` はリバーでストレートフラッシュ）、`08` はレイズシート、`09a` は離席したままハンドが終わったショーダウン、`09c` はショーダウンの退出確認中、`09d` はディーラー付きの部屋のショーダウン（次のハンドを待つバーが出ない）です。`04c`・`04w` は退出の確認中（`04w` はゲストが対局中に出るときの一文つき）、`04d`・`05r`・`09e` はディーラーのアカウントが席に着いている画面（着席待ちの「配る」、場を開くの待ち、ショーダウンの「次のハンドを配る」）、`dealer` はディーラー画面で、こちらは窓を横向きにすると出ます。開発ビルドにだけ入り、`vite build` の成果物には入りません。デザインのモックと同じセーフエリア（上 59px / 下 34px）を当ててあるので、スクリーンショットの比較に使えます。
+ 
+ ### オフライン
+ 
 diff --git a/game/engine.test.ts b/game/engine.test.ts
-index 30d0c674..f9ab0452 100644
+index 30d0c674..af19ad2d 100644
 --- a/game/engine.test.ts
 +++ b/game/engine.test.ts
-@@ -8,6 +8,7 @@ import {
+@@ -8,10 +8,12 @@ import {
    DEFAULT_STACK,
    joinSeat,
    leaveSeat,
@@ -10,7 +91,12 @@ index 30d0c674..f9ab0452 100644
    playerAt,
    revealStreet,
    setAway,
-@@ -85,7 +86,7 @@ describe('the table', () => {
+   startHand,
++  viewFor,
+   type ActionType,
+   type ErrorCode,
+   type Game,
+@@ -85,7 +87,7 @@ describe('the table', () => {
    it('refuses a seat that is taken or out of range', () => {
      const game = table([0])
      expect(joinSeat(game, 0, null)).toEqual({ ok: false, code: 'seat_taken' })
@@ -19,16 +105,7 @@ index 30d0c674..f9ab0452 100644
      expect(joinSeat(game, -1, null)).toEqual({ ok: false, code: 'seat_out_of_range' })
      expect(joinSeat(game, 1.5, null)).toEqual({ ok: false, code: 'seat_out_of_range' })
      expect(joinSeat(game, 8, null)).toMatchObject({ ok: true })
-@@ -198,7 +199,7 @@ describe('betting', () => {
-     expect(game.wentToShowdown).toBe(false)
-     // The small blind's 10 and the big blind's own 20: the uncalled half of the
-     // big blind is a pot of its own and comes back the same way.
--    expect(game.pots.reduce((sum, pot) => sum + pot.amount, 0)).toBe(30)
-+    expect(game.players.reduce((sum, other) => sum + other.totalBet, 0)).toBe(30)
-     expect(game.pots.flatMap((pot) => pot.winners)).toEqual([1, 1])
-     expect(playerAt(game, 1)!.stack).toBe(DEFAULT_STACK + 10)
-     expect(playerAt(game, 0)!.stack).toBe(DEFAULT_STACK - 10)
-@@ -640,3 +641,40 @@ describe('stepping away', () => {
+@@ -640,3 +642,68 @@ describe('stepping away', () => {
      expect(game.awaitingReveal).toBe(false)
    })
  })
@@ -52,8 +129,8 @@ index 30d0c674..f9ab0452 100644
 +    expect(big?.stack).toBe(DEFAULT_STACK - 5 - 20)
 +    expect(big?.bet).toBe(20)
 +    // The ante is in the middle with the blinds: chips that were paid, not bet.
-+    const middle = game.players.reduce((sum, other) => sum + other.totalBet, 0)
-+    expect(middle).toBe(5 + 10 + 20)
++    expect(viewFor(game, 0).pot).toBe(5 + 10 + 20)
++    expect(game.players.reduce((sum, other) => sum + other.totalBet, 0)).toBe(10 + 20)
 +  })
 +
 +  it('is not a price anybody has to call', () => {
@@ -63,6 +140,34 @@ index 30d0c674..f9ab0452 100644
 +    expect(game.lastRaise).toBe(20)
 +  })
 +
++  it('is won by whoever takes the pot, not handed back to the big blind', () => {
++    // Two-handed at the design's 2/5 with a 5 ante: the big blind pays the ante
++    // and then the blind, and the small blind pays neither.
++    let game = createGame({ roomId: 'room', smallBlind: 2, bigBlind: 5, ante: 5 })
++    for (const seat of [0, 1]) {
++      const joined = joinSeat(game, seat, null)
++      if (!joined.ok) throw new Error(joined.code)
++      game = joined.game
++    }
++    game = startHand(game, lowRandom)
++    const { small, big } = game.blinds as { small: number; big: number }
++    game = play(game, small, { action: 'call' })
++    game = play(game, big, { action: 'check' })
++    // Both seats see the whole hand out, checking every street.
++    while (game.phase !== 'showdown') {
++      game = game.toAct === null ? reveal(game) : play(game, game.toAct, { action: 'check' })
++    }
++
++    // One pot, holding both bets and the ante: nothing is cut out by the ante.
++    expect(game.pots).toHaveLength(1)
++    expect(game.pots[0].amount).toBe(5 + 5 + 5)
++    // So the winner is up by what the other seat put in, ante included.
++    const winner = game.pots[0].winners[0]
++    expect(playerAt(game, winner)!.stack).toBe(
++      DEFAULT_STACK + (winner === small ? 5 + 5 : 5),
++    )
++  })
++
 +  it('is nothing at all unless the room asks for it', () => {
 +    const game = startHand(table([0, 1, 2]), lowRandom)
 +    expect(game.ante).toBe(0)
@@ -70,10 +175,10 @@ index 30d0c674..f9ab0452 100644
 +  })
 +})
 diff --git a/game/engine.ts b/game/engine.ts
-index 083ae286..8cec7a92 100644
+index 083ae286..43aad3f8 100644
 --- a/game/engine.ts
 +++ b/game/engine.ts
-@@ -100,10 +100,23 @@ export interface Game {
+@@ -100,10 +100,31 @@ export interface Game {
    wentToShowdown: boolean
    smallBlind: number
    bigBlind: number
@@ -83,6 +188,14 @@ index 083ae286..8cec7a92 100644
 +   * call nor counts toward matching it. 0 for a table with no ante.
 +   */
 +  ante: number
++  /**
++   * Ante chips paid into this hand's pot. Kept apart from `totalBet` because the
++   * pots are split by that figure: an ante in it becomes a level of its own, and
++   * the big blind — the only seat that pays it — is paid it back as a side pot
++   * nobody could match, which takes the ante out of the winner's share on every
++   * hand.
++   */
++  antePaid: number
    startingStack: number
    phase: Phase
    hand: number
@@ -97,7 +210,7 @@ index 083ae286..8cec7a92 100644
    players: Player[]
    deck: Card[]
    community: Card[]
-@@ -116,7 +129,7 @@ export interface Game {
+@@ -116,7 +137,7 @@ export interface Game {
  }
  
  export const MIN_PLAYERS = 2
@@ -106,7 +219,7 @@ index 083ae286..8cec7a92 100644
  export const DEFAULT_SMALL_BLIND = 10
  export const DEFAULT_BIG_BLIND = 20
  /** 100 big blinds at the default 10/20. */
-@@ -130,6 +143,8 @@ export interface RoomConfig {
+@@ -130,6 +151,8 @@ export interface RoomConfig {
    dealer?: string
    smallBlind?: number
    bigBlind?: number
@@ -115,11 +228,12 @@ index 083ae286..8cec7a92 100644
    startingStack?: number
  }
  
-@@ -146,10 +161,12 @@ export function createGame(config: RoomConfig): Game {
+@@ -146,10 +169,13 @@ export function createGame(config: RoomConfig): Game {
      wentToShowdown: false,
      smallBlind,
      bigBlind,
 +    ante: config.ante ?? 0,
++    antePaid: 0,
      startingStack: config.startingStack ?? DEFAULT_STACK,
      phase: 'waiting',
      hand: 0,
@@ -128,7 +242,15 @@ index 083ae286..8cec7a92 100644
      players: [],
      deck: [],
      community: [],
-@@ -345,6 +362,10 @@ export function startHand(game: Game, random: Random = cryptoRandom): Game {
+@@ -313,6 +339,7 @@ export function startHand(game: Game, random: Random = cryptoRandom): Game {
+   next.currentBet = next.bigBlind
+   next.lastRaise = next.bigBlind
+   next.toAct = null
++  next.antePaid = 0
+ 
+   for (const player of next.players) {
+     player.inHand = player.stack > 0 && !player.away
+@@ -345,6 +372,10 @@ export function startHand(game: Game, random: Random = cryptoRandom): Game {
    const headsUp = seats.length === 2
    const smallBlindSeat = headsUp ? next.button : nextSeat(next, next.button, seats)
    const bigBlindSeat = nextSeat(next, smallBlindSeat, seats)
@@ -139,7 +261,7 @@ index 083ae286..8cec7a92 100644
    postBlind(next, smallBlindSeat, next.smallBlind)
    postBlind(next, bigBlindSeat, next.bigBlind)
  
-@@ -453,6 +474,12 @@ export interface ClientState {
+@@ -453,6 +484,12 @@ export interface ClientState {
    seat: number | null
    /** How many seats this room has: the seat numbers this client may ask for. */
    seats: number
@@ -152,7 +274,7 @@ index 083ae286..8cec7a92 100644
    /**
     * Whether this room is run by a dealer: the table does not deal itself, so the
     * next hand starts when that person deals it rather than on a timer. The
-@@ -496,6 +523,11 @@ export interface ClientState {
+@@ -496,6 +533,11 @@ export interface ClientState {
     */
    currentBet: number
    isTurn: boolean
@@ -164,7 +286,7 @@ index 083ae286..8cec7a92 100644
    /** Chips this player still has to put in to call, capped at their stack. */
    callAmount: number
    /**
-@@ -505,6 +537,13 @@ export interface ClientState {
+@@ -505,6 +547,13 @@ export interface ClientState {
    minBet: number
    smallBlind: number
    bigBlind: number
@@ -178,7 +300,7 @@ index 083ae286..8cec7a92 100644
    actionResult: ActionResult | null
    /** The hand this player turned over at the showdown, named; null before then. */
    handName: string | null
-@@ -542,6 +581,7 @@ export function viewFor(game: Game, seat: number | null): ClientState {
+@@ -542,15 +591,17 @@ export function viewFor(game: Game, seat: number | null): ClientState {
      phase: game.phase,
      seat: player === null ? null : player.seat,
      seats: game.seats,
@@ -186,15 +308,18 @@ index 083ae286..8cec7a92 100644
      hasDealer: game.dealer !== null,
      dealer: dealing ? { canDeal: canDeal(game), canReveal: game.awaitingReveal } : null,
      holeCards: player === null ? [] : [...player.hole],
-@@ -551,6 +591,7 @@ export function viewFor(game: Game, seat: number | null): ClientState {
-     pot: game.players.reduce((sum, other) => sum + other.totalBet, 0),
+     community: [...game.community],
+     stack: player === null ? 0 : player.stack,
+     bet: player === null ? 0 : player.bet,
+-    pot: game.players.reduce((sum, other) => sum + other.totalBet, 0),
++    pot: game.players.reduce((sum, other) => sum + other.totalBet, game.antePaid),
      currentBet: game.currentBet,
      isTurn: player !== null && game.toAct === player.seat,
 +    toAct: game.toAct,
      callAmount:
        player === null
          ? 0
-@@ -561,6 +602,17 @@ export function viewFor(game: Game, seat: number | null): ClientState {
+@@ -561,6 +612,17 @@ export function viewFor(game: Game, seat: number | null): ClientState {
          : Math.min(game.currentBet + game.lastRaise, player.stack + player.bet),
      smallBlind: game.smallBlind,
      bigBlind: game.bigBlind,
@@ -212,7 +337,7 @@ index 083ae286..8cec7a92 100644
      actionResult: player === null ? null : player.result,
      handName: player === null ? null : player.handName,
      delta: player === null ? 0 : player.stack - player.stackAtStart,
-@@ -657,6 +709,20 @@ function postBlind(game: Game, seat: number, blind: number): void {
+@@ -657,6 +719,22 @@ function postBlind(game: Game, seat: number, blind: number): void {
    commit(player, Math.min(blind, player.stack))
  }
  
@@ -226,13 +351,25 @@ index 083ae286..8cec7a92 100644
 +  if (player === null || ante <= 0) return
 +  const paid = Math.min(ante, player.stack)
 +  player.stack -= paid
-+  player.totalBet += paid
++  // Into the pot, not into `totalBet`: see `Game.antePaid` for what putting it
++  // in the split costs the winner of every hand.
++  game.antePaid += paid
 +  if (player.stack === 0) player.allIn = true
 +}
 +
  function commit(player: Player, paid: number): void {
    player.stack -= paid
    player.bet += paid
+@@ -770,6 +848,9 @@ function settle(game: Game, live: Player[]): void {
+   }
+ 
+   game.pots = buildPots(game.players)
++  // The ante is nobody's bet, so it is not one of the levels the pots are cut
++  // by: it is added to the main pot, where every seat that paid it can win it.
++  if (game.antePaid > 0 && game.pots.length > 0) game.pots[0].amount += game.antePaid
+   for (const pot of game.pots) {
+     const contenders = pot.seats.filter((seat) => live.some((player) => player.seat === seat))
+     // A pot nobody who stayed in reached could only come from a folded player's
 diff --git a/game/odds.test.ts b/game/odds.test.ts
 index 96e94528..7ac18cbb 100644
 --- a/game/odds.test.ts
@@ -286,13 +423,13 @@ index 96e94528..7ac18cbb 100644
 +  })
 +})
 diff --git a/game/odds.ts b/game/odds.ts
-index 04bfee1c..58936620 100644
+index 04bfee1c..14c22d43 100644
 --- a/game/odds.ts
 +++ b/game/odds.ts
-@@ -39,6 +39,32 @@ export interface CategoryOdds {
-  * probabilities sum to 1: every runout ends in exactly one category, and the
-  * one the player already holds is flagged `made`.
-  */
+@@ -34,6 +34,32 @@ export interface CategoryOdds {
+   made: boolean
+ }
+ 
 +/**
 + * The chance the player ends up with at least each category — what the odds
 + * panel shows. `handOdds` answers "exactly this"; a table reads "or better", so
@@ -319,9 +456,9 @@ index 04bfee1c..58936620 100644
 +  return rows.reverse()
 +}
 +
- export function handOdds(
-   hole: readonly Card[],
-   community: readonly Card[],
+ /**
+  * The distribution of the player's final hand category, strongest-first. The
+  * probabilities sum to 1: every runout ends in exactly one category, and the
 diff --git a/game/view.test.ts b/game/view.test.ts
 index 25a471cc..c665375d 100644
 --- a/game/view.test.ts
@@ -3268,10 +3405,10 @@ index 965889d5..309431b1 100644
 +}
 diff --git a/src/table/RaiseSheet.tsx b/src/table/RaiseSheet.tsx
 new file mode 100644
-index 00000000..c269dd3d
+index 00000000..20c26068
 --- /dev/null
 +++ b/src/table/RaiseSheet.tsx
-@@ -0,0 +1,266 @@
+@@ -0,0 +1,267 @@
 +import { useRef, useState } from 'react'
 +import { motion } from 'motion/react'
 +import { formatAmount, formatMultiple } from '../game'
@@ -3283,6 +3420,7 @@ index 00000000..c269dd3d
 +  raiseReference,
 +  RAISE_STEPS,
 +  stepPosition,
++  tickAt,
 +  type RaiseTrack,
 +} from './raise'
 +
@@ -3446,7 +3584,7 @@ index 00000000..c269dd3d
 +          }}
 +        />
 +        {Array.from({ length: 11 }, (_, index) => index / 10).map((at) => {
-+          const labelled = at === 1 || RAISE_STEPS.some((step) => stepPosition(step) === at)
++          const labelled = at === 1 || RAISE_STEPS.some((step) => tickAt(stepPosition(step)) === at)
 +          return (
 +            <div
 +              key={at}
@@ -3899,12 +4037,12 @@ index 00000000..ae3e0361
 +}
 diff --git a/src/table/raise.test.ts b/src/table/raise.test.ts
 new file mode 100644
-index 00000000..aaecd739
+index 00000000..a1d9a945
 --- /dev/null
 +++ b/src/table/raise.test.ts
-@@ -0,0 +1,57 @@
+@@ -0,0 +1,68 @@
 +import { describe, expect, it } from 'vitest'
-+import { raiseAmount, raisePosition, raiseReference, stepPosition } from './raise'
++import { raiseAmount, raisePosition, raiseReference, stepPosition, tickAt } from './raise'
 +
 +/**
 + * The sheet's own numbers: a bet of 5 to raise, a stack of 1,250 already out 5,
@@ -3960,12 +4098,23 @@ index 00000000..aaecd739
 +    expect(raisePosition(16, short)).toBeCloseTo(1)
 +  })
 +})
++
++describe('the ruler the track draws', () => {
++  it('puts 3× and 4× on the ticks under them, not a hair short', () => {
++    // 3× is (1/3) of the way to 5×, and a third of 0.6 is 0.2 only by luck:
++    // compared exactly, both would draw on the short tick they miss by an ulp.
++    expect(stepPosition(3)).not.toBe(0.2)
++    expect(tickAt(stepPosition(3))).toBe(0.2)
++    expect(tickAt(stepPosition(4))).toBe(0.4)
++    expect(tickAt(stepPosition(5))).toBe(0.6)
++  })
++})
 diff --git a/src/table/raise.ts b/src/table/raise.ts
 new file mode 100644
-index 00000000..0660a096
+index 00000000..803cf44b
 --- /dev/null
 +++ b/src/table/raise.ts
-@@ -0,0 +1,76 @@
+@@ -0,0 +1,85 @@
 +/**
 + * Where a raise sits on its track (designs/111, palm-table-raise).
 + *
@@ -3999,6 +4148,15 @@ index 00000000..0660a096
 +/** Where a multiple of the unit sits along the track, 0 to 1. */
 +export function stepPosition(step: number): number {
 +  return clamp(((step - 2) / 3) * FIVE_POSITION, 0, FIVE_POSITION)
++}
++
++/**
++ * Where on the track's ruler a position is drawn: the ticks are at every tenth,
++ * and 3× and 4× land a floating-point hair under theirs ((1/3)×0.6 is not 0.2),
++ * so a position is put on its tick before anything is compared to it.
++ */
++export function tickAt(position: number): number {
++  return Math.round(position * 10) / 10
 +}
 +
 +/** The amount the track asks for at `position`, kept inside what the table pays. */
@@ -4505,6 +4663,33 @@ index 37aa2985..a37885df 100644
          fontSize: 17,
          letterSpacing: '0.04em',
          ...style,
+diff --git a/src/ui/design.ts b/src/ui/design.ts
+index ac86bd30..961e5f11 100644
+--- a/src/ui/design.ts
++++ b/src/ui/design.ts
+@@ -20,22 +20,3 @@ export const x = (px: number) => `calc(100% / ${DESIGN_W} * ${px})`;
+ /** A vertical position on the top half, in design px from the top. */
+ export const y = (px: number) => `calc(100% / ${DESIGN_H} * ${px})`;
+ 
+-/** A vertical position on the bottom half, measured up from the home indicator. */
+-export const thumb = (designY: number) =>
+-  `calc(100% - var(--safe-bottom) - ${DESIGN_H - SAFE_BOTTOM - designY}px)`;
+-
+-/** The vertical grammar from the mock-ups (gen.py). */
+-export const Y_STATE = 92;
+-export const Y_BET = 210;
+-export const Y_COMMIT = 330;
+-/**
+- * Where a carried bet stops being a bet and becomes the whole stack: a band above
+- * the confirm line rather than the top of the screen (issue #88). The line is
+- * where a release commits, so it is where the reference — half the pot, or three
+- * times the bet — sits; everything past it is the deliberate push to all-in, and
+- * an ordinary swipe to the line never leaves the pot-sized bets.
+- */
+-export const Y_SATURATE = Y_COMMIT - 120;
+-export const HAND_CY = 670;
+-export const CALL_Y = 700;
+-export const FEET = 792;
 diff --git a/src/useRoom.ts b/src/useRoom.ts
 index a6e64304..3d05e809 100644
 --- a/src/useRoom.ts
