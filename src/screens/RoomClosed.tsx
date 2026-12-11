@@ -1,4 +1,3 @@
-import { Felt } from '../ui/Felt'
 import { LiveEdge } from '../ui/LiveEdge'
 import { Pill } from '../ui/Pill'
 
@@ -10,7 +9,6 @@ import { Pill } from '../ui/Pill'
 export function RoomClosed({ onHome }: { onHome: () => void }) {
   return (
     <div className="screen">
-      <Felt />
       <LiveEdge on={false} />
       <div
         style={{

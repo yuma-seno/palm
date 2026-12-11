@@ -21,7 +21,6 @@ import { SeatWait } from './screens/SeatWait'
 import { Showdown } from './screens/Showdown'
 import { Stats } from './screens/Stats'
 import { Table } from './screens/Table'
-import { Felt } from './ui/Felt'
 import { LeaveConfirm } from './ui/LeaveConfirm'
 import { LiveEdge } from './ui/LiveEdge'
 import type { Action } from './game'
@@ -249,7 +248,6 @@ function RoomRoute({ code, session }: { code: string; session: Session | null })
   if (state === null || state.seat === null) {
     return (
       <div className="screen">
-        <Felt />
         <LiveEdge on={false} />
         <div
           style={{

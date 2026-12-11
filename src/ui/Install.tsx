@@ -6,7 +6,6 @@ import {
   subscribeInstall,
 } from '../install'
 import { y } from './design'
-import { Felt } from './Felt'
 import { Pill } from './Pill'
 
 /**
@@ -95,7 +94,7 @@ function ShareSheet({ onClose }: { onClose: () => void }) {
         position: 'absolute',
         inset: 0,
         zIndex: 1,
-        background: 'var(--bg-900)',
+        background: 'var(--bg-950)',
         display: 'flex',
         flexDirection: 'column',
         alignItems: 'center',
@@ -104,12 +103,8 @@ function ShareSheet({ onClose }: { onClose: () => void }) {
         textAlign: 'center',
       }}
     >
-      <Felt />
-      {/* The felt layers are placed out of flow, so they paint above static
-          content; the dialog's own children need a placed box to sit on top. */}
       <div
         style={{
-          position: 'relative',
           display: 'flex',
           flexDirection: 'column',
           alignItems: 'center',

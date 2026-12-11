@@ -4,7 +4,6 @@ import { boardBox, type BoardBox } from '../dealerBoard'
 import { enterFullscreenOnce } from '../fullscreenOnce'
 import { formatAmount, MIN_PLAYERS, type DealerSeat, type DealerState, type Phase } from '../game'
 import { CardFace } from '../ui/Card'
-import { Felt } from '../ui/Felt'
 import { LeaveConfirm } from '../ui/LeaveConfirm'
 import { LiveEdge } from '../ui/LiveEdge'
 import { Pill } from '../ui/Pill'
@@ -73,7 +72,6 @@ export function Dealer({
   if (state === null) {
     return (
       <div className="screen">
-        <Felt />
         <LiveEdge on={false} />
         <div style={{ ...CENTRE, fontSize: 13, color: 'var(--fg-64)' }}>
           {connection === 'lost'
@@ -98,7 +96,6 @@ export function Dealer({
 
   return (
     <div className="screen gesture" style={boardStyle(board)} onPointerDown={enterFullscreenOnce}>
-      <Felt />
       <LiveEdge on={next !== null} />
 
       <div
@@ -229,7 +226,7 @@ export function Dealer({
             bottom: 84,
             transform: 'translateX(-50%)',
             fontSize: 11,
-            color: 'var(--red)',
+            color: 'var(--muted)',
           }}
         >
           つながりを待っています

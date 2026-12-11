@@ -1,5 +1,4 @@
 import { x, y } from '../ui/design'
-import { Felt } from '../ui/Felt'
 import { InviteLink } from '../ui/InviteLink'
 import { LiveEdge } from '../ui/LiveEdge'
 import { Pill } from '../ui/Pill'
@@ -29,7 +28,6 @@ export function RoomCreate({
 
   return (
     <div className="screen">
-      <Felt />
       <LiveEdge on={false} />
 
       <div

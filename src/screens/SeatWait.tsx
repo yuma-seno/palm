@@ -2,7 +2,6 @@ import { x, y } from '../ui/design'
 import { enterFullscreen } from '../fullscreen'
 import { LeaveConfirm } from '../ui/LeaveConfirm'
 import { LiveEdge } from '../ui/LiveEdge'
-import { Felt } from '../ui/Felt'
 import { Pill } from '../ui/Pill'
 import { dealerMove, type DealerAction } from '../dealerMove'
 import { MIN_PLAYERS, type TableState } from '../game'
@@ -35,7 +34,6 @@ export function SeatWait({
     // grant fullscreen, and a guest is the one who needs it: no app installed,
     // so an address bar otherwise stays on the screen for the whole game.
     <div className="screen" onPointerDown={enterFullscreen}>
-      <Felt />
       <LiveEdge on={move !== null} />
 
       <div

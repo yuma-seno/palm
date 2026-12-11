@@ -1,5 +1,4 @@
 import { y } from '../ui/design'
-import { Felt } from '../ui/Felt'
 import { Pill } from '../ui/Pill'
 import { Brand } from './Brand'
 
@@ -19,7 +18,6 @@ export function Me({
 }) {
   return (
     <div className="screen">
-      <Felt />
       <Brand />
 
       <Pill onPress={onCreate} style={{ top: y(520) }}>

@@ -2,7 +2,6 @@ import { motion } from 'motion/react'
 import { x, y, thumb } from '../ui/design'
 import { CardFace } from '../ui/Card'
 import { ChipStack } from '../ui/Chip'
-import { Felt } from '../ui/Felt'
 import { LeaveConfirm } from '../ui/LeaveConfirm'
 import { LiveEdge } from '../ui/LiveEdge'
 import { Pill } from '../ui/Pill'
@@ -54,7 +53,6 @@ export function Showdown({
   const move = dealerMove(state.dealer, state.phase)
   return (
     <div className="screen">
-      <Felt />
       <LiveEdge on={move !== null} />
 
       {/* The table's control, in the place the table keeps it: a seat that is
