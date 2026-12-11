@@ -1,7 +1,14 @@
 import { env } from 'cloudflare:test'
 import { expect, test } from 'vitest'
 import { guest, register } from './account'
-import { newRoom, open, until, type Client, type WireState } from './table'
+import {
+  newRoom,
+  open,
+  until,
+  type Client,
+  type DealerWire,
+  type WireState,
+} from './table'
 
 /** One row of `hand_players`, as D1 hands it back. */
 interface HandRow {
@@ -74,12 +81,29 @@ async function seat(token: string, room: string, seatNumber: number): Promise<Cl
 }
 
 /** Wait for the room to deal the next hand to every player at the table. */
-async function dealt(table: Client[]): Promise<void> {
+async function dealt(table: Client[], dealer: Client<DealerWire>): Promise<void> {
   const marks = table.map((client) => client.log.length)
+  const dealerMark = dealer.log.length
+  dealer.send({ type: 'dealer', action: 'deal' })
+  const answer = await until(
+    dealer,
+    (message) => message.type === 'error' || message.type === 'dealer_state',
+    dealerMark,
+  )
+  if (answer.type === 'error') throw new Error(`deal: ${answer.code}`)
   await Promise.all(
     table.map((client, index) =>
       until(client, (message) => message.state?.phase === 'preflop', marks[index]),
     ),
+  )
+}
+
+/** The dealer opens the street the betting just closed, and every player hears it. */
+async function reveal(table: Client[], dealer: Client<DealerWire>): Promise<void> {
+  const marks = table.map((client) => client.log.length)
+  dealer.send({ type: 'dealer', action: 'reveal' })
+  await Promise.all(
+    table.map((client, index) => until(client, (message) => message.state !== undefined, marks[index])),
   )
 }
 
@@ -89,11 +113,16 @@ function phaseOf(table: Client[]): string | undefined {
 }
 
 /** Play the hand out: whoever is to act calls what is owed, or checks. */
-async function playHand(table: Client[]): Promise<void> {
+async function playHand(table: Client[], dealer: Client<DealerWire>): Promise<void> {
   for (let step = 0; step < 200; step += 1) {
     if (phaseOf(table) === 'showdown') return
     const actor = table.findIndex((client) => latest(client)?.isTurn === true)
-    if (actor === -1) throw new Error('nobody was to act and the hand had not settled')
+    if (actor === -1) {
+      // Nobody is to act and the hand has not settled: the betting closed, and
+      // the next street is the dealer's to open.
+      await reveal(table, dealer)
+      continue
+    }
     const state = latest(table[actor]) as WireState
     await take(table, actor, state.callAmount > 0 ? { action: 'call' } : { action: 'check' })
   }
@@ -108,7 +137,12 @@ test(
     for (const name of seats) accounts.push(await register(name))
     const userIds = accounts.map((account) => account.body.user.id)
 
-    const code = await newRoom(accounts[0].body.token, { smallBlind: 10, bigBlind: 20, seats: 4 })
+    // The room's creator deals at it and takes no seat: the four seats are the
+    // four accounts, and every hand begins when the dealer deals it.
+    const host = await register('Host')
+    const code = await newRoom(host.body.token, { smallBlind: 10, bigBlind: 20, seats: 4 })
+    const dealer = await open<DealerWire>(host.body.token, code)
+    expect((await until(dealer, () => true)).type).toBe('dealer_state')
 
     const table: Client[] = []
     for (const [seatNumber, account] of accounts.entries()) {
@@ -116,16 +150,16 @@ test(
     }
 
     // The first hand: nobody folds, so all four are still in at the showdown.
-    await dealt(table)
-    await playHand(table)
+    await dealt(table, dealer)
+    await playHand(table, dealer)
 
-    // The room deals again on its own once the table has been quiet for a moment.
-    await dealt(table)
+    // The next hand waits for the dealer, who deals it once this one is over.
+    await dealt(table, dealer)
     // The second hand: the first player to act folds.
     const folder = table.findIndex((client) => latest(client)?.isTurn === true)
     expect(folder).toBeGreaterThanOrEqual(0)
     await take(table, folder, { action: 'fold' })
-    await playHand(table)
+    await playHand(table, dealer)
 
     const rows = await handRows(code)
     expect(rows).toHaveLength(8)
@@ -180,14 +214,16 @@ test(
     // belong to guests, and a guest's hand is nobody's statistics.
     const host = await register('Host')
     const code = await newRoom(host.body.token, { smallBlind: 10, bigBlind: 20, seats: 4 })
+    const dealer = await open<DealerWire>(host.body.token, code)
+    await until(dealer, () => true)
 
     const table = [
       await seat((await guest()).token, code, 0),
       await seat((await guest()).token, code, 1),
     ]
 
-    await dealt(table)
-    await playHand(table)
+    await dealt(table, dealer)
+    await playHand(table, dealer)
     expect(phaseOf(table)).toBe('showdown')
 
     // The account four sit in the other test: the write path itself is known to

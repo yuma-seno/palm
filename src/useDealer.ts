@@ -1,0 +1,51 @@
+import { useCallback, useEffect, useRef, useState } from 'react'
+import { RoomSocket, type Connection } from './room'
+import type { DealerState } from './game'
+
+/**
+ * The room creator's connection: the whole table instead of one seat.
+ *
+ * There is no seat to walk here — the dealer holds none — and nothing to ask
+ * for once connected: the room sends the table the moment the socket opens and
+ * again after every change. A reconnect returns the same snapshot, so the
+ * screen needs no recovery of its own.
+ */
+export function useDealer(code: string, token: string | null) {
+  const [state, setState] = useState<DealerState | null>(null)
+  const [connection, setConnection] = useState<Connection>('connecting')
+  const [error, setError] = useState<string | null>(null)
+  const socket = useRef<RoomSocket | null>(null)
+
+  useEffect(() => {
+    if (code === '' || token === null) return
+    const url = new URL(`/api/rooms/${encodeURIComponent(code)}/ws`, window.location.href)
+    url.protocol = url.protocol === 'https:' ? 'wss:' : 'ws:'
+    url.searchParams.set('token', token)
+
+    const room = new RoomSocket(url.toString(), {
+      onDealerState: (next) => {
+        setState(next)
+        setError(null)
+      },
+      // A player's snapshot on this route means this token is not the creator's:
+      // the room decides that by the token, and says so by what it sends.
+      onState: () => setError('このルームのディーラーではありません'),
+      onError: (errorCode) => setError(errorCode),
+      onConnection: setConnection,
+    })
+    socket.current = room
+    // No seat is asked for: the dealer holds none, and the first snapshot
+    // arrives by itself.
+    room.start(null)
+
+    return () => {
+      room.stop()
+      socket.current = null
+    }
+  }, [code, token])
+
+  const deal = useCallback(() => socket.current?.dealer('deal'), [])
+  const reveal = useCallback(() => socket.current?.dealer('reveal'), [])
+
+  return { state, connection, error, deal, reveal }
+}

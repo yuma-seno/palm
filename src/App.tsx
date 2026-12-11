@@ -7,9 +7,11 @@ import { go, useRoomBackGuard, useRoute } from './router'
 import { path } from './routes'
 import { clearSession, loadSession, type Session } from './session'
 import { useSignIn } from './useSignIn'
+import { useDealer } from './useDealer'
 import { useRoom } from './useRoom'
 import type { PlayerStats } from '../game/stats'
 import { AfterGame } from './screens/AfterGame'
+import { Dealer } from './screens/Dealer'
 import { Home } from './screens/Home'
 import { JoinScan } from './screens/JoinScan'
 import { Me } from './screens/Me'
@@ -57,6 +59,15 @@ export default function App() {
   }
   if (route.name === 'room') {
     return <RoomRoute code={route.code} session={session} />
+  }
+  // The room's creator runs the table rather than sitting at it, and only an
+  // account can create a room: a guest that opened this address signs in first.
+  if (route.name === 'dealer') {
+    return session ? (
+      <DealerRoute code={route.code} session={session} />
+    ) : (
+      <TopRoute onSession={setSession} />
+    )
   }
   return session ? <MeRoute /> : <TopRoute onSession={setSession} />
 }
@@ -127,11 +138,10 @@ function TopRoute({ onSession }: { onSession: (session: Session) => void }) {
   return <Home busy={busy} error={error} onContinue={signIn} onJoin={() => go(path.scan)} />
 }
 
-/** 02, and the hand-off to the table the moment the room starts. */
+/** 02, and the way to the board the room is run from. */
 function CreateRoute({ session, onSignOut }: { session: Session; onSignOut: () => void }) {
   const [room, setRoom] = useState<Room | null>(null)
   const [error, setError] = useState<string | null>(null)
-  const { state } = useRoom(room?.code ?? '', session.token)
 
   useEffect(() => {
     createRoom({ smallBlind: 25, bigBlind: 50, seats: 6 }, session.token)
@@ -147,19 +157,28 @@ function CreateRoute({ session, onSignOut }: { session: Session; onSignOut: () =
       })
   }, [session.token, onSignOut])
 
-  useEffect(() => {
-    if (room !== null && state !== null && state.phase !== 'waiting') go(path.room(room.code))
-  }, [room, state])
-
-  // The room deals itself once the table is full, so the pill takes the host to
-  // their seat rather than asking the server for a hand nobody else can see.
+  // The host is the room's dealer: there is no seat to wait for here, and no
+  // hand to be dealt until the host is on the board to deal it.
   const start = () => {
-    if (room !== null) go(path.room(room.code))
+    if (room !== null) go(path.dealer(room.code))
   }
 
-  const ready = room !== null && state?.seat != null
+  return <RoomCreate room={room} ready={room !== null} error={error} onStart={start} />
+}
 
-  return <RoomCreate room={room} ready={ready} error={error} onStart={start} />
+/** The board on the creator's device: the same room, seen as the whole table. */
+function DealerRoute({ code, session }: { code: string; session: Session }) {
+  const { state, connection, error, deal, reveal } = useDealer(code, session.token)
+  return (
+    <Dealer
+      state={state}
+      connection={connection}
+      error={error}
+      onDeal={deal}
+      onReveal={reveal}
+      onLeave={() => go(path.home)}
+    />
+  )
 }
 
 function RoomRoute({ code, session }: { code: string; session: Session | null }) {

@@ -105,7 +105,7 @@ export function SeatWait({ seat, onLeave }: { seat: number; onLeave: () => void 
           color: 'var(--ivory-64)',
         }}
       >
-        親がはじめるのを待っています
+        ディーラーがはじめるのを待っています
       </div>
 
       <button

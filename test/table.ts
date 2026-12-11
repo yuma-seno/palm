@@ -16,10 +16,50 @@ export interface WireState {
   actionResult: unknown
 }
 
+/** The messages a player's socket receives. */
 export interface Wire {
   type: 'state' | 'error'
   code?: string
   state?: WireState
+}
+
+/**
+ * The snapshot the room sends its dealer. It is the whole table — the board as
+ * far as it has been opened, and the chips in front of each seat — and never a
+ * hand before the showdown names one.
+ */
+export interface DealerWireState {
+  roomId: string
+  phase: string
+  seats: number
+  hand: number
+  button: number | null
+  community: { rank: number; suit: string }[]
+  awaitingReveal: boolean
+  currentBet: number
+  lastRaise: number
+  pots: { amount: number; seats: number[]; winners: number[] }[]
+  smallBlind: number
+  bigBlind: number
+  canDeal: boolean
+  players: {
+    seat: number
+    stack: number
+    bet: number
+    totalBet: number
+    inHand: boolean
+    folded: boolean
+    allIn: boolean
+    result: { action: string; amount: number } | null
+    handName: string | null
+  }[]
+}
+
+/** The messages the dealer's socket receives. */
+export interface DealerWire {
+  type: 'dealer_state' | 'error'
+  code?: string
+  state?: DealerWireState
 }
 
 /** A room made the way the screen makes one: through the API, with its settings. */
@@ -37,14 +77,18 @@ export async function newRoom(
   return room.code
 }
 
-/** A room socket that keeps everything it is sent, so a test can read back. */
-export interface Client {
+/**
+ * A room socket that keeps everything it is sent, so a test can read back. What
+ * arrives is decided by the token: a player is sent `state`, and the room's
+ * creator `dealer_state`.
+ */
+export interface Client<M = Wire> {
   socket: WebSocket
-  log: Wire[]
+  log: M[]
   send: (message: unknown) => void
 }
 
-export async function open(token: string, room: string): Promise<Client> {
+export async function open<M = Wire>(token: string, room: string): Promise<Client<M>> {
   const response = await SELF.fetch(`${ORIGIN}/api/rooms/${room}/ws?token=${token}`, {
     headers: { Upgrade: 'websocket' },
   })
@@ -52,20 +96,20 @@ export async function open(token: string, room: string): Promise<Client> {
   const socket = response.webSocket
   if (socket === null) throw new Error('expected a WebSocket')
 
-  const log: Wire[] = []
+  const log: M[] = []
   socket.addEventListener('message', (event) => {
-    log.push(JSON.parse(event.data as string) as Wire)
+    log.push(JSON.parse(event.data as string) as M)
   })
   socket.accept()
   return { socket, log, send: (message: unknown) => socket.send(JSON.stringify(message)) }
 }
 
 /** The first message after `from` that matches, waiting for it to arrive. */
-export async function until(
-  client: Client,
-  match: (message: Wire) => boolean,
+export async function until<M>(
+  client: Client<M>,
+  match: (message: M) => boolean,
   from = 0,
-): Promise<Wire> {
+): Promise<M> {
   let cursor = from
   for (;;) {
     while (cursor < client.log.length) {

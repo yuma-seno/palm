@@ -10,7 +10,7 @@ interface Created {
 }
 
 interface Wire {
-  type: 'state' | 'error'
+  type: 'state' | 'dealer_state' | 'error'
   code?: string
   state?: { roomId: string; smallBlind: number; bigBlind: number }
 }
@@ -23,19 +23,18 @@ function create(token: string, body: unknown): Promise<Response> {
   })
 }
 
-/** The `state` a socket is sent the moment it opens. */
-async function firstState(code: string, token: string): Promise<Wire['state']> {
+/** The message a socket is sent the moment it opens. */
+async function firstMessage(code: string, token: string): Promise<Wire> {
   const response = await SELF.fetch(`${ORIGIN}/api/rooms/${code}/ws?token=${token}`, {
     headers: { Upgrade: 'websocket' },
   })
   expect(response.status).toBe(101)
   const socket = response.webSocket
   if (socket === null) throw new Error('expected a WebSocket')
-  const message = await new Promise<Wire>((resolve) => {
+  return new Promise<Wire>((resolve) => {
     socket.addEventListener('message', (event) => resolve(JSON.parse(event.data as string) as Wire))
     socket.accept()
   })
-  return message.state
 }
 
 test('a room is created for a signed-in player, and for nobody else', async () => {
@@ -64,8 +63,11 @@ test('the room plays the blinds it was created with, not the ones a socket asks 
     await create(session.token, { smallBlind: 5, bigBlind: 10, seats: 4 })
   ).json()) as Created
 
-  const state = await firstState(created.code, session.token)
-  expect(state).toMatchObject({ roomId: created.code, smallBlind: 5, bigBlind: 10 })
+  // Bob made the room, so Bob's connection is the dealer's: the whole table,
+  // playing the blinds the room was created with.
+  const first = await firstMessage(created.code, session.token)
+  expect(first.type).toBe('dealer_state')
+  expect(first.state).toMatchObject({ roomId: created.code, smallBlind: 5, bigBlind: 10 })
 })
 
 test('a table that cannot be played is refused', async () => {

@@ -29,3 +29,12 @@ test('a path that only starts like one of them is the top', () => {
 test('a room code with an escape in it is decoded once', () => {
   expect(parseRoute('/r/%E3%81%82')).toEqual({ name: 'room', code: 'あ' })
 })
+
+test('the dealer screen is its own address for the same room', () => {
+  expect(path.dealer('7QF2')).toBe('/r/7QF2/dealer')
+  expect(parseRoute('/r/7QF2/dealer')).toEqual({ name: 'dealer', code: '7QF2' })
+  expect(parseRoute('/r/7QF2/dealer/')).toEqual({ name: 'dealer', code: '7QF2' })
+  // The shared link is still the players' one, and a stray tail is not a route.
+  expect(parseRoute('/r/7QF2')).toEqual({ name: 'room', code: '7QF2' })
+  expect(parseRoute('/r/7QF2/table')).toEqual({ name: 'room', code: '7QF2' })
+})

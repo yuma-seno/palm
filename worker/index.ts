@@ -52,7 +52,7 @@ export default {
       return new Response('Forbidden', { status: 403 })
     }
 
-    if (target.kind === 'create') return createRoom(request, env)
+    if (target.kind === 'create') return createRoom(request, env, session.userId)
     return env.ROOM.getByName(target.id).fetch(asAuthenticatedUser(request, session.userId))
   },
 } satisfies ExportedHandler<Env>

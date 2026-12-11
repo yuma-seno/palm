@@ -150,7 +150,7 @@ export function RoomCreate({
       )}
 
       <Pill quiet={!ready} disabled={!ready} onPress={onStart} style={{ top: y(706) }}>
-        <span style={{ fontSize: 15 }}>全員そろったら、はじめる</span>
+        <span style={{ fontSize: 15 }}>卓のディーラー画面へ</span>
       </Pill>
 
       {error !== null && (
