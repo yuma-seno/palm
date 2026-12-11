@@ -668,3 +668,56 @@ test('the empty clock starts when the last socket goes, not at the last change',
     vi.useRealTimers()
   }
 })
+
+test('a leave with the board waiting to open ends the hand, not the reveal', async () => {
+  const host = await register('Host')
+  const alice = await register('Alice')
+  const bob = await register('Bob')
+  const code = await newRoom(host.body.token, { smallBlind: 5, bigBlind: 10, seats: 2 })
+  const dealer = await open<DealerWire>(host.body.token, code)
+  await until(dealer, () => true)
+
+  const table: Client[] = []
+  for (const [seat, account] of [alice, bob].entries()) {
+    const client = await open(account.body.token, code)
+    await until(client, (m) => m.type === 'state')
+    client.send({ type: 'join', seat })
+    await until(client, (m) => m.state?.seat === seat)
+    table.push(client)
+  }
+  await until(dealer, (m) => m.state?.canDeal === true)
+  dealer.send({ type: 'dealer', action: 'deal' })
+  await until(table[0], (m) => m.state?.phase === 'preflop')
+
+  // Both players close the preflop betting, so the flop stands waiting for the
+  // dealer to open it.
+  table[0].send({ type: 'action', action: 'call' })
+  await until(table[1], (m) => m.state?.isTurn === true)
+  const closed = dealer.log.length
+  table[1].send({ type: 'action', action: 'check' })
+  expect((await until(dealer, (m) => m.type === 'dealer_state', closed)).state?.awaitingReveal).toBe(
+    true,
+  )
+
+  // Then the big blind goes home. The hand is over, so there is nothing left to
+  // open — a reveal from here would deal a sixth card and pay the pots again.
+  const mark = dealer.log.length
+  table[1].send({ type: 'leave' })
+  const over = await until(dealer, (m) => m.type === 'dealer_state', mark)
+  expect(over.state?.phase).toBe('showdown')
+  expect(over.state?.awaitingReveal).toBe(false)
+
+  const revealMark = dealer.log.length
+  dealer.send({ type: 'dealer', action: 'reveal' })
+  expect(await until(dealer, (m) => m.type === 'error', revealMark)).toEqual({
+    type: 'error',
+    code: 'nothing_to_reveal',
+  })
+
+  // And the hand was written once: the reveal that did not happen cannot write it
+  // a second time.
+  const rows = await env.DB.prepare('SELECT user_id FROM hand_players WHERE room_id = ?')
+    .bind(code)
+    .all()
+  expect(rows.results).toHaveLength(1)
+})

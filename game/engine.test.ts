@@ -437,6 +437,23 @@ describe('leaving the table', () => {
     expect(chipsInStacks(game)).toBe(3 * DEFAULT_STACK - (DEFAULT_STACK - 10))
   })
 
+  it('leaves nothing for the dealer to open when a leave settles a closed street', () => {
+    let game = startHand(hosted([0, 1]), lowRandom)
+    game = play(game, 0, { action: 'call' })
+    game = play(game, 1, { action: 'check' })
+    // The betting is closed and the flop is waiting for the dealer to open it.
+    expect(game.awaitingReveal).toBe(true)
+
+    // The big blind goes home before that happens, which ends the hand on the spot.
+    game = leaveSeat(game, 1)
+    expect(game.phase).toBe('showdown')
+    expect(game.awaitingReveal).toBe(false)
+    // Opened anyway, the board would deal a sixth card and the pots would be paid
+    // a second time.
+    expect(revealStreet(game)).toEqual({ ok: false, code: 'nothing_to_reveal' })
+    expect(game.community).toEqual([])
+  })
+
   it('moves the turn on when the player to act is the one who leaves', () => {
     // Seat 0 is to act with its small blind in front of it.
     const game = leaveSeat(startHand(table([0, 1, 2]), lowRandom), 0)

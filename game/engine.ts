@@ -692,6 +692,11 @@ function settle(game: Game, live: Player[]): void {
   // — and the hand's statistics record the players still seated at the settle,
   // so a leaver's own row for this hand is not written.
   game.players = game.players.filter((player) => !player.left)
+  // A hand can settle with the board still waiting to be opened: the betting
+  // closed, and the last opponent left before the dealer opened the street. A
+  // settled hand has nothing to open, and saying otherwise would let the dealer
+  // open a sixth card and pay the same pots a second time.
+  game.awaitingReveal = false
   game.phase = 'showdown'
 }
 
