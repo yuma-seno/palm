@@ -280,6 +280,9 @@ describe('all-in', () => {
     expect(playerAt(game, 2)!.stack).toBe(DEFAULT_STACK - 10 + 13)
     expect(playerAt(game, 1)!.stack).toBe(DEFAULT_STACK - 5)
     expect(chipsInStacks(game)).toBe(3 * DEFAULT_STACK)
+    // A tied pot leaves chips on more than one seat, so there is another hand to
+    // deal: `canDeal` reads the stacks after the payout, not which hand won.
+    expect(canDeal(game)).toBe(true)
   })
 })
 

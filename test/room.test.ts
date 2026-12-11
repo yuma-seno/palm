@@ -497,9 +497,12 @@ test(
     // Both players were still in, so the hands were read against the board the
     // room dealt out — and it stopped there, at the hand the dealer deals again.
     expect(last?.state?.wentToShowdown).toBe(true)
-    // One stack took the other, so there is nobody left to deal to: this hand is
-    // the last until somebody sits back down.
-    expect(last?.state?.canDeal).toBe(false)
+    // Heads-up all in usually ends with one stack taking the other, and then there
+    // is nobody left to deal to. The board is dealt at random, so it can also
+    // split the pot and leave both seats funded — and the room's answer has to be
+    // whatever the stacks it just paid say it is.
+    const funded = (last?.state?.players ?? []).filter((player) => player.stack > 0).length
+    expect(last?.state?.canDeal).toBe(funded >= 2)
   },
   30_000,
 )
