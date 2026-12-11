@@ -28,6 +28,7 @@ export function CallChips({
       }}
     >
       <div
+        className="grab"
         style={{
           position: 'absolute',
           inset: 0,

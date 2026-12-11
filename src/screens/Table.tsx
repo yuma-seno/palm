@@ -15,7 +15,7 @@ import { enterFullscreenOnce } from '../fullscreenOnce'
 import { vibrate } from '../haptics'
 import { sound } from '../sound'
 import type { Action, TableState } from '../game'
-import type { DragView } from './useBetDrag'
+import type { DragView } from '../table/useBetDrag'
 
 /**
  * 05, 06, 07 and 08 — one screen. It is nearly empty when it is not your turn,
@@ -72,6 +72,10 @@ export function Table({
       onAction(action, amount)
     },
   })
+
+  // A fixed carry (dev gallery) reads the same to the rest of the screen as a
+  // real one: the things that step back while chips are in hand step back here.
+  const carrying = drag !== null || carried !== undefined
 
   useEffect(() => {
     const clear = () => window.clearTimeout(longPress.current)
@@ -142,22 +146,24 @@ export function Table({
         </div>
       )}
 
-      <BetZone amount={state.bet} dim={!state.isTurn || drag !== null || peeking} />
+      <BetZone amount={state.bet} dim={!state.isTurn || carrying || peeking} />
 
-      {(state.isTurn || drag !== null) && <CommitLine lit={drag?.past ?? false} />}
+      {(state.isTurn || carrying) && (
+        <CommitLine lit={drag?.past ?? carried?.drag.past ?? false} />
+      )}
 
       {/* A bet to call cannot be knocked past — chips are the only answer, so
           the knock is off while one is on the table. */}
       <Knock
-        enabled={state.isTurn && drag === null && state.callAmount === 0}
+        enabled={state.isTurn && !carrying && state.callAmount === 0}
         onCheck={checking}
       />
 
-      {state.isTurn && state.callAmount > 0 && drag === null && !peeking && (
+      {state.isTurn && state.callAmount > 0 && !carrying && !peeking && (
         <CallChips amount={state.callAmount} onGrab={grabCall} />
       )}
 
-      <Stack stack={state.stack} dim={drag !== null} onGrab={grabStack} />
+      <Stack stack={state.stack} dim={carrying} onGrab={grabStack} />
 
       {peeking && <div className="layer" style={{ background: 'rgba(8,8,10,0.26)' }} />}
 
@@ -165,7 +171,7 @@ export function Table({
         <Hand
           cards={state.holeCards}
           folded={folded}
-          dimmed={drag !== null}
+          dimmed={carrying}
           peek={peek}
           onPeek={setPeeking}
           onFold={fold}

@@ -103,7 +103,9 @@ const screens: Record<string, ReactNode> = {
       onHintDone={noop}
     />
   ),
-  '07': <Table state={{ ...idle, isTurn: true }} peek onAction={noop} onHintDone={noop} />,
+  '07': (
+    <Table state={{ ...idle, isTurn: true }} peek showHint={false} onAction={noop} onHintDone={noop} />
+  ),
   '08': (
     <Table
       state={{ ...idle, isTurn: true }}
