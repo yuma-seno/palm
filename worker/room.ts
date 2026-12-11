@@ -27,6 +27,13 @@ const ROOM_TTL_MS = 6 * 60 * 60 * 1000
 /** How long the table waits after the last change before dealing the next hand. */
 const DEAL_DELAY_MS = 5_000
 
+/**
+ * How long the board waits after the betting closes before the street is opened.
+ * Short enough that nobody wonders whether the room has noticed, long enough
+ * that the chips that just went in can be read before the cards land.
+ */
+const REVEAL_DELAY_MS = 2_000
+
 const ACTIONS: readonly string[] = ['check', 'call', 'bet', 'fold', 'allin']
 
 const DEALER_ACTIONS: readonly string[] = ['deal', 'reveal']
@@ -77,7 +84,8 @@ export class Room extends DurableObject<Env> {
     ctx.blockConcurrencyWhile(async () => {
       const stored = (await ctx.storage.get<Stored>('room')) ?? null
       // A room stored before the action log or the dealer existed reads back
-      // without one, and `undefined` would read as a dealer being present.
+      // without one, and `undefined` would read as a dealer being present, a
+      // street waiting to be opened, or a hand decided by comparing hands.
       this.room =
         stored === null
           ? null
@@ -88,6 +96,7 @@ export class Room extends DurableObject<Env> {
                 ...stored.game,
                 dealer: stored.game.dealer ?? null,
                 awaitingReveal: stored.game.awaitingReveal ?? false,
+                wentToShowdown: stored.game.wentToShowdown ?? false,
               },
             }
     })
@@ -158,7 +167,12 @@ export class Room extends DurableObject<Env> {
     return this.fail(socket, 'invalid_message')
   }
 
-  /** Deal the next hand, or drop a room nobody has used for the whole TTL. */
+  /**
+   * The room's own moves: deal the next hand, open the street the betting
+   * closed, or drop a room nobody has used for the whole TTL. A room with a
+   * dealer makes the same two moves, because the board is a screen that can go
+   * to sleep and the table must not stop with it.
+   */
   async alarm(): Promise<void> {
     const room = this.room
     if (room === null) return
@@ -170,17 +184,15 @@ export class Room extends DurableObject<Env> {
       return
     }
 
-    if (room.game.dealer === null && canDeal(room.game)) {
-      room.game = startHand(room.game)
-      room.actions = []
-      await this.persist()
-      // The blinds alone can put everyone all in, which settles the hand before
-      // anybody has acted.
-      await this.record(room)
-      this.broadcast()
+    if (room.game.awaitingReveal) {
+      await this.open(room)
       return
     }
-    // Nothing to deal: wait for the idle TTL to run out.
+    if (this.dealsItself(room)) {
+      await this.deal(room)
+      return
+    }
+    // Nothing to do: wait for the idle TTL to run out.
     await this.ctx.storage.setAlarm(room.lastActivity + ROOM_TTL_MS)
   }
 
@@ -273,6 +285,11 @@ export class Room extends DurableObject<Env> {
    * The dealer's two moves: deal a hand, or open the street the betting closed.
    * The socket's identity is checked against the room's own dealer, so a player
    * who asks is refused and the game is left alone.
+   *
+   * The room makes both moves itself, so what is left to ask for by hand is the
+   * hand it leaves standing: the one a showdown decided. Asking for a move that
+   * is not due is refused and changes nothing, which is also what keeps a manual
+   * move from landing twice on the one the room has already made.
    */
   private async dealer(room: Stored, socket: WebSocket, action: unknown): Promise<void> {
     if (!this.isDealer(this.attachmentOf(socket).playerId)) {
@@ -283,20 +300,53 @@ export class Room extends DurableObject<Env> {
     }
 
     if (action === 'deal') {
-      if (!canDeal(room.game)) return this.fail(socket, 'wrong_phase')
-      room.game = startHand(room.game)
-      room.actions = []
-    } else {
-      const outcome = revealStreet(room.game)
-      if (!outcome.ok) return this.fail(socket, outcome.code)
-      room.game = outcome.game
+      if (!(await this.deal(room))) return this.fail(socket, 'wrong_phase')
+      return
     }
+    if (!(await this.open(room))) return this.fail(socket, 'nothing_to_reveal')
+  }
 
+  /**
+   * Deal a hand, as the dealer's move and the room's own. Answers whether it
+   * dealt one: with nobody to deal to the game is left as it is, action log
+   * included, because the statistics of the hand that just settled were read
+   * from that log.
+   */
+  private async deal(room: Stored): Promise<boolean> {
+    if (!canDeal(room.game)) return false
+    room.game = startHand(room.game)
+    room.actions = []
+    await this.persist()
+    // The blinds alone can put everyone all in, which settles the hand before
+    // anybody has acted.
+    await this.record(room)
+    this.broadcast()
+    return true
+  }
+
+  /**
+   * Open the street the betting closed, as the dealer's move and the room's own.
+   * Answers whether it opened one: a street nobody closed has nothing to open.
+   */
+  private async open(room: Stored): Promise<boolean> {
+    const outcome = revealStreet(room.game)
+    if (!outcome.ok) return false
+    room.game = outcome.game
     await this.persist()
     // Opened on the river, the hand settles without another player acting, so
     // the statistics are written here and not only from `take`.
     await this.record(room)
     this.broadcast()
+    return true
+  }
+
+  /** Whether the next hand is the room's to deal, without the dealer asking. */
+  private dealsItself(room: Stored): boolean {
+    const game = room.game
+    // A hand the showdown decided is the dealer's to deal again: that is the one
+    // the table waits on a button for. A room nobody owns has no button, so it
+    // deals itself whatever ended the hand.
+    return canDeal(game) && (game.dealer === null || !game.wentToShowdown)
   }
 
   private async persist(): Promise<void> {
@@ -304,15 +354,18 @@ export class Room extends DurableObject<Env> {
     if (room === null) return
     room.lastActivity = Date.now()
     await this.ctx.storage.put('room', room)
+    await this.ctx.storage.setAlarm(this.wakeAt(room))
+  }
 
+  /**
+   * When the room next has to wake itself: the move it makes on its own, or the
+   * idle TTL that drops it, whichever comes first.
+   */
+  private wakeAt(room: Stored): number {
     const idleAt = room.lastActivity + ROOM_TTL_MS
-    // A room with a dealer deals when it is told to: what is left to wait for is
-    // the idle TTL that drops the room.
-    const dealAt =
-      room.game.dealer === null && canDeal(room.game)
-        ? room.lastActivity + DEAL_DELAY_MS
-        : Number.POSITIVE_INFINITY
-    await this.ctx.storage.setAlarm(Math.min(idleAt, dealAt))
+    if (room.game.awaitingReveal) return Math.min(idleAt, room.lastActivity + REVEAL_DELAY_MS)
+    if (this.dealsItself(room)) return Math.min(idleAt, room.lastActivity + DEAL_DELAY_MS)
+    return idleAt
   }
 
   /**

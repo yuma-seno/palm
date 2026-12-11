@@ -10,9 +10,9 @@ import type { Connection } from '../room'
 
 /**
  * The room creator's screen: the board itself, lying on the table in landscape
- * while the players hold their own phones. Two moves are here — deal a hand, and
- * open the street the betting just closed — because those are the dealer's work
- * at a real table. Everything else at the table is the players'.
+ * while the players hold their own phones. The room deals and opens by itself,
+ * so the one move left here is the hand it leaves standing — the one a showdown
+ * decided by comparing hands — and the board says what else it is waiting for.
  */
 
 const CARD_W = 64
@@ -50,14 +50,12 @@ export function Dealer({
   connection,
   error,
   onDeal,
-  onReveal,
   onLeave,
 }: {
   state: DealerState | null
   connection: Connection
   error: string | null
   onDeal: () => void
-  onReveal: () => void
   onLeave: () => void
 }) {
   const landscape = useLandscape()
@@ -94,10 +92,11 @@ export function Dealer({
   }
 
   const pot = state.players.reduce((sum, player) => sum + player.totalBet, 0)
-  const next = state.awaitingReveal
-    ? { label: '場を開く', press: onReveal }
-    : state.canDeal
-      ? { label: state.phase === 'showdown' ? '次のハンドを配る' : '配る', press: onDeal }
+  // The room deals and opens on its own timer; the hand it does not deal itself
+  // is the one the hands decided, and that one waits for this button.
+  const next =
+    state.canDeal && state.wentToShowdown
+      ? { label: '次のハンドを配る', press: onDeal }
       : null
 
   return (
@@ -288,12 +287,12 @@ function wordOf(player: DealerSeat): string | null {
 }
 
 function statusOf(state: DealerState): string {
-  if (state.awaitingReveal) return '場を開いてください'
-  if (state.phase === 'showdown') return 'ショーダウン'
+  if (state.awaitingReveal) return 'まもなく場を開きます'
+  if (state.phase === 'showdown') return state.wentToShowdown ? 'ショーダウン（役で勝負）' : 'ショーダウン'
   if (state.phase === 'waiting') {
     return state.players.length < MIN_PLAYERS
       ? `着席を待っています（${state.players.length}人）`
-      : 'はじめられます'
+      : 'まもなく配ります'
   }
   return 'ベット中'
 }

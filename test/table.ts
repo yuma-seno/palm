@@ -44,6 +44,7 @@ export interface DealerWireState {
   smallBlind: number
   bigBlind: number
   canDeal: boolean
+  wentToShowdown: boolean
   players: {
     seat: number
     stack: number
