@@ -1,24 +1,30 @@
 /**
  * The room socket (#12's contract).
  *
- * Client to server: `join` and `action`. Server to client: `state`, sent once
- * immediately on connect and again after every change, plus `error`. Because
- * every state is a whole filtered snapshot, a dropped connection recovers by
- * reconnecting and sending `join` again — there is no gap to replay.
+ * Client to server: `join`, `action`, and the dealer's `dealer`. Server to
+ * client: `state` for a player and `dealer_state` for the room's creator, sent
+ * once immediately on connect and again after every change, plus `error`.
+ * Because every state is a whole filtered snapshot, a dropped connection
+ * recovers by reconnecting — there is no gap to replay.
  */
-import type { Action, TableState } from './game'
+import type { Action, DealerState, TableState } from './game'
+
+/** What a dealer may do: deal a hand, or open the street the betting closed. */
+export type DealerAction = 'deal' | 'reveal'
 
 export type ClientMessage =
   | { type: 'join'; seat: number }
   | { type: 'action'; action: Action; amount?: number }
+  | { type: 'dealer'; action: DealerAction }
 
 export type ServerMessage =
   | { type: 'state'; state: TableState }
+  | { type: 'dealer_state'; state: DealerState }
   | { type: 'error'; code: string }
 
 export const encode = (message: ClientMessage): string => JSON.stringify(message)
 
-/** Anything that is not one of the two messages is not a message. */
+/** Anything that is not one of the three messages is not a message. */
 export function decode(raw: string): ServerMessage | null {
   let value: unknown
   try {
@@ -28,8 +34,11 @@ export function decode(raw: string): ServerMessage | null {
   }
   if (typeof value !== 'object' || value === null) return null
   const message = value as { type?: unknown; state?: unknown; code?: unknown }
-  if (message.type === 'state' && typeof message.state === 'object' && message.state !== null) {
-    return { type: 'state', state: message.state as TableState }
+  if (typeof message.state === 'object' && message.state !== null) {
+    if (message.type === 'state') return { type: 'state', state: message.state as TableState }
+    if (message.type === 'dealer_state') {
+      return { type: 'dealer_state', state: message.state as DealerState }
+    }
   }
   if (message.type === 'error' && typeof message.code === 'string') {
     return { type: 'error', code: message.code }
@@ -43,7 +52,10 @@ export const backoff = (attempt: number): number => Math.min(8000, 500 * 2 ** at
 export type Connection = 'connecting' | 'open' | 'lost'
 
 export interface RoomHandlers {
-  onState: (state: TableState) => void
+  /** A player's own snapshot. A socket the room treats as the dealer gets the other one. */
+  onState?: (state: TableState) => void
+  /** The dealer's snapshot of the whole table: only the room's creator is sent one. */
+  onDealerState?: (state: DealerState) => void
   onError: (code: string) => void
   onConnection: (connection: Connection) => void
 }
@@ -81,6 +93,11 @@ export class RoomSocket {
     this.sendMessage(amount === undefined ? { type: 'action', action } : { type: 'action', action, amount })
   }
 
+  /** The dealer's two moves. A socket the room does not treat as the dealer is refused. */
+  dealer(action: DealerAction) {
+    this.sendMessage({ type: 'dealer', action })
+  }
+
   stop() {
     this.stopped = true
     if (this.timer !== undefined) clearTimeout(this.timer)
@@ -104,7 +121,8 @@ export class RoomSocket {
     socket.addEventListener('message', (event) => {
       const message = decode(String(event.data))
       if (message === null) return
-      if (message.type === 'state') this.handlers.onState(message.state)
+      if (message.type === 'state') this.handlers.onState?.(message.state)
+      else if (message.type === 'dealer_state') this.handlers.onDealerState?.(message.state)
       else this.handlers.onError(message.code)
     })
     socket.addEventListener('close', () => {

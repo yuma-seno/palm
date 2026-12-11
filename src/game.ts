@@ -6,7 +6,9 @@
  * server filters every state to the player it is sending to, and there is no
  * field for another player's stack, the pot, or anyone else's cards — the
  * screen's rule ("your information only", spec §2) is enforced by the type, not
- * by remembering not to render something.
+ * by remembering not to render something. A dealer is the one screen that is
+ * sent the table instead (`DealerState`): chips, the board that has been opened,
+ * and no hand until the showdown names one.
  */
 import { MAX_SEATS, type ActionType } from '../game/engine'
 
@@ -14,9 +16,14 @@ export type {
   ActionResult,
   ActionType as Action,
   ClientState as TableState,
+  DealerSeat,
+  DealerState,
   Phase,
 } from '../game/engine'
 export type { Card, Suit } from '../game/cards'
+
+/** How many players make a hand: below this the dealer is still waiting. */
+export { MIN_PLAYERS } from '../game/engine'
 
 /** How many seats a table has at most: the wire's seats are 0 to SEATS - 1. */
 export const SEATS = MAX_SEATS

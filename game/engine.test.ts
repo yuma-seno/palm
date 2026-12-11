@@ -8,6 +8,7 @@ import {
   DEFAULT_STACK,
   joinSeat,
   playerAt,
+  revealStreet,
   startHand,
   type ActionType,
   type ErrorCode,
@@ -26,9 +27,27 @@ function table(seats: number[], stacks?: number[]): Game {
   return game
 }
 
+/** A table with a dealer: the room's owner, who holds no seat at it. */
+function hosted(seats: number[]): Game {
+  let game = createGame({ roomId: 'room', dealer: 'host' })
+  for (const seat of seats) {
+    const joined = joinSeat(game, seat, `player-${seat}`)
+    if (!joined.ok) throw new Error(`seat ${seat}: ${joined.code}`)
+    game = joined.game
+  }
+  return game
+}
+
 function play(game: Game, seat: number, action: { action: ActionType; amount?: number }): Game {
   const outcome = act(game, seat, action)
   if (!outcome.ok) throw new Error(`seat ${seat} ${action.action}: ${outcome.code}`)
+  return outcome.game
+}
+
+/** The dealer's move, which has to be accepted for a hand to go on. */
+function reveal(game: Game): Game {
+  const outcome = revealStreet(game)
+  if (!outcome.ok) throw new Error(`reveal: ${outcome.code}`)
   return outcome.game
 }
 
@@ -270,4 +289,110 @@ it('a room seats no more than the table it was created with', () => {
   const third = joinSeat(game, 2, null)
   expect(third.ok).toBe(false)
   if (!third.ok) expect(third.code).toBe('seat_out_of_range')
+})
+
+describe('the dealer', () => {
+  it('closes the betting without dealing, and leaves the street to the dealer', () => {
+    let game = startHand(hosted([0, 1]), lowRandom)
+    expect(game.awaitingReveal).toBe(false)
+
+    game = play(game, 0, { action: 'call' })
+    game = play(game, 1, { action: 'check' })
+
+    // Preflop is closed: the chips are in, nobody is to act, and the flop is
+    // still in the deck until the dealer opens it.
+    expect(game.phase).toBe('preflop')
+    expect(game.awaitingReveal).toBe(true)
+    expect(game.toAct).toBeNull()
+    expect(game.community).toEqual([])
+  })
+
+  it('opens the flop, the turn and the river one at a time', () => {
+    let game = play(play(startHand(hosted([0, 1]), lowRandom), 0, { action: 'call' }), 1, {
+      action: 'check',
+    })
+
+    game = reveal(game)
+    expect(game.phase).toBe('flop')
+    expect(game.community).toHaveLength(3)
+    expect(game.awaitingReveal).toBe(false)
+    // The player left of the button acts first on a new street.
+    expect(game.toAct).toBe(1)
+
+    game = play(play(game, 1, { action: 'check' }), 0, { action: 'check' })
+    expect(game.awaitingReveal).toBe(true)
+    game = reveal(game)
+    expect(game.phase).toBe('turn')
+    expect(game.community).toHaveLength(4)
+
+    game = play(play(game, 1, { action: 'check' }), 0, { action: 'check' })
+    game = reveal(game)
+    expect(game.phase).toBe('river')
+    expect(game.community).toHaveLength(5)
+
+    // The river settles on the betting that closes it, not on a fourth open.
+    game = play(play(game, 1, { action: 'check' }), 0, { action: 'check' })
+    expect(game.phase).toBe('showdown')
+    expect(chipsInStacks(game)).toBe(2 * DEFAULT_STACK)
+  })
+
+  it('refuses to open a street the betting has not closed', () => {
+    const game = startHand(hosted([0, 1]), lowRandom)
+    expect(revealStreet(game)).toEqual({ ok: false, code: 'nothing_to_reveal' })
+
+    // Nor a second time on the same street.
+    const opened = reveal(play(play(game, 0, { action: 'call' }), 1, { action: 'check' }))
+    expect(revealStreet(opened)).toEqual({ ok: false, code: 'nothing_to_reveal' })
+  })
+
+  it('runs an all-in board out one street for each open', () => {
+    let game = play(play(startHand(hosted([0, 1]), lowRandom), 0, { action: 'allin' }), 1, {
+      action: 'allin',
+    })
+    // Nobody has chips behind, so every street closes the moment it is dealt.
+    expect(game.phase).toBe('preflop')
+    expect(game.awaitingReveal).toBe(true)
+    expect(game.community).toEqual([])
+
+    const streets = [
+      { phase: 'flop', cards: 3 },
+      { phase: 'turn', cards: 4 },
+      { phase: 'showdown', cards: 5 },
+    ] as const
+    for (const street of streets) {
+      game = reveal(game)
+      expect(game.phase).toBe(street.phase)
+      expect(game.community).toHaveLength(street.cards)
+    }
+    // The showdown read the board the dealer opened, and paid the hand out.
+    expect(chipsInStacks(game)).toBe(2 * DEFAULT_STACK)
+  })
+
+  it('leaves the board empty when the hand ends before a street is opened', () => {
+    let game = startHand(hosted([0, 1]), lowRandom)
+    game = play(game, 0, { action: 'fold' })
+    expect(game.phase).toBe('showdown')
+    // Every card the players could see was one the dealer opened, and nobody
+    // opened one: the felt stays bare at the showdown.
+    expect(game.community).toEqual([])
+  })
+
+  it('refuses the dealer a seat at its own table', () => {
+    const game = createGame({ roomId: 'room', dealer: 'host' })
+    expect(joinSeat(game, 0, 'host')).toEqual({ ok: false, code: 'is_dealer' })
+    expect(joinSeat(game, 0, 'player')).toMatchObject({ ok: true })
+
+    // A room nobody owns seats whoever asks, including the identity that would
+    // have been its dealer.
+    const unowned = createGame({ roomId: 'room' })
+    expect(joinSeat(unowned, 0, 'host')).toMatchObject({ ok: true })
+  })
+
+  it('deals and opens itself when the room has no dealer', () => {
+    let game = play(startHand(table([0, 1]), lowRandom), 0, { action: 'call' })
+    game = play(game, 1, { action: 'check' })
+    expect(game.phase).toBe('flop')
+    expect(game.community).toHaveLength(3)
+    expect(game.awaitingReveal).toBe(false)
+  })
 })
