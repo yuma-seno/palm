@@ -9370,6 +9370,56 @@
     ]
   },
   {
+    "path": "sessions/pr-78/atomaton.json",
+    "agent": "atomaton",
+    "messages": 22,
+    "calls": 10,
+    "failed": 1,
+    "refused": 0,
+    "skills": [],
+    "reported": true,
+    "tools": {
+      "bash": 2,
+      "get_branch": 2,
+      "grep": 1,
+      "read": 1,
+      "edit": 2,
+      "commit_and_push": 1,
+      "update_pr": 1
+    },
+    "acts": {
+      "other": 1,
+      "open": 1
+    },
+    "runs": [
+      {
+        "compactions": 0,
+        "ended": "2026-12-11T04:28:20Z",
+        "ended_because": "completed",
+        "iterations": 7,
+        "loop_recoveries": 0,
+        "messages": 22,
+        "seconds": 123,
+        "server_calls": {
+          "files": {
+            "edit": 2,
+            "grep": 1,
+            "read": 1
+          },
+          "github": {
+            "commit_and_push": 1,
+            "get_branch": 2,
+            "update_pr": 1
+          },
+          "shell": {
+            "bash": 2
+          }
+        },
+        "started": "2026-12-11T04:26:17Z"
+      }
+    ]
+  },
+  {
     "path": "sessions/pr-78/reviewer.json",
     "agent": "reviewer",
     "messages": 75,
