@@ -255,28 +255,31 @@
   {
     "path": "sessions/issue-108/engineer.json",
     "agent": "engineer",
-    "messages": 129,
-    "calls": 69,
-    "failed": 4,
+    "messages": 156,
+    "calls": 82,
+    "failed": 5,
     "refused": 1,
     "skills": [],
     "reported": false,
     "tools": {
-      "bash": 43,
+      "bash": 50,
       "list": 1,
       "get_issue": 2,
       "get_issue_comments": 1,
       "read": 8,
       "list_prs": 1,
       "get_pr_diff": 2,
-      "fetch": 1,
+      "fetch": 3,
       "commit_and_push": 2,
       "edit": 6,
       "write": 1,
-      "create_pr": 1
+      "create_pr": 1,
+      "get_branch": 1,
+      "get_check_runs": 2,
+      "request_close_issue": 1
     },
     "acts": {
-      "other": 42,
+      "other": 49,
       "edit": 1
     },
     "runs": [
@@ -311,6 +314,31 @@
           }
         },
         "started": "2026-12-11T13:43:19Z"
+      },
+      {
+        "compactions": 0,
+        "ended": "2026-12-11T13:53:48Z",
+        "ended_because": "completed",
+        "iterations": 9,
+        "loop_recoveries": 0,
+        "messages": 156,
+        "seconds": 61,
+        "server_calls": {
+          "atomaton_env": {
+            "request_close_issue": 1
+          },
+          "github": {
+            "get_branch": 1,
+            "get_check_runs": 2
+          },
+          "shell": {
+            "bash": 7
+          },
+          "web": {
+            "fetch": 2
+          }
+        },
+        "started": "2026-12-11T13:52:47Z"
       }
     ]
   },
