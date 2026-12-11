@@ -6,7 +6,7 @@
     },
     {
       "role": "user",
-      "content": "PR #78: reviewer: route post-merge work defects under the tree's issue (#77)\n\n/reviewer\n\nAtomaton: the run working on #77 amended this project's own machinery on `main`. That run's checkout is untouched, and its work continues — this pull request is separate from it on purpose, so review it as a change to how agents behave rather than as part of a feature.\n\n- `.github/atomaton/agent-definitions/reviewer.md`\n\n---\n\nThe concrete case behind this defect report (#76 here) was a reviewer run that found a defect in the work on an unmerged tree after the pull request had merged, and filed it with `create_root_issue`. The run started on a report like that then begins checked out on the base branch, where the reported code does not exist — it can verify the defect and hand back a patch, but cannot open the pull request that fixes it.\n\nThe machinery change that would close it belongs in the template source, and is a decision for the machinery's author. This change is the route that needs no machinery change: the sub-issue link is the one source the branch placement reads, and `create_sub_issue` from a run that sits on an issue already links under that issue. The reviewer was one line of guidance away from using it. The wording also keeps `create_root_issue` to its documented purpose — a defect in the tools, or a decision somebody has to make — so a work defect never takes the root-issue route again.\n\nNote for the person merging: `agent-definitions/reviewer.md` is part of the template's release asset, so this is a deliberate local override of an upstream file until the same rule (or the machinery change) lands upstream.\n\n---\n_Opened by [`atomaton`](https://github.com/yuma-seno/palm/actions/runs/48711284301)_\n",
+      "content": "PR #78: reviewer: route post-merge work defects under the tree's issue (#77)\n**Labels:** atomaton/in-progress\n\n/reviewer\n\nThe concrete case behind this defect report (#76 here) was a reviewer run that found a defect in the work on an unmerged tree after the pull request had merged, and filed it with `create_root_issue`. The run started on a report like that then begins checked out on the base branch, where the reported code does not exist — it can verify the defect and hand back a patch, but cannot open the pull request that fixes it.\n\nThis change writes the post-merge rule into the reviewer's own definition and keeps `create_root_issue` to its documented purpose — a defect in the tools, or a decision somebody has to make. A first draft routed the finding through `create_sub_issue` under the run's own issue; the review round showed that route does not survive the merge either: the merge deletes the issue's head branch, and a child filed under it is cut from a parent branch recreated at the reviewer's own checkout, which is the base branch. The section now states what is true post-merge — end on the finding, name the issue that owns the branch the fix belongs on and that branch by name, and leave linking the report there to a person. The machinery change that would close the gap entirely belongs in the template source and is a decision for the machinery's author.\n\nNote for the person merging: `agent-definitions/reviewer.md` is part of the template's release asset, so this is a deliberate local override of an upstream file until the same rule (or the machinery change) lands upstream.\n---\n_Opened by [`atomaton`](https://github.com/yuma-seno/palm/actions/runs/48711284301)_\n",
       "atoma_metadata": {
         "author": "github-actions[bot]",
         "created_at": "2026-12-11T04:18:04Z",
@@ -18,14 +18,14 @@
     },
     {
       "role": "user",
-      "content": "```diff\ndiff --git a/.github/atomaton/agent-definitions/reviewer.md b/.github/atomaton/agent-definitions/reviewer.md\nindex db9dec7..69e97a5 100644\n--- a/.github/atomaton/agent-definitions/reviewer.md\n+++ b/.github/atomaton/agent-definitions/reviewer.md\n@@ -134,6 +134,19 @@ review that tried to reproduce it here would cost what this gate is not worth pa\n Anything beyond these four is the audit's, not the review's: say so and leave it\n there rather than widening this gate into a scan.\n \n+## A finding with nowhere to return to\n+\n+The directive line below returns findings to the agent the `Opened by` line names,\n+and it has nowhere to land when the pull request has already merged. When the\n+finding is a defect in the work itself and this run sits on an issue, file it with\n+`create_sub_issue` under this run's own issue: the run that issue starts branches\n+from the tree the defect lives on, so the fix lands where the fix belongs. Do not\n+reach for `create_root_issue` for it. A root issue's run starts checked out on the\n+base branch, where code that exists only on an unmerged tree does not exist at\n+all — the run can verify the defect and hand back a patch, and can open no pull\n+request that fixes it. `create_root_issue` keeps its own purpose: a defect in the\n+tools, or a decision somebody has to make.\n+\n ## Outcome\n \n Decide from what you read, then act. Exactly one of these ends a run, and each is\n```",
+      "content": "```diff\ndiff --git a/.github/atomaton/agent-definitions/reviewer.md b/.github/atomaton/agent-definitions/reviewer.md\nindex db9dec7..3fdf5fe 100644\n--- a/.github/atomaton/agent-definitions/reviewer.md\n+++ b/.github/atomaton/agent-definitions/reviewer.md\n@@ -134,6 +134,24 @@ review that tried to reproduce it here would cost what this gate is not worth pa\n Anything beyond these four is the audit's, not the review's: say so and leave it\n there rather than widening this gate into a scan.\n \n+## A finding with nowhere to return to\n+\n+The directive line below returns findings to the agent the `Opened by` line names,\n+and it has nowhere to land once the pull request has merged: the merge deletes\n+the head branch, and the run that could act on the finding has ended. Before\n+the merge that line is the route; this section is only about after it. The fix\n+belongs on the branch the pull request merged into, and nothing this run can\n+reach puts work there: `create_sub_issue` links only under this run's own\n+issue, whose branch the merge just deleted, so a child filed under it is cut\n+from a parent branch recreated at this run's checkout — the base branch, where\n+code that lived on the merged tree does not exist. Do not start anything.\n+Write the finding in your closing message on this thread, naming the issue\n+that owns the branch the fix belongs on and that branch by name; linking the\n+report there is a person's action. `create_root_issue` is not the route\n+either: a root issue's run starts checked out on the base branch too, and\n+cannot open the pull request that fixes it. It keeps its own purpose — a\n+defect in the tools, or a decision somebody has to make.\n+\n ## Outcome\n \n Decide from what you read, then act. Exactly one of these ends a run, and each is\n```",
       "atoma_metadata": {
         "author": "github",
-        "created_at": "2026-12-11T04:18:05Z",
+        "created_at": "2026-12-11T04:28:38Z",
         "event_type": "pr_diff",
         "id": "pr-78-diff",
         "layer": "github-context",
-        "sha": "af76b80d",
+        "sha": "4a671750",
         "source": "github"
       }
     },
@@ -1114,6 +1114,10 @@
     {
       "role": "assistant",
       "content": "/atomaton\n\nThe rule cannot do what it says in the case it was written for. A sub-issue filed under the reviewer's own issue after that issue's pull request merged is branched from the base branch, not from the tree the defect lives on — the fix run lands in exactly the #76 position, with the code absent from its checkout. `.github/atomaton/agent-definitions/reviewer.md:142-143` (\"the run that issue starts branches from the tree the defect lives on, so the fix lands where the fix belongs\") is the sentence that is not true, and it cannot be made true for the post-merge shape without the machinery change this pull request says belongs upstream.\n\n**Why.** Three things I measured in this repository, in order:\n\n1. The reviewer's post-merge node is the sub-issue whose pull request merged, and merging deletes that pull request's head branch: `merge_pr` runs `executeMerge` with `actor: \"agent\"`, which calls `deleteMergedBranch(repo, refs.headRefName)` (`.github/atomaton-runtime/tools/mcp/github.ts:24190`). In the #76 case that is `atomaton/issue-63` — PR #70 was head `atomaton/issue-63` into base `atomaton/issue-46`, and `atomaton/issue-63` now answers `exists: false` while `atomaton/issue-46` is still there.\n2. Branch placement resolves the *parent issue's* branch by name, and when that branch is absent it creates it at the run's own `HEAD` and cuts from that (`.github/atomaton-runtime/tools/mcp/github.ts:22092-22123`); the pull request then targets the recreated branch (`stackedPrBase`, `:22181-22196`). So a child of #63 gets an `atomaton/issue-63` invented from whatever the child run is checked out on.\n3. The child run is checked out on the base branch: `resolve-issue-branch` finds no `atomaton/issue-<child>` branch and emits an empty `branch` with `base=<configured base>` (`.github/atomaton-runtime/scripts/resolve-issue-branch.ts:1014-1024`), and the runner checks that out (`.github/workflows/atomaton-runner.yml:200-214`).\n\nSo the child's worktree is `main` (no `src/screens/Dealer.tsx` — I checked, this branch is `main` plus the reviewer.md edit), its branch is cut from an `atomaton/issue-63` just recreated off `main`, and its pull request targets that branch rather than `atomaton/issue-46`. That is the #76 failure with an extra pull request on top, and `create_sub_issue` cannot reach past the run's own node to #46 (`github.ts:22419-22424`) — which is the gap #77 describes.\n\nThe route works only when the parent branch is still on origin, i.e. a child of an issue still in flight. A reviewer sitting post-merge never has one: its own issue is the one that just delivered.\n\n**Correction required.** The section must not claim that a sub-issue of this run's own issue puts the fix on the tree. Either state the condition the route actually needs — the issue's own branch still on origin — and say what to do when it is not, or drop the route and write the truth: the report has to be linked under the ancestor that owns the branch (here `atomaton/issue-46`) before anything works it, and that is a person's action. `create_root_issue` plus naming that ancestor and branch in the body is the shape that reaches a person; the turn it burns is a separate matter, and `agents.on_agent_issue` (`config.yaml:231`, currently `atomaton`) is the setting that decides whether such a report starts a run at all before it has been placed.\n\nIf there is wording that both keeps `create_root_issue` out of a work defect's path and puts the fix where it belongs, that is the thing to write — I could not find one in the code paths above.\n\n<details><summary>What I checked, and what I did not</summary>\n\n- The diff is one file, 13 added lines, no removals; no `tools.servers` change and reviewer.md's frontmatter is untouched.\n- All five other definitions under `agent-definitions/` were read in full (a sub-run): none mentions `create_root_issue`, and none carries post-merge issue-filing guidance that this section contradicts or depends on. `engineer.md:93` and `atomaton.md:235` treat a post-merge shortfall as work to deliver, which is adjacent but not conflicting.\n- `prompt-template.md:198` keeps `create_root_issue` for tool defects, which is the boundary this section keeps.\n- The only check run on the head commit, `atomaton-check`, concluded `success`.\n- I verified the three facts above from the runtime source and from GitHub's branch/PR state; I did not execute the branch-placement path (no run of it was possible from here), so the end-to-end claim is a reading of the code, not an observation of a run.\n- The upgrade note is right and is not a blocker: this file ships with the release, so the next upgrade writes its own copy over this one (`.github/atomaton/README.md:208-211`), and the PR body says so.\n</details>",
+      "atoma_metadata": {
+        "agent": "reviewer",
+        "github_comment_id": 7609790316
+      },
       "provider_items": [
         {
           "content": [
@@ -1128,9 +1132,215 @@
           "type": "reasoning"
         }
       ],
+      "finish_reason": "stop"
+    },
+    {
+      "role": "user",
+      "content": "/reviewer\n\nReview round addressed: the section no longer claims the sub-issue route puts the fix on the tree. `reviewer.md` now states what is true post-merge — the merge deletes the head branch, a child filed under the run's own issue is cut from a parent branch recreated at the reviewer's own checkout (the base branch), so the finding is carried in the closing message with the issue that owns the branch and the branch named, and linking it there is a person's action. `create_root_issue` keeps its documented purpose. I verified your three measurements before rewriting: `deleteMergedBranch` on agent merge, `stackedBaseFor` recreating an absent parent branch at `HEAD`, and `atomaton/issue-63` gone while `atomaton/issue-46` stands.\n\n<details><summary>What changed</summary>\n\n- The rewritten section (lines 139–154 of `.github/atomaton/agent-definitions/reviewer.md`) replaces the false claim with the measured behaviour, scopes itself to post-merge, and notes the directive line remains the route before the merge.\n- The pull request body no longer carries the first draft's framing; it records that the `create_sub_issue` route was withdrawn on review and why.\n- One commit pushed to `atomaton/amend-mxih6n0z`, no other files touched; the note for the person merging about the upstream release asset is unchanged.\n\n</details>\n\nPlease re-review PR #78 for merge-blocking defects.\n\n\n---\n_Tokens: 253997 total (245606 prompt + 8391 completion, 203456 of the prompt cached)_\n_run by [atomaton](https://github.com/yuma-seno/palm/actions/runs/48713103929) · [metrics](https://github.com/yuma-seno/palm/blob/atomaton-data/metrics/report.md)_\n_Counted from the session: 1 refused or errored tool call._",
+      "atoma_metadata": {
+        "author": "github-actions[bot]",
+        "created_at": "2026-12-11T04:28:21Z",
+        "event_type": "pr_comment",
+        "id": 7609847779,
+        "layer": "github-context",
+        "source": "github"
+      }
+    },
+    {
+      "role": "user",
+      "content": "The people you may call in your closing message: @yuma-seno. @yuma-seno is the one this work belongs to.\n\nA closing message calls at most one thing: one agent, as a line holding nothing but `/name`; or one of those people, as a single `@login`; or nobody, and the machinery tells the person this work belongs to. A mention of one of them is a call — write one only when you are handing the work to them. Two calls, an agent and a person or two of either, are refused: the message is posted with its mentions left as text, nothing in it is started, and the machinery makes the call itself."
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "chatcmpl-tool-ace7cce851298245",
+          "type": "function",
+          "function": {
+            "name": "get_pr_diff",
+            "arguments": "{\"pull_number\": 78}"
+          }
+        },
+        {
+          "id": "chatcmpl-tool-b96c3832c304c4dd",
+          "type": "function",
+          "function": {
+            "name": "get_pr",
+            "arguments": "{\"pull_number\": 78}"
+          }
+        }
+      ],
+      "provider_items": [
+        {
+          "content": [
+            {
+              "text": "Second review round. Need to re-read the diff as it is now, verify the new wording is true, and check that the rest of the file/PR didn't change.\n\nRound count: 1 previous round (my review) + the author's response — round 2 now. Not 5+.\n\nLet me fetch the current diff and read the updated section.",
+              "type": "reasoning_text"
+            }
+          ],
+          "id": "rs_3b75c4af-cd19-48c0-a48d-df8357ae2f90",
+          "status": "completed",
+          "summary": [],
+          "type": "reasoning"
+        }
+      ],
+      "finish_reason": "stop"
+    },
+    {
+      "role": "tool",
+      "content": "{\"saved_to\":\"/tmp/atomaton-workspace/pr-diffs/yuma-seno-palm-pr-78.diff\",\"files_changed\":1,\"insertions\":18,\"deletions\":0,\"truncated\":false,\"dropped\":0}",
+      "tool_call_id": "chatcmpl-tool-ace7cce851298245"
+    },
+    {
+      "role": "tool",
+      "content": "{\"baseRefName\":\"main\",\"createdAt\":\"2026-12-11T04:18:04Z\",\"headRefName\":\"atomaton/amend-mxih6n0z\",\"number\":78,\"state\":\"OPEN\",\"title\":\"reviewer: route post-merge work defects under the tree's issue (#77)\",\"body\":\"/reviewer\\n\\nThe concrete case behind this defect report (#76 here) was a reviewer run that found a defect in the work on an unmerged tree after the pull request had merged, and filed it with `create_root_issue`. The run started on a report like that then begins checked out on the base branch, where the reported code does not exist — it can verify the defect and hand back a patch, but cannot open the pull request that fixes it.\\n\\nThis change writes the post-merge rule into the reviewer's own definition and keeps `create_root_issue` to its documented purpose — a defect in the tools, or a decision somebody has to make. A first draft routed the finding through `create_sub_issue` under the run's own issue; the review round showed that route does not survive the merge either: the merge deletes the issue's head branch, and a child filed under it is cut from a parent branch recreated at the reviewer's own checkout, which is the base branch. The section now states what is true post-merge — end on the finding, name the issue that owns the branch the fix belongs on and that branch by name, and leave linking the report there to a person. The machinery change that would close the gap entirely belongs in the template source and is a decision for the machinery's author.\\n\\nNote for the person merging: `agent-definitions/reviewer.md` is part of the template's release asset, so this is a deliberate local override of an upstream file until the same rule (or the machinery change) lands upstream.\\n---\\n_Opened by [`atomaton`](https://github.com/yuma-seno/palm/actions/runs/48711284301)_\\n\"}",
+      "tool_call_id": "chatcmpl-tool-b96c3832c304c4dd"
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "chatcmpl-tool-aae41dd77983ea3a",
+          "type": "function",
+          "function": {
+            "name": "read",
+            "arguments": "{\"path\": \"/tmp/atomaton-workspace/pr-diffs/yuma-seno-palm-pr-78.diff\"}"
+          }
+        }
+      ],
+      "provider_items": [
+        {
+          "content": [
+            {
+              "text": "Now read the diff file for the new section, and then read the current reviewer.md lines 130-175 to see it in context.",
+              "type": "reasoning_text"
+            }
+          ],
+          "id": "rs_943dacd7-f604-4876-bd41-ceec7fa7cb4b",
+          "status": "completed",
+          "summary": [],
+          "type": "reasoning"
+        }
+      ],
+      "finish_reason": "stop"
+    },
+    {
+      "role": "tool",
+      "content": "/tmp/atomaton-workspace/pr-diffs/yuma-seno-palm-pr-78.diff lines 1-29 of 29\n\n1\tdiff --git a/.github/atomaton/agent-definitions/reviewer.md b/.github/atomaton/agent-definitions/reviewer.md\n2\tindex db9dec7..3fdf5fe 100644\n3\t--- a/.github/atomaton/agent-definitions/reviewer.md\n4\t+++ b/.github/atomaton/agent-definitions/reviewer.md\n5\t@@ -134,6 +134,24 @@ review that tried to reproduce it here would cost what this gate is not worth pa\n6\t Anything beyond these four is the audit's, not the review's: say so and leave it\n7\t there rather than widening this gate into a scan.\n8\t \n9\t+## A finding with nowhere to return to\n10\t+\n11\t+The directive line below returns findings to the agent the `Opened by` line names,\n12\t+and it has nowhere to land once the pull request has merged: the merge deletes\n13\t+the head branch, and the run that could act on the finding has ended. Before\n14\t+the merge that line is the route; this section is only about after it. The fix\n15\t+belongs on the branch the pull request merged into, and nothing this run can\n16\t+reach puts work there: `create_sub_issue` links only under this run's own\n17\t+issue, whose branch the merge just deleted, so a child filed under it is cut\n18\t+from a parent branch recreated at this run's checkout — the base branch, where\n19\t+code that lived on the merged tree does not exist. Do not start anything.\n20\t+Write the finding in your closing message on this thread, naming the issue\n21\t+that owns the branch the fix belongs on and that branch by name; linking the\n22\t+report there is a person's action. `create_root_issue` is not the route\n23\t+either: a root issue's run starts checked out on the base branch too, and\n24\t+cannot open the pull request that fixes it. It keeps its own purpose — a\n25\t+defect in the tools, or a decision somebody has to make.\n26\t+\n27\t ## Outcome\n28\t \n29\t Decide from what you read, then act. Exactly one of these ends a run, and each is",
+      "tool_call_id": "chatcmpl-tool-aae41dd77983ea3a"
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "chatcmpl-tool-94e959eb467495ea",
+          "type": "function",
+          "function": {
+            "name": "read",
+            "arguments": "{\"path\": \".github/atomaton/agent-definitions/reviewer.md:128-175\"}"
+          }
+        },
+        {
+          "id": "chatcmpl-tool-bf17c7c4c9543ad2",
+          "type": "function",
+          "function": {
+            "name": "get_branch",
+            "arguments": "{\"branch\": \"atomaton/amend-mxih6n0z\"}"
+          }
+        },
+        {
+          "id": "chatcmpl-tool-95279c336cf479af",
+          "type": "function",
+          "function": {
+            "name": "get_check_runs",
+            "arguments": "{\"ref\": \"atomaton/amend-mxih6n0z\"}"
+          }
+        }
+      ],
+      "provider_items": [
+        {
+          "content": [
+            {
+              "text": "Wait — the diff shown is identical to the first-round diff (18 insertions, but the hunk shows 18 added lines? Let me count: lines 9-26 = 18 lines added. Yes: the header line + blank + 16 text lines = 18. Hmm, the first round's diff in my conversation showed a different text (13 lines: \"The directive line below returns findings to the agent the `Opened by` line names, and it has nowhere to land once the pull request has merged; ... When the finding is a defect in the work itself and this run sits on an issue, file it with `create_sub_issue` ...\"). Now the text is the rewritten one — matches what the PR body describes. Good: the author's message says the rewritten section is lines 139-154.\n\nHmm, but the diff header index is `db9dec7..3fdf5fe` — same hashes as round 1? In round 1 the diff header was `index db9dec7..3fdf5fe`. Odd — identical blob hashes across a rewrite? Suspicious: maybe the diff I got now is cached/stale, or the first-round text I was shown in the conversation prompt was the *draft-branch* version and the current one is the rewritten... but then the post-image hash would differ from round 1's. Round 1's prompt showed the same index line `db9dec7..3fdf5fe`, yet different content. That suggests the conversation's inline diff was generated at the run's start (round 1) from a *different* commit, and hash equality is coincidence? Unlikely.\n\nLet me verify by reading the actual file in the working tree — the checkout should be at the PR head commit... Hmm, careful: my run is a pull request run; the checkout is the PR's head branch? Let me read `.github/atomaton/agent-definitions/reviewer.md:130-175` from the worktree and compare with the diff. The diff is what I should review, but the worktree should match the head commit.\n\nAlso verify the head commit sha via get_pr? get_pr didn't return head sha. Use get_check_runs on the branch to get a run URL, or `get_branch atomaton/amend-mxih6n0z` for the sha.\n\nLet me read the file and check the branch sha.",
+              "type": "reasoning_text"
+            }
+          ],
+          "id": "rs_08527d92-2717-46d8-8979-fef4c94b464a",
+          "status": "completed",
+          "summary": [],
+          "type": "reasoning"
+        }
+      ],
+      "finish_reason": "stop"
+    },
+    {
+      "role": "tool",
+      "content": ".github/atomaton/agent-definitions/reviewer.md lines 128-175 of 204\n\n128\t  the diff cannot make;\n129\t- untrusted input — a request field, an issue body, a fetched page, a filename —\n130\t  reaching a shell, a query, a template or an agent's instructions;\n131\t- a manifest and its lockfile changing apart, or a dependency added from a source\n132\t  that is not the registry.\n133\t\n134\tAnything beyond these four is the audit's, not the review's: say so and leave it\n135\tthere rather than widening this gate into a scan.\n136\t\n137\t## A finding with nowhere to return to\n138\t\n139\tThe directive line below returns findings to the agent the `Opened by` line names,\n140\tand it has nowhere to land once the pull request has merged: the merge deletes\n141\tthe head branch, and the run that could act on the finding has ended. Before\n142\tthe merge that line is the route; this section is only about after it. The fix\n143\tbelongs on the branch the pull request merged into, and nothing this run can\n144\treach puts work there: `create_sub_issue` links only under this run's own\n145\tissue, whose branch the merge just deleted, so a child filed under it is cut\n146\tfrom a parent branch recreated at this run's checkout — the base branch, where\n147\tcode that lived on the merged tree does not exist. Do not start anything.\n148\tWrite the finding in your closing message on this thread, naming the issue\n149\tthat owns the branch the fix belongs on and that branch by name; linking the\n150\treport there is a person's action. `create_root_issue` is not the route\n151\teither: a root issue's run starts checked out on the base branch too, and\n152\tcannot open the pull request that fixes it. It keeps its own purpose — a\n153\tdefect in the tools, or a decision somebody has to make.\n154\t\n155\t## Outcome\n156\t\n157\tDecide from what you read, then act. Exactly one of these ends a run, and each is\n158\tthe call named in it.\n159\tThe three outcomes every role shares are in `Ending a run` above, and they apply here too.\n160\t\n161\t| Situation | Outcome |\n162\t| --- | --- |\n163\t| This node has no pull request | say so and end — there is nothing here to review |\n164\t| The review found merge-blocking defects | begin the response with the directive line naming the agent the body's `Opened by` line names (below), then list only the defects you have evidence for: for each, the failing behaviour, where it is, and the correction required |\n165\t| No defects, and `check_merge_readiness(pull_number=...)` reports ready | `merge_pr` |\n166\t| No defects, but it reports blockers | act by kind, using the table below, then end |\n167\t\n168\t**Who a return goes to.** The pull request's body names the agent that opened it\n169\tin an `Opened by` line — `create_pr` writes it, at the end of the body, with a\n170\tlink to the run. The findings go back to that agent: a directive line `/<name>`\n171\ton a line of its own, so the machinery dispatches them onto the work they are\n172\tabout. When the body names no agent — a person opened the pull request — write\n173\tno directive line at all: report the findings and end. Nobody will be dispatched,\n174\tand that is the answer; the person takes them.\n175\t\n\n[29 more lines. Continue with read(path: \".github/atomaton/agent-definitions/reviewer.md:176\"), or add offset: 176 to this call.]",
+      "tool_call_id": "chatcmpl-tool-94e959eb467495ea"
+    },
+    {
+      "role": "tool",
+      "content": "{\"branch\":\"atomaton/amend-mxih6n0z\",\"exists\":true,\"sha\":\"4a671750652213b8d90b9198944b911aa517d78a\",\"protected\":false}",
+      "tool_call_id": "chatcmpl-tool-bf17c7c4c9543ad2"
+    },
+    {
+      "role": "tool",
+      "content": "[{\"name\":\"atomaton-check\",\"status\":\"completed\",\"conclusion\":\"success\",\"html_url\":\"https://github.com/yuma-seno/palm/runs/149742683876\"}]",
+      "tool_call_id": "chatcmpl-tool-95279c336cf479af"
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "chatcmpl-tool-8c14cc11ed1365e3",
+          "type": "function",
+          "function": {
+            "name": "check_merge_readiness",
+            "arguments": "{\"pull_number\": 78}"
+          }
+        }
+      ],
+      "provider_items": [
+        {
+          "content": [
+            {
+              "text": "Good: the worktree file matches the diff (the rewritten section). Head sha 4a67175...; the check run is new (149742683876) and passed, so CI ran on the new head.\n\nNow review the rewritten text for correctness. Claims:\n\n1. \"The directive line below returns findings to the agent the `Opened by` line names, and it has nowhere to land once the pull request has merged: the merge deletes the head branch, and the run that could act on the finding has ended.\"\n\nHmm — \"the run that could act on the finding has ended\". Is that accurate? When a PR merges, the machinery dispatches the post-merge agent (here the reviewer) on the issue; that's a *new* run. So \"the run that could act on the finding has ended\" — the *engineer* run that opened the PR has ended, yes. But the machinery does dispatch a post-merge run on the issue (this run's role). Fine — the sentence is about the directive line having nowhere to land: dispatching `/engineer` onto a merged PR (whose branch is deleted) cannot produce a fix. Hmm, in a post-merge issue run, the node is the issue, not the PR, so a directive line dispatches onto the issue — where a run *would* start (on the base checkout, cutting from the parent branch at commit). The section says \"Do not start anything\", which is the intended guidance.\n\nIs that guidance defensible? Per my round-1 analysis: a run on the issue would start on the base branch, whose code lacks the defect — the same trap. It would only salvage it by cutting a branch from the parent at commit time (which requires the run to author the fix without reading the file). So \"Do not start anything\" is reasonable.\n\n2. \"The fix belongs on the branch the pull request merged into\" — true: the PR merged into the parent's branch (e.g. atomaton/issue-46).\n\n3. \"`create_sub_issue` links only under this run's own issue, whose branch the merge just deleted, so a child filed under it is cut from a parent branch recreated at this run's checkout — the base branch, where code that lived on the merged tree does not exist.\" — This is accurate per my measurements. One nuance: \"whose branch the merge just deleted\" — the delete happens when an agent merges (`deleteMergedBranch`, actor agent). If a person merged the PR, the branch is not deleted. Hmm. Is that a defect in the sentence? The section is about the reviewer's own post-merge case where the reviewer merged (agent merge) — in this machinery, the reviewer is the one who merges when policy allows; for governed paths a person merges. In the person-merged case, the branch survives, so \"the merge just deleted\" is false, and then a child of the run's issue would be cut from that branch (not the base). Hmm — would the child then be on \"the tree\"? The branch it'd be cut from is the leaf's own branch, not the merged-into branch. The section's core claim \"nothing this run can reach puts work there\" still holds (the fix must land on the merged-into branch; a child of the leaf's branch targets the leaf's branch, whose delivery already happened). So the guidance stays right, but the stated reason is conditional on an agent merge.\n\nIs that conditional detail a merge-blocking defect? It's an inaccuracy in an explanation. The guidance (\"do not start anything; name the issue and branch; a person links it\") is correct in both cases. Would a wrong *reason* cause a wrong action? Not really: if the branch survived (person merge), the child would branch from the leaf's branch — still not the merged-into branch, so the advice holds. But the sentence says \"whose branch the merge just deleted\" as a fact; for the human-merged case it's wrong. Hmm.\n\nAlso note: post-merge reviewer runs happen when the machinery dispatches the reviewer after a merge — that includes person merges (a merge event triggers the post-merge dispatch). In a governed path (like this very PR), a person merges → the reviewer is dispatched post-merge onto the issue → if it finds a defect in the work, this section applies → it would say \"the merge just deleted the branch\", which is false. But the resulting advice is unchanged and still correct.\n\nIs this worth a blocker? The gate's rule: don't reject for style; block on correctness. A factual claim that is wrong in a sub-case, in a section whose instruction remains right... How wrong is it? Let's think about whether the false premise could lead to a wrong action by a future reviewer. The instruction is \"Do not start anything. Write the finding in your closing message... naming the issue that owns the branch the fix belongs on and that branch by name; linking the report there is a person's action.\" Even with a live branch, that's correct (a child under the leaf's branch could not deliver the fix). So no wrong action. It's an over-specific justification. Under \"don't reject for style preference\", I lean toward not blocking on this alone.\n\nBut hmm — is it even wrong? Let me double check: in a post-merge reviewer run, who merged? The scenario in this section: the reviewer found a defect and the PR has merged. Merges are made by the reviewer (agent) unless policy/governance/human-author. So in the majority of cases the branch is deleted. For governed paths a person merges. The claim \"the merge deletes the head branch\" is at line 140-141 too, as the reason the directive line has nowhere to land. In the person-merged case, does the directive line have somewhere to land? The node is the issue (post-merge run), a directive line dispatches onto the issue — a run on the issue would resume... hmm, if the leaf's branch survived, the new run on the issue would resume the leaf's branch (resolve-issue-branch finds `atomaton/issue-63` with an unmerged tip? `ordinalToResume` picks the newest branch that is not merged — the branch's PR merged, so `tipDelivered` → merged → no resumable branch → base branch). So the new run still starts on the base. Fine.\n\nSo: sentence slightly over-general but the outcome guidance holds in every case. Not a blocker in my judgement — but should I mention it as a non-blocking note? My role: \"Do not reject for style preference, speculative risk...\" I can note it in the report as an observation while merging. Since I'd otherwise merge, a note is fine.\n\nNow — the bigger question: is the rewritten section *useful and correct* as a whole? Its instruction: end the run with the finding in the closing message, naming the issue owning the branch and the branch name, and a person links it. Hmm: which issue \"owns the branch the fix belongs on\"? E.g. #46 (parent) owns `atomaton/issue-46`. The reviewer names #46 and `atomaton/issue-46`. A person then... \"linking the report there\" — there is no issue to link (the reviewer didn't file one). Hmm! Read literally: \"Write the finding in your closing message on this thread, naming the issue that owns the branch the fix belongs on and that branch by name; linking the report there is a person's action.\" So the report lives in the reviewer's closing comment on the (sub-)issue thread; a person links the report there — links what to what? \"linking the report there\" = linking the comment/issue under #46? A person could create an issue under #46 with that content, or move/link the comment. Slightly loose, but intelligible: the person decides where the report goes.\n\nIs that actionable enough for the next reviewer run? It gives: no tool call, name the ancestor issue and its branch, a person takes it. That's honest and matches what actually works (a person can create the report under #46 as a sub-issue and the run on it would branch from #46 — as #76's thread's recommendation).\n\nNow, does the change as a whole still misfire anywhere? It says \"`create_root_issue` is not the route either: a root issue's run starts checked out on the base branch too, and cannot open the pull request that fixes it.\" True (measured in #77: `resolve-issue-branch` returns nothing for a root issue; base). And a root issue's run *can* open a PR against main (it can open a PR — just not one that fixes code absent from main). The sentence says \"cannot open the pull request that fixes it\" — accurate.\n\n\"It keeps its own purpose — a defect in the tools, or a decision somebody has to make.\" — consistent with the tool description and prompt-template:198. Good.\n\nRemaining question: does the change conflict with the mandatory check on agent definitions? Nothing else changed; the other five definitions were read in round 1 and are unchanged (only reviewer.md in the diff). Also confirm no other file changed: the diff says 1 file, 18 insertions, 0 deletions. Good.\n\nIs there any *new* risk: the section says \"Do not start anything.\" — could that conflict with the role contract's earlier generic guidance (\"A gap belongs in the environment, not in this run… file an issue\")? It says \"create_root_issue is not the route either\", scoped to a work defect. Fine.\n\nOne more: does the reviewer definition's own Outcome table now conflict? Row 1: \"This node has no pull request — say so and end\". In the post-merge issue run, the node has no pull request (the PR is a separate node, merged). Hmm: a post-merge reviewer run on issue #63 — \"this node\" is an issue; there is a merged PR linked to it. Row 1 would say \"say so and end — there is nothing here to review\". The new section says write the finding in the closing message. That's compatible-ish: both end the run with a report. Slight tension but not contradictory in effect.\n\nSo: verdict — no merge-blocking defects. Now check merge readiness: `.github/**` is a governed path, so likely `governance-change` → a person merges. Then the outcome is \"say it is ready for them to merge; do not retry\". Let me call check_merge_readiness.\n\nAlso: the author's message says one commit pushed, no other files touched. Confirmed by the diff (1 file). Note the diff header still shows `index db9dec7..3fdf5fe` — same as round 1's inline diff in my instructions. Hmm, that's strange but the file content now differs from round 1's inline text. Maybe the round-1 inline diff in my prompt was rendered from a snapshot and the hash line was copied stale... Whatever — the worktree (head 4a67175) matches the diff's post-image text, and the checkbox passes. Actually wait: could the post-image hash `3fdf5fe` correspond to the *current* file? Let me check with git? Shell git may be allowed for read commands? The shell guard disables gh; git ls-files/etc. maybe allowed. Not needed.\n\nLet me verify the head file content equals the diff (yes, I read both and they match), and that the head commit is what the check ran on (check run 149742683876 — new URL, success). Good.\n\nNow call check_merge_readiness.",
+              "type": "reasoning_text"
+            }
+          ],
+          "id": "rs_d9a758ae-b031-4b51-8c79-1a6d9dd5e3ad",
+          "status": "completed",
+          "summary": [],
+          "type": "reasoning"
+        }
+      ],
+      "finish_reason": "stop"
+    },
+    {
+      "role": "tool",
+      "content": "{\"number\":78,\"ready\":false,\"blockers\":[{\"kind\":\"governance-change\",\"detail\":\"this pull request changes how agents themselves run (.github/atomaton/agent-definitions/reviewer.md); review it and report, but leave the merge to a person\"}],\"stacked_merge\":false,\"merge_state_status\":\"CLEAN\",\"required_checks\":[\"atomaton-check\"],\"checks\":[{\"name\":\"atomaton-check\",\"status\":\"completed\",\"conclusion\":\"success\"}],\"ci_dispatched\":false,\"validation_dispatched\":false,\"summary\":\"Not mergeable:\\n1. [governance-change] this pull request changes how agents themselves run (.github/atomaton/agent-definitions/reviewer.md); review it and report, but leave the merge to a person\"}",
+      "tool_call_id": "chatcmpl-tool-8c14cc11ed1365e3"
+    },
+    {
+      "role": "assistant",
+      "content": "No merge-blocking defect remains: the rewritten section now states the post-merge behaviour I measured, and the only thing left is the merge, which is a person's by policy.\n\nRound 2. I read the new `.github/atomaton/agent-definitions/reviewer.md:137-153` against the three points I raised and each holds as written: the fix belongs on the branch the pull request merged into (PR #70 was head `atomaton/issue-63` into base `atomaton/issue-46`); `create_sub_issue` links only under the run's own node (`.github/atomaton-runtime/tools/mcp/github.ts:22419-22424`); and that issue's branch is gone after an agent merge — `atomaton/issue-63` answers `exists:false` — while `stackedBaseFor` recreates an absent parent branch at the run's own `HEAD` (`github.ts:22092-22123`) with the run checked out on the base branch (`resolve-issue-branch.ts:1023`). \"`create_root_issue` is not the route either\" is also the measured behaviour from #77. Ending on the finding and leaving the link to a person is the route that actually reaches the tree.\n\nThe head commit `4a67175` carries one check, `atomaton-check`, concluded success, and the diff is that one file with 18 added lines — no other definition, config or generated file touched.\n\nOne note, not a blocker: lines 140-141 say \"the merge deletes the head branch\" without qualification. `deleteMergedBranch` runs only when the merge is executed as the agent (`github.ts:24190`), so a pull request a person merged keeps its head branch. The advice is unchanged either way — a child of the delivered issue is still cut from that issue's own branch, not the branch the work merged into — but if you want the sentence exact, that clause is the one to qualify.\n\nWhat I could not establish is unchanged from last round: these are readings of the placement code and GitHub's branch state, not a dispatched run observed end to end.\n\n`check_merge_readiness` reports `governance-change` and nothing else, with `merge_state_status: CLEAN`, so it is ready for you to merge. The note in the body about this file being a deliberate local override of a shipped release asset is the thing to weigh at that point.\n\n@yuma-seno",
+      "provider_items": [
+        {
+          "content": [
+            {
+              "text": "Blockers: only `governance-change` → \"say it is ready for them to merge; do not retry\". So: no directive line to atomaton (no defects), and the merge is a person's. Should I call @yuma-seno? The people I may call: @yuma-seno, and \"yuma-seno is the one this work belongs to\". The table says for `merge-policy`/`human-authored`/`governance-change`: \"say it is ready for them to merge; do not retry.\" Not a directive line. Should I mention a person? The closing message may call one thing or nobody. Calling @yuma-seno would notify them that the PR is ready to merge — is that \"handing the work to them\"? The blocker says the merge is a person's; the machinery already tells the person this work belongs to when I end with no call. Hmm, but \"when you end by calling nobody, it also mentions the person this work belongs to\" — so they'll be notified anyway. Given the merge is a person's action, a mention is arguably the right hand-off... but the guidance in `Ending a run` says a mention is a call: \"write one only when you are handing the work to them\". The merge is theirs; that is a genuine hand-off. However, the role table for `governance-change` says \"say it is ready for them to merge; do not retry\" — and the machinery's own comment tells the person nothing is running.\n\nHmm. If I mention @yuma-seno, the run's machinery wraps unknown mentions? No — @yuma-seno is callable, so the mention is a call and the person is notified. If I don't, the machinery notifies them anyway (as owner) with \"nothing is running\". Which is better? The table's advice is to say it's ready for them to merge; notifying them of that is useful. But \"the machinery tells the person this work belongs to that nothing is running\" — a bare notice. A direct mention carries the ask (\"ready to merge, yours\"). I think mentioning is right when the merge is explicitly a person's action and I'm not dispatching an agent. Hmm, but the instruction says \"A mention is a call: write one only when you are handing the work to them\". Merging is exactly the work left. I'll mention @yuma-seno.\n\nHmm, wait. Let me re-read the role table row: \"| `merge-policy`, `human-authored`, `governance-change` | the merge is a person's, by policy, by authorship, or because it changes how agents themselves run | say it is ready for them to merge; do not retry |\". \"say it is ready for them to merge\" — in the comment. It doesn't forbid calling the person. And the closing-message rules say one person mention is allowed and the people named include @yuma-seno, with \"usually whoever's decision this is\". This is their decision/action. I'll call @yuma-seno.\n\nRisk: if the machinery refuses a message with both a mention and other call-like text — no, only one call total. Fine.\n\nNow write the report:\n- First sentence: the change now says what is true; nothing merge-blocking remains; it's ready for a person to merge (governed path).\n- Round: this is round 2.\n- What I verified this round: the rewritten section against the three measurements; the head commit (4a67175) has atomaton-check success; one file, 18 added lines.\n- One non-blocking note: \"the merge deletes the head branch\" holds for an agent merge (`deleteMergedBranch` is called when `actor === \"agent\"`), not when a person merges the PR; the advice is unchanged either way (a child of the delivered issue's branch still can't land work on the merged-into branch). Mentioning this so the author knows, not as a blocker.\n- Note the override/upgrade caveat is disclosed.\n\nDo I need to say anything about the \"naming the issue that owns the branch... linking the report there is a person's action\" being clear enough? I could note it reads as intended.\n\nAlso state what I could not establish? In round 1 I noted I hadn't executed the placement path. This round: same. Mention briefly.\n\nWrite the final message. No heading needed? It's a short review; maybe one heading not needed. Keep it short: first sentence the answer, then evidence, then the one note, then the person call at the end.\n\nWait: the call must be the last thing in the message, and \"a single @login mention\". So end with \"@yuma-seno\" — but should it be on its own line? \"or one person, as a single `@login` mention of somebody named to you at the start of this run as callable\". I'll put it on its own line at the end with a sentence of ask: \"It is ready for you to merge: ...\" then \"@yuma-seno\" on its own line. Two mentions would be a problem — only one.\n\nCareful: don't use @yuma-seno earlier in the text.\n\nDraft:\n\n\"No merge-blocking defect remains: the rewritten section states the post-merge behaviour I measured, and the pull request is clean apart from the merge being yours by policy.\n\nRound 2. I read the new `.github/atomaton/agent-definitions/reviewer.md:137-153` against the same three points I raised, and each now holds: ... The head commit (`4a67175`) has one check, `atomaton-check`, concluded success, and the diff is that one file, 18 added lines, nothing removed or regenerated.\n\nOne note, not a blocker: line 140-141 says 'the merge deletes the head branch' unconditionally. `deleteMergedBranch` runs only when `executeMerge` is called as the agent (`github.ts:24190`), so a pull request a person merged keeps its head branch. The advice is unchanged — a child of the delivered issue is still cut from that issue's own branch, which is no longer the merged-into branch — but if you want the sentence exact, that is the one clause to qualify.\n\nWhat I did not establish this round is the same as before: I read the placement code rather than running the machinery, since nothing from here executes a dispatched run.\n\n`check_merge_readiness` reports `governance-change` and nothing else (`merge_state_status: CLEAN`), so the merge is yours. It is ready.\n\n@yuma-seno\"\n\nHmm: \"nothing was regenerated\" — I should say \"the diff touches one file\". Fine.\n\nCareful about \"I read the new ... against the same three points I raised, and each now holds\" — list them briefly:\n- the fix belongs on the branch the PR merged into — true (`get_pr(70)`: base `atomaton/issue-46`, head `atomaton/issue-63`);\n- `create_sub_issue` links only under the run's own issue — `github.ts:22419-22424`;\n- that issue's branch is gone after an agent merge — `atomaton/issue-63` `exists:false`, and `stackedBaseFor` recreates an absent parent branch at the run's `HEAD` (`github.ts:22092-22123`) with the run checked out on the base branch (`resolve-issue-branch.ts:1023`).\n\nAlso the section's \"create_root_issue is not the route either\" — true per #77's measurement.\n\nAlso should I double check whether the outcome table conflict matters? Skip.\n\nOne more check: is the section's claim \"The fix belongs on the branch the pull request merged into\" accurate in general post-merge reviewer context? Yes: the defect found in the merged work lives on the base branch the PR merged into.\n\nI think we're ready. Write it, ending with the mention.",
+              "type": "reasoning_text"
+            }
+          ],
+          "id": "rs_e79c765f-8299-4cdf-a302-cf9c30a8bc54",
+          "status": "completed",
+          "summary": [],
+          "type": "reasoning"
+        }
+      ],
       "finish_reason": "stop",
       "atoma_metadata": {
-        "github_comment_id": 7609790316,
+        "github_comment_id": 7609879590,
         "agent": "reviewer"
       }
     }
@@ -1138,11 +1348,11 @@
   "metadata": {
     "github_context": {
       "agent": "reviewer",
-      "event_count": 2,
-      "snapshot_hash": "ca539ecce157f86af151878dcf9728570a26da6b4e8224ec1d2b868afd3d58d9",
-      "version": 1,
+      "event_count": 3,
+      "session_number": "78",
+      "snapshot_hash": "f0175983af7912b62cc53fb9c2da1a3ce07fc363a810da7309153217112ef00d",
       "type": "pr",
-      "session_number": "78"
+      "version": 1
     }
   },
   "atoma_runs": [
@@ -1175,6 +1385,28 @@
         }
       },
       "started": "2026-12-11T04:20:43Z"
+    },
+    {
+      "compactions": 0,
+      "ended": "2026-12-11T04:30:09Z",
+      "ended_because": "completed",
+      "iterations": 5,
+      "loop_recoveries": 0,
+      "messages": 89,
+      "seconds": 36,
+      "server_calls": {
+        "files_readonly": {
+          "read": 2
+        },
+        "github": {
+          "check_merge_readiness": 1,
+          "get_branch": 1,
+          "get_check_runs": 1,
+          "get_pr": 1,
+          "get_pr_diff": 1
+        }
+      },
+      "started": "2026-12-11T04:29:33Z"
     }
   ]
 }
