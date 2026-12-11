@@ -1,4 +1,5 @@
 import { useLayoutEffect, useRef, useState } from 'react'
+import type { CSSProperties } from 'react'
 import { x, y } from '../ui/design'
 import { BAND, fitTier, formatCompact, TIERS } from './numbers'
 
@@ -17,6 +18,7 @@ export function Numbers({
   bet,
   stack,
   dim,
+  arrive,
 }: {
   bet: number
   stack: number
@@ -25,6 +27,12 @@ export function Numbers({
    * greys, which is the whole of what the wait state changes up here.
    */
   dim: boolean
+  /**
+   * How the bet arrives, when it is the blind this seat posted: it comes forward
+   * with the chips and lands as they do (`blindStyle`). Undefined for a seat
+   * that posted nothing, and when the phone has asked for no movement.
+   */
+  arrive?: CSSProperties
 }) {
   const betText = formatCompact(bet)
   const stackText = formatCompact(stack)
@@ -60,7 +68,7 @@ export function Numbers({
       >
         <span
           className="num"
-          style={{ fontSize: size.bet, lineHeight: 1, color: 'var(--acc)' }}
+          style={{ fontSize: size.bet, lineHeight: 1, color: 'var(--acc)', ...arrive }}
         >
           {betText}
         </span>

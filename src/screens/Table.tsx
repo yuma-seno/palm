@@ -1,11 +1,14 @@
 import { useState } from 'react'
+import type { CSSProperties } from 'react'
 import { Hand } from '../table/Hand'
 import { Numbers } from '../table/Numbers'
 import { OddsPanel } from '../table/OddsPanel'
 import { RaiseSheet } from '../table/RaiseSheet'
+import { blindStyle, timings } from '../table/motion'
 import { LiveEdge } from '../ui/LiveEdge'
 import { Pill } from '../ui/Pill'
 import { x, y } from '../ui/design'
+import { usePrefersReducedMotion } from '../ui/usePrefersReducedMotion'
 import { dealerMove, type DealerAction } from '../dealerMove'
 import { enterFullscreenOnce } from '../fullscreenOnce'
 import { vibrate } from '../haptics'
@@ -54,6 +57,11 @@ export function Table({
   )
   const move = dealerMove(state.dealer, state.phase)
   const folded = state.actionResult?.action === 'fold'
+  // The blind this seat posted comes forward in the design's 240ms beat, and the
+  // ante is not part of it: the number is the bet the room sent (palm-motion).
+  const still = usePrefersReducedMotion()
+  const arrive: CSSProperties | undefined =
+    state.post === 'small' || state.post === 'big' ? blindStyle(state.post, timings(still)) : undefined
 
   // The odds are only read when the cards are lifted, and only from the cards
   // this seat holds: sampling a preflop runout is a thousand hands of work, and
@@ -128,7 +136,7 @@ export function Table({
           gap: 20,
         }}
       >
-        {state.post !== null && <Badge post={state.post} state={state} />}
+        {state.post !== null && <Badge post={state.post} state={state} arrive={arrive} />}
         <span
           style={{
             fontSize: 21,
@@ -147,7 +155,7 @@ export function Table({
         </span>
       </div>
 
-      <Numbers bet={state.bet} stack={state.stack} dim={!state.isTurn} />
+      <Numbers bet={state.bet} stack={state.stack} dim={!state.isTurn} arrive={arrive} />
 
       {/* Stepping away sits under the seat's own number, out of the lane the bet
           and the stack own: it is what a player reaches for when putting the
@@ -244,7 +252,16 @@ export function Table({
 }
 
 /** The button badge: 朱 for the button, an outline for a blind (designs/111). */
-function Badge({ post, state }: { post: 'button' | 'small' | 'big'; state: TableState }) {
+function Badge({
+  post,
+  state,
+  arrive,
+}: {
+  post: 'button' | 'small' | 'big'
+  state: TableState
+  /** How a blind comes forward: the very same arrival the bet number makes. */
+  arrive?: CSSProperties
+}) {
   const label = post === 'button' ? 'BTN' : post === 'small' ? `SB ${state.smallBlind}` : `BB ${state.bigBlind}`
   const filled = post === 'button'
   return (
@@ -261,6 +278,7 @@ function Badge({ post, state }: { post: 'button' | 'small' | 'big'; state: Table
         background: filled ? 'var(--acc)' : 'transparent',
         color: filled ? 'var(--bg-950)' : 'var(--fg-64)',
         border: filled ? 'none' : '1px solid rgba(246, 244, 238, 0.18)',
+        ...arrive,
       }}
     >
       {label}
