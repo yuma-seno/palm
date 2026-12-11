@@ -1,0 +1,713 @@
+diff --git a/README.md b/README.md
+index 3fc15ab..c816e6c 100644
+--- a/README.md
++++ b/README.md
+@@ -41,7 +41,7 @@ npm run dev        # http://localhost:5173/
+ | 02 ルーム作成 | `src/screens/RoomCreate.tsx` | QR と 4 文字のコード、リンクのコピー／共有、開始ボタン |
+ | 03 参加 | `src/screens/JoinScan.tsx` | カメラで QR を読む／コードを手入力 |
+ | 04 着席待ち | `src/screens/SeatWait.tsx` | 席に着くまでの待ち |
+-| 05〜08 対局 | `src/screens/Table.tsx` | 状態・ベット・コミット・手札・スタックを 1 枚で兼ねる |
++| 05〜08 対局 | `src/screens/Table.tsx` | 状態・ベット・コミット・手札・スタックを 1 枚で兼ねる（右上に離席・復席） |
+ | 09 ショーダウン | `src/screens/Showdown.tsx` | 役・収支・次の手、ルームを出る |
+ | 10 初回ヒント | `src/table/FirstHint.tsx` | 初めての対局に重ねる 3 コマ |
+ | 11 アカウントの誘導 | `src/screens/AfterGame.tsx` | 対局のあとに出すパスキー登録の案内 |
+@@ -74,6 +74,12 @@ npm run dev        # http://localhost:5173/
+ 
+ `prefers-reduced-motion: reduce` のときは、持ち上がりと落下をその場のクロスフェード（120ms）に置き換えます。ラインの光は残します（spec §5 ルール 6）。
+ 
++### 離席
++
++対局画面の右上に「離席」があります。押すとすぐに離席し、確認はありません（席もチップもそのまま残るので、聞くことがありません）。離席したプレイヤーは、そのハンドに参加していればフォールドで手から外れ、卓はその席を待たずに進みます。離席のあいだに配られるハンドには配られず、戻すと次のハンドから配られます。オールインしているときは降りる判断がないので、手はそのまま残ります。戻すときは同じ場所の「復席」を押します。離席はルームの状態なので、ハンドの進行中でも、画面を閉じて再接続しても変わりません。
++
++離席は自分の `state` にだけ載ります。プレイヤー画面は自分の情報だけを描いて他人の席を並べないので、他の席に「離席中」は出ません。ディーラー画面も同じで、離席は見えません（その席がハンドにいれば、フォールドとして見えます）。
++
+ ### 認証
+ 
+ 認証はパスキーだけで、パスワードもメールアドレスも持ちません。資格情報は D1 の `users` と `passkey_credentials` に保存します（`migrations/0001_auth.sql`）。確認が通ったあとは HMAC で署名したトークンを返し、サーバー側にセッションは保存しません。
+@@ -118,10 +124,11 @@ printf 'AUTH_SECRET=%s\n' "$(openssl rand -hex 32)" > .dev.vars
+ - 接続すると必ず 1 通スナップショットが返ります。プレイヤーには `{"type":"state","state":{...}}`、ルームを作った人（ディーラー）にはルーム全体の `{"type":"dealer_state","state":{...}}` です。再接続の復帰はこの 1 通で完結します
+ - 席に着くには `{"type":"join","seat":0}`（seat は 0〜8）。埋まっている席を頼むと `{"type":"error","code":"seat_taken"}` が返るので、次の席を頼み直します。ディーラーは席を持たないので `is_dealer` で断られます
+ - アクションは `{"type":"action","action":"check|call|bet|fold|allin","amount":n}`。レイズは `bet` で、`amount` はそのラウンドで自分が置く合計額（例: 20 がベット済みのところで 60 に上げるなら `amount: 60`）
++- 離席と復席は `{"type":"away","away":true}` と `{"type":"away","away":false}` です。ハンドの進行中でもいつでも送れて、席とチップはそのまま残ります。離席した席はハンドからフォールドで外れるので、その席を待たずに卓が進みます。離席中に `action` を送ると `not_your_turn` で断られます（ルール側でも、離席した席の番は来ません）
+ - ディーラーの操作は 2 つです。`{"type":"dealer","action":"deal"}` でハンドを配り、`{"type":"dealer","action":"reveal"}` でベットが締まったストリート（フロップ・ターン・リバー）を開きます。ディーラー以外が送ると `{"type":"error","code":"not_dealer"}` で、状態は変わりません。ディーラーありのルームはこの 2 つを自分でも行うので（下記）、手で送るのは役で勝負した手のあとの `deal` だけです
+ - 不正なアクションには `{"type":"error","code":"..."}` が返り、状態は変わりません
+ - 状態が変わるたび、各クライアントへ自分用に絞ったスナップショットが届きます。プレイヤーに他人の手札が届くことはありません。盤面（コミュニティカード）は卓で全員が読める公開情報なので、プレイヤーの state にも**開いた分だけ**が載り、ディーラーの `dealer_state` も同じく開いた分だけを運びます（開かれていないカードは誰にも届きません）
+-- state は画面がそのまま描くのに要るものを運びます。`smallBlind`・`bigBlind` はルームの設定、`seats` は席数、`hasDealer` はこの部屋にディーラーがいるかどうか（いる部屋では次のハンドを配るのがルーム自身かディーラーのボタンなので、ショーダウンは待ち時間を数えません）、`minBet` はこのラウンドで出せる最小の合計額、`handName` はショーダウンでの自分の役、`delta` はそのハンドで自分のスタックがどう動いたかです。`dealer_state` はそれに加えて `hand`・`awaitingReveal`（開くのを待っている）・`canDeal`（配れる人数がそろっている）・`wentToShowdown`（そのハンドが役で勝負して終わったか）・各席の `stack`/`bet`/`totalBet` を運びます
++- state は画面がそのまま描くのに要るものを運びます。`smallBlind`・`bigBlind` はルームの設定、`seats` は席数、`hasDealer` はこの部屋にディーラーがいるかどうか（いる部屋では次のハンドを配るのがルーム自身かディーラーのボタンなので、ショーダウンは待ち時間を数えません）、`minBet` はこのラウンドで出せる最小の合計額、`handName` はショーダウンでの自分の役、`delta` はそのハンドで自分のスタックがどう動いたか、`away` は自分が離席中かどうかです。`dealer_state` はそれに加えて `hand`・`awaitingReveal`（開くのを待っている）・`canDeal`（配れる人数がそろっている）・`wentToShowdown`（そのハンドが役で勝負して終わったか）・各席の `stack`/`bet`/`totalBet` を運びます
+ 
+ ```js
+ // ブラウザのコンソールで（token は /api/auth/*/verify が返したもの）
+@@ -139,7 +146,7 @@ Worker は検証に通ったリクエストへ `X-User-Id` ヘッダを付けて
+ 
+ ### 開発用ギャラリー
+ 
+-`npm run dev` のあと `/dev/?s=05` を開くと、固定のデータで 1 画面ずつ出せます。使えるのは `01`・`01m`・`02`〜`09d`・`10`〜`12f` で、`01m` はログイン後のトップ、`12` は成績（ハンドあり）、`12e` はその 0 ハンドの表示、`12f` は成績の読み込みに失敗した表示、`11` は対局後のアカウント誘導、`05`・`06`・`10` は同じ対局画面（`06` は自分の番、`10` はヒントを重ねたところ、`06n` はコール額 0 でノックが効く状態）、`07` は手札をめくったところ、`07f` はフォールドのアーム中、`08` はチップを運んでいるところ、`08p` はその確定ライン越え、`09c` はショーダウンの退出確認中、`09d` はディーラー付きの部屋のショーダウン（次のハンドを待つバーが出ない）です。`04c`・`04w` は退出の確認中（`04w` はゲストが対局中に出るときの一文つき）です。開発ビルドにだけ入り、`vite build` の成果物には入りません。デザインのモックと同じセーフエリア（上 59px / 下 34px）を当ててあるので、スクリーンショットの比較に使えます。
++`npm run dev` のあと `/dev/?s=05` を開くと、固定のデータで 1 画面ずつ出せます。使えるのは `01`・`01m`・`02`〜`09d`・`10`〜`12f` で、`01m` はログイン後のトップ、`12` は成績（ハンドあり）、`12e` はその 0 ハンドの表示、`12f` は成績の読み込みに失敗した表示、`11` は対局後のアカウント誘導、`05`・`06`・`10` は同じ対局画面（`06` は自分の番、`10` はヒントを重ねたところ、`06n` はコール額 0 でノックが効く状態、`05a` は離席中の表示）、`07` は手札をめくったところ、`07f` はフォールドのアーム中、`08` はチップを運んでいるところ、`08p` はその確定ライン越え、`09c` はショーダウンの退出確認中、`09d` はディーラー付きの部屋のショーダウン（次のハンドを待つバーが出ない）です。`04c`・`04w` は退出の確認中（`04w` はゲストが対局中に出るときの一文つき）です。開発ビルドにだけ入り、`vite build` の成果物には入りません。デザインのモックと同じセーフエリア（上 59px / 下 34px）を当ててあるので、スクリーンショットの比較に使えます。
+ 
+ ### オフライン
+ 
+diff --git a/game/engine.test.ts b/game/engine.test.ts
+index 7ff8ae2..b979fb4 100644
+--- a/game/engine.test.ts
++++ b/game/engine.test.ts
+@@ -9,6 +9,7 @@ import {
+   joinSeat,
+   playerAt,
+   revealStreet,
++  setAway,
+   startHand,
+   type ActionType,
+   type ErrorCode,
+@@ -424,3 +425,77 @@ describe('the dealer', () => {
+     expect(game.awaitingReveal).toBe(false)
+   })
+ })
++
++describe('stepping away', () => {
++  function stepAway(game: Game, seat: number, away: boolean): Game {
++    const outcome = setAway(game, seat, away)
++    if (!outcome.ok) throw new Error(`seat ${seat} away: ${outcome.code}`)
++    return outcome.game
++  }
++
++  it('folds the seat out of the hand in progress and moves the turn on', () => {
++    let game = startHand(table([0, 1, 2]), lowRandom)
++    // Three-handed the button acts first before the flop.
++    expect(game.toAct).toBe(0)
++
++    game = stepAway(game, 0, true)
++    expect(playerAt(game, 0)).toMatchObject({ away: true, folded: true })
++    // The chips the seat already put in stay in the pot, and the table is not
++    // waiting for a player who is not there.
++    expect(game.phase).toBe('preflop')
++    expect(game.toAct).toBe(1)
++    expect(reject(game, 0, { action: 'check' })).toBe('not_your_turn')
++  })
++
++  it('ends the hand when the seat that steps away was the last one still in it', () => {
++    let game = startHand(table([0, 1]), lowRandom)
++    // Not this player's turn: going away still takes them out of the hand, and
++    // the hand is over because nobody else is in it.
++    game = stepAway(game, 1, true)
++    expect(game.phase).toBe('showdown')
++    expect(game.wentToShowdown).toBe(false)
++    expect(chipsInStacks(game)).toBe(2 * DEFAULT_STACK)
++  })
++
++  it('leaves an all-in seat in the pot it is already in for', () => {
++    let game = play(startHand(table([0, 1, 2]), lowRandom), 0, { action: 'allin' })
++    game = stepAway(game, 0, true)
++    // An all-in player has no decision to make, so there is nothing to fold: the
++    // chips are in the pot and the hand can still pay them.
++    expect(playerAt(game, 0)).toMatchObject({ away: true, allIn: true, folded: false })
++    expect(playerAt(game, 0)!.inHand).toBe(true)
++  })
++
++  it('deals the next hand around a seat that is away, and deals it back in', () => {
++    let game = stepAway(table([0, 1, 2]), 1, true)
++    expect(canDeal(game)).toBe(true)
++
++    game = startHand(game, lowRandom)
++    expect(playerAt(game, 1)).toMatchObject({ inHand: false, hole: [] })
++    expect(game.players.filter((player) => player.inHand).map((player) => player.seat)).toEqual([
++      0, 2,
++    ])
++
++    // Coming back is the flag and nothing else: the hand they missed stays
++    // missed, and the next deal is theirs again.
++    game = play(game, 0, { action: 'fold' })
++    expect(game.phase).toBe('showdown')
++    game = stepAway(game, 1, false)
++    game = startHand(game, lowRandom)
++    expect(playerAt(game, 1)).toMatchObject({ inHand: true })
++    expect(playerAt(game, 1)!.hole).toHaveLength(2)
++  })
++
++  it('waits rather than dealing a hand to one seat', () => {
++    // Heads-up with one seat away leaves one player at the table, which is not a
++    // hand: the room waits for somebody to come back rather than dealing to them.
++    expect(canDeal(stepAway(table([0, 1]), 0, true))).toBe(false)
++  })
++
++  it('refuses a seat nobody is sitting in', () => {
++    expect(setAway(createGame({ roomId: 'room' }), 0, true)).toEqual({
++      ok: false,
++      code: 'not_seated',
++    })
++  })
++})
+diff --git a/game/engine.ts b/game/engine.ts
+index a8c17dc..47f0e13 100644
+--- a/game/engine.ts
++++ b/game/engine.ts
+@@ -43,6 +43,12 @@ export interface Player {
+   stackAtStart: number
+   /** Dealt into the hand in progress. A player who sat down mid-hand waits for the next. */
+   inHand: boolean
++  /**
++   * Stepped away from the table: the seat and the chips on it are kept, but a
++   * hand in progress folded them out of it and the next one is dealt without
++   * them until they are back.
++   */
++  away: boolean
+   hole: Card[]
+   /** Chips committed in the current betting round. */
+   bet: number
+@@ -156,10 +162,15 @@ export function playerById(game: Game, playerId: string): Player | null {
+   return game.players.find((player) => player.playerId === playerId) ?? null
+ }
+ 
+-/** Whether a hand may be dealt: at least two players with chips and no hand running. */
++/**
++ * Whether a hand may be dealt: at least two players at the table with chips, and
++ * no hand running. A seat that is away is not in the next hand, so it does not
++ * count towards the two — a table where everybody else has stepped away waits
++ * rather than dealing a hand nobody can play.
++ */
+ export function canDeal(game: Game): boolean {
+   if (game.phase !== 'waiting' && game.phase !== 'showdown') return false
+-  return game.players.filter((player) => player.stack > 0).length >= MIN_PLAYERS
++  return game.players.filter((player) => player.stack > 0 && !player.away).length >= MIN_PLAYERS
+ }
+ 
+ export function joinSeat(game: Game, seat: number, playerId: string | null): Outcome {
+@@ -177,6 +188,7 @@ export function joinSeat(game: Game, seat: number, playerId: string | null): Out
+     stack: next.startingStack,
+     stackAtStart: next.startingStack,
+     inHand: false,
++    away: false,
+     hole: [],
+     bet: 0,
+     totalBet: 0,
+@@ -201,6 +213,40 @@ export function vacateSeat(game: Game, seat: number): Outcome {
+   return { ok: true, game: next }
+ }
+ 
++/**
++ * Step away from the table, or come back to it. The seat is kept — this is a
++ * flag, not `vacateSeat` — but the hand in progress does not wait for a player
++ * who is not there: going away folds them out of it, and the chips they already
++ * committed stay in the pot. A hand dealt while they are away is dealt without
++ * them, so the turn never comes round to a seat that is not at the table.
++ */
++export function setAway(game: Game, seat: number, away: boolean): Outcome {
++  const player = playerAt(game, seat)
++  if (player === null) return { ok: false, code: 'not_seated' }
++  if (player.away === away) return { ok: true, game: clone(game) }
++
++  const next = clone(game)
++  const target = playerAt(next, seat) as Player
++  target.away = away
++
++  // Coming back clears the flag and nothing else: the hand they left is over for
++  // them, and the next one is the one they are dealt into.
++  if (!away) return { ok: true, game: next }
++  // Nothing to fold outside a betting street, or for a player dealt no cards, or
++  // for one whose chips are already all in — an all-in player has no decision to
++  // make, and stepping away must not cost them the share of the pot they can win.
++  if (next.phase === 'waiting' || next.phase === 'showdown') return { ok: true, game: next }
++  if (!target.inHand || target.folded || target.allIn) return { ok: true, game: next }
++  // A street the dealer has yet to open has no decision left in it: the fold
++  // stands, and opening that street is what settles the hand.
++  if (next.awaitingReveal) return { ok: true, game: next }
++
++  target.folded = true
++  target.result = { action: 'fold', amount: 0 }
++  advance(next, seat)
++  return { ok: true, game: next }
++}
++
+ /**
+  * Deal a hand: move the button, post the blinds, hand out two cards each and let
+  * the first player act. Returns the game unchanged when there is nobody to deal
+@@ -222,7 +268,7 @@ export function startHand(game: Game, random: Random = cryptoRandom): Game {
+   next.toAct = null
+ 
+   for (const player of next.players) {
+-    player.inHand = player.stack > 0
++    player.inHand = player.stack > 0 && !player.away
+     player.stackAtStart = player.stack
+     player.hole = []
+     player.bet = 0
+@@ -393,6 +439,12 @@ export interface ClientState {
+   handName: string | null
+   /** What the hand in progress has done to this player's stack, signed. */
+   delta: number
++  /**
++   * Whether this player has stepped away. The seat is held and the chips on it
++   * are, but the hand in progress folded them out of it and the next one is
++   * dealt without them — so there is no turn for them to take until they are back.
++   */
++  away: boolean
+ }
+ 
+ /**
+@@ -431,6 +483,7 @@ export function viewFor(game: Game, seat: number | null): ClientState {
+     actionResult: player === null ? null : player.result,
+     handName: player === null ? null : player.handName,
+     delta: player === null ? 0 : player.stack - player.stackAtStart,
++    away: player === null ? false : player.away,
+   }
+ }
+ 
+diff --git a/game/view.test.ts b/game/view.test.ts
+index a714e05..383c7d5 100644
+--- a/game/view.test.ts
++++ b/game/view.test.ts
+@@ -88,6 +88,7 @@ describe('the state a client is sent', () => {
+ 
+     expect(Object.keys(first).sort()).toEqual([
+       'actionResult',
++      'away',
+       'bet',
+       'bigBlind',
+       'callAmount',
+@@ -140,6 +141,7 @@ describe('the state a client is sent', () => {
+       actionResult: null,
+       handName: null,
+       delta: 0,
++      away: false,
+     })
+ 
+     const joined = joinSeat(game, 2, null)
+diff --git a/src/App.tsx b/src/App.tsx
+index fdac8d5..03adb2b 100644
+--- a/src/App.tsx
++++ b/src/App.tsx
+@@ -198,7 +198,7 @@ function DealerRoute({ code, session }: { code: string; session: Session }) {
+ 
+ function RoomRoute({ code, session }: { code: string; session: Session | null }) {
+   const player = usePlayerToken(session)
+-  const { state, connection, error, act } = useRoom(code, player.token)
++  const { state, connection, error, act, setAway } = useRoom(code, player.token)
+   const [hintSeen, setHintSeen] = useState(() => localStorage.getItem(HINT_KEY) === 'seen')
+ 
+   // The way out of a room is on its screens, not on the browser's back button —
+@@ -269,6 +269,7 @@ function RoomRoute({ code, session }: { code: string; session: Session | null })
+       state={state}
+       showHint={!hintSeen && state.isTurn}
+       onAction={send}
++      onAway={setAway}
+       onHintDone={hintDone}
+     />
+   )
+diff --git a/src/dev/Gallery.tsx b/src/dev/Gallery.tsx
+index 55030b9..513b2de 100644
+--- a/src/dev/Gallery.tsx
++++ b/src/dev/Gallery.tsx
+@@ -27,6 +27,10 @@ import type { PlayerStats } from '../../game/stats'
+  * armed past the threshold (`arm`) and a carry past the confirm line
+  * (`past`). They sit beside 07 and 08 so the states #66 added keep their keys.
+  *
++ * 05a is the seat that has stepped away: the word at the top says 離席中 in the
++ * place the turn would take, and the only control left on the felt is the way
++ * back. The room keeps the seat, so nothing else about the screen changes.
++ *
+  * 04c, 04w, 09c and 12f are the states issue #68 holds open: the way out of a
+  * room while it is asking, the same question with the guest's warning under it,
+  * the showdown's, and the statistics screen after the read failed. They are
+@@ -56,6 +60,7 @@ const idle: TableState = {
+   actionResult: null,
+   handName: null,
+   delta: 0,
++  away: false,
+ }
+ 
+ const room: Room = { code: '7QF2', smallBlind: 25, bigBlind: 50, seats: 6 }
+@@ -107,21 +112,26 @@ const screens: Record<string, ReactNode> = {
+   '04': <SeatWait seat={3} onLeave={noop} />,
+   '04c': <SeatWait seat={3} onLeave={noop} armed />,
+   '04w': <SeatWait seat={3} onLeave={noop} armed warnLostSeat />,
+-  '05': <Table state={idle} showHint={false} onAction={noop} onHintDone={noop} />,
+-  '06': <Table state={{ ...idle, isTurn: true }} showHint={false} onAction={(a, n) => console.log('action', a, n)} onHintDone={noop} />,
++  '05': <Table state={idle} showHint={false} onAction={noop} onAway={noop} onHintDone={noop} />,
++  // 05a is the seat that has stepped away: the word at the top says so and the
++  // one control on the felt is the way back. The room keeps the seat and the
++  // chips on it, so nothing else on this screen changes.
++  '05a': <Table state={{ ...idle, away: true }} showHint={false} onAction={noop} onAway={noop} onHintDone={noop} />,
++  '06': <Table state={{ ...idle, isTurn: true }} showHint={false} onAction={(a, n) => console.log('action', a, n)} onAway={noop} onHintDone={noop} />,
+   '06n': (
+     <Table
+       state={{ ...idle, isTurn: true, callAmount: 0, minBet: 175 }}
+       showHint={false}
+       onAction={(a, n) => console.log('action', a, n)}
++      onAway={noop}
+       onHintDone={noop}
+     />
+   ),
+   '07': (
+-    <Table state={{ ...idle, isTurn: true }} peek showHint={false} onAction={noop} onHintDone={noop} />
++    <Table state={{ ...idle, isTurn: true }} peek showHint={false} onAction={noop} onAway={noop} onHintDone={noop} />
+   ),
+   '07f': (
+-    <Table state={{ ...idle, isTurn: true }} arm showHint={false} onAction={noop} onHintDone={noop} />
++    <Table state={{ ...idle, isTurn: true }} arm showHint={false} onAction={noop} onAway={noop} onHintDone={noop} />
+   ),
+   // 07s is 07 with a straight flush on the river: the longest row the odds
+   // panel ever draws, beside the cards it must not touch.
+@@ -146,6 +156,7 @@ const screens: Record<string, ReactNode> = {
+       peek
+       showHint={false}
+       onAction={noop}
++      onAway={noop}
+       onHintDone={noop}
+     />
+   ),
+@@ -155,6 +166,7 @@ const screens: Record<string, ReactNode> = {
+       carried={{ drag: { kind: 'bet', x: 195, y: 430, amount: 375, past: false }, from: { x: 348, y: 792 } }}
+       showHint={false}
+       onAction={noop}
++      onAway={noop}
+       onHintDone={noop}
+     />
+   ),
+@@ -164,6 +176,7 @@ const screens: Record<string, ReactNode> = {
+       carried={{ drag: { kind: 'bet', x: 195, y: 300, amount: 375, past: true }, from: { x: 348, y: 792 } }}
+       showHint={false}
+       onAction={noop}
++      onAway={noop}
+       onHintDone={noop}
+     />
+   ),
+@@ -207,7 +220,7 @@ const screens: Record<string, ReactNode> = {
+       }}
+     />
+   ),
+-  '10': <Table state={{ ...idle, isTurn: true }} showHint onAction={noop} onHintDone={noop} />,
++  '10': <Table state={{ ...idle, isTurn: true }} showHint onAction={noop} onAway={noop} onHintDone={noop} />,
+   '11': <AfterGame busy={false} error={null} onContinue={noop} onLater={noop} />,
+   '12': <Stats stats={played} failed={false} onBack={noop} onRetry={noop} />,
+   '12e': <Stats stats={none} failed={false} onBack={noop} onRetry={noop} />,
+diff --git a/src/room.ts b/src/room.ts
+index a703290..33adc5e 100644
+--- a/src/room.ts
++++ b/src/room.ts
+@@ -1,9 +1,10 @@
+ /**
+  * The room socket (#12's contract).
+  *
+- * Client to server: `join`, `action`, and the dealer's `dealer`. Server to
+- * client: `state` for a player and `dealer_state` for the room's creator, sent
+- * once immediately on connect and again after every change, plus `error`.
++ * Client to server: `join`, `action`, the player's `away`, and the dealer's
++ * `dealer`. Server to client: `state` for a player and `dealer_state` for the
++ * room's creator, sent once immediately on connect and again after every
++ * change, plus `error`.
+  * Because every state is a whole filtered snapshot, a dropped connection
+  * recovers by reconnecting — there is no gap to replay.
+  */
+@@ -15,6 +16,7 @@ export type DealerAction = 'deal' | 'reveal'
+ export type ClientMessage =
+   | { type: 'join'; seat: number }
+   | { type: 'action'; action: Action; amount?: number }
++  | { type: 'away'; away: boolean }
+   | { type: 'dealer'; action: DealerAction }
+ 
+ export type ServerMessage =
+@@ -98,6 +100,15 @@ export class RoomSocket {
+     this.sendMessage({ type: 'dealer', action })
+   }
+ 
++  /**
++   * Step away from the table, or come back to it. The room keeps the seat: going
++   * away folds this player out of the hand in progress and deals them out of the
++   * next ones until they are back, so the table moves while they are gone.
++   */
++  away(away: boolean) {
++    this.sendMessage({ type: 'away', away })
++  }
++
+   stop() {
+     this.stopped = true
+     if (this.timer !== undefined) clearTimeout(this.timer)
+diff --git a/src/screens/Table.tsx b/src/screens/Table.tsx
+index 59f5810..c4bd7ec 100644
+--- a/src/screens/Table.tsx
++++ b/src/screens/Table.tsx
+@@ -28,6 +28,7 @@ export function Table({
+   state,
+   showHint,
+   onAction,
++  onAway,
+   onHintDone,
+   peek,
+   arm,
+@@ -36,6 +37,8 @@ export function Table({
+   state: TableState
+   showHint: boolean
+   onAction: (action: Action, amount?: number) => void
++  /** Step away from the table, or come back to it. The room keeps the seat. */
++  onAway: (away: boolean) => void
+   onHintDone: () => void
+   /** Dev gallery only: hold the hand's lifted state open without a gesture. */
+   peek?: boolean
+@@ -154,7 +157,35 @@ export function Table({
+       <Felt />
+       <LiveEdge on={state.isTurn} />
+ 
+-      {state.isTurn && !peeking && (
++      {/* Stepping away, and the way back. It sits in the top corner, as far from
++          the felt's gestures as the screen gets, in the quietest weight the text
++          scale has: it is what a player reaches for when they are putting the
++          phone down, not something to catch on the way to a bet. No question is
++          asked — the seat and the chips on it stay — and the room answers with
++          the snapshot that turns the word below into 離席中. */}
++      <button
++        type="button"
++        onClick={() => onAway(!state.away)}
++        style={{
++          position: 'absolute',
++          right: 8,
++          top: 'calc(var(--safe-top) + 2px)',
++          minWidth: 44,
++          minHeight: 44,
++          padding: '10px 14px',
++          fontSize: 12,
++          letterSpacing: '0.08em',
++          color: state.away ? 'var(--fg)' : 'var(--fg-50)',
++        }}
++      >
++        {state.away ? '復席' : '離席'}
++      </button>
++
++      {/* One word at the top of the felt: whose move it is, or that this seat is
++          not at the table. Away takes the turn's place, because there is no turn
++          to announce — the hand in progress folded this player out of it and the
++          next one is dealt without them. */}
++      {(state.away || (state.isTurn && !peeking)) && (
+         <div
+           style={{
+             position: 'absolute',
+@@ -165,10 +196,10 @@ export function Table({
+             fontSize: 13,
+             letterSpacing: '0.18em',
+             textIndent: '0.18em',
+-            color: 'var(--acc)',
++            color: state.away ? 'var(--fg-50)' : 'var(--acc)',
+           }}
+         >
+-          あなたの番
++          {state.away ? '離席中' : 'あなたの番'}
+         </div>
+       )}
+ 
+diff --git a/src/useRoom.ts b/src/useRoom.ts
+index 7e43dce..4a8e670 100644
+--- a/src/useRoom.ts
++++ b/src/useRoom.ts
+@@ -100,5 +100,8 @@ export function useRoom(code: string, token: string | null) {
+     [],
+   )
+ 
+-  return { state, connection, error, act }
++  /** Away is the room's state, not this screen's: it comes back in the next snapshot. */
++  const setAway = useCallback((away: boolean) => socket.current?.away(away), [])
++
++  return { state, connection, error, act, setAway }
+ }
+diff --git a/test/hand-players.test.ts b/test/hand-players.test.ts
+index d3022c0..5ea97b5 100644
+--- a/test/hand-players.test.ts
++++ b/test/hand-players.test.ts
+@@ -232,3 +232,50 @@ test(
+   },
+   30_000,
+ )
++
++test(
++  'a player who steps away is written down as the fold it is',
++  async () => {
++    const accounts = [await register('Alice'), await register('Bob'), await register('Carol')]
++    const host = await register('Host')
++    const code = await newRoom(host.body.token, { smallBlind: 10, bigBlind: 20, seats: 3 })
++    const dealer = await open<DealerWire>(host.body.token, code)
++    await until(dealer, () => true)
++
++    const table: Client[] = []
++    for (const [seatNumber, account] of accounts.entries()) {
++      table.push(await seat(account.body.token, code, seatNumber))
++    }
++
++    await dealt(table, dealer)
++    // The button acts first three-handed, and it leaves the table without
++    // acting: the fold is the room's, not the player's.
++    const leaver = table.findIndex((client) => latest(client)?.isTurn === true)
++    expect(leaver).toBeGreaterThanOrEqual(0)
++    const marks = table.map((client) => client.log.length)
++    table[leaver].send({ type: 'away', away: true })
++    await Promise.all(
++      table.map((client, index) => until(client, (m) => m.state !== undefined, marks[index])),
++    )
++    await playHand(table, dealer)
++
++    // The statistics have no column for stepping away: the hand they left is a
++    // fold, so it is counted as one — a fold on the street it happened on, no
++    // flop seen, and nothing at the showdown.
++    const rows = await handRows(code)
++    expect(rows).toHaveLength(3)
++    const folded = rows.filter((row) => row.folded_on !== null)
++    expect(folded).toHaveLength(1)
++    expect(folded[0]).toMatchObject({
++      seat: leaver,
++      folded_on: 'preflop',
++      saw_flop: 0,
++      went_showdown: 0,
++      won_hand: 0,
++    })
++    const stayed = rows.filter((row) => row.folded_on === null)
++    expect(stayed).toHaveLength(2)
++    expect(stayed.every((row) => row.saw_flop === 1 && row.went_showdown === 1)).toBe(true)
++  },
++  30_000,
++)
+diff --git a/test/room.test.ts b/test/room.test.ts
+index b3c9ffa..08aaa86 100644
+--- a/test/room.test.ts
++++ b/test/room.test.ts
+@@ -535,3 +535,63 @@ test(
+   30_000,
+ )
+ 
++
++test(
++  'a player who steps away is folded out of the hand, and is dealt the next one back',
++  async () => {
++    const code = 'away'
++    const players = [await guest(), await guest(), await guest()]
++    const table: Client[] = []
++    for (const [seat, player] of players.entries()) {
++      const client = await open(player.token, code)
++      await until(client, (m) => m.type === 'state')
++      client.send({ type: 'join', seat })
++      await until(client, (m) => m.state?.seat === seat)
++      table.push(client)
++    }
++
++    // Three-handed the button is the first to act before the flop, and the room
++    // deals the hand itself once the seats are taken.
++    const dealt = await until(table[0], (m) => m.state?.phase === 'preflop')
++    expect(dealt.state?.isTurn).toBe(true)
++
++    // The seat that steps away is the one to act. Nothing is pressed on its
++    // behalf: the fold is the room's, and the table moves on without it.
++    const steps = table.map((client) => client.log.length)
++    table[0].send({ type: 'away', away: true })
++    expect((await until(table[0], (m) => m.state?.away === true, steps[0])).state).toMatchObject({
++      seat: 0,
++      away: true,
++    })
++    const next = await until(table[1], (m) => m.state?.isTurn === true, steps[1])
++    expect(next.state?.isTurn).toBe(true)
++
++    // An away seat has no move to make: the rules refuse it, so no bet can land
++    // from a phone that was left on the table.
++    table[0].send({ type: 'action', action: 'check' })
++    expect(await until(table[0], (m) => m.type === 'error', steps[0])).toEqual({
++      type: 'error',
++      code: 'not_your_turn',
++    })
++
++    // The seat is kept, so the same player comes back to it on a new socket —
++    // still away, because nothing about the hand has changed.
++    const again = await open(players[0].token, code)
++    expect((await until(again, (m) => m.type === 'state')).state).toMatchObject({
++      seat: 0,
++      away: true,
++    })
++
++    // The hand ends on the next fold. Coming back before the room deals again is
++    // what puts this player in the next hand: away seats are dealt around.
++    const settled = await act(table[1], { action: 'fold' })
++    expect(settled.phase).toBe('showdown')
++    const back = table[0].log.length
++    table[0].send({ type: 'away', away: false })
++    await until(table[0], (m) => m.state?.away === false, back)
++    const redealt = await until(table[0], (m) => m.state?.phase === 'preflop', back)
++    expect(redealt.state?.away).toBe(false)
++    expect(redealt.state?.holeCards).toHaveLength(2)
++  },
++  30_000,
++)
+diff --git a/test/table.ts b/test/table.ts
+index ebc75ed..37fe1bd 100644
+--- a/test/table.ts
++++ b/test/table.ts
+@@ -16,6 +16,8 @@ export interface WireState {
+   isTurn: boolean
+   callAmount: number
+   actionResult: unknown
++  /** Whether this player has stepped away: the seat is held, the hands are not dealt to it. */
++  away: boolean
+ }
+ 
+ /** The messages a player's socket receives. */
+diff --git a/test/ws.test.ts b/test/ws.test.ts
+index 89899f1..6efe572 100644
+--- a/test/ws.test.ts
++++ b/test/ws.test.ts
+@@ -50,6 +50,7 @@ test('a signed-in player reaches the room with the token in the query string', a
+       actionResult: null,
+       handName: null,
+       delta: 0,
++      away: false,
+     },
+   })
+ })
+diff --git a/worker/room.ts b/worker/room.ts
+index b830784..b49cec8 100644
+--- a/worker/room.ts
++++ b/worker/room.ts
+@@ -8,6 +8,7 @@ import {
+   playerAt,
+   playerById,
+   revealStreet,
++  setAway,
+   startHand,
+   vacateSeat,
+   viewFor,
+@@ -163,6 +164,7 @@ export class Room extends DurableObject<Env> {
+ 
+     if (payload.type === 'join') return this.join(room, socket, payload.seat)
+     if (payload.type === 'action') return this.take(room, socket, payload.action, payload.amount)
++    if (payload.type === 'away') return this.away(room, socket, payload.away)
+     if (payload.type === 'dealer') return this.dealer(room, socket, payload.action)
+     return this.fail(socket, 'invalid_message')
+   }
+@@ -281,6 +283,37 @@ export class Room extends DurableObject<Env> {
+     this.broadcast()
+   }
+ 
++  /**
++   * Step away from the table, or come back to it. Unlike a join or a dealer's
++   * move this has no phase to be in: the seat and the chips on it are kept
++   * whatever the table is doing, and the room answers at any time.
++   *
++   * What it costs is the hand in progress — an away player is folded out of it —
++   * and that fold is written to the action log, which is where the hand is
++   * counted from. `foldedOn` then says which street they left, and the fold rates
++   * come out as they would for a fold anyone tapped rather than standing out as a
++   * second kind of event.
++   */
++  private async away(room: Stored, socket: WebSocket, away: unknown): Promise<void> {
++    const seat = this.attachmentOf(socket).seat
++    if (seat === null) return this.fail(socket, 'not_seated')
++    if (typeof away !== 'boolean') return this.fail(socket, 'invalid_message')
++
++    const before = room.game
++    const outcome = setAway(before, seat, away)
++    if (!outcome.ok) return this.fail(socket, outcome.code)
++    room.game = outcome.game
++    if (playerAt(before, seat)?.folded === false && playerAt(room.game, seat)?.folded === true) {
++      room.actions.push(loggedAction(before, room.game, seat, 'fold'))
++    }
++
++    await this.persist()
++    // Stepping away can be the fold that ends the hand, and the statistics of a
++    // settled hand are written here and not only from `take`.
++    await this.record(room)
++    this.broadcast()
++  }
++
+   /**
+    * The dealer's two moves: deal a hand, or open the street the betting closed.
+    * The socket's identity is checked against the room's own dealer, so a player
