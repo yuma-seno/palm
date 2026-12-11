@@ -578,9 +578,9 @@
   {
     "path": "sessions/issue-111/designer.json",
     "agent": "designer",
-    "messages": 169,
-    "calls": 98,
-    "failed": 3,
+    "messages": 210,
+    "calls": 119,
+    "failed": 4,
     "refused": 0,
     "skills": [
       "vector-design",
@@ -590,22 +590,22 @@
     "reported": true,
     "tools": {
       "get_issue": 1,
-      "bash": 43,
+      "bash": 52,
       "get_issue_comments": 1,
       "search_issues": 1,
       "load_skill": 3,
       "fetch": 8,
-      "read": 35,
+      "read": 46,
       "write": 2,
-      "publish_draft": 2,
+      "publish_draft": 3,
       "attach_file": 1,
       "create_root_issue": 1
     },
     "acts": {
-      "other": 24,
+      "other": 31,
       "open": 8,
       "search": 4,
-      "edit": 7
+      "edit": 9
     },
     "runs": [
       {
@@ -641,6 +641,27 @@
           }
         },
         "started": "2026-12-11T15:10:31Z"
+      },
+      {
+        "compactions": 0,
+        "ended": "2026-12-11T15:33:32Z",
+        "ended_because": "completed",
+        "iterations": 17,
+        "loop_recoveries": 0,
+        "messages": 210,
+        "seconds": 267,
+        "server_calls": {
+          "attachments": {
+            "publish_draft": 1
+          },
+          "files": {
+            "read": 11
+          },
+          "shell": {
+            "bash": 9
+          }
+        },
+        "started": "2026-12-11T15:29:05Z"
       }
     ]
   },
