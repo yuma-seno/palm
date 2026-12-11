@@ -192,6 +192,8 @@ describe('betting', () => {
     let game = startHand(table([0, 1]), lowRandom)
     game = play(game, 0, { action: 'fold' })
     expect(game.phase).toBe('showdown')
+    // The hand ended on the fold: nobody's cards were read.
+    expect(game.wentToShowdown).toBe(false)
     // The small blind's 10 and the big blind's own 20: the uncalled half of the
     // big blind is a pot of its own and comes back the same way.
     expect(game.pots.reduce((sum, pot) => sum + pot.amount, 0)).toBe(30)
@@ -216,6 +218,7 @@ describe('betting', () => {
     expect(game.community).toHaveLength(5)
     expect(game.pots.reduce((sum, pot) => sum + pot.amount, 0)).toBe(60)
     expect(chipsInStacks(game)).toBe(3000)
+    expect(game.wentToShowdown).toBe(true)
   })
 })
 
@@ -372,9 +375,34 @@ describe('the dealer', () => {
     let game = startHand(hosted([0, 1]), lowRandom)
     game = play(game, 0, { action: 'fold' })
     expect(game.phase).toBe('showdown')
+    expect(game.wentToShowdown).toBe(false)
     // Every card the players could see was one the dealer opened, and nobody
     // opened one: the felt stays bare at the showdown.
     expect(game.community).toEqual([])
+  })
+
+  it('records whether the hand was decided by comparing hands, and forgets it on the next deal', () => {
+    // Preflop, the player behind folds: the hand is over without a showdown.
+    const folded = play(startHand(hosted([0, 1]), lowRandom), 0, { action: 'fold' })
+    expect(folded.wentToShowdown).toBe(false)
+
+    // Both players stay in to the river, so the hands are read.
+    let game = play(play(startHand(hosted([0, 1]), lowRandom), 0, { action: 'call' }), 1, {
+      action: 'check',
+    })
+    // The betting closed, but no card has been turned over yet: nothing has been
+    // compared.
+    expect(game.wentToShowdown).toBe(false)
+    for (const street of ['flop', 'turn', 'river'] as const) {
+      game = reveal(game)
+      expect(game.phase).toBe(street)
+      game = play(play(game, 1, { action: 'check' }), 0, { action: 'check' })
+    }
+    expect(game.phase).toBe('showdown')
+    expect(game.wentToShowdown).toBe(true)
+
+    // The flag describes the hand just played, so the next one starts clear.
+    expect(startHand(game, lowRandom).wentToShowdown).toBe(false)
   })
 
   it('refuses the dealer a seat at its own table', () => {

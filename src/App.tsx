@@ -181,7 +181,7 @@ function CreateRoute({ session, onSignOut }: { session: Session; onSignOut: () =
 
 /** The board on the creator's device: the same room, seen as the whole table. */
 function DealerRoute({ code, session }: { code: string; session: Session }) {
-  const { state, connection, error, deal, reveal } = useDealer(code, session.token)
+  const { state, connection, error, deal } = useDealer(code, session.token)
   // The board is a room's screen, so the way out is the one on it: the browser's
   // back button would leave a hand waiting for a dealer who is no longer there.
   useRoomBackGuard(code)
@@ -191,7 +191,6 @@ function DealerRoute({ code, session }: { code: string; session: Session }) {
       connection={connection}
       error={error}
       onDeal={deal}
-      onReveal={reveal}
       onLeave={() => go(path.home)}
     />
   )

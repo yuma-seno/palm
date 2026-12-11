@@ -79,6 +79,13 @@ export interface Game {
   dealer: string | null
   /** Betting has closed and the next street waits for the dealer to open it. */
   awaitingReveal: boolean
+  /**
+   * The hand that reached `showdown` was decided by comparing hands rather than
+   * by a fold. `settle` is the only writer and `startHand` clears it, so it
+   * describes the hand just played: a room with a dealer leaves the next hand to
+   * the button after one of these, and deals it itself after any other.
+   */
+  wentToShowdown: boolean
   smallBlind: number
   bigBlind: number
   startingStack: number
@@ -124,6 +131,7 @@ export function createGame(config: RoomConfig): Game {
     seats: config.seats ?? MAX_SEATS,
     dealer: config.dealer ?? null,
     awaitingReveal: false,
+    wentToShowdown: false,
     smallBlind,
     bigBlind,
     startingStack: config.startingStack ?? DEFAULT_STACK,
@@ -207,6 +215,7 @@ export function startHand(game: Game, random: Random = cryptoRandom): Game {
   next.community = []
   next.pots = []
   next.awaitingReveal = false
+  next.wentToShowdown = false
   next.deck = shuffle(createDeck(), random)
   next.currentBet = next.bigBlind
   next.lastRaise = next.bigBlind
@@ -450,6 +459,12 @@ export interface DealerState {
   bigBlind: number
   /** Whether there is a hand to deal: what the dealer's "deal" is offered on. */
   canDeal: boolean
+  /**
+   * The hand on the table was decided by comparing hands. Every other hand is
+   * dealt again by the room itself, so this is what the dealer's "next hand"
+   * button is offered on.
+   */
+  wentToShowdown: boolean
   players: DealerSeat[]
 }
 
@@ -483,6 +498,7 @@ export function dealerViewFor(game: Game): DealerState {
     smallBlind: game.smallBlind,
     bigBlind: game.bigBlind,
     canDeal: canDeal(game),
+    wentToShowdown: game.wentToShowdown,
     players: game.players.map((player) => ({
       seat: player.seat,
       stack: player.stack,
@@ -603,6 +619,7 @@ function openStreet(game: Game): void {
 function settle(game: Game, live: Player[]): void {
   game.toAct = null
   const showdown = live.length > 1
+  game.wentToShowdown = showdown
   if (showdown) {
     // An all-in run-out can end before the river; the rest of the board is
     // dealt so the hands can be read.
