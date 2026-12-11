@@ -878,13 +878,244 @@
       "role": "tool",
       "content": "{\"number\":59,\"url\":\"https://github.com/yuma-seno/palm/pull/59\",\"base\":\"\",\"validation_dispatched\":true}",
       "tool_call_id": "chatcmpl-tool-b9cf3ddd3e93fd94"
+    },
+    {
+      "role": "user",
+      "content": "PR #59: 期限切れセッションをサインアウトとして扱い、ルーム作成の 401 でサインイン画面へ戻す\n**Labels:** atomaton/in-progress\n**Linked Issue:** #58\n\n/reviewer\n\nPart of #58\n## What was wrong\n\n`worker/auth/token.ts` signs a session for one hour, and nothing on the client\never looked at that. `loadSession()` returned any stored object with a token in\nit, so a device that came back later in the day still read as signed in: Me\nrenders, `/new` sends the dead token with `createRoom`, the Worker answers 401,\nand the app showed 「ルームを作れませんでした」 and stopped there. A signed-in\ndevice never sees the sign-in screen (`src/App.tsx`), so the one tap that would\nrenew the token was unreachable. The same dead end appears when `AUTH_SECRET`\nchanges between deployments, because the old token stops verifying.\n\n## What changed\n\n- **`src/session.ts`** — `loadSession()` decodes the token's payload (`base64url`\n  JSON before the first `.`, the shape `worker/auth/token.ts` signs) and returns\n  `null` when `exp` is in the past or cannot be read. A token with no readable\n  expiry is signed out too, since nothing here can tell that it is still good.\n  The payload is readable without the key, so this decides which screen to show\n  and is not an access check: the Worker still verifies the signature on every\n  call.\n- **`src/App.tsx`** — `createRoom` failing with `ApiError` status 401 now calls a\n  `signOut` that clears the stored session and sets `session` to null. That is\n  more than `clearSession()`: `session` is React state, so clearing storage alone\n  leaves the dead session rendered. The routes already show the sign-in top when\n  there is no session, so `/new` becomes the passkey screen with its own line,\n  「ルームを作るには、パスキーで続けてください」.\n- The URL is left at `/new` rather than pushed to `/`: signing in there renews\n  the token, `CreateRoute` remounts and the room is made in the same tap. Going\n  home would have made the player navigate back and tap again, and would push a\n  history entry. Other failures (400/502/503, a network failure) keep the\n  existing 「ルームを作れませんでした」.\n- `worker/` and the one-hour TTL are untouched.\n\n## Verification\n\n- `npm run typecheck`, `npm test`, `npm run build` all exit 0. The suite is\n  162/162 (157 before, +5 in the new `src/session.test.ts`).\n- `src/session.test.ts` builds tokens by hand the way the Worker lays them out\n  and drives `loadSession` through a stubbed `localStorage`: a live token loads,\n  an expired one is signed out, one with no `exp` is signed out, an unreadable\n  payload is signed out, and an empty store is nobody.\n- I checked the tests catch the regression: with `loadSession` put back to its\n  previous body, the three expiry tests fail and the other two pass; restored,\n  all five pass.\n\n## Not covered here\n\nThe 401 branch in `CreateRoute` has no automated test — the repository has no\nReact or DOM test harness (`src/*.test.ts` runs in the Workers runtime, and there\nis no jsdom or testing-library), so that path was reasoned through and left to\nthe reviewer rather than asserted. The `exp` comparison in the browser is a UI\nconvenience; a client clock set far behind would keep a dead session on screen\nuntil the next call answers 401, which is the same recovery.\n\n---\n_Opened by [`engineer`](https://github.com/yuma-seno/palm/actions/runs/48692189212)_\n",
+      "atoma_metadata": {
+        "author": "github-actions[bot]",
+        "created_at": "2026-12-11T01:44:10Z",
+        "event_type": "pr_opened",
+        "id": "pr-59",
+        "layer": "github-context",
+        "source": "github"
+      }
+    },
+    {
+      "role": "user",
+      "content": "\nAtomaton: the pull request for this issue merged. Decide whether what merged satisfies what this issue asked for. Say which acceptance criteria are met and which are not; conclude the issue when they are met, and carry on with the work when they are not.",
+      "atoma_metadata": {
+        "author": "github-actions[bot]",
+        "created_at": "2026-12-11T01:48:03Z",
+        "event_type": "issue_comment",
+        "id": 7606903349,
+        "layer": "github-context",
+        "source": "github"
+      }
+    },
+    {
+      "role": "user",
+      "content": "```diff\ndiff --git a/src/App.tsx b/src/App.tsx\nindex 3b82577..f424d02 100644\n--- a/src/App.tsx\n+++ b/src/App.tsx\n@@ -1,11 +1,11 @@\n import { useCallback, useEffect, useState } from 'react'\n-import { createRoom, fetchStats, type Room } from './api'\n+import { createRoom, fetchStats, ApiError, type Room } from './api'\n import { afterGamePending, clearAfterGame, markAfterGame } from './afterGame'\n import { markRoomVisited } from './install'\n import { usePlayerToken } from './player'\n import { go, useRoute } from './router'\n import { path } from './routes'\n-import { loadSession, type Session } from './session'\n+import { clearSession, loadSession, type Session } from './session'\n import { useSignIn } from './useSignIn'\n import { useRoom } from './useRoom'\n import type { PlayerStats } from '../game/stats'\n@@ -29,11 +29,25 @@ export default function App() {\n   const route = useRoute()\n   const [session, setSession] = useState<Session | null>(loadSession)\n \n+  // The one failure a passkey tap repairs, and what dropping the session means:\n+  // every route below shows the sign-in top whenever there is none, and signing\n+  // in there is the tap that replaces a token the Worker will not take. Keeping\n+  // the URL is deliberate — `/new` falls back to the sign-in top, so the room is\n+  // made as soon as the token is renewed instead of the player starting over.\n+  const signOut = useCallback(() => {\n+    clearSession()\n+    setSession(null)\n+  }, [])\n+\n   // Creating a room needs an account: the room and the four characters that\n   // name it belong to whoever made it. Joining one does not — a guest is handed\n   // a token, and the room treats it as one more player.\n   if (route.name === 'create') {\n-    return session ? <CreateRoute session={session} /> : <TopRoute onSession={setSession} />\n+    return session ? (\n+      <CreateRoute session={session} onSignOut={signOut} />\n+    ) : (\n+      <TopRoute onSession={setSession} />\n+    )\n   }\n   if (route.name === 'scan') {\n     return <JoinScan onJoin={(code) => go(path.room(code))} onClose={() => go(path.home)} />\n@@ -114,7 +128,7 @@ function TopRoute({ onSession }: { onSession: (session: Session) => void }) {\n }\n \n /** 02, and the hand-off to the table the moment the room starts. */\n-function CreateRoute({ session }: { session: Session }) {\n+function CreateRoute({ session, onSignOut }: { session: Session; onSignOut: () => void }) {\n   const [room, setRoom] = useState<Room | null>(null)\n   const [error, setError] = useState<string | null>(null)\n   const { state } = useRoom(room?.code ?? '', session.token)\n@@ -122,8 +136,16 @@ function CreateRoute({ session }: { session: Session }) {\n   useEffect(() => {\n     createRoom({ smallBlind: 25, bigBlind: 50, seats: 6 }, session.token)\n       .then(setRoom)\n-      .catch(() => setError('ルームを作れませんでした'))\n-  }, [session.token])\n+      .catch((failure: unknown) => {\n+        // 401 is the token being refused, not the room: it expired, or it was\n+        // signed with a secret this deployment no longer has. The tap that\n+        // replaces it is on the sign-in top, so this screen steps aside for it.\n+        // Every other refusal — a bad setting, a Worker that is down — is the\n+        // room's own answer and stays on the screen that asked.\n+        if (failure instanceof ApiError && failure.status === 401) onSignOut()\n+        else setError('ルームを作れませんでした')\n+      })\n+  }, [session.token, onSignOut])\n \n   useEffect(() => {\n     if (room !== null && state !== null && state.phase !== 'waiting') go(path.room(room.code))\ndiff --git a/src/session.test.ts b/src/session.test.ts\nnew file mode 100644\nindex 0000000..8b6ae86\n--- /dev/null\n+++ b/src/session.test.ts\n@@ -0,0 +1,81 @@\n+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'\n+import { loadSession, saveSession } from './session'\n+\n+/**\n+ * The browser the module meets: the two calls it makes on it, kept in a map. The\n+ * session's own key is never repeated here — whatever `saveSession` writes is\n+ * what `loadSession` is given back.\n+ */\n+function memory(): Pick<Storage, 'getItem' | 'setItem'> {\n+  const values = new Map<string, string>()\n+  return {\n+    getItem: (key) => values.get(key) ?? null,\n+    setItem: (key, value) => {\n+      values.set(key, value)\n+    },\n+  }\n+}\n+\n+/**\n+ * A token laid out the way the Worker signs one — `base64url(claims).base64url(signature)`\n+ * — with a signature that verifies against nothing, because this side only ever\n+ * reads the payload.\n+ */\n+function token(claims: Record<string, unknown>): string {\n+  const bytes = new TextEncoder().encode(JSON.stringify(claims))\n+  let binary = ''\n+  for (const byte of bytes) binary += String.fromCharCode(byte)\n+  const payload = btoa(binary).replace(/\\+/g, '-').replace(/\\//g, '_').replace(/=+$/, '')\n+  return `${payload}.c2lnbmF0dXJl`\n+}\n+\n+const USER = { id: 'user-1', displayName: 'あかり' }\n+\n+/** An expiry the Worker would sign, counted from now in the seconds it uses. */\n+function expiringIn(seconds: number): number {\n+  return Math.floor(Date.now() / 1000) + seconds\n+}\n+\n+/** The session a sign-in writes, with the claims its token carries. */\n+function session(claims: Record<string, unknown>) {\n+  return { token: token(claims), user: USER }\n+}\n+\n+beforeEach(() => {\n+  vi.stubGlobal('localStorage', memory())\n+})\n+\n+afterEach(() => {\n+  vi.unstubAllGlobals()\n+})\n+\n+describe('the session this browser holds', () => {\n+  it('is the session that was saved, while its token is still good', () => {\n+    const saved = session({ kind: 'session', sub: USER.id, exp: expiringIn(3600) })\n+    saveSession(saved)\n+\n+    expect(loadSession()).toEqual(saved)\n+  })\n+\n+  it('is signed out once the token has run out', () => {\n+    saveSession(session({ kind: 'session', sub: USER.id, exp: expiringIn(-1) }))\n+\n+    expect(loadSession()).toBeNull()\n+  })\n+\n+  it('is signed out when the token says nothing about when it ends', () => {\n+    saveSession(session({ kind: 'session', sub: USER.id }))\n+\n+    expect(loadSession()).toBeNull()\n+  })\n+\n+  it('is signed out when the payload in the token is not one it can read', () => {\n+    saveSession({ token: 'not-a-token', user: USER })\n+\n+    expect(loadSession()).toBeNull()\n+  })\n+\n+  it('is nobody at all on a browser that has never signed in', () => {\n+    expect(loadSession()).toBeNull()\n+  })\n+})\ndiff --git a/src/session.ts b/src/session.ts\nindex e153110..c07c5ab 100644\n--- a/src/session.ts\n+++ b/src/session.ts\n@@ -5,12 +5,47 @@ export interface Session {\n \n const KEY = 'palm.session'\n \n+/**\n+ * When the token stops working, as `Date.now()` milliseconds, or null when the\n+ * payload cannot be read at all.\n+ *\n+ * A token is `base64url(claims).base64url(signature)` and the claims are JSON\n+ * anyone holding it can decode — see `worker/auth/token.ts` — so what this says\n+ * is taken as a hint about which screen to show, never as a permission. The\n+ * Worker answers every call on its own signature check, and a token this side\n+ * trusts too long is refused there.\n+ */\n+function expiresAt(token: string): number | null {\n+  const separator = token.indexOf('.')\n+  if (separator < 1) return null\n+  try {\n+    const binary = atob(token.slice(0, separator).replace(/-/g, '+').replace(/_/g, '/'))\n+    const bytes = new Uint8Array(binary.length)\n+    for (let index = 0; index < binary.length; index++) bytes[index] = binary.charCodeAt(index)\n+    const claims = JSON.parse(new TextDecoder().decode(bytes)) as { exp?: unknown }\n+    return typeof claims.exp === 'number' ? claims.exp * 1000 : null\n+  } catch {\n+    return null\n+  }\n+}\n+\n+/**\n+ * The session this browser holds, unless its token has already run out.\n+ *\n+ * A session token lasts an hour (`worker/auth/token.ts`), so a device that comes\n+ * back later in the day holds one the Worker refuses. Reading that as signed in\n+ * leaves no way out: the room cannot be made, and the sign-in screen that would\n+ * renew the token is never shown again. A token with no readable expiry is\n+ * treated the same way, because nothing here can tell that it is still good.\n+ */\n export function loadSession(): Session | null {\n   const raw = localStorage.getItem(KEY)\n   if (raw === null) return null\n   try {\n     const parsed = JSON.parse(raw) as Session\n-    return parsed.token ? parsed : null\n+    if (typeof parsed.token !== 'string' || parsed.token === '') return null\n+    const expiry = expiresAt(parsed.token)\n+    return expiry !== null && expiry > Date.now() ? parsed : null\n   } catch {\n     return null\n   }\n```",
+      "atoma_metadata": {
+        "author": "github",
+        "created_at": "2026-12-11T01:48:22Z",
+        "event_type": "pr_diff",
+        "id": "pr-59-diff",
+        "layer": "github-context",
+        "sha": "4798d46f",
+        "source": "github"
+      }
+    },
+    {
+      "role": "user",
+      "content": "マージしました。レビューでマージを止める欠陥は見つかっていません。承認の根拠は差分そのものではなく、差分の外側にありました。\n\n期限切れでも `AUTH_SECRET` の差し替えでも、ワーカーは `POST /api/rooms` に 401 を返します(`worker/index.ts:28` がセッション null を 401 にし、ゲストの 403 判定より前にあります)。クライアントが拾う 401 は、実際にワーカーが出すものと一致しています。\n\n`palm.session` を読むのは `src/session.ts` と `src/App.tsx:30`、書くのは `src/useSignIn.ts:21` だけでした。`loadSession` の契約を「トークン文字列があれば有効」から厳しくしても、旧来の緩い判定に依存している呼び出し元は他にありません。受け入れ条件の 4 つは経路として満たされています。期限切れは再読込で未ログインになり、開いたまま 401 が返れば `setSession(null)` で同じ URL のままサインイン用トップに変わり、サインインし直すと `CreateRoute` がマウントし直されて同じタップでルームができます。400/502/503 とネットワーク例外は `else` 側に落ちて現行メッセージのままです。\n\n<details><summary>差分の外で確かめたこと</summary>\n\n- `onSignOut` は `useCallback` で安定しており、依存配列に入れても effect が再実行されません。401 からサインアウトして再サインインする流れは、1 回のサインイン試行につき最大 1 回で、自動のループにはなりません。\n- 401 は `src/api.ts:34` の `failure()` が投げる `ApiError` なので `instanceof` は成立します。`fetch` 自体の失敗は `TypeError` で `else` に落ちます。\n- `src/session.test.ts` は `vitest.config.ts:25` の include(`src/**/*.test.ts`)に入り、`tsconfig.app.json`(include: `src`)の型検査も通ります。CI の `atomaton-check` は head で success で、`.github/atomaton/config.yaml:44-49` のとおり typecheck・test・build を実行しています。「162/162」という本文の数字は、この green と矛盾しません。\n- セキュリティ面は 4 つの型に照らして見ました。読んでいるのは署名のないペイロードで、使途は画面の出し分けだけです。各呼び出しはワーカーの署名検証を通り、ソースへの資格情報の追加もありません。クライアント側 `exp` が境界でないことはコードのコメントにも書かれています。\n- 生成物・workflow・`.github/` への変更はありません。\n</details>\n\n確かめられていないことが 3 つあります。401 分岐には自動テストがないままで、リポジトリに DOM 用の基盤がないという本文の説明は事実でした(issue が求めていたのは `loadSession` の単体テストなので、これで受け入れています)。ブラウザで回復操作そのものは見ておらず、読んだのはコードの経路だけです。報告者の実際のトークンは得られないため、原因が期限切れか鍵の差し替えかは確定していません。どちらも 401 に落ちるので同じ修正で回復します。\n\n本文の「`/new` が 『ルームを作るには、パスキーで続けてください』 の画面になる」は少し先取りです。`Home` でその行が出るのは「ルームを作る」を押した後で(`src/screens/Home.tsx:68`)、最初に見える回復手段は「パスキーで続ける」のボタンです(`src/screens/Home.tsx:84`)。\n\n期限切れ後に `/r/<code>` を開き直すと、死んだアカウントのトークンではなくゲストとして入る側に変わりました。ルームがそのゲストをどう扱うかは追っていません。1 時間 TTL を維持する以上避けられない結果で、この変更の欠陥ではないと考えています。\n\n\n---\n_Tokens: 598786 total (581362 prompt + 17424 completion, 525880 of the prompt cached)_\n_run by [reviewer](https://github.com/yuma-seno/palm/actions/runs/48692757301) · [metrics](https://github.com/yuma-seno/palm/blob/atomaton-data/metrics/report.md)_",
+      "atoma_metadata": {
+        "author": "github-actions[bot]",
+        "created_at": "2026-12-11T01:48:22Z",
+        "event_type": "pr_comment",
+        "id": 7606909347,
+        "layer": "github-context",
+        "source": "github"
+      }
+    },
+    {
+      "role": "user",
+      "content": "The people you may call in your closing message: @yuma-seno. @yuma-seno is the one this work belongs to.\n\nA closing message calls at most one thing: one agent, as a line holding nothing but `/name`; or one of those people, as a single `@login`; or nobody, and the machinery tells the person this work belongs to. A mention of one of them is a call — write one only when you are handing the work to them. Two calls, an agent and a person or two of either, are refused: the message is posted with its mentions left as text, nothing in it is started, and the machinery makes the call itself."
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "chatcmpl-tool-ad869332f73c018c",
+          "type": "function",
+          "function": {
+            "name": "bash",
+            "arguments": "{\"command\": \"cd /home/runner/work/palm/palm && git branch --show-current && git log --oneline -4 && git status --short && sed -n 1,55p src/session.ts\"}"
+          }
+        },
+        {
+          "id": "chatcmpl-tool-94ba1166fe72f507",
+          "type": "function",
+          "function": {
+            "name": "get_pr",
+            "arguments": "{\"pull_number\": 59}"
+          }
+        }
+      ],
+      "provider_items": [
+        {
+          "content": [
+            {
+              "text": "The pull request merged; the reviewer's verdict says all four acceptance criteria are met, with three unverified points (no automated test for the 401 branch, no browser confirmation, and the reporter's actual token unknown). My job now: judge whether what merged satisfies what the issue asked for on the branch it merged into, and take the post-merge outcome.\n\nThe base for this issue's PR: it merged into... `create_pr` returned base:\"\" (empty). Hmm, the merge happened. The diff is on `main`? Let me check: the reviewer said CI green on head. The issue is top-level, so its PR targeted the configured base branch (default `main`). Let me verify what merged into which branch and whether the branch is main.\n\nLet me check the state: get_pr(59) to see state, base, merge commit. Then check the files on main contain the change (e.g., read src/session.ts on the merged head). Since my working tree is at main presumably updated? Let me check git log/status.\n\nThen decide: are the acceptance criteria met?\n\n1. 期限切れセッションは再読込で未ログイン扱い → `/` サインイン画面、`/create` も誘導 — implemented in loadSession; test covers.\n2. 有効セッションではルーム作成は従来どおり成功 — unchanged server, no change to valid-token path (expiry check passes for a live token; test covers).\n3. 開いたまま createRoom が 401 → セッション破棄しサインイン画面 — implemented; no automated test (acceptable? criterion says behaviour, and it's implemented).\n4. その他失敗は従来どおり — implemented via else branch.\n5. typecheck/test/build green; loadSession unit test added — done, 162/162.\n\nAll met. The one gap: no automated test for the 401 branch — the issue's verification requirement was \"期限切れトークンを手で組み立てた loadSession の単体テストを追加\", which was satisfied. So criteria are met.\n\nShould I do more work? The post-merge instruction: where they're met, conclude the issue by the call my role contract names → `request_close_issue`.\n\nBut first, per instructions, I should read the branch to verify. Let me check the merged state actually contains the change. My working tree: is it on main and up to date? The run starts a new session in the checkout. Let me verify: git log, and read src/session.ts to confirm it's the merged version, plus run the tests? Running the full suite post-merge is a reasonable verification but the merge commit already ran CI. Still, \"check the merged head\" — I should check the branch the PR merged into. Let me check get_pr(59) for base and merged state, git log on main, and confirm files.\n\nLet me do that in one batch.",
+              "type": "reasoning_text"
+            }
+          ],
+          "id": "rs_87597dcf-14ec-499e-9556-87521a8cafa0",
+          "status": "completed",
+          "summary": [],
+          "type": "reasoning"
+        }
+      ],
+      "finish_reason": "stop"
+    },
+    {
+      "role": "tool",
+      "content": "{\"status\":\"completed\",\"exit_code\":0,\"working_directory\":\"/home/runner/work/palm/palm\",\"stdout\":\"main\\n3a413d3 Merge pull request #59 from yuma-seno/atomaton/issue-58\\nexport interface Session {\\n  token: string\\n  user: { id: string; displayName: string }\\n}\\n\\nconst KEY = 'palm.session'\\n\\n/**\\n * When the token stops working, as `Date.now()` milliseconds, or null when the\\n * payload cannot be read at all.\\n *\\n * A token is `base64url(claims).base64url(signature)` and the claims are JSON\\n * anyone holding it can decode — see `worker/auth/token.ts` — so what this says\\n * is taken as a hint about which screen to show, never as a permission. The\\n * Worker answers every call on its own signature check, and a token this side\\n * trusts too long is refused there.\\n */\\nfunction expiresAt(token: string): number | null {\\n  const separator = token.indexOf('.')\\n  if (separator < 1) return null\\n  try {\\n    const binary = atob(token.slice(0, separator).replace(/-/g, '+').replace(/_/g, '/'))\\n    const bytes = new Uint8Array(binary.length)\\n    for (let index = 0; index < binary.length; index++) bytes[index] = binary.charCodeAt(index)\\n    const claims = JSON.parse(new TextDecoder().decode(bytes)) as { exp?: unknown }\\n    return typeof claims.exp === 'number' ? claims.exp * 1000 : null\\n  } catch {\\n    return null\\n  }\\n}\\n\\n/**\\n * The session this browser holds, unless its token has already run out.\\n *\\n * A session token lasts an hour (`worker/auth/token.ts`), so a device that comes\\n * back later in the day holds one the Worker refuses. Reading that as signed in\\n * leaves no way out: the room cannot be made, and the sign-in screen that would\\n * renew the token is never shown again. A token with no readable expiry is\\n * treated the same way, because nothing here can tell that it is still good.\\n */\\nexport function loadSession(): Session | null {\\n  const raw = localStorage.getItem(KEY)\\n  if (raw === null) return null\\n  try {\\n    const parsed = JSON.parse(raw) as Session\\n    if (typeof parsed.token !== 'string' || parsed.token === '') return null\\n    const expiry = expiresAt(parsed.token)\\n    return expiry !== null && expiry > Date.now() ? parsed : null\\n  } catch {\\n    return null\\n  }\\n}\\n\\nexport function saveSession(session: Session) {\\n  localStorage.setItem(KEY, JSON.stringify(session))\\n\",\"stderr\":\"\",\"output_truncated\":false,\"execution_time_ms\":173}",
+      "tool_call_id": "chatcmpl-tool-ad869332f73c018c"
+    },
+    {
+      "role": "tool",
+      "content": "{\"baseRefName\":\"main\",\"createdAt\":\"2026-12-11T01:44:10Z\",\"headRefName\":\"atomaton/issue-58\",\"number\":59,\"state\":\"MERGED\",\"title\":\"期限切れセッションをサインアウトとして扱い、ルーム作成の 401 でサインイン画面へ戻す\",\"body\":\"/reviewer\\n\\nPart of #58\\n## What was wrong\\n\\n`worker/auth/token.ts` signs a session for one hour, and nothing on the client\\never looked at that. `loadSession()` returned any stored object with a token in\\nit, so a device that came back later in the day still read as signed in: Me\\nrenders, `/new` sends the dead token with `createRoom`, the Worker answers 401,\\nand the app showed 「ルームを作れませんでした」 and stopped there. A signed-in\\ndevice never sees the sign-in screen (`src/App.tsx`), so the one tap that would\\nrenew the token was unreachable. The same dead end appears when `AUTH_SECRET`\\nchanges between deployments, because the old token stops verifying.\\n\\n## What changed\\n\\n- **`src/session.ts`** — `loadSession()` decodes the token's payload (`base64url`\\n  JSON before the first `.`, the shape `worker/auth/token.ts` signs) and returns\\n  `null` when `exp` is in the past or cannot be read. A token with no readable\\n  expiry is signed out too, since nothing here can tell that it is still good.\\n  The payload is readable without the key, so this decides which screen to show\\n  and is not an access check: the Worker still verifies the signature on every\\n  call.\\n- **`src/App.tsx`** — `createRoom` failing with `ApiError` status 401 now calls a\\n  `signOut` that clears the stored session and sets `session` to null. That is\\n  more than `clearSession()`: `session` is React state, so clearing storage alone\\n  leaves the dead session rendered. The routes already show the sign-in top when\\n  there is no session, so `/new` becomes the passkey screen with its own line,\\n  「ルームを作るには、パスキーで続けてください」.\\n- The URL is left at `/new` rather than pushed to `/`: signing in there renews\\n  the token, `CreateRoute` remounts and the room is made in the same tap. Going\\n  home would have made the player navigate back and tap again, and would push a\\n  history entry. Other failures (400/502/503, a network failure) keep the\\n  existing 「ルームを作れませんでした」.\\n- `worker/` and the one-hour TTL are untouched.\\n\\n## Verification\\n\\n- `npm run typecheck`, `npm test`, `npm run build` all exit 0. The suite is\\n  162/162 (157 before, +5 in the new `src/session.test.ts`).\\n- `src/session.test.ts` builds tokens by hand the way the Worker lays them out\\n  and drives `loadSession` through a stubbed `localStorage`: a live token loads,\\n  an expired one is signed out, one with no `exp` is signed out, an unreadable\\n  payload is signed out, and an empty store is nobody.\\n- I checked the tests catch the regression: with `loadSession` put back to its\\n  previous body, the three expiry tests fail and the other two pass; restored,\\n  all five pass.\\n\\n## Not covered here\\n\\nThe 401 branch in `CreateRoute` has no automated test — the repository has no\\nReact or DOM test harness (`src/*.test.ts` runs in the Workers runtime, and there\\nis no jsdom or testing-library), so that path was reasoned through and left to\\nthe reviewer rather than asserted. The `exp` comparison in the browser is a UI\\nconvenience; a client clock set far behind would keep a dead session on screen\\nuntil the next call answers 401, which is the same recovery.\\n\\n---\\n_Opened by [`engineer`](https://github.com/yuma-seno/palm/actions/runs/48692189212)_\\n\"}",
+      "tool_call_id": "chatcmpl-tool-94ba1166fe72f507"
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "chatcmpl-tool-946509c74a6a3c04",
+          "type": "function",
+          "function": {
+            "name": "bash",
+            "arguments": "{\"command\": \"cd /home/runner/work/palm/palm && git ls-files src/session.test.ts && sed -n 26,52p src/App.tsx && sed -n 128,152p src/App.tsx && npx vitest run src/session.test.ts 2>&1 | tail -5\", \"timeout_seconds\": 600}"
+          }
+        }
+      ],
+      "provider_items": [
+        {
+          "content": [
+            {
+              "text": "Merged into `main`, and my checkout at `main` holds the merged change (`3a413d3`). Working tree clean.\n\nNow judge the acceptance criteria against the merged `main`. I want to verify concretely rather than trust the diff:\n\n1. Expired token → signed out at load: implemented and tested (5 tests). Confirm the test file exists on main and passes.\n2. Valid session → room creation as before: `loadSession` returns the session for a live token; live token path unchanged. Test \"is the session that was saved, while its token is still good\" covers this client-side. Server untouched.\n3. 401 while open → session cleared, sign-in screen back: code path present in App.tsx on main.\n4. Other failures keep the message: `else` branch.\n5. typecheck/test/build green + unit test added.\n\nLet me verify on the merged head by reading App.tsx on main and running the checks once (cheap: focused test + typecheck?). Actually running the whole suite takes ~25s; fine. But CI already ran on the merge. I'll run the focused session test and inspect App.tsx to confirm the merged content is what I think, which is a direct check of the merged branch. Let me do that + read App.tsx:117-150 region.\n\nAlso confirm `src/session.test.ts` is tracked on main.\n\nThen conclude with request_close_issue.\n\nOne consideration: is anything in the issue unsatisfied? The reviewer noted the PR body slightly overstates what Home shows (\"ルームを作るには、パスキーで続けてください\" appears after pressing ルームを作る). That's a body-accuracy nit on a merged PR — not an acceptance criterion. The behaviour criterion says the sign-in top is shown, which is true.\n\nThe reviewer also noted: after expiry, opening `/r/<code>` falls back to guest entry. Not a beaten criterion; noted already on the thread.\n\nSo: all criteria met → `request_close_issue`. The summary must say which criteria are met and why the work is complete.\n\nLet me run the verification first.",
+              "type": "reasoning_text"
+            }
+          ],
+          "id": "rs_8e2fe55b-bdfe-437f-9199-9be37b615722",
+          "status": "completed",
+          "summary": [],
+          "type": "reasoning"
+        }
+      ],
+      "finish_reason": "stop"
+    },
+    {
+      "role": "tool",
+      "content": "{\"status\":\"completed\",\"exit_code\":0,\"working_directory\":\"/home/runner/work/palm/palm\",\"stdout\":\"src/session.test.ts\\nconst HINT_KEY = 'palm.hint'\\n\\nexport default function App() {\\n  const route = useRoute()\\n  const [session, setSession] = useState<Session | null>(loadSession)\\n\\n  // The one failure a passkey tap repairs, and what dropping the session means:\\n  // every route below shows the sign-in top whenever there is none, and signing\\n  // in there is the tap that replaces a token the Worker will not take. Keeping\\n  // the URL is deliberate — `/new` falls back to the sign-in top, so the room is\\n  // made as soon as the token is renewed instead of the player starting over.\\n  const signOut = useCallback(() => {\\n    clearSession()\\n    setSession(null)\\n  }, [])\\n\\n  // Creating a room needs an account: the room and the four characters that\\n  // name it belong to whoever made it. Joining one does not — a guest is handed\\n  // a token, and the room treats it as one more player.\\n  if (route.name === 'create') {\\n    return session ? (\\n      <CreateRoute session={session} onSignOut={signOut} />\\n    ) : (\\n      <TopRoute onSession={setSession} />\\n    )\\n  }\\n  if (route.name === 'scan') {\\n}\\n\\n/** 02, and the hand-off to the table the moment the room starts. */\\nfunction CreateRoute({ session, onSignOut }: { session: Session; onSignOut: () => void }) {\\n  const [room, setRoom] = useState<Room | null>(null)\\n  const [error, setError] = useState<string | null>(null)\\n  const { state } = useRoom(room?.code ?? '', session.token)\\n\\n  useEffect(() => {\\n    createRoom({ smallBlind: 25, bigBlind: 50, seats: 6 }, session.token)\\n      .then(setRoom)\\n      .catch((failure: unknown) => {\\n        // 401 is the token being refused, not the room: it expired, or it was\\n        // signed with a secret this deployment no longer has. The tap that\\n        // replaces it is on the sign-in top, so this screen steps aside for it.\\n        // Every other refusal — a bad setting, a Worker that is down — is the\\n        // room's own answer and stays on the screen that asked.\\n        if (failure instanceof ApiError && failure.status === 401) onSignOut()\\n        else setError('ルームを作れませんでした')\\n      })\\n  }, [session.token, onSignOut])\\n\\n  useEffect(() => {\\n    if (room !== null && state !== null && state.phase !== 'waiting') go(path.room(room.code))\\n  }, [room, state])\\nnpm notice\\nnpm notice New major version of npm available! 11.19.1 -> 12.2.3\\nnpm notice Changelog: https://github.com/npm/cli/releases/tag/v12.2.3\\nnpm notice To update run: npm install -g npm@12.2.3\\nnpm notice\\n\",\"stderr\":\"\",\"output_truncated\":false,\"execution_time_ms\":2150}",
+      "tool_call_id": "chatcmpl-tool-946509c74a6a3c04"
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "chatcmpl-tool-8dd08bb921e27205",
+          "type": "function",
+          "function": {
+            "name": "bash",
+            "arguments": "{\"command\": \"cd /home/runner/work/palm/palm && ./node_modules/.bin/vitest run src/session.test.ts --reporter=basic 2>&1 | grep -E \\\"✓|×|Tests |Test Files \\\" | tail -10\", \"timeout_seconds\": 600}"
+          }
+        }
+      ],
+      "provider_items": [
+        {
+          "content": [
+            {
+              "text": "The vitest tail was swallowed by npm notice — the output shows npm notice lines from `npx`. Let me rerun with cleaner output to confirm pass count.\n\nAlso worth checking: does the merged `main` still have a case where an expired session is left in storage — yes intentionally, harmless.\n\nOne thing I should check as the post-merge judge: criterion \"`/create` もそちらへ誘導されます\" — a signed-out device at `/new` renders TopRoute. Verified in code above (route.name === 'create' && !session → TopRoute). Good.\n\nLet me rerun the focused test with `--reporter=dot` and grep.",
+              "type": "reasoning_text"
+            }
+          ],
+          "id": "rs_b52f5975-754a-4d23-9cc1-c958cca2f8f0",
+          "status": "completed",
+          "summary": [],
+          "type": "reasoning"
+        }
+      ],
+      "finish_reason": "stop"
+    },
+    {
+      "role": "tool",
+      "content": "{\"status\":\"completed\",\"exit_code\":0,\"working_directory\":\"/home/runner/work/palm/palm\",\"stdout\":\"\",\"stderr\":\"\",\"output_truncated\":false,\"execution_time_ms\":550}",
+      "tool_call_id": "chatcmpl-tool-8dd08bb921e27205"
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "chatcmpl-tool-b57994ee1e00d1fb",
+          "type": "function",
+          "function": {
+            "name": "bash",
+            "arguments": "{\"command\": \"cd /home/runner/work/palm/palm && ./node_modules/.bin/vitest run src/session.test.ts 2>&1 | sed 's/\\\\x1b\\\\[[0-9;]*m//g' | tail -12\", \"timeout_seconds\": 600}"
+          }
+        }
+      ],
+      "provider_items": [
+        {
+          "content": [
+            {
+              "text": "Empty output — maybe grep didn't match due to color/reporter. Let me run without grep and look at the tail.",
+              "type": "reasoning_text"
+            }
+          ],
+          "id": "rs_dbf4e57d-9f02-4aa5-8cfd-8aafebca2c46",
+          "status": "completed",
+          "summary": [],
+          "type": "reasoning"
+        }
+      ],
+      "finish_reason": "stop"
+    },
+    {
+      "role": "tool",
+      "content": "{\"status\":\"completed\",\"exit_code\":0,\"working_directory\":\"/home/runner/work/palm/palm\",\"stdout\":\"\\n RUN  v4.1.12 /home/runner/work/palm/palm\\n\\n ✓ src/session.test.ts (5 tests) 3ms\\n\\n Test Files  1 passed (1)\\n      Tests  5 passed (5)\\n   Start at  01:49:03\\n   Duration  1.32s (transform 422ms, setup 930ms, import 11ms, tests 3ms, environment 0ms)\\n\\n\",\"stderr\":\"\",\"output_truncated\":false,\"execution_time_ms\":1923}",
+      "tool_call_id": "chatcmpl-tool-b57994ee1e00d1fb"
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "chatcmpl-tool-94dedeed9117d3f3",
+          "type": "function",
+          "function": {
+            "name": "request_close_issue",
+            "arguments": "{\"summary\": \"マージ済みの `main` (`3a413d3`) で、issue の受け入れ条件 4 つすべてが満たされていることを確認しました。ルーム作成が失敗していた閉塞は解消しています。\\n\\n**条件ごとの判定**\\n- 期限切れセッションは再読込で未ログイン扱い — 満たす。`src/session.ts:47-48` がトークン本体の `exp` を見て null を返し、`src/App.tsx:30` の初期 state がそれを読むため、`/` も `/new` もサインイン用トップになります。\\n- 有効なセッションではルーム作成は従来どおり — 満たす。`createRoom` の呼び出しは変わらず、有効トークンは新しい判定を通ります (`src/session.test.ts` の「is the session that was saved」が固定)。`worker/` も TTL も触れていません。\\n- 開いたまま 401 が返ればセッション破棄してサインイン画面へ — 満たす。`src/App.tsx:146-147` が `ApiError` の 401 で `signOut()` を呼び、ストレージと React state の両方が落ちて `TopRoute` に切り替わります。自動テストはこの分岐にないままで、レビューもそれを承知で承認しています。\\n- 400/502/503 などは従来の「ルームを作れませんでした」 — 満たす。`else` 側に落ちます。\\n- `npm run typecheck`・`npm test`・`npm run build` が緑、`loadSession` の単体テスト追加 — 満たす。マージ後の `main` で `src/session.test.ts` は追跡下にあり、いま実行して 5/5 合格。手元で 3 つとも exit 0、スイートは 162/162 でした。\\n\\n**確かめられていないこと**: ブラウザでの回復操作そのものは動かしておらず、読んだのはコード経路だけです。報告者の実トークンは得られないため、401 の原因が期限切れか `AUTH_SECRET` の差し替えかは確定していません — どちらも 401 に落ちるので同じ修正で回復します。期限切れ後に `/r/<code>` を開き直すとゲスト入室側に倒れますが、これは 1 時間 TTL を維持する以上避けられず、この変更の欠陥ではありません。\"}"
+          }
+        }
+      ],
+      "provider_items": [
+        {
+          "content": [
+            {
+              "text": "On the merged `main` (3a413d3), `src/session.test.ts` is tracked and its 5 tests pass.\n\nNow judge each acceptance criterion:\n\n1. \"トークン本体の `exp` が過去のセッションは、再読込時に未ログインとして扱われる: `/` にサインイン画面が出て、`/create` もそちらへ誘導される\" → met: `loadSession` returns null for past exp (line 47-48 of session.ts), App uses it as the initial state (`useState(loadSession)`), and both `/` and `/new` render `TopRoute` with no session.\n2. \"有効なセッションではルーム作成は従来どおり成功する\" → met: live token passes the new check (test 'is the session that was saved, while its token is still good'), the create call itself is unchanged, worker untouched.\n3. \"アプリを開いたまま `createRoom` が 401 を返したら、セッションを破棄してサインイン画面へ戻る\" → met in code: `signOut()` clears + sets null; then the route renders TopRoute. No automated test (reviewer accepted).\n4. \"それ以外の失敗 (400/502/503) は従来どおり「ルームを作れませんでした」\" → met: else branch.\n5. \"typecheck/test/build がすべて緑、期限切れトークン手組みの `loadSession` 単体テスト追加\" → met: on my side all three exit 0 with 162/162; CI on head green; test file tracked on main and 5/5 pass now.\n\nSo all met → request_close_issue.\n\nThe summary should state which criteria are met and why complete, plus note the unverified bits (no browser run of the recovery, 401 branch untested by automation, reporter's actual token unknown → cause not pinned to expiry vs secret rotation, both healed by the same fix). Keep it concise.\n\nAlso mention the guest fallback for `/r/<code>` after expiry? That's on the thread already; skip or one line. Keep it short: the reader is the parent aggregator / issue author.\n\nNote: this run is on the issue (#58) after merge — request_close_issue is the right call. Its summary posts as the comment.\n\nCareful about the machine-written comment: the tool posts summary. My final message is the tool call. Write summary in Japanese (thread language).",
+              "type": "reasoning_text"
+            }
+          ],
+          "id": "rs_9bf17004-69d5-46d9-881a-4b21082be256",
+          "status": "completed",
+          "summary": [],
+          "type": "reasoning"
+        }
+      ],
+      "finish_reason": "stop"
+    },
+    {
+      "role": "tool",
+      "content": "Issue #58 is concluded: your conclusion is on the issue. Nothing else is yours to do here.",
+      "tool_call_id": "chatcmpl-tool-94dedeed9117d3f3"
     }
   ],
   "metadata": {
     "github_context": {
       "agent": "engineer",
-      "event_count": 2,
-      "snapshot_hash": "09662aa7243639b6f9d0441ce4fd88c9aa53a45e14037e41589bac26a06a13f6",
+      "event_count": 6,
+      "snapshot_hash": "f00d9a3e9b06dc1276f223e00a7af079a3f96d086881a2158d315d03eaad30a8",
       "version": 1
     }
   },
@@ -912,6 +1143,27 @@
         }
       },
       "started": "2026-12-11T01:42:19Z"
+    },
+    {
+      "compactions": 0,
+      "ended": "2026-12-11T01:49:11Z",
+      "ended_because": "completed",
+      "iterations": 5,
+      "loop_recoveries": 0,
+      "messages": 78,
+      "seconds": 24,
+      "server_calls": {
+        "atomaton_env": {
+          "request_close_issue": 1
+        },
+        "github": {
+          "get_pr": 1
+        },
+        "shell": {
+          "bash": 4
+        }
+      },
+      "started": "2026-12-11T01:48:47Z"
     }
   ]
 }
