@@ -629,7 +629,7 @@
     },
     {
       "role": "user",
-      "content": "Atomaton: All sub-tasks completed (last: #121). Re-invoking the parent's agent for aggregation.",
+      "content": "Atomaton: All sub-tasks completed (last: #121). Re-invoking the parent's agent for aggregation.\n",
       "atoma_metadata": {
         "author": "github-actions[bot]",
         "created_at": "2026-12-11T20:06:48Z",
@@ -662,14 +662,200 @@
       "role": "tool",
       "content": "{\"dispatched\":[\"#123→engineer\"],\"failed\":[],\"complete\":true,\"note\":\"Every sub-agent is running. This session ends here, and resumes when all sub-issues are closed.\"}",
       "tool_call_id": "call_cc532492b1dc4f5298b6b2da"
+    },
+    {
+      "role": "user",
+      "content": "<details><summary>Report</summary>\n\n**Sub-issue #123**\n\n配る・めくる・アンティの 3 つの動きは仕様の ms で対局フローに入り、reduced-motion では動きが出ません。検収の 2 項目とも満たしているので、この issue を閉じます。PR #127 が親ブランチ `atomaton/issue-111` にマージされ（10f7a04）、検収の条件であるビルドとテストもそこで通っています。\n\n- アンティとブラインドは 240ms の一拍です。SB が 0ms に動き出して 80ms に着地し、BB が 80ms に動き出して 160ms に着地します。アンティは BB の数字に足さず、BB のベットは 5 のままです。\n- 配るは 1 枚 120ms、2 枚目は 60ms 遅れて発進します。keyframe は `translateY` だけで、回転も跳ねもありません。ブラインドの一拍が終わってから動き出します。\n- めくるは 160ms を 80ms ずつ、札の上辺を軸に裏から表へ倒します。閉じるときは表から裏の順です。\n- reduced-motion では `timings(true)` が全項目 0 を返し、`blindStyle` と `dealStyle` は undefined、`flipStyle` は transition を持ちません。札は最初の描画から手元に伏せてあります。\n\n<details><summary>確かめたことと、確かめていないこと</summary>\n\n`src/table/motion.test.ts` が仕様の ms と順序を固定し、`src/screens/Table.test.ts` が対局画面を実際に描いて、BB のバッジが `BB 5`、その隣の数字が 5 で 10 でないこと、2 枚の札が 120ms で 60ms 差、裏と表が 80 + 80ms で上辺を軸に回ることを markup から読み取っています。手元では typecheck、276 テスト（30 ファイル）、build が緑でした。\n\n仕様の絵 `designs/111/palm-motion.png` は作業した枝にはありませんが、`business-docs` ブランチから読んで突き合わせました。240ms / 1 枚 120ms（枠は 0ms・60ms・180ms）/ 160ms の数字は絵の見出しと一致しています。\n\n描画は一度もしていません。この環境にブラウザがないためで、速さの最終調整は実機で行う前提の issue でもあります。めくるの軸は、絵の 50ms・100ms の枠が横向きの回転に見えるのに対して、仕様文の「上辺を軸に倒す」に従いました。判断の理由は PR の本文に残してあります。\n\n開発用ギャラリー `/dev/?s=05` ではブラインドの登場が見えません。ギャラリーの state が `post: 'button'` のままで、配るとめくるは再生されますが、ブラインドは実機のハンドで確かめることになります。\n\n</details>\n\nLinked pull requests:\n- #127 Animate the deal, the turn and the blinds on the table (done)\n\n</details>",
+      "atoma_metadata": {
+        "author": "github-actions[bot]",
+        "created_at": "2026-12-11T20:32:14Z",
+        "event_type": "issue_comment",
+        "id": 7633889597,
+        "layer": "github-context",
+        "source": "github"
+      }
+    },
+    {
+      "role": "user",
+      "content": "Atomaton: All sub-tasks completed (last: #123). Re-invoking the parent's agent for aggregation.",
+      "atoma_metadata": {
+        "author": "github-actions[bot]",
+        "created_at": "2026-12-11T20:32:17Z",
+        "event_type": "issue_comment",
+        "id": 7633891017,
+        "layer": "github-context",
+        "source": "github"
+      }
+    },
+    {
+      "role": "user",
+      "content": "The people you may call in your closing message: @yuma-seno. @yuma-seno is the one this work belongs to.\n\nA closing message calls at most one thing: one agent, as a line holding nothing but `/name`; or one of those people, as a single `@login`; or nobody, and the machinery tells the person this work belongs to. A mention of one of them is a call — write one only when you are handing the work to them. Two calls, an agent and a person or two of either, are refused: the message is posted with its mentions left as text, nothing in it is started, and the machinery makes the call itself."
+    },
+    {
+      "role": "assistant",
+      "content": "子 4 件すべてが親ブランチにマージ済みです。#121 が指摘していた `README.md` の旧文言 1 語だけ自分で直してから、この issue の PR を開けます。",
+      "tool_calls": [
+        {
+          "id": "call_30648f6bfb42450ab7b73500",
+          "type": "function",
+          "function": {
+            "name": "grep",
+            "arguments": "{\"path\":\"README.md\",\"pattern\":\"ルームを出る\"}"
+          }
+        }
+      ],
+      "reasoning_content": "All children done. Deliver: create PR for this issue's branch. But first fix the README.md:46 leftover word \"ルームを出る\" — small mechanical, I can do it myself. Then commit_and_push, create_pr.",
+      "finish_reason": "tool_calls",
+      "atoma_metadata": {
+        "github_comment_id": 7634055833,
+        "agent": "atomaton"
+      }
+    },
+    {
+      "role": "tool",
+      "content": "2 matching line(s) under README.md (case-sensitive):\n\nREADME.md:46:| 09 ショーダウン | `src/screens/Showdown.tsx` | 役・収支・スタック・手札、ルームを出る（ディーラーは「次のハンドを配る」） |\nREADME.md:53:対局を終えてルームを出ると、`palm.afterGame` に印が付きます（`src/afterGame.ts`）。アカウントを持たないまま `/` に戻った人は、そこからパスキー登録の案内を受け取ります。印を付けるのはハンドが配られたルームを出たときだけなので、アプリを開いただけのトップ訪問では案内は出ません。",
+      "tool_call_id": "call_30648f6bfb42450ab7b73500"
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "call_4f5be95f2b0b4e089bf9a130",
+          "type": "function",
+          "function": {
+            "name": "read",
+            "arguments": "{\"limit\":2,\"offset\":46,\"path\":\"README.md\"}"
+          }
+        }
+      ],
+      "finish_reason": "tool_calls"
+    },
+    {
+      "role": "tool",
+      "content": "README.md lines 46-47 of 218\n\n46\t| 09 ショーダウン | `src/screens/Showdown.tsx` | 役・収支・スタック・手札、ルームを出る（ディーラーは「次のハンドを配る」） |\n47\t| 11 アカウントの誘導 | `src/screens/AfterGame.tsx` | 対局のあとに出すパスキー登録の案内 |\n\n[171 more lines. Continue with read(path: \"README.md:48\"), or add offset: 48 to this call.]",
+      "tool_call_id": "call_4f5be95f2b0b4e089bf9a130"
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "call_eb42068e744f49748498bc9a",
+          "type": "function",
+          "function": {
+            "name": "edit",
+            "arguments": "{\"new_string\":\"役・収支・スタック・手札、退室する（ディーラーは「次のハンドを配る」）\",\"old_string\":\"役・収支・スタック・手札、ルームを出る（ディーラーは「次のハンドを配る」）\",\"path\":\"README.md\"}"
+          }
+        }
+      ],
+      "finish_reason": "tool_calls"
+    },
+    {
+      "role": "tool",
+      "content": "Replaced 1 occurrence(s) in README.md.",
+      "tool_call_id": "call_eb42068e744f49748498bc9a"
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "call_e29259d64a024aa8a39934c8",
+          "type": "function",
+          "function": {
+            "name": "bash",
+            "arguments": "{\"command\":\"git status --porcelain && git log --oneline -3\"}"
+          }
+        }
+      ],
+      "finish_reason": "tool_calls"
+    },
+    {
+      "role": "tool",
+      "content": "{\"status\":\"completed\",\"exit_code\":0,\"working_directory\":\"/home/runner/work/palm/palm\",\"stdout\":\" M README.md\\n10f7a04 Merge pull request #127 from yuma-seno/atomaton/issue-123\\n7b3860f Animate the deal, the turn and the blinds on the table\\nca27186 Merge pull request #126 from yuma-seno/atomaton/issue-121\\n\",\"stderr\":\"\",\"output_truncated\":false,\"execution_time_ms\":222}",
+      "tool_call_id": "call_e29259d64a024aa8a39934c8"
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "call_ad34eab0f1be4485bd68f7d8",
+          "type": "function",
+          "function": {
+            "name": "commit_and_push",
+            "arguments": "{\"message\":\"README の「ルームを出る」を「退室する」に揃える\"}"
+          }
+        }
+      ],
+      "finish_reason": "tool_calls"
+    },
+    {
+      "role": "tool",
+      "content": "{\"ok\":true,\"committed\":true,\"pushed\":true}",
+      "tool_call_id": "call_ad34eab0f1be4485bd68f7d8"
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "call_6d1a4cc4d2dc47e088a8ed23",
+          "type": "function",
+          "function": {
+            "name": "create_pr",
+            "arguments": "{\"body\":\"# デザイン刷新「墨と朱」（designs/111 の実装）\\n\\n`business-docs` ブランチ `designs/111/` のデザイン一式を、4 つの子 issue で実装しました。\\n\\n- **#120 トークン基盤**（PR #124）: `app.css` を墨 `#070708` / 紙 `#F6F4EE` / 朱 `#EE5A3C` に、テクスチャ 3 層を削除、Noto Sans JP、manifest のテーマ色。\\n- **#121 対局系画面**（PR #126）: 対局・レイズシート・席選択（10 席スタジアム型）・待ち・ショーダウン。奥=ベット額主役・数字の段と万丸め、手前=手札＋役の確率 7 行、押すだけの操作。ブラインド 2/5・BB アンティ 5。アンティまわりのポット計算の不具合 3 件も同じ PR で直し、テストで押さえています。\\n- **#122 ホーム・ディーラー・成績・文言**（PR #125）: ホーム 2 状態＋インストール誘導バー、ディーラー画面（部屋を立てたら即開く）、成績のリング/横棒＋ i のシート、文言の「卓」寄せとラベル削除（`src/copy.test.ts` が退けた文言を検出）。\\n- **#123 アニメーション**（PR #127）: 配る 120ms・めくる 160ms・ブラインド/アンティ 240ms、reduced-motion 対応。\\n\\nREADME の旧文言 1 語（「ルームを出る」→「退室する」）は集約時に直しました。\\n\\n## 実機での確認をお願いしたいこと\\n\\n- 速さの最終調整（動きの ms は仕様値のままです）\\n- インストール誘導バーの iOS での手順シートと、パスキーのプロンプト\\n- 大きめの机で離れた席からベット額・BTN が読めるか\\n\\n/reviewer\",\"title\":\"デザイン刷新「墨と朱」の実装\"}"
+          }
+        }
+      ],
+      "finish_reason": "tool_calls"
+    },
+    {
+      "role": "tool",
+      "content": "Error: Tool 'create_pr' on MCP server 'github' reported an error: Error: create_pr needs `reviewer`: name the pull request's next holder with one value -- an existing agent's name (for example \"reviewer\") to have that agent dispatched once CI passes, or \"\" to hand the pull request to a person. There is no default and no way to leave it unnamed; call it again with one of those.",
+      "tool_call_id": "call_6d1a4cc4d2dc47e088a8ed23"
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "call_5918e8a21b0149c58567b405",
+          "type": "function",
+          "function": {
+            "name": "create_pr",
+            "arguments": "{\"body\":\"# デザイン刷新「墨と朱」（designs/111 の実装）\\n\\n`business-docs` ブランチ `designs/111/` のデザイン一式を、4 つの子 issue で実装しました。\\n\\n- **#120 トークン基盤**（PR #124）: `app.css` を墨 `#070708` / 紙 `#F6F4EE` / 朱 `#EE5A3C` に、テクスチャ 3 層を削除、Noto Sans JP、manifest のテーマ色。\\n- **#121 対局系画面**（PR #126）: 対局・レイズシート・席選択（10 席スタジアム型）・待ち・ショーダウン。奥=ベット額主役・数字の段と万丸め、手前=手札＋役の確率 7 行、押すだけの操作。ブラインド 2/5・BB アンティ 5。アンティまわりのポット計算の不具合 3 件も同じ PR で直し、テストで押さえています。\\n- **#122 ホーム・ディーラー・成績・文言**（PR #125）: ホーム 2 状態＋インストール誘導バー、ディーラー画面（部屋を立てたら即開く）、成績のリング/横棒＋ i のシート、文言の「卓」寄せとラベル削除（`src/copy.test.ts` が退けた文言を検出）。\\n- **#123 アニメーション**（PR #127）: 配る 120ms・めくる 160ms・ブラインド/アンティ 240ms、reduced-motion 対応。\\n\\nREADME の旧文言 1 語（「ルームを出る」→「退室する」）は集約時に直しました。\\n\\n## 実機での確認をお願いしたいこと\\n\\n- 速さの最終調整（動きの ms は仕様値のままです）\\n- インストール誘導バーの iOS での手順シートと、パスキーのプロンプト\\n- 大きめの机で離れた席からベット額・BTN が読めるか\\n\\n/reviewer\",\"reviewer\":\"reviewer\",\"title\":\"デザイン刷新「墨と朱」の実装\"}"
+          }
+        }
+      ],
+      "finish_reason": "tool_calls"
+    },
+    {
+      "role": "tool",
+      "content": "Error: Tool 'create_pr' on MCP server 'github' reported an error: Error: This pull request body has \"/reviewer\" on a line of its own, which Atomaton reads as a command to start an agent. A command is a request from someone entitled to make it, and a body an agent wrote is not one. Pass the agent as the `reviewer` argument instead; the machinery writes the line for you. To mention a command in prose, put it inside a sentence rather than alone on its line.",
+      "tool_call_id": "call_5918e8a21b0149c58567b405"
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "call_92acc9a17f6b4ae88d37496b",
+          "type": "function",
+          "function": {
+            "name": "create_pr",
+            "arguments": "{\"body\":\"# デザイン刷新「墨と朱」（designs/111 の実装）\\n\\n`business-docs` ブランチ `designs/111/` のデザイン一式を、4 つの子 issue で実装しました。\\n\\n- **#120 トークン基盤**（PR #124）: `app.css` を墨 `#070708` / 紙 `#F6F4EE` / 朱 `#EE5A3C` に、テクスチャ 3 層を削除、Noto Sans JP、manifest のテーマ色。\\n- **#121 対局系画面**（PR #126）: 対局・レイズシート・席選択（10 席スタジアム型）・待ち・ショーダウン。奥=ベット額主役・数字の段と万丸め、手前=手札＋役の確率 7 行、押すだけの操作。ブラインド 2/5・BB アンティ 5。アンティまわりのポット計算の不具合 3 件も同じ PR で直し、テストで押さえています。\\n- **#122 ホーム・ディーラー・成績・文言**（PR #125）: ホーム 2 状態＋インストール誘導バー、ディーラー画面（部屋を立てたら即開く）、成績のリング/横棒＋ i のシート、文言の「卓」寄せとラベル削除（`src/copy.test.ts` が退けた文言を検出）。\\n- **#123 アニメーション**（PR #127）: 配る 120ms・めくる 160ms・ブラインド/アンティ 240ms、reduced-motion 対応。\\n\\nREADME の旧文言 1 語（「ルームを出る」→「退室する」）は集約時に直しました。\\n\\n## 実機での確認をお願いしたいこと\\n\\n- 速さの最終調整（動きの ms は仕様値のままです）\\n- インストール誘導バーの iOS での手順シートと、パスキーのプロンプト\\n- 大きめの机で離れた席からベット額・BTN が読めるか\",\"reviewer\":\"reviewer\",\"title\":\"デザイン刷新「墨と朱」の実装\"}"
+          }
+        }
+      ],
+      "finish_reason": "tool_calls"
+    },
+    {
+      "role": "tool",
+      "content": "{\"number\":128,\"url\":\"https://github.com/yuma-seno/palm/pull/128\",\"base\":\"\",\"validation_dispatched\":true}",
+      "tool_call_id": "call_92acc9a17f6b4ae88d37496b"
     }
   ],
   "metadata": {
     "github_context": {
       "agent": "atomaton",
-      "event_count": 34,
+      "event_count": 36,
       "session_number": "111",
-      "snapshot_hash": "b5974a050316fa36f54053e3a07941bf981968f066041a718c61dcd953021a8b",
+      "snapshot_hash": "3bace2dd5daac9d2e3f52e71955cc4e98fe1a09fb4f816c482e4f5c5bdde9d46",
       "type": "issue",
       "version": 1
     }
@@ -777,6 +963,30 @@
         }
       },
       "started": "2026-12-11T20:07:49Z"
+    },
+    {
+      "compactions": 0,
+      "ended": "2026-12-11T20:37:42Z",
+      "ended_because": "completed",
+      "iterations": 8,
+      "loop_recoveries": 0,
+      "messages": 82,
+      "seconds": 258,
+      "server_calls": {
+        "files": {
+          "edit": 1,
+          "grep": 1,
+          "read": 1
+        },
+        "github": {
+          "commit_and_push": 1,
+          "create_pr": 3
+        },
+        "shell": {
+          "bash": 1
+        }
+      },
+      "started": "2026-12-11T20:33:24Z"
     }
   ]
 }
