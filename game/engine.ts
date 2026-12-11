@@ -186,6 +186,15 @@ export function createGame(config: RoomConfig): Game {
   }
 }
 
+/**
+ * Chips in the middle: everything the seats put in this hand, and the ante,
+ * which is in the pot without being anybody's bet. One figure for the phones
+ * and the board, so the two cannot drift apart.
+ */
+function middleOf(game: Game): number {
+  return game.players.reduce((sum, other) => sum + other.totalBet, game.antePaid)
+}
+
 export function playerAt(game: Game, seat: number): Player | null {
   return game.players.find((player) => player.seat === seat) ?? null
 }
@@ -598,7 +607,7 @@ export function viewFor(game: Game, seat: number | null): ClientState {
     community: [...game.community],
     stack: player === null ? 0 : player.stack,
     bet: player === null ? 0 : player.bet,
-    pot: game.players.reduce((sum, other) => sum + other.totalBet, game.antePaid),
+    pot: middleOf(game),
     currentBet: game.currentBet,
     isTurn: player !== null && game.toAct === player.seat,
     toAct: game.toAct,
@@ -649,6 +658,12 @@ export interface DealerState {
   /** Chips to match in the current round. */
   currentBet: number
   lastRaise: number
+  /**
+   * Chips in the middle: the bets plus the ante, the same figure the players are
+   * sent. The board must not add it up from `players` itself — `DealerSeat`
+   * carries bets, and the ante is not one of them.
+   */
+  pot: number
   /** Filled in when the hand settles: what each pot was and who took it. */
   pots: Pot[]
   smallBlind: number
@@ -669,7 +684,7 @@ export interface DealerSeat {
   stack: number
   /** Chips committed in the current betting round. */
   bet: number
-  /** Chips committed in the hand in progress: the pot is the sum of these. */
+  /** Chips committed in the hand in progress, less the ante, which is no bet. */
   totalBet: number
   inHand: boolean
   folded: boolean
@@ -691,6 +706,7 @@ export function dealerViewFor(game: Game): DealerState {
     currentBet: game.currentBet,
     lastRaise: game.lastRaise,
     pots: game.pots.map((pot) => ({ ...pot, seats: [...pot.seats], winners: [...pot.winners] })),
+    pot: middleOf(game),
     smallBlind: game.smallBlind,
     bigBlind: game.bigBlind,
     canDeal: canDeal(game),
@@ -849,8 +865,18 @@ function settle(game: Game, live: Player[]): void {
 
   game.pots = buildPots(game.players)
   // The ante is nobody's bet, so it is not one of the levels the pots are cut
-  // by: it is added to the main pot, where every seat that paid it can win it.
-  if (game.antePaid > 0 && game.pots.length > 0) game.pots[0].amount += game.antePaid
+  // by: it is added to the main pot, and everybody dealt in may win it. That
+  // last part is not a formality — a stack as short as the ante is paid before
+  // the blinds, holds no bet at any level, and would otherwise stand in no pot
+  // and lose the chips it went all-in with.
+  if (game.antePaid > 0) {
+    if (game.pots.length === 0) game.pots.push({ amount: 0, seats: [], winners: [] })
+    const main = game.pots[0]
+    main.amount += game.antePaid
+    for (const player of game.players) {
+      if (player.inHand && !main.seats.includes(player.seat)) main.seats.push(player.seat)
+    }
+  }
   for (const pot of game.pots) {
     const contenders = pot.seats.filter((seat) => live.some((player) => player.seat === seat))
     // A pot nobody who stayed in reached could only come from a folded player's

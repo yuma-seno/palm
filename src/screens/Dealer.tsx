@@ -85,7 +85,7 @@ export function Dealer({
     )
   }
 
-  const pot = state.players.reduce((sum, player) => sum + player.totalBet, 0)
+  const { pot } = state
   // The room deals and opens on its own timer; the hand it does not deal itself
   // is the one a showdown decided, and that one waits for this button. A street
   // still waiting is the room's to open too, so the board offers no move for it.

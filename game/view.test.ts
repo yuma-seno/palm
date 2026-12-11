@@ -295,6 +295,20 @@ describe('what the table reads from a seat across it', () => {
 })
 
 describe('the state the dealer is sent', () => {
+  it('shows the pot the players see, ante included', () => {
+    let game = createGame({ roomId: 'room', dealer: 'host', smallBlind: 2, bigBlind: 5, ante: 5 })
+    for (const seat of [0, 1]) {
+      const joined = joinSeat(game, seat, `player-${seat}`)
+      if (!joined.ok) throw new Error(joined.code)
+      game = joined.game
+    }
+    game = startHand(game, lowRandom)
+    // The small blind's two, the big blind's five, and the ante: the board and
+    // the phones read the same pot, and the board does not add it up itself.
+    expect(dealerViewFor(game).pot).toBe(2 + 5 + 5)
+    expect(viewFor(game, 0).pot).toBe(dealerViewFor(game).pot)
+  })
+
   it('is the public table, with the board it has opened and nobody’s hand', () => {
     const view = dealerViewFor(startHand(hosted([0, 1]), lowRandom))
     expect(Object.keys(view).sort()).toEqual([
@@ -308,6 +322,7 @@ describe('the state the dealer is sent', () => {
       'lastRaise',
       'phase',
       'players',
+      'pot',
       'pots',
       'roomId',
       'seats',

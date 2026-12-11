@@ -104,6 +104,8 @@ const board: DealerState = {
   awaitingReveal: true,
   currentBet: 250,
   lastRaise: 250,
+  // The seats' totalBet above, which is what the board shows (no ante at 25/50).
+  pot: 4300,
   pots: [],
   smallBlind: 25,
   bigBlind: 50,

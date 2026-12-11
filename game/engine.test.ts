@@ -18,6 +18,7 @@ import {
   type ErrorCode,
   type Game,
 } from './engine'
+import { compare, evaluate } from './hand'
 import { lowRandom, parseCards } from './testing'
 
 function table(seats: number[], stacks?: number[]): Game {
@@ -699,6 +700,45 @@ describe('the big blind ante', () => {
     expect(playerAt(game, winner)!.stack).toBe(
       DEFAULT_STACK + (winner === small ? 5 + 5 : 5),
     )
+  })
+
+  it('lets a big blind all-in on the ante alone win the pot', () => {
+    // Five chips at 2/5 with a 5 ante: the ante takes the whole stack before the
+    // blind, so this seat holds no bet at any level and the split the pots are
+    // cut by never puts it in a pot. It is still dealt in, and still can win.
+    let game = createGame({
+      roomId: 'room',
+      smallBlind: 2,
+      bigBlind: 5,
+      ante: 5,
+      startingStack: 5,
+    })
+    for (const seat of [0, 1]) {
+      const joined = joinSeat(game, seat, null)
+      if (!joined.ok) throw new Error(joined.code)
+      game = joined.game
+    }
+    game = startHand(game, lowRandom)
+    const { small, big } = game.blinds as { small: number; big: number }
+    expect(playerAt(game, big)!.totalBet).toBe(0)
+    game = play(game, small, { action: 'call' })
+    while (game.phase !== 'showdown') {
+      game = game.toAct === null ? reveal(game) : play(game, game.toAct, { action: 'check' })
+    }
+
+    // Both stacks went in, five each, and the ante is the whole of the big
+    // blind's: one pot of ten, both of them in it.
+    expect(game.pots).toHaveLength(1)
+    expect(game.pots[0].amount).toBe(10)
+    expect(game.pots[0].seats).toContain(big)
+    const handOf = (seat: number) =>
+      evaluate([...playerAt(game, seat)!.hole, ...game.community])
+    const better = compare(handOf(big), handOf(small))
+    expect(better).not.toBe(0)
+    const winner = better > 0 ? big : small
+    expect(game.pots[0].winners).toEqual([winner])
+    expect(playerAt(game, winner)!.stack).toBe(10)
+    expect(playerAt(game, better > 0 ? small : big)!.stack).toBe(0)
   })
 
   it('is nothing at all unless the room asks for it', () => {
