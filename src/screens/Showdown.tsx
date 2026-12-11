@@ -17,15 +17,26 @@ import { formatAmount, formatSigned, type TableState } from '../game'
  * so a player who is done has to be able to say so from the screen that says the
  * hand is over. It sits at the bottom edge, away from the line about the next
  * hand, so the two are never read as one thing.
+ *
+ * The way back is here too. Stepping away folds the seat out of the hand it was
+ * in, and if that hand ends the player lands on this screen, where the next hand
+ * is a button or a countdown away and nothing in between puts them back at the
+ * table. The control is the table's — top corner, quietest weight, same size —
+ * because it is the same decision reached from one screen further on. Only the
+ * way back is here: there is no hand on this screen to fold out of, so there is
+ * nothing to step away from.
  */
 export function Showdown({
   state,
   onLeave,
+  onAway,
   warnLostSeat = false,
   armed = false,
 }: {
   state: TableState
   onLeave: () => void
+  /** Step back in from the seat this screen was reached on. */
+  onAway: (away: boolean) => void
   warnLostSeat?: boolean
   /** Dev gallery only: show the way out already asking. */
   armed?: boolean
@@ -36,6 +47,28 @@ export function Showdown({
     <div className="screen">
       <Felt />
       <LiveEdge on={false} />
+
+      {/* The table's control, in the place the table keeps it: a seat that is
+          away has this one thing to say here, so the button appears only for it. */}
+      {state.away && (
+        <button
+          type="button"
+          onClick={() => onAway(false)}
+          style={{
+            position: 'absolute',
+            right: 8,
+            top: 'calc(var(--safe-top) + 2px)',
+            minWidth: 44,
+            minHeight: 44,
+            padding: '10px 14px',
+            fontSize: 12,
+            letterSpacing: '0.08em',
+            color: 'var(--fg)',
+          }}
+        >
+          復席
+        </button>
+      )}
 
       {first && (
         <div style={{ position: 'absolute', left: x(74), top: y(214), transform: 'rotate(-6deg)' }}>

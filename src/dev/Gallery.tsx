@@ -30,6 +30,8 @@ import type { PlayerStats } from '../../game/stats'
  * 05a is the seat that has stepped away: the word at the top says 離席中 in the
  * place the turn would take, and the only control left on the felt is the way
  * back. The room keeps the seat, so nothing else about the screen changes.
+ * 09a is the same seat one screen later, on the showdown a hand ended on while
+ * it was away: the way back is the only thing the screen adds for it.
  *
  * 04c, 04w, 09c and 12f are the states issue #68 holds open: the way out of a
  * room while it is asking, the same question with the guest's warning under it,
@@ -183,6 +185,7 @@ const screens: Record<string, ReactNode> = {
   '09': (
     <Showdown
       onLeave={noop}
+      onAway={noop}
       state={{
         ...idle,
         phase: 'showdown',
@@ -192,9 +195,26 @@ const screens: Record<string, ReactNode> = {
       }}
     />
   ),
+  // 09a is 09 for a seat that is still away: the hand ended while it was gone,
+  // and the way back is here rather than only on the table the next hand starts on.
+  '09a': (
+    <Showdown
+      onLeave={noop}
+      onAway={noop}
+      state={{
+        ...idle,
+        phase: 'showdown',
+        away: true,
+        stack: 1875,
+        handName: 'フラッシュ',
+        delta: 375,
+      }}
+    />
+  ),
   '09c': (
     <Showdown
       onLeave={noop}
+      onAway={noop}
       armed
       state={{
         ...idle,
@@ -210,6 +230,7 @@ const screens: Record<string, ReactNode> = {
   '09d': (
     <Showdown
       onLeave={noop}
+      onAway={noop}
       state={{
         ...idle,
         phase: 'showdown',
