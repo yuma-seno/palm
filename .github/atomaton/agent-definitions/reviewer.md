@@ -137,15 +137,20 @@ there rather than widening this gate into a scan.
 ## A finding with nowhere to return to
 
 The directive line below returns findings to the agent the `Opened by` line names,
-and it has nowhere to land when the pull request has already merged. When the
-finding is a defect in the work itself and this run sits on an issue, file it with
-`create_sub_issue` under this run's own issue: the run that issue starts branches
-from the tree the defect lives on, so the fix lands where the fix belongs. Do not
-reach for `create_root_issue` for it. A root issue's run starts checked out on the
-base branch, where code that exists only on an unmerged tree does not exist at
-all — the run can verify the defect and hand back a patch, and can open no pull
-request that fixes it. `create_root_issue` keeps its own purpose: a defect in the
-tools, or a decision somebody has to make.
+and it has nowhere to land once the pull request has merged: the merge deletes
+the head branch, and the run that could act on the finding has ended. Before
+the merge that line is the route; this section is only about after it. The fix
+belongs on the branch the pull request merged into, and nothing this run can
+reach puts work there: `create_sub_issue` links only under this run's own
+issue, whose branch the merge just deleted, so a child filed under it is cut
+from a parent branch recreated at this run's checkout — the base branch, where
+code that lived on the merged tree does not exist. Do not start anything.
+Write the finding in your closing message on this thread, naming the issue
+that owns the branch the fix belongs on and that branch by name; linking the
+report there is a person's action. `create_root_issue` is not the route
+either: a root issue's run starts checked out on the base branch too, and
+cannot open the pull request that fixes it. It keeps its own purpose — a
+defect in the tools, or a decision somebody has to make.
 
 ## Outcome
 
