@@ -28,6 +28,7 @@ export function Table({
   onAction,
   onHintDone,
   peek,
+  arm,
   carried,
 }: {
   state: TableState
@@ -36,13 +37,15 @@ export function Table({
   onHintDone: () => void
   /** Dev gallery only: hold the hand's lifted state open without a gesture. */
   peek?: boolean
+  /** Dev gallery only: hold the armed fold carry open without a gesture. */
+  arm?: boolean
   /** Dev gallery only: show chips mid-carry, as if a drag were running. */
   carried?: { drag: DragView; from: { x: number; y: number } }
 }) {
   const root = useRef<HTMLDivElement>(null)
   const [lineY, setLineY] = useState(500)
   const [heldPeek, setPeeking] = useState(false)
-  const peeking = peek ?? heldPeek
+  const peeking = peek ?? arm ?? heldPeek
   const [folded, setFolded] = useState(false)
   const grabFrom = useRef({ x: 0, y: 0 })
   const longPress = useRef(0)
@@ -173,6 +176,7 @@ export function Table({
           folded={folded}
           dimmed={carrying}
           peek={peek}
+          arm={arm}
           onPeek={setPeeking}
           onFold={fold}
         />
