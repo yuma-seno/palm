@@ -20,7 +20,8 @@ import type { PlayerStats } from '../../game/stats'
  * chips mid-carry. They are injected (`peek` / `carried`), not driven, so the
  * gallery can show them without exercising the gesture itself. `06n` is 06
  * with nothing to call, which is the only state where a knock is a check — the
- * gesture needs somewhere to be exercised.
+ * gesture needs somewhere to be exercised. `07s` is 07 on a river that made a
+ * straight flush, which is the longest row the odds panel has to draw.
  *
  * 07f and 08p are the states issue #67's changes hold open: the fold carry
  * armed past the threshold (`arm`) and a carry past the confirm line
@@ -120,6 +121,32 @@ const screens: Record<string, ReactNode> = {
   ),
   '07f': (
     <Table state={{ ...idle, isTurn: true }} arm showHint={false} onAction={noop} onHintDone={noop} />
+  ),
+  // 07s is 07 with a straight flush on the river: the longest row the odds
+  // panel ever draws, beside the cards it must not touch.
+  '07s': (
+    <Table
+      state={{
+        ...idle,
+        phase: 'river',
+        holeCards: [
+          { rank: 5, suit: 's' },
+          { rank: 6, suit: 's' },
+        ],
+        community: [
+          { rank: 7, suit: 's' },
+          { rank: 8, suit: 's' },
+          { rank: 2, suit: 'c' },
+          { rank: 13, suit: 'd' },
+          { rank: 9, suit: 's' },
+        ],
+        isTurn: true,
+      }}
+      peek
+      showHint={false}
+      onAction={noop}
+      onHintDone={noop}
+    />
   ),
   '08': (
     <Table
