@@ -156,6 +156,7 @@ export function Table({
       {state.holeCards.length > 0 && (
         <Hand
           cards={state.holeCards}
+          community={state.community}
           folded={folded}
           dimmed={drag !== null}
           onPeek={setPeeking}

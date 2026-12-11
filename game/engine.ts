@@ -308,7 +308,7 @@ export function act(
   return { ok: true, game: next }
 }
 
-/** What one player is told about the game: their own cards and nobody else's. */
+/** What one player is told about the game: their own cards, and the board. */
 export interface ClientState {
   roomId: string
   phase: Phase
@@ -316,6 +316,15 @@ export interface ClientState {
   /** How many seats this room has: the seat numbers this client may ask for. */
   seats: number
   holeCards: Card[]
+  /**
+   * The cards of the board that have been dealt so far, empty before the flop.
+   * This is public information — the board sits on the table between the
+   * players, where everyone can read it — so every seat gets the same list.
+   * Hole cards stay the opposite: this function is the only producer of a
+   * client state, and it reads one player, so nothing from another player's
+   * hand can reach it.
+   */
+  community: Card[]
   stack: number
   /** Chips this player has committed in the current round. */
   bet: number
@@ -337,10 +346,9 @@ export interface ClientState {
 }
 
 /**
- * Build the snapshot for one seat. Nothing from another player's hand can reach
- * it: this function is the only producer of a client state, and it reads one
- * player. The community cards are left out on purpose — the board is on the
- * table between the players, and a phone shows its owner's own information.
+ * Build the snapshot for one seat: their own cards, and the public board.
+ * Nothing from another player's hand can reach it — this function is the only
+ * producer of a client state, and it reads one player.
  */
 export function viewFor(game: Game, seat: number | null): ClientState {
   const player = seat === null ? null : playerAt(game, seat)
@@ -350,6 +358,7 @@ export function viewFor(game: Game, seat: number | null): ClientState {
     seat: player === null ? null : player.seat,
     seats: game.seats,
     holeCards: player === null ? [] : [...player.hole],
+    community: [...game.community],
     stack: player === null ? 0 : player.stack,
     bet: player === null ? 0 : player.bet,
     isTurn: player !== null && game.toAct === player.seat,

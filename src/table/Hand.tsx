@@ -1,8 +1,10 @@
-import { useRef, useState } from 'react'
+import { useMemo, useRef, useState } from 'react'
 import { motion } from 'motion/react'
 import { CardBack, CardFace } from '../ui/Card'
+import { OddsPanel } from './OddsPanel'
 import { thumb, x, HAND_CY } from '../ui/design'
 import { usePrefersReducedMotion } from '../ui/usePrefersReducedMotion'
+import { handOdds } from '../../game/odds'
 import type { Card } from '../game'
 
 const W = 96
@@ -24,18 +26,26 @@ const REST = [
  */
 export function Hand({
   cards,
+  community,
   folded,
   dimmed,
   onPeek,
   onFold,
 }: {
   cards: Card[]
+  community: Card[]
   folded: boolean
   dimmed: boolean
   onPeek: (peeking: boolean) => void
   onFold: () => void
 }) {
   const [peeking, setPeeking] = useState(false)
+  // The odds are sampled on the first peek and recomputed on each new street
+  // after that — never on the render that only dealt the street out, which the
+  // player may not be looking at. The memo is keyed by the cards themselves.
+  const [peekedOnce, setPeekedOnce] = useState(false)
+  const key = [...cards, ...community].map((card) => `${card.rank}${card.suit}`).join('')
+  const odds = useMemo(() => (peekedOnce ? handOdds(cards, community) : []), [key, peekedOnce])
   // Lifting a card is the one movement rule 6 replaces; the face still comes
   // in on a 120ms crossfade, so pressing is as legible as it was.
   const still = usePrefersReducedMotion()
@@ -48,6 +58,7 @@ export function Hand({
     event.currentTarget.setPointerCapture(event.pointerId)
     origin.current = event.clientY
     setPeeking(true)
+    setPeekedOnce(true)
     onPeek(true)
   }
 
@@ -94,6 +105,7 @@ export function Hand({
       onPointerUp={end}
       onPointerCancel={end}
     >
+      <OddsPanel odds={odds} peeking={peeking} />
       {cards.map((card, index) => (
         <motion.div
           key={index}
