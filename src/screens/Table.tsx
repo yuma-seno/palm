@@ -6,6 +6,7 @@ import { DragLayer } from '../table/DragLayer'
 import { FirstHint } from '../table/FirstHint'
 import { Hand } from '../table/Hand'
 import { Knock } from '../table/Knock'
+import { OddsPanel } from '../table/OddsPanel'
 import { Stack } from '../table/Stack'
 import { useBetDrag } from '../table/useBetDrag'
 import { Felt } from '../ui/Felt'
@@ -14,6 +15,7 @@ import { Y_COMMIT, y, Y_STATE } from '../ui/design'
 import { enterFullscreenOnce } from '../fullscreenOnce'
 import { vibrate } from '../haptics'
 import { sound } from '../sound'
+import { handOdds, type CategoryOdds } from '../../game/odds'
 import type { Action, TableState } from '../game'
 
 /**
@@ -35,6 +37,8 @@ export function Table({
   const root = useRef<HTMLDivElement>(null)
   const [lineY, setLineY] = useState(500)
   const [peeking, setPeeking] = useState(false)
+  const [odds, setOdds] = useState<CategoryOdds[]>([])
+  const oddsOf = useRef<{ cards: string; odds: CategoryOdds[] } | null>(null)
   const [folded, setFolded] = useState(false)
   const grabFrom = useRef({ x: 0, y: 0 })
   const longPress = useRef(0)
@@ -92,6 +96,22 @@ export function Table({
     if (!state.isTurn || drag !== null) return
     grabFrom.current = centreOf(event.currentTarget)
     begin('call', event, state.callAmount)
+  }
+
+  // Lifting the cards is the only thing that asks for the odds, so they are
+  // sampled here rather than on a render: sampling a preflop board walks a few
+  // thousand runouts, and the felt deals a street on renders of its own. The
+  // result is kept per set of cards, so pressing again costs nothing.
+  const peek = (on: boolean) => {
+    setPeeking(on)
+    if (!on) return
+    const cards = [...state.holeCards, ...state.community]
+      .map((card) => `${card.rank}${card.suit}`)
+      .join('')
+    if (oddsOf.current?.cards !== cards) {
+      oddsOf.current = { cards, odds: handOdds(state.holeCards, state.community) }
+    }
+    setOdds(oddsOf.current.odds)
   }
 
   const fold = () => {
@@ -156,13 +176,14 @@ export function Table({
       {state.holeCards.length > 0 && (
         <Hand
           cards={state.holeCards}
-          community={state.community}
           folded={folded}
           dimmed={drag !== null}
-          onPeek={setPeeking}
+          onPeek={peek}
           onFold={fold}
         />
       )}
+
+      <OddsPanel odds={odds} peeking={peeking} />
 
       {drag !== null && <DragLayer drag={drag} from={grabFrom.current} />}
 

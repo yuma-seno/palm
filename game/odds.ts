@@ -122,8 +122,3 @@ function walkCombinations(
   }
   walk(0)
 }
-
-/**
- * Memoised use is the caller's business — the peek asks for the same cards on
- * every press, so the component wraps this in a memo keyed by the cards.
- */
