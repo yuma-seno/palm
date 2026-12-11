@@ -260,7 +260,14 @@ function RoomRoute({ code, session }: { code: string; session: Session | null })
   if (state.phase === 'waiting')
     return <SeatWait seat={state.seat} onLeave={leave} warnLostSeat={seatNotComingBack} />
   if (state.phase === 'showdown')
-    return <Showdown state={state} onLeave={leave} warnLostSeat={seatNotComingBack} />
+    return (
+      <Showdown
+        state={state}
+        onLeave={leave}
+        onAway={setAway}
+        warnLostSeat={seatNotComingBack}
+      />
+    )
 
   const send = (action: Action, amount?: number) => act(action, amount)
 
