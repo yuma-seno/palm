@@ -88,6 +88,7 @@ describe('the state a client is sent', () => {
 
     expect(Object.keys(first).sort()).toEqual([
       'actionResult',
+      'away',
       'bet',
       'bigBlind',
       'callAmount',
@@ -140,6 +141,7 @@ describe('the state a client is sent', () => {
       actionResult: null,
       handName: null,
       delta: 0,
+      away: false,
     })
 
     const joined = joinSeat(game, 2, null)

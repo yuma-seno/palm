@@ -198,7 +198,7 @@ function DealerRoute({ code, session }: { code: string; session: Session }) {
 
 function RoomRoute({ code, session }: { code: string; session: Session | null }) {
   const player = usePlayerToken(session)
-  const { state, connection, error, act } = useRoom(code, player.token)
+  const { state, connection, error, act, setAway } = useRoom(code, player.token)
   const [hintSeen, setHintSeen] = useState(() => localStorage.getItem(HINT_KEY) === 'seen')
 
   // The way out of a room is on its screens, not on the browser's back button —
@@ -269,6 +269,7 @@ function RoomRoute({ code, session }: { code: string; session: Session | null })
       state={state}
       showHint={!hintSeen && state.isTurn}
       onAction={send}
+      onAway={setAway}
       onHintDone={hintDone}
     />
   )

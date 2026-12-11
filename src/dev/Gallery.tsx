@@ -27,6 +27,10 @@ import type { PlayerStats } from '../../game/stats'
  * armed past the threshold (`arm`) and a carry past the confirm line
  * (`past`). They sit beside 07 and 08 so the states #66 added keep their keys.
  *
+ * 05a is the seat that has stepped away: the word at the top says 離席中 in the
+ * place the turn would take, and the only control left on the felt is the way
+ * back. The room keeps the seat, so nothing else about the screen changes.
+ *
  * 04c, 04w, 09c and 12f are the states issue #68 holds open: the way out of a
  * room while it is asking, the same question with the guest's warning under it,
  * the showdown's, and the statistics screen after the read failed. They are
@@ -56,6 +60,7 @@ const idle: TableState = {
   actionResult: null,
   handName: null,
   delta: 0,
+  away: false,
 }
 
 const room: Room = { code: '7QF2', smallBlind: 25, bigBlind: 50, seats: 6 }
@@ -107,21 +112,26 @@ const screens: Record<string, ReactNode> = {
   '04': <SeatWait seat={3} onLeave={noop} />,
   '04c': <SeatWait seat={3} onLeave={noop} armed />,
   '04w': <SeatWait seat={3} onLeave={noop} armed warnLostSeat />,
-  '05': <Table state={idle} showHint={false} onAction={noop} onHintDone={noop} />,
-  '06': <Table state={{ ...idle, isTurn: true }} showHint={false} onAction={(a, n) => console.log('action', a, n)} onHintDone={noop} />,
+  '05': <Table state={idle} showHint={false} onAction={noop} onAway={noop} onHintDone={noop} />,
+  // 05a is the seat that has stepped away: the word at the top says so and the
+  // one control on the felt is the way back. The room keeps the seat and the
+  // chips on it, so nothing else on this screen changes.
+  '05a': <Table state={{ ...idle, away: true }} showHint={false} onAction={noop} onAway={noop} onHintDone={noop} />,
+  '06': <Table state={{ ...idle, isTurn: true }} showHint={false} onAction={(a, n) => console.log('action', a, n)} onAway={noop} onHintDone={noop} />,
   '06n': (
     <Table
       state={{ ...idle, isTurn: true, callAmount: 0, minBet: 175 }}
       showHint={false}
       onAction={(a, n) => console.log('action', a, n)}
+      onAway={noop}
       onHintDone={noop}
     />
   ),
   '07': (
-    <Table state={{ ...idle, isTurn: true }} peek showHint={false} onAction={noop} onHintDone={noop} />
+    <Table state={{ ...idle, isTurn: true }} peek showHint={false} onAction={noop} onAway={noop} onHintDone={noop} />
   ),
   '07f': (
-    <Table state={{ ...idle, isTurn: true }} arm showHint={false} onAction={noop} onHintDone={noop} />
+    <Table state={{ ...idle, isTurn: true }} arm showHint={false} onAction={noop} onAway={noop} onHintDone={noop} />
   ),
   // 07s is 07 with a straight flush on the river: the longest row the odds
   // panel ever draws, beside the cards it must not touch.
@@ -146,6 +156,7 @@ const screens: Record<string, ReactNode> = {
       peek
       showHint={false}
       onAction={noop}
+      onAway={noop}
       onHintDone={noop}
     />
   ),
@@ -155,6 +166,7 @@ const screens: Record<string, ReactNode> = {
       carried={{ drag: { kind: 'bet', x: 195, y: 430, amount: 375, past: false }, from: { x: 348, y: 792 } }}
       showHint={false}
       onAction={noop}
+      onAway={noop}
       onHintDone={noop}
     />
   ),
@@ -164,6 +176,7 @@ const screens: Record<string, ReactNode> = {
       carried={{ drag: { kind: 'bet', x: 195, y: 300, amount: 375, past: true }, from: { x: 348, y: 792 } }}
       showHint={false}
       onAction={noop}
+      onAway={noop}
       onHintDone={noop}
     />
   ),
@@ -207,7 +220,7 @@ const screens: Record<string, ReactNode> = {
       }}
     />
   ),
-  '10': <Table state={{ ...idle, isTurn: true }} showHint onAction={noop} onHintDone={noop} />,
+  '10': <Table state={{ ...idle, isTurn: true }} showHint onAction={noop} onAway={noop} onHintDone={noop} />,
   '11': <AfterGame busy={false} error={null} onContinue={noop} onLater={noop} />,
   '12': <Stats stats={played} failed={false} onBack={noop} onRetry={noop} />,
   '12e': <Stats stats={none} failed={false} onBack={noop} onRetry={noop} />,

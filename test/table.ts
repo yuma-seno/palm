@@ -16,6 +16,8 @@ export interface WireState {
   isTurn: boolean
   callAmount: number
   actionResult: unknown
+  /** Whether this player has stepped away: the seat is held, the hands are not dealt to it. */
+  away: boolean
 }
 
 /** The messages a player's socket receives. */
