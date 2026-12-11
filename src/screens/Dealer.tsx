@@ -8,14 +8,13 @@ import { Felt } from '../ui/Felt'
 import { LeaveConfirm } from '../ui/LeaveConfirm'
 import { LiveEdge } from '../ui/LiveEdge'
 import { Pill } from '../ui/Pill'
-import { dealerMove } from '../dealerMove'
 import type { Connection } from '../room'
 
 /**
  * The room creator's screen: the board itself, lying on the table in landscape
- * while the players hold their own phones. Two moves are here — deal a hand, and
- * open the street the betting just closed — because those are the dealer's work
- * at a real table. Everything else at the table is the players'.
+ * while the players hold their own phones. The room deals and opens by itself,
+ * so the one move left here is the hand it leaves standing — the one a showdown
+ * decided by comparing hands — and the board says what else it is waiting for.
  *
  * The board is landscape even in an upright hand: it is turned on the spot there
  * (see `boardBox`) rather than the phone being asked to turn.
@@ -61,14 +60,12 @@ export function Dealer({
   connection,
   error,
   onDeal,
-  onReveal,
   onLeave,
 }: {
   state: DealerState | null
   connection: Connection
   error: string | null
   onDeal: () => void
-  onReveal: () => void
   onLeave: () => void
 }) {
   const board = useBoard()
@@ -91,7 +88,13 @@ export function Dealer({
   }
 
   const pot = state.players.reduce((sum, player) => sum + player.totalBet, 0)
-  const next = dealerMove({ canDeal: state.canDeal, canReveal: state.awaitingReveal }, state.phase)
+  // The room deals and opens on its own timer; the hand it does not deal itself
+  // is the one a showdown decided, and that one waits for this button. A street
+  // still waiting is the room's to open too, so the board offers no move for it.
+  const next =
+    state.canDeal && state.wentToShowdown
+      ? { label: '次のハンドを配る', press: onDeal }
+      : null
 
   return (
     <div className="screen gesture" style={boardStyle(board)} onPointerDown={enterFullscreenOnce}>
@@ -195,7 +198,7 @@ export function Dealer({
 
       {next !== null && (
         <Pill
-          onPress={next.move === 'deal' ? onDeal : onReveal}
+          onPress={next.press}
           style={{ left: '50%', right: 'auto', width: 240, marginLeft: -120, bottom: 16 }}
         >
           <span style={{ fontSize: 15 }}>{next.label}</span>
@@ -311,12 +314,12 @@ function took(winners: number[]): string {
 }
 
 function statusOf(state: DealerState): string {
-  if (state.awaitingReveal) return '場を開いてください'
-  if (state.phase === 'showdown') return 'ショーダウン'
+  if (state.awaitingReveal) return 'まもなく場を開きます'
+  if (state.phase === 'showdown') return state.wentToShowdown ? 'ショーダウン（役で勝負）' : 'ショーダウン'
   if (state.phase === 'waiting') {
     return state.players.length < MIN_PLAYERS
       ? `着席を待っています（${state.players.length}人）`
-      : 'はじめられます'
+      : 'まもなく配ります'
   }
   return 'ベット中'
 }

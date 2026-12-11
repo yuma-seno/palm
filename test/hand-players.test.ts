@@ -83,6 +83,17 @@ async function seat(token: string, room: string, seatNumber: number): Promise<Cl
 /** Wait for the room to deal the next hand to every player at the table. */
 async function dealt(table: Client[], dealer: Client<DealerWire>): Promise<void> {
   const marks = table.map((client) => client.log.length)
+  // The room deals itself once the seats are filled, so the hand may already be
+  // on the felt: a deal sent then is refused as wrong_phase and says nothing.
+  const already = table.some((client) => latest(client)?.phase === 'preflop')
+  if (already) {
+    await Promise.all(
+      table.map((client, index) =>
+        until(client, (message) => message.state?.phase === 'preflop', marks[index]),
+      ),
+    )
+    return
+  }
   const dealerMark = dealer.log.length
   dealer.send({ type: 'dealer', action: 'deal' })
   const answer = await until(
@@ -90,7 +101,16 @@ async function dealt(table: Client[], dealer: Client<DealerWire>): Promise<void>
     (message) => message.type === 'error' || message.type === 'dealer_state',
     dealerMark,
   )
-  if (answer.type === 'error') throw new Error(`deal: ${answer.code}`)
+  if (answer.type === 'error') {
+    // The room's own deal landed between the check and this one: the hand is
+    // going out anyway, so the answer to wait for is the players'.
+    await Promise.all(
+      table.map((client, index) =>
+        until(client, (message) => message.state?.phase === 'preflop', marks[index]),
+      ),
+    )
+    return
+  }
   await Promise.all(
     table.map((client, index) =>
       until(client, (message) => message.state?.phase === 'preflop', marks[index]),
@@ -98,29 +118,42 @@ async function dealt(table: Client[], dealer: Client<DealerWire>): Promise<void>
   )
 }
 
-/** The dealer opens the street the betting just closed, and every player hears it. */
-async function reveal(table: Client[], dealer: Client<DealerWire>): Promise<void> {
-  const marks = table.map((client) => client.log.length)
-  dealer.send({ type: 'dealer', action: 'reveal' })
-  await Promise.all(
-    table.map((client, index) => until(client, (message) => message.state !== undefined, marks[index])),
-  )
-}
-
-/** The hand in front of the table as the room has it, or undefined while nothing is dealt. */
+/**
+ * The hand in front of the table as the room has it, or undefined while nothing
+ * is dealt.
+ */
 function phaseOf(table: Client[]): string | undefined {
   return latest(table[0])?.phase
 }
 
-/** Play the hand out: whoever is to act calls what is owed, or checks. */
+/**
+ * Play the hand out: whoever is to act calls what is owed, or checks. The room
+ * opens a closed street of its own two seconds after the betting, so an opening
+ * is only sent by hand when the room's own one has not landed yet — the reveal
+ * that arrives second is refused and changes nothing, which is what lets the
+ * hand go on rather than hang on a move the room has already made.
+ */
 async function playHand(table: Client[], dealer: Client<DealerWire>): Promise<void> {
   for (let step = 0; step < 200; step += 1) {
     if (phaseOf(table) === 'showdown') return
     const actor = table.findIndex((client) => latest(client)?.isTurn === true)
     if (actor === -1) {
       // Nobody is to act and the hand has not settled: the betting closed, and
-      // the next street is the dealer's to open.
-      await reveal(table, dealer)
+      // the next street is opened — by the room on its own two-second wait, or
+      // by hand here, which the room refuses when it got there first.
+      const marks = table.map((client) => client.log.length)
+      dealer.send({ type: 'dealer', action: 'reveal' })
+      await new Promise((resolve) => setTimeout(resolve, 100))
+      if (table.every((client, index) => client.log.length === marks[index])) {
+        // Nothing came back: the street is waiting for the room's own clock, so
+        // wait for the state it sends rather than ask again.
+        await until(table[0], (m) => m.state !== undefined, marks[0])
+      }
+      await Promise.all(
+        table.map((client, index) =>
+          until(client, (message) => message.state !== undefined, marks[index]),
+        ),
+      )
       continue
     }
     const state = latest(table[actor]) as WireState
@@ -229,6 +262,64 @@ test(
     // The account four sit in the other test: the write path itself is known to
     // work, so an empty room here says the guests are the reason.
     expect(await handRows(code)).toEqual([])
+  },
+  30_000,
+)
+
+test(
+  'a player who steps away is written down as the fold it is',
+  async () => {
+    const accounts = [await register('Alice'), await register('Bob'), await register('Carol')]
+    const host = await register('Host')
+    const code = await newRoom(host.body.token, { smallBlind: 10, bigBlind: 20, seats: 3 })
+    const dealer = await open<DealerWire>(host.body.token, code, 'dealer')
+    await until(dealer, () => true)
+
+    const table: Client[] = []
+    for (const [seatNumber, account] of accounts.entries()) {
+      table.push(await seat(account.body.token, code, seatNumber))
+    }
+    // The room deals itself once the seats fill — this test reads the hand that
+    // deals around an away seat, so it takes the one the room dealt rather than
+    // asking the dealer's connection for another.
+    await until(table[0], (m) => m.state?.phase === 'preflop')
+    // The button acts first three-handed, and it leaves the table without
+    // acting: the fold is the room's, not the player's. Two players are still
+    // in the hand, so it plays on — the walk below takes it to the showdown.
+    const leaver = table.findIndex((client) => latest(client)?.isTurn === true)
+    expect(leaver).toBeGreaterThanOrEqual(0)
+    const marks = table.map((client) => client.log.length)
+    table[leaver].send({ type: 'away', away: true })
+    await until(table[leaver], (m) => m.state?.away === true, marks[leaver])
+    await playHand(table, dealer)
+
+    // The statistics have no column for stepping away: the hand they left is a
+    // fold, so it is counted as one — a fold on the street it happened on, no
+    // flop seen, and nothing at the showdown.
+    const rows = await handRows(code)
+    expect(rows).toHaveLength(3)
+    const folded = rows.filter((row) => row.folded_on !== null)
+    expect(folded).toHaveLength(1)
+    expect(folded[0]).toMatchObject({
+      seat: leaver,
+      folded_on: 'preflop',
+      saw_flop: 0,
+      went_showdown: 0,
+      won_hand: 0,
+    })
+    const stayed = rows.filter((row) => row.folded_on === null)
+    expect(stayed).toHaveLength(2)
+    expect(stayed.every((row) => row.saw_flop === 1 && row.went_showdown === 1)).toBe(true)
+
+    // Stepping away after the hand is over changes no hand: the rows of the hand
+    // that just settled are written once, so this adds none. The room's clock
+    // deals the next hand meanwhile, and the fold this seat's flag makes then is
+    // a fold of nothing — it is not in a hand to fold out of.
+    const other = (leaver + 1) % table.length
+    const mark = table[other].log.length
+    table[other].send({ type: 'away', away: true })
+    await until(table[other], (m) => m.state?.away === true, mark)
+    expect(await handRows(code)).toHaveLength(3)
   },
   30_000,
 )

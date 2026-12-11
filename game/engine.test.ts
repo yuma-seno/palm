@@ -10,6 +10,7 @@ import {
   leaveSeat,
   playerAt,
   revealStreet,
+  setAway,
   startHand,
   type ActionType,
   type ErrorCode,
@@ -193,6 +194,8 @@ describe('betting', () => {
     let game = startHand(table([0, 1]), lowRandom)
     game = play(game, 0, { action: 'fold' })
     expect(game.phase).toBe('showdown')
+    // The hand ended on the fold: nobody's cards were read.
+    expect(game.wentToShowdown).toBe(false)
     // The small blind's 10 and the big blind's own 20: the uncalled half of the
     // big blind is a pot of its own and comes back the same way.
     expect(game.pots.reduce((sum, pot) => sum + pot.amount, 0)).toBe(30)
@@ -217,6 +220,7 @@ describe('betting', () => {
     expect(game.community).toHaveLength(5)
     expect(game.pots.reduce((sum, pot) => sum + pot.amount, 0)).toBe(60)
     expect(chipsInStacks(game)).toBe(3000)
+    expect(game.wentToShowdown).toBe(true)
   })
 })
 
@@ -277,6 +281,9 @@ describe('all-in', () => {
     expect(playerAt(game, 2)!.stack).toBe(DEFAULT_STACK - 10 + 13)
     expect(playerAt(game, 1)!.stack).toBe(DEFAULT_STACK - 5)
     expect(chipsInStacks(game)).toBe(3 * DEFAULT_STACK)
+    // A tied pot leaves chips on more than one seat, so there is another hand to
+    // deal: `canDeal` reads the stacks after the payout, not which hand won.
+    expect(canDeal(game)).toBe(true)
   })
 })
 
@@ -373,9 +380,34 @@ describe('the dealer', () => {
     let game = startHand(hosted([0, 1]), lowRandom)
     game = play(game, 0, { action: 'fold' })
     expect(game.phase).toBe('showdown')
+    expect(game.wentToShowdown).toBe(false)
     // Every card the players could see was one the dealer opened, and nobody
     // opened one: the felt stays bare at the showdown.
     expect(game.community).toEqual([])
+  })
+
+  it('records whether the hand was decided by comparing hands, and forgets it on the next deal', () => {
+    // Preflop, the player behind folds: the hand is over without a showdown.
+    const folded = play(startHand(hosted([0, 1]), lowRandom), 0, { action: 'fold' })
+    expect(folded.wentToShowdown).toBe(false)
+
+    // Both players stay in to the river, so the hands are read.
+    let game = play(play(startHand(hosted([0, 1]), lowRandom), 0, { action: 'call' }), 1, {
+      action: 'check',
+    })
+    // The betting closed, but no card has been turned over yet: nothing has been
+    // compared.
+    expect(game.wentToShowdown).toBe(false)
+    for (const street of ['flop', 'turn', 'river'] as const) {
+      game = reveal(game)
+      expect(game.phase).toBe(street)
+      game = play(play(game, 1, { action: 'check' }), 0, { action: 'check' })
+    }
+    expect(game.phase).toBe('showdown')
+    expect(game.wentToShowdown).toBe(true)
+
+    // The flag describes the hand just played, so the next one starts clear.
+    expect(startHand(game, lowRandom).wentToShowdown).toBe(false)
   })
 
   it('seats the dealer at its own table, and still deals by hand', () => {
@@ -487,5 +519,124 @@ describe('leaving the table', () => {
     expect(playerAt(game, 1)).toBeNull()
     expect(playerAt(game, 0)!.stack).toBe(DEFAULT_STACK - 10 + 30)
     expect(canDeal(game)).toBe(false)
+  })
+})
+
+describe('stepping away', () => {
+  function stepAway(game: Game, seat: number, away: boolean): Game {
+    const outcome = setAway(game, seat, away)
+    if (!outcome.ok) throw new Error(`seat ${seat} away: ${outcome.code}`)
+    return outcome.game
+  }
+
+  it('folds the seat out of the hand in progress and moves the turn on', () => {
+    let game = startHand(table([0, 1, 2]), lowRandom)
+    // Three-handed the button acts first before the flop.
+    expect(game.toAct).toBe(0)
+
+    game = stepAway(game, 0, true)
+    expect(playerAt(game, 0)).toMatchObject({ away: true, folded: true })
+    // The chips the seat already put in stay in the pot, and the table is not
+    // waiting for a player who is not there.
+    expect(game.phase).toBe('preflop')
+    expect(game.toAct).toBe(1)
+    expect(reject(game, 0, { action: 'check' })).toBe('not_your_turn')
+  })
+
+  it('ends the hand when the seat that steps away was the last one still in it', () => {
+    let game = startHand(table([0, 1]), lowRandom)
+    // Not this player's turn: going away still takes them out of the hand, and
+    // the hand is over because nobody else is in it.
+    game = stepAway(game, 1, true)
+    expect(game.phase).toBe('showdown')
+    expect(game.wentToShowdown).toBe(false)
+    expect(chipsInStacks(game)).toBe(2 * DEFAULT_STACK)
+  })
+
+  it('leaves an all-in seat in the pot it is already in for', () => {
+    let game = play(startHand(table([0, 1, 2]), lowRandom), 0, { action: 'allin' })
+    game = stepAway(game, 0, true)
+    // An all-in player has no decision to make, so there is nothing to fold: the
+    // chips are in the pot and the hand can still pay them.
+    expect(playerAt(game, 0)).toMatchObject({ away: true, allIn: true, folded: false })
+    expect(playerAt(game, 0)!.inHand).toBe(true)
+  })
+
+  it('deals the next hand around a seat that is away, and deals it back in', () => {
+    let game = stepAway(table([0, 1, 2]), 1, true)
+    expect(canDeal(game)).toBe(true)
+
+    game = startHand(game, lowRandom)
+    expect(playerAt(game, 1)).toMatchObject({ inHand: false, hole: [] })
+    expect(game.players.filter((player) => player.inHand).map((player) => player.seat)).toEqual([
+      0, 2,
+    ])
+
+    // Coming back is the flag and nothing else: the hand they missed stays
+    // missed, and the next deal is theirs again.
+    game = play(game, 0, { action: 'fold' })
+    expect(game.phase).toBe('showdown')
+    game = stepAway(game, 1, false)
+    game = startHand(game, lowRandom)
+    expect(playerAt(game, 1)).toMatchObject({ inHand: true })
+    expect(playerAt(game, 1)!.hole).toHaveLength(2)
+  })
+
+  it('waits rather than dealing a hand to one seat', () => {
+    // Heads-up with one seat away leaves one player at the table, which is not a
+    // hand: the room waits for somebody to come back rather than dealing to them.
+    expect(canDeal(stepAway(table([0, 1]), 0, true))).toBe(false)
+  })
+
+  it('refuses a seat nobody is sitting in', () => {
+    expect(setAway(createGame({ roomId: 'room' }), 0, true)).toEqual({
+      ok: false,
+      code: 'not_seated',
+    })
+  })
+
+  it('does not move the turn when a seat that is not to act steps away', () => {
+    const game = startHand(table([0, 1, 2]), lowRandom)
+    expect(game.toAct).toBe(0)
+    // Seat 1 sits behind the player to act. Its fold leaves the turn on seat 0
+    // rather than handing seat 2 the move out of order.
+    const after = stepAway(game, 1, true)
+    expect(playerAt(after, 1)!.folded).toBe(true)
+    expect(after.toAct).toBe(0)
+  })
+
+  it('folds a seat that steps away while a street waits to be opened', () => {
+    // A room with a dealer stops at every close, so seat 1 steps away with the
+    // flop still in the deck and no turn held by anyone.
+    let game = startHand(hosted([0, 1, 2]), lowRandom)
+    game = play(game, 0, { action: 'call' })
+    game = play(game, 1, { action: 'call' })
+    game = play(game, 2, { action: 'check' })
+    expect(game.awaitingReveal).toBe(true)
+
+    game = stepAway(game, 1, true)
+    expect(playerAt(game, 1)).toMatchObject({ away: true, folded: true })
+    expect(game.toAct).toBeNull()
+
+    // Opening the street is what moves the hand on, and the turn it lands on is a
+    // seat that is at the table: the away seat is never asked to act.
+    game = reveal(game)
+    expect(game.phase).toBe('flop')
+    expect(game.toAct).toBe(2)
+  })
+
+  it('ends the hand when the fold under a waiting street leaves one seat in it', () => {
+    // The same state with the fold taking the last other player out: the hand is
+    // over even though the street was never opened, and nothing is left waiting
+    // for the room to open it.
+    let game = startHand(hosted([0, 1]), lowRandom)
+    game = play(game, 0, { action: 'call' })
+    game = play(game, 1, { action: 'check' })
+    expect(game.awaitingReveal).toBe(true)
+
+    game = stepAway(game, 1, true)
+    expect(game.phase).toBe('showdown')
+    expect(game.wentToShowdown).toBe(false)
+    expect(game.awaitingReveal).toBe(false)
   })
 })

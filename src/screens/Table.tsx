@@ -36,6 +36,7 @@ export function Table({
   state,
   showHint,
   onAction,
+  onAway,
   onDealerMove,
   onHintDone,
   peek,
@@ -46,6 +47,8 @@ export function Table({
   state: TableState
   showHint: boolean
   onAction: (action: Action, amount?: number) => void
+  /** Step away from the table, or come back to it. The room keeps the seat. */
+  onAway: (away: boolean) => void
   onDealerMove: (move: DealerAction) => void
   onHintDone: () => void
   /** Dev gallery only: hold the hand's lifted state open without a gesture. */
@@ -179,7 +182,35 @@ export function Table({
       <Felt />
       <LiveEdge on={state.isTurn || move !== null} />
 
-      {state.isTurn && !peeking && (
+      {/* Stepping away, and the way back. It sits in the top corner, as far from
+          the felt's gestures as the screen gets, in the quietest weight the text
+          scale has: it is what a player reaches for when they are putting the
+          phone down, not something to catch on the way to a bet. No question is
+          asked — the seat and the chips on it stay — and the room answers with
+          the snapshot that turns the word below into 離席中. */}
+      <button
+        type="button"
+        onClick={() => onAway(!state.away)}
+        style={{
+          position: 'absolute',
+          right: 8,
+          top: 'calc(var(--safe-top) + 2px)',
+          minWidth: 44,
+          minHeight: 44,
+          padding: '10px 14px',
+          fontSize: 12,
+          letterSpacing: '0.08em',
+          color: state.away ? 'var(--fg)' : 'var(--fg-50)',
+        }}
+      >
+        {state.away ? '復席' : '離席'}
+      </button>
+
+      {/* One word at the top of the felt: whose move it is, or that this seat is
+          not at the table. Away takes the turn's place, because there is no turn
+          to announce — the hand in progress folded this player out of it and the
+          next one is dealt without them. */}
+      {(state.away || (state.isTurn && !peeking)) && (
         <div
           style={{
             position: 'absolute',
@@ -190,10 +221,10 @@ export function Table({
             fontSize: 13,
             letterSpacing: '0.18em',
             textIndent: '0.18em',
-            color: 'var(--acc)',
+            color: state.away ? 'var(--fg-50)' : 'var(--acc)',
           }}
         >
-          あなたの番
+          {state.away ? '離席中' : 'あなたの番'}
         </div>
       )}
 

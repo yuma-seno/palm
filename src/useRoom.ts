@@ -109,5 +109,8 @@ export function useRoom(code: string, token: string | null) {
    */
   const leave = useCallback(() => socket.current?.leave(), [])
 
-  return { state, connection, error, closed, act, leave, deal, reveal }
+  /** Away is the room's state, not this screen's: it comes back in the next snapshot. */
+  const setAway = useCallback((away: boolean) => socket.current?.away(away), [])
+
+  return { state, connection, error, closed, act, setAway, leave, deal, reveal }
 }

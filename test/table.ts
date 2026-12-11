@@ -16,6 +16,8 @@ export interface WireState {
   isTurn: boolean
   callAmount: number
   actionResult: unknown
+  /** Whether this player has stepped away: the seat is held, the hands are not dealt to it. */
+  away: boolean
   /** The dealer's moves, for the one seat whose account is the room's dealer. */
   dealer: { canDeal: boolean; canReveal: boolean } | null
 }
@@ -46,6 +48,7 @@ export interface DealerWireState {
   smallBlind: number
   bigBlind: number
   canDeal: boolean
+  wentToShowdown: boolean
   players: {
     seat: number
     stack: number

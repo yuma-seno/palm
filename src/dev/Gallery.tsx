@@ -28,6 +28,12 @@ import type { PlayerStats } from '../../game/stats'
  * armed past the threshold (`arm`) and a carry past the confirm line
  * (`past`). They sit beside 07 and 08 so the states #66 added keep their keys.
  *
+ * 05a is the seat that has stepped away: the word at the top says 離席中 in the
+ * place the turn would take, and the only control left on the felt is the way
+ * back. The room keeps the seat, so nothing else about the screen changes.
+ * 09a is the same seat one screen later, on the showdown a hand ended on while
+ * it was away: the way back is the only thing the screen adds for it.
+ *
  * 04c, 04w, 09c and 12f are the states issue #68 holds open: the way out of a
  * room while it is asking, the same question with the guest's warning under it,
  * the showdown's, and the statistics screen after the read failed. They are
@@ -67,6 +73,7 @@ const idle: TableState = {
   actionResult: null,
   handName: null,
   delta: 0,
+  away: false,
 }
 
 const room: Room = { code: '7QF2', smallBlind: 25, bigBlind: 50, seats: 6 }
@@ -96,6 +103,7 @@ const board: DealerState = {
   smallBlind: 25,
   bigBlind: 50,
   canDeal: false,
+  wentToShowdown: false,
   players: [
     { seat: 0, stack: 900, bet: 250, totalBet: 750, inHand: true, folded: false, allIn: false, result: null, handName: null },
     { seat: 1, stack: 1200, bet: 0, totalBet: 150, inHand: true, folded: true, allIn: false, result: null, handName: null },
@@ -109,7 +117,7 @@ const board: DealerState = {
 const noop = () => undefined
 
 /** The dealer's moves in a gallery frame: nothing is connected, so they do nothing. */
-const dealerMoves = { onDealerMove: noop }
+const dealerMoves = { onDealerMove: noop, onAway: noop }
 
 /** 128 hands as a player's statistics read once they add up. */
 const played: PlayerStats = {
@@ -167,6 +175,10 @@ const screens: Record<string, ReactNode> = {
     />
   ),
   '05': <Table state={idle} showHint={false} onAction={noop} {...dealerMoves} onHintDone={noop} />,
+  // 05a is the seat that has stepped away: the word at the top says so and the
+  // one control on the felt is the way back. The room keeps the seat and the
+  // chips on it, so nothing else on this screen changes.
+  '05a': <Table state={{ ...idle, away: true }} showHint={false} onAction={noop} {...dealerMoves} onHintDone={noop} />,
   // 05r is 05 while a street waits to be opened, on the dealer's own phone: the
   // one button the playing screens ever show.
   '05r': (
@@ -175,6 +187,7 @@ const screens: Record<string, ReactNode> = {
       showHint={false}
       onAction={noop}
       onDealerMove={(move) => console.log('dealer', move)}
+      onAway={noop}
       onHintDone={noop}
     />
   ),
@@ -259,6 +272,22 @@ const screens: Record<string, ReactNode> = {
       }}
     />
   ),
+  // 09a is 09 for a seat that is still away: the hand ended while it was gone,
+  // and the way back is here rather than only on the table the next hand starts on.
+  '09a': (
+    <Showdown
+      onLeave={noop}
+      {...dealerMoves}
+      state={{
+        ...idle,
+        phase: 'showdown',
+        away: true,
+        stack: 1875,
+        handName: 'フラッシュ',
+        delta: 375,
+      }}
+    />
+  ),
   '09c': (
     <Showdown
       onLeave={noop}
@@ -311,7 +340,7 @@ const screens: Record<string, ReactNode> = {
   '12': <Stats stats={played} failed={false} onBack={noop} onRetry={noop} />,
   '12e': <Stats stats={none} failed={false} onBack={noop} onRetry={noop} />,
   '12f': <Stats stats={null} failed onBack={noop} onRetry={noop} />,
-  dealer: <Dealer state={board} connection="open" error={null} onDeal={noop} onReveal={noop} onLeave={noop} />,
+  dealer: <Dealer state={board} connection="open" error={null} onDeal={noop} onLeave={noop} />,
 }
 
 export function Gallery() {

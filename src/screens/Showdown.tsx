@@ -20,19 +20,31 @@ import { formatAmount, formatSigned, MIN_PLAYERS, type TableState } from '../gam
  * hand is over. It sits at the bottom edge, away from the line about the next
  * hand, so the two are never read as one thing.
  *
- * The dealer's own phone deals the next hand from here: this is the screen the
- * end of a hand is on, and the line under the cards is already the invitation.
+ * The way back is here too. Stepping away folds the seat out of the hand it was
+ * in, and if that hand ends the player lands on this screen, where the next hand
+ * is a button or a countdown away and nothing in between puts them back at the
+ * table. The control is the table's — top corner, quietest weight, same size —
+ * because it is the same decision reached from one screen further on. Only the
+ * way back is here: there is no hand on this screen to fold out of.
+ *
+ * The dealer's own phone deals the next hand from here, and after a hand the
+ * two seats compared it is the only place that can: the room deals every other
+ * one itself.
  */
 export function Showdown({
   state,
   onDealerMove,
   onLeave,
+  onAway,
   warnLostSeat = false,
   armed = false,
 }: {
   state: TableState
+  /** Deal the next hand from the dealer's own seat. */
   onDealerMove: (move: DealerAction) => void
   onLeave: () => void
+  /** Step back in from the seat this screen was reached on. */
+  onAway: (away: boolean) => void
   warnLostSeat?: boolean
   /** Dev gallery only: show the way out already asking. */
   armed?: boolean
@@ -44,6 +56,28 @@ export function Showdown({
     <div className="screen">
       <Felt />
       <LiveEdge on={move !== null} />
+
+      {/* The table's control, in the place the table keeps it: a seat that is
+          away has this one thing to say here, so the button appears only for it. */}
+      {state.away && (
+        <button
+          type="button"
+          onClick={() => onAway(false)}
+          style={{
+            position: 'absolute',
+            right: 8,
+            top: 'calc(var(--safe-top) + 2px)',
+            minWidth: 44,
+            minHeight: 44,
+            padding: '10px 14px',
+            fontSize: 12,
+            letterSpacing: '0.08em',
+            color: 'var(--fg)',
+          }}
+        >
+          復席
+        </button>
+      )}
 
       {first && (
         <div style={{ position: 'absolute', left: x(74), top: y(214), transform: 'rotate(-6deg)' }}>
@@ -124,7 +158,6 @@ export function Showdown({
             ? 'あなたが次のハンドを配ります'
             : `${MIN_PLAYERS} 人からはじめられます`}
       </div>
-
       {move !== null && (
         <Pill onPress={() => onDealerMove(move.move)} style={{ top: y(668) }}>
           {move.label}

@@ -53,6 +53,7 @@ test('a signed-in player reaches the room with the token in the query string', a
       actionResult: null,
       handName: null,
       delta: 0,
+      away: false,
     },
   })
 })

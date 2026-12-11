@@ -42,6 +42,12 @@ export interface Player {
   stackAtStart: number
   /** Dealt into the hand in progress. A player who sat down mid-hand waits for the next. */
   inHand: boolean
+  /**
+   * Stepped away from the table: the seat and the chips on it are kept, but a
+   * hand in progress folded them out of it and the next one is dealt without
+   * them until they are back.
+   */
+  away: boolean
   hole: Card[]
   /** Chips committed in the current betting round. */
   bet: number
@@ -85,6 +91,13 @@ export interface Game {
   dealer: string | null
   /** Betting has closed and the next street waits for the dealer to open it. */
   awaitingReveal: boolean
+  /**
+   * The hand that reached `showdown` was decided by comparing hands rather than
+   * by a fold. `settle` is the only writer and `startHand` clears it, so it
+   * describes the hand just played: a room with a dealer leaves the next hand to
+   * the button after one of these, and deals it itself after any other.
+   */
+  wentToShowdown: boolean
   smallBlind: number
   bigBlind: number
   startingStack: number
@@ -130,6 +143,7 @@ export function createGame(config: RoomConfig): Game {
     seats: config.seats ?? MAX_SEATS,
     dealer: config.dealer ?? null,
     awaitingReveal: false,
+    wentToShowdown: false,
     smallBlind,
     bigBlind,
     startingStack: config.startingStack ?? DEFAULT_STACK,
@@ -154,10 +168,15 @@ export function playerById(game: Game, playerId: string): Player | null {
   return game.players.find((player) => player.playerId === playerId) ?? null
 }
 
-/** Whether a hand may be dealt: at least two players with chips and no hand running. */
+/**
+ * Whether a hand may be dealt: at least two players at the table with chips, and
+ * no hand running. A seat that is away is not in the next hand, so it does not
+ * count towards the two — a table where everybody else has stepped away waits
+ * rather than dealing a hand nobody can play.
+ */
 export function canDeal(game: Game): boolean {
   if (game.phase !== 'waiting' && game.phase !== 'showdown') return false
-  return game.players.filter((player) => player.stack > 0).length >= MIN_PLAYERS
+  return game.players.filter((player) => player.stack > 0 && !player.away).length >= MIN_PLAYERS
 }
 
 export function joinSeat(game: Game, seat: number, playerId: string | null): Outcome {
@@ -172,6 +191,7 @@ export function joinSeat(game: Game, seat: number, playerId: string | null): Out
     stack: next.startingStack,
     stackAtStart: next.startingStack,
     inHand: false,
+    away: false,
     hole: [],
     bet: 0,
     totalBet: 0,
@@ -231,6 +251,50 @@ export function leaveSeat(game: Game, seat: number): Game {
 }
 
 /**
+ * Step away from the table, or come back to it. The seat is kept — this is a
+ * flag, not `vacateSeat` and not `leaveSeat` — but the hand in progress does not
+ * wait for a player who is not there: going away folds them out of it, and the
+ * chips they already committed stay in the pot. A hand dealt while they are away
+ * is dealt without them, so the turn never comes round to a seat that is not at
+ * the table.
+ */
+export function setAway(game: Game, seat: number, away: boolean): Outcome {
+  const player = playerAt(game, seat)
+  if (player === null) return { ok: false, code: 'not_seated' }
+  if (player.away === away) return { ok: true, game: clone(game) }
+
+  const next = clone(game)
+  const target = playerAt(next, seat) as Player
+  target.away = away
+
+  // Coming back clears the flag and nothing else: the hand they left is over for
+  // them, and the next one is the one they are dealt into.
+  if (!away) return { ok: true, game: next }
+  // Nothing to fold outside a betting street, or for a player dealt no cards, or
+  // for one whose chips are already all in — an all-in player has no decision to
+  // make, and stepping away must not cost them the share of the pot they can win.
+  if (next.phase === 'waiting' || next.phase === 'showdown') return { ok: true, game: next }
+  if (!target.inHand || target.folded || target.allIn) return { ok: true, game: next }
+
+  target.folded = true
+  target.result = { action: 'fold', amount: 0 }
+  const live = next.players.filter((player) => player.inHand && !player.folded)
+  // The fold can be the one that ends the hand, whether the street is open or is
+  // still waiting in the deck for its opening.
+  if (live.length <= 1) {
+    settle(next, live)
+    return { ok: true, game: next }
+  }
+  // Only the fold that takes the turn moves it on. `advance` walks the order from
+  // the seat that just acted, so running it for a seat anywhere else would hand
+  // the turn to whoever sits left of that seat and pass over the player whose
+  // turn it is. A street waiting to be opened has no turn to move either: it is
+  // opened from `awaitingReveal`, and the folded seat is skipped then.
+  if (next.toAct === seat) advance(next, seat)
+  return { ok: true, game: next }
+}
+
+/**
  * Deal a hand: move the button, post the blinds, hand out two cards each and let
  * the first player act. Returns the game unchanged when there is nobody to deal
  * to — the caller asks `canDeal` first.
@@ -244,13 +308,14 @@ export function startHand(game: Game, random: Random = cryptoRandom): Game {
   next.community = []
   next.pots = []
   next.awaitingReveal = false
+  next.wentToShowdown = false
   next.deck = shuffle(createDeck(), random)
   next.currentBet = next.bigBlind
   next.lastRaise = next.bigBlind
   next.toAct = null
 
   for (const player of next.players) {
-    player.inHand = player.stack > 0
+    player.inHand = player.stack > 0 && !player.away
     player.stackAtStart = player.stack
     player.hole = []
     player.bet = 0
@@ -301,7 +366,10 @@ export function act(
   }
   if (game.toAct !== seat) return { ok: false, code: 'not_your_turn' }
   const acting = playerAt(game, seat)
-  if (acting === null || !acting.inHand || acting.folded || acting.allIn) {
+  // An away seat has no move to make: stepping away folds it out of the hand, so
+  // the turn never comes to it — this is the guard that says so rather than
+  // leaving the promise to the callers that set the flag.
+  if (acting === null || !acting.inHand || acting.folded || acting.allIn || acting.away) {
     return { ok: false, code: 'not_your_turn' }
   }
 
@@ -442,6 +510,12 @@ export interface ClientState {
   handName: string | null
   /** What the hand in progress has done to this player's stack, signed. */
   delta: number
+  /**
+   * Whether this player has stepped away. The seat is held and the chips on it
+   * are, but the hand in progress folded them out of it and the next one is
+   * dealt without them — so there is no turn for them to take until they are back.
+   */
+  away: boolean
 }
 
 /**
@@ -490,6 +564,7 @@ export function viewFor(game: Game, seat: number | null): ClientState {
     actionResult: player === null ? null : player.result,
     handName: player === null ? null : player.handName,
     delta: player === null ? 0 : player.stack - player.stackAtStart,
+    away: player === null ? false : player.away,
   }
 }
 
@@ -518,6 +593,12 @@ export interface DealerState {
   bigBlind: number
   /** Whether there is a hand to deal: what the dealer's "deal" is offered on. */
   canDeal: boolean
+  /**
+   * The hand on the table was decided by comparing hands. Every other hand is
+   * dealt again by the room itself, so this is what the dealer's "next hand"
+   * button is offered on.
+   */
+  wentToShowdown: boolean
   players: DealerSeat[]
 }
 
@@ -551,6 +632,7 @@ export function dealerViewFor(game: Game): DealerState {
     smallBlind: game.smallBlind,
     bigBlind: game.bigBlind,
     canDeal: canDeal(game),
+    wentToShowdown: game.wentToShowdown,
     players: game.players.map((player) => ({
       seat: player.seat,
       stack: player.stack,
@@ -670,7 +752,11 @@ function openStreet(game: Game): void {
 /** Pay out every pot and end the hand. `live` is the players who did not fold. */
 function settle(game: Game, live: Player[]): void {
   game.toAct = null
+  // A settled hand has no street left in the deck: the room opens whatever
+  // `awaitingReveal` names, so a hand that is over must not say it is waiting.
+  game.awaitingReveal = false
   const showdown = live.length > 1
+  game.wentToShowdown = showdown
   if (showdown) {
     // An all-in run-out can end before the river; the rest of the board is
     // dealt so the hands can be read.
@@ -702,11 +788,6 @@ function settle(game: Game, live: Player[]): void {
   // — and the hand's statistics record the players still seated at the settle,
   // so a leaver's own row for this hand is not written.
   game.players = game.players.filter((player) => !player.left)
-  // A hand can settle with the board still waiting to be opened: the betting
-  // closed, and the last opponent left before the dealer opened the street. A
-  // settled hand has nothing to open, and saying otherwise would let the dealer
-  // open a sixth card and pay the same pots a second time.
-  game.awaitingReveal = false
   game.phase = 'showdown'
 }
 

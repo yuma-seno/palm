@@ -1,11 +1,12 @@
 /**
  * The room socket (#12's contract).
  *
- * Client to server: `join`, `action`, `leave`, and the dealer's `dealer`. Server
- * to client: `state` for a player and `dealer_state` for the room's creator, sent
- * once immediately on connect and again after every change, plus `error` and
- * `room_closed`. Because every state is a whole filtered snapshot, a dropped
- * connection recovers by reconnecting — there is no gap to replay.
+ * Client to server: `join`, `action`, the player's `away` and `leave`, and the
+ * dealer's `dealer`. Server to client: `state` for a player and `dealer_state`
+ * for the room's creator, sent once immediately on connect and again after every
+ * change, plus `error` and `room_closed`.
+ * Because every state is a whole filtered snapshot, a dropped connection
+ * recovers by reconnecting — there is no gap to replay.
  */
 import type { Action, DealerState, TableState } from './game'
 
@@ -19,6 +20,7 @@ export type DealerAction = 'deal' | 'reveal' | 'close'
 export type ClientMessage =
   | { type: 'join'; seat: number }
   | { type: 'action'; action: Action; amount?: number }
+  | { type: 'away'; away: boolean }
   | { type: 'dealer'; action: DealerAction }
   /** Leaving the seat for good, unlike a socket that dropped and may come back. */
   | { type: 'leave' }
@@ -106,6 +108,15 @@ export class RoomSocket {
   /** The dealer's moves. A socket the room does not treat as the dealer is refused. */
   dealer(action: DealerAction) {
     this.sendMessage({ type: 'dealer', action })
+  }
+
+  /**
+   * Step away from the table, or come back to it. The room keeps the seat: going
+   * away folds this player out of the hand in progress and deals them out of the
+   * next ones until they are back, so the table moves while they are gone.
+   */
+  away(away: boolean) {
+    this.sendMessage({ type: 'away', away })
   }
 
   /**
