@@ -3,7 +3,7 @@ import { createRoom, fetchStats, ApiError, type Room } from './api'
 import { afterGamePending, clearAfterGame, markAfterGame } from './afterGame'
 import { markRoomVisited } from './install'
 import { usePlayerToken } from './player'
-import { go, useRoute } from './router'
+import { go, useRoomBackGuard, useRoute } from './router'
 import { path } from './routes'
 import { clearSession, loadSession, type Session } from './session'
 import { useSignIn } from './useSignIn'
@@ -166,6 +166,10 @@ function RoomRoute({ code, session }: { code: string; session: Session | null })
   const player = usePlayerToken(session)
   const { state, connection, error, act } = useRoom(code, player.token)
   const [hintSeen, setHintSeen] = useState(() => localStorage.getItem(HINT_KEY) === 'seen')
+
+  // The way out of a room is on its screens, not on the browser's back button —
+  // for as long as this route is up, whatever the hand is doing.
+  useRoomBackGuard(code)
 
   // Every way into a room ends here, which is where the install offer learns
   // that this player has played (it waits for that before it appears).
