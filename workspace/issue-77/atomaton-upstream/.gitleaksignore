@@ -1,0 +1,9 @@
+# Fixtures, not credentials. The first commit of this branch carried a literal
+# PEM block in src/shared/redaction.test.ts, which gitleaks reported as both
+# `private-key` and `generic-api-key`. The test now builds the block instead of
+# writing one out, so nothing in the tree matches either finding any more — but
+# the commit that added them is still in the range the scan reads, and the scan
+# reads a finding where it was introduced. These two lines are that one commit
+# and nothing else; they can be deleted once this branch is merged or gone.
+68e24ba5f990087479be617d7cde85e385a2fde5:src/shared/redaction.test.ts:generic-api-key:42
+68e24ba5f990087479be617d7cde85e385a2fde5:src/shared/redaction.test.ts:private-key:13

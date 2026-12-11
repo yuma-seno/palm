@@ -1,0 +1,221 @@
+#!/usr/bin/env bun
+/**
+ * fake `gh` CLI, driven entirely by env vars so one fixture works for every
+ * script under test. Shared by two consumers:
+ *   - src/scripts/*.test.ts: its directory is prepended to PATH (as
+ *     literally "gh") by testing/harness.ts's `runWithFakeGh`.
+ *   - tests/e2e/*.e2e.test.ts: via tests/e2e/fake-gh.ts, prepended to PATH
+ *     for the top-level `atoma` binary's own spawn env so every spawned MCP
+ *     server (and every script THEY spawn in turn) resolves `gh` to this
+ *     file instead of the real CLI.
+ *
+ *   FAKE_GH_RESPONSES = JSON array of { match: string[]; stdout?: string; code?: number; writes?: {name,from}[] }.
+ *     A rule matches a real invocation when EVERY string in `match` is a
+ *     substring of at least one argv element (order-independent, and works
+ *     for combined tokens like "repos/owner/repo/issues/5"). The first
+ *     matching rule (in array order) wins -- list more specific rules
+ *     first when multiple calls could otherwise collide.
+ *
+ *     `writes` is for the subcommands that put a FILE on disk rather than an
+ *     answer on stdout -- `gh release download` is the one today. Each entry
+ *     copies `from` (a path the fixture made) to `name` inside the directory
+ *     named by `-D`, or inside the current directory when there is no `-D`.
+ *     It exists because a rule can only carry text, and an asset is bytes: a
+ *     fixture for "read this out of the release's zip" needs a real zip, and
+ *     generating one from a string in `stdout` would test a decoder against a
+ *     picture of itself.
+ *   FAKE_GH_LOG = path this appends one JSON line (the full argv array) to
+ *     per invocation, so tests can assert on exact commands issued (e.g.
+ *     the body of a posted comment), not just the script's own stdout.
+ *
+ * A rule may also carry `echoLastBody: true`, meaning it answers with the body of the most
+ * recent write to carry one. A script that reads its own write back -- `commentOnVerified`
+ * posts, then fetches the comment to check the body arrived as written -- cannot be fixtured
+ * any other way: the body is composed per run, so a rule can only answer "what you just
+ * wrote", and the shared log is where the fake can find it.
+ *
+ * A rule may also carry `attempt: N`, meaning it applies only the Nth time a call
+ * matching THAT rule is made -- not the Nth `gh` invocation overall. Counting per
+ * rule rather than globally is what keeps such a test from breaking when unrelated
+ * `gh` traffic appears before it. That is what makes a retry testable: attempt 1
+ * returns the rate limit and the next returns the answer. The count comes from
+ * FAKE_GH_LOG, so a test using `attempt` must set it -- each invocation is its own
+ * process and the log is the only state they share.
+ */
+import { labelWrites, type LabelWrite } from "../label-writes.ts";
+
+const args = process.argv.slice(2);
+
+const logPath = process.env.FAKE_GH_LOG;
+let history: string[][] = [];
+if (logPath) {
+  const { appendFileSync, readFileSync } = await import("node:fs");
+  appendFileSync(logPath, JSON.stringify(args) + "\n");
+  // Every invocation so far, this one included -- so the first call sees length 1.
+  history = readFileSync(logPath, "utf8")
+    .split("\n")
+    .filter(Boolean)
+    .map((line) => JSON.parse(line) as string[]);
+}
+
+interface Rule {
+  match: string[];
+  notMatch?: string[];
+  stdout?: string;
+  stderr?: string;
+  code?: number;
+  attempt?: number;
+  /** Answer this body untouched, even for a state read the label edits would adjust. */
+  static?: boolean;
+  writes?: { name: string; from: string }[];
+  echoLastBody?: boolean;
+}
+
+/** The body of the most recent write in the log — what a read-back rule answers with. */
+function lastBody(): string {
+  for (let i = history.length - 1; i >= 0; i -= 1) {
+    const argv = history[i] ?? [];
+    const at = argv.indexOf("--body");
+    if (at !== -1 && argv[at + 1] !== undefined) return argv[at + 1] ?? "";
+    const field = argv.find((a) => a.startsWith("body="));
+    if (field !== undefined) return field.slice("body=".length);
+  }
+  return "";
+}
+
+const rules: Rule[] = process.env.FAKE_GH_RESPONSES ? JSON.parse(process.env.FAKE_GH_RESPONSES) : [];
+
+function argvMatches(rule: Rule, argv: string[]): boolean {
+  if (!rule.match.every((needle) => argv.some((a) => a.includes(needle)))) return false;
+  // A path rule would otherwise answer every call whose path extends it; see harness.ts.
+  return (rule.notMatch ?? []).every((needle) => !argv.some((a) => a.includes(needle)));
+}
+
+function matches(rule: Rule): boolean {
+  if (!argvMatches(rule, args)) return false;
+  if (rule.attempt === undefined) return true;
+  return rule.attempt === history.filter((argv) => argvMatches(rule, argv)).length;
+}
+
+/**
+ * The flags each subcommand accepts, for the ones this repository calls with flags that
+ * do not exist.
+ *
+ * A fake that answers any argv is a fake that accepts any argv, and that is how a real
+ * defect hid here for a release: `aggregation.ts` wrote its marker with
+ * `gh issue comment ... --jq .id`, which the real CLI refuses —
+ *
+ *     unknown flag: --jq
+ *     Usage: gh issue comment {<number> | <url>} [flags]
+ *
+ * — and exited before posting anything. The fixture replied happily, because no rule
+ * needed to be more specific than `issue comment`, so the test passed and the parent
+ * issues stopped being aggregated (#143).
+ *
+ * Only the entries that have actually bitten are listed. This is not a model of gh's
+ * argument parser; it is the small set of flags a mistake has already been made with,
+ * so the mistake fails here instead of in a run.
+ */
+const KNOWN_FLAGS: Record<string, ReadonlySet<string>> = {
+  // `gh issue comment` takes a body and a repo, and nothing that formats output.
+  // `gh issue view` is where `--json`/`--jq` belong, which is the confusion.
+  "issue comment": new Set(["--repo", "--body", "--body-file", "--edit-last", "--create-if-none", "-F", "-b"]),
+  "pr comment": new Set(["--repo", "--body", "--body-file", "--edit-last", "--create-if-none", "-F", "-b"]),
+};
+
+/**
+ * The first unknown flag for this subcommand, or null when there is none.
+ *
+ * Only the first two argv words are used, because those are the subcommand: the flags
+ * can appear in any order after them, and a value may itself begin with `--`.
+ */
+function unknownFlag(args: string[]): string | null {
+  const known = KNOWN_FLAGS[`${args[0] ?? ""} ${args[1] ?? ""}`];
+  if (!known) return null;
+  for (const a of args.slice(2)) {
+    if (!a.startsWith("--")) continue;
+    const name = a.includes("=") ? a.slice(0, a.indexOf("=")) : a;
+    if (!known.has(name)) return name;
+  }
+  return null;
+}
+
+const bogus = unknownFlag(args);
+if (bogus) {
+  console.error(`unknown flag: ${bogus}`);
+  console.error(`Usage: gh ${args[0]} ${args[1]} {<number> | <url>} [flags]`);
+  process.exit(1);
+}
+
+/**
+ * The label writes this fixture has already made, as the turns' REST calls and the
+ * `issue edit --add-label` a sub-issue launch makes both saw them.
+ *
+ * `history` is every invocation up to but not including the one being answered, and
+ * `label-writes.ts` is the one reader of those argv shapes — the same one the tests ask
+ * their questions through, so the fake cannot apply a write that a test would not see.
+ */
+function labelEdits(history: string[][]): LabelWrite[] {
+  return history.flatMap((argv) => labelWrites(argv));
+}
+
+/**
+ * What an `api .../issues/<n>` read answers once the label edits already made are
+ * applied to it.
+ *
+ * Every other rule answers a fixed body, which is what a read-only script needs. The
+ * label writers are not read-only: `applyTurnLabels` edits a node's labels and then
+ * reads the node back to see whether the edit landed (`lib/turn-labels.ts`, #1125), so
+ * a rule that went on answering the labels it was written with would make every move
+ * look like one that never happened — and the test would be measuring this file rather
+ * than the code. A rule marked `static: true` is answered untouched, which is how a
+ * test models a read that has not caught up with the write.
+ *
+ * Undefined means "this is not a label read": not an issues endpoint, a body that is
+ * not JSON, a body with no `labels` array, or a read asking `gh` to shape its own
+ * output (`--jq`, `--template`), where this has nothing to adjust.
+ */
+function withLabelEdits(argv: string[], history: string[][], body: string): string | undefined {
+  if (argv[0] !== "api") return undefined;
+  if (argv.some((a) => a.startsWith("--jq") || a.startsWith("--template"))) return undefined;
+  const path = argv.slice(1).find((a) => !a.startsWith("-"));
+  const number = path === undefined ? undefined : /\/issues\/(\d+)(?:[?#]|$)/.exec(path)?.[1];
+  if (number === undefined) return undefined;
+  let parsed: { labels?: { name?: string }[] };
+  try {
+    parsed = JSON.parse(body) as { labels?: { name?: string }[] };
+  } catch {
+    return undefined;
+  }
+  if (parsed === null || typeof parsed !== "object" || !Array.isArray(parsed.labels)) return undefined;
+  const labels = parsed.labels;
+  for (const edit of labelEdits(history)) {
+    if (edit.number !== number) continue;
+    const at = labels.findIndex((label) => label.name === edit.label);
+    if (edit.add && at === -1) labels.push({ name: edit.label });
+    if (!edit.add && at !== -1) labels.splice(at, 1);
+  }
+  return JSON.stringify(parsed);
+}
+
+const found = rules.find(matches);
+if (found) {
+  if (found.writes?.length) {
+    const { copyFileSync, mkdirSync } = await import("node:fs");
+    const { join, resolve } = await import("node:path");
+    const dirAt = args.indexOf("-D");
+    const into = resolve(dirAt === -1 ? "." : (args[dirAt + 1] ?? "."));
+    mkdirSync(into, { recursive: true });
+    for (const file of found.writes) copyFileSync(file.from, join(into, file.name));
+  }
+  const body = found.echoLastBody ? lastBody() : (found.stdout ?? "");
+  // A read-back is a `--jq` read, which `withLabelEdits` leaves alone; the two answers
+  // compose rather than competing.
+  const adjusted = found.static ? undefined : withLabelEdits(args, history.slice(0, -1), body);
+  console.log(adjusted ?? body);
+  if (found.stderr !== undefined) console.error(found.stderr);
+  process.exit(found.code ?? 0);
+}
+
+console.error(`fake gh: no matching rule for: gh ${args.join(" ")}`);
+process.exit(1);

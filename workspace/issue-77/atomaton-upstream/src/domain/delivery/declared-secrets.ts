@@ -1,0 +1,387 @@
+/**
+ * declared-secrets.ts — which repository secrets each workflow may reach, and
+ * why the list has to be declared rather than discovered.
+ *
+ * Something a project runs — a tool server, a check, a deployment — often needs a
+ * credential, and the credential belongs in repository secrets. Getting it from
+ * there into the process is the awkward part: a step's `env:` is a static YAML
+ * map, so every secret a workflow can reach is named at the moment that file is
+ * generated — which is upstream, and which no adopter should have to edit.
+ *
+ * The way out is to reach the secret through a COMPUTED key,
+ * `secrets[fromJSON(...)[i]]`, filling a fixed number of anonymous slots whose
+ * meaning is decided at run time by whatever this module returns. The workflow
+ * stops naming credentials; config.yaml names them instead.
+ *
+ * Two things were measured before building on this, because either would have
+ * sunk it. GitHub's malicious-workflow detector blocks `toJSON(secrets)` — a run
+ * containing it never starts, it only queues for approval — but it allows a
+ * computed key. And a computed key still gets the ordinary masking: the value
+ * comes out of the log as `***`, exactly as `${{ secrets.NAME }}` would, which is
+ * what makes this preferable to packing several credentials into one JSON secret
+ * (which would also mean keeping the whole set outside GitHub, since a secret
+ * cannot be read back to add one key to it).
+ *
+ * ## One mechanism, two kinds of declaration
+ *
+ * `tools.secrets` is a list for a whole workflow: the agent's own process gets
+ * every name in it. A check or a deployment declares its credentials per entry
+ * instead — see `domain/delivery/declared-jobs.ts` — so a token reaches the one job that
+ * asked for it and no other. Both arrive here; what differs is who the list
+ * belongs to.
+ *
+ * The separation is the boundary and not a filing convention: only
+ * `tools.secrets` enters the agent's own environment, so a prompt injection
+ * carried in an issue body reaches those and no deployment credential. It could
+ * still propose a command that reads one — but that is a change to config.yaml,
+ * which is governed, so a person sees it first.
+ *
+ * Collapsing these into one list would put every credential in every
+ * destination while still looking like a boundary, which is worse than having
+ * no boundary at all.
+ *
+ * The declaration lives in config.yaml rather than in a repository variable
+ * because it is the most security-relevant setting this project has. In
+ * config.yaml it is versioned, it shows up in a diff, and it passes the
+ * governance gate that already covers `.github/**`. In repository settings it
+ * would be invisible to everyone reviewing the repository — which is precisely
+ * the audience for "what credentials can this reach".
+ */
+import { MACHINERY_ROOT_VAR } from "../../domain/machinery/machinery-layout.ts";
+
+/**
+ * How many credentials one workflow can carry.
+ *
+ * Fixed because each slot is a literal line of generated YAML; the cap can only
+ * move in a release. Ten is well past what any one destination plausibly needs,
+ * and an eleventh is a loud configuration error rather than a silently dropped
+ * secret — see `resolveDeclaredSecrets`.
+ */
+export const SECRET_SLOTS = 10;
+
+/** Environment variable each slot arrives under, before it is renamed. */
+export const SECRET_SLOT_PREFIX = "ATOMATON_SECRET_";
+
+/** Carries the resolved names into the job so the slots can be renamed. */
+export const SECRET_NAMES_VAR = "ATOMATON_SECRET_NAMES";
+
+/**
+ * Shape GitHub accepts for a secret name, minus lowercase.
+ *
+ * GitHub itself allows lowercase and normalises it, but a name that arrives as an
+ * environment variable should look like one, and accepting both spellings would
+ * mean `slack_token` and `SLACK_TOKEN` are the same secret and two different
+ * declarations.
+ */
+const NAME_PATTERN = /^[A-Z][A-Z0-9_]*$/;
+
+/** A place credentials can be sent, and what it already calls its own variables. */
+export interface SecretDestination {
+  /** Dotted path in config.yaml, used in every message this produces. */
+  readonly field: string;
+  /**
+   * Names the destination's own environment already uses.
+   *
+   * Declaring one of these would not add a credential, it would replace one the
+   * job depends on — a `GH_TOKEN` from configuration silently standing in for the
+   * workflow's own token is the kind of thing that works in testing and is a
+   * security incident in production. Rejected at configuration time, where the
+   * message can say so, rather than at run time where the symptom is a confusing
+   * failure.
+   */
+  readonly reserved: ReadonlySet<string>;
+}
+
+/**
+ * Credentials every run is handed, whatever the project declared.
+ *
+ * The provider keys because atoma calls the model with one, and the GitHub token
+ * because the tool servers that reach GitHub authenticate with it.
+ *
+ * This list lives here, in the module that decides what a project may declare,
+ * because the two facts are the same fact: a name the run supplies is a name a
+ * project must not be able to supply instead. `write-credentials-file.ts` writes
+ * these first and the declared names after, into one object, so a later key wins
+ * — declaring one of these does not add a credential, it silently replaces the
+ * run's own.
+ *
+ * It used to be a second hand-written copy in that script, and the copy had
+ * already drifted: `ATOMA_COPILOT_TOKEN` was in it and missing from `reserved`
+ * below, so a project could name it in `tools.secrets` and overwrite the very
+ * credential its Copilot-backed run authenticates with. The other three were
+ * reserved. Only the newest name was missed, which is what a hand-kept mirror
+ * does — it is right until the day something is added to one side.
+ */
+export const RUN_CREDENTIALS: readonly string[] = [
+  "OPENAI_API_KEY",
+  // One provider, one credential, since atoma v0.1.13. `OPENAI_API_KEY` used to
+  // authenticate anything speaking OpenAI's dialect, including OpenRouter, so the
+  // name said nothing about where the key was going to be sent. These two are the
+  // routers' own names, and there is no fallback to the old one: a run holding both
+  // is an error naming both rather than a silent precedence.
+  "OPENROUTER_API_KEY",
+  "ORCAROUTER_API_KEY",
+  "ANTHROPIC_API_KEY",
+  "ATOMA_COPILOT_TOKEN",
+  // The claude-code provider's credential: an OAuth token from a Claude Code
+  // subscription, not an Anthropic API key, so `ANTHROPIC_API_KEY` answers a
+  // different question and both may be held at once. The CLI the provider starts
+  // is installed by the runner step, not by this list. Reaching a run needs a
+  // release of atoma that knows the provider — until then the name is carried
+  // here so the routing exists, and a run that names the provider is refused by
+  // the core rather than silently tokenless.
+  "CLAUDE_CODE_OAUTH_TOKEN",
+  "GH_TOKEN",
+];
+
+/**
+ * Every name the runner puts in the AGENT's own environment.
+ *
+ * The list the "Run agent" step builds as `AGENT_ENV` — see
+ * `atomaton-runner.wac.ts`.
+ *
+ * That step does NOT import this, and deliberately: the shell needs a value per
+ * name rather than a name. `${BRANCH:-}` is not `$BRANCH`, the cache paths are
+ * built from `RUNNER_TEMP`, and two entries are appended by a loop only when they
+ * are set — moving that here would put `RUNNER_TEMP` in `domain/` and take the
+ * shell's own comments with it. `tests/contract/agent-environment.test.ts` is the
+ * link instead: it reads the generated YAML and holds the two to each other.
+ *
+ * Here rather than there because two places need it and only one of them can
+ * reach a workflow generator: this is also what `TOOL_SECRETS` reserves. That was
+ * a hand-kept mirror, and its own comment said what a hand-kept mirror does —
+ * "it is right until the day something is added to one side". Twelve names had
+ * been added to one side: `HOME`, `PATH`, `ATOMATON_MACHINERY_ROOT`,
+ * `GITHUB_REPOSITORY`, `BRANCH` and the seven cache directories.
+ *
+ * None of those was reachable — a declared secret goes into the credentials file,
+ * and atoma hands a server a value only when that server's own `env` names it,
+ * which none of the shipped ones do. So this closes a defensive list that was
+ * incomplete rather than a hole that was open. It is still worth closing: the
+ * reason a name is on this list is that the agent's process already means
+ * something by it, and that is a fact about the runner, not about this file.
+ */
+export const AGENT_ENV_NAMES: readonly string[] = [
+  // The toolchain's own. `HOME` stays the runner's so interpreters resolve; it is
+  // not writable by the tool user, which is why the caches below are redirected.
+  "HOME",
+  "PATH",
+  // The run's identity, which decides what every tool acts on.
+  "AGENT",
+  // The uid the shell and third-party servers are dropped to. A declared secret
+  // shadowing it would point `run_as_untrusted.sh` somewhere of the project's
+  // choosing -- and at least one name that is not a user makes every untrusted
+  // server fail to start, which is a run that cannot use the shell at all.
+  "ATOMATON_UNTRUSTED_USER",
+  // Imported, not spelled. Which tree the machinery is in has one owner, and
+  // `tests/contract/machinery-root.test.ts` caught this line writing the name out
+  // the first time it was added here -- which is the whole of what that test is for.
+  MACHINERY_ROOT_VAR,
+  "GITHUB_REPOSITORY",
+  "BRANCH",
+  // The node the run sits on: its number, its kind, and the requester on that node
+  // to notify. These were `ISSUE_NUMBER` / `ISSUE_NOTIFY` / `ATOMATON_RUN_TYPE`,
+  // and the issue name was the defect (#259): on a pull request run the value under
+  // the issue name was the parent issue the session resolves to, not the node the
+  // run acts on. See `adapters/runner/run-node.ts`.
+  "NUMBER",
+  "NOTIFY",
+  "TYPE",
+  // How many times this work has already rebuilt its environment. A declared
+  // secret shadowing it would set the tally the reload tool reads -- and a smaller
+  // number buys extra reloads, each of which resets the run's own time budget.
+  // Shadowing this is a way to remove that limit.
+  "ATOMATON_RELOAD_COUNT",
+  "ATOMATON_OPS_LOG",
+  // This run's own directory, and the URL of the run itself: the tools record
+  // which comment ended the run's turn in the first, and link their artifacts
+  // back to the run with the second. A declared secret shadowing the first would
+  // point the ending-comment record somewhere else, and the run's footer would be
+  // silently dropped.
+  "ATOMATON_RUN_DIR",
+  "ATOMATON_RUN_URL",
+  // The agent that started this run, so the run knows who to report back to. A
+  // declared secret shadowing it would let a tool server rewrite who the run
+  // believes is waiting on it.
+  "ATOMATON_DISPATCHED_BY",
+  // The ask this run claimed, and the run's own id — the pair the session-ending
+  // tools write onto their endings (#285). Shadowing either would aim a turn's
+  // close at a comment of the project's choosing, or misname the run that closed
+  // it: both are thread states the machinery acts on.
+  "ATOMATON_ASK_ID",
+  "GITHUB_RUN_ID",
+  // Caches, because $HOME is read-only to the tool user.
+  "XDG_CACHE_HOME",
+  "XDG_CONFIG_HOME",
+  "XDG_DATA_HOME",
+  "BUN_INSTALL_CACHE_DIR",
+  "npm_config_cache",
+  "PIP_CACHE_DIR",
+  "CARGO_HOME",
+  // Appended only when set, by the loop after the array: an empty base URL is a
+  // base URL to atoma, so passing `NAME=` would defeat the check above it.
+  "OPENAI_BASE_URL",
+  "ATOMA_PROVIDER",
+];
+
+/**
+ * Names the RUN STEP is given, which never reach the agent's process.
+ *
+ * Reserved all the same, because the run script reads them before the agent
+ * starts and a declared secret is written to the credentials file before that.
+ * Separate from [`AGENT_ENV_NAMES`] because the contract test holds that one to
+ * the generated `AGENT_ENV` and these are deliberately not in it.
+ */
+const RUN_STEP_NAMES: readonly string[] = [
+  // One per provider, all of them the same shape since atoma v0.1.13: a declared
+  // secret that shadowed one would move that provider's endpoint, which is a way
+  // to send a credential somewhere else.
+  "OPENROUTER_BASE_URL",
+  "ORCAROUTER_BASE_URL",
+  "ANTHROPIC_BASE_URL",
+  "COPILOT_BASE_URL",
+  // The repository-variable forms the step is actually given. The run script
+  // promotes each to the unsuffixed name above once it has checked it is not
+  // empty, so shadowing either would decide the provider or its host before that
+  // check ever runs.
+  "ATOMA_PROVIDER_IN",
+  "OPENAI_BASE_URL_IN",
+];
+
+/**
+ * The agent's own process: `RUN_CREDENTIALS`, plus everything the runner puts in
+ * the environment around it.
+ *
+ * The credentials are not in that step's environment — they are written to a file
+ * by an earlier step that exits before the agent starts — so this is a union of
+ * three lists rather than a mirror of one. Reserving them is not about where they
+ * sit; it is about the agent's process ending up with one meaning per name.
+ */
+export const TOOL_SECRETS: SecretDestination = {
+  field: "tools.secrets",
+  reserved: new Set([...RUN_CREDENTIALS, ...AGENT_ENV_NAMES, ...RUN_STEP_NAMES]),
+};
+
+/**
+ * `GITHUB_PERSONAL_ACCESS_TOKEN` is deliberately NOT reserved, having been until
+ * now. The runner stopped setting it — "gone rather than moved: nothing in either
+ * repository reads it" — so reserving it refused a name for a variable that no
+ * longer exists. It is also the name the official GitHub MCP server reads, which
+ * makes it one of the likelier things a project would legitimately want to
+ * declare, and refusing it bought nothing.
+ */
+
+
+/**
+ * The variable every job built from a declared entry already has.
+ *
+ * `ATOMATON_COMMANDS` is the list the job is running, and `GH_TOKEN` is the run's own
+ * token — both in the command step's `env:`, and the declared slots are `export`ed
+ * into that same shell before the first command, so either could be replaced. A
+ * `GH_TOKEN` arriving from configuration and silently standing in for the workflow's
+ * own is the kind of thing that works in testing and is a security incident in
+ * production.
+ */
+const JOB_ENV: readonly string[] = ["ATOMATON_COMMANDS", "GH_TOKEN"];
+
+/**
+ * Where a credentialed check's job puts the pull request for its commands to read.
+ *
+ * There rather than in a working directory, because the two are different claims: the
+ * default branch is the tree those commands run in, and the pull request is data
+ * beside it. Spelled once, here, and imported by the workflow that sets it.
+ */
+export const PR_TREE_VAR = "ATOMATON_PR_TREE";
+
+/**
+ * Names a CHECK's environment already uses.
+ *
+ * Two job shapes take one list, so two names: `ATOMATON_MACHINERY_ROOT` in the job
+ * whose working tree is the pull request, and `ATOMATON_PR_TREE` in the job whose
+ * working tree is the default branch. A declaration shadowing either would point the
+ * check at a tree of its own choosing, and the check would report on something other
+ * than the change under test.
+ */
+export const CHECK_JOB_RESERVED: ReadonlySet<string> = new Set([...JOB_ENV, MACHINERY_ROOT_VAR, PR_TREE_VAR]);
+
+/**
+ * Names a DEPLOYMENT's environment already uses.
+ *
+ * `ATOMATON_DEPLOY_TARGET` is how a command tells which deployment it is running
+ * under, so a project can keep one script for several targets. Shadowing it would
+ * make that script ship the wrong one.
+ *
+ * The inputs that SELECT what deploys are no longer here, and that is the point of
+ * the split: they are read by the planning job, which holds no declared credential
+ * and so has nothing to shadow them with.
+ */
+export const DEPLOY_JOB_RESERVED: ReadonlySet<string> = new Set([...JOB_ENV, "ATOMATON_DEPLOY_TARGET"]);
+
+export interface SecretsResolution {
+  /** Declared names, in slot order. Empty when nothing is configured. */
+  readonly names: readonly string[];
+  /** Every problem found, so one run reports all of them instead of the first. */
+  readonly problems: readonly string[];
+}
+
+/**
+ * Validate one destination's declaration and put it in slot order.
+ *
+ * Absent and `[]` both mean "no credentials here", which is the normal case and
+ * not a problem. Anything else that cannot be honoured exactly is a problem:
+ * this returns names only when every one of them is usable, because a partially
+ * applied credential list gives the process a confusing runtime failure instead
+ * of a configuration error anyone can act on.
+ */
+export function resolveDeclaredSecrets(raw: unknown, destination: SecretDestination): SecretsResolution {
+  const { field, reserved } = destination;
+  if (raw === undefined || raw === null) return { names: [], problems: [] };
+
+  if (!Array.isArray(raw)) {
+    return { names: [], problems: [`\`${field}\` must be an array of secret names.`] };
+  }
+
+  const problems: string[] = [];
+  const names: string[] = [];
+  const seen = new Set<string>();
+
+  for (const entry of raw) {
+    if (typeof entry !== "string") {
+      problems.push(`\`${field}\` entries must be strings; found ${JSON.stringify(entry)}.`);
+      continue;
+    }
+    const name = entry.trim();
+    if (!NAME_PATTERN.test(name)) {
+      problems.push(
+        `\`${field}\`: '${name}' is not a usable secret name. Expected uppercase letters, digits and underscores, starting with a letter — e.g. 'SLACK_TOKEN'.`,
+      );
+      continue;
+    }
+    if (reserved.has(name)) {
+      problems.push(
+        `\`${field}\`: '${name}' is already part of the environment this workflow provides, so declaring it would replace that value rather than add a credential. Give the secret another name.`,
+      );
+      continue;
+    }
+    if (name.startsWith(SECRET_SLOT_PREFIX)) {
+      problems.push(
+        `\`${field}\`: '${name}' collides with the slots this mechanism uses internally. Give the secret another name.`,
+      );
+      continue;
+    }
+    if (seen.has(name)) {
+      problems.push(`\`${field}\`: '${name}' is declared more than once.`);
+      continue;
+    }
+    seen.add(name);
+    names.push(name);
+  }
+
+  if (names.length > SECRET_SLOTS) {
+    problems.push(
+      `\`${field}\` declares ${names.length} secrets but a run carries at most ${SECRET_SLOTS}. Raising the cap needs a new release, since each slot is a line of generated workflow YAML.`,
+    );
+  }
+
+  return problems.length > 0 ? { names: [], problems } : { names, problems };
+}
