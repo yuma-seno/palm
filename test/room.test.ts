@@ -497,9 +497,12 @@ test(
     // Both players were still in, so the hands were read against the board the
     // room dealt out — and it stopped there, at the hand the dealer deals again.
     expect(last?.state?.wentToShowdown).toBe(true)
-    // One stack took the other, so there is nobody left to deal to: this hand is
-    // the last until somebody sits back down.
-    expect(last?.state?.canDeal).toBe(false)
+    // Heads-up all in usually ends with one stack taking the other, and then there
+    // is nobody left to deal to. The board is dealt at random, so it can also
+    // split the pot and leave both seats funded — and the room's answer has to be
+    // whatever the stacks it just paid say it is.
+    const funded = (last?.state?.players ?? []).filter((player) => player.stack > 0).length
+    expect(last?.state?.canDeal).toBe(funded >= 2)
   },
   30_000,
 )
@@ -535,3 +538,63 @@ test(
   30_000,
 )
 
+
+test(
+  'a player who steps away is folded out of the hand, and is dealt the next one back',
+  async () => {
+    const code = 'away'
+    const players = [await guest(), await guest(), await guest()]
+    const table: Client[] = []
+    for (const [seat, player] of players.entries()) {
+      const client = await open(player.token, code)
+      await until(client, (m) => m.type === 'state')
+      client.send({ type: 'join', seat })
+      await until(client, (m) => m.state?.seat === seat)
+      table.push(client)
+    }
+
+    // Three-handed the button is the first to act before the flop, and the room
+    // deals the hand itself once the seats are taken.
+    const dealt = await until(table[0], (m) => m.state?.phase === 'preflop')
+    expect(dealt.state?.isTurn).toBe(true)
+
+    // The seat that steps away is the one to act. Nothing is pressed on its
+    // behalf: the fold is the room's, and the table moves on without it.
+    const steps = table.map((client) => client.log.length)
+    table[0].send({ type: 'away', away: true })
+    expect((await until(table[0], (m) => m.state?.away === true, steps[0])).state).toMatchObject({
+      seat: 0,
+      away: true,
+    })
+    const next = await until(table[1], (m) => m.state?.isTurn === true, steps[1])
+    expect(next.state?.isTurn).toBe(true)
+
+    // An away seat has no move to make: the rules refuse it, so no bet can land
+    // from a phone that was left on the table.
+    table[0].send({ type: 'action', action: 'check' })
+    expect(await until(table[0], (m) => m.type === 'error', steps[0])).toEqual({
+      type: 'error',
+      code: 'not_your_turn',
+    })
+
+    // The seat is kept, so the same player comes back to it on a new socket —
+    // still away, because nothing about the hand has changed.
+    const again = await open(players[0].token, code)
+    expect((await until(again, (m) => m.type === 'state')).state).toMatchObject({
+      seat: 0,
+      away: true,
+    })
+
+    // The hand ends on the next fold. Coming back before the room deals again is
+    // what puts this player in the next hand: away seats are dealt around.
+    const settled = await act(table[1], { action: 'fold' })
+    expect(settled.phase).toBe('showdown')
+    const back = table[0].log.length
+    table[0].send({ type: 'away', away: false })
+    await until(table[0], (m) => m.state?.away === false, back)
+    const redealt = await until(table[0], (m) => m.state?.phase === 'preflop', back)
+    expect(redealt.state?.away).toBe(false)
+    expect(redealt.state?.holeCards).toHaveLength(2)
+  },
+  30_000,
+)

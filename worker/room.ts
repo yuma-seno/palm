@@ -8,6 +8,7 @@ import {
   playerAt,
   playerById,
   revealStreet,
+  setAway,
   startHand,
   vacateSeat,
   viewFor,
@@ -163,6 +164,7 @@ export class Room extends DurableObject<Env> {
 
     if (payload.type === 'join') return this.join(room, socket, payload.seat)
     if (payload.type === 'action') return this.take(room, socket, payload.action, payload.amount)
+    if (payload.type === 'away') return this.away(room, socket, payload.away)
     if (payload.type === 'dealer') return this.dealer(room, socket, payload.action)
     return this.fail(socket, 'invalid_message')
   }
@@ -278,6 +280,38 @@ export class Room extends DurableObject<Env> {
     room.actions.push(loggedAction(before, outcome.game, seat, action))
     await this.persist()
     await this.record(room)
+    this.broadcast()
+  }
+
+  /**
+   * Step away from the table, or come back to it. Unlike a join or a dealer's
+   * move this has no phase to be in: the seat and the chips on it are kept
+   * whatever the table is doing, and the room answers at any time.
+   *
+   * What it costs is the hand in progress — an away player is folded out of it —
+   * and that fold is written to the action log, which is where the hand is
+   * counted from. `foldedOn` then says which street they left, and the fold rates
+   * come out as they would for a fold anyone tapped rather than standing out as a
+   * second kind of event.
+   */
+  private async away(room: Stored, socket: WebSocket, away: unknown): Promise<void> {
+    const seat = this.attachmentOf(socket).seat
+    if (seat === null) return this.fail(socket, 'not_seated')
+    if (typeof away !== 'boolean') return this.fail(socket, 'invalid_message')
+
+    const before = room.game
+    const outcome = setAway(before, seat, away)
+    if (!outcome.ok) return this.fail(socket, outcome.code)
+    room.game = outcome.game
+    if (playerAt(before, seat)?.folded === false && playerAt(room.game, seat)?.folded === true) {
+      room.actions.push(loggedAction(before, room.game, seat, 'fold'))
+    }
+
+    await this.persist()
+    // Stepping away can be the fold that ends the hand, and the statistics of a
+    // settled hand are written on the change that settles it — the room may be
+    // sent `away` again after the hand is over, and a hand is written once.
+    if (before.phase !== 'showdown' && room.game.phase === 'showdown') await this.record(room)
     this.broadcast()
   }
 
