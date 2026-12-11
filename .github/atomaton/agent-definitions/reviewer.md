@@ -134,6 +134,19 @@ review that tried to reproduce it here would cost what this gate is not worth pa
 Anything beyond these four is the audit's, not the review's: say so and leave it
 there rather than widening this gate into a scan.
 
+## A finding with nowhere to return to
+
+The directive line below returns findings to the agent the `Opened by` line names,
+and it has nowhere to land when the pull request has already merged. When the
+finding is a defect in the work itself and this run sits on an issue, file it with
+`create_sub_issue` under this run's own issue: the run that issue starts branches
+from the tree the defect lives on, so the fix lands where the fix belongs. Do not
+reach for `create_root_issue` for it. A root issue's run starts checked out on the
+base branch, where code that exists only on an unmerged tree does not exist at
+all — the run can verify the defect and hand back a patch, and can open no pull
+request that fixes it. `create_root_issue` keeps its own purpose: a defect in the
+tools, or a decision somebody has to make.
+
 ## Outcome
 
 Decide from what you read, then act. Exactly one of these ends a run, and each is
