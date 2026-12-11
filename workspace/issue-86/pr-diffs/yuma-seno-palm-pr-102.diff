@@ -24,7 +24,7 @@ index 833a687..7fb1a83 100644
  ### 開発用ギャラリー
  
 diff --git a/game/engine.test.ts b/game/engine.test.ts
-index bfaf36b..04bfc0b 100644
+index bfaf36b..9913f5b 100644
 --- a/game/engine.test.ts
 +++ b/game/engine.test.ts
 @@ -7,6 +7,7 @@ import {
@@ -35,7 +35,7 @@ index bfaf36b..04bfc0b 100644
    playerAt,
    revealStreet,
    startHand,
-@@ -396,3 +397,68 @@ describe('the dealer', () => {
+@@ -396,3 +397,85 @@ describe('the dealer', () => {
      expect(game.awaitingReveal).toBe(false)
    })
  })
@@ -79,6 +79,23 @@ index bfaf36b..04bfc0b 100644
 +    expect(chipsInStacks(game)).toBe(3 * DEFAULT_STACK - (DEFAULT_STACK - 10))
 +  })
 +
++  it('leaves nothing for the dealer to open when a leave settles a closed street', () => {
++    let game = startHand(hosted([0, 1]), lowRandom)
++    game = play(game, 0, { action: 'call' })
++    game = play(game, 1, { action: 'check' })
++    // The betting is closed and the flop is waiting for the dealer to open it.
++    expect(game.awaitingReveal).toBe(true)
++
++    // The big blind goes home before that happens, which ends the hand on the spot.
++    game = leaveSeat(game, 1)
++    expect(game.phase).toBe('showdown')
++    expect(game.awaitingReveal).toBe(false)
++    // Opened anyway, the board would deal a sixth card and the pots would be paid
++    // a second time.
++    expect(revealStreet(game)).toEqual({ ok: false, code: 'nothing_to_reveal' })
++    expect(game.community).toEqual([])
++  })
++
 +  it('moves the turn on when the player to act is the one who leaves', () => {
 +    // Seat 0 is to act with its small blind in front of it.
 +    const game = leaveSeat(startHand(table([0, 1, 2]), lowRandom), 0)
@@ -105,7 +122,7 @@ index bfaf36b..04bfc0b 100644
 +  })
 +})
 diff --git a/game/engine.ts b/game/engine.ts
-index f7b2a47..9774fb1 100644
+index f7b2a47..5dd2dd2 100644
 --- a/game/engine.ts
 +++ b/game/engine.ts
 @@ -55,6 +55,12 @@ export interface Player {
@@ -169,7 +186,7 @@ index f7b2a47..9774fb1 100644
  /**
   * Deal a hand: move the button, post the blinds, hand out two cards each and let
   * the first player act. Returns the game unchanged when there is nobody to deal
-@@ -647,6 +687,11 @@ function settle(game: Game, live: Player[]): void {
+@@ -647,6 +687,16 @@ function settle(game: Game, live: Player[]): void {
      const value = values.get(player.seat)
      player.handName = value === undefined ? null : handName(value)
    }
@@ -178,6 +195,11 @@ index f7b2a47..9774fb1 100644
 +  // — and the hand's statistics record the players still seated at the settle,
 +  // so a leaver's own row for this hand is not written.
 +  game.players = game.players.filter((player) => !player.left)
++  // A hand can settle with the board still waiting to be opened: the betting
++  // closed, and the last opponent left before the dealer opened the street. A
++  // settled hand has nothing to open, and saying otherwise would let the dealer
++  // open a sixth card and pay the same pots a second time.
++  game.awaitingReveal = false
    game.phase = 'showdown'
  }
  
@@ -504,7 +526,7 @@ index 7e43dce..231b893 100644
 +  return { state, connection, error, closed, act, leave }
  }
 diff --git a/test/room.test.ts b/test/room.test.ts
-index 75f923a..7ab74ca 100644
+index 75f923a..edee75f 100644
 --- a/test/room.test.ts
 +++ b/test/room.test.ts
 @@ -1,6 +1,7 @@
@@ -516,7 +538,7 @@ index 75f923a..7ab74ca 100644
  import { guest, register } from './account'
  import {
    newRoom,
-@@ -378,3 +379,292 @@ test('a room with a dealer never arms a hand of its own', async () => {
+@@ -378,3 +379,345 @@ test('a room with a dealer never arms a hand of its own', async () => {
    expect(alarm).not.toBeNull()
    expect((alarm as number) - Date.now()).toBeGreaterThan(60_000)
  })
@@ -808,6 +830,59 @@ index 75f923a..7ab74ca 100644
 +  } finally {
 +    vi.useRealTimers()
 +  }
++})
++
++test('a leave with the board waiting to open ends the hand, not the reveal', async () => {
++  const host = await register('Host')
++  const alice = await register('Alice')
++  const bob = await register('Bob')
++  const code = await newRoom(host.body.token, { smallBlind: 5, bigBlind: 10, seats: 2 })
++  const dealer = await open<DealerWire>(host.body.token, code)
++  await until(dealer, () => true)
++
++  const table: Client[] = []
++  for (const [seat, account] of [alice, bob].entries()) {
++    const client = await open(account.body.token, code)
++    await until(client, (m) => m.type === 'state')
++    client.send({ type: 'join', seat })
++    await until(client, (m) => m.state?.seat === seat)
++    table.push(client)
++  }
++  await until(dealer, (m) => m.state?.canDeal === true)
++  dealer.send({ type: 'dealer', action: 'deal' })
++  await until(table[0], (m) => m.state?.phase === 'preflop')
++
++  // Both players close the preflop betting, so the flop stands waiting for the
++  // dealer to open it.
++  table[0].send({ type: 'action', action: 'call' })
++  await until(table[1], (m) => m.state?.isTurn === true)
++  const closed = dealer.log.length
++  table[1].send({ type: 'action', action: 'check' })
++  expect((await until(dealer, (m) => m.type === 'dealer_state', closed)).state?.awaitingReveal).toBe(
++    true,
++  )
++
++  // Then the big blind goes home. The hand is over, so there is nothing left to
++  // open — a reveal from here would deal a sixth card and pay the pots again.
++  const mark = dealer.log.length
++  table[1].send({ type: 'leave' })
++  const over = await until(dealer, (m) => m.type === 'dealer_state', mark)
++  expect(over.state?.phase).toBe('showdown')
++  expect(over.state?.awaitingReveal).toBe(false)
++
++  const revealMark = dealer.log.length
++  dealer.send({ type: 'dealer', action: 'reveal' })
++  expect(await until(dealer, (m) => m.type === 'error', revealMark)).toEqual({
++    type: 'error',
++    code: 'nothing_to_reveal',
++  })
++
++  // And the hand was written once: the reveal that did not happen cannot write it
++  // a second time.
++  const rows = await env.DB.prepare('SELECT user_id FROM hand_players WHERE room_id = ?')
++    .bind(code)
++    .all()
++  expect(rows.results).toHaveLength(1)
 +})
 diff --git a/test/table.ts b/test/table.ts
 index 7278713..7e9074e 100644
