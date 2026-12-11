@@ -8,12 +8,20 @@
  */
 
 /**
- * One hour. A session is not refreshed: the socket a game is played over is
- * authorized once when it opens, and the next HTTP call can be authorized again
- * by the same single passkey tap that signed in. A token that leaks stops
- * working within the hour.
+ * Thirty days. A session is not refreshed: nothing but another passkey tap puts
+ * a new token in the browser, so this is how long a player who comes back the
+ * next day — or the next week — is recognised without signing in again.
+ *
+ * An hour was the earlier choice, on the reasoning that a leaked token stops
+ * working within it. That cost has not gone away: nothing can revoke a token, so
+ * one that leaks now works for a month. It is paid on purpose — a token reaches a
+ * chair at a table and its holder's own stats, and asking for a passkey on every
+ * visit is stricter than this game needs.
+ *
+ * Guests ride the same lifetime and need it more: their token is the whole of who
+ * they are, and no passkey can give an expired one back to them.
  */
-const SESSION_TTL_SECONDS = 60 * 60
+const SESSION_TTL_SECONDS = 30 * 24 * 60 * 60
 
 /** Five minutes to complete Face ID / fingerprint is plenty; a day is not. */
 const CHALLENGE_TTL_SECONDS = 5 * 60

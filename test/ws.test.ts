@@ -93,7 +93,7 @@ test('an expired token is refused', async () => {
 
   vi.useFakeTimers()
   try {
-    vi.setSystemTime(Date.now() + 2 * 60 * 60 * 1000)
+    vi.setSystemTime(Date.now() + 31 * 24 * 60 * 60 * 1000)
     const response = await upgrade(`/api/rooms/demo/ws?token=${body.token}`)
     expect(response.status).toBe(401)
   } finally {

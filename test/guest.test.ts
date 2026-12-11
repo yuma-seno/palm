@@ -19,15 +19,16 @@ test('a guest is an id the Worker signs, and nothing written down', async () => 
   expect(row).toBeNull()
 
   // The browser is told when to throw the token away, because a guest has no
-  // passkey to sign in with and no other way back to a seat.
-  expect(expiresAt).toBeGreaterThan(Date.now())
+  // passkey to sign in with and no other way back to a seat. A guest keeps a
+  // session's month, not an hour: an hour lost their seat between hands.
+  expect(expiresAt).toBeGreaterThan(Date.now() + 29 * 24 * 60 * 60 * 1000)
 })
 
 test('a guest token stops being a way in when it expires', async () => {
   vi.useFakeTimers()
   try {
     const { token } = await guest()
-    vi.setSystemTime(Date.now() + 2 * 60 * 60 * 1000)
+    vi.setSystemTime(Date.now() + 31 * 24 * 60 * 60 * 1000)
     expect(await readSession(token, env.AUTH_SECRET)).toBeNull()
   } finally {
     vi.useRealTimers()
