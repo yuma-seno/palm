@@ -3,13 +3,11 @@ import { AfterGame } from '../screens/AfterGame'
 import { Home } from '../screens/Home'
 import { Me } from '../screens/Me'
 import { JoinScan } from '../screens/JoinScan'
-import { RoomCreate } from '../screens/RoomCreate'
 import { SeatWait } from '../screens/SeatWait'
 import { Showdown } from '../screens/Showdown'
 import { Stats } from '../screens/Stats'
 import { Table } from '../screens/Table'
 import { Dealer } from '../screens/Dealer'
-import type { Room } from '../api'
 import type { DealerState, TableState } from '../game'
 import type { PlayerStats } from '../../game/stats'
 
@@ -75,8 +73,6 @@ const idle: TableState = {
   delta: 0,
   away: false,
 }
-
-const room: Room = { code: '7QF2', smallBlind: 25, bigBlind: 50, seats: 6 }
 
 /**
  * The dealer's board. It has no design number — it is not one of the phone
@@ -158,8 +154,7 @@ const none: PlayerStats = {
 
 const screens: Record<string, ReactNode> = {
   '01': <Home busy={false} error={null} onContinue={noop} onJoin={noop} />,
-  '01m': <Me onCreate={noop} onJoin={noop} onStats={noop} />,
-  '02': <RoomCreate room={room} ready={false} error={null} onStart={noop} />,
+  '01m': <Me stats={played} onCreate={noop} onJoin={noop} onStats={noop} />,
   '03': <JoinScan onJoin={noop} onClose={noop} />,
   '04': <SeatWait seat={3} dealer={null} {...dealerMoves} onLeave={noop} />,
   '04c': <SeatWait seat={3} dealer={null} {...dealerMoves} armed onLeave={noop} />,
@@ -338,9 +333,45 @@ const screens: Record<string, ReactNode> = {
   '10': <Table state={{ ...idle, isTurn: true }} showHint onAction={noop} {...dealerMoves} onHintDone={noop} />,
   '11': <AfterGame busy={false} error={null} onContinue={noop} onLater={noop} />,
   '12': <Stats stats={played} failed={false} onBack={noop} onRetry={noop} />,
+  // 12i is the sheet an i opens: the definition, the band, and the one button.
+  '12i': <Stats stats={played} failed={false} onBack={noop} onRetry={noop} defaultOpen="WTSD" />,
   '12e': <Stats stats={none} failed={false} onBack={noop} onRetry={noop} />,
   '12f': <Stats stats={null} failed onBack={noop} onRetry={noop} />,
-  dealer: <Dealer state={board} connection="open" error={null} onDeal={noop} onLeave={noop} />,
+  // The two states of the board: the wait, where the code and the QR are what the
+  // screen is for, and the hand, where the pot and the cards are.
+  dealer: (
+    <Dealer
+      code="7QF2"
+      state={board}
+      connection="open"
+      error={null}
+      onDeal={noop}
+      onReveal={noop}
+      onLeave={noop}
+    />
+  ),
+  'dealer-wait': (
+    <Dealer
+      code="7QF2"
+      state={{ ...board, phase: 'waiting', hand: 0, community: [], canDeal: true, players: [] }}
+      connection="open"
+      error={null}
+      onDeal={noop}
+      onReveal={noop}
+      onLeave={noop}
+    />
+  ),
+  'dealer-reveal': (
+    <Dealer
+      code="7QF2"
+      state={{ ...board, awaitingReveal: true }}
+      connection="open"
+      error={null}
+      onDeal={noop}
+      onReveal={noop}
+      onLeave={noop}
+    />
+  ),
 }
 
 export function Gallery() {

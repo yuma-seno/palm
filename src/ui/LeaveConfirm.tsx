@@ -80,9 +80,9 @@ export function LeaveConfirm({
             {warnLostSeat && <span style={NOTE}>出ると席は戻りません</span>}
           </>
         ) : closing ? (
-          '卓をお開きにする'
+          '解散'
         ) : (
-          'ルームを出る'
+          '退室する'
         )}
       </button>
     </div>
