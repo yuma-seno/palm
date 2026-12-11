@@ -124,6 +124,8 @@ added.
 | `delegate` | Runs one small piece of work in a sub-run and returns what it found. Offers the writing folders from `delegates.yaml`. |
 | `delegate_readonly` | The same, with a sub-run that reads and searches and cannot change anything. |
 
+**Measured limitation** (issue #113): `attach_file` answers 404 from `uploads.github.com/user-attachments/assets` when the run's token is a github-actions[bot] installation token — which is what every run here holds. The same token writes to the repository fine (`publish_draft` and the `github` tools both push), so write access is not the cause; the endpoint does not accept that token kind. The endpoint is undocumented, so GitHub may change this; `attach_file` is expected to fail on these runs until it does. **Workaround:** `publish_draft` an image and paste its raw URL as `![alt](raw_url)` in the comment — the rendering is the same as a native attachment's.
+
 An agent gets the ones its own `mcp_servers` names, and only those. A server
 nobody names is never started, so there is nothing to gain by removing one — which
 is why there is no way to.
