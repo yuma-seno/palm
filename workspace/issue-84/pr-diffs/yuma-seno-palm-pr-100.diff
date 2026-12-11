@@ -1,0 +1,665 @@
+diff --git a/README.md b/README.md
+index 776eca7..ce26bb6 100644
+--- a/README.md
++++ b/README.md
+@@ -56,7 +56,7 @@ npm run dev        # http://localhost:5173/
+ 
+ 対局画面（`/r/<code>`）とディーラー画面（`/r/<code>/dealer`）はブラウザの戻るで抜けません。ルームに入ったときに履歴へ自分の URL をもう 1 つ積み、`popstate` で戻ってきたらそれを積み直します（規則は `src/backGuard.ts`、履歴を触るのは `src/router.ts` の `useRoomBackGuard`）。積み直すとき戻った先の履歴は捨てられるので、戻るを連打しても履歴は増えません。iOS Safari のエッジスワイプも Android の戻るも `popstate` として届くため、同じように留まります。出るのはアプリの中の操作（ショーダウンとディーラー画面の「ルームを出る」、着席待ちの退出）だけで、これらは今までどおり `go(path.home)` で出ます。他の画面の戻るは変わりません。
+ 
+-ディーラーのアカウントも共有リンク `/r/<code>` からそのまま席に着けます。役割はアカウントではなく接続ごとに決まるので、ディーラー画面は同じ人が開いても `view=dealer` を付けた別の接続として卓を受け取ります。
++ディーラーのアカウントも共有リンク `/r/<code>` からそのまま席に着けます。役割はアカウントではなく接続ごとに決まるので、ディーラー画面は同じ人が開いても `view=dealer` を付けた別の接続として卓を受け取ります。席に着いたディーラーの対局画面には、ボードと同じ「配る」「場を開く」が出ます（他のプレイヤーの画面には出ません。文言と出し分けは `src/dealerMove.ts`）。
+ 
+ ### ジェスチャー
+ 
+@@ -139,7 +139,7 @@ Worker は検証に通ったリクエストへ `X-User-Id` ヘッダを付けて
+ 
+ ### 開発用ギャラリー
+ 
+-`npm run dev` のあと `/dev/?s=05` を開くと、固定のデータで 1 画面ずつ出せます。使えるのは `01`・`01m`・`02`〜`09d`・`10`〜`12f` で、`01m` はログイン後のトップ、`12` は成績（ハンドあり）、`12e` はその 0 ハンドの表示、`12f` は成績の読み込みに失敗した表示、`11` は対局後のアカウント誘導、`05`・`06`・`10` は同じ対局画面（`06` は自分の番、`10` はヒントを重ねたところ、`06n` はコール額 0 でノックが効く状態）、`07` は手札をめくったところ、`07f` はフォールドのアーム中、`08` はチップを運んでいるところ、`08p` はその確定ライン越え、`09c` はショーダウンの退出確認中、`09d` はディーラー付きの部屋のショーダウン（次のハンドを待つバーが出ない）です。`04c`・`04w` は退出の確認中（`04w` はゲストが対局中に出るときの一文つき）です。開発ビルドにだけ入り、`vite build` の成果物には入りません。デザインのモックと同じセーフエリア（上 59px / 下 34px）を当ててあるので、スクリーンショットの比較に使えます。
++`npm run dev` のあと `/dev/?s=05` を開くと、固定のデータで 1 画面ずつ出せます。使えるのは `01`・`01m`・`02`〜`09e`・`10`〜`12f` で、`01m` はログイン後のトップ、`12` は成績（ハンドあり）、`12e` はその 0 ハンドの表示、`12f` は成績の読み込みに失敗した表示、`11` は対局後のアカウント誘導、`05`・`06`・`10` は同じ対局画面（`06` は自分の番、`10` はヒントを重ねたところ、`06n` はコール額 0 でノックが効く状態）、`07` は手札をめくったところ、`07f` はフォールドのアーム中、`08` はチップを運んでいるところ、`08p` はその確定ライン越え、`09c` はショーダウンの退出確認中、`09d` はディーラー付きの部屋のショーダウン（次のハンドを待つバーが出ない）です。`04c`・`04w` は退出の確認中（`04w` はゲストが対局中に出るときの一文つき）、`04d`・`05r`・`09e` はディーラーのアカウントが席に着いている画面（着席待ちの「配る」、場を開くの待ち、ショーダウンの「次のハンドを配る」）です。開発ビルドにだけ入り、`vite build` の成果物には入りません。デザインのモックと同じセーフエリア（上 59px / 下 34px）を当ててあるので、スクリーンショットの比較に使えます。
+ 
+ ### オフライン
+ 
+diff --git a/src/App.tsx b/src/App.tsx
+index 16938c5..ed07850 100644
+--- a/src/App.tsx
++++ b/src/App.tsx
+@@ -24,6 +24,7 @@ import { Felt } from './ui/Felt'
+ import { LeaveConfirm } from './ui/LeaveConfirm'
+ import { LiveEdge } from './ui/LiveEdge'
+ import type { Action } from './game'
++import type { DealerAction } from './dealerMove'
+ 
+ const HINT_KEY = 'palm.hint'
+ 
+@@ -199,7 +200,7 @@ function DealerRoute({ code, session }: { code: string; session: Session }) {
+ 
+ function RoomRoute({ code, session }: { code: string; session: Session | null }) {
+   const player = usePlayerToken(session)
+-  const { state, connection, error, act } = useRoom(code, player.token)
++  const { state, connection, error, act, deal, reveal } = useRoom(code, player.token)
+   const [hintSeen, setHintSeen] = useState(() => localStorage.getItem(HINT_KEY) === 'seen')
+ 
+   // The way out of a room is on its screens, not on the browser's back button —
+@@ -215,6 +216,10 @@ function RoomRoute({ code, session }: { code: string; session: Session | null })
+     setHintSeen(true)
+   }, [])
+ 
++  // The dealer's two moves go up the same socket as this seat's own actions: the
++  // room decides by the account, not by the screen the connection is on.
++  const dealerAction = (move: DealerAction) => (move === 'deal' ? deal() : reveal())
++
+   // Walking out of a room this player dealt into is what the top's account
+   // offer is for; walking out of one they never sat down in is the same as
+   // closing the app, and leaves no invitation behind.
+@@ -259,9 +264,24 @@ function RoomRoute({ code, session }: { code: string; session: Session | null })
+   }
+ 
+   if (state.phase === 'waiting')
+-    return <SeatWait seat={state.seat} onLeave={leave} warnLostSeat={seatNotComingBack} />
++    return (
++      <SeatWait
++        seat={state.seat}
++        dealer={state.dealer}
++        onDealerMove={dealerAction}
++        onLeave={leave}
++        warnLostSeat={seatNotComingBack}
++      />
++    )
+   if (state.phase === 'showdown')
+-    return <Showdown state={state} onLeave={leave} warnLostSeat={seatNotComingBack} />
++    return (
++      <Showdown
++        state={state}
++        onDealerMove={dealerAction}
++        onLeave={leave}
++        warnLostSeat={seatNotComingBack}
++      />
++    )
+ 
+   const send = (action: Action, amount?: number) => act(action, amount)
+ 
+@@ -270,6 +290,7 @@ function RoomRoute({ code, session }: { code: string; session: Session | null })
+       state={state}
+       showHint={!hintSeen && state.isTurn}
+       onAction={send}
++      onDealerMove={dealerAction}
+       onHintDone={hintDone}
+     />
+   )
+diff --git a/src/dealerMove.test.ts b/src/dealerMove.test.ts
+new file mode 100644
+index 0000000..e011b82
+--- /dev/null
++++ b/src/dealerMove.test.ts
+@@ -0,0 +1,44 @@
++import { describe, expect, it } from 'vitest'
++import { dealerMove } from './dealerMove'
++
++describe('the dealer’s moves on a screen', () => {
++  it('offers nothing to a player who is not the room’s dealer', () => {
++    // `ClientState.dealer` is null for every other seat, whatever the table is
++    // doing: those screens carry no deal and no reveal at all.
++    expect(dealerMove(null, 'waiting')).toBeNull()
++    expect(dealerMove(null, 'flop')).toBeNull()
++    expect(dealerMove(null, 'showdown')).toBeNull()
++  })
++
++  it('offers the deal while nobody is playing a hand', () => {
++    expect(dealerMove({ canDeal: true, canReveal: false }, 'waiting')).toEqual({
++      move: 'deal',
++      label: '配る',
++    })
++    expect(dealerMove({ canDeal: true, canReveal: false }, 'showdown')).toEqual({
++      move: 'deal',
++      label: '次のハンドを配る',
++    })
++  })
++
++  it('offers the reveal once the betting has closed', () => {
++    for (const phase of ['preflop', 'flop', 'turn', 'river'] as const) {
++      expect(dealerMove({ canDeal: false, canReveal: true }, phase)).toEqual({
++        move: 'reveal',
++        label: '場を開く',
++      })
++    }
++  })
++
++  it('opens the street before dealing past it', () => {
++    // The two never arrive together, and if they did the hand on the table is
++    // the one that is still owed a card.
++    expect(dealerMove({ canDeal: true, canReveal: true }, 'flop')).toMatchObject({
++      move: 'reveal',
++    })
++  })
++
++  it('offers nothing while the table is waiting for a player', () => {
++    expect(dealerMove({ canDeal: false, canReveal: false }, 'waiting')).toBeNull()
++  })
++})
+diff --git a/src/dealerMove.ts b/src/dealerMove.ts
+new file mode 100644
+index 0000000..d4063a5
+--- /dev/null
++++ b/src/dealerMove.ts
+@@ -0,0 +1,37 @@
++/**
++ * The dealer's two moves, and the words the screens offer them with.
++ *
++ * One vocabulary for three places: the board (`screens/Dealer.tsx`), the phone
++ * that took the dealer's own seat (`screens/SeatWait`, `Showdown` and `Table`),
++ * and the wire (`room.ts` sends the same two names). They have to agree — it is
++ * the same hand being dealt from a smaller screen — so the choice of move and
++ * its label are made here rather than in each of them.
++ */
++import type { Phase } from './game'
++import type { DealerAction } from './room'
++
++export type { DealerAction }
++
++export interface DealerMove {
++  move: DealerAction
++  label: string
++}
++
++/**
++ * What the dealer may do next, or null when there is nothing to do. `may` is
++ * either the player's own `dealer` field (`ClientState.dealer`, non-null for the
++ * one seat holding the room's account) or the board's `canDeal`/`awaitingReveal`,
++ * which say the same two things.
++ *
++ * Opening a closed street comes before dealing the next hand: the hand in front
++ * of the table is not over until it has been played out.
++ */
++export function dealerMove(
++  may: { canDeal: boolean; canReveal: boolean } | null,
++  phase: Phase,
++): DealerMove | null {
++  if (may === null) return null
++  if (may.canReveal) return { move: 'reveal', label: '場を開く' }
++  if (may.canDeal) return { move: 'deal', label: phase === 'showdown' ? '次のハンドを配る' : '配る' }
++  return null
++}
+diff --git a/src/dev/Gallery.tsx b/src/dev/Gallery.tsx
+index 81fb778..b68a0dd 100644
+--- a/src/dev/Gallery.tsx
++++ b/src/dev/Gallery.tsx
+@@ -32,6 +32,10 @@ import type { PlayerStats } from '../../game/stats'
+  * the showdown's, and the statistics screen after the read failed. They are
+  * injected (`armed`, `failed`), not tapped, for the same reason.
+  *
++ * 04d, 05r and 09e are the dealer's own phone: the same screens with the room's
++ * account in the seat, which is the one case the deal and the reveal are shown
++ * in at all.
++ *
+  * The state below is the Room's own `ClientState`: a screen added here cannot be
+  * given a field the server does not send.
+  */
+@@ -63,6 +67,9 @@ const room: Room = { code: '7QF2', smallBlind: 25, bigBlind: 50, seats: 6 }
+ 
+ const noop = () => undefined
+ 
++/** The dealer's moves in a gallery frame: nothing is connected, so they do nothing. */
++const dealerMoves = { onDealerMove: noop }
++
+ /** 128 hands as a player's statistics read once they add up. */
+ const played: PlayerStats = {
+   hands: 128,
+@@ -105,24 +112,46 @@ const screens: Record<string, ReactNode> = {
+   '01m': <Me onCreate={noop} onJoin={noop} onStats={noop} />,
+   '02': <RoomCreate room={room} ready={false} error={null} onStart={noop} />,
+   '03': <JoinScan onJoin={noop} onClose={noop} />,
+-  '04': <SeatWait seat={3} onLeave={noop} />,
+-  '04c': <SeatWait seat={3} onLeave={noop} armed />,
+-  '04w': <SeatWait seat={3} onLeave={noop} armed warnLostSeat />,
+-  '05': <Table state={idle} showHint={false} onAction={noop} onHintDone={noop} />,
+-  '06': <Table state={{ ...idle, isTurn: true }} showHint={false} onAction={(a, n) => console.log('action', a, n)} onHintDone={noop} />,
++  '04': <SeatWait seat={3} dealer={null} {...dealerMoves} onLeave={noop} />,
++  '04c': <SeatWait seat={3} dealer={null} {...dealerMoves} armed onLeave={noop} />,
++  '04w': <SeatWait seat={3} dealer={null} {...dealerMoves} armed warnLostSeat onLeave={noop} />,
++  // 04d is 04 on the dealer's own phone: the seat holds the room's account, so
++  // the deal is offered here rather than waited for.
++  '04d': (
++    <SeatWait
++      seat={3}
++      dealer={{ canDeal: true, canReveal: false }}
++      {...dealerMoves}
++      onLeave={noop}
++    />
++  ),
++  '05': <Table state={idle} showHint={false} onAction={noop} {...dealerMoves} onHintDone={noop} />,
++  // 05r is 05 while a street waits to be opened, on the dealer's own phone: the
++  // one button the playing screens ever show.
++  '05r': (
++    <Table
++      state={{ ...idle, dealer: { canDeal: false, canReveal: true } }}
++      showHint={false}
++      onAction={noop}
++      {...dealerMoves}
++      onHintDone={noop}
++    />
++  ),
++  '06': <Table state={{ ...idle, isTurn: true }} showHint={false} onAction={(a, n) => console.log('action', a, n)} {...dealerMoves} onHintDone={noop} />,
+   '06n': (
+     <Table
+       state={{ ...idle, isTurn: true, callAmount: 0, minBet: 175 }}
+       showHint={false}
+       onAction={(a, n) => console.log('action', a, n)}
++      {...dealerMoves}
+       onHintDone={noop}
+     />
+   ),
+   '07': (
+-    <Table state={{ ...idle, isTurn: true }} peek showHint={false} onAction={noop} onHintDone={noop} />
++    <Table state={{ ...idle, isTurn: true }} peek showHint={false} onAction={noop} {...dealerMoves} onHintDone={noop} />
+   ),
+   '07f': (
+-    <Table state={{ ...idle, isTurn: true }} arm showHint={false} onAction={noop} onHintDone={noop} />
++    <Table state={{ ...idle, isTurn: true }} arm showHint={false} onAction={noop} {...dealerMoves} onHintDone={noop} />
+   ),
+   // 07s is 07 with a straight flush on the river: the longest row the odds
+   // panel ever draws, beside the cards it must not touch.
+@@ -147,6 +176,7 @@ const screens: Record<string, ReactNode> = {
+       peek
+       showHint={false}
+       onAction={noop}
++      {...dealerMoves}
+       onHintDone={noop}
+     />
+   ),
+@@ -156,6 +186,7 @@ const screens: Record<string, ReactNode> = {
+       carried={{ drag: { kind: 'bet', x: 195, y: 430, amount: 375, past: false }, from: { x: 348, y: 792 } }}
+       showHint={false}
+       onAction={noop}
++      {...dealerMoves}
+       onHintDone={noop}
+     />
+   ),
+@@ -165,12 +196,14 @@ const screens: Record<string, ReactNode> = {
+       carried={{ drag: { kind: 'bet', x: 195, y: 300, amount: 375, past: true }, from: { x: 348, y: 792 } }}
+       showHint={false}
+       onAction={noop}
++      {...dealerMoves}
+       onHintDone={noop}
+     />
+   ),
+   '09': (
+     <Showdown
+       onLeave={noop}
++      {...dealerMoves}
+       state={{
+         ...idle,
+         phase: 'showdown',
+@@ -184,6 +217,7 @@ const screens: Record<string, ReactNode> = {
+     <Showdown
+       onLeave={noop}
+       armed
++      {...dealerMoves}
+       state={{
+         ...idle,
+         phase: 'showdown',
+@@ -198,17 +232,35 @@ const screens: Record<string, ReactNode> = {
+   '09d': (
+     <Showdown
+       onLeave={noop}
++      {...dealerMoves}
++      state={{
++        ...idle,
++        phase: 'showdown',
++        hasDealer: true,
++        stack: 1875,
++        handName: 'フラッシュ',
++        delta: 375,
++      }}
++    />
++  ),
++  // 09e is the same showdown on the dealer's own phone: the line hands the deal
++  // to the player holding it, and the deal button is under the cards.
++  '09e': (
++    <Showdown
++      onLeave={noop}
++      {...dealerMoves}
+       state={{
+         ...idle,
+         phase: 'showdown',
+         hasDealer: true,
++        dealer: { canDeal: true, canReveal: false },
+         stack: 1875,
+         handName: 'フラッシュ',
+         delta: 375,
+       }}
+     />
+   ),
+-  '10': <Table state={{ ...idle, isTurn: true }} showHint onAction={noop} onHintDone={noop} />,
++  '10': <Table state={{ ...idle, isTurn: true }} showHint onAction={noop} {...dealerMoves} onHintDone={noop} />,
+   '11': <AfterGame busy={false} error={null} onContinue={noop} onLater={noop} />,
+   '12': <Stats stats={played} failed={false} onBack={noop} onRetry={noop} />,
+   '12e': <Stats stats={none} failed={false} onBack={noop} onRetry={noop} />,
+diff --git a/src/screens/Dealer.tsx b/src/screens/Dealer.tsx
+index e814258..08e955d 100644
+--- a/src/screens/Dealer.tsx
++++ b/src/screens/Dealer.tsx
+@@ -6,6 +6,7 @@ import { Felt } from '../ui/Felt'
+ import { LeaveConfirm } from '../ui/LeaveConfirm'
+ import { LiveEdge } from '../ui/LiveEdge'
+ import { Pill } from '../ui/Pill'
++import { dealerMove } from '../dealerMove'
+ import type { Connection } from '../room'
+ 
+ /**
+@@ -94,11 +95,7 @@ export function Dealer({
+   }
+ 
+   const pot = state.players.reduce((sum, player) => sum + player.totalBet, 0)
+-  const next = state.awaitingReveal
+-    ? { label: '場を開く', press: onReveal }
+-    : state.canDeal
+-      ? { label: state.phase === 'showdown' ? '次のハンドを配る' : '配る', press: onDeal }
+-      : null
++  const next = dealerMove({ canDeal: state.canDeal, canReveal: state.awaitingReveal }, state.phase)
+ 
+   return (
+     <div className="screen gesture" onPointerDown={enterFullscreenOnce}>
+@@ -171,7 +168,7 @@ export function Dealer({
+ 
+       {next !== null && (
+         <Pill
+-          onPress={next.press}
++          onPress={next.move === 'deal' ? onDeal : onReveal}
+           style={{ left: '50%', right: 'auto', width: 240, marginLeft: -120, bottom: 16 }}
+         >
+           <span style={{ fontSize: 15 }}>{next.label}</span>
+diff --git a/src/screens/SeatWait.tsx b/src/screens/SeatWait.tsx
+index e0c511c..12a0d7e 100644
+--- a/src/screens/SeatWait.tsx
++++ b/src/screens/SeatWait.tsx
+@@ -3,27 +3,40 @@ import { enterFullscreen } from '../fullscreen'
+ import { LeaveConfirm } from '../ui/LeaveConfirm'
+ import { LiveEdge } from '../ui/LiveEdge'
+ import { Felt } from '../ui/Felt'
++import { Pill } from '../ui/Pill'
++import { dealerMove, type DealerAction } from '../dealerMove'
++import { MIN_PLAYERS, type TableState } from '../game'
+ 
+-/** 04 — seated, waiting for the host to deal (spec §4). */
++/**
++ * 04 — seated, waiting for the host to deal (spec §4). The dealer's own phone
++ * deals from here too: a waiting hand is on this screen, so this is where the
++ * deal button belongs for the one seat that may start it.
++ */
+ export function SeatWait({
+   seat,
++  dealer,
++  onDealerMove,
+   onLeave,
+   warnLostSeat = false,
+   armed = false,
+ }: {
+   seat: number
++  /** The dealer's moves, non-null only for the seat holding the room's account. */
++  dealer: TableState['dealer']
++  onDealerMove: (move: DealerAction) => void
+   onLeave: () => void
+   warnLostSeat?: boolean
+   /** Dev gallery only: show the way out already asking. */
+   armed?: boolean
+ }) {
++  const move = dealerMove(dealer, 'waiting')
+   return (
+     // The first tap a seated player makes. It is the one moment a browser will
+     // grant fullscreen, and a guest is the one who needs it: no app installed,
+     // so an address bar otherwise stays on the screen for the whole game.
+     <div className="screen" onPointerDown={enterFullscreen}>
+       <Felt />
+-      <LiveEdge on={false} />
++      <LiveEdge on={move !== null} />
+ 
+       <div
+         style={{
+@@ -117,9 +130,19 @@ export function SeatWait({
+           color: 'var(--fg-64)',
+         }}
+       >
+-        ディーラーがはじめるのを待っています
++        {dealer === null
++          ? 'ディーラーがはじめるのを待っています'
++          : move !== null
++            ? 'あなたが配ります'
++            : `${MIN_PLAYERS} 人からはじめられます`}
+       </div>
+ 
++      {move !== null && (
++        <Pill onPress={() => onDealerMove(move.move)} style={{ top: y(538) }}>
++          {move.label}
++        </Pill>
++      )}
++
+       <LeaveConfirm onLeave={onLeave} warnLostSeat={warnLostSeat} armed={armed} />
+     </div>
+   )
+diff --git a/src/screens/Showdown.tsx b/src/screens/Showdown.tsx
+index 3712e1c..81bcb9f 100644
+--- a/src/screens/Showdown.tsx
++++ b/src/screens/Showdown.tsx
+@@ -5,7 +5,9 @@ import { ChipStack } from '../ui/Chip'
+ import { Felt } from '../ui/Felt'
+ import { LeaveConfirm } from '../ui/LeaveConfirm'
+ import { LiveEdge } from '../ui/LiveEdge'
+-import { formatAmount, formatSigned, type TableState } from '../game'
++import { Pill } from '../ui/Pill'
++import { dealerMove, type DealerAction } from '../dealerMove'
++import { formatAmount, formatSigned, MIN_PLAYERS, type TableState } from '../game'
+ 
+ /**
+  * 09 — the showdown. Your two cards, turned up, the hand they make and what the
+@@ -17,14 +19,19 @@ import { formatAmount, formatSigned, type TableState } from '../game'
+  * so a player who is done has to be able to say so from the screen that says the
+  * hand is over. It sits at the bottom edge, away from the line about the next
+  * hand, so the two are never read as one thing.
++ *
++ * The dealer's own phone deals the next hand from here: this is the screen the
++ * end of a hand is on, and the line under the cards is already the invitation.
+  */
+ export function Showdown({
+   state,
++  onDealerMove,
+   onLeave,
+   warnLostSeat = false,
+   armed = false,
+ }: {
+   state: TableState
++  onDealerMove: (move: DealerAction) => void
+   onLeave: () => void
+   warnLostSeat?: boolean
+   /** Dev gallery only: show the way out already asking. */
+@@ -32,10 +39,11 @@ export function Showdown({
+ }) {
+   const [first, second] = state.holeCards
+   const delta = state.delta
++  const move = dealerMove(state.dealer, state.phase)
+   return (
+     <div className="screen">
+       <Felt />
+-      <LiveEdge on={false} />
++      <LiveEdge on={move !== null} />
+ 
+       {first && (
+         <div style={{ position: 'absolute', left: x(74), top: y(214), transform: 'rotate(-6deg)' }}>
+@@ -108,8 +116,20 @@ export function Showdown({
+           color: 'var(--fg-50)',
+         }}
+       >
+-        {state.hasDealer ? 'ディーラーが次のハンドを配ります' : 'まもなく次の手'}
++        {state.dealer === null
++          ? state.hasDealer
++            ? 'ディーラーが次のハンドを配ります'
++            : 'まもなく次の手'
++          : move !== null
++            ? 'あなたが次のハンドを配ります'
++            : `${MIN_PLAYERS} 人からはじめられます`}
+       </div>
++
++      {move !== null && (
++        <Pill onPress={() => onDealerMove(move.move)} style={{ top: y(668) }}>
++          {move.label}
++        </Pill>
++      )}
+       {/* The bar belongs to the countdown a dealerless room runs: a room with a
+           dealer deals when that person says so, and a bar filling to nothing
+           would be a promise the room does not keep. */}
+diff --git a/src/screens/Table.tsx b/src/screens/Table.tsx
+index 59f5810..e34f6ca 100644
+--- a/src/screens/Table.tsx
++++ b/src/screens/Table.tsx
+@@ -11,7 +11,9 @@ import { Stack } from '../table/Stack'
+ import { useBetDrag } from '../table/useBetDrag'
+ import { Felt } from '../ui/Felt'
+ import { LiveEdge } from '../ui/LiveEdge'
++import { Pill } from '../ui/Pill'
+ import { Y_COMMIT, y, Y_STATE } from '../ui/design'
++import { dealerMove, type DealerAction } from '../dealerMove'
+ import { enterFullscreenOnce } from '../fullscreenOnce'
+ import { vibrate } from '../haptics'
+ import { sound } from '../sound'
+@@ -23,11 +25,17 @@ import type { DragView } from '../table/useBetDrag'
+  * 05, 06, 07 and 08 — one screen. It is nearly empty when it is not your turn,
+  * and on your turn it grows only what you can act on: the call chips, the line,
+  * and the word. Every action is a gesture on this screen (spec §2, principle 4).
++ *
++ * The one button is the dealer's: a street the betting closed waits for the
++ * dealer to open it, and while the dealer's own phone sits in a seat that wait
++ * is this screen's. It is not a gesture because it is not a poker action — it is
++ * the table being run, and the same button the board offers.
+  */
+ export function Table({
+   state,
+   showHint,
+   onAction,
++  onDealerMove,
+   onHintDone,
+   peek,
+   arm,
+@@ -36,6 +44,7 @@ export function Table({
+   state: TableState
+   showHint: boolean
+   onAction: (action: Action, amount?: number) => void
++  onDealerMove: (move: DealerAction) => void
+   onHintDone: () => void
+   /** Dev gallery only: hold the hand's lifted state open without a gesture. */
+   peek?: boolean
+@@ -53,6 +62,7 @@ export function Table({
+   const [folded, setFolded] = useState(false)
+   const grabFrom = useRef({ x: 0, y: 0 })
+   const longPress = useRef(0)
++  const move = dealerMove(state.dealer, state.phase)
+ 
+   useEffect(() => {
+     const measure = () => setLineY((root.current?.clientHeight ?? 844) * (Y_COMMIT / 844))
+@@ -152,7 +162,7 @@ export function Table({
+     // screen keeps no flag of its own: it unmounts for the showdown between hands.
+     <div ref={root} className="screen gesture" onPointerDown={enterFullscreenOnce}>
+       <Felt />
+-      <LiveEdge on={state.isTurn} />
++      <LiveEdge on={state.isTurn || move !== null} />
+ 
+       {state.isTurn && !peeking && (
+         <div
+@@ -174,6 +184,15 @@ export function Table({
+ 
+       <BetZone amount={state.bet} dim={!state.isTurn || carrying || peeking} />
+ 
++      {/* The dealer's button sits where the chips land, not under the thumb: the
++          hand owns the thumb, and while a street waits to be opened neither the
++          hand nor a bet is playable. */}
++      {move !== null && (
++        <Pill onPress={() => onDealerMove(move.move)} style={{ top: y(430) }}>
++          {move.label}
++        </Pill>
++      )}
++
+       {(state.isTurn || carrying) && (
+         <CommitLine lit={drag?.past ?? carried?.drag.past ?? false} />
+       )}
+diff --git a/src/useDealer.ts b/src/useDealer.ts
+index 238fe76..677712c 100644
+--- a/src/useDealer.ts
++++ b/src/useDealer.ts
+@@ -3,12 +3,18 @@ import { RoomSocket, type Connection } from './room'
+ import type { DealerState } from './game'
+ 
+ /**
+- * The room creator's connection: the whole table instead of one seat.
++ * The board's connection: the whole table instead of one seat.
+  *
+- * There is no seat to walk here — the dealer holds none — and nothing to ask
+- * for once connected: the room sends the table the moment the socket opens and
+- * again after every change. A reconnect returns the same snapshot, so the
+- * screen needs no recovery of its own.
++ * `view=dealer` is what asks for it, and the room answers only the account that
++ * created it — any other connection gets a player's snapshot and is treated as
++ * the player it is. That is what lets one account run the table here and play
++ * from a seat on another connection: the role is the connection's, the authority
++ * is the account's.
++ *
++ * There is no seat to walk here and nothing to ask for once connected: the room
++ * sends the table the moment the socket opens and again after every change. A
++ * reconnect returns the same snapshot, so the screen needs no recovery of its
++ * own.
+  */
+ export function useDealer(code: string, token: string | null) {
+   const [state, setState] = useState<DealerState | null>(null)
+@@ -21,6 +27,7 @@ export function useDealer(code: string, token: string | null) {
+     const url = new URL(`/api/rooms/${encodeURIComponent(code)}/ws`, window.location.href)
+     url.protocol = url.protocol === 'https:' ? 'wss:' : 'ws:'
+     url.searchParams.set('token', token)
++    url.searchParams.set('view', 'dealer')
+ 
+     const room = new RoomSocket(url.toString(), {
+       onDealerState: (next) => {
+@@ -34,8 +41,8 @@ export function useDealer(code: string, token: string | null) {
+       onConnection: setConnection,
+     })
+     socket.current = room
+-    // No seat is asked for: the dealer holds none, and the first snapshot
+-    // arrives by itself.
++    // No seat is asked for: this connection is the board, and the first
++    // snapshot arrives by itself.
+     room.start(null)
+ 
+     return () => {
+diff --git a/src/useRoom.ts b/src/useRoom.ts
+index 1678bad..afde6c4 100644
+--- a/src/useRoom.ts
++++ b/src/useRoom.ts
+@@ -1,8 +1,6 @@
+ import { useCallback, useEffect, useRef, useState } from 'react'
+ import { RoomSocket, type Connection } from './room'
+ import { clampRemembered, seatAt, SEATS, type Action, type TableState } from './game'
+-import { go } from './router'
+-import { path } from './routes'
+ 
+ /** Remembered per room, so coming back reclaims the seat you already had. */
+ const seatKey = (code: string) => `palm.seat.${code}`
+@@ -60,9 +58,6 @@ export function useRoom(code: string, token: string | null) {
+         }
+       },
+       onError: (errorCode) => {
+-        // No longer sent — the room seats the dealer now — and kept only until
+-        // the dealer screen asks for its own view.
+-        if (errorCode === 'is_dealer') return go(path.dealer(code))
+         // A seat somebody else holds, or one past the end of this table, is
+         // refused rather than fatal: ask for the next one round, and give up
+         // only once every seat has said no.
+@@ -98,5 +93,11 @@ export function useRoom(code: string, token: string | null) {
+     [],
+   )
+ 
+-  return { state, connection, error, act }
++  // A seat does not take the dealer's authority away: these two go up the same
++  // socket as the table's actions, and the room checks the account, not the
++  // screen the connection came from.
++  const deal = useCallback(() => socket.current?.dealer('deal'), [])
++  const reveal = useCallback(() => socket.current?.dealer('reveal'), [])
++
++  return { state, connection, error, act, deal, reveal }
+ }
