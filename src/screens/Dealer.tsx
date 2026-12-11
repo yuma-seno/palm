@@ -84,7 +84,7 @@ export function Dealer({
               ? error
               : 'ディーラーとして接続しています…'}
         </div>
-        <LeaveConfirm onLeave={onLeave} style={LEAVE} />
+        <LeaveConfirm closing onLeave={onLeave} style={LEAVE} />
       </div>
     )
   }
@@ -236,7 +236,7 @@ export function Dealer({
         </div>
       )}
 
-      <LeaveConfirm onLeave={onLeave} style={LEAVE} />
+      <LeaveConfirm closing onLeave={onLeave} style={LEAVE} />
 
       {error !== null && connection !== 'lost' && (
         <div

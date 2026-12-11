@@ -16,6 +16,7 @@ import { Home } from './screens/Home'
 import { JoinScan } from './screens/JoinScan'
 import { Me } from './screens/Me'
 import { RoomCreate } from './screens/RoomCreate'
+import { RoomClosed } from './screens/RoomClosed'
 import { SeatWait } from './screens/SeatWait'
 import { Showdown } from './screens/Showdown'
 import { Stats } from './screens/Stats'
@@ -181,7 +182,7 @@ function CreateRoute({ session, onSignOut }: { session: Session; onSignOut: () =
 
 /** The board on the creator's device: the same room, seen as the whole table. */
 function DealerRoute({ code, session }: { code: string; session: Session }) {
-  const { state, connection, error, deal, reveal } = useDealer(code, session.token)
+  const { state, connection, error, deal, reveal, close } = useDealer(code, session.token)
   // The board is a room's screen, so the way out is the one on it: the browser's
   // back button would leave a hand waiting for a dealer who is no longer there.
   useRoomBackGuard(code)
@@ -192,14 +193,19 @@ function DealerRoute({ code, session }: { code: string; session: Session }) {
       error={error}
       onDeal={deal}
       onReveal={reveal}
-      onLeave={() => go(path.home)}
+      // A dealer holds no seat, so there is nothing for it to give up: leaving
+      // the board closes the table, which is what the players are told.
+      onLeave={() => {
+        close()
+        go(path.home)
+      }}
     />
   )
 }
 
 function RoomRoute({ code, session }: { code: string; session: Session | null }) {
   const player = usePlayerToken(session)
-  const { state, connection, error, act } = useRoom(code, player.token)
+  const { state, connection, error, closed, act, leave: leaveRoom } = useRoom(code, player.token)
   const [hintSeen, setHintSeen] = useState(() => localStorage.getItem(HINT_KEY) === 'seen')
 
   // The way out of a room is on its screens, not on the browser's back button —
@@ -220,6 +226,9 @@ function RoomRoute({ code, session }: { code: string; session: Session | null })
   // closing the app, and leaves no invitation behind.
   const leave = () => {
     if (state !== null && state.seat !== null && state.phase !== 'waiting') markAfterGame()
+    // The room is told before the socket goes: a socket that merely closes keeps
+    // its seat for a reconnect, and a player leaving is not coming back to it.
+    leaveRoom()
     go(path.home)
   }
 
@@ -227,6 +236,8 @@ function RoomRoute({ code, session }: { code: string; session: Session | null })
   // chips on it; an account holder at the same table can sit down again.
   const seatNotComingBack =
     session === null && state !== null && state.seat !== null && state.phase !== 'waiting'
+
+  if (closed) return <RoomClosed onHome={() => go(path.home)} />
 
   if (state === null || state.seat === null) {
     return (
