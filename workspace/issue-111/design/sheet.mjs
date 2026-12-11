@@ -14,10 +14,11 @@ const phones = [
   ['09', '番を待つ', 'palm-table-wait.png'],
   ['10', 'ショーダウン', 'palm-showdown.png'],
   ['11', '成績', 'palm-stats.png'],
+  ['12', '項目の説明', 'palm-stats-info.png'],
 ]
 const dealers = [
-  ['12', 'ディーラー（待機）', 'palm-dealer-wait.png'],
-  ['13', 'ディーラー（ハンド中）', 'palm-dealer.png'],
+  ['13', 'ディーラー（待機）', 'palm-dealer-wait.png'],
+  ['14', 'ディーラー（ハンド中）', 'palm-dealer.png'],
 ]
 
 const W = 1300, CW = 260, CH = 563, GX = 24, GY = 26

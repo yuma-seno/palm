@@ -20,6 +20,11 @@ const C = {
 }
 const FONT = 'Palm'
 
+// The advance the font really gives each character of the names that carry an i,
+// measured from NotoSansJP-VF.otf: an i placed by eye lands off the name.
+const ADV = {"3":0.521,"V":0.532,"P":0.598,"I":0.257,"F":0.518,"R":0.589,"勝":1,"率":1,"A":0.574,"T":0.573,"S":0.569,"-":0.324,"B":0.632,"E":0.562,"W":0.842,"D":0.661,"ア":1,"グ":1,"レ":1,"ッ":1,"シ":1,"ョ":1,"ン":1,"ス":1,"ト":1,"リ":1,"ー":1,"別":1,"フ":1,"ォ":1,"ル":1,"ド":1}
+const WM = (str, size) => [...str].reduce((n, ch) => n + (ADV[ch] ?? 1) * size, 0)
+
 // The card shadow, the only shadow in the system (rule 3), and the one filter.
 const defsHatch = `<defs>
   <filter id="cardshadow" x="-20%" y="-20%" width="140%" height="140%">
@@ -177,7 +182,7 @@ const fmt = (n) =>
 
 // Width in em: a digit is 0.5, a separator 0.26, a full-width character 1.0.
 const W = (str, size) =>
-  [...str].reduce((n, ch) => n + (/[０-９]/.test(ch) || /[^\x00-\x7F]/.test(ch) ? 1 : ch === ',' || ch === '.' ? 0.26 : 0.5) * size, 0)
+  [...str].reduce((n, ch) => n + (/[０-９]/.test(ch) || /[^\x00-\x7F]/.test(ch) ? 1 : ch === ',' || ch === '.' ? 0.26 : /[A-Za-z]/.test(ch) ? 0.62 : 0.5) * size, 0)
 
 // The bet and the stack share one line, so they step down together until the pair
 // fits the 342px band with 20px between them. 132/60 is the full size.
@@ -192,30 +197,50 @@ function numSizes(bet, stack) {
  * way you sit at it, so seat 3 is the bottom: the seat the table screens call
  * "3番" is the one nearest the bottom edge on every screen.
  */
-function seatRing({ cx, cy, rx, ry, r, taken = [], chosen = null, label = 11, span = 10 }) {
-  let s = ''
-  for (let n = 1; n <= span; n++) {
-    const a = ((90 + (n - 3) * (360 / span)) * Math.PI) / 180
-    const x = cx + rx * Math.cos(a), y = cy + ry * Math.sin(a)
-    if (taken.includes(n)) {
-      s += `<circle cx="${x}" cy="${y}" r="${r}" fill="${C.surf2}"/>`
-      s += text({ x, y: y + label * 0.36, size: label, weight: 600, fill: C.faint, anchor: 'middle', text: String(n) })
-    } else if (n === chosen) {
-      if (r >= 18) s += `<circle cx="${x}" cy="${y}" r="${r + 8}" fill="none" stroke="${C.accent}" stroke-opacity="0.28"/>`
-      s += `<circle cx="${x}" cy="${y}" r="${r}" fill="${C.accent}" fill-opacity="0.14" stroke="${C.accent}" stroke-width="${r >= 18 ? 2 : 1.5}"/>`
-      s += text({ x, y: y + label * 0.4, size: label + (r >= 18 ? 2 : 0), weight: 700, fill: C.accent, anchor: 'middle', text: String(n) })
+/**
+ * Seats around a table. The table is a stadium — straight sides, round ends — so the
+ * seats follow a stadium outside it at an even distance, one at every tenth of the
+ * perimeter. 3 is the near centre (the seat the table screens call 3番) and the
+ * numbers run clockwise, the way a table's are numbered.
+ */
+function seatRing({ cx, cy, a, b, gap, r, taken = [], chosen = null, label = 11 }) {
+  const A = a + gap, B = b + gap, L = A - B, arc = Math.PI * B
+  const P = 4 * L + 2 * arc
+  const at = (s) => {
+    s = ((s % P) + P) % P
+    if (s <= L) return [cx - s, cy + B]
+    s -= L
+    if (s <= arc) { const t = s / B; return [cx - L + B * Math.cos(Math.PI / 2 + t), cy + B * Math.sin(Math.PI / 2 + t)] }
+    s -= arc
+    if (s <= 2 * L) return [cx - L + s, cy - B]
+    s -= 2 * L
+    if (s <= arc) { const t = s / B; return [cx + L + B * Math.cos(-Math.PI / 2 + t), cy + B * Math.sin(-Math.PI / 2 + t)] }
+    s -= arc
+    return [cx + L - s, cy + B]
+  }
+  let out = ''
+  for (let i = 0; i < 10; i++) {
+    const n = ((2 + i) % 10) + 1
+    const [x, y] = at((i * P) / 10)
+    if (n === chosen) {
+      out += `<circle cx="${x}" cy="${y}" r="${r + 8}" fill="none" stroke="${C.accent}" stroke-opacity="0.28"/>`
+      out += `<circle cx="${x}" cy="${y}" r="${r}" fill="${C.accent}" fill-opacity="0.14" stroke="${C.accent}" stroke-width="${r >= 18 ? 2 : 1.5}"/>`
+      out += text({ x, y: y + label * 0.4, size: label + (r >= 18 ? 2 : 0), weight: 700, fill: C.accent, anchor: 'middle', text: String(n) })
+    } else if (taken.includes(n)) {
+      out += `<circle cx="${x}" cy="${y}" r="${r}" fill="${C.surf2}"/>`
+      out += text({ x, y: y + label * 0.36, size: label, weight: 600, fill: C.faint, anchor: 'middle', text: String(n) })
     } else {
-      s += `<circle cx="${x}" cy="${y}" r="${r}" fill="none" stroke="${C.ink}" stroke-opacity="0.20"/>`
-      s += text({ x, y: y + label * 0.36, size: label, weight: 500, fill: C.muted, anchor: 'middle', text: String(n) })
+      out += `<circle cx="${x}" cy="${y}" r="${r}" fill="none" stroke="${C.ink}" stroke-opacity="0.20"/>`
+      out += text({ x, y: y + label * 0.36, size: label, weight: 500, fill: C.muted, anchor: 'middle', text: String(n) })
     }
   }
-  return s
+  return out
 }
 
 /**
  * A rate, read against the band a good one sits in: the track is the whole
- * circle, the band is a faint arc, and the value is the accent arc from twelve
- * o'clock. The band is what makes the number mean something.
+ * circle, the value is the arc from twelve o'clock, and the band's two edges are
+ * white ticks crossing the ring and running past it.
  */
 function ring({ cx, cy, r, w, value, band = null }) {
   const arc = (from, to, colour, opacity) => {
@@ -224,18 +249,49 @@ function ring({ cx, cy, r, w, value, band = null }) {
     return `<path d="M${cx + r * Math.cos(a0)} ${cy + r * Math.sin(a0)} A${r} ${r} 0 ${large} 1 ${cx + r * Math.cos(a1)} ${cy + r * Math.sin(a1)}" fill="none" stroke="${colour}" stroke-opacity="${opacity}" stroke-width="${w}" stroke-linecap="butt"/>`
   }
   let s = `<circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="${C.ink}" stroke-opacity="0.07" stroke-width="${w}"/>`
-  if (band) s += arc(band[0], band[1], C.ink, 0.28)
   if (value > 0.01) s += arc(0, value, C.ink, 1)
+  if (band) {
+    for (const b of band) {
+      const a = -Math.PI / 2 + b * 2 * Math.PI
+      const at = (rr) => [cx + rr * Math.cos(a), cy + rr * Math.sin(a)]
+      const [ox, oy] = at(r + w / 2 + 2), [px, py] = at(r + w / 2 + 8)
+      s += line(ox, oy, px, py, C.ink, 2, 0.9)
+    }
+  }
   return s
 }
 
-/** One rate on a line: the same band-and-bar, under a name and a value. */
-function statBar({ x0, x1, y, value, band, colour = C.ink }) {
-  const h = 5
+/**
+ * One rate on a line: the bar is the value, and the ideal is marked with two white
+ * ticks that run a little past the bar — the range is a fact about the scale, so
+ * it is drawn on the scale rather than as a grey field under the value.
+ */
+function statBar({ x0, x1, y, value, band, colour = C.ink, h = 5 }) {
   let s = `<rect x="${x0}" y="${y}" width="${x1 - x0}" height="${h}" rx="${h / 2}" fill="${C.ink}" fill-opacity="0.07"/>`
-  if (band) s += `<rect x="${x0 + (x1 - x0) * band[0]}" y="${y}" width="${(x1 - x0) * (band[1] - band[0])}" height="${h}" rx="${h / 2}" fill="${C.ink}" fill-opacity="0.20"/>`
   s += `<rect x="${x0}" y="${y}" width="${(x1 - x0) * value}" height="${h}" rx="${h / 2}" fill="${colour}"/>`
+  if (band) {
+    const filled = x0 + (x1 - x0) * value
+    for (const b of band) {
+      const x = x0 + (x1 - x0) * b
+      s += line(x, y - 4, x, y + h + 4, C.ink, 2, 0.9)
+      // over the value the paper line would vanish, so the tick cuts the bar instead
+      if (x <= filled) s += line(x, y - 0.5, x, y + h + 0.5, C.ground, 2, 1)
+    }
+  }
   return s
+}
+
+/** The i beside a name: pressing it opens what the value counts and what a good one is. */
+function info({ x, y, r = 7 }) {
+  return `<circle cx="${x}" cy="${y}" r="${r}" fill="none" stroke="${C.ink}" stroke-opacity="0.34" stroke-width="1"/>`
+    + text({ x, y: y + 3.2, size: 9.5, weight: 600, fill: C.muted, anchor: 'middle', text: 'i' })
+}
+
+/** The table from above: a rail, and the felt inside it. */
+function tableTop({ cx, cy, w, h, r }) {
+  const x = cx - w / 2, y = cy - h / 2
+  return rect(x, y, w, h, '#0D0D10', r, `stroke="${C.ink}" stroke-opacity="0.12"`)
+    + rect(x + 8, y + 8, w - 16, h - 16, 'none', Math.max(r - 8, 6), `stroke="${C.ink}" stroke-opacity="0.06"`)
 }
 
 /**
@@ -391,9 +447,9 @@ function homeScreen({ signedIn }) {
     s += text({ x: 48, y: 674, size: 11, weight: 500, fill: C.muted, text: 'ハンド' })
     ;[['24%', 'VPIP', 158, 0.24, [0.20, 0.30]], ['20%', 'PFR', 262, 0.20, [0.16, 0.24]]].forEach(([v, l, x, r, band]) => {
       s += text({ x, y: 640, size: 24, weight: 500, text: v })
-      s += `<rect x="${x}" y="654" width="80" height="4" rx="2" fill="${C.ink}" fill-opacity="0.07"/>`
-      s += `<rect x="${x + 80 * band[0]}" y="654" width="${80 * (band[1] - band[0])}" height="4" rx="2" fill="${C.ink}" fill-opacity="0.22"/>`
-      s += `<rect x="${x}" y="654" width="${80 * r}" height="4" rx="2" fill="${C.ink}"/>`
+      // 80px cannot hold two band marks and a bar, so the strip keeps the bar and the
+      // band lives on the stats screen it opens.
+      s += statBar({ x0: x, x1: x + 96, y: 654, value: r, h: 5 })
       s += text({ x, y: 674, size: 11, weight: 500, fill: C.muted, text: l })
     })
   } else {
@@ -452,10 +508,10 @@ write('palm-table-wait.svg', tableScreen({
   s += topRow({ seat: '' })
   s += text({ x: 195, y: 148, size: 20, weight: 600, tracking: '0.14em', fill: C.muted, anchor: 'middle', text: '席を選ぶ' })
 
-  s += `<ellipse cx="195" cy="410" rx="112" ry="78" fill="#0C0C0E" stroke="${C.ink}" stroke-opacity="0.08"/>`
-  s += seatRing({ cx: 195, cy: 410, rx: 158, ry: 130, r: 22, taken: [1, 3, 6, 8], chosen: 5, label: 11 })
+  s += tableTop({ cx: 195, cy: 412, w: 256, h: 156, r: 78 })
+  s += seatRing({ cx: 195, cy: 412, a: 128, b: 78, gap: 26, r: 22, taken: [1, 6, 8], chosen: 3 })
 
-  s += pill({ x: 24, y: 672, w: 342, h: 62, label: '5番に座る', kind: 'primary', size: 18, weight: 600 })
+  s += pill({ x: 24, y: 672, w: 342, h: 62, label: '3番に座る', kind: 'primary', size: 18, weight: 600 })
   s += text({ x: 195, y: 786, size: 14, weight: 500, fill: C.faint, anchor: 'middle', text: '退出する' })
   write('palm-seat.svg', s)
 }
@@ -465,8 +521,8 @@ write('palm-table-wait.svg', tableScreen({
   let s = head(390, 844)
   s += liveEdge(false)
   s += topRow({})
-  s += `<ellipse cx="195" cy="340" rx="104" ry="76" fill="#0C0C0E" stroke="${C.ink}" stroke-opacity="0.08"/>`
-  s += seatRing({ cx: 195, cy: 340, rx: 152, ry: 124, r: 16, taken: [1, 6], chosen: 3, label: 11 })
+  s += tableTop({ cx: 195, cy: 350, w: 230, h: 140, r: 70 })
+  s += seatRing({ cx: 195, cy: 350, a: 115, b: 70, gap: 22, r: 16, taken: [1, 6], chosen: 3 })
   s += text({ x: 195, y: 540, size: 15, weight: 500, anchor: 'middle', text: '3番に着席しました' })
   s += text({ x: 195, y: 576, size: 12, weight: 400, fill: C.muted, anchor: 'middle', text: 'ディーラーがはじめるのを待っています' })
   s += text({ x: 195, y: 610, size: 11, weight: 500, fill: C.faint, anchor: 'middle', text: '2人が着席' })
@@ -550,48 +606,95 @@ write('palm-dealer.svg', dealerHand())
 }
 
 /* ---------------- 11 stats: every rate against the band a good one sits in ---------------- */
-{
+// What each rate counts is the app's own wording (src/screens/Stats.tsx); the ideal
+// is the band the same screen already prints. Pressing the i opens it.
+const RINGED = [
+  ['VPIP', '24%', 0.24, [0.20, 0.30], '31 / 128', 96],
+  ['PFR', '20%', 0.20, [0.16, 0.24], '26 / 128', 195],
+  ['勝率', '48%', 0.48, null, '614 勝', 294],
+]
+const ROWED = [
+  ['ATS', '42%', 0.42, [0.35, 0.50]],
+  ['3-BET', '7%', 0.07, [0.05, 0.08]],
+  ['WTSD', '27%', 0.27, [0.25, 0.30]],
+  ['WSD', '54%', 0.54, [0.50, 0.60]],
+  ['WWSF', '33%', 0.33, [0.30, 0.35]],
+  ['アグレッション', '55%', 0.55, [0.50, 0.60]],
+]
+// The i of every name: what it counts, and the band a good one sits in.
+const DEFS = {
+  VPIP: [['ブラインド以外でチップを出して', 'フロップを見たハンドの割合'], '理想 20〜30%'],
+  PFR: [['プリフロップでレイズした', 'ハンドの割合'], '理想 16〜24%'],
+  勝率: [['参加したハンドのうち', '勝ったハンドの割合'], '目安なし'],
+  ATS: [['自分の前に全員フォールドした状態で', 'CO・BTN・SB からレイズした割合'], '理想 35〜50%'],
+  '3-BET': [['相手のレイズに対して', 'さらにレイズした割合'], '理想 5〜8%'],
+  WTSD: [['フロップを見たハンドのうち', 'ショーダウンまで行った割合'], '理想 25〜30%'],
+  WSD: [['ショーダウンまで行ったハンドのうち', '勝った割合'], '理想 50〜60%'],
+  WWSF: [['フロップを見たハンドのうち', '勝った割合'], '理想 30〜35%'],
+  アグレッション: [['フォールド以外のアクションのうち', 'ベットとオールインの割合'], '理想 50〜60%'],
+  ストリート別フォールド: [['フロップ・ターン・リバーのそれぞれで', 'フォールドした割合'], '理想 フロップ 10〜20% · リバー 5〜10%'],
+}
+const STREETS = { name: 'ストリート別フォールド' }
+
+/** A name with the i that opens its definition, centred on x. */
+const nameInfo = ({ x, y, name, size = 15, weight = 500, fill = C.ink, centre = true }) => {
+  const nw = WM(name, size)
+  const x0 = centre ? x - (nw + 26) / 2 : x
+  return text({ x: x0, y, size, weight, fill, text: name }) + info({ x: x0 + nw + 17, y: y - size * 0.34 })
+}
+
+function statsScreen({ open = null } = {}) {
   let s = head(390, 844)
   s += liveEdge(false)
   s += text({ x: 24, y: 74, size: 30, weight: 500, tracking: '-0.01em', text: '成績' })
   s += text({ x: 366, y: 72, size: 13, weight: 500, fill: C.faint, anchor: 'end', text: '1,284 ハンド' })
 
-  // The three numbers you check first, with the band beside them: the ring's arc
-  // against the faint band is the reading, not the digits alone.
-  ;[['VPIP', '24%', 0.24, [0.20, 0.30], '31 / 128', 96],
-    ['PFR', '20%', 0.20, [0.16, 0.24], '26 / 128', 195],
-    ['勝率', '48%', 0.48, null, '614 勝', 294]].forEach(([name, v, ratio, band, count, x]) => {
+  // The three numbers you check first: the arc against the two ticks is the reading.
+  for (const [name, v, ratio, band, count, x] of RINGED) {
     s += ring({ cx: x, cy: 200, r: 44, w: 7, value: ratio, band })
     s += text({ x, y: 208, size: 22, weight: 600, anchor: 'middle', text: v })
-    s += text({ x, y: 280, size: 15, weight: 500, anchor: 'middle', text: name })
+    s += nameInfo({ x, y: 280, name })
     s += text({ x, y: 300, size: 11, weight: 400, fill: C.faint, anchor: 'middle', text: count })
-  })
+  }
   s += line(24, 336, 366, 336, C.ink, 1, 0.07)
 
-  // The rest: one line each, the bar showing where the number sits inside its band.
-  ;[['ATS', '42%', 0.42, [0.35, 0.50]],
-    ['3-BET', '7%', 0.07, [0.05, 0.08]],
-    ['WTSD', '27%', 0.27, [0.25, 0.30]],
-    ['WSD', '54%', 0.54, [0.50, 0.60]],
-    ['WWSF', '33%', 0.33, [0.30, 0.35]],
-    ['アグレッション', '55%', 0.55, [0.50, 0.60]]].forEach(([name, v, ratio, band], i) => {
+  // The rest: one line each, the bar showing where the number sits between the ticks.
+  ROWED.forEach(([name, v, ratio, band], i) => {
     const y = 378 + i * 50
-    s += text({ x: 24, y, size: 15, weight: 400, text: name })
+    s += nameInfo({ x: 24, y, name, weight: 400, centre: false })
     s += text({ x: 366, y, size: 17, weight: 500, anchor: 'end', text: v })
     s += statBar({ x0: 24, x1: 366, y: y + 12, value: ratio, band })
   })
 
-  // Three values of the same measure in a row: the shape (each street rarer than
-  // the one before) is the point, so they get height rather than a line each.
-  s += text({ x: 24, y: 686, size: 13, weight: 500, fill: C.muted, text: 'ストリート別フォールド' })
+  // Three values of the same measure in a row: the shape is the point.
+  s += nameInfo({ x: 24, y: 686, name: STREETS.name, size: 13, fill: C.muted, weight: 500, centre: false })
   ;[['フロップ', '14%', 0.14], ['ターン', '11%', 0.11], ['リバー', '7%', 0.07]].forEach(([n, v, r], i) => {
     const x = 24 + i * 118, base = 800, hgt = (r / 0.15) * 78
     s += rect(x, base - hgt, 64, hgt, C.ink, 3)
     s += text({ x: x + 64, y: base - hgt - 10, size: 13, weight: 500, fill: C.muted, anchor: 'end', text: v })
     s += text({ x, y: base + 20, size: 12, weight: 400, fill: C.faint, text: n })
   })
-  write('palm-stats.svg', s)
+
+  // What the i opens: the sheet the app already uses, with the name, the value,
+  // what it counts, and the band a good one sits in.
+  if (open) {
+    const value = [...RINGED, ...ROWED].find((r) => r[0] === open) ?? [open, '']
+    const [name, v] = value
+    const [def, ideal] = DEFS[open]
+    s += rect(0, 0, 390, 844, '#000000', 0, 'fill-opacity="0.58"')
+    s += `<path d="M0 844 V524 a24 24 0 0 1 24 -24 h342 a24 24 0 0 1 24 24 V844 Z" fill="${C.surf2}"/>`
+    s += rect(177, 514, 36, 4, C.ink, 2, 'fill-opacity="0.18"')
+    s += text({ x: 32, y: 570, size: 24, weight: 600, text: name })
+    s += text({ x: 358, y: 570, size: 24, weight: 500, anchor: 'end', fill: C.muted, text: v })
+    def.forEach((l, i) => { s += text({ x: 32, y: 622 + i * 26, size: 14, weight: 400, text: l }) })
+    s += text({ x: 32, y: 698, size: 12, weight: 500, fill: C.faint, text: ideal })
+    s += pill({ x: 32, y: 736, w: 326, h: 56, label: '閉じる', kind: 'primary', size: 16, weight: 600 })
+  }
+  return s
 }
+
+write('palm-stats.svg', statsScreen())
+write('palm-stats-info.svg', statsScreen({ open: 'WTSD' }))
 
 /* ---------------- 13 direction board: what the screens are held to ---------------- */
 {
@@ -671,7 +774,7 @@ write('palm-dealer.svg', dealerHand())
     '役の確率は「それ以上の役ができる確率」。ワンペアから上まで、いつも全部出す。',
     '配る・めくる・アンティは動きで見せる。同時に二つ動かさない。',
     '数字は幅で決める。ベットとスタックを合わせて帯に収まる段まで下げ、6 桁以上は万で丸める（125,000 → 12.5万）。',
-    '率は、理想の幅を帯で添えて見せる。回数は数字だけ。並んだ三つは、棒の高さで形を見る。',
+    '率は、理想の幅を白い線で添えて見せる。回数は数字だけ。並んだ三つは、棒の高さで形を見る。名前の右の i で、意味と理想を開く。',
   ]
   rules.forEach((r, i) => {
     s += text({ x: 64, y: 1324 + i * 34, size: 15, weight: 500, fill: C.faint, text: String(i + 1) })
