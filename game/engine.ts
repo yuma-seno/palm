@@ -106,6 +106,14 @@ export interface Game {
    * call nor counts toward matching it. 0 for a table with no ante.
    */
   ante: number
+  /**
+   * Ante chips paid into this hand's pot. Kept apart from `totalBet` because the
+   * pots are split by that figure: an ante in it becomes a level of its own, and
+   * the big blind — the only seat that pays it — is paid it back as a side pot
+   * nobody could match, which takes the ante out of the winner's share on every
+   * hand.
+   */
+  antePaid: number
   startingStack: number
   phase: Phase
   hand: number
@@ -162,6 +170,7 @@ export function createGame(config: RoomConfig): Game {
     smallBlind,
     bigBlind,
     ante: config.ante ?? 0,
+    antePaid: 0,
     startingStack: config.startingStack ?? DEFAULT_STACK,
     phase: 'waiting',
     hand: 0,
@@ -330,6 +339,7 @@ export function startHand(game: Game, random: Random = cryptoRandom): Game {
   next.currentBet = next.bigBlind
   next.lastRaise = next.bigBlind
   next.toAct = null
+  next.antePaid = 0
 
   for (const player of next.players) {
     player.inHand = player.stack > 0 && !player.away
@@ -588,7 +598,7 @@ export function viewFor(game: Game, seat: number | null): ClientState {
     community: [...game.community],
     stack: player === null ? 0 : player.stack,
     bet: player === null ? 0 : player.bet,
-    pot: game.players.reduce((sum, other) => sum + other.totalBet, 0),
+    pot: game.players.reduce((sum, other) => sum + other.totalBet, game.antePaid),
     currentBet: game.currentBet,
     isTurn: player !== null && game.toAct === player.seat,
     toAct: game.toAct,
@@ -719,7 +729,9 @@ function postAnte(game: Game, seat: number, ante: number): void {
   if (player === null || ante <= 0) return
   const paid = Math.min(ante, player.stack)
   player.stack -= paid
-  player.totalBet += paid
+  // Into the pot, not into `totalBet`: see `Game.antePaid` for what putting it
+  // in the split costs the winner of every hand.
+  game.antePaid += paid
   if (player.stack === 0) player.allIn = true
 }
 
@@ -836,6 +848,9 @@ function settle(game: Game, live: Player[]): void {
   }
 
   game.pots = buildPots(game.players)
+  // The ante is nobody's bet, so it is not one of the levels the pots are cut
+  // by: it is added to the main pot, where every seat that paid it can win it.
+  if (game.antePaid > 0 && game.pots.length > 0) game.pots[0].amount += game.antePaid
   for (const pot of game.pots) {
     const contenders = pot.seats.filter((seat) => live.some((player) => player.seat === seat))
     // A pot nobody who stayed in reached could only come from a folded player's

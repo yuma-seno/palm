@@ -33,6 +33,15 @@ export function stepPosition(step: number): number {
   return clamp(((step - 2) / 3) * FIVE_POSITION, 0, FIVE_POSITION)
 }
 
+/**
+ * Where on the track's ruler a position is drawn: the ticks are at every tenth,
+ * and 3× and 4× land a floating-point hair under theirs ((1/3)×0.6 is not 0.2),
+ * so a position is put on its tick before anything is compared to it.
+ */
+export function tickAt(position: number): number {
+  return Math.round(position * 10) / 10
+}
+
 /** The amount the track asks for at `position`, kept inside what the table pays. */
 export function raiseAmount(position: number, track: RaiseTrack): number {
   const max = Math.max(track.max, 1)

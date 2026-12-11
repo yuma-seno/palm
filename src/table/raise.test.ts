@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { raiseAmount, raisePosition, raiseReference, stepPosition } from './raise'
+import { raiseAmount, raisePosition, raiseReference, stepPosition, tickAt } from './raise'
 
 /**
  * The sheet's own numbers: a bet of 5 to raise, a stack of 1,250 already out 5,
@@ -53,5 +53,16 @@ describe('the raise track', () => {
     expect(raiseAmount(0, short)).toBe(10)
     expect(raiseAmount(1, short)).toBe(16)
     expect(raisePosition(16, short)).toBeCloseTo(1)
+  })
+})
+
+describe('the ruler the track draws', () => {
+  it('puts 3× and 4× on the ticks under them, not a hair short', () => {
+    // 3× is (1/3) of the way to 5×, and a third of 0.6 is 0.2 only by luck:
+    // compared exactly, both would draw on the short tick they miss by an ulp.
+    expect(stepPosition(3)).not.toBe(0.2)
+    expect(tickAt(stepPosition(3))).toBe(0.2)
+    expect(tickAt(stepPosition(4))).toBe(0.4)
+    expect(tickAt(stepPosition(5))).toBe(0.6)
   })
 })

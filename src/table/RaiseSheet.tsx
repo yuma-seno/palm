@@ -9,6 +9,7 @@ import {
   raiseReference,
   RAISE_STEPS,
   stepPosition,
+  tickAt,
   type RaiseTrack,
 } from './raise'
 
@@ -172,7 +173,7 @@ export function RaiseSheet({
           }}
         />
         {Array.from({ length: 11 }, (_, index) => index / 10).map((at) => {
-          const labelled = at === 1 || RAISE_STEPS.some((step) => stepPosition(step) === at)
+          const labelled = at === 1 || RAISE_STEPS.some((step) => tickAt(stepPosition(step)) === at)
           return (
             <div
               key={at}

@@ -35,11 +35,6 @@ export interface CategoryOdds {
 }
 
 /**
- * The distribution of the player's final hand category, strongest-first. The
- * probabilities sum to 1: every runout ends in exactly one category, and the
- * one the player already holds is flagged `made`.
- */
-/**
  * The chance the player ends up with at least each category — what the odds
  * panel shows. `handOdds` answers "exactly this"; a table reads "or better", so
  * each row is the sum of that category and everything above it. Straight flush
@@ -65,6 +60,11 @@ export function atLeastOdds(
   return rows.reverse()
 }
 
+/**
+ * The distribution of the player's final hand category, strongest-first. The
+ * probabilities sum to 1: every runout ends in exactly one category, and the
+ * one the player already holds is flagged `made`.
+ */
 export function handOdds(
   hole: readonly Card[],
   community: readonly Card[],
