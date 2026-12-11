@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { parseRoute, path } from '../src/routes'
+import { parseRoute, path, roomCodeFrom, roomCodeInput } from '../src/routes'
 
 test('the two tops are two routes', () => {
   expect(parseRoute('/')).toEqual({ name: 'home' })
@@ -37,4 +37,23 @@ test('the dealer screen is its own address for the same room', () => {
   // The shared link is still the players' one, and a stray tail is not a route.
   expect(parseRoute('/r/7QF2')).toEqual({ name: 'room', code: '7QF2' })
   expect(parseRoute('/r/7QF2/table')).toEqual({ name: 'room', code: '7QF2' })
+})
+
+test('the code field holds half-width alphanumerics only', () => {
+  // A Japanese IME delivers these; the field folds them instead of failing later.
+  expect(roomCodeInput('７ｑｆ２')).toBe('7QF2')
+  expect(roomCodeInput('ａ Ｂ－ｃ＿ｄ')).toBe('ABCD')
+  expect(roomCodeInput('あいうえお')).toBe('')
+  expect(roomCodeInput('ｱｲｳ')).toBe('')
+})
+
+test('the code field stops at the longest code after folding', () => {
+  expect(roomCodeInput('1234567890')).toBe('12345678')
+  expect(roomCodeInput('１２３４５６７８９')).toBe('12345678')
+  // One character that normalises to several must not slip past the limit.
+  expect(roomCodeInput('㎏㎏㎏㎏㎏')).toBe('KGKGKGKG')
+})
+
+test('what the field holds is what joining parses', () => {
+  expect(roomCodeFrom(roomCodeInput('７ｑｆ２'))).toBe('7QF2')
 })
