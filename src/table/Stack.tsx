@@ -17,7 +17,7 @@ export function Stack({
 }) {
   return (
     <div
-      className="gesture"
+      className="gesture grab"
       onPointerDown={onGrab}
       style={{
         position: 'absolute',
@@ -27,6 +27,7 @@ export function Stack({
         display: 'flex',
         alignItems: 'center',
         gap: 10,
+        borderRadius: 24,
         opacity: dim ? 0.35 : 1,
       }}
     >

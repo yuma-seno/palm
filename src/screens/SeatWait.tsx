@@ -23,7 +23,7 @@ export function SeatWait({ seat, onLeave }: { seat: number; onLeave: () => void 
           marginLeft: -66,
           marginTop: -66,
           borderRadius: '50%',
-          background: 'rgba(224,174,85,0.04)',
+          background: 'rgba(241,241,239,0.04)',
         }}
       />
       <div
@@ -36,7 +36,7 @@ export function SeatWait({ seat, onLeave }: { seat: number; onLeave: () => void 
           marginLeft: -56,
           marginTop: -56,
           borderRadius: '50%',
-          border: '1px dashed rgba(224,174,85,0.18)',
+          border: '1px dashed rgba(241,241,239,0.18)',
         }}
       />
       <div
@@ -49,8 +49,8 @@ export function SeatWait({ seat, onLeave }: { seat: number; onLeave: () => void 
           marginLeft: -42,
           marginTop: -42,
           borderRadius: '50%',
-          background: 'var(--felt-700)',
-          border: '1px solid rgba(224,174,85,0.35)',
+          background: 'var(--bg-700)',
+          border: '1px solid rgba(241,241,239,0.35)',
         }}
       />
       {/* The brass dot on the ring marks your seat's angle at the table. */}
@@ -64,7 +64,7 @@ export function SeatWait({ seat, onLeave }: { seat: number; onLeave: () => void 
           marginLeft: -3,
           marginTop: -3,
           borderRadius: '50%',
-          background: 'var(--brass)',
+          background: 'var(--acc)',
         }}
       />
       <div
@@ -102,7 +102,7 @@ export function SeatWait({ seat, onLeave }: { seat: number; onLeave: () => void 
           top: y(504),
           textAlign: 'center',
           fontSize: 13,
-          color: 'var(--ivory-64)',
+          color: 'var(--fg-64)',
         }}
       >
         親がはじめるのを待っています
@@ -119,7 +119,7 @@ export function SeatWait({ seat, onLeave }: { seat: number; onLeave: () => void 
           textAlign: 'center',
           fontSize: 13,
           letterSpacing: '0.04em',
-          color: 'var(--ivory-50)',
+          color: 'var(--fg-50)',
         }}
       >
         ルームを出る

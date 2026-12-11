@@ -40,7 +40,7 @@ export function FirstHint({ onDone }: { onDone: () => void }) {
     <div
       className="gesture"
       onPointerDown={onDone}
-      style={{ position: 'absolute', inset: 0, background: 'rgba(5,10,7,0.62)' }}
+      style={{ position: 'absolute', inset: 0, background: 'rgba(8,8,10,0.62)' }}
     >
       {/* where the cards will be once they are held */}
       <div
@@ -64,7 +64,7 @@ export function FirstHint({ onDone }: { onDone: () => void }) {
           marginLeft: -34,
           marginTop: -38,
           borderRadius: '50%',
-          background: 'rgba(242,237,223,0.13)',
+          background: 'rgba(241,241,239,0.13)',
         }}
       />
       <div
@@ -77,7 +77,7 @@ export function FirstHint({ onDone }: { onDone: () => void }) {
           marginLeft: -21,
           marginTop: -21,
           borderRadius: '50%',
-          border: '2px solid rgba(224,174,85,0.85)',
+          border: '2px solid rgba(241,241,239,0.85)',
         }}
       />
       <div
@@ -90,7 +90,7 @@ export function FirstHint({ onDone }: { onDone: () => void }) {
           marginLeft: -6,
           marginTop: -6,
           borderRadius: '50%',
-          background: 'rgba(224,174,85,0.55)',
+          background: 'rgba(241,241,239,0.55)',
         }}
       />
 
@@ -106,8 +106,8 @@ export function FirstHint({ onDone }: { onDone: () => void }) {
             marginTop: -60,
           }}
         >
-          <circle cx={60} cy={60} r={34} fill="none" stroke="rgba(224,174,85,0.4)" strokeWidth={2} />
-          <circle cx={60} cy={60} r={52} fill="none" stroke="rgba(224,174,85,0.18)" strokeWidth={2} />
+          <circle cx={60} cy={60} r={34} fill="none" stroke="rgba(241,241,239,0.4)" strokeWidth={2} />
+          <circle cx={60} cy={60} r={52} fill="none" stroke="rgba(241,241,239,0.18)" strokeWidth={2} />
         </svg>
       ) : (
         <svg
@@ -123,7 +123,7 @@ export function FirstHint({ onDone }: { onDone: () => void }) {
           <g
             transform={current.arrow === 'up' ? 'rotate(180 20 35)' : undefined}
             fill="none"
-            stroke="var(--brass)"
+            stroke="var(--acc)"
             strokeLinecap="round"
           >
             <path d="M20 2 V58" strokeWidth={2} strokeOpacity={0.55} strokeDasharray="1 8" />
@@ -153,7 +153,7 @@ export function FirstHint({ onDone }: { onDone: () => void }) {
           top: y(477),
           textAlign: 'center',
           fontSize: 13,
-          color: 'var(--ivory-64)',
+          color: 'var(--fg-64)',
         }}
       >
         {current.note}
@@ -174,7 +174,7 @@ export function FirstHint({ onDone }: { onDone: () => void }) {
           <motion.div
             key={index}
             animate={{ opacity: index === page ? 0.9 : 0.22 }}
-            style={{ width: 6, height: 6, borderRadius: '50%', background: 'var(--brass)' }}
+            style={{ width: 6, height: 6, borderRadius: '50%', background: 'var(--acc)' }}
           />
         ))}
       </div>
@@ -188,7 +188,7 @@ export function FirstHint({ onDone }: { onDone: () => void }) {
           textAlign: 'center',
           fontSize: 11,
           letterSpacing: '0.04em',
-          color: 'var(--ivory-64)',
+          color: 'var(--fg-64)',
         }}
       >
         どこでもタップで閉じる

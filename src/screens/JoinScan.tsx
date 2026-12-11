@@ -67,7 +67,7 @@ export function JoinScan({
   }, [onJoin])
 
   return (
-    <div className="screen" style={{ background: '#070c09' }}>
+    <div className="screen" style={{ background: '#08080a' }}>
       <video
         ref={video}
         autoPlay
@@ -79,7 +79,7 @@ export function JoinScan({
           width: '100%',
           height: '100%',
           objectFit: 'cover',
-          background: camera === 'on' ? '#000' : '#070c09',
+          background: camera === 'on' ? '#000' : '#08080a',
         }}
       />
       <div className="layer felt-lamp" style={{ opacity: camera === 'on' ? 0.35 : 1 }} />
@@ -94,16 +94,16 @@ export function JoinScan({
           width: x(242),
           aspectRatio: '1',
           borderRadius: 20,
-          boxShadow: '0 0 0 200vmax rgba(5,10,7,0.62)',
-          border: '1px solid rgba(242,237,223,0.08)',
+          boxShadow: '0 0 0 200vmax rgba(8,8,10,0.62)',
+          border: '1px solid rgba(241,241,239,0.08)',
         }}
       >
         {(
           [
-            { left: -2, top: -2, edges: { borderLeft: '3px solid var(--brass)', borderTop: '3px solid var(--brass)' }, radius: '10px 0 0 0' },
-            { right: -2, top: -2, edges: { borderRight: '3px solid var(--brass)', borderTop: '3px solid var(--brass)' }, radius: '0 10px 0 0' },
-            { left: -2, bottom: -2, edges: { borderLeft: '3px solid var(--brass)', borderBottom: '3px solid var(--brass)' }, radius: '0 0 0 10px' },
-            { right: -2, bottom: -2, edges: { borderRight: '3px solid var(--brass)', borderBottom: '3px solid var(--brass)' }, radius: '0 0 10px 0' },
+            { left: -2, top: -2, edges: { borderLeft: '3px solid var(--acc)', borderTop: '3px solid var(--acc)' }, radius: '10px 0 0 0' },
+            { right: -2, top: -2, edges: { borderRight: '3px solid var(--acc)', borderTop: '3px solid var(--acc)' }, radius: '0 10px 0 0' },
+            { left: -2, bottom: -2, edges: { borderLeft: '3px solid var(--acc)', borderBottom: '3px solid var(--acc)' }, radius: '0 0 0 10px' },
+            { right: -2, bottom: -2, edges: { borderRight: '3px solid var(--acc)', borderBottom: '3px solid var(--acc)' }, radius: '0 0 10px 0' },
           ] as const
         ).map((corner, index) => (
           <div
@@ -128,8 +128,8 @@ export function JoinScan({
           top: y(343),
           width: x(218),
           height: 1.5,
-          background: 'rgba(224,174,85,0.9)',
-          boxShadow: '0 0 18px 4px rgba(224,174,85,0.25)',
+          background: 'rgba(241,241,239,0.8)',
+          boxShadow: '0 0 18px 4px rgba(241,241,239,0.16)',
         }}
       />
 
@@ -140,7 +140,7 @@ export function JoinScan({
         style={{ position: 'absolute', right: x(32), top: 84, width: 32, height: 32 }}
       >
         <svg width={32} height={32} viewBox="0 0 32 32">
-          <g stroke="rgba(242,237,223,0.65)" strokeWidth={2} strokeLinecap="round">
+          <g stroke="rgba(241,241,239,0.65)" strokeWidth={2} strokeLinecap="round">
             <path d="M8 8 l16 16" />
             <path d="M24 8 l-16 16" />
           </g>
@@ -170,7 +170,7 @@ export function JoinScan({
           top: y(544),
           textAlign: 'center',
           fontSize: 11,
-          color: 'var(--ivory-50)',
+          color: 'var(--fg-50)',
         }}
       >
         {camera === 'denied'
@@ -204,7 +204,7 @@ export function JoinScan({
           style={{
             position: 'absolute',
             inset: 0,
-            background: 'rgba(5,10,7,0.82)',
+            background: 'rgba(8,8,10,0.82)',
             display: 'flex',
             flexDirection: 'column',
             alignItems: 'center',
@@ -212,26 +212,26 @@ export function JoinScan({
             gap: 20,
           }}
         >
-          <label style={{ fontSize: 13, color: 'var(--ivory-64)' }}>ルームのコード</label>
+          <label style={{ fontSize: 13, color: 'var(--fg-64)' }}>ルームのコード</label>
           <input
             autoFocus
             value={code}
             onChange={(event) => setCode(event.target.value.toUpperCase())}
             maxLength={8}
+            className="mat"
             style={{
               width: 180,
               padding: '12px 16px',
               fontSize: 24,
               letterSpacing: '0.3em',
               textAlign: 'center',
-              color: 'var(--ivory)',
-              background: 'var(--felt-700)',
-              border: '1px solid rgba(224,174,85,0.45)',
+              color: 'var(--fg)',
+              border: '1px solid rgba(241,241,239,0.45)',
               borderRadius: 14,
               outline: 'none',
             }}
           />
-          <button type="submit" style={{ fontSize: 15, color: 'var(--brass)' }}>
+          <button type="submit" style={{ fontSize: 15, color: 'var(--acc)' }}>
             入る
           </button>
         </form>

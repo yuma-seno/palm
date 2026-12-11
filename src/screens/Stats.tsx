@@ -18,8 +18,6 @@ import { Felt } from '../ui/Felt'
 const CARD: CSSProperties = {
   padding: '12px 14px 11px',
   borderRadius: 14,
-  background: 'rgba(242,237,223,0.04)',
-  border: '1px solid rgba(242,237,223,0.08)',
 }
 
 const NAME: CSSProperties = { fontSize: 15, letterSpacing: '0.04em' }
@@ -29,14 +27,14 @@ const DEFINITION: CSSProperties = {
   fontSize: 11,
   lineHeight: 1.65,
   letterSpacing: '0.01em',
-  color: 'var(--ivory-64)',
+  color: 'var(--fg-64)',
 }
 
 const IDEAL: CSSProperties = {
   paddingTop: 5,
   fontSize: 11,
   letterSpacing: '0.01em',
-  color: 'var(--ivory-50)',
+  color: 'var(--fg-50)',
 }
 
 function percent(ratio: Ratio): string {
@@ -49,17 +47,17 @@ function Value({ label, ratio, size }: { label?: string; ratio: Ratio; size: num
   return (
     <div style={{ textAlign: label === undefined ? 'right' : 'center' }}>
       {label !== undefined && (
-        <div style={{ fontSize: 10, letterSpacing: '0.02em', color: 'var(--ivory-50)' }}>
+        <div style={{ fontSize: 10, letterSpacing: '0.02em', color: 'var(--fg-50)' }}>
           {label}
         </div>
       )}
       <div
         className="num"
-        style={{ fontSize: size, fontWeight: 700, lineHeight: 1.3, color: 'var(--brass)' }}
+        style={{ fontSize: size, fontWeight: 700, lineHeight: 1.3, color: 'var(--fg)' }}
       >
         {percent(ratio)}
       </div>
-      <div className="num" style={{ fontSize: 10, color: 'var(--ivory-50)' }}>
+      <div className="num" style={{ fontSize: 10, color: 'var(--fg-50)' }}>
         {ratio.numerator}/{ratio.denominator}
       </div>
     </div>
@@ -82,7 +80,7 @@ function StatCard({
   values: { label?: string; ratio: Ratio }[]
 }) {
   return (
-    <section style={CARD}>
+    <section className="mat" style={CARD}>
       {values.length > 1 ? (
         <>
           <div style={NAME}>{name}</div>
@@ -135,7 +133,7 @@ export function Stats({
           top: y(72),
           fontSize: 13,
           letterSpacing: '0.03em',
-          color: 'var(--ivory-64)',
+          color: 'var(--fg-64)',
         }}
       >
         ‹ トップ
@@ -151,7 +149,7 @@ export function Stats({
               top: y(112),
               fontSize: 11,
               lineHeight: 1.6,
-              color: 'var(--ivory-50)',
+              color: 'var(--fg-50)',
             }}
           >
             {`ログインしてから打った ${stats.hands} ハンドの記録です。理想値はオンライン 6-max の経験的な目安で、対面の気楽な卓では振れ幅が大きく出ます。`}
@@ -248,7 +246,7 @@ export function Stats({
             textAlign: 'center',
             fontSize: 13,
             lineHeight: 1.9,
-            color: 'var(--ivory-64)',
+            color: 'var(--fg-64)',
           }}
         >
           {failed
@@ -257,7 +255,7 @@ export function Stats({
               ? '集計しています…'
               : 'まだデータがありません'}
           {!failed && stats !== null && (
-            <div style={{ paddingTop: 10, fontSize: 11, color: 'var(--ivory-50)' }}>
+            <div style={{ paddingTop: 10, fontSize: 11, color: 'var(--fg-50)' }}>
               ログインしてから打ったハンドが、ここに貯まります
             </div>
           )}
