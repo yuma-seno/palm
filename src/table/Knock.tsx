@@ -61,7 +61,7 @@ export function Knock({ enabled, onCheck }: { enabled: boolean; onCheck: () => v
                 width: 52,
                 height: 52,
                 borderRadius: '50%',
-                border: '2px solid rgba(224,174,85,0.45)',
+                border: '2px solid rgba(241,241,239,0.45)',
               }}
             />
             {ripple.strong && (
@@ -76,7 +76,7 @@ export function Knock({ enabled, onCheck }: { enabled: boolean; onCheck: () => v
                   width: 52,
                   height: 52,
                   borderRadius: '50%',
-                  border: '2px solid rgba(224,174,85,0.16)',
+                  border: '2px solid rgba(241,241,239,0.16)',
                 }}
               />
             )}
@@ -95,7 +95,7 @@ export function Knock({ enabled, onCheck }: { enabled: boolean; onCheck: () => v
               top: label.y - 17,
               textAlign: 'center',
               fontSize: 34,
-              color: 'var(--brass)',
+              color: 'var(--acc)',
             }}
           >
             チェック

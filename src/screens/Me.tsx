@@ -34,7 +34,7 @@ export function Me({
           textAlign: 'center',
           fontSize: 11,
           letterSpacing: '0.02em',
-          color: 'var(--ivory-50)',
+          color: 'var(--fg-50)',
         }}
       >
         友達を呼んで、卓を開きます
@@ -44,7 +44,7 @@ export function Me({
         <button
           type="button"
           onClick={onJoin}
-          style={{ fontSize: 13, letterSpacing: '0.03em', color: 'var(--ivory-64)' }}
+          style={{ fontSize: 13, letterSpacing: '0.03em', color: 'var(--fg-64)' }}
         >
           ルームに参加する
         </button>
@@ -53,7 +53,7 @@ export function Me({
             paddingTop: 10,
             fontSize: 11,
             letterSpacing: '0.02em',
-            color: 'var(--ivory-50)',
+            color: 'var(--fg-50)',
           }}
         >
           QR を読み取るか、部屋番号で入ります
@@ -67,14 +67,14 @@ export function Me({
           right: 24,
           top: y(730),
           height: 1,
-          background: 'rgba(242,237,223,0.08)',
+          background: 'rgba(241,241,239,0.08)',
         }}
       />
       <div style={{ position: 'absolute', left: 0, right: 0, top: y(750), textAlign: 'center' }}>
         <button
           type="button"
           onClick={onStats}
-          style={{ fontSize: 13, letterSpacing: '0.03em', color: 'var(--ivory-64)' }}
+          style={{ fontSize: 13, letterSpacing: '0.03em', color: 'var(--fg-64)' }}
         >
           成績
         </button>
@@ -83,7 +83,7 @@ export function Me({
             paddingTop: 8,
             fontSize: 11,
             letterSpacing: '0.02em',
-            color: 'var(--ivory-50)',
+            color: 'var(--fg-50)',
           }}
         >
           打ったハンドの集計を見る

@@ -3,14 +3,17 @@ import {
   act,
   canDeal,
   createGame,
+  dealerViewFor,
   joinSeat,
   playerAt,
   playerById,
+  revealStreet,
   startHand,
   vacateSeat,
   viewFor,
   type ActionType,
   type ClientState,
+  type DealerState,
   type ErrorCode,
   type Game,
 } from '../game/engine'
@@ -26,8 +29,10 @@ const DEAL_DELAY_MS = 5_000
 
 const ACTIONS: readonly string[] = ['check', 'call', 'bet', 'fold', 'allin']
 
-/** Error codes on the wire: the rules' own, plus the one only a socket sees. */
-type WireCode = ErrorCode | 'invalid_message'
+const DEALER_ACTIONS: readonly string[] = ['deal', 'reveal']
+
+/** Error codes on the wire: the rules' own, plus the ones only a socket sees. */
+type WireCode = ErrorCode | 'invalid_message' | 'not_dealer'
 
 /** Per-socket state, written with the Hibernation API so it outlives eviction. */
 interface Attachment {
@@ -44,11 +49,13 @@ interface Stored {
   actions: LoggedAction[]
 }
 
-/** The settings a room takes when it is created: its blinds and its table size. */
+/** The settings a room takes when it is created: its blinds, its size and its dealer. */
 export interface RoomSettings {
   smallBlind: number
   bigBlind: number
   seats: number
+  /** The verified identity that created the room: it deals and opens the board. */
+  dealer?: string
 }
 
 /**
@@ -69,8 +76,20 @@ export class Room extends DurableObject<Env> {
     // the first message is handled.
     ctx.blockConcurrencyWhile(async () => {
       const stored = (await ctx.storage.get<Stored>('room')) ?? null
-      // A room stored before the action log existed reads back without one.
-      this.room = stored === null ? null : { ...stored, actions: stored.actions ?? [] }
+      // A room stored before the action log or the dealer existed reads back
+      // without one, and `undefined` would read as a dealer being present.
+      this.room =
+        stored === null
+          ? null
+          : {
+              ...stored,
+              actions: stored.actions ?? [],
+              game: {
+                ...stored.game,
+                dealer: stored.game.dealer ?? null,
+                awaitingReveal: stored.game.awaitingReveal ?? false,
+              },
+            }
     })
   }
 
@@ -96,10 +115,14 @@ export class Room extends DurableObject<Env> {
     this.ctx.acceptWebSocket(pair[1])
 
     // A player who already holds a seat lands back on it, so a reconnect is
-    // complete once this first snapshot arrives.
-    const seat = playerById(game, playerId)?.seat ?? null
+    // complete once this first snapshot arrives. The dealer holds no seat and
+    // is sent the table instead — the same branch on a reconnect as on a first
+    // connection, because the room decides by the token and nothing else.
+    const dealer = this.isDealer(playerId)
+    const seat = dealer ? null : (playerById(game, playerId)?.seat ?? null)
     pair[1].serializeAttachment({ seat, playerId } satisfies Attachment)
-    this.send(pair[1], viewFor(game, seat))
+    if (dealer) this.sendDealer(pair[1], dealerViewFor(game))
+    else this.send(pair[1], viewFor(game, seat))
 
     return new Response(null, { status: 101, webSocket: pair[0] })
   }
@@ -131,6 +154,7 @@ export class Room extends DurableObject<Env> {
 
     if (payload.type === 'join') return this.join(room, socket, payload.seat)
     if (payload.type === 'action') return this.take(room, socket, payload.action, payload.amount)
+    if (payload.type === 'dealer') return this.dealer(room, socket, payload.action)
     return this.fail(socket, 'invalid_message')
   }
 
@@ -146,7 +170,7 @@ export class Room extends DurableObject<Env> {
       return
     }
 
-    if (canDeal(room.game)) {
+    if (room.game.dealer === null && canDeal(room.game)) {
       room.game = startHand(room.game)
       room.actions = []
       await this.persist()
@@ -177,6 +201,7 @@ export class Room extends DurableObject<Env> {
     return createGame({
       roomId: this.ctx.id.name ?? '',
       seats: settings.seats,
+      dealer: settings.dealer,
       smallBlind: settings.smallBlind,
       bigBlind: settings.bigBlind,
     })
@@ -244,6 +269,36 @@ export class Room extends DurableObject<Env> {
     this.broadcast()
   }
 
+  /**
+   * The dealer's two moves: deal a hand, or open the street the betting closed.
+   * The socket's identity is checked against the room's own dealer, so a player
+   * who asks is refused and the game is left alone.
+   */
+  private async dealer(room: Stored, socket: WebSocket, action: unknown): Promise<void> {
+    if (!this.isDealer(this.attachmentOf(socket).playerId)) {
+      return this.fail(socket, 'not_dealer')
+    }
+    if (typeof action !== 'string' || !DEALER_ACTIONS.includes(action)) {
+      return this.fail(socket, 'invalid_message')
+    }
+
+    if (action === 'deal') {
+      if (!canDeal(room.game)) return this.fail(socket, 'wrong_phase')
+      room.game = startHand(room.game)
+      room.actions = []
+    } else {
+      const outcome = revealStreet(room.game)
+      if (!outcome.ok) return this.fail(socket, outcome.code)
+      room.game = outcome.game
+    }
+
+    await this.persist()
+    // Opened on the river, the hand settles without another player acting, so
+    // the statistics are written here and not only from `take`.
+    await this.record(room)
+    this.broadcast()
+  }
+
   private async persist(): Promise<void> {
     const room = this.room
     if (room === null) return
@@ -251,7 +306,12 @@ export class Room extends DurableObject<Env> {
     await this.ctx.storage.put('room', room)
 
     const idleAt = room.lastActivity + ROOM_TTL_MS
-    const dealAt = canDeal(room.game) ? room.lastActivity + DEAL_DELAY_MS : Number.POSITIVE_INFINITY
+    // A room with a dealer deals when it is told to: what is left to wait for is
+    // the idle TTL that drops the room.
+    const dealAt =
+      room.game.dealer === null && canDeal(room.game)
+        ? room.lastActivity + DEAL_DELAY_MS
+        : Number.POSITIVE_INFINITY
     await this.ctx.storage.setAlarm(Math.min(idleAt, dealAt))
   }
 
@@ -316,7 +376,9 @@ export class Room extends DurableObject<Env> {
       // A socket that closed between the change and this broadcast must not
       // cost the players after it their snapshot.
       try {
-        this.send(socket, viewFor(room.game, this.attachmentOf(socket).seat))
+        const { seat, playerId } = this.attachmentOf(socket)
+        if (this.isDealer(playerId)) this.sendDealer(socket, dealerViewFor(room.game))
+        else this.send(socket, viewFor(room.game, seat))
       } catch {
         continue
       }
@@ -325,6 +387,16 @@ export class Room extends DurableObject<Env> {
 
   private send(socket: WebSocket, state: ClientState): void {
     socket.send(JSON.stringify({ type: 'state', state }))
+  }
+
+  private sendDealer(socket: WebSocket, state: DealerState): void {
+    socket.send(JSON.stringify({ type: 'dealer_state', state }))
+  }
+
+  /** The room's owner: the one identity that may deal and open a street. */
+  private isDealer(playerId: string): boolean {
+    const dealer = this.room?.game.dealer ?? null
+    return dealer !== null && dealer === playerId
   }
 
   private fail(socket: WebSocket, code: WireCode): void {

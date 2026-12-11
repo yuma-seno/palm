@@ -21,7 +21,7 @@ export function BetZone({ amount, dim }: { amount: number; dim: boolean }) {
       }}
     >
       <ChipStack denom={500} count={2} width={34} />
-      <span className="num" style={{ fontSize: 17, color: dim ? 'var(--ivory-64)' : 'var(--ivory)' }}>
+      <span className="num" style={{ fontSize: 17, color: dim ? 'var(--fg-64)' : 'var(--fg)' }}>
         {formatAmount(amount)}
       </span>
     </div>

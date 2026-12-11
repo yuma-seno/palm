@@ -16,10 +16,21 @@ import type { PlayerStats } from '../../game/stats'
  * Dev only: one screen at a time with fixed data, so each can be laid against
  * the design's SVG at 390x844 (issue #13's verification). `?s=05` picks one.
  *
- * The two gesture screens, 07 (peek) and 08 (the chips carried), are not here:
- * they are reached by pressing, so they are captured by driving the gesture.
- * `06n` is 06 with nothing to call, which is the only state where a knock is a
- * check — the gesture needs somewhere to be exercised.
+ * 07 and 08 are the two states a gesture holds open — the lifted cards and the
+ * chips mid-carry. They are injected (`peek` / `carried`), not driven, so the
+ * gallery can show them without exercising the gesture itself. `06n` is 06
+ * with nothing to call, which is the only state where a knock is a check — the
+ * gesture needs somewhere to be exercised. `07s` is 07 on a river that made a
+ * straight flush, which is the longest row the odds panel has to draw.
+ *
+ * 07f and 08p are the states issue #67's changes hold open: the fold carry
+ * armed past the threshold (`arm`) and a carry past the confirm line
+ * (`past`). They sit beside 07 and 08 so the states #66 added keep their keys.
+ *
+ * 04c, 04w, 09c and 12f are the states issue #68 holds open: the way out of a
+ * room while it is asking, the same question with the guest's warning under it,
+ * the showdown's, and the statistics screen after the read failed. They are
+ * injected (`armed`, `failed`), not tapped, for the same reason.
  *
  * The state below is the Room's own `ClientState`: a screen added here cannot be
  * given a field the server does not send.
@@ -29,10 +40,12 @@ const idle: TableState = {
   phase: 'preflop',
   seat: 3,
   seats: 6,
+  hasDealer: false,
   holeCards: [
     { rank: 14, suit: 's' },
     { rank: 13, suit: 'h' },
   ],
+  community: [],
   stack: 1250,
   bet: 125,
   isTurn: false,
@@ -92,6 +105,8 @@ const screens: Record<string, ReactNode> = {
   '02': <RoomCreate room={room} ready={false} error={null} onStart={noop} />,
   '03': <JoinScan onJoin={noop} onClose={noop} />,
   '04': <SeatWait seat={3} onLeave={noop} />,
+  '04c': <SeatWait seat={3} onLeave={noop} armed />,
+  '04w': <SeatWait seat={3} onLeave={noop} armed warnLostSeat />,
   '05': <Table state={idle} showHint={false} onAction={noop} onHintDone={noop} />,
   '06': <Table state={{ ...idle, isTurn: true }} showHint={false} onAction={(a, n) => console.log('action', a, n)} onHintDone={noop} />,
   '06n': (
@@ -99,6 +114,56 @@ const screens: Record<string, ReactNode> = {
       state={{ ...idle, isTurn: true, callAmount: 0, minBet: 175 }}
       showHint={false}
       onAction={(a, n) => console.log('action', a, n)}
+      onHintDone={noop}
+    />
+  ),
+  '07': (
+    <Table state={{ ...idle, isTurn: true }} peek showHint={false} onAction={noop} onHintDone={noop} />
+  ),
+  '07f': (
+    <Table state={{ ...idle, isTurn: true }} arm showHint={false} onAction={noop} onHintDone={noop} />
+  ),
+  // 07s is 07 with a straight flush on the river: the longest row the odds
+  // panel ever draws, beside the cards it must not touch.
+  '07s': (
+    <Table
+      state={{
+        ...idle,
+        phase: 'river',
+        holeCards: [
+          { rank: 5, suit: 's' },
+          { rank: 6, suit: 's' },
+        ],
+        community: [
+          { rank: 7, suit: 's' },
+          { rank: 8, suit: 's' },
+          { rank: 2, suit: 'c' },
+          { rank: 13, suit: 'd' },
+          { rank: 9, suit: 's' },
+        ],
+        isTurn: true,
+      }}
+      peek
+      showHint={false}
+      onAction={noop}
+      onHintDone={noop}
+    />
+  ),
+  '08': (
+    <Table
+      state={{ ...idle, isTurn: true }}
+      carried={{ drag: { kind: 'bet', x: 195, y: 430, amount: 375, past: false }, from: { x: 348, y: 792 } }}
+      showHint={false}
+      onAction={noop}
+      onHintDone={noop}
+    />
+  ),
+  '08p': (
+    <Table
+      state={{ ...idle, isTurn: true }}
+      carried={{ drag: { kind: 'bet', x: 195, y: 300, amount: 375, past: true }, from: { x: 348, y: 792 } }}
+      showHint={false}
+      onAction={noop}
       onHintDone={noop}
     />
   ),
@@ -114,10 +179,39 @@ const screens: Record<string, ReactNode> = {
       }}
     />
   ),
+  '09c': (
+    <Showdown
+      onLeave={noop}
+      armed
+      state={{
+        ...idle,
+        phase: 'showdown',
+        stack: 1875,
+        handName: 'フラッシュ',
+        delta: 375,
+      }}
+    />
+  ),
+  // 09d is 09 in a room with a dealer: the next hand begins when that person
+  // deals it, so the line says so and no countdown bar runs under it.
+  '09d': (
+    <Showdown
+      onLeave={noop}
+      state={{
+        ...idle,
+        phase: 'showdown',
+        hasDealer: true,
+        stack: 1875,
+        handName: 'フラッシュ',
+        delta: 375,
+      }}
+    />
+  ),
   '10': <Table state={{ ...idle, isTurn: true }} showHint onAction={noop} onHintDone={noop} />,
   '11': <AfterGame busy={false} error={null} onContinue={noop} onLater={noop} />,
-  '12': <Stats stats={played} failed={false} onBack={noop} />,
-  '12e': <Stats stats={none} failed={false} onBack={noop} />,
+  '12': <Stats stats={played} failed={false} onBack={noop} onRetry={noop} />,
+  '12e': <Stats stats={none} failed={false} onBack={noop} onRetry={noop} />,
+  '12f': <Stats stats={null} failed onBack={noop} onRetry={noop} />,
 }
 
 export function Gallery() {

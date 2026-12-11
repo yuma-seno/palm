@@ -10,6 +10,7 @@ export type Route =
   | { name: 'create' }
   | { name: 'scan' }
   | { name: 'room'; code: string }
+  | { name: 'dealer'; code: string }
 
 export const path = {
   home: '/',
@@ -18,6 +19,8 @@ export const path = {
   create: '/new',
   scan: '/scan',
   room: (code: string) => `/r/${code}`,
+  /** The room creator's own screen: the board on the table, not a seat at it. */
+  dealer: (code: string) => `/r/${code}/dealer`,
 }
 
 /** Everything the app serves is a route here; an unknown path is the home. */
@@ -28,6 +31,9 @@ export function parseRoute(pathname: string): Route {
   if (parts[0] === 'stats') return { name: 'stats' }
   if (parts[0] === 'new') return { name: 'create' }
   if (parts[0] === 'scan') return { name: 'scan' }
+  if (parts[0] === 'r' && parts[1] && parts[2] === 'dealer') {
+    return { name: 'dealer', code: decodeURIComponent(parts[1]) }
+  }
   if (parts[0] === 'r' && parts[1]) return { name: 'room', code: decodeURIComponent(parts[1]) }
   return { name: 'home' }
 }

@@ -19,7 +19,7 @@ export function Brand() {
           marginLeft: -78,
           marginTop: -78,
           borderRadius: '50%',
-          background: 'rgba(224,174,85,0.05)',
+          background: 'rgba(241,241,239,0.05)',
         }}
       />
       <div
@@ -58,7 +58,7 @@ export function Brand() {
           textAlign: 'center',
           fontSize: 15,
           letterSpacing: '0.02em',
-          color: 'var(--ivory-64)',
+          color: 'var(--fg-64)',
         }}
       >
         スマホを伏せて、卓を囲む

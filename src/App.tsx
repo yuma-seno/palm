@@ -3,13 +3,15 @@ import { createRoom, fetchStats, ApiError, type Room } from './api'
 import { afterGamePending, clearAfterGame, markAfterGame } from './afterGame'
 import { markRoomVisited } from './install'
 import { usePlayerToken } from './player'
-import { go, useRoute } from './router'
+import { go, useRoomBackGuard, useRoute } from './router'
 import { path } from './routes'
 import { clearSession, loadSession, type Session } from './session'
 import { useSignIn } from './useSignIn'
+import { useDealer } from './useDealer'
 import { useRoom } from './useRoom'
 import type { PlayerStats } from '../game/stats'
 import { AfterGame } from './screens/AfterGame'
+import { Dealer } from './screens/Dealer'
 import { Home } from './screens/Home'
 import { JoinScan } from './screens/JoinScan'
 import { Me } from './screens/Me'
@@ -18,8 +20,8 @@ import { SeatWait } from './screens/SeatWait'
 import { Showdown } from './screens/Showdown'
 import { Stats } from './screens/Stats'
 import { Table } from './screens/Table'
-import { y } from './ui/design'
 import { Felt } from './ui/Felt'
+import { LeaveConfirm } from './ui/LeaveConfirm'
 import { LiveEdge } from './ui/LiveEdge'
 import type { Action } from './game'
 
@@ -58,6 +60,15 @@ export default function App() {
   if (route.name === 'room') {
     return <RoomRoute code={route.code} session={session} />
   }
+  // The room's creator runs the table rather than sitting at it, and only an
+  // account can create a room: a guest that opened this address signs in first.
+  if (route.name === 'dealer') {
+    return session ? (
+      <DealerRoute code={route.code} session={session} />
+    ) : (
+      <TopRoute onSession={setSession} />
+    )
+  }
   return session ? <MeRoute /> : <TopRoute onSession={setSession} />
 }
 
@@ -82,6 +93,9 @@ function MeRoute() {
 function StatsRoute({ session }: { session: Session }) {
   const [stats, setStats] = useState<PlayerStats | null>(null)
   const [failed, setFailed] = useState(false)
+  // A read that failed is not the account's answer: the same request gets one
+  // more attempt each time the screen's own button asks for it.
+  const [attempt, setAttempt] = useState(0)
 
   useEffect(() => {
     let live = true
@@ -95,9 +109,19 @@ function StatsRoute({ session }: { session: Session }) {
     return () => {
       live = false
     }
-  }, [session.token])
+  }, [session.token, attempt])
 
-  return <Stats stats={stats} failed={failed} onBack={() => go(path.me)} />
+  return (
+    <Stats
+      stats={stats}
+      failed={failed}
+      onBack={() => go(path.me)}
+      onRetry={() => {
+        setFailed(false)
+        setAttempt((count) => count + 1)
+      }}
+    />
+  )
 }
 
 /** The top for a device with no passkey, and the offer a finished hand leaves. */
@@ -127,11 +151,10 @@ function TopRoute({ onSession }: { onSession: (session: Session) => void }) {
   return <Home busy={busy} error={error} onContinue={signIn} onJoin={() => go(path.scan)} />
 }
 
-/** 02, and the hand-off to the table the moment the room starts. */
+/** 02, and the way to the board the room is run from. */
 function CreateRoute({ session, onSignOut }: { session: Session; onSignOut: () => void }) {
   const [room, setRoom] = useState<Room | null>(null)
   const [error, setError] = useState<string | null>(null)
-  const { state } = useRoom(room?.code ?? '', session.token)
 
   useEffect(() => {
     createRoom({ smallBlind: 25, bigBlind: 50, seats: 6 }, session.token)
@@ -147,25 +170,41 @@ function CreateRoute({ session, onSignOut }: { session: Session; onSignOut: () =
       })
   }, [session.token, onSignOut])
 
-  useEffect(() => {
-    if (room !== null && state !== null && state.phase !== 'waiting') go(path.room(room.code))
-  }, [room, state])
-
-  // The room deals itself once the table is full, so the pill takes the host to
-  // their seat rather than asking the server for a hand nobody else can see.
+  // The host is the room's dealer: there is no seat to wait for here, and no
+  // hand to be dealt until the host is on the board to deal it.
   const start = () => {
-    if (room !== null) go(path.room(room.code))
+    if (room !== null) go(path.dealer(room.code))
   }
 
-  const ready = room !== null && state?.seat != null
+  return <RoomCreate room={room} ready={room !== null} error={error} onStart={start} />
+}
 
-  return <RoomCreate room={room} ready={ready} error={error} onStart={start} />
+/** The board on the creator's device: the same room, seen as the whole table. */
+function DealerRoute({ code, session }: { code: string; session: Session }) {
+  const { state, connection, error, deal, reveal } = useDealer(code, session.token)
+  // The board is a room's screen, so the way out is the one on it: the browser's
+  // back button would leave a hand waiting for a dealer who is no longer there.
+  useRoomBackGuard(code)
+  return (
+    <Dealer
+      state={state}
+      connection={connection}
+      error={error}
+      onDeal={deal}
+      onReveal={reveal}
+      onLeave={() => go(path.home)}
+    />
+  )
 }
 
 function RoomRoute({ code, session }: { code: string; session: Session | null }) {
   const player = usePlayerToken(session)
   const { state, connection, error, act } = useRoom(code, player.token)
   const [hintSeen, setHintSeen] = useState(() => localStorage.getItem(HINT_KEY) === 'seen')
+
+  // The way out of a room is on its screens, not on the browser's back button —
+  // for as long as this route is up, whatever the hand is doing.
+  useRoomBackGuard(code)
 
   // Every way into a room ends here, which is where the install offer learns
   // that this player has played (it waits for that before it appears).
@@ -184,6 +223,11 @@ function RoomRoute({ code, session }: { code: string; session: Session | null })
     go(path.home)
   }
 
+  // A guest who leaves a hand in progress cannot come back to the seat or the
+  // chips on it; an account holder at the same table can sit down again.
+  const seatNotComingBack =
+    session === null && state !== null && state.seat !== null && state.phase !== 'waiting'
+
   if (state === null || state.seat === null) {
     return (
       <div className="screen">
@@ -197,7 +241,7 @@ function RoomRoute({ code, session }: { code: string; session: Session | null })
             top: '50%',
             textAlign: 'center',
             fontSize: 13,
-            color: 'var(--ivory-50)',
+            color: 'var(--fg-50)',
           }}
         >
           {player.failed
@@ -209,28 +253,15 @@ function RoomRoute({ code, session }: { code: string; session: Session | null })
         </div>
         {/* A full room and a lost connection both end here, and neither is a
             place to be stuck: the way out is the same one screen 04 offers. */}
-        <button
-          type="button"
-          onClick={leave}
-          style={{
-            position: 'absolute',
-            left: 0,
-            right: 0,
-            top: y(780),
-            textAlign: 'center',
-            fontSize: 13,
-            letterSpacing: '0.04em',
-            color: 'var(--ivory-50)',
-          }}
-        >
-          ルームを出る
-        </button>
+        <LeaveConfirm onLeave={leave} warnLostSeat={seatNotComingBack} />
       </div>
     )
   }
 
-  if (state.phase === 'waiting') return <SeatWait seat={state.seat} onLeave={leave} />
-  if (state.phase === 'showdown') return <Showdown state={state} onLeave={leave} />
+  if (state.phase === 'waiting')
+    return <SeatWait seat={state.seat} onLeave={leave} warnLostSeat={seatNotComingBack} />
+  if (state.phase === 'showdown')
+    return <Showdown state={state} onLeave={leave} warnLostSeat={seatNotComingBack} />
 
   const send = (action: Action, amount?: number) => act(action, amount)
 

@@ -6,6 +6,7 @@ import { DragLayer } from '../table/DragLayer'
 import { FirstHint } from '../table/FirstHint'
 import { Hand } from '../table/Hand'
 import { Knock } from '../table/Knock'
+import { OddsPanel } from '../table/OddsPanel'
 import { Stack } from '../table/Stack'
 import { useBetDrag } from '../table/useBetDrag'
 import { Felt } from '../ui/Felt'
@@ -14,7 +15,9 @@ import { Y_COMMIT, y, Y_STATE } from '../ui/design'
 import { enterFullscreenOnce } from '../fullscreenOnce'
 import { vibrate } from '../haptics'
 import { sound } from '../sound'
+import { handOdds, type CategoryOdds } from '../../game/odds'
 import type { Action, TableState } from '../game'
+import type { DragView } from '../table/useBetDrag'
 
 /**
  * 05, 06, 07 and 08 — one screen. It is nearly empty when it is not your turn,
@@ -26,15 +29,27 @@ export function Table({
   showHint,
   onAction,
   onHintDone,
+  peek,
+  arm,
+  carried,
 }: {
   state: TableState
   showHint: boolean
   onAction: (action: Action, amount?: number) => void
   onHintDone: () => void
+  /** Dev gallery only: hold the hand's lifted state open without a gesture. */
+  peek?: boolean
+  /** Dev gallery only: hold the armed fold carry open without a gesture. */
+  arm?: boolean
+  /** Dev gallery only: show chips mid-carry, as if a drag were running. */
+  carried?: { drag: DragView; from: { x: number; y: number } }
 }) {
   const root = useRef<HTMLDivElement>(null)
   const [lineY, setLineY] = useState(500)
-  const [peeking, setPeeking] = useState(false)
+  const [heldPeek, setPeeking] = useState(false)
+  const peeking = peek ?? arm ?? heldPeek
+  const [odds, setOdds] = useState<CategoryOdds[]>([])
+  const oddsOf = useRef<{ cards: string; odds: CategoryOdds[] } | null>(null)
   const [folded, setFolded] = useState(false)
   const grabFrom = useRef({ x: 0, y: 0 })
   const longPress = useRef(0)
@@ -65,6 +80,10 @@ export function Table({
     },
   })
 
+  // A fixed carry (dev gallery) reads the same to the rest of the screen as a
+  // real one: the things that step back while chips are in hand step back here.
+  const carrying = drag !== null || carried !== undefined
+
   useEffect(() => {
     const clear = () => window.clearTimeout(longPress.current)
     window.addEventListener('pointerup', clear)
@@ -92,6 +111,25 @@ export function Table({
     if (!state.isTurn || drag !== null) return
     grabFrom.current = centreOf(event.currentTarget)
     begin('call', event, state.callAmount)
+  }
+
+  // Lifting the cards is the only thing that asks for the odds, so they are
+  // sampled here rather than on a render: sampling a preflop board walks a few
+  // thousand runouts, and the felt deals a street on renders of its own. The
+  // result is kept per set of cards, so pressing again costs nothing.
+  const readOdds = () => {
+    const cards = [...state.holeCards, ...state.community]
+      .map((card) => `${card.rank}${card.suit}`)
+      .join('')
+    if (oddsOf.current?.cards !== cards) {
+      oddsOf.current = { cards, odds: handOdds(state.holeCards, state.community) }
+    }
+    return oddsOf.current.odds
+  }
+
+  const lift = (on: boolean) => {
+    setPeeking(on)
+    if (on) setOdds(readOdds())
   }
 
   const fold = () => {
@@ -127,43 +165,55 @@ export function Table({
             fontSize: 13,
             letterSpacing: '0.18em',
             textIndent: '0.18em',
-            color: 'var(--brass)',
+            color: 'var(--acc)',
           }}
         >
           あなたの番
         </div>
       )}
 
-      <BetZone amount={state.bet} dim={!state.isTurn || drag !== null || peeking} />
+      <BetZone amount={state.bet} dim={!state.isTurn || carrying || peeking} />
 
-      {(state.isTurn || drag !== null) && <CommitLine lit={drag?.past ?? false} />}
+      {(state.isTurn || carrying) && (
+        <CommitLine lit={drag?.past ?? carried?.drag.past ?? false} />
+      )}
 
       {/* A bet to call cannot be knocked past — chips are the only answer, so
           the knock is off while one is on the table. */}
       <Knock
-        enabled={state.isTurn && drag === null && state.callAmount === 0}
+        enabled={state.isTurn && !carrying && state.callAmount === 0}
         onCheck={checking}
       />
 
-      {state.isTurn && state.callAmount > 0 && drag === null && !peeking && (
+      {state.isTurn && state.callAmount > 0 && !carrying && !peeking && (
         <CallChips amount={state.callAmount} onGrab={grabCall} />
       )}
 
-      <Stack stack={state.stack} dim={drag !== null} onGrab={grabStack} />
+      <Stack stack={state.stack} dim={carrying} onGrab={grabStack} />
 
-      {peeking && <div className="layer" style={{ background: 'rgba(5,10,7,0.26)' }} />}
+      {peeking && <div className="layer" style={{ background: 'rgba(8,8,10,0.26)' }} />}
 
       {state.holeCards.length > 0 && (
         <Hand
           cards={state.holeCards}
           folded={folded}
-          dimmed={drag !== null}
-          onPeek={setPeeking}
+          dimmed={carrying}
+          peek={peek}
+          arm={arm}
+          onPeek={lift}
           onFold={fold}
         />
       )}
 
-      {drag !== null && <DragLayer drag={drag} from={grabFrom.current} />}
+      {/* The dev gallery holds the lift open without a gesture, so its picture
+          asks for the odds on the render that draws it. */}
+      <OddsPanel odds={peek === true ? readOdds() : odds} peeking={peeking} />
+
+      {drag !== null ? (
+        <DragLayer drag={drag} from={grabFrom.current} />
+      ) : carried ? (
+        <DragLayer drag={carried.drag} from={carried.from} />
+      ) : null}
 
       {showHint && <FirstHint onDone={onHintDone} />}
     </div>

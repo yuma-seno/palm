@@ -1,5 +1,15 @@
 import { describe, expect, it } from 'vitest'
-import { act, createGame, joinSeat, playerAt, startHand, viewFor, type Game } from './engine'
+import {
+  act,
+  createGame,
+  dealerViewFor,
+  joinSeat,
+  playerAt,
+  revealStreet,
+  startHand,
+  viewFor,
+  type Game,
+} from './engine'
 import { cardSignatures, lowRandom, parseCards } from './testing'
 
 function table(seats: number[]): Game {
@@ -12,9 +22,26 @@ function table(seats: number[]): Game {
   return game
 }
 
-function play(game: Game, seat: number, action: { action: 'check' | 'call' | 'fold' }): Game {
+/** The same table, with the room's owner running it from outside the seats. */
+function hosted(seats: number[]): Game {
+  let game = createGame({ roomId: 'room', dealer: 'host' })
+  for (const seat of seats) {
+    const joined = joinSeat(game, seat, `player-${seat}`)
+    if (!joined.ok) throw new Error(`seat ${seat}: ${joined.code}`)
+    game = joined.game
+  }
+  return game
+}
+
+function play(game: Game, seat: number, action: { action: 'check' | 'call' | 'fold' | 'allin' }): Game {
   const outcome = act(game, seat, action)
   if (!outcome.ok) throw new Error(`seat ${seat} ${action.action}: ${outcome.code}`)
+  return outcome.game
+}
+
+function reveal(game: Game): Game {
+  const outcome = revealStreet(game)
+  if (!outcome.ok) throw new Error(`reveal: ${outcome.code}`)
   return outcome.game
 }
 
@@ -34,23 +61,40 @@ describe('the state a client is sent', () => {
     }
   })
 
-  it('carries no board and no other player’s chips', () => {
+  it('carries the board the way the table shows it, and no other player’s chips', () => {
     let game = startHand(table([0, 1, 2]), lowRandom)
     game = play(game, 0, { action: 'call' })
     game = play(game, 1, { action: 'call' })
     game = play(game, 2, { action: 'check' })
     expect(game.community).toHaveLength(3)
 
-    const view = viewFor(game, 0)
-    const body = JSON.stringify(view)
-    for (const signature of cardSignatures(game.community)) expect(body).not.toContain(signature)
-    expect(Object.keys(view).sort()).toEqual([
+    // The board is public — every seat reads the same cards off the table.
+    const [first, second, third] = [0, 1, 2].map((seat) => viewFor(game, seat))
+    expect(first.community).toEqual(game.community)
+    expect(second.community).toEqual(first.community)
+    expect(third.community).toEqual(first.community)
+
+    // Hole cards stay the opposite: only the player's own.
+    const body = JSON.stringify(first)
+    const otherHoleCards = game.players
+      .filter((player) => player.seat !== 0)
+      .flatMap((player) => player.hole)
+    for (const signature of cardSignatures(otherHoleCards)) {
+      expect(body).not.toContain(signature)
+    }
+
+    // Preflop the board is empty, as it is on the table.
+    expect(viewFor(startHand(table([0, 1]), lowRandom), 0).community).toEqual([])
+
+    expect(Object.keys(first).sort()).toEqual([
       'actionResult',
       'bet',
       'bigBlind',
       'callAmount',
+      'community',
       'delta',
       'handName',
+      'hasDealer',
       'holeCards',
       'isTurn',
       'minBet',
@@ -83,7 +127,9 @@ describe('the state a client is sent', () => {
       phase: 'preflop',
       seat: null,
       seats: 9,
+      hasDealer: false,
       holeCards: [],
+      community: [],
       stack: 0,
       bet: 0,
       isTurn: false,
@@ -105,6 +151,18 @@ describe('the state a client is sent', () => {
   it('says how big the table is, so a player knows when it is full', () => {
     const game = createGame({ roomId: 'room', seats: 4 })
     expect(viewFor(game, null).seats).toBe(4)
+  })
+
+  it('says whether the room has a dealer, and never who it is', () => {
+    // The showdown counts down to a next hand the room deals itself; a room with
+    // a dealer has none of that coming, so the player is told which room it is in.
+    expect(viewFor(startHand(hosted([0, 1]), lowRandom), 0).hasDealer).toBe(true)
+    expect(viewFor(startHand(table([0, 1]), lowRandom), 0).hasDealer).toBe(false)
+
+    // The identity behind the dealer is the room's own business: it can seat
+    // nobody, so no seat needs to know which account it is.
+    const body = JSON.stringify(viewFor(startHand(hosted([0, 1]), lowRandom), 0))
+    expect(body).not.toContain('host')
   })
 })
 
@@ -148,5 +206,82 @@ describe('the showdown a client is sent', () => {
     expect(viewFor(game, 1).handName).toBeNull()
     expect(viewFor(game, 0).delta).toBe(-10)
     expect(viewFor(game, 1).delta).toBe(10)
+  })
+})
+
+describe('the state the dealer is sent', () => {
+  it('is the public table, with the board it has opened and nobody’s hand', () => {
+    const view = dealerViewFor(startHand(hosted([0, 1]), lowRandom))
+    expect(Object.keys(view).sort()).toEqual([
+      'awaitingReveal',
+      'bigBlind',
+      'button',
+      'canDeal',
+      'community',
+      'currentBet',
+      'hand',
+      'lastRaise',
+      'phase',
+      'players',
+      'pots',
+      'roomId',
+      'seats',
+      'smallBlind',
+    ])
+    expect(Object.keys(view.players[0]).sort()).toEqual([
+      'allIn',
+      'bet',
+      'folded',
+      'handName',
+      'inHand',
+      'result',
+      'seat',
+      'stack',
+      'totalBet',
+    ])
+  })
+
+  it('holds no card nobody has been shown, before the flop or after it', () => {
+    let game = startHand(hosted([0, 1, 2]), lowRandom)
+    // Popped from the end: 2h 9h Qh, then 3c, then 4d.
+    game.deck = parseCards('4d 3c Qh 9h 2h')
+    playerAt(game, 0)!.hole = parseCards('Ah Kh')
+    playerAt(game, 1)!.hole = parseCards('As Ad')
+    playerAt(game, 2)!.hole = parseCards('7c 2d')
+    const holeCards = cardSignatures(game.players.flatMap((player) => player.hole))
+
+    const before = dealerViewFor(game)
+    expect(before.community).toEqual([])
+    // A hand is named here only once the showdown has read it.
+    expect(before.players.map((player) => player.handName)).toEqual([null, null, null])
+    for (const signature of holeCards) expect(JSON.stringify(before)).not.toContain(signature)
+
+    game = play(play(play(game, 0, { action: 'call' }), 1, { action: 'call' }), 2, { action: 'check' })
+    // The betting is closed and the flop is still in the deck: this is what the
+    // dealer's screen reads to offer "open", and why it has no board yet.
+    expect(dealerViewFor(game)).toMatchObject({ awaitingReveal: true, community: [] })
+
+    game = reveal(game)
+    const after = dealerViewFor(game)
+    expect(after.community).toEqual(game.community)
+    expect(after.community).toHaveLength(3)
+    for (const signature of holeCards) expect(JSON.stringify(after)).not.toContain(signature)
+  })
+
+  it('names the hands the showdown read, and reports the pots it paid', () => {
+    let game = startHand(hosted([0, 1]), lowRandom)
+    // Popped from the end: 2c, then 7d 9s 3h, then 4c.
+    game.deck = parseCards('4c 3h 9s 7d 2c')
+    playerAt(game, 0)!.hole = parseCards('Qh Qd')
+    playerAt(game, 1)!.hole = parseCards('Kh Kd')
+    game = play(play(game, 0, { action: 'allin' }), 1, { action: 'allin' })
+    game = reveal(reveal(reveal(game)))
+
+    const view = dealerViewFor(game)
+    expect(view.phase).toBe('showdown')
+    expect(view.community).toEqual(parseCards('2c 7d 9s 3h 4c'))
+    expect(view.players.map((player) => player.handName)).toEqual(['ワンペア', 'ワンペア'])
+    expect(view.pots.map((pot) => pot.amount)).toEqual([2 * 2000])
+    expect(view.pots.flatMap((pot) => pot.winners)).toEqual([1])
   })
 })

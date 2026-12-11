@@ -42,7 +42,7 @@ export function Home({
           textAlign: 'center',
           fontSize: 11,
           letterSpacing: '0.02em',
-          color: 'var(--ivory-50)',
+          color: 'var(--fg-50)',
         }}
       >
         QR を読み取るか、部屋番号で入ります
@@ -52,7 +52,7 @@ export function Home({
         <button
           type="button"
           onClick={() => setNeedsAccount(true)}
-          style={{ fontSize: 13, letterSpacing: '0.03em', color: 'var(--ivory-64)' }}
+          style={{ fontSize: 13, letterSpacing: '0.03em', color: 'var(--fg-64)' }}
         >
           ルームを作る
         </button>
@@ -62,7 +62,7 @@ export function Home({
               paddingTop: 12,
               fontSize: 11,
               letterSpacing: '0.02em',
-              color: 'var(--brass)',
+              color: 'var(--acc)',
             }}
           >
             ルームを作るには、パスキーで続けてください
@@ -77,7 +77,7 @@ export function Home({
           right: 24,
           top: y(690),
           height: 1,
-          background: 'rgba(242,237,223,0.08)',
+          background: 'rgba(241,241,239,0.08)',
         }}
       />
       <Pill quiet onPress={onContinue} style={{ top: y(704) }}>
@@ -92,7 +92,7 @@ export function Home({
           textAlign: 'center',
           fontSize: 11,
           letterSpacing: '0.02em',
-          color: 'var(--ivory-50)',
+          color: 'var(--fg-50)',
         }}
       >
         {error ?? '指紋か顔で、すぐ入れます'}

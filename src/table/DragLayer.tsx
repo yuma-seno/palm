@@ -16,7 +16,7 @@ export function DragLayer({ drag, from }: { drag: DragView; from: { x: number; y
         <path
           d={`M${from.x} ${from.y} C${from.x - 4} ${from.y - 92} ${drag.x + 36} ${drag.y + 82} ${drag.x} ${drag.y}`}
           fill="none"
-          stroke="rgba(224,174,85,0.2)"
+          stroke="rgba(241,241,239,0.2)"
           strokeWidth={1.5}
           strokeDasharray="2 7"
         />
@@ -46,7 +46,8 @@ export function DragLayer({ drag, from }: { drag: DragView; from: { x: number; y
             textAlign: 'center',
             fontSize: 40,
             fontWeight: 700,
-            color: drag.past ? 'var(--brass)' : 'var(--ivory)',
+            // past is said by the lit line and the arcs; the number stays put.
+            color: 'var(--fg)',
           }}
         >
           {formatAmount(drag.amount)}
@@ -59,25 +60,38 @@ export function DragLayer({ drag, from }: { drag: DragView; from: { x: number; y
           height={20}
           style={{ position: 'absolute', left: drag.x - 30, top: drag.y - 80, pointerEvents: 'none' }}
         >
-          <g stroke="rgba(224,174,85,0.5)" strokeWidth={1.6} fill="none" strokeLinecap="round">
+          <g stroke="rgba(241,241,239,0.5)" strokeWidth={1.6} fill="none" strokeLinecap="round">
             <path d="M12 3 a10 10 0 0 0 0 14" />
             <path d="M48 3 a10 10 0 0 1 0 14" />
           </g>
         </svg>
       )}
 
+      {/* The all-in long press is spoken here, in the carry, where it happens
+          (issue #67) — and only for a bet carry: the timer lives on the stack's
+          grab alone, so the call never promotes. FirstHint keeps to peek,
+          knock and fold: hints stay auxiliary and never grow a fourth frame. */}
       <div
         style={{
           position: 'absolute',
           left: 0,
           right: 0,
-          top: y(800),
+          // Two lines end just above the safe area (810 at 844): the bottom
+          // band is the home indicator's.
+          top: y(770),
           textAlign: 'center',
           fontSize: 11,
-          color: 'var(--ivory-50)',
+          lineHeight: 1.7,
+          color: 'var(--fg-50)',
         }}
       >
         ラインを越えると確定 ・ 手前で離すと戻る
+        {drag.kind === 'bet' && (
+          <>
+            <br />
+            押さえたままにするとオールイン
+          </>
+        )}
       </div>
     </div>
   )
