@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { motion } from 'motion/react'
 import { x, y, thumb, HAND_CY } from '../ui/design'
 import { CardBack } from '../ui/Card'
@@ -14,6 +14,10 @@ interface Page {
  * 10 — the hint that appears on your first turn and never again (spec §4): a
  * fingertip, a ghost of where the cards go, and one line. The other two
  * gestures are drawn in the same shape.
+ *
+ * It is a help, not a step in the game, so it never moves on its own: a tap
+ * turns the page, so a player who is reading is not hurried and one who already
+ * knows the gestures is one tap from the table.
  */
 const PAGES: Page[] = [
   { title: '押したまま、手前に', note: '離すと、伏せたまま戻ります', at: { x: 196, y: 700 }, arrow: 'down' },
@@ -21,25 +25,21 @@ const PAGES: Page[] = [
   { title: 'カードを上へ', note: 'スワイプでフォールド', at: { x: 196, y: 700 }, arrow: 'up' },
 ]
 
-const HOLD = 2600
-
 export function FirstHint({ onDone }: { onDone: () => void }) {
   const [page, setPage] = useState(0)
+  const last = page + 1 >= PAGES.length
 
-  useEffect(() => {
-    const timer = window.setTimeout(() => {
-      if (page + 1 >= PAGES.length) onDone()
-      else setPage(page + 1)
-    }, HOLD)
-    return () => window.clearTimeout(timer)
-  }, [page, onDone])
+  const next = () => {
+    if (last) onDone()
+    else setPage(page + 1)
+  }
 
   const current = PAGES[page]
 
   return (
     <div
       className="gesture"
-      onPointerDown={onDone}
+      onPointerDown={next}
       style={{ position: 'absolute', inset: 0, background: 'rgba(8,8,10,0.62)' }}
     >
       {/* where the cards will be once they are held */}
@@ -191,7 +191,7 @@ export function FirstHint({ onDone }: { onDone: () => void }) {
           color: 'var(--fg-64)',
         }}
       >
-        どこでもタップで閉じる
+        どこでもタップで{last ? '閉じる' : '次へ'}
       </div>
     </div>
   )

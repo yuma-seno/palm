@@ -26,6 +26,11 @@ import type { PlayerStats } from '../../game/stats'
  * armed past the threshold (`arm`) and a carry past the confirm line
  * (`past`). They sit beside 07 and 08 so the states #66 added keep their keys.
  *
+ * 04c, 04w, 09c and 12f are the states issue #68 holds open: the way out of a
+ * room while it is asking, the same question with the guest's warning under it,
+ * the showdown's, and the statistics screen after the read failed. They are
+ * injected (`armed`, `failed`), not tapped, for the same reason.
+ *
  * The state below is the Room's own `ClientState`: a screen added here cannot be
  * given a field the server does not send.
  */
@@ -97,6 +102,8 @@ const screens: Record<string, ReactNode> = {
   '02': <RoomCreate room={room} ready={false} error={null} onStart={noop} />,
   '03': <JoinScan onJoin={noop} onClose={noop} />,
   '04': <SeatWait seat={3} onLeave={noop} />,
+  '04c': <SeatWait seat={3} onLeave={noop} armed />,
+  '04w': <SeatWait seat={3} onLeave={noop} armed warnLostSeat />,
   '05': <Table state={idle} showHint={false} onAction={noop} onHintDone={noop} />,
   '06': <Table state={{ ...idle, isTurn: true }} showHint={false} onAction={(a, n) => console.log('action', a, n)} onHintDone={noop} />,
   '06n': (
@@ -143,10 +150,24 @@ const screens: Record<string, ReactNode> = {
       }}
     />
   ),
+  '09c': (
+    <Showdown
+      onLeave={noop}
+      armed
+      state={{
+        ...idle,
+        phase: 'showdown',
+        stack: 1875,
+        handName: 'フラッシュ',
+        delta: 375,
+      }}
+    />
+  ),
   '10': <Table state={{ ...idle, isTurn: true }} showHint onAction={noop} onHintDone={noop} />,
   '11': <AfterGame busy={false} error={null} onContinue={noop} onLater={noop} />,
-  '12': <Stats stats={played} failed={false} onBack={noop} />,
-  '12e': <Stats stats={none} failed={false} onBack={noop} />,
+  '12': <Stats stats={played} failed={false} onBack={noop} onRetry={noop} />,
+  '12e': <Stats stats={none} failed={false} onBack={noop} onRetry={noop} />,
+  '12f': <Stats stats={null} failed onBack={noop} onRetry={noop} />,
 }
 
 export function Gallery() {

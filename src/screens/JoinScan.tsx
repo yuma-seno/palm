@@ -137,7 +137,21 @@ export function JoinScan({
         type="button"
         onClick={onClose}
         aria-label="閉じる"
-        style={{ position: 'absolute', right: x(32), top: 84, width: 32, height: 32 }}
+        // The × stays 32px; the box around it is 44, so the target is a thumb's
+        // width without the glyph growing. The negative margins pull the box
+        // back over the mark it was drawn around.
+        style={{
+          position: 'absolute',
+          right: x(32),
+          top: 84,
+          width: 44,
+          height: 44,
+          marginRight: -6,
+          marginTop: -6,
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+        }}
       >
         <svg width={32} height={32} viewBox="0 0 32 32">
           <g stroke="rgba(241,241,239,0.65)" strokeWidth={2} strokeLinecap="round">
