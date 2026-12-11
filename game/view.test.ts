@@ -92,6 +92,7 @@ describe('the state a client is sent', () => {
       'bigBlind',
       'callAmount',
       'community',
+      'currentBet',
       'delta',
       'handName',
       'hasDealer',
@@ -99,6 +100,7 @@ describe('the state a client is sent', () => {
       'isTurn',
       'minBet',
       'phase',
+      'pot',
       'roomId',
       'seat',
       'seats',
@@ -112,6 +114,19 @@ describe('the state a client is sent', () => {
     expect(viewFor(game, 0)).toMatchObject({ seat: 0, isTurn: true, callAmount: 20, bet: 0 })
     expect(viewFor(game, 1)).toMatchObject({ seat: 1, isTurn: false, callAmount: 10, bet: 10 })
     expect(viewFor(game, 2)).toMatchObject({ seat: 2, isTurn: false, callAmount: 0, bet: 20 })
+  })
+
+  it('counts the pot in the middle and the price to call for everyone', () => {
+    let game = startHand(table([0, 1, 2]), lowRandom)
+    // The blinds are in the middle before anyone acts.
+    expect(viewFor(game, 0)).toMatchObject({ pot: 30, currentBet: 20 })
+    game = play(game, 0, { action: 'call' })
+    // A call adds the caller's chips to the pot and leaves the price where it is.
+    expect(viewFor(game, 1)).toMatchObject({ pot: 50, currentBet: 20, callAmount: 10 })
+    // The same pot and price from every seat: both are on the table, and the
+    // screen sizes a carried bet against them.
+    expect([0, 1, 2].map((seat) => viewFor(game, seat).pot)).toEqual([50, 50, 50])
+    expect([0, 1, 2].map((seat) => viewFor(game, seat).currentBet)).toEqual([20, 20, 20])
   })
 
   it('reports the player’s own last action', () => {
@@ -132,6 +147,8 @@ describe('the state a client is sent', () => {
       community: [],
       stack: 0,
       bet: 0,
+      pot: 30,
+      currentBet: 20,
       isTurn: false,
       callAmount: 0,
       minBet: 0,

@@ -369,6 +369,19 @@ export interface ClientState {
   stack: number
   /** Chips this player has committed in the current round. */
   bet: number
+  /**
+   * Chips in the middle of the table: every player's contribution to the hand so
+   * far. Public — the pot is what every seat can see and count — and what a bet
+   * is sized against on screen, where half of it is the reference the commit
+   * line asks for.
+   */
+  pot: number
+  /**
+   * Chips to match in the current round, whatever this player has out already:
+   * the price of a raise. Public too — everyone at the table is told what it
+   * costs to stay in — and three times it is the reference a raise is sized from.
+   */
+  currentBet: number
   isTurn: boolean
   /** Chips this player still has to put in to call, capped at their stack. */
   callAmount: number
@@ -393,8 +406,11 @@ export interface ClientState {
  *
  * The board is here because it is the table's, not one player's: the cards lie
  * face up between the seats, every player reads the same ones, and the odds the
- * peek offers are computed from them. `dealerViewFor` is the dealer's snapshot,
- * which adds the move that opens the next street.
+ * peek offers are computed from them. The pot and the price to call are here for
+ * the same reason — chips in the middle and the amount to match are counted by
+ * everybody — and they are what the screen sizes a carried bet against.
+ * `dealerViewFor` is the dealer's snapshot, which adds the move that opens the
+ * next street.
  */
 export function viewFor(game: Game, seat: number | null): ClientState {
   const player = seat === null ? null : playerAt(game, seat)
@@ -408,6 +424,8 @@ export function viewFor(game: Game, seat: number | null): ClientState {
     community: [...game.community],
     stack: player === null ? 0 : player.stack,
     bet: player === null ? 0 : player.bet,
+    pot: game.players.reduce((sum, other) => sum + other.totalBet, 0),
+    currentBet: game.currentBet,
     isTurn: player !== null && game.toAct === player.seat,
     callAmount:
       player === null
