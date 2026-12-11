@@ -28,3 +28,15 @@
 - `node sheet.mjs` → sheet.html → 1300×2103（1x）: palm-screens.png
 
 publish 先は orphan ブランチ business-docs、target は `designs/111/<name>`。
+
+## Round 6 (issue #111) — buttons instead of drag, BTN bigger, chip turned the right way up
+- chipStack(): top = y-(count-1)*gap; shadow at y+ry*1.5; side rect from top down
+  fill #D8D6CF + left-third #000@.14; rim arcs at top+k*gap (k<count-1);
+  top face ellipse at top with 6 pips + inner ring. (Was drawn upside down.)
+- tableScreen({status,live,dim,actions:'main'|'raise'|null,bet,btn,peek,raiseAmount}) — no chips, no call line.
+- actionRow(): y=410 h=48, pills w=108 at x=24/141/258 (フォールド 12px / コール 250 14px 600 / レイズ 13px).
+- raiseRow(): amount 44px at y=300, multiple 11px at 326, presets y=350 h=48 w=78 gap=10
+  (x=24/112/200/288), レイズ 750 w=252 at y=414, 戻る w=80 at x=286.
+- farBand(): BTN pill rect(302,216,64,30,paper,15) + BTN 13px/700; bet label 10px at (24,240), amount 20px at (66,240); stack 92px at (195,190); stateWord at y=92.
+- Direction board: 1200x1600, 9 rules (6-9 = 縦の前後 / 奥は向かいが読める大きさ / 押すだけ / ディーラーは中央).
+- No PIL/convert/ffmpeg in this image: crop by rendering an HTML that offsets the SVG in a small window (see crop.html).

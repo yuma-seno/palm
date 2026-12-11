@@ -104,20 +104,23 @@ function pill({ x, y, w, h, label, kind = 'quiet', size = 15, weight = 500 }) {
 
 function chipStack({ x, y, w = 62, count = 3 }) {
   const r = w / 2, ry = w * 0.28, gap = w * 0.13
-  let s = `<ellipse cx="${x}" cy="${y + ry * 1.4}" rx="${r * 1.08}" ry="${ry * 0.75}" fill="#000" fill-opacity="0.55"/>`
-  // the side of the stack, then each chip's face from the bottom up
-  s += `<rect x="${x - r}" y="${y - (count - 1) * gap}" width="${w}" height="${(count - 1) * gap + ry}" fill="${C.surf2}" rx="${ry}"/>`
-  for (let k = count - 1; k >= 0; k--) {
+  const top = y - (count - 1) * gap
+  let s = `<ellipse cx="${x}" cy="${y + ry * 1.5}" rx="${r * 1.04}" ry="${ry * 0.62}" fill="#000" fill-opacity="0.55"/>`
+  // the side of the stack, from the top face down to the bottom chip
+  s += `<rect x="${x - r}" y="${top}" width="${w}" height="${(count - 1) * gap + ry}" fill="#D8D6CF" rx="${ry}"/>`
+  s += `<rect x="${x - r}" y="${top}" width="${w * 0.3}" height="${(count - 1) * gap + ry}" fill="#000" fill-opacity="0.14"/>`
+  // the chips from the bottom up, so each rim sits over the one below it
+  for (let k = 0; k < count; k++) {
     const cy = y - k * gap
-    s += `<ellipse cx="${x}" cy="${cy}" rx="${r}" ry="${ry}" fill="${C.paper}"/>`
-    if (k > 0) s += `<path d="M${x - r} ${cy} a${r} ${ry} 0 0 0 ${w} 0" fill="none" stroke="${C.ground}" stroke-opacity="0.35" stroke-width="1"/>`
+    if (k < count - 1) s += `<path d="M${x - r} ${cy} a${r} ${ry} 0 0 0 ${w} 0" fill="none" stroke="${C.ground}" stroke-opacity="0.35" stroke-width="1"/>`
   }
+  s += `<ellipse cx="${x}" cy="${top}" rx="${r}" ry="${ry}" fill="${C.paper}"/>`
   for (let i = 0; i < 6; i++) {
     const a = ((30 + i * 60) * Math.PI) / 180
-    const cx = x + r * 0.78 * Math.cos(a), cy = y + ry * 0.78 * Math.sin(a)
-    s += `<ellipse cx="${cx}" cy="${cy}" rx="${w * 0.045}" ry="${w * 0.028}" fill="${C.ground}" fill-opacity="0.5"/>`
+    const cx = x + r * 0.74 * Math.cos(a), cy = top + ry * 0.74 * Math.sin(a)
+    s += `<ellipse cx="${cx}" cy="${cy}" rx="${w * 0.04}" ry="${w * 0.026}" fill="${C.ground}" fill-opacity="0.5"/>`
   }
-  s += `<ellipse cx="${x}" cy="${y}" rx="${r * 0.55}" ry="${ry * 0.55}" fill="none" stroke="${C.ground}" stroke-opacity="0.18"/>`
+  s += `<ellipse cx="${x}" cy="${top}" rx="${r * 0.52}" ry="${ry * 0.52}" fill="none" stroke="${C.ground}" stroke-opacity="0.18"/>`
   return s
 }
 
@@ -308,8 +311,9 @@ write('palm-home-me.svg', homeScreen({ signedIn: true }))
     '4  朱は賭け金と自分の番。それ以外の場所では使わない。',
     '5  文言は行動だけ。説明と、言い換えの重複を置かない。',
     '6  画面の縦は卓の前後。手前（下）は手札と役、中はアクション、奥（上）はスタック・ベット・ボタン。',
-    '7  奥に置く数字は向かいの席が読む。スタックは画面で一番大きく。',
-    '8  ディーラー画面は卓の中央。ボードとポット、コードとQR、解散だけ。',
+    '7  奥に置く数字とボタンは、向かいの席が読める大きさにする。スタックは画面で一番大きく。',
+    '8  操作は押すだけ。ドラッグさせない。',
+    '9  ディーラー画面は卓の中央。ボードとポット、コードとQR、解散だけ。',
   ]
   rules.forEach((r, i) => {
     s += text({ x: 64, y: 1246 + i * 40, size: 15, weight: 400, fill: C.ink, text: r })
@@ -341,8 +345,6 @@ console.log('wrote', fs.readdirSync(OUT))
 
 /* ================= screens v3 (the screen is a seat at the table) ================= */
 
-const LINE_Y = 420
-
 /** The hairline at the table edge (LiveEdge): accent on your turn, a quarter of it otherwise. */
 function liveEdge(on) {
   let s = `<defs>
@@ -370,46 +372,59 @@ function topRow({ dim = false } = {}) {
   )
 }
 
+/** Whose turn it is: the whole table reads it, so it sits in the far band. */
+function stateWord({ label, on }) {
+  return text({
+    x: 195, y: 92, size: 13.5, weight: 600, tracking: '0.18em',
+    fill: on ? C.accent : C.faint, anchor: 'middle', text: label,
+  })
+}
+
 /**
  * The far band, at the top of the screen: the end of the table you sit opposite,
  * so every other seat reads it from across the felt. The stack is the largest
- * number on the screen for that reason; the bet and the button stand beside it.
+ * number on the screen for that reason, and the button is a mark, not a label.
  */
 function farBand({ bet, btn, dim, carry }) {
-  let s = text({ x: 195, y: 178, size: 92, weight: 300, tracking: '-0.04em', anchor: 'middle', text: '1,250' })
+  let s = text({ x: 195, y: 190, size: 92, weight: 300, tracking: '-0.04em', anchor: 'middle', text: '1,250' })
   if (bet) {
     const o = carry ? 0.45 : dim ? 0.6 : 1
     s += `<g opacity="${o}">`
-    s += text({ x: 24, y: 218, size: 9.5, weight: 600, tracking: '0.14em', fill: C.faint, text: 'ベット' })
-    s += text({ x: 62, y: 218, size: 18, weight: 400, text: bet })
+    s += text({ x: 24, y: 240, size: 10, weight: 600, tracking: '0.14em', fill: C.faint, text: 'ベット' })
+    s += text({ x: 66, y: 240, size: 20, weight: 400, text: bet })
     s += `</g>`
   }
   if (btn) {
-    s += rect(330, 202, 36, 19, C.paper, 9.5)
-    s += text({ x: 348, y: 215, size: 9, weight: 700, tracking: '0.08em', fill: C.ground, anchor: 'middle', text: 'BTN' })
+    s += rect(302, 216, 64, 30, C.paper, 15)
+    s += text({ x: 334, y: 236, size: 13, weight: 700, tracking: '0.06em', fill: C.ground, anchor: 'middle', text: 'BTN' })
   }
   return s
 }
 
-/** The line the chips meet: release at it to call, past it to raise. */
-function callLine({ dim = false }) {
-  const f = dim ? 0.45 : 1
-  let s = line(24, LINE_Y, 366, LINE_Y, C.ink, 1, 0.13 * f, '4 6')
-  s += line(354, LINE_Y, 366, LINE_Y, C.ink, 2, 0.4 * f)
-  s += text({ x: 366, y: LINE_Y - 12, size: 11.5, weight: 500, fill: dim ? C.faint : C.muted, anchor: 'end', text: 'コール 250' })
-  return s
+/** The action row at the thumb: fold, call, raise. Pressed, never dragged. */
+function actionRow() {
+  const y = 410, h = 48, w = 108
+  return pill({ x: 24, y, w, h, label: 'フォールド', kind: 'quiet', size: 12, weight: 500 })
+    + pill({ x: 141, y, w, h, label: 'コール 250', kind: 'primary', size: 14, weight: 600 })
+    + pill({ x: 258, y, w, h, label: 'レイズ', kind: 'quiet', size: 13, weight: 500 })
 }
 
-/** The action band: whose turn it is, or the amount you are carrying, then the line. */
-function actionBand({ status, on, carry, dim }) {
-  let s = ''
-  if (carry) {
-    s += text({ x: 195, y: 300, size: 32, weight: 300, tracking: '-0.03em', anchor: 'middle', text: carry.amount })
-    s += text({ x: 195, y: 326, size: 10, weight: 500, fill: C.faint, anchor: 'middle', text: carry.multiple })
-  } else if (status) {
-    s += text({ x: 195, y: 300, size: 12.5, weight: 600, tracking: '0.18em', fill: on ? C.accent : C.faint, anchor: 'middle', text: status })
-  }
-  return s + callLine({ dim })
+/** The raise, chosen by amount rather than by dragging: the multiple, then one press. */
+function raiseRow({ amount, multiple, preset }) {
+  const y = 414, h = 48
+  let s = text({ x: 195, y: 300, size: 44, weight: 300, tracking: '-0.03em', anchor: 'middle', text: amount })
+  s += text({ x: 195, y: 326, size: 11, weight: 500, fill: C.faint, anchor: 'middle', text: multiple })
+  const w = 78, gap = 10, x0 = (390 - (4 * w + 3 * gap)) / 2, py = 350, ph = 48
+  const labels = ['½ ポット', 'ポット', '2 ポット', 'オールイン']
+  labels.forEach((l, i) => {
+    const on = i === preset
+    const bx = x0 + i * (w + gap)
+    s += rect(bx, py, w, ph, on ? C.paper : C.surf, ph / 2)
+    s += text({ x: bx + w / 2, y: py + ph / 2 + 4, size: 11, weight: on ? 700 : 500, fill: on ? C.ground : C.ink, anchor: 'middle', text: l })
+  })
+  s += pill({ x: 24, y, w: 252, h, label: `レイズ ${amount}`, kind: 'primary', size: 14, weight: 600 })
+  s += pill({ x: 286, y, w: 80, h, label: '戻る', kind: 'quiet', size: 12, weight: 500 })
+  return s
 }
 
 /** What the held hand is likely to become, beside the cards at the near end (OddsPanel). */
@@ -429,19 +444,20 @@ function oddsPanel() {
 /**
  * 05–08. The screen's height is the table's depth, read from your seat: the top
  * is the far end, toward the middle of the table, where what the other seats
- * read sits — the stack, the bet, the button. The middle is the action. The
- * bottom is your own end: the hand, under your thumb, and the odds beside it.
+ * read sits — whose turn, the stack, the bet, the button. The bottom is your own
+ * end: the two cards, and the three things you can do to them.
  */
 function tableScreen({
-  status = 'あなたの番', live = true, dim = false, chipsY = 545,
-  carry = null, bet = null, btn = false, peek = false,
+  status = 'あなたの番', live = true, dim = false, actions = 'main', bet = null,
+  btn = false, peek = false, raiseAmount = null,
 }) {
   let s = head(390, 844)
   s += liveEdge(live)
   s += topRow({ dim })
-  s += farBand({ bet, btn, dim, carry })
-  s += actionBand({ status: peek ? '' : status, on: live, carry, dim })
-  s += `<g opacity="${dim ? 0.35 : 1}">${chipStack({ x: 195, y: chipsY, w: 66, count: 3 })}</g>`
+  if (!peek) s += stateWord({ label: status, on: live })
+  s += farBand({ bet, btn, dim, carry: raiseAmount })
+  if (actions === 'main') s += actionRow()
+  if (actions === 'raise') s += raiseRow(raiseAmount)
   if (peek) {
     s += rect(0, 0, 390, 844, '#08080A', 0, 'fill-opacity="0.26"')
     s += faceCard({ x: 96, y: 580, w: 116, rank: 'A', suit: 's', rot: -8 })
@@ -456,10 +472,11 @@ function tableScreen({
 
 write('palm-table.svg', tableScreen({ bet: '250', btn: true }))
 write('palm-table-raise.svg', tableScreen({
-  chipsY: 375, carry: { amount: '750', multiple: 'ポットの 1.5 倍' }, bet: '250', btn: true,
+  actions: 'raise', bet: '250', btn: true,
+  raiseAmount: { amount: '750', multiple: 'ポットの 1.5 倍', preset: 1 },
 }))
 write('palm-table-peek.svg', tableScreen({ bet: '250', btn: true, peek: true }))
-write('palm-table-wait.svg', tableScreen({ status: '2番の番', live: false, dim: true, bet: '250' }))
+write('palm-table-wait.svg', tableScreen({ status: '2番の番', live: false, dim: true, actions: null, bet: '250' }))
 
 /* ---------------- 02 join ---------------- */
 {
