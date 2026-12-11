@@ -86,14 +86,15 @@ function backCardClipped({ x, y, w, id }) {
 }
 
 /** The two hole cards, side by side at the thumb — never fanned, never overlapping. */
-function hand({ y, w = 96, face = false, cards = [['A', 'h'], ['K', 'h']] }) {
-  const gap = w * 0.12
-  const x0 = (390 - (2 * w + gap)) / 2
+function hand({ y = 654, w = 104, face = false, cards = [['A', 'h'], ['K', 'h']] }) {
+  // A hand, not a fan: two cards lying side by side with a thumb's width of overlap.
+  const step = w - 14
+  const x0 = 390 - 24 - (w + step)
   return cards
     .map(([rank, suit], i) =>
       face
-        ? faceCard({ x: x0 + i * (w + gap), y, w, rank, suit })
-        : backCardClipped({ x: x0 + i * (w + gap), y, w, id: `h${i}` }),
+        ? faceCard({ x: x0 + i * step, y, w, rank, suit })
+        : backCardClipped({ x: x0 + i * step, y, w, id: `h${i}` }),
     )
     .join('')
 }
@@ -273,11 +274,11 @@ write('palm-home-me.svg', homeScreen({ signedIn: true }))
     '4  朱は賭け金、自分の番、ディーラーボタン。それ以外の場所では使わない。',
     '5  文言は行動だけ。説明と、言い換えの重複を置かない。',
     '6  画面の縦は卓の前後。手前（下）は手札と役、中はアクション、奥（上）はベット・スタック・ボタン。',
-    '7  奥の帯は、いま出ているベット額を一番大きく、スタックをその次に。どちらも向かいの席から読める大きさ。',
-    '8  アクションは押すだけ。ドラッグは、レイズの額を決めるトラックだけ。',
+    '7  奥は、ベット額を一番大きく、スタックをその次に。離れた席のスマホでも読める大きさにする。',
+    '8  アクションは押すだけ。ドラッグはレイズの額だけ。目盛りは 2 倍が最小、3 倍が基準、5 倍が 6 割、右端がオールイン。',
     '9  ディーラー画面は卓の中央。ボードとポット、コードとQR、解散だけ。',
-    '10  カードは横に並べる。数字とマークは右下。めくる途中も右下で読める。',
-    '11  役の確率は、持っている役だけでなく、全部の役を出す。',
+    '10  カードは横に並べ、少しだけ重ねる。数字とマークは右下。',
+    '11  役の確率は「それ以上の役ができる確率」。ワンペアから上まで、いつも全部出す。',
     '12  配る・めくる・アンティは動きで見せる。同時に二つ動かさない。',
   ]
   rules.forEach((r, i) => {
@@ -341,19 +342,19 @@ function topRow({ dim = false, seat = '3番' } = {}) {
 /** Whose turn it is: the whole table reads it, so it sits in the far band. */
 function stateWord({ label, on }) {
   return text({
-    x: 195, y: 92, size: 13.5, weight: 600, tracking: '0.18em',
+    x: 195, y: 94, size: 16, weight: 600, tracking: '0.16em',
     fill: on ? C.accent : C.faint, anchor: 'middle', text: label,
   })
 }
 
 /** Your seat's position. The button is the one mark on the felt that is filled. */
-function badge({ x = 24, y = 72, w = 46, label, btn = false }) {
+function badge({ x = 24, y = 62, w = 62, h = 32, label, btn = false }) {
   if (btn) {
-    return rect(x, y, w, 22, C.accent, 11) +
-      text({ x: x + w / 2, y: y + 15.5, size: 11, weight: 700, tracking: '0.04em', fill: C.ground, anchor: 'middle', text: label })
+    return rect(x, y, w, h, C.accent, h / 2) +
+      text({ x: x + w / 2, y: y + h / 2 + 5.5, size: 14, weight: 700, tracking: '0.04em', fill: C.ground, anchor: 'middle', text: label })
   }
-  return rect(x, y, w, 22, 'none', 11, `stroke="${C.ink}" stroke-opacity="0.22"`) +
-    text({ x: x + w / 2, y: y + 15.5, size: 11, weight: 600, fill: C.muted, anchor: 'middle', text: label })
+  return rect(x, y, w, h, 'none', h / 2, `stroke="${C.ink}" stroke-opacity="0.24" stroke-width="1.5"`) +
+    text({ x: x + w / 2, y: y + h / 2 + 5.5, size: 14, weight: 600, fill: C.muted, anchor: 'middle', text: label })
 }
 
 /**
@@ -366,10 +367,10 @@ function farBand({ bet, pos = null, dim = false }) {
   const o = dim ? 0.5 : 1
   let s = `<g opacity="${o}">`
   if (pos) s += badge(pos)
-  s += text({ x: 24, y: 128, size: 10, weight: 600, tracking: '0.14em', fill: C.faint, text: 'ベット' })
-  s += text({ x: 366, y: 128, size: 10, weight: 600, tracking: '0.14em', fill: C.faint, anchor: 'end', text: 'スタック' })
-  s += text({ x: 22, y: 196, size: 64, weight: 300, tracking: '-0.04em', fill: C.accent, text: bet })
-  s += text({ x: 366, y: 196, size: 26, weight: 300, tracking: '-0.01em', anchor: 'end', text: '1,250' })
+  s += text({ x: 24, y: 140, size: 11, weight: 600, tracking: '0.14em', fill: C.faint, text: 'ベット' })
+  s += text({ x: 366, y: 140, size: 11, weight: 600, tracking: '0.14em', fill: C.faint, anchor: 'end', text: 'スタック' })
+  s += text({ x: 20, y: 220, size: 88, weight: 300, tracking: '-0.04em', fill: C.accent, text: bet })
+  s += text({ x: 366, y: 220, size: 40, weight: 300, tracking: '-0.01em', anchor: 'end', text: '1,250' })
   s += `</g>`
   return s
 }
@@ -395,20 +396,21 @@ function raiseRow({ amount = '15', multiple = 'ベットの 3 倍', base = '15',
   s += text({ x: 195, y: 306, size: 44, weight: 300, tracking: '-0.03em', anchor: 'middle', text: amount })
   s += text({ x: 195, y: 332, size: 11, weight: 500, fill: C.faint, anchor: 'middle', text: `基準 ${base} · ${multiple}` })
 
-  const ty = 372, x0 = 24, x1 = 310, stops = 8
-  s += line(x0, ty, 366, ty, C.ink, 2, 0.10)
-  for (let i = 0; i < stops; i++) {
-    const x = x0 + (i * (x1 - x0)) / (stops - 1)
-    s += line(x, ty - 6, x, ty + 6, C.ink, 1, i === step ? 0.5 : 0.24)
+  // The scale the bet is read on: 2x is the smallest raise, 3x is the reference
+  // the amount starts at, 5x sits six tenths along, and the last tick is all-in.
+  const ty = 372, x0 = 24, x1 = 366, knee = x0 + (x1 - x0) * 0.6, steps = 6
+  s += line(x0, ty, x1, ty, C.ink, 2, 0.10)
+  for (let i = 0; i <= steps; i++) {
+    const x = x0 + (i * (knee - x0)) / steps
+    s += line(x, ty - 6, x, ty + 6, C.ink, 1, i === 2 ? 0.5 : 0.24)
   }
-  s += line(366, ty - 7, 366, ty + 7, C.ink, 1, 0.24)
-  const thumb = x0 + (step * (x1 - x0)) / (stops - 1)
+  s += line(x1, ty - 7, x1, ty + 7, C.ink, 1, 0.24)
+  const thumb = x0 + (2 * (knee - x0)) / steps
   s += `<circle cx="${thumb}" cy="${ty}" r="12" fill="${C.ground}"/>`
   s += `<circle cx="${thumb}" cy="${ty}" r="8.5" fill="${C.accent}"/>`
-  const labels = [['½', x0, 'start'], ['1', x0 + (x1 - x0) / 7, 'middle'], ['2', x0 + (3 * (x1 - x0)) / 7, 'middle'],
-    ['3', x0 + (5 * (x1 - x0)) / 7, 'middle'], ['オールイン', 366, 'end']]
-  labels.forEach(([l, x, anchor], i) => {
-    s += text({ x, y: 397, size: 9.5, weight: i === 1 ? 600 : 500, fill: i === 1 ? C.ink : C.faint, anchor, text: l })
+  ;[[`2`, x0, 'start'], [`3`, thumb, 'middle'], [`4`, x0 + (4 * (knee - x0)) / steps, 'middle'],
+    [`5`, knee, 'middle'], ['オールイン', x1, 'end']].forEach(([l, x, anchor]) => {
+    s += text({ x, y: 397, size: 9.5, weight: l === '3' ? 600 : 500, fill: l === '3' ? C.ink : C.faint, anchor, text: l })
   })
 
   s += pill({ x: 24, y: 414, w: 252, h: 48, label: `レイズ ${amount}`, kind: 'primary', size: 14, weight: 600 })
@@ -416,19 +418,19 @@ function raiseRow({ amount = '15', multiple = 'ベットの 3 倍', base = '15',
   return s
 }
 
-/** What the held hand is likely to become: every rank, always, never filtered. */
+/**
+ * The hand's chance of ending at least this good, from a pair up. Cumulative, so
+ * the list reads down: every row is "or better", and the last is the rarest.
+ */
 const RANKS = [
-  ['ハイカード', '46%'], ['ワンペア', '31%'], ['ツーペア', '4.5%'], ['スリーカード', '2.0%'], ['ストレート', '5.0%'],
-  ['フラッシュ', '6.4%'], ['フルハウス', '1.4%'], ['フォーカード', '0.1%'], ['ストレートフラッシュ', '0.05%'], ['ロイヤルフラッシュ', '0.02%'],
+  ['ワンペア', '83%'], ['ツーペア', '39%'], ['スリーカード', '15%'], ['ストレート', '10%'],
+  ['フラッシュ', '5.8%'], ['フルハウス', '2.8%'], ['フォーカード', '0.2%'], ['ストレートフラッシュ', '0.03%'],
 ]
-function rankTable({ held = 0 } = {}) {
-  return RANKS.map(([name, p], i) => {
-    const x = i < 5 ? 24 : 200
-    const y = 574 + (i % 5) * 19
-    const on = i === held
-    return text({ x, y, size: 10.5, weight: on ? 600 : 400, fill: on ? C.ink : C.faint, text: name }) +
-      text({ x: x + 158, y, size: 10.5, weight: on ? 600 : 500, fill: on ? C.ink : C.muted, anchor: 'end', text: p })
-  }).join('')
+function rankTable() {
+  return RANKS.map(([name, p], i) =>
+    text({ x: 24, y: 672 + i * 19, size: 10, weight: 400, fill: C.faint, text: name }) +
+    text({ x: 162, y: 672 + i * 19, size: 10, weight: 500, fill: C.ink, anchor: 'end', text: p }),
+  ).join('')
 }
 
 /**
@@ -450,9 +452,9 @@ function tableScreen({
   if (actions === 'raise') s += raiseRow(raise)
   if (peek) {
     s += rect(0, 0, 390, 844, '#08080A', 0, 'fill-opacity="0.26"')
-    s += rankTable({ held: 0 })
+    s += rankTable()
   }
-  s += hand({ y: 664, w: 96, face: peek })
+  s += hand({ y: 654, face: peek })
   return s
 }
 
@@ -526,7 +528,7 @@ write('palm-table-wait.svg', tableScreen({
   s += text({ x: 195, y: 150, size: 15, weight: 500, fill: C.muted, anchor: 'middle', text: 'フラッシュ' })
   s += text({ x: 195, y: 248, size: 76, weight: 300, tracking: '-0.04em', fill: C.accent, anchor: 'middle', text: '+37' })
   s += text({ x: 195, y: 292, size: 13, weight: 400, fill: C.faint, anchor: 'middle', text: 'スタック 1,272' })
-  s += hand({ y: 548, w: 96, face: true })
+  s += hand({ y: 528, face: true })
   s += pill({ x: 24, y: 712, w: 342, h: 56, label: '次の手を配る', kind: 'primary', size: 16, weight: 600 })
   s += text({ x: 195, y: 806, size: 12, weight: 500, fill: C.muted, anchor: 'middle', text: '退室する' })
   write('palm-showdown.svg', s)
