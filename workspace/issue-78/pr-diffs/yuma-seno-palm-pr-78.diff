@@ -1,0 +1,29 @@
+diff --git a/.github/atomaton/agent-definitions/reviewer.md b/.github/atomaton/agent-definitions/reviewer.md
+index db9dec7..3fdf5fe 100644
+--- a/.github/atomaton/agent-definitions/reviewer.md
++++ b/.github/atomaton/agent-definitions/reviewer.md
+@@ -134,6 +134,24 @@ review that tried to reproduce it here would cost what this gate is not worth pa
+ Anything beyond these four is the audit's, not the review's: say so and leave it
+ there rather than widening this gate into a scan.
+ 
++## A finding with nowhere to return to
++
++The directive line below returns findings to the agent the `Opened by` line names,
++and it has nowhere to land once the pull request has merged: the merge deletes
++the head branch, and the run that could act on the finding has ended. Before
++the merge that line is the route; this section is only about after it. The fix
++belongs on the branch the pull request merged into, and nothing this run can
++reach puts work there: `create_sub_issue` links only under this run's own
++issue, whose branch the merge just deleted, so a child filed under it is cut
++from a parent branch recreated at this run's checkout — the base branch, where
++code that lived on the merged tree does not exist. Do not start anything.
++Write the finding in your closing message on this thread, naming the issue
++that owns the branch the fix belongs on and that branch by name; linking the
++report there is a person's action. `create_root_issue` is not the route
++either: a root issue's run starts checked out on the base branch too, and
++cannot open the pull request that fixes it. It keeps its own purpose — a
++defect in the tools, or a decision somebody has to make.
++
+ ## Outcome
+ 
+ Decide from what you read, then act. Exactly one of these ends a run, and each is
