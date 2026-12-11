@@ -5,6 +5,8 @@ import { ChipStack } from '../ui/Chip'
 import { Felt } from '../ui/Felt'
 import { LeaveConfirm } from '../ui/LeaveConfirm'
 import { LiveEdge } from '../ui/LiveEdge'
+import { Pill } from '../ui/Pill'
+import { dealerMove, type DealerAction } from '../dealerMove'
 import { formatAmount, formatSigned, MIN_PLAYERS, type TableState } from '../game'
 
 /**
@@ -23,17 +25,23 @@ import { formatAmount, formatSigned, MIN_PLAYERS, type TableState } from '../gam
  * is a button or a countdown away and nothing in between puts them back at the
  * table. The control is the table's — top corner, quietest weight, same size —
  * because it is the same decision reached from one screen further on. Only the
- * way back is here: there is no hand on this screen to fold out of, so there is
- * nothing to step away from.
+ * way back is here: there is no hand on this screen to fold out of.
+ *
+ * The dealer's own phone deals the next hand from here, and after a hand the
+ * two seats compared it is the only place that can: the room deals every other
+ * one itself.
  */
 export function Showdown({
   state,
+  onDealerMove,
   onLeave,
   onAway,
   warnLostSeat = false,
   armed = false,
 }: {
   state: TableState
+  /** Deal the next hand from the dealer's own seat. */
+  onDealerMove: (move: DealerAction) => void
   onLeave: () => void
   /** Step back in from the seat this screen was reached on. */
   onAway: (away: boolean) => void
@@ -43,10 +51,11 @@ export function Showdown({
 }) {
   const [first, second] = state.holeCards
   const delta = state.delta
+  const move = dealerMove(state.dealer, state.phase)
   return (
     <div className="screen">
       <Felt />
-      <LiveEdge on={false} />
+      <LiveEdge on={move !== null} />
 
       {/* The table's control, in the place the table keeps it: a seat that is
           away has this one thing to say here, so the button appears only for it. */}
@@ -145,8 +154,15 @@ export function Showdown({
           ? state.hasDealer
             ? 'ディーラーが次のハンドを配ります'
             : 'まもなく次の手'
-          : `${MIN_PLAYERS} 人からはじめられます`}
+          : move !== null
+            ? 'あなたが次のハンドを配ります'
+            : `${MIN_PLAYERS} 人からはじめられます`}
       </div>
+      {move !== null && (
+        <Pill onPress={() => onDealerMove(move.move)} style={{ top: y(668) }}>
+          {move.label}
+        </Pill>
+      )}
       {/* The bar belongs to the countdown a dealerless room runs: a room with a
           dealer deals when that person says so, and a bar filling to nothing
           would be a promise the room does not keep. */}

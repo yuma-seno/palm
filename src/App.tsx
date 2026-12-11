@@ -290,6 +290,7 @@ function RoomRoute({ code, session }: { code: string; session: Session | null })
     return (
       <Showdown
         state={state}
+        onDealerMove={dealerAction}
         onLeave={leave}
         onAway={setAway}
         warnLostSeat={seatNotComingBack}
