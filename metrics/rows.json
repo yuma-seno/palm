@@ -3023,8 +3023,8 @@
   {
     "path": "sessions/issue-122/reviewer.json",
     "agent": "reviewer",
-    "messages": 114,
-    "calls": 67,
+    "messages": 63,
+    "calls": 35,
     "failed": 0,
     "refused": 0,
     "skills": [
@@ -3032,19 +3032,16 @@
     ],
     "reported": true,
     "tools": {
-      "get_pr": 1,
-      "get_pr_diff": 1,
-      "get_pr_reviews": 1,
-      "list_pr_review_comments": 1,
-      "grep": 20,
-      "get_issue_comments": 1,
-      "read": 28,
-      "glob": 3,
-      "get_check_runs": 1,
-      "fetch": 7,
+      "read": 15,
+      "grep": 12,
       "list": 1,
+      "glob": 1,
+      "fetch": 1,
       "check_merge_readiness": 1,
-      "load_skill": 1
+      "load_skill": 1,
+      "get_pr_diff": 1,
+      "get_pr": 1,
+      "get_check_runs": 1
     },
     "acts": {},
     "runs": [
@@ -3077,6 +3074,27 @@
           }
         },
         "started": "2026-12-11T19:16:46Z"
+      },
+      {
+        "compactions": 1,
+        "ended": "2026-12-11T19:32:56Z",
+        "ended_because": "completed",
+        "iterations": 15,
+        "loop_recoveries": 0,
+        "messages": 63,
+        "seconds": 161,
+        "server_calls": {
+          "files_readonly": {
+            "grep": 5,
+            "read": 13
+          },
+          "github": {
+            "get_check_runs": 1,
+            "get_pr": 1,
+            "get_pr_diff": 1
+          }
+        },
+        "started": "2026-12-11T19:30:15Z"
       }
     ]
   },
@@ -13925,6 +13943,122 @@
           }
         },
         "started": "2026-12-11T15:32:58Z"
+      }
+    ]
+  },
+  {
+    "path": "sessions/pr-125/archive/reviewer-1.json",
+    "agent": "reviewer",
+    "messages": 116,
+    "calls": 67,
+    "failed": 0,
+    "refused": 0,
+    "skills": [
+      "japanese"
+    ],
+    "reported": true,
+    "tools": {
+      "get_pr": 1,
+      "get_pr_diff": 1,
+      "get_pr_reviews": 1,
+      "list_pr_review_comments": 1,
+      "grep": 20,
+      "get_issue_comments": 1,
+      "read": 28,
+      "glob": 3,
+      "get_check_runs": 1,
+      "fetch": 7,
+      "list": 1,
+      "check_merge_readiness": 1,
+      "load_skill": 1
+    },
+    "acts": {},
+    "runs": [
+      {
+        "compactions": 0,
+        "ended": "2026-12-11T19:21:12Z",
+        "ended_because": "completed",
+        "iterations": 42,
+        "loop_recoveries": 0,
+        "messages": 114,
+        "seconds": 266,
+        "server_calls": {
+          "files_readonly": {
+            "glob": 3,
+            "grep": 20,
+            "list": 1,
+            "read": 28
+          },
+          "github": {
+            "check_merge_readiness": 1,
+            "get_check_runs": 1,
+            "get_issue_comments": 1,
+            "get_pr": 1,
+            "get_pr_diff": 1,
+            "get_pr_reviews": 1,
+            "list_pr_review_comments": 1
+          },
+          "web": {
+            "fetch": 7
+          }
+        },
+        "started": "2026-12-11T19:16:46Z"
+      }
+    ]
+  },
+  {
+    "path": "sessions/pr-126/archive/engineer-1.json",
+    "agent": "engineer",
+    "messages": 264,
+    "calls": 134,
+    "failed": 4,
+    "refused": 2,
+    "skills": [],
+    "reported": false,
+    "tools": {
+      "write": 21,
+      "bash": 86,
+      "fetch": 1,
+      "read": 23,
+      "commit_and_push": 2,
+      "create_pr": 1
+    },
+    "acts": {
+      "edit": 25,
+      "other": 61
+    },
+    "runs": [
+      {
+        "compactions": 1,
+        "ended": "2026-12-11T19:22:26Z",
+        "ended_because": "completed",
+        "iterations": 159,
+        "loop_recoveries": 0,
+        "messages": 259,
+        "seconds": 1391,
+        "server_calls": {
+          "files": {
+            "list": 1,
+            "read": 43,
+            "write": 21
+          },
+          "github": {
+            "commit_and_push": 2,
+            "create_pr": 1,
+            "get_issue": 3,
+            "get_issue_comments": 1,
+            "get_pr": 1,
+            "get_pr_diff": 1,
+            "list_issues": 1
+          },
+          "shell": {
+            "bash": 111
+          },
+          "web": {
+            "fetch": 7
+          }
+        },
+        "started": "2026-12-11T18:59:15Z"
       }
     ]
   },
