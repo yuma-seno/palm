@@ -16,6 +16,7 @@ const C = {
   faint: '#7A7A80',
   accent: '#EE5A3C',
   cardInk: '#161618',
+  subOnPaper: '#55545A',
 }
 const FONT = 'Palm'
 
@@ -120,6 +121,16 @@ function chipStack({ x, y, w = 62, count = 3 }) {
   return s
 }
 
+function qrGlyph({ x, y, s, fg, bg }) {
+  const m = s / 21
+  const finder = (gx, gy) =>
+    `<rect x="${gx * m}" y="${gy * m}" width="${7 * m}" height="${7 * m}" rx="${m * 0.8}" fill="${fg}"/>` +
+    `<rect x="${(gx + 1) * m}" y="${(gy + 1) * m}" width="${5 * m}" height="${5 * m}" fill="${bg}"/>` +
+    `<rect x="${(gx + 2) * m}" y="${(gy + 2) * m}" width="${3 * m}" height="${3 * m}" fill="${fg}"/>`
+  const dots = [[9, 2], [11, 4], [9, 6], [2, 9], [4, 11], [6, 9], [9, 9], [11, 11], [13, 9], [15, 11], [17, 13], [13, 13], [17, 17], [11, 15], [15, 15], [9, 17], [6, 17], [17, 6], [19, 3], [3, 19], [12, 18], [18, 9], [7, 13], [13, 6]]
+  return `<g transform="translate(${x} ${y})">${rect(0, 0, s, s, bg, s * 0.1)}${finder(1, 1)}${finder(13, 1)}${finder(1, 13)}${dots.map(([dx, dy]) => `<rect x="${dx * m}" y="${dy * m}" width="${m}" height="${m}" fill="${fg}"/>`).join('')}</g>`
+}
+
 const head = (w, h) =>
   `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${w} ${h}"><style>__FONT__</style>${defsHatch}${rect(0, 0, w, h, C.ground)}`
 
@@ -128,34 +139,57 @@ function write(name, body) {
 }
 
 /* ---------------- 01 home ---------------- */
-{
+function homeScreen({ signedIn }) {
   const w = 390, h = 844
   let s = head(w, h)
-  // mark, small, top left
   s += `<g transform="translate(24 38) scale(0.28)">
     <path d="M12 22 a12 12 0 0 1 12 -12 h32 l24 24 v54 a12 12 0 0 1 -12 12 h-44 a12 12 0 0 1 -12 -12 Z" fill="${C.paper}"/>
     <path d="M56 10 l24 24 h-14 a10 10 0 0 1 -10 -10 Z" fill="${C.accent}"/>
     <g transform="translate(31 46) scale(0.34)"><path d="${SUIT.s}" fill="${C.cardInk}"/></g>
   </g>`
   s += text({ x: 66, y: 60, size: 11, weight: 700, tracking: '0.12em', text: 'PALM POKER' })
+  if (!signedIn) s += text({ x: 366, y: 60, size: 13, weight: 500, fill: C.muted, anchor: 'end', text: 'ログイン' })
 
-  s += text({ x: 24, y: 250, size: 30, weight: 500, tracking: '-0.01em', text: 'スマホを伏せて、' })
-  s += text({ x: 24, y: 296, size: 30, weight: 500, tracking: '-0.01em', text: '卓を囲む。' })
-  s += text({ x: 24, y: 346, size: 13.5, weight: 400, fill: C.muted, text: 'QR か部屋番号で、同じ卓に。' })
+  // the one thing to do, as a card rather than a landing-page hero
+  const top = 232
+  s += rect(24, top, 342, 200, C.paper, 28)
+  s += text({ x: 48, y: top + 82, size: 30, weight: 600, tracking: '-0.02em', fill: C.cardInk, text: signedIn ? '卓を開く' : '卓に入る' })
+  s += text({ x: 48, y: top + 116, size: 12.5, weight: 400, fill: C.subOnPaper, text: signedIn ? '友達に QR を見せる' : 'QR か 4 文字のコード' })
+  s += qrGlyph({ x: 252, y: top + 56, s: 88, fg: C.cardInk, bg: C.paper })
 
-  s += pill({ x: 24, y: 552, w: 342, h: 60, label: 'ルームに参加する', kind: 'primary', size: 17, weight: 600 })
-  s += text({ x: 195, y: 640, size: 11, weight: 400, fill: C.faint, anchor: 'middle', text: 'QR を読み取るか、部屋番号で入ります' })
-  s += pill({ x: 24, y: 672, w: 342, h: 56, label: 'パスキーで続ける', kind: 'quiet', size: 15, weight: 500 })
-  s += text({ x: 195, y: 772, size: 13, weight: 500, fill: C.muted, anchor: 'middle', text: 'ルームを作る' })
-  s += text({ x: 195, y: 798, size: 10.5, weight: 400, fill: C.faint, anchor: 'middle', text: 'ルームを作るにはパスキーが必要です' })
-  write('palm-home.svg', s)
+  // the other way in
+  const other = top + 216
+  s += rect(24, other, 342, 112, C.surf, 24)
+  s += text({ x: 48, y: other + 52, size: 17, weight: 500, text: signedIn ? '卓に入る' : '卓を開く' })
+  s += text({ x: 48, y: other + 78, size: 12, weight: 400, fill: C.muted, text: signedIn ? 'QR か 4 文字のコード' : '友達に QR を見せる' })
+  if (!signedIn) {
+    s += rect(270, other + 43, 72, 26, C.surf2, 13)
+    s += text({ x: 306, y: other + 61, size: 10.5, weight: 600, fill: C.muted, anchor: 'middle', text: 'パスキー' })
+  }
+
+  // a signed-in top carries the record; a guest one does not pretend to
+  if (signedIn) {
+    const stats = other + 128
+    s += rect(24, stats, 342, 140, C.surf, 22)
+    s += text({ x: 48, y: stats + 38, size: 12, weight: 500, fill: C.muted, text: '成績' })
+    const cols = [['128', 'ハンド', 48], ['24%', 'VPIP', 178], ['20%', 'PFR', 288]]
+    for (const [n, l, x] of cols) {
+      s += text({ x, y: stats + 96, size: 34, weight: 300, tracking: '-0.03em', text: n })
+      s += text({ x, y: stats + 118, size: 10, weight: 500, fill: C.muted, text: l })
+    }
+  }
+
+  s += text({ x: 195, y: 790, size: 11, weight: 400, fill: C.faint, anchor: 'middle', text: 'スマホを伏せて、卓を囲む' })
+  return s
 }
+write('palm-home.svg', homeScreen({ signedIn: false }))
+write('palm-home-me.svg', homeScreen({ signedIn: true }))
 
 /* ---------------- 05 table ---------------- */
 {
   const w = 390, h = 844
   let s = head(w, h)
-  s += text({ x: 24, y: 60, size: 12, weight: 600, tracking: '0.14em', fill: C.ink, text: '7QF2 ・ ハンド 12' })
+  s += text({ x: 24, y: 60, size: 12, weight: 600, tracking: '0.14em', fill: C.ink, text: '7QF2' })
   s += text({ x: 366, y: 60, size: 11, weight: 600, fill: C.accent, anchor: 'end', text: 'あなたの番' })
   s += `<circle cx="292" cy="56" r="3" fill="${C.accent}"/>`
 
@@ -176,7 +210,6 @@ function write(name, body) {
 
   // the commit line
   s += line(24, 424, 366, 424, C.ink, 1, 0.12)
-  s += text({ x: 366, y: 414, size: 11, weight: 500, fill: C.muted, anchor: 'end', text: '離すと確定' })
 
   // hand, fanned, bottom left
   s += faceCard({ x: 24, y: 628, w: 78, rank: 'A', suit: 's', rot: -5 })
@@ -198,25 +231,22 @@ function write(name, body) {
 {
   const w = 390, h = 844
   let s = head(w, h)
-  s += text({ x: 24, y: 60, size: 11, weight: 500, fill: C.muted, text: 'ショーダウン' })
-  s += text({ x: 366, y: 60, size: 11, weight: 500, fill: C.faint, anchor: 'end', text: '7QF2 ・ ハンド 12' })
-
   s += faceCard({ x: 116, y: 150, w: 84, rank: 'A', suit: 's', rot: -4 })
   s += faceCard({ x: 190, y: 148, w: 84, rank: 'K', suit: 'h', rot: 3 })
 
   s += text({ x: 195, y: 336, size: 30, weight: 500, anchor: 'middle', text: 'フラッシュ' })
   s += text({ x: 195, y: 416, size: 64, weight: 300, tracking: '-0.03em', fill: C.accent, anchor: 'middle', text: '+375' })
-  s += text({ x: 195, y: 462, size: 12, weight: 500, fill: C.muted, anchor: 'middle', text: 'スタック 1,875' })
+  s += chipStack({ x: 156, y: 470, w: 34, count: 3 })
+  s += text({ x: 182, y: 478, size: 15, weight: 400, fill: C.muted, text: '1,875' })
 
   s += pill({ x: 24, y: 636, w: 342, h: 60, label: '次の手を配る', kind: 'primary', size: 17, weight: 600 })
-  s += text({ x: 195, y: 760, size: 13, weight: 500, fill: C.muted, anchor: 'middle', text: 'ルームを出る' })
-  s += text({ x: 195, y: 800, size: 10.5, weight: 400, fill: C.faint, anchor: 'middle', text: 'ディーラーが配ります' })
+  s += text({ x: 195, y: 760, size: 13, weight: 500, fill: C.muted, anchor: 'middle', text: '退室する' })
   write('palm-showdown.svg', s)
 }
 
 /* ---------------- direction board ---------------- */
 {
-  const w = 1200, h = 1470
+  const w = 1200, h = 1530
   let s = head(w, h)
   s += text({ x: 64, y: 92, size: 12, weight: 700, tracking: '0.2em', fill: C.muted, text: 'PALM POKER / DESIGN DIRECTION' })
   s += text({ x: 60, y: 196, size: 76, weight: 300, tracking: '-0.02em', text: '墨と朱' })
@@ -244,7 +274,7 @@ function write(name, body) {
   // type
   s += text({ x: 64, y: 650, size: 11, weight: 600, tracking: '0.16em', fill: C.faint, text: 'TYPE / Noto Sans JP' })
   s += text({ x: 56, y: 760, size: 96, weight: 300, tracking: '-0.035em', text: '125,000' })
-  s += text({ x: 64, y: 826, size: 32, weight: 500, text: 'ルームに参加する' })
+  s += text({ x: 64, y: 826, size: 32, weight: 500, text: '卓に入る' })
   s += text({ x: 64, y: 866, size: 13, weight: 500, fill: C.muted, text: 'ポット・ベット・レイズ・ショーダウン' })
   const specs = [
     ['数字', '300 / -0.035em', 760],
@@ -259,8 +289,8 @@ function write(name, body) {
 
   // material
   s += text({ x: 64, y: 950, size: 11, weight: 600, tracking: '0.16em', fill: C.faint, text: 'MATERIAL' })
-  s += pill({ x: 64, y: 976, w: 230, h: 56, label: '参加する', kind: 'primary', size: 15, weight: 600 })
-  s += pill({ x: 312, y: 976, w: 230, h: 56, label: 'ルームを作る', kind: 'quiet', size: 15, weight: 500 })
+  s += pill({ x: 64, y: 976, w: 230, h: 56, label: '卓に入る', kind: 'primary', size: 15, weight: 600 })
+  s += pill({ x: 312, y: 976, w: 230, h: 56, label: '卓を開く', kind: 'quiet', size: 15, weight: 500 })
   s += faceCard({ x: 584, y: 960, w: 96, rank: 'A', suit: 's' })
   s += backCardClipped({ x: 700, y: 960, w: 96, id: 'backdir' })
   s += chipStack({ x: 884, y: 1030, w: 84, count: 3 })
@@ -276,6 +306,7 @@ function write(name, body) {
     '2  強弱は文字の大きさと太さでつくる。色数と線の数ではつくらない。',
     '3  影は「手に持つもの」だけ。カードと、運んでいるチップ。',
     '4  朱は賭け金と自分の番。それ以外の場所では使わない。',
+    '5  文言は行動だけ。説明と、言い換えの重複を置かない。',
   ]
   rules.forEach((r, i) => {
     s += text({ x: 64, y: 1246 + i * 40, size: 15, weight: 400, fill: C.ink, text: r })
