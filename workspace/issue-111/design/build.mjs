@@ -175,14 +175,38 @@ function badge({ x = 24, y = 66, w = 92, h = 48, label, btn = false }) {
  * so every other seat reads it from across a big table. The bet is the largest
  * number on the screen for that reason; the stack sits beside it, still large.
  */
-function farBand({ bet, pos = null, dim = false }) {
+// Numbers grow; the band does not. Above a hundred thousand a figure is written
+// in 万 so that it stays four or five characters (125,000 -> 12.5万).
+const fmt = (n) =>
+  n >= 100000 ? `${(n / 10000).toFixed(n % 10000 === 0 ? 0 : 1)}万` : n.toLocaleString('en-US')
+
+// Width in em: a digit is 0.5, a separator 0.26, a full-width character 1.0.
+const W = (str, size) =>
+  [...str].reduce((n, ch) => n + (/[０-９]/.test(ch) || /[^\x00-\x7F]/.test(ch) ? 1 : ch === ',' || ch === '.' ? 0.26 : 0.5) * size, 0)
+
+// The bet and the stack share one line, so they step down together until the pair
+// fits the 342px band with 20px between them. 132/60 is the full size.
+const SCALE = [[132, 60], [112, 52], [96, 44], [82, 38], [70, 32], [60, 28]]
+function numSizes(bet, stack) {
+  for (const [b, s] of SCALE) if (W(bet, b) + W(stack, s) <= 322) return [b, s]
+  return [56, 26]
+}
+
+/**
+ * The far band, at the top of the screen: the end of the table you sit opposite,
+ * so every other seat reads it from across a big table. The bet is the largest
+ * number on the screen for that reason; the stack sits beside it, still large.
+ * Both step down together when the figures get long — see SCALE.
+ */
+function farBand({ bet, stack = fmt(1250), pos = null, dim = false }) {
   const o = dim ? 0.5 : 1
+  const [bs, ss] = numSizes(bet, stack)
   let s = `<g opacity="${o}">`
   if (pos) s += badge(pos)
   s += text({ x: 24, y: 158, size: 15, weight: 600, tracking: '0.12em', fill: C.faint, text: 'ベット' })
   s += text({ x: 366, y: 158, size: 15, weight: 600, tracking: '0.12em', fill: C.faint, anchor: 'end', text: 'スタック' })
-  s += text({ x: 26, y: 272, size: 132, weight: 300, fill: C.accent, text: bet })
-  s += text({ x: 366, y: 272, size: 60, weight: 300, tracking: '-0.01em', anchor: 'end', text: '1,250' })
+  s += text({ x: 26, y: 272, size: bs, weight: 300, fill: C.accent, text: bet })
+  s += text({ x: 366, y: 272, size: ss, weight: 300, tracking: '-0.01em', anchor: 'end', text: stack })
   s += `</g>`
   return s
 }
@@ -369,6 +393,38 @@ write('palm-table-wait.svg', tableScreen({
   write('palm-join.svg', s)
 }
 
+/* ---------------- 03b seat: choose a place at the table ---------------- */
+{
+  let s = head(390, 844)
+  s += liveEdge(false)
+  s += topRow({ seat: '' })
+  s += text({ x: 195, y: 148, size: 20, weight: 600, tracking: '0.14em', fill: C.muted, anchor: 'middle', text: '席を選ぶ' })
+
+  const cx = 195, cy = 410, rx = 158, ry = 130
+  s += `<ellipse cx="${cx}" cy="${cy}" rx="112" ry="78" fill="#0C0C0E" stroke="${C.ink}" stroke-opacity="0.08"/>`
+  const angleOf = { 3: 90, 4: 150, 5: 210, 6: 270, 1: 330, 2: 30 }
+  const taken = { 1: true, 3: true }
+  const chosen = 5
+  for (const seat of [1, 2, 3, 4, 5, 6]) {
+    const a = (angleOf[seat] * Math.PI) / 180
+    const x = cx + rx * Math.cos(a), y = cy + ry * Math.sin(a)
+    if (taken[seat]) {
+      s += `<circle cx="${x}" cy="${y}" r="30" fill="${C.surf2}"/>`
+      s += text({ x, y: y + 5, size: 13, weight: 600, fill: C.faint, anchor: 'middle', text: String(seat) })
+    } else if (seat === chosen) {
+      s += `<circle cx="${x}" cy="${y}" r="38" fill="none" stroke="${C.accent}" stroke-opacity="0.28" stroke-width="1"/>`
+      s += `<circle cx="${x}" cy="${y}" r="30" fill="${C.accent}" fill-opacity="0.14" stroke="${C.accent}" stroke-width="2"/>`
+      s += text({ x, y: y + 5, size: 15, weight: 700, fill: C.accent, anchor: 'middle', text: String(seat) })
+    } else {
+      s += `<circle cx="${x}" cy="${y}" r="30" fill="none" stroke="${C.ink}" stroke-opacity="0.20"/>`
+      s += text({ x, y: y + 5, size: 13, weight: 500, fill: C.muted, anchor: 'middle', text: String(seat) })
+    }
+  }
+  s += pill({ x: 24, y: 672, w: 342, h: 62, label: '5番に座る', kind: 'primary', size: 18, weight: 600 })
+  s += text({ x: 195, y: 786, size: 14, weight: 500, fill: C.faint, anchor: 'middle', text: '退出する' })
+  write('palm-seat.svg', s)
+}
+
 /* ---------------- 04 seated: the seat ring, no deal button ---------------- */
 {
   let s = head(390, 844)
@@ -449,6 +505,29 @@ function dealerHand() {
 write('palm-dealer-wait.svg', dealerWait())
 write('palm-dealer.svg', dealerHand())
 
+/* ---------------- numbers: how far a figure can grow ---------------- */
+{
+  const w = 1200, h = 1240
+  let s = head(w, h)
+  s += text({ x: 64, y: 92, size: 12, weight: 700, tracking: '0.2em', fill: C.muted, text: 'PALM POKER / NUMBERS' })
+  s += text({ x: 60, y: 196, size: 76, weight: 300, tracking: '-0.02em', text: '数字の伸び' })
+  s += text({ x: 64, y: 250, size: 20, weight: 400, fill: C.muted, text: '桁が増えても、帯の高さは変えない。二つが収まる段まで、数字を下げる。' })
+  const rows = [[5, 1250], [480, 12500], [4800, 125000], [120000, 1250000]]
+  rows.forEach(([bn, sn], i) => {
+    const bet = fmt(bn), stack = fmt(sn)
+    const x = 64 + (i % 2) * 520, y = 320 + Math.floor(i / 2) * 400
+    const [bs, ss] = numSizes(bet, stack)
+    s += rect(x, y, 390, 300, C.ground, 14, `stroke="${C.ink}" stroke-opacity="0.08"`)
+    s += `<g transform="translate(${x} ${y})">${farBand({ bet, stack, pos: { label: 'BTN', btn: true } })}</g>`
+    s += text({ x, y: y + 340, size: 13, weight: 500, fill: C.muted, text: `${bn.toLocaleString('en-US')} / ${sn.toLocaleString('en-US')}` })
+    s += text({ x: x + 390, y: y + 340, size: 13, weight: 600, fill: C.ink, anchor: 'end', text: `${bet} · ${stack} — ${bs}/${ss}px` })
+  })
+  s += text({ x: 64, y: 1120, size: 15, weight: 400, fill: C.muted, text: '① 二つを合わせて 342px に収まる段を選ぶ。132/60 → 112/52 → 96/44 → 82/38 → 70/32。' })
+  s += text({ x: 64, y: 1150, size: 15, weight: 400, fill: C.muted, text: '② 6 桁以上は万で丸める。125,000 → 12.5万、1,250,000 → 125万。' })
+  s += text({ x: 64, y: 1180, size: 15, weight: 400, fill: C.muted, text: '③ 帯の高さとベースラインは動かさない。数字が下がっても、位置は同じ。' })
+  write('palm-numbers.svg', s)
+}
+
 /* ---------------- 13 direction board: what the screens are held to ---------------- */
 {
   const w = 1200, h = 1800
@@ -488,8 +567,8 @@ write('palm-dealer.svg', dealerHand())
   s += backCardClipped({ x: 652, y: 960, w: 96, id: 'dir' })
   s += faceCard({ x: 584, y: 960, w: 96, rank: 'A', suit: 'h' })
   for (let i = 0; i < 4; i++) {
-    s += rect(842, 1036 - i * 13, 84, 14, i % 2 ? C.paper : '#2E2E33', 7,
-      i % 2 ? '' : `stroke="${C.ink}" stroke-opacity="0.28" stroke-width="1"`)
+    s += rect(842, 1036 - i * 13, 84, 14, i % 2 ? C.paper : '#3C3C43', 7,
+      i % 2 ? '' : `stroke="${C.ink}" stroke-opacity="0.35" stroke-width="1"`)
   }
   s += text({ x: 884, y: 1112, size: 14, weight: 400, fill: C.muted, anchor: 'middle', text: '1,250' })
   s += rect(988, 992, 162, 48, 'none', 24, `stroke="${C.accent}" stroke-opacity="0.7" stroke-width="1.5"`)
@@ -512,7 +591,7 @@ write('palm-dealer.svg', dealerHand())
   })
   s += text({ x: 460, y: 1230, size: 10, weight: 500, tracking: '0.14em', fill: C.faint, text: '額のトラック' })
 
-  s += text({ x: 64, y: 1300, size: 11, weight: 600, tracking: '0.18em', fill: C.faint, text: 'RULES' })
+  s += text({ x: 64, y: 1290, size: 11, weight: 600, tracking: '0.18em', fill: C.faint, text: 'RULES' })
   const rules = [
     '地はフラットな黒。グラデーションも、織り目も、ビネットも置かない。',
     '強弱は文字の大きさと太さでつくる。色数と線の数ではつくらない。',
@@ -526,10 +605,11 @@ write('palm-dealer.svg', dealerHand())
     'カードは横に並べ、少しだけ重ねる。普段は中央、押している間だけ右にずれる。数字とマークは右下。',
     '役の確率は「それ以上の役ができる確率」。ワンペアから上まで、いつも全部出す。',
     '配る・めくる・アンティは動きで見せる。同時に二つ動かさない。',
+    '数字は幅で決める。ベットとスタックを合わせて帯に収まる段まで下げ、6 桁以上は万で丸める（125,000 → 12.5万）。',
   ]
   rules.forEach((r, i) => {
-    s += text({ x: 64, y: 1346 + i * 38, size: 15, weight: 500, fill: C.faint, text: String(i + 1) })
-    s += text({ x: 104, y: 1346 + i * 38, size: 15, weight: 400, text: r })
+    s += text({ x: 64, y: 1330 + i * 36, size: 15, weight: 500, fill: C.faint, text: String(i + 1) })
+    s += text({ x: 104, y: 1330 + i * 36, size: 15, weight: 400, text: r })
   })
   write('palm-direction.svg', s)
 }

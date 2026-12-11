@@ -17,6 +17,8 @@ const subset = await subsetFont(fontBuf, [...chars].join(''), { targetFormat: 'w
 const b64 = Buffer.from(subset).toString('base64')
 const fontCss = `@font-face{font-family:Palm;src:url(data:font/woff2;base64,${b64}) format("woff2");font-weight:100 900;font-display:block;}`
 
+fs.writeFileSync('/tmp/atomaton-workspace/design/font.css', fontCss)
+
 for (const f of files) {
   const p = path.join(OUT, f)
   let s = fs.readFileSync(p, 'utf8')
