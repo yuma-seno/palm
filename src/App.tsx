@@ -1,11 +1,11 @@
 import { useCallback, useEffect, useState } from 'react'
-import { createRoom, fetchStats, type Room } from './api'
+import { createRoom, fetchStats, ApiError, type Room } from './api'
 import { afterGamePending, clearAfterGame, markAfterGame } from './afterGame'
 import { markRoomVisited } from './install'
 import { usePlayerToken } from './player'
 import { go, useRoute } from './router'
 import { path } from './routes'
-import { loadSession, type Session } from './session'
+import { clearSession, loadSession, type Session } from './session'
 import { useSignIn } from './useSignIn'
 import { useRoom } from './useRoom'
 import type { PlayerStats } from '../game/stats'
@@ -29,11 +29,25 @@ export default function App() {
   const route = useRoute()
   const [session, setSession] = useState<Session | null>(loadSession)
 
+  // The one failure a passkey tap repairs, and what dropping the session means:
+  // every route below shows the sign-in top whenever there is none, and signing
+  // in there is the tap that replaces a token the Worker will not take. Keeping
+  // the URL is deliberate — `/new` falls back to the sign-in top, so the room is
+  // made as soon as the token is renewed instead of the player starting over.
+  const signOut = useCallback(() => {
+    clearSession()
+    setSession(null)
+  }, [])
+
   // Creating a room needs an account: the room and the four characters that
   // name it belong to whoever made it. Joining one does not — a guest is handed
   // a token, and the room treats it as one more player.
   if (route.name === 'create') {
-    return session ? <CreateRoute session={session} /> : <TopRoute onSession={setSession} />
+    return session ? (
+      <CreateRoute session={session} onSignOut={signOut} />
+    ) : (
+      <TopRoute onSession={setSession} />
+    )
   }
   if (route.name === 'scan') {
     return <JoinScan onJoin={(code) => go(path.room(code))} onClose={() => go(path.home)} />
@@ -114,7 +128,7 @@ function TopRoute({ onSession }: { onSession: (session: Session) => void }) {
 }
 
 /** 02, and the hand-off to the table the moment the room starts. */
-function CreateRoute({ session }: { session: Session }) {
+function CreateRoute({ session, onSignOut }: { session: Session; onSignOut: () => void }) {
   const [room, setRoom] = useState<Room | null>(null)
   const [error, setError] = useState<string | null>(null)
   const { state } = useRoom(room?.code ?? '', session.token)
@@ -122,8 +136,16 @@ function CreateRoute({ session }: { session: Session }) {
   useEffect(() => {
     createRoom({ smallBlind: 25, bigBlind: 50, seats: 6 }, session.token)
       .then(setRoom)
-      .catch(() => setError('ルームを作れませんでした'))
-  }, [session.token])
+      .catch((failure: unknown) => {
+        // 401 is the token being refused, not the room: it expired, or it was
+        // signed with a secret this deployment no longer has. The tap that
+        // replaces it is on the sign-in top, so this screen steps aside for it.
+        // Every other refusal — a bad setting, a Worker that is down — is the
+        // room's own answer and stays on the screen that asked.
+        if (failure instanceof ApiError && failure.status === 401) onSignOut()
+        else setError('ルームを作れませんでした')
+      })
+  }, [session.token, onSignOut])
 
   useEffect(() => {
     if (room !== null && state !== null && state.phase !== 'waiting') go(path.room(room.code))
