@@ -27,11 +27,17 @@ export const PREFLOP_TRIALS = 2000
 export interface CategoryOdds {
   category: number
   probability: number
+  /**
+   * True for the category the player already holds — the best five of the cards
+   * dealt so far. False for a category only the runout can still make.
+   */
+  made: boolean
 }
 
 /**
  * The distribution of the player's final hand category, strongest-first. The
- * probabilities sum to 1: every runout ends in exactly one category.
+ * probabilities sum to 1: every runout ends in exactly one category, and the
+ * one the player already holds is flagged `made`.
  */
 export function handOdds(
   hole: readonly Card[],
@@ -43,8 +49,13 @@ export function handOdds(
   if (community.length === 5) {
     // The hand is already read: this is what the player holds.
     const final = evaluate([...hole, ...community]).category
-    return count([[final, 1]], 1)
+    return count([[final, 1]], 1, final)
   }
+
+  // From the flop on the player already holds a category, and a hand only
+  // improves as the board runs out, so no runout ends below it. That row is
+  // `made`; each stronger row above it is still to come.
+  const made = community.length >= 3 ? evaluate([...hole, ...community]).category : null
 
   const counts = new Map<number, number>()
   const seen = new Set([...hole, ...community].map(key))
@@ -58,7 +69,7 @@ export function handOdds(
       const category = evaluate([...hole, ...board]).category
       counts.set(category, (counts.get(category) ?? 0) + 1)
     })
-    return count([...counts], sumOf(counts))
+    return count([...counts], sumOf(counts), made)
   }
 
   // Preflop: sample the runout.
@@ -67,14 +78,19 @@ export function handOdds(
     const category = evaluate([...hole, ...community, ...drawn]).category
     counts.set(category, (counts.get(category) ?? 0) + 1)
   }
-  return count([...counts], trials)
+  return count([...counts], trials, made)
 }
 
 function count(
   entries: [category: number, count: number][],
   total: number,
+  made: number | null,
 ): CategoryOdds[] {
-  const odds = entries.map(([category, n]) => ({ category, probability: n / total }))
+  const odds = entries.map(([category, n]) => ({
+    category,
+    probability: n / total,
+    made: category === made,
+  }))
   // Strongest-first, ties broken by category for a stable order.
   odds.sort((a, b) => b.probability - a.probability || a.category - b.category)
   return odds

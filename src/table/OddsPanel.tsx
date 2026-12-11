@@ -53,9 +53,16 @@ export function OddsPanel({ odds, peeking }: { odds: CategoryOdds[]; peeking: bo
           <span style={{ color: 'var(--fg-50)', minWidth: 0 }}>
             {categoryName(odd.category)}
           </span>
-          <span className="num" style={{ flexShrink: 0 }}>
-            {Math.round(odd.probability * 100)}%
-          </span>
+          {/* A category the hand already holds is not a chance: a percentage
+              beside it reads as though the hand were still to come, so it is
+              named as held instead. */}
+          {odd.made ? (
+            <span style={{ flexShrink: 0 }}>成立中</span>
+          ) : (
+            <span className="num" style={{ flexShrink: 0 }}>
+              {Math.round(odd.probability * 100)}%
+            </span>
+          )}
         </div>
       ))}
     </motion.div>
