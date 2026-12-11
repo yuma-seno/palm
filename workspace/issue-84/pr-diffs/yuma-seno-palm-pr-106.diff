@@ -46,9 +46,18 @@ index 204b32c..ce26bb6 100644
  ### オフライン
  
 diff --git a/game/engine.test.ts b/game/engine.test.ts
-index bfaf36b..fba1636 100644
+index bfaf36b..18183f4 100644
 --- a/game/engine.test.ts
 +++ b/game/engine.test.ts
+@@ -27,7 +27,7 @@ function table(seats: number[], stacks?: number[]): Game {
+   return game
+ }
+ 
+-/** A table with a dealer: the room's owner, who holds no seat at it. */
++/** A table with a dealer: the room's owner, who in this fixture takes no seat. */
+ function hosted(seats: number[]): Game {
+   let game = createGame({ roomId: 'room', dealer: 'host' })
+   for (const seat of seats) {
 @@ -377,10 +377,20 @@ describe('the dealer', () => {
      expect(game.community).toEqual([])
    })
@@ -217,7 +226,7 @@ index b6421bc..8c2cf10 100644
  
  describe('the showdown a client is sent', () => {
 diff --git a/src/App.tsx b/src/App.tsx
-index 16938c5..ed07850 100644
+index 16938c5..9086213 100644
 --- a/src/App.tsx
 +++ b/src/App.tsx
 @@ -24,6 +24,7 @@ import { Felt } from './ui/Felt'
@@ -228,7 +237,20 @@ index 16938c5..ed07850 100644
  
  const HINT_KEY = 'palm.hint'
  
-@@ -199,7 +200,7 @@ function DealerRoute({ code, session }: { code: string; session: Session }) {
+@@ -60,8 +61,10 @@ export default function App() {
+   if (route.name === 'room') {
+     return <RoomRoute code={route.code} session={session} />
+   }
+-  // The room's creator runs the table rather than sitting at it, and only an
+-  // account can create a room: a guest that opened this address signs in first.
++  // The board the room is dealt from, by default. The same account may also
++  // sit down on the shared link, and then it deals from its seat too. Only an
++  // account can create a room, so a guest that opened this address signs in
++  // first.
+   if (route.name === 'dealer') {
+     return session ? (
+       <DealerRoute code={route.code} session={session} />
+@@ -199,7 +202,7 @@ function DealerRoute({ code, session }: { code: string; session: Session }) {
  
  function RoomRoute({ code, session }: { code: string; session: Session | null }) {
    const player = usePlayerToken(session)
@@ -237,7 +259,7 @@ index 16938c5..ed07850 100644
    const [hintSeen, setHintSeen] = useState(() => localStorage.getItem(HINT_KEY) === 'seen')
  
    // The way out of a room is on its screens, not on the browser's back button —
-@@ -215,6 +216,10 @@ function RoomRoute({ code, session }: { code: string; session: Session | null })
+@@ -215,6 +218,10 @@ function RoomRoute({ code, session }: { code: string; session: Session | null })
      setHintSeen(true)
    }, [])
  
@@ -248,7 +270,7 @@ index 16938c5..ed07850 100644
    // Walking out of a room this player dealt into is what the top's account
    // offer is for; walking out of one they never sat down in is the same as
    // closing the app, and leaves no invitation behind.
-@@ -259,9 +264,24 @@ function RoomRoute({ code, session }: { code: string; session: Session | null })
+@@ -259,9 +266,24 @@ function RoomRoute({ code, session }: { code: string; session: Session | null })
    }
  
    if (state.phase === 'waiting')
@@ -275,7 +297,7 @@ index 16938c5..ed07850 100644
  
    const send = (action: Action, amount?: number) => act(action, amount)
  
-@@ -270,6 +290,7 @@ function RoomRoute({ code, session }: { code: string; session: Session | null })
+@@ -270,6 +292,7 @@ function RoomRoute({ code, session }: { code: string; session: Session | null })
        state={state}
        showHint={!hintSeen && state.isTurn}
        onAction={send}
@@ -915,10 +937,21 @@ index d3022c0..c524bfe 100644
  
      const table = [
 diff --git a/test/room.test.ts b/test/room.test.ts
-index 75f923a..f2607ef 100644
+index 75f923a..990c449 100644
 --- a/test/room.test.ts
 +++ b/test/room.test.ts
-@@ -222,34 +222,111 @@ async function nextDealer(dealer: Client<DealerWire>, mark: number): Promise<Dea
+@@ -138,8 +138,8 @@ test('a taken seat is refused, and the next one round the table is taken instead
+ 
+ test('a full table refuses every seat, and the walk ends at the room\'s own size', async () => {
+   const abc = [await register('Alice'), await register('Bob'), await register('Carol')]
+-  // The room's owner runs the table rather than sitting at it, so the two seats
+-  // belong to players.
++  // The room's owner takes no seat in this test, so the two seats belong to
++  // the players.
+   const host = await register('Host')
+   const code = await newRoom(host.body.token, { smallBlind: 5, bigBlind: 10, seats: 2 })
+ 
+@@ -222,34 +222,124 @@ async function nextDealer(dealer: Client<DealerWire>, mark: number): Promise<Dea
    return message.state as DealerWireState
  }
  
@@ -939,16 +972,21 @@ index 75f923a..f2607ef 100644
 -  // with a word of its own rather than the one a player hears from a taken seat.
 -  dealer.send({ type: 'join', seat: 0 })
 -  expect(await until(dealer, (m) => m.type === 'error')).toEqual({
+-    type: 'error',
+-    code: 'is_dealer',
+-  })
 +  // The same account opening the shared link is a player's, and it takes a seat
 +  // like anybody: the room deals by hand either way.
 +  const phone = await open(host.body.token, code)
 +  expect((await until(phone, () => true)).type).toBe('state')
 +  phone.send({ type: 'join', seat: 0 })
 +  expect((await until(phone, (m) => m.state?.seat === 0)).state).toMatchObject({ seat: 0 })
-+
+ 
+-  // A reconnect lands on the same branch: the room decides by the token alone.
+-  const again = await open<DealerWire>(host.body.token, code)
 +  // A reconnect lands on the same branch on whichever screen it opens.
 +  const again = await open<DealerWire>(host.body.token, code, 'dealer')
-+  expect((await until(again, () => true)).type).toBe('dealer_state')
+   expect((await until(again, () => true)).type).toBe('dealer_state')
 +  const back = await open(host.body.token, code)
 +  expect((await until(back, (m) => m.type === 'state')).state?.seat).toBe(0)
 +})
@@ -958,23 +996,32 @@ index 75f923a..f2607ef 100644
 +  const alice = await register('Alice')
 +  const code = await newRoom(host.body.token, { smallBlind: 5, bigBlind: 10, seats: 2 })
 +
-+  const player = await open(alice.body.token, code, 'dealer')
-+  expect((await until(player, () => true)).type).toBe('state')
++  // Alice sits first, on a plain connection. The board's address carries no
++  // seat of its own — it belongs to whoever the room's dealer is.
++  const phone = await open(alice.body.token, code)
++  phone.send({ type: 'join', seat: 0 })
++  expect((await until(phone, (m) => m.state?.seat === 0)).state?.seat).toBe(0)
++
++  // Asking for the dealer's view does not take the seat with it: the view
++  // decides which snapshot a connection is sent, and a player's seat follows
++  // the account, not the view.
++  const dealerView = await open(alice.body.token, code, 'dealer')
++  const first = await until(dealerView, () => true)
++  expect(first.type).toBe('state')
++  expect((first as { state?: WireState }).state?.seat).toBe(0)
 +
 +  // The view decides which snapshot a connection is sent, not what it may do:
 +  // the dealer's authority stays with the account.
-+  player.send({ type: 'dealer', action: 'deal' })
-+  expect(await until(player, (m) => m.type === 'error')).toEqual({
-     type: 'error',
--    code: 'is_dealer',
-+    code: 'not_dealer',
-   })
- 
--  // A reconnect lands on the same branch: the room decides by the token alone.
--  const again = await open<DealerWire>(host.body.token, code)
--  expect((await until(again, () => true)).type).toBe('dealer_state')
-+  player.send({ type: 'join', seat: 0 })
-+  expect((await until(player, (m) => m.state?.seat === 0)).state?.seat).toBe(0)
++  dealerView.send({ type: 'dealer', action: 'deal' })
++  const refused = await until(dealerView, (m) => m.type === 'error')
++  expect(refused).toEqual({ type: 'error', code: 'not_dealer' })
++
++  // The seat follows the account on this connection too, so asking for another
++  // seat is refused the way it is for any seated player — the not_dealer answer
++  // is the one before it, read from a mark past it.
++  dealerView.send({ type: 'join', seat: 1 })
++  const second = await until(dealerView, (m) => m.type === 'error', dealerView.log.indexOf(refused) + 1)
++  expect(second).toEqual({ type: 'error', code: 'seat_taken' })
  })
  
 +test(
@@ -1041,7 +1088,7 @@ index 75f923a..f2607ef 100644
    await until(dealer, () => true)
  
    const player = await open(alice.body.token, code)
-@@ -280,7 +357,7 @@ test(
+@@ -280,7 +370,7 @@ test(
    async () => {
      const host = await register('Host')
      const code = await newRoom(host.body.token, { smallBlind: 5, bigBlind: 10, seats: 2 })
@@ -1050,7 +1097,7 @@ index 75f923a..f2607ef 100644
      await until(dealer, () => true)
  
      const table: Client[] = []
-@@ -362,7 +439,7 @@ test(
+@@ -362,7 +452,7 @@ test(
  test('a room with a dealer never arms a hand of its own', async () => {
    const host = await register('Host')
    const code = await newRoom(host.body.token, { smallBlind: 5, bigBlind: 10, seats: 2 })
@@ -1133,7 +1180,7 @@ index 89899f1..a00e444 100644
        community: [],
        stack: 0,
 diff --git a/worker/room.ts b/worker/room.ts
-index 880d90d..381680b 100644
+index 880d90d..8e5aef3 100644
 --- a/worker/room.ts
 +++ b/worker/room.ts
 @@ -34,10 +34,19 @@ const DEALER_ACTIONS: readonly string[] = ['deal', 'reveal']
@@ -1156,7 +1203,7 @@ index 880d90d..381680b 100644
  }
  
  /** Everything this object owns, under one storage key. */
-@@ -114,15 +123,20 @@ export class Room extends DurableObject<Env> {
+@@ -114,15 +123,21 @@ export class Room extends DurableObject<Env> {
      // hibernate between messages instead of billing for an idle room.
      this.ctx.acceptWebSocket(pair[1])
  
@@ -1171,22 +1218,23 @@ index 880d90d..381680b 100644
 -    else this.send(pair[1], viewFor(game, seat))
 +    // The role belongs to the connection: the shared link is a player's screen
 +    // even when the account it carries opened the room, and the board asks for
-+    // its own view. A seat comes back through `playerById` on a player's
-+    // connection, and the board holds none.
++    // its own view. The seat follows the role, not the view — a player who asks
++    // for the dealer's view is still a player, and their seat comes back through
++    // `playerById` — so the board alone holds none.
 +    const view: View =
 +      new URL(request.url).searchParams.get('view') === 'dealer' ? 'dealer' : 'player'
-+    const seat = view === 'player' ? (playerById(game, playerId)?.seat ?? null) : null
-+    const attachment: Attachment = { seat, playerId, view }
++    const attachment: Attachment = { seat: null, playerId, view }
++    if (!this.isBoard(attachment)) attachment.seat = playerById(game, playerId)?.seat ?? null
 +    pair[1].serializeAttachment(attachment)
 +    if (this.isBoard(attachment)) {
 +      this.sendDealer(pair[1], dealerViewFor(game))
 +    } else {
-+      this.send(pair[1], viewFor(game, seat))
++      this.send(pair[1], viewFor(game, attachment.seat))
 +    }
  
      return new Response(null, { status: 101, webSocket: pair[0] })
    }
-@@ -376,9 +390,9 @@ export class Room extends DurableObject<Env> {
+@@ -376,9 +391,9 @@ export class Room extends DurableObject<Env> {
        // A socket that closed between the change and this broadcast must not
        // cost the players after it their snapshot.
        try {
@@ -1199,15 +1247,15 @@ index 880d90d..381680b 100644
        } catch {
          continue
        }
-@@ -399,6 +413,16 @@ export class Room extends DurableObject<Env> {
+@@ -399,6 +414,16 @@ export class Room extends DurableObject<Env> {
      return dealer !== null && dealer === playerId
    }
  
 +  /**
 +   * Whether a connection is the board: it asked for the dealer's view, and the
 +   * account it carries is the room's dealer. Any other connection is a player's,
-+   * even when it asked — what a seat may do is decided by `isDealer` alone, so a
-+   * player who adds `view=dealer` to the link is handed their own snapshot.
++   * even when it asked — what a seat may do is decided by `isDealer` alone, and
++   * the seat a player's connection holds is theirs whatever it asked for.
 +   */
 +  private isBoard(attachment: Attachment): boolean {
 +    return attachment.view === 'dealer' && this.isDealer(attachment.playerId)
@@ -1216,7 +1264,7 @@ index 880d90d..381680b 100644
    private fail(socket: WebSocket, code: WireCode): void {
      socket.send(JSON.stringify({ type: 'error', code }))
    }
-@@ -407,7 +431,7 @@ export class Room extends DurableObject<Env> {
+@@ -407,7 +432,7 @@ export class Room extends DurableObject<Env> {
      // Written in `fetch` before the socket is handed back, so the fallback is
      // only reached by a socket that never got one.
      const stored = socket.deserializeAttachment() as Attachment | null
