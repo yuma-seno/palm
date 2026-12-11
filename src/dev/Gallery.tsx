@@ -3,14 +3,12 @@ import { AfterGame } from '../screens/AfterGame'
 import { Home } from '../screens/Home'
 import { Me } from '../screens/Me'
 import { JoinScan } from '../screens/JoinScan'
-import { RoomCreate } from '../screens/RoomCreate'
 import { SeatSelect } from '../screens/SeatSelect'
 import { SeatWait } from '../screens/SeatWait'
 import { Showdown } from '../screens/Showdown'
 import { Stats } from '../screens/Stats'
 import { Table } from '../screens/Table'
 import { Dealer } from '../screens/Dealer'
-import type { Room } from '../api'
 import type { DealerState, TableState } from '../game'
 import type { PlayerStats } from '../../game/stats'
 
@@ -18,20 +16,18 @@ import type { PlayerStats } from '../../game/stats'
  * Dev only: one screen at a time with fixed data, so each can be laid against
  * the design's SVG at 390x844 (issue #13's verification). `?s=05` picks one.
  *
- * 07 and 08 are the two states a gesture holds open — the lifted cards and the
- * chips mid-carry. They are injected (`peek` / `carried`), not driven, so the
- * gallery can show them without exercising the gesture itself. `06n` is 06
- * with nothing to call, which is the only state where a knock is a check — the
- * gesture needs somewhere to be exercised. `07s` is 07 on a river that made a
- * straight flush, which is the longest row the odds panel has to draw.
+ * 07 is the hand lifted: the pair turned over, the odds panel in the room that
+ * opens beside it, and the felt above dimmed. `07s` is 07 on a river that made a
+ * straight flush, which is the longest row the odds panel has to draw. 08 is the
+ * raise sheet, opened by its own prop (`raise`), so the gallery shows it
+ * without the sheet having to be swiped open. `06n` is 06 with nothing to call,
+ * which is the only state where the action row offers a check.
  *
- * 07f and 08p are the states issue #67's changes hold open: the fold carry
- * armed past the threshold (`arm`) and a carry past the confirm line
- * (`past`). They sit beside 07 and 08 so the states #66 added keep their keys.
- *
- * 05a is the seat that has stepped away: the word at the top says 離席中 in the
- * place the turn would take, and the only control left on the felt is the way
- * back. The room keeps the seat, so nothing else about the screen changes.
+ * 04a is the seat chooser, before anybody has sat down; 04 is the wait after it,
+ * with the ring's own seat marked. 05a is the seat that has stepped away: the
+ * word at the top says 離席中 in the place the turn would take, and the only
+ * control left on the felt is the way back. The room keeps the seat, so nothing
+ * else about the screen changes.
  * 09a is the same seat one screen later, on the showdown a hand ended on while
  * it was away: the way back is the only thing the screen adds for it.
  *
@@ -80,8 +76,6 @@ const idle: TableState = {
   delta: 0,
   away: false,
 }
-
-const room: Room = { code: '7QF2', smallBlind: 2, bigBlind: 5, seats: 10 }
 
 /**
  * The dealer's board. It has no design number — it is not one of the phone
@@ -165,8 +159,7 @@ const none: PlayerStats = {
 
 const screens: Record<string, ReactNode> = {
   '01': <Home busy={false} error={null} onContinue={noop} onJoin={noop} />,
-  '01m': <Me onCreate={noop} onJoin={noop} onStats={noop} />,
-  '02': <RoomCreate room={room} ready={false} error={null} onStart={noop} />,
+  '01m': <Me stats={played} onCreate={noop} onJoin={noop} onStats={noop} />,
   '03': <JoinScan onJoin={noop} onClose={noop} />,
   // 04a is the chooser: the ring the room sends before anybody sits down, with
   // this device's remembered seat already under the finger.
@@ -354,9 +347,45 @@ const screens: Record<string, ReactNode> = {
   ),
   '11': <AfterGame busy={false} error={null} onContinue={noop} onLater={noop} />,
   '12': <Stats stats={played} failed={false} onBack={noop} onRetry={noop} />,
+  // 12i is the sheet an i opens: the definition, the band, and the one button.
+  '12i': <Stats stats={played} failed={false} onBack={noop} onRetry={noop} defaultOpen="WTSD" />,
   '12e': <Stats stats={none} failed={false} onBack={noop} onRetry={noop} />,
   '12f': <Stats stats={null} failed onBack={noop} onRetry={noop} />,
-  dealer: <Dealer state={board} connection="open" error={null} onDeal={noop} onLeave={noop} />,
+  // The two states of the board: the wait, where the code and the QR are what the
+  // screen is for, and the hand, where the pot and the cards are.
+  dealer: (
+    <Dealer
+      code="7QF2"
+      state={board}
+      connection="open"
+      error={null}
+      onDeal={noop}
+      onReveal={noop}
+      onLeave={noop}
+    />
+  ),
+  'dealer-wait': (
+    <Dealer
+      code="7QF2"
+      state={{ ...board, phase: 'waiting', hand: 0, community: [], canDeal: true, players: [] }}
+      connection="open"
+      error={null}
+      onDeal={noop}
+      onReveal={noop}
+      onLeave={noop}
+    />
+  ),
+  'dealer-reveal': (
+    <Dealer
+      code="7QF2"
+      state={{ ...board, awaitingReveal: true }}
+      connection="open"
+      error={null}
+      onDeal={noop}
+      onReveal={noop}
+      onLeave={noop}
+    />
+  ),
 }
 
 export function Gallery() {

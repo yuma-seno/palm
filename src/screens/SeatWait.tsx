@@ -109,7 +109,7 @@ export function SeatWait({
       </div>
 
       {move !== null && (
-        <Pill paper onPress={() => onDealerMove(move.move)} style={{ top: y(660) }}>
+        <Pill primary onPress={() => onDealerMove(move.move)} style={{ top: y(660) }}>
           {move.label}
         </Pill>
       )}

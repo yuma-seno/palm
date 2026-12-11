@@ -180,7 +180,7 @@ export function Showdown({
             : `${MIN_PLAYERS} 人からはじめられます`}
       </div>
       {move !== null && (
-        <Pill paper onPress={() => onDealerMove(move.move)} style={{ top: y(678) }}>
+        <Pill primary onPress={() => onDealerMove(move.move)} style={{ top: y(678) }}>
           {move.label}
         </Pill>
       )}

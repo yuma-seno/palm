@@ -66,7 +66,7 @@ export function AfterGame({
           color: 'var(--fg-50)',
         }}
       >
-        {error ?? '指紋か顔で、すぐ作れます'}
+        {error}
       </div>
 
       <button

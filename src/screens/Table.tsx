@@ -172,7 +172,7 @@ export function Table({
           button where a street is waiting to be opened. It cannot be both: a
           street that has closed has no bet to fold to. */}
       {move !== null ? (
-        <Pill paper onPress={() => onDealerMove(move.move)} style={{ top: y(468) }}>
+        <Pill primary onPress={() => onDealerMove(move.move)} style={{ top: y(468) }}>
           {move.label}
         </Pill>
       ) : (
