@@ -16,7 +16,7 @@ export function DragLayer({ drag, from }: { drag: DragView; from: { x: number; y
         <path
           d={`M${from.x} ${from.y} C${from.x - 4} ${from.y - 92} ${drag.x + 36} ${drag.y + 82} ${drag.x} ${drag.y}`}
           fill="none"
-          stroke="rgba(224,174,85,0.2)"
+          stroke="rgba(241,241,239,0.2)"
           strokeWidth={1.5}
           strokeDasharray="2 7"
         />
@@ -46,7 +46,8 @@ export function DragLayer({ drag, from }: { drag: DragView; from: { x: number; y
             textAlign: 'center',
             fontSize: 40,
             fontWeight: 700,
-            color: drag.past ? 'var(--brass)' : 'var(--ivory)',
+            // past is said by the lit line and the arcs; the number stays put.
+            color: 'var(--fg)',
           }}
         >
           {formatAmount(drag.amount)}
@@ -59,7 +60,7 @@ export function DragLayer({ drag, from }: { drag: DragView; from: { x: number; y
           height={20}
           style={{ position: 'absolute', left: drag.x - 30, top: drag.y - 80, pointerEvents: 'none' }}
         >
-          <g stroke="rgba(224,174,85,0.5)" strokeWidth={1.6} fill="none" strokeLinecap="round">
+          <g stroke="rgba(241,241,239,0.5)" strokeWidth={1.6} fill="none" strokeLinecap="round">
             <path d="M12 3 a10 10 0 0 0 0 14" />
             <path d="M48 3 a10 10 0 0 1 0 14" />
           </g>
@@ -74,7 +75,7 @@ export function DragLayer({ drag, from }: { drag: DragView; from: { x: number; y
           top: y(800),
           textAlign: 'center',
           fontSize: 11,
-          color: 'var(--ivory-50)',
+          color: 'var(--fg-50)',
         }}
       >
         ラインを越えると確定 ・ 手前で離すと戻る

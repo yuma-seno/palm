@@ -2,7 +2,9 @@ import type { CSSProperties, ReactNode } from 'react'
 
 /**
  * The app's only button (design 01). `quiet` is the state it has before the
- * room is ready to start: the same shape, no brass.
+ * room is ready to start: the same shape, no accent. The press is neumorphic
+ * and lives here alone among buttons (issue #64): `.pill` in app.css carries
+ * the top light that goes out under the finger.
  */
 export function Pill({
   children,
@@ -22,17 +24,18 @@ export function Pill({
       type="button"
       onClick={onPress}
       disabled={disabled}
+      className="pill"
       style={{
         position: 'absolute',
         left: 24,
         right: 24,
         height: 58,
         borderRadius: 29,
-        background: quiet ? 'rgba(242,237,223,0.05)' : 'var(--felt-700)',
+        background: quiet ? 'rgba(241,241,239,0.05)' : 'var(--bg-700)',
         border: `1px solid ${
-          quiet ? 'rgba(242,237,223,0.12)' : 'rgba(224,174,85,0.45)'
+          quiet ? 'rgba(241,241,239,0.12)' : 'rgba(241,241,239,0.45)'
         }`,
-        color: quiet ? 'var(--ivory-50)' : 'var(--ivory)',
+        color: quiet ? 'var(--fg-50)' : 'var(--fg)',
         fontSize: 17,
         letterSpacing: '0.04em',
         ...style,

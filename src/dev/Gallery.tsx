@@ -16,10 +16,11 @@ import type { PlayerStats } from '../../game/stats'
  * Dev only: one screen at a time with fixed data, so each can be laid against
  * the design's SVG at 390x844 (issue #13's verification). `?s=05` picks one.
  *
- * The two gesture screens, 07 (peek) and 08 (the chips carried), are not here:
- * they are reached by pressing, so they are captured by driving the gesture.
- * `06n` is 06 with nothing to call, which is the only state where a knock is a
- * check — the gesture needs somewhere to be exercised.
+ * 07 and 08 are the two states a gesture holds open — the lifted cards and the
+ * chips mid-carry. They are injected (`peek` / `carried`), not driven, so the
+ * gallery can show them without exercising the gesture itself. `06n` is 06
+ * with nothing to call, which is the only state where a knock is a check — the
+ * gesture needs somewhere to be exercised.
  *
  * The state below is the Room's own `ClientState`: a screen added here cannot be
  * given a field the server does not send.
@@ -99,6 +100,16 @@ const screens: Record<string, ReactNode> = {
       state={{ ...idle, isTurn: true, callAmount: 0, minBet: 175 }}
       showHint={false}
       onAction={(a, n) => console.log('action', a, n)}
+      onHintDone={noop}
+    />
+  ),
+  '07': <Table state={{ ...idle, isTurn: true }} peek onAction={noop} onHintDone={noop} />,
+  '08': (
+    <Table
+      state={{ ...idle, isTurn: true }}
+      carried={{ drag: { kind: 'bet', x: 195, y: 430, amount: 375, past: false }, from: { x: 348, y: 792 } }}
+      showHint={false}
+      onAction={noop}
       onHintDone={noop}
     />
   ),

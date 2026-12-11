@@ -47,7 +47,7 @@ export function AfterGame({
           textAlign: 'center',
           fontSize: 13,
           lineHeight: 1.7,
-          color: 'var(--ivory-64)',
+          color: 'var(--fg-64)',
         }}
       >
         アカウントを作ると、次からはパスキーひとつで入れます
@@ -65,7 +65,7 @@ export function AfterGame({
           textAlign: 'center',
           fontSize: 11,
           letterSpacing: '0.02em',
-          color: 'var(--ivory-50)',
+          color: 'var(--fg-50)',
         }}
       >
         {error ?? '指紋か顔で、すぐ作れます'}
@@ -82,7 +82,7 @@ export function AfterGame({
           textAlign: 'center',
           fontSize: 13,
           letterSpacing: '0.04em',
-          color: 'var(--ivory-50)',
+          color: 'var(--fg-50)',
         }}
       >
         あとで

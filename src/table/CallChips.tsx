@@ -32,8 +32,8 @@ export function CallChips({
           position: 'absolute',
           inset: 0,
           borderRadius: '50%',
-          background: 'rgba(224,174,85,0.06)',
-          border: '1px dashed rgba(224,174,85,0.45)',
+          background: 'rgba(241,241,239,0.06)',
+          border: '1px dashed rgba(241,241,239,0.45)',
         }}
       />
       <div

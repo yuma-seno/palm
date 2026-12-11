@@ -197,7 +197,7 @@ function RoomRoute({ code, session }: { code: string; session: Session | null })
             top: '50%',
             textAlign: 'center',
             fontSize: 13,
-            color: 'var(--ivory-50)',
+            color: 'var(--fg-50)',
           }}
         >
           {player.failed
@@ -220,7 +220,7 @@ function RoomRoute({ code, session }: { code: string; session: Session | null })
             textAlign: 'center',
             fontSize: 13,
             letterSpacing: '0.04em',
-            color: 'var(--ivory-50)',
+            color: 'var(--fg-50)',
           }}
         >
           ルームを出る

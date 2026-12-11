@@ -28,14 +28,20 @@ export function Hand({
   dimmed,
   onPeek,
   onFold,
+  peek: fixedPeek,
 }: {
   cards: Card[]
   folded: boolean
   dimmed: boolean
   onPeek: (peeking: boolean) => void
   onFold: () => void
+  /** Dev gallery only: hold the lifted state open without a gesture. */
+  peek?: boolean
 }) {
-  const [peeking, setPeeking] = useState(false)
+  const [holding, setHolding] = useState(false)
+  // A fixed peek (the dev gallery) is a picture, not a movement: it shows the
+  // lifted arrangement even when reduced motion would keep the cards in place.
+  const peeking = fixedPeek ?? holding
   // Lifting a card is the one movement rule 6 replaces; the face still comes
   // in on a 120ms crossfade, so pressing is as legible as it was.
   const still = usePrefersReducedMotion()
@@ -47,7 +53,7 @@ export function Hand({
     if (folded) return
     event.currentTarget.setPointerCapture(event.pointerId)
     origin.current = event.clientY
-    setPeeking(true)
+    setHolding(true)
     onPeek(true)
   }
 
@@ -57,7 +63,7 @@ export function Hand({
     // enough that a thumb resting on the cards never folds them by accident.
     if (origin.current - event.clientY > 44) {
       origin.current = null
-      setPeeking(false)
+      setHolding(false)
       onPeek(false)
       onFold()
     }
@@ -65,7 +71,7 @@ export function Hand({
 
   const end = () => {
     origin.current = null
-    setPeeking(false)
+    setHolding(false)
     onPeek(false)
   }
 
@@ -74,7 +80,7 @@ export function Hand({
       if (still) return { ...REST[index], opacity: 0 }
       return { y: -320, rotate: index === 0 ? -22 : 20, scale: 1, opacity: 0 }
     }
-    if (peeking && !still) return { ...PEEK[index], opacity: 1 }
+    if (peeking && (!still || fixedPeek !== undefined)) return { ...PEEK[index], opacity: 1 }
     return { ...REST[index], opacity: 1 }
   }
 

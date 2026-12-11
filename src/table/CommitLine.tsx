@@ -3,7 +3,7 @@ import { y, Y_COMMIT } from '../ui/design'
 
 /**
  * The line a drag has to cross before it counts (spec §3, principle 3): a
- * dashed hairline while your turn is live, lit brass the moment the chips are
+ * dashed hairline while your turn is live, lit the moment the chips are
  * past it. Nothing else in the app is allowed to glow at the same time.
  */
 export function CommitLine({ lit }: { lit: boolean }) {
@@ -17,7 +17,7 @@ export function CommitLine({ lit }: { lit: boolean }) {
             right: 0,
             top: -34,
             height: 68,
-            background: 'radial-gradient(200px 34px at 50% 50%, rgba(224,174,85,0.22), rgba(224,174,85,0))',
+            background: 'radial-gradient(200px 34px at 50% 50%, rgba(241,241,239,0.14), rgba(241,241,239,0))',
           }}
         />
       )}
@@ -29,8 +29,8 @@ export function CommitLine({ lit }: { lit: boolean }) {
           left: 24,
           right: 24,
           height: lit ? 1.5 : 1,
-          background: lit ? 'var(--brass)' : 'transparent',
-          borderTop: lit ? 'none' : '1px dashed rgba(224,174,85,0.28)',
+          background: lit ? 'var(--acc)' : 'transparent',
+          borderTop: lit ? 'none' : '1px dashed rgba(241,241,239,0.28)',
         }}
       />
     </div>

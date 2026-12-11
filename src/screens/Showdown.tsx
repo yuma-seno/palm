@@ -57,7 +57,9 @@ export function Showdown({ state, onLeave }: { state: TableState; onLeave: () =>
           textAlign: 'center',
           fontSize: 40,
           fontWeight: 700,
-          color: delta >= 0 ? 'var(--brass)' : 'var(--ivory)',
+          // The sign carries win or lose; the brightness only backs it up.
+          // Colour is not allowed to mean anything on its own (issue #64).
+          color: delta >= 0 ? 'var(--fg)' : 'var(--fg-50)',
         }}
       >
         {formatSigned(delta)}
@@ -89,7 +91,7 @@ export function Showdown({ state, onLeave }: { state: TableState; onLeave: () =>
           textAlign: 'center',
           fontSize: 11,
           letterSpacing: '0.06em',
-          color: 'var(--ivory-50)',
+          color: 'var(--fg-50)',
         }}
       >
         まもなく次の手
@@ -102,7 +104,7 @@ export function Showdown({ state, onLeave }: { state: TableState; onLeave: () =>
           top: y(654),
           height: 2,
           borderRadius: 1,
-          background: 'rgba(242,237,223,0.1)',
+          background: 'rgba(241,241,239,0.1)',
           overflow: 'hidden',
         }}
       >
@@ -110,7 +112,7 @@ export function Showdown({ state, onLeave }: { state: TableState; onLeave: () =>
           initial={{ width: '0%' }}
           animate={{ width: '100%' }}
           transition={{ duration: 8, ease: 'linear' }}
-          style={{ height: 2, background: 'rgba(224,174,85,0.7)' }}
+          style={{ height: 2, background: 'rgba(241,241,239,0.7)' }}
         />
       </div>
 
@@ -125,7 +127,7 @@ export function Showdown({ state, onLeave }: { state: TableState; onLeave: () =>
           textAlign: 'center',
           fontSize: 13,
           letterSpacing: '0.04em',
-          color: 'var(--ivory-50)',
+          color: 'var(--fg-50)',
         }}
       >
         ルームを出る

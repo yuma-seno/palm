@@ -15,6 +15,7 @@ import { enterFullscreenOnce } from '../fullscreenOnce'
 import { vibrate } from '../haptics'
 import { sound } from '../sound'
 import type { Action, TableState } from '../game'
+import type { DragView } from './useBetDrag'
 
 /**
  * 05, 06, 07 and 08 — one screen. It is nearly empty when it is not your turn,
@@ -26,15 +27,22 @@ export function Table({
   showHint,
   onAction,
   onHintDone,
+  peek,
+  carried,
 }: {
   state: TableState
   showHint: boolean
   onAction: (action: Action, amount?: number) => void
   onHintDone: () => void
+  /** Dev gallery only: hold the hand's lifted state open without a gesture. */
+  peek?: boolean
+  /** Dev gallery only: show chips mid-carry, as if a drag were running. */
+  carried?: { drag: DragView; from: { x: number; y: number } }
 }) {
   const root = useRef<HTMLDivElement>(null)
   const [lineY, setLineY] = useState(500)
-  const [peeking, setPeeking] = useState(false)
+  const [heldPeek, setPeeking] = useState(false)
+  const peeking = peek ?? heldPeek
   const [folded, setFolded] = useState(false)
   const grabFrom = useRef({ x: 0, y: 0 })
   const longPress = useRef(0)
@@ -127,7 +135,7 @@ export function Table({
             fontSize: 13,
             letterSpacing: '0.18em',
             textIndent: '0.18em',
-            color: 'var(--brass)',
+            color: 'var(--acc)',
           }}
         >
           あなたの番
@@ -151,19 +159,24 @@ export function Table({
 
       <Stack stack={state.stack} dim={drag !== null} onGrab={grabStack} />
 
-      {peeking && <div className="layer" style={{ background: 'rgba(5,10,7,0.26)' }} />}
+      {peeking && <div className="layer" style={{ background: 'rgba(8,8,10,0.26)' }} />}
 
       {state.holeCards.length > 0 && (
         <Hand
           cards={state.holeCards}
           folded={folded}
           dimmed={drag !== null}
+          peek={peek}
           onPeek={setPeeking}
           onFold={fold}
         />
       )}
 
-      {drag !== null && <DragLayer drag={drag} from={grabFrom.current} />}
+      {drag !== null ? (
+        <DragLayer drag={drag} from={grabFrom.current} />
+      ) : carried ? (
+        <DragLayer drag={carried.drag} from={carried.from} />
+      ) : null}
 
       {showHint && <FirstHint onDone={onHintDone} />}
     </div>

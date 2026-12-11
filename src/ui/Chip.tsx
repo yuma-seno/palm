@@ -4,12 +4,13 @@
  * the screen is how a stack says how much is in it.
  */
 
-/** The four denominations, each a colour and a rim spot colour. */
+/** The four denominations, each a brightness and a rim spot colour — the
+ * denominations read by how light the face is, never by hue (issue #64). */
 export const DENOM = {
-  25: { base: '#2f6b4f', spot: '#cfe3d2' },
-  100: { base: '#3b433f', spot: '#d3d8ce' },
-  500: { base: '#b98c41', spot: '#fbf1d8' },
-  1000: { base: '#8c3a34', spot: '#f0d9cf' },
+  25: { base: '#45454a', spot: '#d6d6d9' },
+  100: { base: '#2c2c30', spot: '#9a9aa0' },
+  500: { base: '#e3e3e1', spot: '#101013' },
+  1000: { base: '#8f8f95', spot: '#f1f1ef' },
 } as const
 
 export type Denom = keyof typeof DENOM

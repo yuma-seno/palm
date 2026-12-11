@@ -1,17 +1,21 @@
-/* The design's tokens (spec §3, §6) and the base every screen sits on. */
+/* The design's tokens (spec §3, §6) and the base every screen sits on.
+   Monotone theme (issue #64): one near-black scale for the room, one warm white
+   for the ink. --acc is the accent slot and currently sits at the same white as
+   --fg, so no colour carries a meaning of its own; --red survives only on a
+   card's hearts and diamonds, where the convention is the meaning. */
 :root {
-  --felt-900: #0b120f;
-  --felt-800: #101a15;
-  --felt-700: #16241d;
-  --felt-600: #1f3229;
-  --ivory: #f2eddf;
-  --ivory-64: #9fab9f;
-  --ivory-50: #7e8b82;
-  --brass: #e0ae55;
-  --brass-deep: #a9711f;
-  --brass-30: #6a5730;
+  --bg-950: #08080a;
+  --bg-900: #0d0d0f;
+  --bg-800: #131315;
+  --bg-700: #19191c;
+  --bg-600: #222225;
+  --fg: #f1f1ef;
+  --fg-64: rgba(241, 241, 239, 0.64);
+  --fg-50: rgba(241, 241, 239, 0.5);
+  --acc: #f1f1ef;
+  --acc-dim: rgba(241, 241, 239, 0.3);
   --red: #c7453c;
-  --ink: #0f1a15;
+  --ink: #101013;
 
   --ease-out: cubic-bezier(0.2, 0, 0, 1);
   --ease-fold: cubic-bezier(0.4, 0, 0.7, 0.2);
@@ -35,15 +39,15 @@ body,
 }
 
 html {
-  background: var(--felt-900);
+  background: var(--bg-950);
 }
 
 body {
   margin: 0;
   overflow: hidden;
   overscroll-behavior: none;
-  color: var(--ivory);
-  background: var(--felt-900);
+  color: var(--fg);
+  background: var(--bg-950);
   font-family: -apple-system, "Hiragino Sans", "Noto Sans JP", "Yu Gothic", sans-serif;
   font-size: 17px;
   font-weight: 500;
@@ -86,13 +90,14 @@ button {
 }
 
 /* The felt in three layers: lamp light from the pot's side, the weave, the
-   vignette (spec §3.6). */
+   vignette (spec §3.6). The weave and vignette carry the touch of a table
+   surface; the lamp is the same light, neutralised. */
 .felt-lamp {
   background: radial-gradient(
     82% 82% at 50% 14%,
-    #17291f 0%,
-    var(--felt-800) 42%,
-    var(--felt-900) 100%
+    #17171a 0%,
+    var(--bg-800) 42%,
+    var(--bg-900) 100%
   );
 }
 
@@ -108,6 +113,26 @@ button {
 
 .num {
   font-variant-numeric: tabular-nums;
+}
+
+/* The quiet material (issue #64): a face, an edge that holds weight, and a
+   hint of light along the top. No drop shadow — things sit, they do not
+   float. Only carried chips keep a drop shadow, because they are in hand. */
+.mat {
+  background: var(--bg-800);
+  box-shadow:
+    0 0 0 1px rgba(0, 0, 0, 0.5),
+    inset 0 1px 0 rgba(255, 255, 255, 0.06);
+}
+
+/* The press that means something lives only on Pill (the one button) and the
+   chips. Pressed, the top light goes out and the face sinks under the finger. */
+.pill {
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
+}
+
+.pill:active:not(:disabled) {
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.45);
 }
 
 @media (prefers-reduced-motion: reduce) {
