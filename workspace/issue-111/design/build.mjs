@@ -294,6 +294,16 @@ function tableTop({ cx, cy, w, h, r }) {
     + rect(x + 8, y + 8, w - 16, h - 16, 'none', Math.max(r - 8, 6), `stroke="${C.ink}" stroke-opacity="0.06"`)
 }
 
+/** Not installed yet: the one thing that earns the bottom edge of the home screen. */
+function installBar({ y = 740 }) {
+  return rect(24, y, 342, 68, C.surf, 22, `stroke="${C.ink}" stroke-opacity="0.10" stroke-width="1"`)
+    + mark({ x: 38, y: y + 20, s: 0.27 })
+    + text({ x: 78, y: y + 40, size: 14, weight: 500, text: 'ホーム画面に追加' })
+    + pill({ x: 248, y: y + 15, w: 62, h: 38, label: '追加', kind: 'primary', size: 14, weight: 600 })
+    + line(334, y + 29, 344, y + 39, C.faint, 1.5)
+    + line(344, y + 29, 334, y + 39, C.faint, 1.5)
+}
+
 /**
  * The far band, at the top of the screen: the end of the table you sit opposite,
  * so every other seat reads it from across a big table. The bet is the largest
@@ -453,9 +463,7 @@ function homeScreen({ signedIn }) {
       s += text({ x, y: 674, size: 11, weight: 500, fill: C.muted, text: l })
     })
   } else {
-    // two cards only, so the block sits where the screen is balanced, not where the
-    // tagline used to hold the bottom edge
-    const t = 306
+    const t = 226
     s += qrCard('卓に入る', 'QR か 4 文字のコード', t, 184)
     s += rect(24, t + 204, 342, 118, C.surf, 26)
     s += text({ x: 48, y: t + 258, size: 26, weight: 600, text: '卓を開く' })
@@ -463,6 +471,7 @@ function homeScreen({ signedIn }) {
     s += rect(272, t + 238, 66, 34, C.surf2, 17)
     s += text({ x: 305, y: t + 260, size: 12, weight: 500, fill: C.muted, anchor: 'middle', text: 'パスキー' })
   }
+  s += installBar({})
   return s
 }
 
