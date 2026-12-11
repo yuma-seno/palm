@@ -2,7 +2,11 @@ import { ChipStack } from '../ui/Chip'
 import { y, Y_BET } from '../ui/design'
 import { formatAmount } from '../game'
 
-/** What you have already pushed out toward the pot, and nothing else about it. */
+/**
+ * What you have already pushed out toward the pot, and nothing else about it.
+ * Like the stack, the amount is sized to be read from another seat: it is the
+ * number the rest of the table came to see.
+ */
 export function BetZone({ amount, dim }: { amount: number; dim: boolean }) {
   return (
     <div
@@ -21,7 +25,7 @@ export function BetZone({ amount, dim }: { amount: number; dim: boolean }) {
       }}
     >
       <ChipStack denom={500} count={2} width={34} />
-      <span className="num" style={{ fontSize: 17, color: dim ? 'var(--fg-64)' : 'var(--fg)' }}>
+      <span className="num" style={{ fontSize: 26, color: dim ? 'var(--fg-64)' : 'var(--fg)' }}>
         {formatAmount(amount)}
       </span>
     </div>

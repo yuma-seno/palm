@@ -17,6 +17,8 @@ export function useRoom(code: string, token: string | null) {
   const [state, setState] = useState<TableState | null>(null)
   const [connection, setConnection] = useState<Connection>('connecting')
   const [error, setError] = useState<string | null>(null)
+  /** The table was closed: there is no seat to hold and nothing to go back to. */
+  const [closed, setClosed] = useState(false)
   const socket = useRef<RoomSocket | null>(null)
 
   useEffect(() => {
@@ -76,6 +78,7 @@ export function useRoom(code: string, token: string | null) {
         // way: that state is where the seat is decided, on reconnect too.
         awaitingFirstState = next === 'open'
       },
+      onClosed: () => setClosed(true),
     })
     socket.current = room
     // No seat is named here: the join waits for the first state, which is also
@@ -99,5 +102,12 @@ export function useRoom(code: string, token: string | null) {
   const deal = useCallback(() => socket.current?.dealer('deal'), [])
   const reveal = useCallback(() => socket.current?.dealer('reveal'), [])
 
-  return { state, connection, error, act, deal, reveal }
+  /**
+   * Give the seat up on the way out. A socket that closes keeps the seat for a
+   * reconnect — that is what lets a dropped phone come back to its chips — so
+   * leaving is something the room has to be told.
+   */
+  const leave = useCallback(() => socket.current?.leave(), [])
+
+  return { state, connection, error, closed, act, leave, deal, reveal }
 }

@@ -43,6 +43,8 @@ test('a signed-in player reaches the room with the token in the query string', a
       community: [],
       stack: 0,
       bet: 0,
+      pot: 0,
+      currentBet: 0,
       isTurn: false,
       callAmount: 0,
       minBet: 0,

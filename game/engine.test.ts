@@ -7,6 +7,7 @@ import {
   DEFAULT_SMALL_BLIND,
   DEFAULT_STACK,
   joinSeat,
+  leaveSeat,
   playerAt,
   revealStreet,
   startHand,
@@ -404,5 +405,87 @@ describe('the dealer', () => {
     expect(game.phase).toBe('flop')
     expect(game.community).toHaveLength(3)
     expect(game.awaitingReveal).toBe(false)
+  })
+})
+
+describe('leaving the table', () => {
+  it('empties the seat of a player who leaves between hands', () => {
+    const left = leaveSeat(table([0, 1]), 0)
+    expect(playerAt(left, 0)).toBeNull()
+    expect(playerAt(left, 1)).not.toBeNull()
+    // One player is not a hand, so there is no deal to make after this one.
+    expect(canDeal(left)).toBe(false)
+  })
+
+  it('leaves a seat nobody holds alone', () => {
+    const game = table([0, 1])
+    expect(leaveSeat(game, 4)).toEqual(game)
+  })
+
+  it('folds a player who leaves mid-hand and keeps their chips in the pot', () => {
+    let game = startHand(table([0, 1, 2]), lowRandom)
+    // Three-handed the button posted the small blind, seat 2 the big blind and
+    // seat 0 acts first: the small blind walking away leaves 10 behind.
+    game = leaveSeat(game, 1)
+    expect(playerAt(game, 1)).toMatchObject({ folded: true, left: true })
+    // The seat outlives the leave because the chips in it cannot be handed back.
+    expect(game.toAct).toBe(0)
+
+    game = play(game, 0, { action: 'call' })
+    game = play(game, 2, { action: 'check' })
+    for (const street of ['flop', 'turn', 'river'] as const) {
+      expect(game.phase).toBe(street)
+      game = play(game, 2, { action: 'check' })
+      game = play(game, 0, { action: 'check' })
+    }
+    expect(game.phase).toBe('showdown')
+    expect(playerAt(game, 1)).toBeNull()
+    // The blind the leaver had posted was won like any other chip in the pot:
+    // 10 from the small blind, 20 from the big blind, 20 from the call.
+    expect(game.pots.reduce((sum, pot) => sum + pot.amount, 0)).toBe(50)
+    // The stack they still had went with them; the 10 they had posted did not.
+    expect(chipsInStacks(game)).toBe(3 * DEFAULT_STACK - (DEFAULT_STACK - 10))
+  })
+
+  it('leaves nothing for the dealer to open when a leave settles a closed street', () => {
+    let game = startHand(hosted([0, 1]), lowRandom)
+    game = play(game, 0, { action: 'call' })
+    game = play(game, 1, { action: 'check' })
+    // The betting is closed and the flop is waiting for the dealer to open it.
+    expect(game.awaitingReveal).toBe(true)
+
+    // The big blind goes home before that happens, which ends the hand on the spot.
+    game = leaveSeat(game, 1)
+    expect(game.phase).toBe('showdown')
+    expect(game.awaitingReveal).toBe(false)
+    // Opened anyway, the board would deal a sixth card and the pots would be paid
+    // a second time.
+    expect(revealStreet(game)).toEqual({ ok: false, code: 'nothing_to_reveal' })
+    expect(game.community).toEqual([])
+  })
+
+  it('moves the turn on when the player to act is the one who leaves', () => {
+    // Seat 0 is to act with its small blind in front of it.
+    const game = leaveSeat(startHand(table([0, 1, 2]), lowRandom), 0)
+    expect(game.toAct).toBe(1)
+    expect(playerAt(game, 0)).toMatchObject({ folded: true, left: true })
+  })
+
+  it('keeps the turn where it is when somebody else leaves', () => {
+    let game = play(startHand(table([0, 1, 2]), lowRandom), 0, { action: 'fold' })
+    expect(game.toAct).toBe(1)
+    // Seat 0 is already out of the betting, so leaving cannot move it.
+    game = leaveSeat(game, 0)
+    expect(game.toAct).toBe(1)
+    expect(playerAt(game, 0)).toMatchObject({ left: true })
+  })
+
+  it('settles the hand when the last opponent leaves it', () => {
+    // Heads-up: the button posted 10, the other seat 20.
+    const game = leaveSeat(startHand(table([0, 1]), lowRandom), 1)
+    expect(game.phase).toBe('showdown')
+    expect(playerAt(game, 1)).toBeNull()
+    expect(playerAt(game, 0)!.stack).toBe(DEFAULT_STACK - 10 + 30)
+    expect(canDeal(game)).toBe(false)
   })
 })

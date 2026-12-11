@@ -5,6 +5,7 @@ import {
   createGame,
   dealerViewFor,
   joinSeat,
+  leaveSeat,
   playerAt,
   playerById,
   revealStreet,
@@ -24,12 +25,20 @@ import type { Env } from './env'
 /** How long a room lives with nothing happening in it, before its storage goes. */
 const ROOM_TTL_MS = 6 * 60 * 60 * 1000
 
+/**
+ * How long a table nobody is connected to is kept, measured from the last socket
+ * closing: a seat is held for the socket that dropped, so a reconnect can arrive
+ * — but one that does not is a phone somebody walked away with, and the table
+ * behind it is one nobody can join.
+ */
+const EMPTY_TTL_MS = 15 * 60 * 1000
+
 /** How long the table waits after the last change before dealing the next hand. */
 const DEAL_DELAY_MS = 5_000
 
 const ACTIONS: readonly string[] = ['check', 'call', 'bet', 'fold', 'allin']
 
-const DEALER_ACTIONS: readonly string[] = ['deal', 'reveal']
+const DEALER_ACTIONS: readonly string[] = ['deal', 'reveal', 'close']
 
 /** Error codes on the wire: the rules' own, plus the ones only a socket sees. */
 type WireCode = ErrorCode | 'invalid_message' | 'not_dealer'
@@ -54,6 +63,12 @@ interface Stored {
   game: Game
   /** Wall clock of the last change: the room's idle TTL is measured from it. */
   lastActivity: number
+  /**
+   * When the last socket closed, or null while somebody is connected. The empty
+   * TTL is measured from here and not from `lastActivity`: a phone that drops
+   * after a quiet spell has still only just dropped.
+   */
+  emptyAt: number | null
   /** Every action of the hand in progress, in order, for the statistics. */
   actions: LoggedAction[]
 }
@@ -73,11 +88,18 @@ export interface RoomSettings {
  * asking, keeps the game in SQLite-backed storage and sends each player a
  * snapshot filtered to themselves.
  *
- * A closed socket needs no handler: a seat counts as live while some socket
- * holds it, and a snapshot says nothing about who else is connected.
+ * A socket closing needs no handler and is not a player leaving: the seat is
+ * held so the phone that dropped lands back on it, and only `leave`, the dealer's
+ * `close` or the room's own timer gives a seat up.
  */
 export class Room extends DurableObject<Env> {
   private room: Stored | null = null
+  /**
+   * The room was closed for good. Its game is gone, and the code stays dead: a
+   * connection to it is told the table has closed rather than being handed a new
+   * room under the same four characters.
+   */
+  private closed = false
 
   constructor(ctx: DurableObjectState, env: Env) {
     super(ctx, env)
@@ -85,6 +107,7 @@ export class Room extends DurableObject<Env> {
     // the first message is handled.
     ctx.blockConcurrencyWhile(async () => {
       const stored = (await ctx.storage.get<Stored>('room')) ?? null
+      this.closed = (await ctx.storage.get<boolean>('closed')) ?? false
       // A room stored before the action log or the dealer existed reads back
       // without one, and `undefined` would read as a dealer being present.
       this.room =
@@ -92,6 +115,7 @@ export class Room extends DurableObject<Env> {
           ? null
           : {
               ...stored,
+              emptyAt: stored.emptyAt ?? null,
               actions: stored.actions ?? [],
               game: {
                 ...stored.game,
@@ -117,7 +141,16 @@ export class Room extends DurableObject<Env> {
     const playerId = authenticatedUserId(request)
     if (playerId === null) return new Response('Unauthorized', { status: 401 })
 
+    if (this.closed) return this.closedSocket()
+
     const game = await this.openRoom()
+    // Somebody is here again: the clock that closes a table nobody is connected
+    // to stops, and the next check is the deal or the idle TTL again.
+    if (this.room !== null && this.room.emptyAt !== null) {
+      this.room.emptyAt = null
+      await this.persist()
+    }
+
     const pair = new WebSocketPair()
     // acceptWebSocket rather than server.accept() is what lets the object
     // hibernate between messages instead of billing for an idle room.
@@ -131,7 +164,12 @@ export class Room extends DurableObject<Env> {
     const view: View =
       new URL(request.url).searchParams.get('view') === 'dealer' ? 'dealer' : 'player'
     const attachment: Attachment = { seat: null, playerId, view }
-    if (!this.isBoard(attachment)) attachment.seat = playerById(game, playerId)?.seat ?? null
+    if (!this.isBoard(attachment)) {
+      // A player who left mid-hand is still in the game — the chips in the pot keep
+      // the seat until the hand settles — but it is not theirs to reconnect into.
+      const held = playerById(game, playerId)
+      attachment.seat = held === null || held.left ? null : held.seat
+    }
     pair[1].serializeAttachment(attachment)
     if (this.isBoard(attachment)) {
       this.sendDealer(pair[1], dealerViewFor(game))
@@ -139,6 +177,19 @@ export class Room extends DurableObject<Env> {
       this.send(pair[1], viewFor(game, attachment.seat))
     }
 
+    return new Response(null, { status: 101, webSocket: pair[0] })
+  }
+
+  /**
+   * Answer a connection to a table that is gone. The socket opens only to carry
+   * `room_closed` and is then shut: a client that kept the address is told what
+   * happened, instead of being sat at a new table under an old code.
+   */
+  private closedSocket(): Response {
+    const pair = new WebSocketPair()
+    this.ctx.acceptWebSocket(pair[1])
+    pair[1].send(JSON.stringify({ type: 'room_closed' }))
+    pair[1].close(1000, 'room closed')
     return new Response(null, { status: 101, webSocket: pair[0] })
   }
 
@@ -151,7 +202,10 @@ export class Room extends DurableObject<Env> {
     if (this.room !== null) return Response.json({ error: 'room_exists' }, { status: 409 })
     const settings = (await request.json()) as RoomSettings
     const game = this.newGame(settings)
-    this.room = { game, lastActivity: Date.now(), actions: [] }
+    this.room = { game, lastActivity: Date.now(), emptyAt: null, actions: [] }
+    // A closed room's code is free again: nothing of that table is left.
+    this.closed = false
+    await this.ctx.storage.delete('closed')
     await this.persist()
     return Response.json(
       { code: game.roomId, smallBlind: game.smallBlind, bigBlind: game.bigBlind, seats: game.seats },
@@ -163,27 +217,39 @@ export class Room extends DurableObject<Env> {
     const text = typeof message === 'string' ? message : new TextDecoder().decode(message)
     const payload = parseMessage(text)
     const room = this.room
-    // A room whose TTL ran out while this socket was still on it has no game
-    // to act on until somebody connects again and `openRoom` makes one.
+    // A socket that outlived its room has no game to act on.
     if (payload === null || room === null) return this.fail(socket, 'invalid_message')
 
     if (payload.type === 'join') return this.join(room, socket, payload.seat)
     if (payload.type === 'action') return this.take(room, socket, payload.action, payload.amount)
     if (payload.type === 'dealer') return this.dealer(room, socket, payload.action)
+    if (payload.type === 'leave') return this.leave(room, socket)
     return this.fail(socket, 'invalid_message')
   }
 
-  /** Deal the next hand, or drop a room nobody has used for the whole TTL. */
+  /**
+   * The room's own timer: deal the next hand of a table that deals itself, and
+   * close a table that is over — nobody connected for the empty TTL, or nothing
+   * happening in it for the whole one.
+   */
   async alarm(): Promise<void> {
     const room = this.room
     if (room === null) return
+    const now = Date.now()
 
-    if (Date.now() >= room.lastActivity + ROOM_TTL_MS) {
-      this.room = null
-      for (const socket of this.ctx.getWebSockets()) socket.close(1001, 'room expired')
-      await this.ctx.storage.deleteAll()
-      return
+    // A seat outlives the socket that dropped, so only the absence of every
+    // socket tells a table somebody walked away from apart from one whose
+    // players are thinking.
+    if (this.ctx.getWebSockets().length === 0) {
+      if (room.emptyAt === null) {
+        // A room stored before this clock existed, or one whose close event was
+        // lost: start it now rather than closing a table nobody measured.
+        room.emptyAt = now
+        await this.ctx.storage.put('room', room)
+      }
+      if (now >= room.emptyAt + EMPTY_TTL_MS) return this.closeRoom()
     }
+    if (now >= room.lastActivity + ROOM_TTL_MS) return this.closeRoom()
 
     if (room.game.dealer === null && canDeal(room.game)) {
       room.game = startHand(room.game)
@@ -195,8 +261,23 @@ export class Room extends DurableObject<Env> {
       this.broadcast()
       return
     }
-    // Nothing to deal: wait for the idle TTL to run out.
-    await this.ctx.storage.setAlarm(room.lastActivity + ROOM_TTL_MS)
+    await this.schedule()
+  }
+
+  /**
+   * The last socket going away starts the empty clock. It is not a player
+   * leaving: the seat is held for the reconnect, and only `leave`, the dealer's
+   * `close` or this clock gives it up.
+   */
+  async webSocketClose(): Promise<void> {
+    const room = this.room
+    if (room === null) return
+    // Only the last socket out starts the clock. A close event can arrive for a
+    // socket the object still counts, so this asks whether anybody is left.
+    if (this.ctx.getWebSockets().length > 0) return
+    room.emptyAt = Date.now()
+    await this.ctx.storage.put('room', room)
+    await this.schedule()
   }
 
   /**
@@ -207,7 +288,7 @@ export class Room extends DurableObject<Env> {
   private async openRoom(): Promise<Game> {
     if (this.room !== null) return this.room.game
     const game = this.newGame({})
-    this.room = { game, lastActivity: Date.now(), actions: [] }
+    this.room = { game, lastActivity: Date.now(), emptyAt: null, actions: [] }
     await this.persist()
     return game
   }
@@ -234,6 +315,11 @@ export class Room extends DurableObject<Env> {
     if (this.isLive(requested)) return this.fail(socket, 'seat_taken')
 
     const occupant = playerAt(room.game, requested)
+    // A player who left mid-hand keeps the seat until the pots are paid, because
+    // the chips in it are in the pot. The seat is not theirs to come back to and
+    // not free yet either: either would leave a socket holding a seat that is
+    // about to vanish, so the next seat round the table is the answer.
+    if (occupant !== null && occupant.left) return this.fail(socket, 'seat_taken')
     // A socket that closed leaves its seat behind. Only the player who holds it
     // may take it back: anyone else asking for that seat would be handed the
     // cards in it, which is the one thing this server must never do.
@@ -285,9 +371,35 @@ export class Room extends DurableObject<Env> {
   }
 
   /**
-   * The dealer's two moves: deal a hand, or open the street the betting closed.
-   * The socket's identity is checked against the room's own dealer, so a player
-   * who asks is refused and the game is left alone.
+   * A player giving up their seat for good. A socket that merely closes keeps its
+   * seat for a reconnect; this one hands it back, so the table does not go on
+   * showing a player who has gone home.
+   */
+  private async leave(room: Stored, socket: WebSocket): Promise<void> {
+    const attachment = this.attachmentOf(socket)
+    // The dealer holds no seat, and its way out is closing the table.
+    if (attachment.seat === null) return
+
+    const settledBefore = room.game.phase === 'showdown'
+    room.game = leaveSeat(room.game, attachment.seat)
+    socket.serializeAttachment({ ...attachment, seat: null } satisfies Attachment)
+    // A table that deals itself and has nobody left at it has nothing to keep.
+    // One with a dealer stays: the dealer is still there to seat the next player.
+    if (room.game.dealer === null && room.game.players.length === 0) {
+      return this.closeRoom()
+    }
+    await this.persist()
+    // The last opponent going home settles the hand, and a settled hand is
+    // written here because nothing else will: the next `record` runs when a new
+    // hand has been dealt, by which time the phase is no longer the showdown.
+    if (!settledBefore && room.game.phase === 'showdown') await this.record(room)
+    this.broadcast()
+  }
+
+  /**
+   * The dealer's moves: deal a hand, open the street the betting closed, or close
+   * the table. The socket's identity is checked against the room's own dealer, so
+   * a player who asks is refused and the game is left alone.
    */
   private async dealer(room: Stored, socket: WebSocket, action: unknown): Promise<void> {
     if (!this.isDealer(this.attachmentOf(socket).playerId)) {
@@ -296,6 +408,10 @@ export class Room extends DurableObject<Env> {
     if (typeof action !== 'string' || !DEALER_ACTIONS.includes(action)) {
       return this.fail(socket, 'invalid_message')
     }
+
+    // The dealer's way out is the table's: it never held a seat, so leaving does
+    // not empty one — the table it opened is what closes.
+    if (action === 'close') return this.closeRoom()
 
     if (action === 'deal') {
       if (!canDeal(room.game)) return this.fail(socket, 'wrong_phase')
@@ -314,20 +430,53 @@ export class Room extends DurableObject<Env> {
     this.broadcast()
   }
 
+  /**
+   * End the room: every socket is told the table has closed, its game goes, and
+   * the code is left dead. Closing is what a dealer does instead of leaving a
+   * seat, and it is also how a table nobody is left at ends.
+   */
+  private async closeRoom(): Promise<void> {
+    this.room = null
+    this.closed = true
+    for (const socket of this.ctx.getWebSockets()) {
+      try {
+        socket.send(JSON.stringify({ type: 'room_closed' }))
+        socket.close(1000, 'room closed')
+      } catch {
+        // A socket that closed between the change and this loop has nothing to
+        // be told, and must not cost the players after it their message.
+      }
+    }
+    await this.ctx.storage.deleteAll()
+    // Nothing of the table is kept but the fact that it was closed: this is what
+    // stops the next connection from making a new room at the same address.
+    await this.ctx.storage.put('closed', true)
+  }
+
   private async persist(): Promise<void> {
     const room = this.room
     if (room === null) return
     room.lastActivity = Date.now()
     await this.ctx.storage.put('room', room)
+    await this.schedule()
+  }
 
-    const idleAt = room.lastActivity + ROOM_TTL_MS
-    // A room with a dealer deals when it is told to: what is left to wait for is
-    // the idle TTL that drops the room.
+  /**
+   * The room's next timer: the deal of a table that deals itself, the moment a
+   * table nobody is connected to has been empty long enough to close, or the idle
+   * TTL that ends a room nothing has happened in.
+   */
+  private async schedule(): Promise<void> {
+    const room = this.room
+    if (room === null) return
     const dealAt =
       room.game.dealer === null && canDeal(room.game)
         ? room.lastActivity + DEAL_DELAY_MS
         : Number.POSITIVE_INFINITY
-    await this.ctx.storage.setAlarm(Math.min(idleAt, dealAt))
+    const emptyAt = room.emptyAt === null ? Number.POSITIVE_INFINITY : room.emptyAt + EMPTY_TTL_MS
+    await this.ctx.storage.setAlarm(
+      Math.min(dealAt, emptyAt, room.lastActivity + ROOM_TTL_MS),
+    )
   }
 
   /**

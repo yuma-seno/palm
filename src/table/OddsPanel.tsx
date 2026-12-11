@@ -9,13 +9,13 @@ const FLOOR = 0.02
 
 /**
  * Where a lifted hand ends, measured from the hand's own left edge: the second
- * card sits 84px along, and the lift widens it to 118px and carries it 9px
- * right — 84 + 96 + 11 + 9 = 200px past `x(84)`. Everything to the right of
- * that is the felt the panel may use: about 100px on the design's 390, and
+ * card sits 84px along, and the lift widens it from 112 to 132 and carries it
+ * 9px right — 84 + 112 + 10 + 9 = 215px past `x(64)`. Everything to the right
+ * of that is the felt the panel may use: about 105px on the design's 390, and
  * less on a narrower screen. That is narrower than a category name, so a name
  * wraps rather than running onto the cards.
  */
-const CARDS_RIGHT = `calc(${x(84)} + 200px)`
+const CARDS_RIGHT = `calc(${x(64)} + 215px)`
 
 /**
  * What the hand is likely to become, read while the cards are held. It sits in
@@ -53,9 +53,16 @@ export function OddsPanel({ odds, peeking }: { odds: CategoryOdds[]; peeking: bo
           <span style={{ color: 'var(--fg-50)', minWidth: 0 }}>
             {categoryName(odd.category)}
           </span>
-          <span className="num" style={{ flexShrink: 0 }}>
-            {Math.round(odd.probability * 100)}%
-          </span>
+          {/* A category the hand already holds is not a chance: a percentage
+              beside it reads as though the hand were still to come, so it is
+              named as held instead. */}
+          {odd.made ? (
+            <span style={{ flexShrink: 0 }}>成立中</span>
+          ) : (
+            <span className="num" style={{ flexShrink: 0 }}>
+              {Math.round(odd.probability * 100)}%
+            </span>
+          )}
         </div>
       ))}
     </motion.div>

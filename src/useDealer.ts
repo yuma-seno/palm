@@ -39,6 +39,7 @@ export function useDealer(code: string, token: string | null) {
       onState: () => setError('このルームのディーラーではありません'),
       onError: (errorCode) => setError(errorCode),
       onConnection: setConnection,
+      onClosed: () => setError('このルームはお開きになりました'),
     })
     socket.current = room
     // No seat is asked for: this connection is the board, and the first
@@ -53,6 +54,8 @@ export function useDealer(code: string, token: string | null) {
 
   const deal = useCallback(() => socket.current?.dealer('deal'), [])
   const reveal = useCallback(() => socket.current?.dealer('reveal'), [])
+  /** The dealer's way out: closing the table, since it holds no seat to leave. */
+  const close = useCallback(() => socket.current?.dealer('close'), [])
 
-  return { state, connection, error, deal, reveal }
+  return { state, connection, error, deal, reveal, close }
 }

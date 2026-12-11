@@ -22,7 +22,7 @@ export interface WireState {
 
 /** The messages a player's socket receives. */
 export interface Wire {
-  type: 'state' | 'error'
+  type: 'state' | 'error' | 'room_closed'
   code?: string
   state?: WireState
 }
@@ -61,7 +61,7 @@ export interface DealerWireState {
 
 /** The messages the dealer's socket receives. */
 export interface DealerWire {
-  type: 'dealer_state' | 'error'
+  type: 'dealer_state' | 'error' | 'room_closed'
   code?: string
   state?: DealerWireState
 }
