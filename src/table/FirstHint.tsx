@@ -42,14 +42,15 @@ export function FirstHint({ onDone }: { onDone: () => void }) {
       onPointerDown={next}
       style={{ position: 'absolute', inset: 0, background: 'rgba(8,8,10,0.62)' }}
     >
-      {/* where the cards will be once they are held */}
+      {/* where the cards will be once they are held: a ghost centred under each
+          lifted card */}
       <div
-        style={{ position: 'absolute', left: x(78), top: thumb(HAND_CY + 40), marginTop: -69, opacity: 0.3 }}
+        style={{ position: 'absolute', left: x(65), top: thumb(HAND_CY + 40), marginTop: -69, opacity: 0.3 }}
       >
         <CardBack width={108} />
       </div>
       <div
-        style={{ position: 'absolute', left: x(166), top: thumb(HAND_CY + 36), marginTop: -69, opacity: 0.22 }}
+        style={{ position: 'absolute', left: x(159), top: thumb(HAND_CY + 36), marginTop: -69, opacity: 0.22 }}
       >
         <CardBack width={108} />
       </div>
