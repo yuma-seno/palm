@@ -46,7 +46,7 @@ export function CardMark({
   showPip?: boolean
 }) {
   return (
-    <svg width={size} height={size} viewBox="0 0 100 100" aria-hidden="true">
+    <svg width={size} height={size} viewBox="-4 5 100 100" aria-hidden="true">
       <path
         d="M12 22 a12 12 0 0 1 12 -12 h32 l24 24 v54 a12 12 0 0 1 -12 12 h-44 a12 12 0 0 1 -12 -12 Z"
         fill={card}
