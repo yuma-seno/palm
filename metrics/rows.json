@@ -8082,6 +8082,42 @@
     ]
   },
   {
+    "path": "sessions/issue-84/architect.json",
+    "agent": "architect",
+    "messages": 15,
+    "calls": 6,
+    "failed": 1,
+    "refused": 0,
+    "skills": [
+      "japanese"
+    ],
+    "reported": true,
+    "tools": {
+      "grep": 2,
+      "load_skill": 1,
+      "read": 3
+    },
+    "acts": {},
+    "runs": [
+      {
+        "compactions": 0,
+        "ended": "2026-12-11T12:11:59Z",
+        "ended_because": "completed",
+        "iterations": 5,
+        "loop_recoveries": 0,
+        "messages": 15,
+        "seconds": 34,
+        "server_calls": {
+          "files_readonly": {
+            "grep": 2,
+            "read": 3
+          }
+        },
+        "started": "2026-12-11T12:11:25Z"
+      }
+    ]
+  },
+  {
     "path": "sessions/issue-84/atomaton.json",
     "agent": "atomaton",
     "messages": 42,
