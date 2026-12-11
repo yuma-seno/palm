@@ -1,0 +1,571 @@
+diff --git a/README.md b/README.md
+index 204b32c..776eca7 100644
+--- a/README.md
++++ b/README.md
+@@ -56,7 +56,7 @@ npm run dev        # http://localhost:5173/
+ 
+ 対局画面（`/r/<code>`）とディーラー画面（`/r/<code>/dealer`）はブラウザの戻るで抜けません。ルームに入ったときに履歴へ自分の URL をもう 1 つ積み、`popstate` で戻ってきたらそれを積み直します（規則は `src/backGuard.ts`、履歴を触るのは `src/router.ts` の `useRoomBackGuard`）。積み直すとき戻った先の履歴は捨てられるので、戻るを連打しても履歴は増えません。iOS Safari のエッジスワイプも Android の戻るも `popstate` として届くため、同じように留まります。出るのはアプリの中の操作（ショーダウンとディーラー画面の「ルームを出る」、着席待ちの退出）だけで、これらは今までどおり `go(path.home)` で出ます。他の画面の戻るは変わりません。
+ 
+-ディーラーが共有リンク `/r/<code>` を開いた場合は、ルームが `is_dealer` で席を断るので、`src/useRoom.ts` がその端末をディーラー画面へ送ります（断りは画面に出しません）。
++ディーラーのアカウントも共有リンク `/r/<code>` からそのまま席に着けます。役割はアカウントではなく接続ごとに決まるので、ディーラー画面は同じ人が開いても `view=dealer` を付けた別の接続として卓を受け取ります。
+ 
+ ### ジェスチャー
+ 
+@@ -109,19 +109,19 @@ printf 'AUTH_SECRET=%s\n' "$(openssl rand -hex 32)" > .dev.vars
+ 
+ ### ルームと WebSocket
+ 
+-`POST /api/rooms` に `{"smallBlind":25,"bigBlind":50,"seats":6}` を送ると、4 文字のコードとその設定が返ります（201）。トークンがないと 401、卓として成り立たない設定は 400 `invalid_settings` です。コードが既に使われていれば別のコードで作り直し、それが 8 回続けば 503 `no_room_code`、ルームを起動できなければ 502 `room_not_created` を返します。コードは `ABCDEFGHJKMNPQRSTUVWXYZ23456789` から 4 文字で、読み違えやすい `0`・`1`・`I`・`L`・`O` は入りません。画面はこのコードで `/r/<code>` を開き、そこから接続します。ルームを作った人はプレイヤーではなくディーラーで、その端末は `/r/<code>/dealer` を開きます。
++`POST /api/rooms` に `{"smallBlind":25,"bigBlind":50,"seats":6}` を送ると、4 文字のコードとその設定が返ります（201）。トークンがないと 401、卓として成り立たない設定は 400 `invalid_settings` です。コードが既に使われていれば別のコードで作り直し、それが 8 回続けば 503 `no_room_code`、ルームを起動できなければ 502 `room_not_created` を返します。コードは `ABCDEFGHJKMNPQRSTUVWXYZ23456789` から 4 文字で、読み違えやすい `0`・`1`・`I`・`L`・`O` は入りません。画面はこのコードで `/r/<code>` を開き、そこから接続します。ルームを作った人はそのルームのディーラーで、ディーラー画面 `/r/<code>/dealer` を開きます。ディーラーのアカウントも共有リンクから席に着けます。
+ 
+ `GET /api/rooms/:roomId/ws` に WebSocket でつなぐと、`roomId` に対応する `Room` に届きます。トークンがない接続は 401 になります。トークンはクエリの `token` か、`Authorization: Bearer <token>` で渡します（ブラウザの WebSocket はハンドシェイクにヘッダを付けられないので、実際はクエリを使います）。
+ 
+ プロトコルは JSON です。
+ 
+-- 接続すると必ず 1 通スナップショットが返ります。プレイヤーには `{"type":"state","state":{...}}`、ルームを作った人（ディーラー）にはルーム全体の `{"type":"dealer_state","state":{...}}` です。再接続の復帰はこの 1 通で完結します
+-- 席に着くには `{"type":"join","seat":0}`（seat は 0〜8）。埋まっている席を頼むと `{"type":"error","code":"seat_taken"}` が返るので、次の席を頼み直します。ディーラーは席を持たないので `is_dealer` で断られます
++- 接続すると必ず 1 通スナップショットが返ります。既定はプレイヤー向けの `{"type":"state","state":{...}}` で、接続 URL に `view=dealer` を付けるとルーム全体の `{"type":"dealer_state","state":{...}}` になります。ただしそれはルームを作ったアカウントの接続だけで、他のアカウントが付けてもプレイヤー扱いのままです。再接続の復帰はこの 1 通で完結します
++- 席に着くには `{"type":"join","seat":0}`（seat は 0〜8）。埋まっている席を頼むと `{"type":"error","code":"seat_taken"}` が返るので、次の席を頼み直します。ルームを作った人も同じように席に着けます
+ - アクションは `{"type":"action","action":"check|call|bet|fold|allin","amount":n}`。レイズは `bet` で、`amount` はそのラウンドで自分が置く合計額（例: 20 がベット済みのところで 60 に上げるなら `amount: 60`）
+-- ディーラーの操作は 2 つです。`{"type":"dealer","action":"deal"}` でハンドを配り、`{"type":"dealer","action":"reveal"}` でベットが締まったストリート（フロップ・ターン・リバー）を開きます。ディーラー以外が送ると `{"type":"error","code":"not_dealer"}` で、状態は変わりません
++- ディーラーの操作は 2 つです。`{"type":"dealer","action":"deal"}` でハンドを配り、`{"type":"dealer","action":"reveal"}` でベットが締まったストリート（フロップ・ターン・リバー）を開きます。権限は接続ではなくアカウントで決まるので、席に着いたディーラーの接続からも送れます。ディーラー以外が送ると `{"type":"error","code":"not_dealer"}` で、状態は変わりません
+ - 不正なアクションには `{"type":"error","code":"..."}` が返り、状態は変わりません
+ - 状態が変わるたび、各クライアントへ自分用に絞ったスナップショットが届きます。プレイヤーに他人の手札が届くことはありません。盤面（コミュニティカード）は卓で全員が読める公開情報なので、プレイヤーの state にも**開いた分だけ**が載り、ディーラーの `dealer_state` も同じく開いた分だけを運びます（開かれていないカードは誰にも届きません）
+-- state は画面がそのまま描くのに要るものを運びます。`smallBlind`・`bigBlind` はルームの設定、`seats` は席数、`hasDealer` はこの部屋にディーラーがいるかどうか（いる部屋では次のハンドをディーラーが配るので、ショーダウンは待ち時間を数えません）、`minBet` はこのラウンドで出せる最小の合計額、`handName` はショーダウンでの自分の役、`delta` はそのハンドで自分のスタックがどう動いたかです。`dealer_state` はそれに加えて `hand`・`awaitingReveal`（開くのを待っている）・`canDeal`（配れる人数がそろっている）・各席の `stack`/`bet`/`totalBet` を運びます
++- state は画面がそのまま描くのに要るものを運びます。`smallBlind`・`bigBlind` はルームの設定、`seats` は席数、`hasDealer` はこの部屋にディーラーがいるかどうか（いる部屋では次のハンドをディーラーが配るので、ショーダウンは待ち時間を数えません）、`dealer` はその席のプレイヤーがルームのディーラーであるときだけ `{ canDeal, canReveal }` が入り（他の席では `null`）、`minBet` はこのラウンドで出せる最小の合計額、`handName` はショーダウンでの自分の役、`delta` はそのハンドで自分のスタックがどう動いたかです。`dealer_state` はそれに加えて `hand`・`awaitingReveal`（開くのを待っている）・`canDeal`（配れる人数がそろっている）・各席の `stack`/`bet`/`totalBet` を運びます
+ 
+ ```js
+ // ブラウザのコンソールで（token は /api/auth/*/verify が返したもの）
+diff --git a/game/engine.test.ts b/game/engine.test.ts
+index bfaf36b..fba1636 100644
+--- a/game/engine.test.ts
++++ b/game/engine.test.ts
+@@ -377,10 +377,20 @@ describe('the dealer', () => {
+     expect(game.community).toEqual([])
+   })
+ 
+-  it('refuses the dealer a seat at its own table', () => {
++  it('seats the dealer at its own table, and still deals by hand', () => {
+     const game = createGame({ roomId: 'room', dealer: 'host' })
+-    expect(joinSeat(game, 0, 'host')).toEqual({ ok: false, code: 'is_dealer' })
+-    expect(joinSeat(game, 0, 'player')).toMatchObject({ ok: true })
++    const joined = joinSeat(game, 0, 'host')
++    if (!joined.ok) throw new Error(joined.code)
++    expect(joined.game.players.map((player) => player.playerId)).toEqual(['host'])
++    // Sitting down does not hand the room back its own deal: it is still the
++    // dealer's, so the hand waits for that account rather than for a timer.
++    expect(joined.game.dealer).toBe('host')
++    expect(canDeal(joined.game)).toBe(false)
++
++    const second = joinSeat(joined.game, 1, 'player')
++    if (!second.ok) throw new Error(second.code)
++    expect(canDeal(second.game)).toBe(true)
++    expect(startHand(second.game, lowRandom).phase).toBe('preflop')
+ 
+     // A room nobody owns seats whoever asks, including the identity that would
+     // have been its dealer.
+diff --git a/game/engine.ts b/game/engine.ts
+index 19c739f..42d084b 100644
+--- a/game/engine.ts
++++ b/game/engine.ts
+@@ -27,7 +27,6 @@ export type ErrorCode =
+   | 'cannot_check'
+   | 'not_enough_chips'
+   | 'nothing_to_reveal'
+-  | 'is_dealer'
+ 
+ export interface ActionResult {
+   action: ActionType
+@@ -72,9 +71,10 @@ export interface Game {
+   /** How many seats this room has. Never more than `MAX_SEATS`. */
+   seats: number
+   /**
+-   * The verified identity that opened the room. A dealer is not seated: it deals
+-   * each hand and opens each street, and the button is `button`, not this. Null
+-   * for a room nobody owns, which deals and opens itself.
++   * The verified identity that opened the room. It deals each hand and opens
++   * each street, from its own screen or from a seat it took itself, and the
++   * button is `button`, not this. Null for a room nobody owns, which deals and
++   * opens itself.
+    */
+   dealer: string | null
+   /** Betting has closed and the next street waits for the dealer to open it. */
+@@ -158,9 +158,6 @@ export function joinSeat(game: Game, seat: number, playerId: string | null): Out
+   if (!Number.isInteger(seat) || seat < 0 || seat >= game.seats) {
+     return { ok: false, code: 'seat_out_of_range' }
+   }
+-  // The room's owner runs the table from outside it. Sitting down would hand the
+-  // dealer its own seat back, and the board would be a player's phone again.
+-  if (game.dealer !== null && playerId === game.dealer) return { ok: false, code: 'is_dealer' }
+   if (playerAt(game, seat) !== null) return { ok: false, code: 'seat_taken' }
+   const next = clone(game)
+   next.players.push({
+@@ -356,6 +353,14 @@ export interface ClientState {
+    * need the fact, not the id.
+    */
+   hasDealer: boolean
++  /**
++   * The dealer's two moves, filled in for the one seat that is the room's dealer
++   * and null for every other. The dealer may sit down, and the screen it plays
++   * on then offers what its other screen does — the same account either way.
++   * Both flags are public facts (whether a hand may be dealt, and whether a
++   * street waits to be opened), so no seat learns anything the table hides.
++   */
++  dealer: { canDeal: boolean; canReveal: boolean } | null
+   holeCards: Card[]
+   /**
+    * The cards of the board that have been dealt so far, empty before the flop.
+@@ -398,12 +403,17 @@ export interface ClientState {
+  */
+ export function viewFor(game: Game, seat: number | null): ClientState {
+   const player = seat === null ? null : playerAt(game, seat)
++  // The deal waits for a person in a room with a dealer, and that person may be
++  // in one of the seats: the seat holding the dealer's account is the one told
++  // what the dealer may do, and no other seat is.
++  const dealing = player !== null && game.dealer !== null && player.playerId === game.dealer
+   return {
+     roomId: game.roomId,
+     phase: game.phase,
+     seat: player === null ? null : player.seat,
+     seats: game.seats,
+     hasDealer: game.dealer !== null,
++    dealer: dealing ? { canDeal: canDeal(game), canReveal: game.awaitingReveal } : null,
+     holeCards: player === null ? [] : [...player.hole],
+     community: [...game.community],
+     stack: player === null ? 0 : player.stack,
+diff --git a/game/view.test.ts b/game/view.test.ts
+index b6421bc..8c2cf10 100644
+--- a/game/view.test.ts
++++ b/game/view.test.ts
+@@ -33,6 +33,16 @@ function hosted(seats: number[]): Game {
+   return game
+ }
+ 
++/** A room with a dealer, playing in its own seat: the phone and the board are one account. */
++function dealerSeated(): Game {
++  const game = createGame({ roomId: 'room', dealer: 'host' })
++  const host = joinSeat(game, 0, 'host')
++  if (!host.ok) throw new Error(host.code)
++  const player = joinSeat(host.game, 1, 'player-1')
++  if (!player.ok) throw new Error(player.code)
++  return player.game
++}
++
+ function play(game: Game, seat: number, action: { action: 'check' | 'call' | 'fold' | 'allin' }): Game {
+   const outcome = act(game, seat, action)
+   if (!outcome.ok) throw new Error(`seat ${seat} ${action.action}: ${outcome.code}`)
+@@ -92,6 +102,7 @@ describe('the state a client is sent', () => {
+       'bigBlind',
+       'callAmount',
+       'community',
++      'dealer',
+       'delta',
+       'handName',
+       'hasDealer',
+@@ -128,6 +139,7 @@ describe('the state a client is sent', () => {
+       seat: null,
+       seats: 9,
+       hasDealer: false,
++      dealer: null,
+       holeCards: [],
+       community: [],
+       stack: 0,
+@@ -159,11 +171,34 @@ describe('the state a client is sent', () => {
+     expect(viewFor(startHand(hosted([0, 1]), lowRandom), 0).hasDealer).toBe(true)
+     expect(viewFor(startHand(table([0, 1]), lowRandom), 0).hasDealer).toBe(false)
+ 
+-    // The identity behind the dealer is the room's own business: it can seat
+-    // nobody, so no seat needs to know which account it is.
++    // The identity behind the dealer is the room's own business: a seat knows
++    // whether this room deals by hand, not which account does it.
+     const body = JSON.stringify(viewFor(startHand(hosted([0, 1]), lowRandom), 0))
+     expect(body).not.toContain('host')
+   })
++
++  it('offers the dealer’s moves to the dealer’s own seat and to no other', () => {
++    const seated = dealerSeated()
++    // Nothing is dealt and two players are seated, so the hand can start; the
++    // dealer's phone offers that, and no other phone is told about it.
++    expect(viewFor(seated, 0).dealer).toEqual({ canDeal: true, canReveal: false })
++    expect(viewFor(seated, 1).dealer).toBeNull()
++    expect(viewFor(seated, null).dealer).toBeNull()
++
++    // The betting closes on the players' own actions, and the street waits for
++    // the one seat that may open it.
++    const closed = play(play(startHand(seated, lowRandom), 0, { action: 'call' }), 1, {
++      action: 'check',
++    })
++    expect(closed.awaitingReveal).toBe(true)
++    expect(viewFor(closed, 0).dealer).toEqual({ canDeal: false, canReveal: true })
++    expect(viewFor(closed, 1).dealer).toBeNull()
++
++    // A room nobody owns has no dealer anywhere, and neither does a room whose
++    // dealer is not sitting in it.
++    expect(viewFor(startHand(table([0, 1]), lowRandom), 0).dealer).toBeNull()
++    expect(viewFor(startHand(hosted([0, 1]), lowRandom), 0).dealer).toBeNull()
++  })
+ })
+ 
+ describe('the showdown a client is sent', () => {
+diff --git a/src/dev/Gallery.tsx b/src/dev/Gallery.tsx
+index 55030b9..81fb778 100644
+--- a/src/dev/Gallery.tsx
++++ b/src/dev/Gallery.tsx
+@@ -41,6 +41,7 @@ const idle: TableState = {
+   seat: 3,
+   seats: 6,
+   hasDealer: false,
++  dealer: null,
+   holeCards: [
+     { rank: 14, suit: 's' },
+     { rank: 13, suit: 'h' },
+diff --git a/src/useRoom.ts b/src/useRoom.ts
+index 7e43dce..1678bad 100644
+--- a/src/useRoom.ts
++++ b/src/useRoom.ts
+@@ -60,10 +60,8 @@ export function useRoom(code: string, token: string | null) {
+         }
+       },
+       onError: (errorCode) => {
+-        // The room's creator holds no seat in it — the room answers a join from
+-        // the dealer with `is_dealer` — and the screen that token belongs on is
+-        // the board the hand is dealt from. Not a failure to report, and not a
+-        // code to put in front of somebody either.
++        // No longer sent — the room seats the dealer now — and kept only until
++        // the dealer screen asks for its own view.
+         if (errorCode === 'is_dealer') return go(path.dealer(code))
+         // A seat somebody else holds, or one past the end of this table, is
+         // refused rather than fatal: ask for the next one round, and give up
+diff --git a/test/hand-players.test.ts b/test/hand-players.test.ts
+index d3022c0..c524bfe 100644
+--- a/test/hand-players.test.ts
++++ b/test/hand-players.test.ts
+@@ -141,7 +141,7 @@ test(
+     // four accounts, and every hand begins when the dealer deals it.
+     const host = await register('Host')
+     const code = await newRoom(host.body.token, { smallBlind: 10, bigBlind: 20, seats: 4 })
+-    const dealer = await open<DealerWire>(host.body.token, code)
++    const dealer = await open<DealerWire>(host.body.token, code, 'dealer')
+     expect((await until(dealer, () => true)).type).toBe('dealer_state')
+ 
+     const table: Client[] = []
+@@ -214,7 +214,7 @@ test(
+     // belong to guests, and a guest's hand is nobody's statistics.
+     const host = await register('Host')
+     const code = await newRoom(host.body.token, { smallBlind: 10, bigBlind: 20, seats: 4 })
+-    const dealer = await open<DealerWire>(host.body.token, code)
++    const dealer = await open<DealerWire>(host.body.token, code, 'dealer')
+     await until(dealer, () => true)
+ 
+     const table = [
+diff --git a/test/room.test.ts b/test/room.test.ts
+index 75f923a..f2607ef 100644
+--- a/test/room.test.ts
++++ b/test/room.test.ts
+@@ -222,34 +222,111 @@ async function nextDealer(dealer: Client<DealerWire>, mark: number): Promise<Dea
+   return message.state as DealerWireState
+ }
+ 
+-test('the room creator is its dealer, and is sent the table rather than a seat', async () => {
++test('the room creator’s view is decided by the connection, not by the account', async () => {
+   const host = await register('Host')
+   const code = await newRoom(host.body.token, { smallBlind: 5, bigBlind: 10, seats: 2 })
+ 
+-  const dealer = await open<DealerWire>(host.body.token, code)
++  // The dealer's screen asks for the table.
++  const dealer = await open<DealerWire>(host.body.token, code, 'dealer')
+   expect(await until(dealer, () => true)).toMatchObject({
+     type: 'dealer_state',
+     state: { roomId: code, phase: 'waiting', players: [], community: [], canDeal: false },
+   })
+ 
+-  // The creator runs the table from outside it: a seat is refused, and says so
+-  // with a word of its own rather than the one a player hears from a taken seat.
+-  dealer.send({ type: 'join', seat: 0 })
+-  expect(await until(dealer, (m) => m.type === 'error')).toEqual({
++  // The same account opening the shared link is a player's, and it takes a seat
++  // like anybody: the room deals by hand either way.
++  const phone = await open(host.body.token, code)
++  expect((await until(phone, () => true)).type).toBe('state')
++  phone.send({ type: 'join', seat: 0 })
++  expect((await until(phone, (m) => m.state?.seat === 0)).state).toMatchObject({ seat: 0 })
++
++  // A reconnect lands on the same branch on whichever screen it opens.
++  const again = await open<DealerWire>(host.body.token, code, 'dealer')
++  expect((await until(again, () => true)).type).toBe('dealer_state')
++  const back = await open(host.body.token, code)
++  expect((await until(back, (m) => m.type === 'state')).state?.seat).toBe(0)
++})
++
++test('a player who asks for the dealer’s view is still a player', async () => {
++  const host = await register('Host')
++  const alice = await register('Alice')
++  const code = await newRoom(host.body.token, { smallBlind: 5, bigBlind: 10, seats: 2 })
++
++  const player = await open(alice.body.token, code, 'dealer')
++  expect((await until(player, () => true)).type).toBe('state')
++
++  // The view decides which snapshot a connection is sent, not what it may do:
++  // the dealer's authority stays with the account.
++  player.send({ type: 'dealer', action: 'deal' })
++  expect(await until(player, (m) => m.type === 'error')).toEqual({
+     type: 'error',
+-    code: 'is_dealer',
++    code: 'not_dealer',
+   })
+ 
+-  // A reconnect lands on the same branch: the room decides by the token alone.
+-  const again = await open<DealerWire>(host.body.token, code)
+-  expect((await until(again, () => true)).type).toBe('dealer_state')
++  player.send({ type: 'join', seat: 0 })
++  expect((await until(player, (m) => m.state?.seat === 0)).state?.seat).toBe(0)
+ })
+ 
++test(
++  'the dealer’s own seat is told what the dealer may do, and no other seat is',
++  async () => {
++    const host = await register('Host')
++    const alice = await register('Alice')
++    const code = await newRoom(host.body.token, { smallBlind: 5, bigBlind: 10, seats: 2 })
++    const dealer = await open<DealerWire>(host.body.token, code, 'dealer')
++    await until(dealer, (m) => m.type === 'dealer_state')
++
++    // One account, two connections: the board, and the shared link it will sit
++    // down on. Nothing is seated yet, so nothing is offered.
++    const phone = await open(host.body.token, code)
++    expect((await until(phone, (m) => m.type === 'state')).state?.dealer).toBeNull()
++    phone.send({ type: 'join', seat: 0 })
++    expect((await until(phone, (m) => m.state?.seat === 0)).state?.dealer).toEqual({
++      canDeal: false,
++      canReveal: false,
++    })
++
++    const player = await open(alice.body.token, code)
++    await until(player, (m) => m.type === 'state')
++    player.send({ type: 'join', seat: 1 })
++    // Two players are seated, so a hand can be dealt — but only the seat that is
++    // the dealer's account is told so.
++    expect((await until(player, (m) => m.state?.seat === 1)).state?.dealer).toBeNull()
++    expect((await until(phone, (m) => m.state?.dealer?.canDeal === true)).state?.dealer).toEqual({
++      canDeal: true,
++      canReveal: false,
++    })
++
++    // The same account deals from the seat it holds: the room still deals by
++    // hand, and the hand is the account's, not the connection's.
++    phone.send({ type: 'dealer', action: 'deal' })
++    const dealt = await until(phone, (m) => m.state?.phase === 'preflop')
++    expect(dealt.state?.holeCards).toHaveLength(2)
++    expect(dealt.state?.dealer).toEqual({ canDeal: false, canReveal: false })
++    await until(dealer, (m) => m.state?.phase === 'preflop')
++
++    // Preflop closes on the players' own actions, and the only screen that may
++    // open the street is told there is one waiting.
++    await act(phone, { action: 'call' })
++    expect((await act(player, { action: 'check' })).phase).toBe('preflop')
++    expect((await until(phone, (m) => m.state?.dealer?.canReveal === true)).state?.dealer).toEqual({
++      canDeal: false,
++      canReveal: true,
++    })
++
++    phone.send({ type: 'dealer', action: 'reveal' })
++    const flop = await until(phone, (m) => m.state?.phase === 'flop')
++    expect(flop.state?.community).toHaveLength(3)
++    expect(flop.state?.dealer).toEqual({ canDeal: false, canReveal: false })
++  },
++  30_000,
++)
++
+ test('only the dealer deals and opens, and a player who asks is refused', async () => {
+   const host = await register('Host')
+   const alice = await register('Alice')
+   const code = await newRoom(host.body.token, { smallBlind: 5, bigBlind: 10, seats: 2 })
+-  const dealer = await open<DealerWire>(host.body.token, code)
++  const dealer = await open<DealerWire>(host.body.token, code, 'dealer')
+   await until(dealer, () => true)
+ 
+   const player = await open(alice.body.token, code)
+@@ -280,7 +357,7 @@ test(
+   async () => {
+     const host = await register('Host')
+     const code = await newRoom(host.body.token, { smallBlind: 5, bigBlind: 10, seats: 2 })
+-    const dealer = await open<DealerWire>(host.body.token, code)
++    const dealer = await open<DealerWire>(host.body.token, code, 'dealer')
+     await until(dealer, () => true)
+ 
+     const table: Client[] = []
+@@ -362,7 +439,7 @@ test(
+ test('a room with a dealer never arms a hand of its own', async () => {
+   const host = await register('Host')
+   const code = await newRoom(host.body.token, { smallBlind: 5, bigBlind: 10, seats: 2 })
+-  const dealer = await open<DealerWire>(host.body.token, code)
++  const dealer = await open<DealerWire>(host.body.token, code, 'dealer')
+   await until(dealer, () => true)
+   for (const [seat, player] of [await guest(), await guest()].entries()) {
+     const client = await open(player.token, code)
+diff --git a/test/rooms.test.ts b/test/rooms.test.ts
+index 37b7c2d..689266a 100644
+--- a/test/rooms.test.ts
++++ b/test/rooms.test.ts
+@@ -63,10 +63,10 @@ test('the room plays the blinds it was created with, not the ones a socket asks
+     await create(session.token, { smallBlind: 5, bigBlind: 10, seats: 4 })
+   ).json()) as Created
+ 
+-  // Bob made the room, so Bob's connection is the dealer's: the whole table,
++  // Bob made the room, so the shared link is Bob's own screen: a player's state,
+   // playing the blinds the room was created with.
+   const first = await firstMessage(created.code, session.token)
+-  expect(first.type).toBe('dealer_state')
++  expect(first.type).toBe('state')
+   expect(first.state).toMatchObject({ roomId: created.code, smallBlind: 5, bigBlind: 10 })
+ })
+ 
+diff --git a/test/table.ts b/test/table.ts
+index 7278713..b06ff4c 100644
+--- a/test/table.ts
++++ b/test/table.ts
+@@ -16,6 +16,8 @@ export interface WireState {
+   isTurn: boolean
+   callAmount: number
+   actionResult: unknown
++  /** The dealer's moves, for the one seat whose account is the room's dealer. */
++  dealer: { canDeal: boolean; canReveal: boolean } | null
+ }
+ 
+ /** The messages a player's socket receives. */
+@@ -81,8 +83,10 @@ export async function newRoom(
+ 
+ /**
+  * A room socket that keeps everything it is sent, so a test can read back. What
+- * arrives is decided by the token: a player is sent `state`, and the room's
+- * creator `dealer_state`.
++ * arrives is decided by the connection: a player is sent `state`, and a
++ * connection that asks for `view=dealer` is sent the table — as long as its
++ * account is the room's dealer. Without the argument the connection is a
++ * player's, whatever account it carries.
+  */
+ export interface Client<M = Wire> {
+   socket: WebSocket
+@@ -90,8 +94,15 @@ export interface Client<M = Wire> {
+   send: (message: unknown) => void
+ }
+ 
+-export async function open<M = Wire>(token: string, room: string): Promise<Client<M>> {
+-  const response = await SELF.fetch(`${ORIGIN}/api/rooms/${room}/ws?token=${token}`, {
++export async function open<M = Wire>(
++  token: string,
++  room: string,
++  view?: 'dealer',
++): Promise<Client<M>> {
++  const url = new URL(`${ORIGIN}/api/rooms/${room}/ws`)
++  url.searchParams.set('token', token)
++  if (view !== undefined) url.searchParams.set('view', view)
++  const response = await SELF.fetch(url.toString(), {
+     headers: { Upgrade: 'websocket' },
+   })
+   expect(response.status).toBe(101)
+diff --git a/test/ws.test.ts b/test/ws.test.ts
+index 89899f1..a00e444 100644
+--- a/test/ws.test.ts
++++ b/test/ws.test.ts
+@@ -38,6 +38,7 @@ test('a signed-in player reaches the room with the token in the query string', a
+       seat: null,
+       seats: 9,
+       hasDealer: false,
++      dealer: null,
+       holeCards: [],
+       community: [],
+       stack: 0,
+diff --git a/worker/room.ts b/worker/room.ts
+index 880d90d..381680b 100644
+--- a/worker/room.ts
++++ b/worker/room.ts
+@@ -34,10 +34,19 @@ const DEALER_ACTIONS: readonly string[] = ['deal', 'reveal']
+ /** Error codes on the wire: the rules' own, plus the ones only a socket sees. */
+ type WireCode = ErrorCode | 'invalid_message' | 'not_dealer'
+ 
++/** Which of the two roles a connection holds: the dealer's board, or a seat. */
++type View = 'dealer' | 'player'
++
+ /** Per-socket state, written with the Hibernation API so it outlives eviction. */
+ interface Attachment {
+   seat: number | null
+   playerId: string
++  /**
++   * Decided by the connection rather than by the account, because the dealer's
++   * account has two of them: the shared link it sits down on, and the board it
++   * deals from, which asks for `view=dealer`.
++   */
++  view: View
+ }
+ 
+ /** Everything this object owns, under one storage key. */
+@@ -114,15 +123,20 @@ export class Room extends DurableObject<Env> {
+     // hibernate between messages instead of billing for an idle room.
+     this.ctx.acceptWebSocket(pair[1])
+ 
+-    // A player who already holds a seat lands back on it, so a reconnect is
+-    // complete once this first snapshot arrives. The dealer holds no seat and
+-    // is sent the table instead — the same branch on a reconnect as on a first
+-    // connection, because the room decides by the token and nothing else.
+-    const dealer = this.isDealer(playerId)
+-    const seat = dealer ? null : (playerById(game, playerId)?.seat ?? null)
+-    pair[1].serializeAttachment({ seat, playerId } satisfies Attachment)
+-    if (dealer) this.sendDealer(pair[1], dealerViewFor(game))
+-    else this.send(pair[1], viewFor(game, seat))
++    // The role belongs to the connection: the shared link is a player's screen
++    // even when the account it carries opened the room, and the board asks for
++    // its own view. A seat comes back through `playerById` on a player's
++    // connection, and the board holds none.
++    const view: View =
++      new URL(request.url).searchParams.get('view') === 'dealer' ? 'dealer' : 'player'
++    const seat = view === 'player' ? (playerById(game, playerId)?.seat ?? null) : null
++    const attachment: Attachment = { seat, playerId, view }
++    pair[1].serializeAttachment(attachment)
++    if (this.isBoard(attachment)) {
++      this.sendDealer(pair[1], dealerViewFor(game))
++    } else {
++      this.send(pair[1], viewFor(game, seat))
++    }
+ 
+     return new Response(null, { status: 101, webSocket: pair[0] })
+   }
+@@ -376,9 +390,9 @@ export class Room extends DurableObject<Env> {
+       // A socket that closed between the change and this broadcast must not
+       // cost the players after it their snapshot.
+       try {
+-        const { seat, playerId } = this.attachmentOf(socket)
+-        if (this.isDealer(playerId)) this.sendDealer(socket, dealerViewFor(room.game))
+-        else this.send(socket, viewFor(room.game, seat))
++        const attachment = this.attachmentOf(socket)
++        if (this.isBoard(attachment)) this.sendDealer(socket, dealerViewFor(room.game))
++        else this.send(socket, viewFor(room.game, attachment.seat))
+       } catch {
+         continue
+       }
+@@ -399,6 +413,16 @@ export class Room extends DurableObject<Env> {
+     return dealer !== null && dealer === playerId
+   }
+ 
++  /**
++   * Whether a connection is the board: it asked for the dealer's view, and the
++   * account it carries is the room's dealer. Any other connection is a player's,
++   * even when it asked — what a seat may do is decided by `isDealer` alone, so a
++   * player who adds `view=dealer` to the link is handed their own snapshot.
++   */
++  private isBoard(attachment: Attachment): boolean {
++    return attachment.view === 'dealer' && this.isDealer(attachment.playerId)
++  }
++
+   private fail(socket: WebSocket, code: WireCode): void {
+     socket.send(JSON.stringify({ type: 'error', code }))
+   }
+@@ -407,7 +431,7 @@ export class Room extends DurableObject<Env> {
+     // Written in `fetch` before the socket is handed back, so the fallback is
+     // only reached by a socket that never got one.
+     const stored = socket.deserializeAttachment() as Attachment | null
+-    return stored ?? { seat: null, playerId: '' }
++    return stored ?? { seat: null, playerId: '', view: 'player' }
+   }
+ 
+   /** A seat is live while a socket holds it. */
