@@ -1,0 +1,7 @@
+
+  VITE v8.4.2  ready in 2285 ms
+
+  ➜  Local:   http://localhost:5199/
+  ➜  Network: use --host to expose
+  ➜  Debug:   http://localhost:5199/__debug
+7:25:56 PM [vite] (client) hmr update /src/screens/Dealer.tsx
