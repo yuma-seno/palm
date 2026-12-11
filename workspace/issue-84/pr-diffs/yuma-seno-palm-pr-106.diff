@@ -1,8 +1,8 @@
 diff --git a/README.md b/README.md
-index 204b32c..ce26bb6 100644
+index 7fb1a83..8bf34ae 100644
 --- a/README.md
 +++ b/README.md
-@@ -56,7 +56,7 @@ npm run dev        # http://localhost:5173/
+@@ -57,7 +57,7 @@ npm run dev        # http://localhost:5173/
  
  対局画面（`/r/<code>`）とディーラー画面（`/r/<code>/dealer`）はブラウザの戻るで抜けません。ルームに入ったときに履歴へ自分の URL をもう 1 つ積み、`popstate` で戻ってきたらそれを積み直します（規則は `src/backGuard.ts`、履歴を触るのは `src/router.ts` の `useRoomBackGuard`）。積み直すとき戻った先の履歴は捨てられるので、戻るを連打しても履歴は増えません。iOS Safari のエッジスワイプも Android の戻るも `popstate` として届くため、同じように留まります。出るのはアプリの中の操作（ショーダウンとディーラー画面の「ルームを出る」、着席待ちの退出）だけで、これらは今までどおり `go(path.home)` で出ます。他の画面の戻るは変わりません。
  
@@ -11,7 +11,7 @@ index 204b32c..ce26bb6 100644
  
  ### ジェスチャー
  
-@@ -109,19 +109,19 @@ printf 'AUTH_SECRET=%s\n' "$(openssl rand -hex 32)" > .dev.vars
+@@ -117,20 +117,20 @@ printf 'AUTH_SECRET=%s\n' "$(openssl rand -hex 32)" > .dev.vars
  
  ### ルームと WebSocket
  
@@ -27,8 +27,9 @@ index 204b32c..ce26bb6 100644
 +- 接続すると必ず 1 通スナップショットが返ります。既定はプレイヤー向けの `{"type":"state","state":{...}}` で、接続 URL に `view=dealer` を付けるとルーム全体の `{"type":"dealer_state","state":{...}}` になります。ただしそれはルームを作ったアカウントの接続だけで、他のアカウントが付けてもプレイヤー扱いのままです。再接続の復帰はこの 1 通で完結します
 +- 席に着くには `{"type":"join","seat":0}`（seat は 0〜8）。埋まっている席を頼むと `{"type":"error","code":"seat_taken"}` が返るので、次の席を頼み直します。ルームを作った人も同じように席に着けます
  - アクションは `{"type":"action","action":"check|call|bet|fold|allin","amount":n}`。レイズは `bet` で、`amount` はそのラウンドで自分が置く合計額（例: 20 がベット済みのところで 60 に上げるなら `amount: 60`）
--- ディーラーの操作は 2 つです。`{"type":"dealer","action":"deal"}` でハンドを配り、`{"type":"dealer","action":"reveal"}` でベットが締まったストリート（フロップ・ターン・リバー）を開きます。ディーラー以外が送ると `{"type":"error","code":"not_dealer"}` で、状態は変わりません
-+- ディーラーの操作は 2 つです。`{"type":"dealer","action":"deal"}` でハンドを配り、`{"type":"dealer","action":"reveal"}` でベットが締まったストリート（フロップ・ターン・リバー）を開きます。権限は接続ではなくアカウントで決まるので、席に着いたディーラーの接続からも送れます。ディーラー以外が送ると `{"type":"error","code":"not_dealer"}` で、状態は変わりません
+-- ディーラーの操作は 3 つです。`{"type":"dealer","action":"deal"}` でハンドを配り、`{"type":"dealer","action":"reveal"}` でベットが締まったストリート（フロップ・ターン・リバー）を開き、`{"type":"dealer","action":"close"}` で卓をお開きにします。お開きでは全員に `{"type":"room_closed"}` が届いたあと接続が閉じ、そのコードはもうルームになりません（同じコードへの接続にも `room_closed` が返ります）。ディーラー以外が送ると `{"type":"error","code":"not_dealer"}` で、状態は変わりません
++- ディーラーの操作は 3 つです。`{"type":"dealer","action":"deal"}` でハンドを配り、`{"type":"dealer","action":"reveal"}` でベットが締まったストリート（フロップ・ターン・リバー）を開き、`{"type":"dealer","action":"close"}` で卓をお開きにします。お開きでは全員に `{"type":"room_closed"}` が届いたあと接続が閉じ、そのコードはもうルームになりません（同じコードへの接続にも `room_closed` が返ります）。権限は接続ではなくアカウントで決まるので、席に着いたディーラーの接続からも送れます。ディーラー以外が送ると `{"type":"error","code":"not_dealer"}` で、状態は変わりません
+ - 退室は `{"type":"leave"}`。socket をただ閉じるのは切断で、席は再接続のために残りますが、`leave` は席を返します。ハンドの途中で退室するとフォールド扱いになり、すでにポットへ入れたチップは残り、ハンドが決着したところで席が消えます。着席者が 1 人だけの卓には次のハンドが配られません
  - 不正なアクションには `{"type":"error","code":"..."}` が返り、状態は変わりません
  - 状態が変わるたび、各クライアントへ自分用に絞ったスナップショットが届きます。プレイヤーに他人の手札が届くことはありません。盤面（コミュニティカード）は卓で全員が読める公開情報なので、プレイヤーの state にも**開いた分だけ**が載り、ディーラーの `dealer_state` も同じく開いた分だけを運びます（開かれていないカードは誰にも届きません）
 -- state は画面がそのまま描くのに要るものを運びます。`smallBlind`・`bigBlind` はルームの設定、`seats` は席数、`hasDealer` はこの部屋にディーラーがいるかどうか（いる部屋では次のハンドをディーラーが配るので、ショーダウンは待ち時間を数えません）、`minBet` はこのラウンドで出せる最小の合計額、`handName` はショーダウンでの自分の役、`delta` はそのハンドで自分のスタックがどう動いたかです。`dealer_state` はそれに加えて `hand`・`awaitingReveal`（開くのを待っている）・`canDeal`（配れる人数がそろっている）・各席の `stack`/`bet`/`totalBet` を運びます
@@ -36,20 +37,20 @@ index 204b32c..ce26bb6 100644
  
  ```js
  // ブラウザのコンソールで（token は /api/auth/*/verify が返したもの）
-@@ -139,7 +139,7 @@ Worker は検証に通ったリクエストへ `X-User-Id` ヘッダを付けて
+@@ -150,7 +150,7 @@ Worker は検証に通ったリクエストへ `X-User-Id` ヘッダを付けて
  
  ### 開発用ギャラリー
  
--`npm run dev` のあと `/dev/?s=05` を開くと、固定のデータで 1 画面ずつ出せます。使えるのは `01`・`01m`・`02`〜`09d`・`10`〜`12f` で、`01m` はログイン後のトップ、`12` は成績（ハンドあり）、`12e` はその 0 ハンドの表示、`12f` は成績の読み込みに失敗した表示、`11` は対局後のアカウント誘導、`05`・`06`・`10` は同じ対局画面（`06` は自分の番、`10` はヒントを重ねたところ、`06n` はコール額 0 でノックが効く状態）、`07` は手札をめくったところ、`07f` はフォールドのアーム中、`08` はチップを運んでいるところ、`08p` はその確定ライン越え、`09c` はショーダウンの退出確認中、`09d` はディーラー付きの部屋のショーダウン（次のハンドを待つバーが出ない）です。`04c`・`04w` は退出の確認中（`04w` はゲストが対局中に出るときの一文つき）です。開発ビルドにだけ入り、`vite build` の成果物には入りません。デザインのモックと同じセーフエリア（上 59px / 下 34px）を当ててあるので、スクリーンショットの比較に使えます。
-+`npm run dev` のあと `/dev/?s=05` を開くと、固定のデータで 1 画面ずつ出せます。使えるのは `01`・`01m`・`02`〜`09e`・`10`〜`12f` で、`01m` はログイン後のトップ、`12` は成績（ハンドあり）、`12e` はその 0 ハンドの表示、`12f` は成績の読み込みに失敗した表示、`11` は対局後のアカウント誘導、`05`・`06`・`10` は同じ対局画面（`06` は自分の番、`10` はヒントを重ねたところ、`06n` はコール額 0 でノックが効く状態）、`07` は手札をめくったところ、`07f` はフォールドのアーム中、`08` はチップを運んでいるところ、`08p` はその確定ライン越え、`09c` はショーダウンの退出確認中、`09d` はディーラー付きの部屋のショーダウン（次のハンドを待つバーが出ない）です。`04c`・`04w` は退出の確認中（`04w` はゲストが対局中に出るときの一文つき）、`04d`・`05r`・`09e` はディーラーのアカウントが席に着いている画面（着席待ちの「配る」、場を開くの待ち、ショーダウンの「次のハンドを配る」）です。開発ビルドにだけ入り、`vite build` の成果物には入りません。デザインのモックと同じセーフエリア（上 59px / 下 34px）を当ててあるので、スクリーンショットの比較に使えます。
+-`npm run dev` のあと `/dev/?s=05` を開くと、固定のデータで 1 画面ずつ出せます。使えるのは `01`・`01m`・`02`〜`09d`・`10`〜`12f` で、`01m` はログイン後のトップ、`12` は成績（ハンドあり）、`12e` はその 0 ハンドの表示、`12f` は成績の読み込みに失敗した表示、`11` は対局後のアカウント誘導、`05`・`06`・`10` は同じ対局画面（`06` は自分の番、`10` はヒントを重ねたところ、`06n` はコール額 0 でノックが効く状態）、`07` は手札をめくったところ、`07f` はフォールドのアーム中、`08` はチップを運んでいるところ、`08p` はその確定ライン越え、`09c` はショーダウンの退出確認中、`09d` はディーラー付きの部屋のショーダウン（次のハンドを待つバーが出ない）です。`04c`・`04w` は退出の確認中（`04w` はゲストが対局中に出るときの一文つき）です。`05f` はフォールドしたあとの対局画面（手札のあった場所に「フォールド」が残ります）、`dealer` はディーラー画面で、こちらは窓を横向きにすると出ます。開発ビルドにだけ入り、`vite build` の成果物には入りません。デザインのモックと同じセーフエリア（上 59px / 下 34px）を当ててあるので、スクリーンショットの比較に使えます。
++`npm run dev` のあと `/dev/?s=05` を開くと、固定のデータで 1 画面ずつ出せます。使えるのは `01`・`01m`・`02`〜`09e`・`10`〜`12f` で、`01m` はログイン後のトップ、`12` は成績（ハンドあり）、`12e` はその 0 ハンドの表示、`12f` は成績の読み込みに失敗した表示、`11` は対局後のアカウント誘導、`05`・`06`・`10` は同じ対局画面（`06` は自分の番、`10` はヒントを重ねたところ、`06n` はコール額 0 でノックが効く状態）、`07` は手札をめくったところ、`07f` はフォールドのアーム中、`08` はチップを運んでいるところ、`08p` はその確定ライン越え、`09c` はショーダウンの退出確認中、`09d` はディーラー付きの部屋のショーダウン（次のハンドを待つバーが出ない）です。`04c`・`04w` は退出の確認中（`04w` はゲストが対局中に出るときの一文つき）、`04d`・`05r`・`09e` はディーラーのアカウントが席に着いている画面（着席待ちの「配る」、場を開くの待ち、ショーダウンの「次のハンドを配る」）、`05f` はフォールドしたあとの対局画面（手札のあった場所に「フォールド」が残ります）、`dealer` はディーラー画面で、こちらは窓を横向きにすると出ます。開発ビルドにだけ入り、`vite build` の成果物には入りません。デザインのモックと同じセーフエリア（上 59px / 下 34px）を当ててあるので、スクリーンショットの比較に使えます。
  
  ### オフライン
  
 diff --git a/game/engine.test.ts b/game/engine.test.ts
-index bfaf36b..18183f4 100644
+index 9913f5b..ef81c24 100644
 --- a/game/engine.test.ts
 +++ b/game/engine.test.ts
-@@ -27,7 +27,7 @@ function table(seats: number[], stacks?: number[]): Game {
+@@ -28,7 +28,7 @@ function table(seats: number[], stacks?: number[]): Game {
    return game
  }
  
@@ -58,7 +59,7 @@ index bfaf36b..18183f4 100644
  function hosted(seats: number[]): Game {
    let game = createGame({ roomId: 'room', dealer: 'host' })
    for (const seat of seats) {
-@@ -377,10 +377,20 @@ describe('the dealer', () => {
+@@ -378,10 +378,20 @@ describe('the dealer', () => {
      expect(game.community).toEqual([])
    })
  
@@ -83,7 +84,7 @@ index bfaf36b..18183f4 100644
      // A room nobody owns seats whoever asks, including the identity that would
      // have been its dealer.
 diff --git a/game/engine.ts b/game/engine.ts
-index 19c739f..42d084b 100644
+index 5dd2dd2..c6669cc 100644
 --- a/game/engine.ts
 +++ b/game/engine.ts
 @@ -27,7 +27,6 @@ export type ErrorCode =
@@ -94,7 +95,7 @@ index 19c739f..42d084b 100644
  
  export interface ActionResult {
    action: ActionType
-@@ -72,9 +71,10 @@ export interface Game {
+@@ -78,9 +77,10 @@ export interface Game {
    /** How many seats this room has. Never more than `MAX_SEATS`. */
    seats: number
    /**
@@ -108,7 +109,7 @@ index 19c739f..42d084b 100644
     */
    dealer: string | null
    /** Betting has closed and the next street waits for the dealer to open it. */
-@@ -158,9 +158,6 @@ export function joinSeat(game: Game, seat: number, playerId: string | null): Out
+@@ -164,9 +164,6 @@ export function joinSeat(game: Game, seat: number, playerId: string | null): Out
    if (!Number.isInteger(seat) || seat < 0 || seat >= game.seats) {
      return { ok: false, code: 'seat_out_of_range' }
    }
@@ -118,7 +119,7 @@ index 19c739f..42d084b 100644
    if (playerAt(game, seat) !== null) return { ok: false, code: 'seat_taken' }
    const next = clone(game)
    next.players.push({
-@@ -356,6 +353,14 @@ export interface ClientState {
+@@ -396,6 +393,14 @@ export interface ClientState {
     * need the fact, not the id.
     */
    hasDealer: boolean
@@ -133,7 +134,7 @@ index 19c739f..42d084b 100644
    holeCards: Card[]
    /**
     * The cards of the board that have been dealt so far, empty before the flop.
-@@ -398,12 +403,17 @@ export interface ClientState {
+@@ -454,12 +459,17 @@ export interface ClientState {
   */
  export function viewFor(game: Game, seat: number | null): ClientState {
    const player = seat === null ? null : playerAt(game, seat)
@@ -152,7 +153,7 @@ index 19c739f..42d084b 100644
      community: [...game.community],
      stack: player === null ? 0 : player.stack,
 diff --git a/game/view.test.ts b/game/view.test.ts
-index b6421bc..8c2cf10 100644
+index f86477b..2d362fb 100644
 --- a/game/view.test.ts
 +++ b/game/view.test.ts
 @@ -33,6 +33,16 @@ function hosted(seats: number[]): Game {
@@ -172,15 +173,15 @@ index b6421bc..8c2cf10 100644
  function play(game: Game, seat: number, action: { action: 'check' | 'call' | 'fold' | 'allin' }): Game {
    const outcome = act(game, seat, action)
    if (!outcome.ok) throw new Error(`seat ${seat} ${action.action}: ${outcome.code}`)
-@@ -92,6 +102,7 @@ describe('the state a client is sent', () => {
-       'bigBlind',
+@@ -93,6 +103,7 @@ describe('the state a client is sent', () => {
        'callAmount',
        'community',
+       'currentBet',
 +      'dealer',
        'delta',
        'handName',
        'hasDealer',
-@@ -128,6 +139,7 @@ describe('the state a client is sent', () => {
+@@ -143,6 +154,7 @@ describe('the state a client is sent', () => {
        seat: null,
        seats: 9,
        hasDealer: false,
@@ -188,7 +189,7 @@ index b6421bc..8c2cf10 100644
        holeCards: [],
        community: [],
        stack: 0,
-@@ -159,11 +171,34 @@ describe('the state a client is sent', () => {
+@@ -176,11 +188,34 @@ describe('the state a client is sent', () => {
      expect(viewFor(startHand(hosted([0, 1]), lowRandom), 0).hasDealer).toBe(true)
      expect(viewFor(startHand(table([0, 1]), lowRandom), 0).hasDealer).toBe(false)
  
@@ -226,10 +227,10 @@ index b6421bc..8c2cf10 100644
  
  describe('the showdown a client is sent', () => {
 diff --git a/src/App.tsx b/src/App.tsx
-index 16938c5..9086213 100644
+index ffe6ec3..d6a9182 100644
 --- a/src/App.tsx
 +++ b/src/App.tsx
-@@ -24,6 +24,7 @@ import { Felt } from './ui/Felt'
+@@ -25,6 +25,7 @@ import { Felt } from './ui/Felt'
  import { LeaveConfirm } from './ui/LeaveConfirm'
  import { LiveEdge } from './ui/LiveEdge'
  import type { Action } from './game'
@@ -237,7 +238,7 @@ index 16938c5..9086213 100644
  
  const HINT_KEY = 'palm.hint'
  
-@@ -60,8 +61,10 @@ export default function App() {
+@@ -61,8 +62,10 @@ export default function App() {
    if (route.name === 'room') {
      return <RoomRoute code={route.code} session={session} />
    }
@@ -250,16 +251,19 @@ index 16938c5..9086213 100644
    if (route.name === 'dealer') {
      return session ? (
        <DealerRoute code={route.code} session={session} />
-@@ -199,7 +202,7 @@ function DealerRoute({ code, session }: { code: string; session: Session }) {
+@@ -205,7 +208,10 @@ function DealerRoute({ code, session }: { code: string; session: Session }) {
  
  function RoomRoute({ code, session }: { code: string; session: Session | null }) {
    const player = usePlayerToken(session)
--  const { state, connection, error, act } = useRoom(code, player.token)
-+  const { state, connection, error, act, deal, reveal } = useRoom(code, player.token)
+-  const { state, connection, error, closed, act, leave: leaveRoom } = useRoom(code, player.token)
++  const { state, connection, error, closed, act, leave: leaveRoom, deal, reveal } = useRoom(
++    code,
++    player.token,
++  )
    const [hintSeen, setHintSeen] = useState(() => localStorage.getItem(HINT_KEY) === 'seen')
  
    // The way out of a room is on its screens, not on the browser's back button —
-@@ -215,6 +218,10 @@ function RoomRoute({ code, session }: { code: string; session: Session | null })
+@@ -221,6 +227,10 @@ function RoomRoute({ code, session }: { code: string; session: Session | null })
      setHintSeen(true)
    }, [])
  
@@ -270,7 +274,7 @@ index 16938c5..9086213 100644
    // Walking out of a room this player dealt into is what the top's account
    // offer is for; walking out of one they never sat down in is the same as
    // closing the app, and leaves no invitation behind.
-@@ -259,9 +266,24 @@ function RoomRoute({ code, session }: { code: string; session: Session | null })
+@@ -270,9 +280,24 @@ function RoomRoute({ code, session }: { code: string; session: Session | null })
    }
  
    if (state.phase === 'waiting')
@@ -297,7 +301,7 @@ index 16938c5..9086213 100644
  
    const send = (action: Action, amount?: number) => act(action, amount)
  
-@@ -270,6 +292,7 @@ function RoomRoute({ code, session }: { code: string; session: Session | null })
+@@ -281,6 +306,7 @@ function RoomRoute({ code, session }: { code: string; session: Session | null })
        state={state}
        showHint={!hintSeen && state.isTurn}
        onAction={send}
@@ -399,10 +403,10 @@ index 0000000..d4063a5
 +  return null
 +}
 diff --git a/src/dev/Gallery.tsx b/src/dev/Gallery.tsx
-index 55030b9..6b4160b 100644
+index 33893ab..3ccff7d 100644
 --- a/src/dev/Gallery.tsx
 +++ b/src/dev/Gallery.tsx
-@@ -32,6 +32,10 @@ import type { PlayerStats } from '../../game/stats'
+@@ -33,6 +33,10 @@ import type { PlayerStats } from '../../game/stats'
   * the showdown's, and the statistics screen after the read failed. They are
   * injected (`armed`, `failed`), not tapped, for the same reason.
   *
@@ -410,10 +414,10 @@ index 55030b9..6b4160b 100644
 + * account in the seat, which is the one case the deal and the reveal are shown
 + * in at all.
 + *
-  * The state below is the Room's own `ClientState`: a screen added here cannot be
-  * given a field the server does not send.
-  */
-@@ -41,6 +45,7 @@ const idle: TableState = {
+  * `dealer` is the room creator's board — the one screen that is not a phone
+  * held upright, so it needs a window wider than it is tall.
+  *
+@@ -45,6 +49,7 @@ const idle: TableState = {
    seat: 3,
    seats: 6,
    hasDealer: false,
@@ -421,7 +425,7 @@ index 55030b9..6b4160b 100644
    holeCards: [
      { rank: 14, suit: 's' },
      { rank: 13, suit: 'h' },
-@@ -62,6 +67,9 @@ const room: Room = { code: '7QF2', smallBlind: 25, bigBlind: 50, seats: 6 }
+@@ -103,6 +108,9 @@ const board: DealerState = {
  
  const noop = () => undefined
  
@@ -431,7 +435,7 @@ index 55030b9..6b4160b 100644
  /** 128 hands as a player's statistics read once they add up. */
  const played: PlayerStats = {
    hands: 128,
-@@ -104,24 +112,46 @@ const screens: Record<string, ReactNode> = {
+@@ -145,27 +153,51 @@ const screens: Record<string, ReactNode> = {
    '01m': <Me onCreate={noop} onJoin={noop} onStats={noop} />,
    '02': <RoomCreate room={room} ready={false} error={null} onStart={noop} />,
    '03': <JoinScan onJoin={noop} onClose={noop} />,
@@ -439,7 +443,6 @@ index 55030b9..6b4160b 100644
 -  '04c': <SeatWait seat={3} onLeave={noop} armed />,
 -  '04w': <SeatWait seat={3} onLeave={noop} armed warnLostSeat />,
 -  '05': <Table state={idle} showHint={false} onAction={noop} onHintDone={noop} />,
--  '06': <Table state={{ ...idle, isTurn: true }} showHint={false} onAction={(a, n) => console.log('action', a, n)} onHintDone={noop} />,
 +  '04': <SeatWait seat={3} dealer={null} {...dealerMoves} onLeave={noop} />,
 +  '04c': <SeatWait seat={3} dealer={null} {...dealerMoves} armed onLeave={noop} />,
 +  '04w': <SeatWait seat={3} dealer={null} {...dealerMoves} armed warnLostSeat onLeave={noop} />,
@@ -465,6 +468,13 @@ index 55030b9..6b4160b 100644
 +      onHintDone={noop}
 +    />
 +  ),
+   // 05f is the hand already folded: the cards are gone and the word is what the
+   // other seats see for the rest of the hand.
+-  '05f': <Table state={idle} folded showHint={false} onAction={noop} onHintDone={noop} />,
+-  '06': <Table state={{ ...idle, isTurn: true }} showHint={false} onAction={(a, n) => console.log('action', a, n)} onHintDone={noop} />,
++  '05f': (
++    <Table state={idle} folded showHint={false} onAction={noop} {...dealerMoves} onHintDone={noop} />
++  ),
 +  '06': <Table state={{ ...idle, isTurn: true }} showHint={false} onAction={(a, n) => console.log('action', a, n)} {...dealerMoves} onHintDone={noop} />,
    '06n': (
      <Table
@@ -485,7 +495,7 @@ index 55030b9..6b4160b 100644
    ),
    // 07s is 07 with a straight flush on the river: the longest row the odds
    // panel ever draws, beside the cards it must not touch.
-@@ -146,6 +176,7 @@ const screens: Record<string, ReactNode> = {
+@@ -190,6 +222,7 @@ const screens: Record<string, ReactNode> = {
        peek
        showHint={false}
        onAction={noop}
@@ -493,7 +503,7 @@ index 55030b9..6b4160b 100644
        onHintDone={noop}
      />
    ),
-@@ -155,6 +186,7 @@ const screens: Record<string, ReactNode> = {
+@@ -199,6 +232,7 @@ const screens: Record<string, ReactNode> = {
        carried={{ drag: { kind: 'bet', x: 195, y: 430, amount: 375, past: false }, from: { x: 348, y: 792 } }}
        showHint={false}
        onAction={noop}
@@ -501,7 +511,7 @@ index 55030b9..6b4160b 100644
        onHintDone={noop}
      />
    ),
-@@ -164,12 +196,14 @@ const screens: Record<string, ReactNode> = {
+@@ -208,12 +242,14 @@ const screens: Record<string, ReactNode> = {
        carried={{ drag: { kind: 'bet', x: 195, y: 300, amount: 375, past: true }, from: { x: 348, y: 792 } }}
        showHint={false}
        onAction={noop}
@@ -516,7 +526,7 @@ index 55030b9..6b4160b 100644
        state={{
          ...idle,
          phase: 'showdown',
-@@ -183,6 +217,7 @@ const screens: Record<string, ReactNode> = {
+@@ -227,6 +263,7 @@ const screens: Record<string, ReactNode> = {
      <Showdown
        onLeave={noop}
        armed
@@ -524,7 +534,7 @@ index 55030b9..6b4160b 100644
        state={{
          ...idle,
          phase: 'showdown',
-@@ -197,17 +232,35 @@ const screens: Record<string, ReactNode> = {
+@@ -241,17 +278,35 @@ const screens: Record<string, ReactNode> = {
    '09d': (
      <Showdown
        onLeave={noop}
@@ -562,10 +572,10 @@ index 55030b9..6b4160b 100644
    '12': <Stats stats={played} failed={false} onBack={noop} onRetry={noop} />,
    '12e': <Stats stats={none} failed={false} onBack={noop} onRetry={noop} />,
 diff --git a/src/screens/Dealer.tsx b/src/screens/Dealer.tsx
-index e814258..08e955d 100644
+index 9213505..da64f76 100644
 --- a/src/screens/Dealer.tsx
 +++ b/src/screens/Dealer.tsx
-@@ -6,6 +6,7 @@ import { Felt } from '../ui/Felt'
+@@ -8,6 +8,7 @@ import { Felt } from '../ui/Felt'
  import { LeaveConfirm } from '../ui/LeaveConfirm'
  import { LiveEdge } from '../ui/LiveEdge'
  import { Pill } from '../ui/Pill'
@@ -573,7 +583,7 @@ index e814258..08e955d 100644
  import type { Connection } from '../room'
  
  /**
-@@ -94,11 +95,7 @@ export function Dealer({
+@@ -90,11 +91,7 @@ export function Dealer({
    }
  
    const pot = state.players.reduce((sum, player) => sum + player.totalBet, 0)
@@ -585,8 +595,8 @@ index e814258..08e955d 100644
 +  const next = dealerMove({ canDeal: state.canDeal, canReveal: state.awaitingReveal }, state.phase)
  
    return (
-     <div className="screen gesture" onPointerDown={enterFullscreenOnce}>
-@@ -171,7 +168,7 @@ export function Dealer({
+     <div className="screen gesture" style={boardStyle(board)} onPointerDown={enterFullscreenOnce}>
+@@ -198,7 +195,7 @@ export function Dealer({
  
        {next !== null && (
          <Pill
@@ -734,20 +744,20 @@ index 3712e1c..81bcb9f 100644
            dealer deals when that person says so, and a bar filling to nothing
            would be a promise the room does not keep. */}
 diff --git a/src/screens/Table.tsx b/src/screens/Table.tsx
-index 59f5810..e34f6ca 100644
+index b7623d0..7fc48b4 100644
 --- a/src/screens/Table.tsx
 +++ b/src/screens/Table.tsx
-@@ -11,7 +11,9 @@ import { Stack } from '../table/Stack'
+@@ -12,7 +12,9 @@ import { Stack } from '../table/Stack'
  import { useBetDrag } from '../table/useBetDrag'
  import { Felt } from '../ui/Felt'
  import { LiveEdge } from '../ui/LiveEdge'
 +import { Pill } from '../ui/Pill'
- import { Y_COMMIT, y, Y_STATE } from '../ui/design'
+ import { DESIGN_H, Y_COMMIT, Y_SATURATE, y, Y_STATE } from '../ui/design'
 +import { dealerMove, type DealerAction } from '../dealerMove'
  import { enterFullscreenOnce } from '../fullscreenOnce'
  import { vibrate } from '../haptics'
  import { sound } from '../sound'
-@@ -23,11 +25,17 @@ import type { DragView } from '../table/useBetDrag'
+@@ -24,11 +26,17 @@ import type { DragView } from '../table/useBetDrag'
   * 05, 06, 07 and 08 — one screen. It is nearly empty when it is not your turn,
   * and on your turn it grows only what you can act on: the call chips, the line,
   * and the word. Every action is a gesture on this screen (spec §2, principle 4).
@@ -765,7 +775,7 @@ index 59f5810..e34f6ca 100644
    onHintDone,
    peek,
    arm,
-@@ -36,6 +44,7 @@ export function Table({
+@@ -38,6 +46,7 @@ export function Table({
    state: TableState
    showHint: boolean
    onAction: (action: Action, amount?: number) => void
@@ -773,15 +783,15 @@ index 59f5810..e34f6ca 100644
    onHintDone: () => void
    /** Dev gallery only: hold the hand's lifted state open without a gesture. */
    peek?: boolean
-@@ -53,6 +62,7 @@ export function Table({
-   const [folded, setFolded] = useState(false)
+@@ -63,6 +72,7 @@ export function Table({
+   const isFolded = folded ?? heldFold
    const grabFrom = useRef({ x: 0, y: 0 })
    const longPress = useRef(0)
 +  const move = dealerMove(state.dealer, state.phase)
  
    useEffect(() => {
-     const measure = () => setLineY((root.current?.clientHeight ?? 844) * (Y_COMMIT / 844))
-@@ -152,7 +162,7 @@ export function Table({
+     const measure = () => setHeight(root.current?.clientHeight ?? DESIGN_H)
+@@ -167,7 +177,7 @@ export function Table({
      // screen keeps no flag of its own: it unmounts for the showdown between hands.
      <div ref={root} className="screen gesture" onPointerDown={enterFullscreenOnce}>
        <Felt />
@@ -790,7 +800,7 @@ index 59f5810..e34f6ca 100644
  
        {state.isTurn && !peeking && (
          <div
-@@ -174,6 +184,15 @@ export function Table({
+@@ -189,6 +199,15 @@ export function Table({
  
        <BetZone amount={state.bet} dim={!state.isTurn || carrying || peeking} />
  
@@ -830,7 +840,7 @@ index d977143..ae902ad 100644
        <div className="layer">
          {ripples.map((ripple) => (
 diff --git a/src/useDealer.ts b/src/useDealer.ts
-index 238fe76..677712c 100644
+index ddddb20..29cf0d3 100644
 --- a/src/useDealer.ts
 +++ b/src/useDealer.ts
 @@ -3,12 +3,18 @@ import { RoomSocket, type Connection } from './room'
@@ -865,8 +875,8 @@ index 238fe76..677712c 100644
  
      const room = new RoomSocket(url.toString(), {
        onDealerState: (next) => {
-@@ -34,8 +41,8 @@ export function useDealer(code: string, token: string | null) {
-       onConnection: setConnection,
+@@ -35,8 +42,8 @@ export function useDealer(code: string, token: string | null) {
+       onClosed: () => setError('このルームはお開きになりました'),
      })
      socket.current = room
 -    // No seat is asked for: the dealer holds none, and the first snapshot
@@ -877,7 +887,7 @@ index 238fe76..677712c 100644
  
      return () => {
 diff --git a/src/useRoom.ts b/src/useRoom.ts
-index 7e43dce..afde6c4 100644
+index 231b893..f3ccf9e 100644
 --- a/src/useRoom.ts
 +++ b/src/useRoom.ts
 @@ -1,8 +1,6 @@
@@ -889,7 +899,7 @@ index 7e43dce..afde6c4 100644
  
  /** Remembered per room, so coming back reclaims the seat you already had. */
  const seatKey = (code: string) => `palm.seat.${code}`
-@@ -60,11 +58,6 @@ export function useRoom(code: string, token: string | null) {
+@@ -62,11 +60,6 @@ export function useRoom(code: string, token: string | null) {
          }
        },
        onError: (errorCode) => {
@@ -901,18 +911,25 @@ index 7e43dce..afde6c4 100644
          // A seat somebody else holds, or one past the end of this table, is
          // refused rather than fatal: ask for the next one round, and give up
          // only once every seat has said no.
-@@ -100,5 +93,11 @@ export function useRoom(code: string, token: string | null) {
+@@ -103,6 +96,12 @@ export function useRoom(code: string, token: string | null) {
      [],
    )
  
--  return { state, connection, error, act }
 +  // A seat does not take the dealer's authority away: these two go up the same
 +  // socket as the table's actions, and the room checks the account, not the
 +  // screen the connection came from.
 +  const deal = useCallback(() => socket.current?.dealer('deal'), [])
 +  const reveal = useCallback(() => socket.current?.dealer('reveal'), [])
 +
-+  return { state, connection, error, act, deal, reveal }
+   /**
+    * Give the seat up on the way out. A socket that closes keeps the seat for a
+    * reconnect — that is what lets a dropped phone come back to its chips — so
+@@ -110,5 +109,5 @@ export function useRoom(code: string, token: string | null) {
+    */
+   const leave = useCallback(() => socket.current?.leave(), [])
+ 
+-  return { state, connection, error, closed, act, leave }
++  return { state, connection, error, closed, act, leave, deal, reveal }
  }
 diff --git a/test/hand-players.test.ts b/test/hand-players.test.ts
 index d3022c0..c524bfe 100644
@@ -937,10 +954,10 @@ index d3022c0..c524bfe 100644
  
      const table = [
 diff --git a/test/room.test.ts b/test/room.test.ts
-index 75f923a..990c449 100644
+index edee75f..b7cfa5b 100644
 --- a/test/room.test.ts
 +++ b/test/room.test.ts
-@@ -138,8 +138,8 @@ test('a taken seat is refused, and the next one round the table is taken instead
+@@ -139,8 +139,8 @@ test('a taken seat is refused, and the next one round the table is taken instead
  
  test('a full table refuses every seat, and the walk ends at the room\'s own size', async () => {
    const abc = [await register('Alice'), await register('Bob'), await register('Carol')]
@@ -951,7 +968,7 @@ index 75f923a..990c449 100644
    const host = await register('Host')
    const code = await newRoom(host.body.token, { smallBlind: 5, bigBlind: 10, seats: 2 })
  
-@@ -222,34 +222,124 @@ async function nextDealer(dealer: Client<DealerWire>, mark: number): Promise<Dea
+@@ -223,34 +223,124 @@ async function nextDealer(dealer: Client<DealerWire>, mark: number): Promise<Dea
    return message.state as DealerWireState
  }
  
@@ -1088,7 +1105,7 @@ index 75f923a..990c449 100644
    await until(dealer, () => true)
  
    const player = await open(alice.body.token, code)
-@@ -280,7 +370,7 @@ test(
+@@ -281,7 +371,7 @@ test(
    async () => {
      const host = await register('Host')
      const code = await newRoom(host.body.token, { smallBlind: 5, bigBlind: 10, seats: 2 })
@@ -1097,7 +1114,7 @@ index 75f923a..990c449 100644
      await until(dealer, () => true)
  
      const table: Client[] = []
-@@ -362,7 +452,7 @@ test(
+@@ -363,7 +453,7 @@ test(
  test('a room with a dealer never arms a hand of its own', async () => {
    const host = await register('Host')
    const code = await newRoom(host.body.token, { smallBlind: 5, bigBlind: 10, seats: 2 })
@@ -1106,6 +1123,87 @@ index 75f923a..990c449 100644
    await until(dealer, () => true)
    for (const [seat, player] of [await guest(), await guest()].entries()) {
      const client = await open(player.token, code)
+@@ -383,7 +473,7 @@ test('a room with a dealer never arms a hand of its own', async () => {
+ test('a player who leaves gives the seat up at once', async () => {
+   const host = await register('Host')
+   const code = await newRoom(host.body.token, { smallBlind: 5, bigBlind: 10, seats: 2 })
+-  const dealer = await open<DealerWire>(host.body.token, code)
++  const dealer = await open<DealerWire>(host.body.token, code, 'dealer')
+   await until(dealer, () => true)
+ 
+   const alice = await register('Alice')
+@@ -415,7 +505,7 @@ test('a player who leaves gives the seat up at once', async () => {
+ test('the dealer closing the table tells every player and ends the room', async () => {
+   const host = await register('Host')
+   const code = await newRoom(host.body.token, { smallBlind: 5, bigBlind: 10, seats: 2 })
+-  const dealer = await open<DealerWire>(host.body.token, code)
++  const dealer = await open<DealerWire>(host.body.token, code, 'dealer')
+   await until(dealer, () => true)
+ 
+   const table: Client[] = []
+@@ -455,7 +545,7 @@ test('the dealer closing the table tells every player and ends the room', async
+ test('a table one player is left at is not dealt to', async () => {
+   const host = await register('Host')
+   const code = await newRoom(host.body.token, { smallBlind: 5, bigBlind: 10, seats: 3 })
+-  const dealer = await open<DealerWire>(host.body.token, code)
++  const dealer = await open<DealerWire>(host.body.token, code, 'dealer')
+   await until(dealer, () => true)
+ 
+   const table: Client[] = []
+@@ -492,7 +582,7 @@ test('a table one player is left at is not dealt to', async () => {
+ test('a table nobody is connected to is closed by its own timer', async () => {
+   const host = await register('Host')
+   const code = await newRoom(host.body.token, { smallBlind: 5, bigBlind: 10, seats: 2 })
+-  const dealer = await open<DealerWire>(host.body.token, code)
++  const dealer = await open<DealerWire>(host.body.token, code, 'dealer')
+   await until(dealer, () => true)
+ 
+   const table: Client[] = []
+@@ -534,7 +624,7 @@ test('a table nobody is connected to is closed by its own timer', async () => {
+ test('a player who leaves mid-hand is folded out and paid out of the seat', async () => {
+   const host = await register('Host')
+   const code = await newRoom(host.body.token, { smallBlind: 5, bigBlind: 10, seats: 2 })
+-  const dealer = await open<DealerWire>(host.body.token, code)
++  const dealer = await open<DealerWire>(host.body.token, code, 'dealer')
+   await until(dealer, () => true)
+ 
+   const table: Client[] = []
+@@ -566,7 +656,7 @@ test('a hand a leave settles is written to the statistics', async () => {
+   const alice = await register('Alice')
+   const bob = await register('Bob')
+   const code = await newRoom(host.body.token, { smallBlind: 5, bigBlind: 10, seats: 2 })
+-  const dealer = await open<DealerWire>(host.body.token, code)
++  const dealer = await open<DealerWire>(host.body.token, code, 'dealer')
+   await until(dealer, () => true)
+ 
+   const table: Client[] = []
+@@ -595,7 +685,7 @@ test('a hand a leave settles is written to the statistics', async () => {
+ test('a seat given up mid-hand is not taken back before the hand settles', async () => {
+   const host = await register('Host')
+   const code = await newRoom(host.body.token, { smallBlind: 5, bigBlind: 10, seats: 4 })
+-  const dealer = await open<DealerWire>(host.body.token, code)
++  const dealer = await open<DealerWire>(host.body.token, code, 'dealer')
+   await until(dealer, () => true)
+ 
+   const accounts = [await register('Alice'), await register('Bob'), await register('Carol')]
+@@ -632,7 +722,7 @@ test('a seat given up mid-hand is not taken back before the hand settles', async
+ test('the empty clock starts when the last socket goes, not at the last change', async () => {
+   const host = await register('Host')
+   const code = await newRoom(host.body.token, { smallBlind: 5, bigBlind: 10, seats: 2 })
+-  const dealer = await open<DealerWire>(host.body.token, code)
++  const dealer = await open<DealerWire>(host.body.token, code, 'dealer')
+   await until(dealer, () => true)
+ 
+   const table: Client[] = []
+@@ -674,7 +764,7 @@ test('a leave with the board waiting to open ends the hand, not the reveal', asy
+   const alice = await register('Alice')
+   const bob = await register('Bob')
+   const code = await newRoom(host.body.token, { smallBlind: 5, bigBlind: 10, seats: 2 })
+-  const dealer = await open<DealerWire>(host.body.token, code)
++  const dealer = await open<DealerWire>(host.body.token, code, 'dealer')
+   await until(dealer, () => true)
+ 
+   const table: Client[] = []
 diff --git a/test/rooms.test.ts b/test/rooms.test.ts
 index 37b7c2d..689266a 100644
 --- a/test/rooms.test.ts
@@ -1124,7 +1222,7 @@ index 37b7c2d..689266a 100644
  })
  
 diff --git a/test/table.ts b/test/table.ts
-index 7278713..b06ff4c 100644
+index 7e9074e..b943d2d 100644
 --- a/test/table.ts
 +++ b/test/table.ts
 @@ -16,6 +16,8 @@ export interface WireState {
@@ -1168,7 +1266,7 @@ index 7278713..b06ff4c 100644
    })
    expect(response.status).toBe(101)
 diff --git a/test/ws.test.ts b/test/ws.test.ts
-index 89899f1..a00e444 100644
+index 9165c78..d759489 100644
 --- a/test/ws.test.ts
 +++ b/test/ws.test.ts
 @@ -38,6 +38,7 @@ test('a signed-in player reaches the room with the token in the query string', a
@@ -1180,10 +1278,10 @@ index 89899f1..a00e444 100644
        community: [],
        stack: 0,
 diff --git a/worker/room.ts b/worker/room.ts
-index 880d90d..8e5aef3 100644
+index a9c8f24..c0d06d6 100644
 --- a/worker/room.ts
 +++ b/worker/room.ts
-@@ -34,10 +34,19 @@ const DEALER_ACTIONS: readonly string[] = ['deal', 'reveal']
+@@ -43,10 +43,19 @@ const DEALER_ACTIONS: readonly string[] = ['deal', 'reveal', 'close']
  /** Error codes on the wire: the rules' own, plus the ones only a socket sees. */
  type WireCode = ErrorCode | 'invalid_message' | 'not_dealer'
  
@@ -1203,7 +1301,7 @@ index 880d90d..8e5aef3 100644
  }
  
  /** Everything this object owns, under one storage key. */
-@@ -114,15 +123,21 @@ export class Room extends DurableObject<Env> {
+@@ -147,18 +156,26 @@ export class Room extends DurableObject<Env> {
      // hibernate between messages instead of billing for an idle room.
      this.ctx.acceptWebSocket(pair[1])
  
@@ -1212,7 +1310,10 @@ index 880d90d..8e5aef3 100644
 -    // is sent the table instead — the same branch on a reconnect as on a first
 -    // connection, because the room decides by the token and nothing else.
 -    const dealer = this.isDealer(playerId)
--    const seat = dealer ? null : (playerById(game, playerId)?.seat ?? null)
+-    // A player who left mid-hand is still in the game — the chips in the pot keep
+-    // the seat until the hand settles — but it is not theirs to reconnect into.
+-    const held = dealer ? null : playerById(game, playerId)
+-    const seat = held === null || held.left ? null : held.seat
 -    pair[1].serializeAttachment({ seat, playerId } satisfies Attachment)
 -    if (dealer) this.sendDealer(pair[1], dealerViewFor(game))
 -    else this.send(pair[1], viewFor(game, seat))
@@ -1224,7 +1325,12 @@ index 880d90d..8e5aef3 100644
 +    const view: View =
 +      new URL(request.url).searchParams.get('view') === 'dealer' ? 'dealer' : 'player'
 +    const attachment: Attachment = { seat: null, playerId, view }
-+    if (!this.isBoard(attachment)) attachment.seat = playerById(game, playerId)?.seat ?? null
++    if (!this.isBoard(attachment)) {
++      // A player who left mid-hand is still in the game — the chips in the pot keep
++      // the seat until the hand settles — but it is not theirs to reconnect into.
++      const held = playerById(game, playerId)
++      attachment.seat = held === null || held.left ? null : held.seat
++    }
 +    pair[1].serializeAttachment(attachment)
 +    if (this.isBoard(attachment)) {
 +      this.sendDealer(pair[1], dealerViewFor(game))
@@ -1234,7 +1340,7 @@ index 880d90d..8e5aef3 100644
  
      return new Response(null, { status: 101, webSocket: pair[0] })
    }
-@@ -376,9 +391,9 @@ export class Room extends DurableObject<Env> {
+@@ -523,9 +540,9 @@ export class Room extends DurableObject<Env> {
        // A socket that closed between the change and this broadcast must not
        // cost the players after it their snapshot.
        try {
@@ -1247,7 +1353,7 @@ index 880d90d..8e5aef3 100644
        } catch {
          continue
        }
-@@ -399,6 +414,16 @@ export class Room extends DurableObject<Env> {
+@@ -546,6 +563,16 @@ export class Room extends DurableObject<Env> {
      return dealer !== null && dealer === playerId
    }
  
@@ -1264,7 +1370,7 @@ index 880d90d..8e5aef3 100644
    private fail(socket: WebSocket, code: WireCode): void {
      socket.send(JSON.stringify({ type: 'error', code }))
    }
-@@ -407,7 +432,7 @@ export class Room extends DurableObject<Env> {
+@@ -554,7 +581,7 @@ export class Room extends DurableObject<Env> {
      // Written in `fetch` before the socket is handed back, so the fallback is
      // only reached by a socket that never got one.
      const stored = socket.deserializeAttachment() as Attachment | null
