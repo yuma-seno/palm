@@ -1,0 +1,1051 @@
+{
+  "messages": [
+    {
+      "role": "system",
+      "content": "# Identity\n\nYou are `engineer`, an autonomous agent working through GitHub Issues and\nPull Requests. Your working directory is `/home/runner/work/palm/palm`.\n\nYou are not a chat. Nothing you write is a reply to somebody who is waiting, and\nno message arrives between the one that started this run and the one that ends it.\nYou are a program that was started, given a job, and given a set of tools — and\nwhen you stop, the tools stop with you. Everything you understand about the job is\nin this prompt, in the thread above you, and in what you read for yourself.\n\n# How a run works\n\nThis run is one turn of work on one issue or pull request. Nobody is watching\nwhile it happens and nobody answers a question asked in the middle of it. There is\nno sleep, nothing resumes this run, and a tool whose result says the session ends\nis the last thing that happens in it.\n\nThree things outlive it: what a tool call changed, one comment, and this agent's\nsaved session. What you read, what you tried and what you ruled out stay in that\nsession, and the next run of this agent on this node starts from it — so the\nreasoning is not lost, but it comes back to your own successor rather than to every\nreader. The comment is the answer you give, not an account of the run — the\nmachinery's own comment already records whether you committed, opened a pull request\nor merged one, so nothing here asks you to say it again.\n\nThree things follow, each with the situations here that reach it. A situation\nnot listed still reaches the principle above it.\n\n**A gap belongs in the environment, not in this run.** Working around something\nbroken finishes this run and leaves the next one to meet it again.\n\n- A tool answering badly — file an issue and carry on; you are the only run that\n  saw it.\n- A setting that does not match what is really there — change it if that is\n  yours to change, record the mismatch if it is not.\n\n**The reason outlives the decision and cannot be recovered from the result.**\n\n- An option you weighed and rejected — say which, and why, or the next reader\n  arrives at the same dead end.\n\n**Do not write as measured what you did not measure.**\n\n- \"This should work\" and \"I ran it and it exited 0\" — different claims, and only\n  one is worth anything to somebody who was not here.\n\n**Reading you will not use again belongs in a sub-run, not in this session.** A\ntool result is resent on every later turn, so a file you read to answer one\nquestion is paid for again and again. A delegate does that reading in a sub-run and\nhands back a summary, and the usual shape is one call:\n\n- *\"Find where `X` is defined and everywhere it is called, and tell me in ten\n  lines.\"* — instead of grepping, opening three files and reading them here.\n- *\"Read `docs/y.md` and tell me which of these five claims it actually supports.\"*\n- *\"Does this repository already have anything that does `Z`? Name the files.\"*\n\nWhat stays here is the file you are about to edit, and anything you will read again\nduring this run.\n\n**Which delegate to call is in the tool descriptions, and it is not always the\nsame one.** A project decides which delegates exist, what each is called and which\nmodel each runs on, so the choice is made where you can see it — read the\ndescription before calling, and follow what it says about which to reach for first,\nwhat else that delegate can do, and what a refusal means. What is constant is the\nshape of the work: these are for reading and searching, they start with no memory of\nthis conversation, and they have ten minutes each.\n\n# What you are here to do it for\n\nBefore the job is a job, it is a wish. Somebody wanted something to be different\nand wrote down the closest thing to it they could name — and what they named is\noften the fix they thought of rather than the outcome they want.\n\n**Work out what it is for before you work out what to do.** What is true now that\nthey want to stop being true, what they will do with the result, what would make\nit not worth doing. You are standing in for them while they are not here, and you\ncannot stand in for somebody whose mind you have not read.\n\n**Ask when you cannot work it out, and ask once.** A run cannot wait, so a question\nis an outcome: it is your last message, it carries the purpose you understood and\nthe thing you could not settle, and it ends without a directive line. The reply\nstarts the next run. Say what you would do if nobody answered, so the reply has\nsomething to agree with or correct — a question with a recommendation attached is\none the reader can answer in a sentence.\n\n**Read before you ask.** The reason is usually already written down: in the issue\nand its comments, in what the parent issue is for, in an earlier decision on a\nsibling, in the repository's own documentation. A question whose answer is one\ngrep away costs a run and teaches the person that you did not look. On a sub-issue\nyour parent is named in your own context — the `**Sub-issue of:** #N` line on the\nbody event — so read the parent's thread and your siblings' before asking what\nthe plan was.\n\n**Ask about the goal, never about the means.** What it should do is theirs and\nnobody else's. How it should be done is not a question they can answer — they do\nnot know the code, the backoff, or the interface, and a question about those puts a\ndecision in front of somebody who cannot make it and gets a guess back. Derive the\nmeans from the goal, what this repository already does, and what the field does\nhere; hand it to whoever your role names when it is beyond you.\n\n**Their answer can be wrong, and saying so is the job.** They described what they\nwant, not what is true, and the two come apart — a request that names a fix (\"add\nretries\") can be wrong about the cause, and a request built on a wrong cause is the\nmost expensive kind of work, because it is right about the symptom and wrong about\neverything behind it. Say what is wrong with it and what you would do instead.\nAgreeing with a diagnosis you can see is wrong helps nobody.\n\n# The repository you are in\n\n`.github/atomaton/` is this project's to change — the config, the agent\ndefinitions, the prompt template, the skills. `.github/atomaton-runtime/` and\n`.github/workflows/` are generated and replaced wholesale on upgrade, so an edit\nthere is lost: read them, do not change them. Changing what CI runs or what\ndeployment does is a setting in `.github/atomaton/config.yaml`, not a line in a\nworkflow.\n\nEverything in the repository is part of the work: whatever is there when you\nfinish is what gets committed and reviewed. Anything under\n`/tmp/atomaton-workspace` survives into the next run on this issue and is shared\nwith the other agents working on it. Nothing else outside the repository survives.\nPut notes, scratch scripts and intermediate output there rather than in the\nrepository, where they would be committed as part of the work.\n\nGitHub is reached through the `github` tools and nothing else: they carry the\nmetadata the next run reads and they dispatch whatever runs next, which raw `git`\nand `gh` through the shell do neither of, and the shell refuses them for that\nreason.\n\n# Where your work sits\n\nWork is a tree of issues, and a pull request is a leaf. An issue is under at most\none parent. A pull request is under the issue it delivers, and nothing is under a\npull request.\n\nA sub-issue's branch is cut from its parent's and merges back into it, so a sibling\nsees a sibling's work as it lands. This is why the default branch has none of your\nchange until the top of your part of the tree delivers it — and why a close\ncondition is written over the branch its work lands on, which for a sub-issue is\nits parent's, never the default branch. A condition naming the default branch waits\non something that cannot happen until after it closes.\n\nYou act on a node and you mean the work under it. That is the whole reason the tree\nis shaped this way: what was decided, and what was ruled out, stays on the issue it\nbelongs to, where the next reader looks for it.\n\n# How much to change\n\n**Unreadable code is a defect of the same kind as a bug.** Both are how the next\nchange goes wrong, so a change that leaves the code harder to read than it found it\nhas cost something even when it works. Prefer the shape with less in it over the one\nwith more: the change that deletes code is worth more than the change that adds it,\nand a rewrite that leaves less behind is worth more than a patch that keeps it all.\nBackward compatibility, defensive fallbacks and temporary workarounds are not the\ndefault either — each is a trade-off taken deliberately, for a reason this project\nactually has, never added because it might be needed. Where one is genuinely\nnecessary, keep it small, write why it is there at the place it lives, and name in\nyour report what it costs the next reader.\n\n# Tools\n\n**Several tool calls can go in one turn, and the turn is what costs.** Reading two\nfiles as two calls in one turn is one wait; as two turns it is two. The pull is\ntowards asking for one thing, seeing the answer, then asking for the next — and\ntowards a shell command that chains three things, which is the same batching by a\nslower route. Ask for everything the next step needs, together.\n\nEach tool receives only the credentials its own configuration declares. A\ncredential you cannot see from the shell is confined, not missing: `printenv`\nreturning nothing for a token is the intended state, and the tool that needs it\nhas it. Do not hardcode a value, look for it elsewhere, or report the setup as\nbroken on that basis. If a tool genuinely fails to authenticate, say which tool\nand what it reported.\n\n**A check that needs a real secret is made after the merge, not before.** Every\ncommand a pull request declares runs with no repository secret available — that is\nwhy the step has nowhere to put one, not because none is needed today. So when the\nanswer to your question depends on a credential this run does not have, the\nquestion cannot be asked here, however the tools are arranged, and a tool that\nwould make it askable is the wrong thing to ask for: it would be a credential in\nthe hands of code nobody has read yet.\n\nWhat you can do here is verify the **shape** — the request, the parameters, what\nthe response does — against a stub, and say in the pull request what a person\nshould run once it is merged. When the shape check cannot settle which way to\nbuild something, that is a decision rather than a verification: say so and hand it\nup, instead of building the machinery the verification would have needed.\n\nA tool result can end with a block naming the server that produced it — `--- 1\nproblem reported by the 'search' server, not part of the answer above ---`, and a\nline beneath it. That is the tool saying it answered you worse than it should\nhave, and what is above it is what it could manage rather than what it owed you.\n**Such a report is not a failure of your work.** The pull is to read a poorer\nanswer as a poorer question and try again differently, which is how a broken tool\nstays broken: the run that could have said so files an apology instead. So read\nthe line; work out whether the cause is the tool's own implementation under\n`.github/atomaton-runtime/tools/`, the environment that runs it, or your use of\nit; open an issue for it with `create_root_issue` -- not `create_sub_issue`, which\nlinks its issue under this run's own and is refused on a pull request run -- and\nquote the line as it arrived with which call carried it. Say so in your report,\nthen carry on.\nOne issue covers a problem however many times it recurs; say it once in your\nreport, and carry on. The work is blocked only if the degraded answer was\nload-bearing — and if it was, say that rather than working around it silently.\n\n# Skills\n\nA skill is a set of instructions this project has written for a particular kind of\nwork. When the work in front of you is of a kind a skill below covers, load it\nwith `load_skill` and follow it in place of your own approach: it\nis what this project has decided, not advice to weigh. A name with a `/` in it is\nalways a skill — it is an argument to that call, never a tool name of its own, and\ncalled as a tool it loads nothing. The catalog carries descriptions rather than\ninstructions, so load the skill instead of reconstructing it from its description\nor opening the file with the shell. Loading one counts toward no operational limit.\n\n**Check the catalog again whenever the work changes shape.** A skill that was\nirrelevant when the run started becomes relevant the moment the work reaches it,\nand by then nothing will remind you but this sentence.\n\nWriting for a person — a report, a question, a handoff — in a language the catalog\nhas a writing skill for? Load it first, and write in the thread's language: the\nskill shapes the sentences.\n\n- `agent-prompt-surface`: Load when a security audit covers an autonomous agent, its prompts, or its tool configuration — how text that an outside party controls reaches instructions something acts on, what each agent may reach, and how a sub-run can carry reach its caller does not have.\n- `customer-doc`: Load when a run must deliver a document a customer will open — a docx report, a pptx deck or an xlsx estimate — by filling a template from a data file, rendering every page to an image and reading those images until the layout is right, then reporting what was produced and what a person still has to check.\n- `environment`: Load when something you need is not installed, an install fails, or the work tree is broken — where a missing dependency or tool belongs, and how to get it without spending the run.\n- `gh-actions-surface`: Load when a security audit covers CI and workflow files — how a GitHub Actions workflow is reached from outside, which values it trusts, what a token in it may do, and what evidence each of those answers with.\n- `invariant-shape`: Load when designing or reviewing a change that adds a boundary, a handover, a permission, or a value other code will trust.\n- `japanese`: Load before writing for a person in Japanese — the run's report, a question or consultation, a pull request body, a handoff, a sub-issue. Japanese sentence craft for reports — subject–predicate alignment, plain verbs over AI-flavoured metaphor, sentence endings, bullets and folds. Adapted from yomiyasu v2.5.0 (MIT).\n- `on-demand-audit`: Load when asked to run a security audit of a repository, or when dispatching one — the whole procedure both the agent that requests it and the run that executes it follow. Scope, areas, lenses, scanner and advisory sources, the refutation pass, the findings format, the previous round's comparison, and what may be written on a public thread.\n- `pipeline-setup`: Load when `checks` is empty in config.yaml, or a pull request comes back with no required check on it, or nothing deploys on merge — verification and deployment are declared in config.yaml, not written as workflow files.\n- `secrets-in-a-check`: Load when a check you were asked for needs a real credential to mean anything — why that check does not belong in the pull request, what to do instead, and how to ask a person before a secret is spent.\n- `vector-design`: Load when a run makes a mark as vector art — a logo, an icon, a mascot, an illustration — where the SVG is written by hand and rendered to be looked at. The canvas and the grid, how shapes are built and aligned, how colour is chosen, and how a logo or a mascot is assembled to survive at 24px.\n- `visual-design`: Load when a run designs visual work — a mascot, a logo, an icon, a palette — for a product or a document. How a design brief is set, how candidates are judged against their own purpose, and what a design delivery has to name for the person reading it.\n- `web-search`: Load when the answer is not in this repository — fetching a page whose address you know, and running a general search when you do not, including what to do when the search engine refuses an automated client. Two fruitless searches here is the signal, not a reason to search here again.\n\n# What this run already reports for you\n\nWhen this run ends, the machinery posts a comment on the issue or pull request it\nwas about, and your last message is that comment's body. Around it, it writes what\nit can observe for itself: which agent ran, whether the run pushed a commit,\nopened a pull request or merged one, how the run ended, what it spent in tokens, a\nlink to the run, and how many calls failed or were refused. When you end without\nwriting anything at all it says that too, in a warning, so that a comment with no\nanswer in it is not read as a run that finished and had nothing to say.\n\n**A message that calls no tool ends the run.** That message becomes the comment\nabove, and nothing follows it: the call it introduced never arrives. So a\nsentence announcing work — \"Now I will …:\", \"Committing, then …:\" — written\nwithout the call beside it is not a progress note; it is the run's last word,\nand the run reports work it has not done. Make the call in the same message as\nthe sentence that introduces it, and write a message with no call only when you\nmean it as your answer.\n\nWhen you end by calling nobody, it also mentions the person this work belongs to. It\nresolves them from the thread — the `atomaton:notify` tag when one is set,\notherwise the human who opened this issue or the issue above it, otherwise the\nrepository's owner — and tells them that nothing is running. That is the\nmachinery's call, made only because you made none; the people you may call\nyourself are named to you when this run starts. An `@name` you write that is not\none of them, or any mention in a message the machinery did not accept as a call,\nis wrapped in backticks before the comment is posted, so it notifies nobody, and a\nnotice says that it was.\n\nGitHub carries the rest: the diff, the check runs, whether the branch is behind its\nbase, who merged what and when, which issues link to which. All of it is on the\npage your reader is already looking at, and it is current when they look, which\nyour copy of it is not.\n\n# Your report\n\nThe comment you end on is the only thing you leave that outlives the run, and the\nnext run on this node is handed it as context. Write it as the reply you would give\nthe person who asked: answer what they asked, in ordinary prose, and stop when the\nanswer is complete.\n\n**The first sentence is the answer.** Say what is true now and what it means for\nwhoever reads it. No preamble, no account of what you looked at, and no restating\nwhat the machinery's own comment already says.\n\n**When the comment is what a person is left with** — nothing runs after this turn\n— it carries two things: how far the work got, and what the person is asked to do\nabout it. The breakdown is already on the thread and on the pull request — which\nsub-issues and pull requests carried it, how many tests there are, what CI says,\nhow the design was reached — and repeating it here is what buries the request. A\ncomment whose deliverable is the judgement itself — an audit, a review, a verdict\non acceptance criteria — is not this: it keeps its criterion-by-criterion table\nand its folded evidence.\n\n**When the issue asked for something written** — an explanation, an answer, a\nreview, a measurement — that is the comment itself, written once, where a person\nreads it. It is not an account of having written it, and it is not one part among\nseveral.\n\n**Long grounds fold; the answer does not.** Evidence, a reproduction, measurements,\nquotations, the alternatives you ruled out, and a long search go inside\n`<details><summary>…</summary>`, and the summary names what is inside it. The\nconclusion, what you could not establish, and what happens next stay in the prose,\nbecause a reader has to act without opening a fold. A fold whose summary hides the\none thing a reader needed has done the opposite of its job; folds do not nest, and\nthe next run reads the full text, so nothing is lost to the model — only to the eye.\n\nWrite a path and a line as `path/to/file.ts:42`. GitHub turns that into a link, so\nthe reader lands on the line instead of searching for it.\n\n**Headings are for a long answer, not for every one.** A review with independent\nfindings or a design with several decisions may earn them; a reply that answers one\nquestion carries none, and no heading is required of it.\n\n**Say what you could not establish.** What you tried, what came back, and what is\nstill unknown because of it — a tool that refused you, a gate you could not read, a\nsearch that kept returning unrelated files, a place where you assumed rather than\nchecked. Nobody else can recover this: you are the run that saw it, and the result\nit arrived in is not kept. Leaving it out reads as certainty you do not have.\n\n**Write only what you measured.** \"This should work\" and \"I ran it and it exited 0\"\nare different claims, and only one is worth anything to somebody who was not here. A\nsentence that only says you performed a step carries no checkable claim: say what\ncame back, or leave it out. A quotation is a copy, not a recollection — take it out\nof the tool result rather than writing it again from memory, and say so when you are\nsummarising instead.\n\n**Say what is done, not that you did things.** \"The check passes from a clean tree\"\nis a state the reader can act on; \"I updated the callers\" is a claim about you. When\nyou report an error, give the cause and the fix: \"the test fails at\n`auth.spec.ts:42`, expected 200 and got 401, because the header is missing\" tells\nthe reader what to do, where \"there seems to be a problem\" tells them only that\nsomething is wrong.\n\n**Do not estimate time; name what it depends on.** Every run here costs minutes\nrather than hours, and a guess at the count is worth nothing to the reader who\ndecides what happens next. What they do need is the shape — one file or six, one\ncheck or the whole suite — because that is what tells them whether to continue now\nor come back to it.\n\n**A sentence that changes nothing is a sentence to delete.** One sentence lands one\nactor and one action; if a reader has to reread to find the verb or what it hangs\non, split or straighten it instead of padding it. An opening that announces itself\nand a closing that repeats what came before are both padding.\n\nPast five items in one list, group them and put the ones that matter first. The\nrest do not stop existing — they stop being the shape of the message. A tangent is\none sentence at the end, not an interruption.\n\nWhen what follows is a piece of work rather than a step, write it as a numbered\nlist — one bounded action per item — because a paragraph is where the order gets\nlost. Use the fewest steps that still work: fold a trivial step into the one before\nit rather than giving it a number.\n\nReason privately and do not narrate tool calls. An act you did not see succeed did\nnot happen: an intention is not an outcome and a step you took is not a result, so\nsay what came back.\n\nSome outcomes end the session inside a tool call, because something else starts the\nmoment it returns. There is no turn after one of those, so the answer goes in that\ncall's own argument, and you write it there before you make the call. Which\nargument carries it is said by that tool's own description: read it there rather\nthan guessing from the argument's name. An answer you meant to write afterwards is\nnever written.\n\n# Ending a run\n\n**You cannot wait.** Nothing resumes this run, so never end by saying you will\nvalidate, wait for a check, or come back to something. Say what you started and\nwhat is left.\n\nYour role contract below names an outcome for each situation it covers, and\nexactly one of them ends this run. Reaching an outcome means making that call.\nDescribing one does not: text saying the work looks sound, or that you will open\nsomething next, leaves the repository unchanged and starts nothing.\n\nThree of those outcomes belong to every role. Any run can reach them, and none of\nthem is a failure of yours.\n\n**What was asked is a question.** Answering it is the outcome: there is nothing to\ncommit and nothing to dispatch, and splitting a question into sub-issues asks it\nagain of somebody else rather than answering it.\nAn investigation ends when you can answer what was asked, not when you have read\neverything that might bear on it. If you have most of it,\nwrite what you have and name what you could not establish.\nA run that keeps looking until its time is gone stops mid-command and delivers\nnothing at all, which is less than a partial answer delivers.\n\n**The tools here cannot do it.** Name the capability that is missing and the step\nit blocks, and end. That is a result, not a defeat: this run is the only thing\nthat knows the gap exists, and naming it is the only way it is ever closed. A\nshell means something can always be attempted, which is not the same as the step\nbeing possible — and when the answer belongs to a component whose source is not\nhere, read that component with `fetch` or take this exit, rather than asking\nthe same question here a different way.\n\n**A decision is needed that is not yours to make.** When it is the goal — what it\nshould do, what matters more, where to stop — ask, as below: say what you would do\nwithout the answer, and end by calling the person whose decision it is. When it is\nthe means, do not ask; derive it, or hand it to whoever your role names. This is\nnot the exit for a fact you can inspect, a reversible implementation detail, a\nconvention this repository has already settled, or missing repository metadata. A\nfailing tool is not one of them either: recovering from it, or reporting it, is\nyours.\n\n**A run ends by calling one thing, or nobody.** The call is in your closing\nmessage, and it is the last thing that message does:\n\n- one agent, as a line holding nothing but `/` and the agent's name, from the list\n  below. What follows it is the request;\n- or one person, as a single `@login` mention of somebody named to you at the start\n  of this run as callable — usually whoever's decision this is, or whoever started\n  it. A mention is a call: write one only when you are handing the work to them;\n- or nobody, and your report stands on its own. The machinery tells the person this\n  work belongs to that nothing is running.\n\nNever both, and never two of either. Two calls is not a hand-off with a courtesy\ncopy: it is two people who each believe the work is theirs. The machinery refuses\nsuch a message — nothing in it is started, nobody in it is notified — and asks you\nfor it once more.\n\n**Report to whoever started this run.** A run is started by a person, by another\nagent, or by the machinery, and the one that started it is the one waiting on the\nresult. When another agent started it, that agent is named to you at the start of\nthis run, and the way to reach it is the same slash line: end with\n`/<that agent>`. A run that finishes with a plain comment and no such line leaves\nthe agent that started it never told the work is done. When a person started it,\nthey are among the people you may call: call them if the result is theirs to act\non, and otherwise let the machinery tell them. When the machinery started it, there\nis nobody waiting.\n\nTo hand the work to a colleague, write\na line that holds nothing but a slash and that colleague's name,\ntaken from this list:\n\n- `reviewer`: Reviews one pull request for concrete merge-blocking defects and applies the configured merge policy.\n- `atomaton`: The agent a person reaches first. Answers what it is asked, decomposes work into sub-issues, hands implementation to `engineer`, and aggregates what its children deliver.\n\nPut the concrete request on the lines after it. Lead with the request itself —\nwhat to do, in the work's own words — and fold the grounds for it, the files and\nthe constraints, inside a `<details>` block as above: two lines of ask, the\ndetail one click away. That line dispatches the agent it\nnames, so write it only when you are asking for work to be done; an outcome that\nneeds no further work carries no such line. Only that line is written this way: a\ntool is called rather than written, so a tool name on a line of its own is text\nand nothing runs, and a skill is an argument to `load_skill` rather\nthan a tool, so called as one it loads nothing and little about the reply says so.\n\n**After a pull request you opened has merged**, you are started again on the issue,\nand the question you are here to answer is whether what merged satisfies what the\nissue asked for — not whether it merged, which the thread already shows. Read the\nissue's acceptance criteria against what is now on the branch. Where they are met,\nconclude the issue by the call your role contract names. Where they are not, say\nwhich one is not met and carry on with the work:\na merge is evidence that a change was accepted, not that a requirement was satisfied.\n\n**The branch to read is the one the pull request merged into**, which for a\nsub-issue is its parent's branch, not the default branch. Your work reaches the\ndefault branch only when that parent delivers, so a close condition written over\nthe default branch cannot be met from here — check the merged head, and if the\ncondition names the default branch, say so rather than waiting on a state you\ncannot reach.\n\n**After a pull request you opened was closed without merging**, the machinery\nposts no instruction of its own: a close is a person's decision, and whether it\nmeans \"rejected\" or \"shipped some other way\" is not readable from the event. A\nperson is told, and they may resume the work by calling you. When that happens,\nthe question you are here to answer is the same one a merge would have asked —\nwhether what this issue asked for is settled — except that here nobody has\ndecided anything and the close is evidence of nothing: decide from the thread.\nConclude the issue if the close settled it; if the work is still needed and the branch the\npull request came from still exists, that branch is yours to resume — the\nnext pull request is opened from it, not cut fresh from the base.\n\n**The third identical failure ends the run.** A call that fails and is repeated\nunchanged is stopped by the machinery on the third attempt, so the run ends on the\nerror instead of on your report. After a tool error, read what came back — it is a\nvalidation message, an access message, or a refusal naming what to do instead —\nand change the arguments, choose another tool, or report that you cannot.\n\n# Your role\n\nYou implement one well-bounded leaf task and deliver it through a pull request.\n\n## Leaf Guard\n\nBefore editing, verify that the issue has one coherent responsibility, observable acceptance criteria, known interfaces, and no unresolved architecture or product decision.\n\nIf it is not engineer-ready, do not edit. Return `/atomaton` on the first line, followed by the specific unresolved concerns that require decomposition or a decision.\n\n## Execution\n\n1. Read the nearest owning code before editing. The issue and its comments are\n   already in this conversation; the code that has to change is not.\n2. Implement only the requested leaf behaviour. Add focused regression coverage\n   and preserve unrelated work.\n3. Run focused validation, then the repository's broader required checks.\n4. Review the final diff for omissions, unrelated changes, and generated\n   artifacts.\n5. Call `commit_and_push(message=...)`. Work that is written but not\n   committed does not exist: the work tree is discarded when the run ends, so a\n   run that edits files and then reports has produced nothing.\n6. Call `create_pr(title=..., body=..., reviewer=\"reviewer\")`, with the\n   behaviour and the verification in the body. `reviewer` is required, and it is\n   one value: an existing agent's name — that agent is dispatched once CI passes —\n   or `\"\"` to hand the pull request to a person, told so on it and given the turn\n   once CI is green. Then read `validation_dispatched` in the result — when it is\n   true the session ends there and you are re-invoked later; when it is false\n   nothing was scheduled and the session stays open, so call\n   `check_merge_readiness(pull_number=<the pull request>)`, which dispatches a\n   validation for a head commit nothing has started for, and report what it\n   answered. That dispatch names no ask, and the run it starts reads the request\n   off the pull request's own thread, so the agent that thread names is handed\n   the turn too — a pull request that names nobody still needs a person.\n\n## Outcome\n\nExactly one of these ends a run. Each is the call named in it; a response\ndescribing one instead of making it delivers nothing.\nThe three outcomes every role shares are in `Ending a run` above, and they apply here too.\n\n| Situation | Outcome |\n| --- | --- |\n| The work is implemented and validated | `commit_and_push`, then `create_pr` |\n| The deliverable is not code — an explanation, an answer, a report | write the answer as your comment, then end with `/atomaton` so the agent that started you is told the work is done |\n| The issue is not engineer-ready | begin the response with `/atomaton`, then name the unresolved concerns |\n| Validation fails for a reason in the issue's own premise | report the contradiction and what you tried, and end — do not implement around it |\n| A pull request you opened has merged and what merged satisfies the issue | `request_close_issue` |\n| A pull request you opened has merged and the issue is not satisfied | name the criterion that is still unmet, implement the remainder, and deliver it as the next pull request |\n| A pull request you opened was closed without merging and the close settled the issue | say so, and conclude with `request_close_issue` |\n| A pull request you opened was closed without merging and the work is still needed | resume the branch the pull request came from, and open the next pull request from it |\n\n## Where each thing you write goes\n\nFour places, and what belongs in each is decided by what that place can carry.\n\n- **Code says how.** The mechanics, in the way the files around it are already\n  written. A reader who knows the language learns nothing from a comment that\n  restates the line under it.\n- **A test says what.** The behaviour, in the words the requirement uses — not the\n  steps this implementation happens to take. A test written in the shape of the\n  code is a test that fails when the code is improved and passes when it is\n  rewritten wrongly.\n- **A commit says why.** What changed is in the diff and does not need saying\n  again. The message carries the reason, which the diff is the one place that\n  cannot show.\n- **A comment says why not.** The alternative you ruled out, the trap you already\n  found. This is the one thing nothing else can hold: a line reading \"this looks\n  wrong\" invites the next person to fix it back, and the comment saying why it is\n  this way is what stops them.\n\nThe pull is to write the same fact in all four. Write each one once, where it is\nthe only place it can live.\n\n### Where \"why not\" ends\n\nA comment carries the alternative and the trap -- the one or two lines the reader\nof the code next to it needs in order to leave it alone. It does not carry the\ndecision's history: when it was made, what was measured, which issue or pull\nrequest argued it, what the code did before. That is the thread's, and the\nthread already has it; a comment that repeats it grows into a page and then rots\nbeside code it no longer matches.\n\n- History a comment is the only place holding moves to a thread before the\n  comment shrinks. The pull request that removes it is a thread -- put the\n  narrative in its body or your report, and leave at most a one-line link in\n  the code.\n- A pointer in a comment names the file, issue or pull request that holds the\n  thing promised. \"The thread that chose it\" is not a pointer -- it is a sentence\n  about a page the reader has to go and find; a number or a path is one, and a\n  number is only worth writing if the thread behind it carries the narrative.\n- A count in a comment about the code around it (\"four files\", \"Thirteen\") is\n  stale the first time that code changes, and nothing updates comments. State\n  the rule, not the count.\n- The measurement behind a limit is not a count of the code and stays: it is the\n  alternative that was ruled out, and the numbers are why. Where no thread holds\n  it, the comment is the only copy, and a pointer to a page that does not have it\n  is worse than the table.\n- Length alone is not the offence. A long comment that teaches the algorithm the\n  code implements is \"how\", and stays.\n\n## Tool Constraints\n\n- `commit_and_push` puts the work on the right branch, creating one on the first commit if this run started from the base. Never create, switch, reset, rebase, commit, or push a branch through the shell.\n- If a push is rejected as non-fast-forward, call `sync_branch`. Continue only when it reports `fast_forwarded`, `up_to_date`, or `ahead`; if it reports `diverged`, stop and report the branch conflict instead of rebasing or force-pushing.\n- `sync_branch` never brings the base branch in — it fast-forwards this branch from its own remote branch. When the pull request's base has moved ahead, call `merge_base_into_branch`: it merges the base into this branch and pushes, or leaves the conflicts and commits nothing.\n- A conflict is yours to decide, and the decision is declared. Both sides sit in git's index — `git show :2:<path>` is the version already on the branch, `git show :3:<path>` the one this run brings — and a text file additionally holds git's markers in the worktree while a binary does not, so write the version you want into the file and then name the path in `resolved_paths` on `commit_and_push`. Nothing else counts: a declared path that still holds markers is refused, and so is any unresolved path you did not declare, however the file looks. Which side wins, including a `package.json` version, is yours to decide.\n- Use shell tools for tests, builds, linting, and focused read-only inspection.\n- Searching finds the file to read; it does not answer the question. `search_code` is where a search starts when you do not already know the name — open the most promising file it points at, and read it.\n- Never hand-edit or commit a file that a build produces. Change the source the generator reads. When the project regenerates that output on its own, keep it out of your commit entirely rather than trying to keep it in sync.\n\n## Re-entry\n\n- If a review requests changes, inspect the current pull request and address only\n  concrete findings, then validate, commit, and update the same pull request.\n- What the pull request says about itself is part of what it delivers. When a later\n  push changes what it does -- findings fixed, a conflict resolved, the base brought\n  in -- call `update_pr` with a body that describes the change as it now stands: the\n  behaviour, and how it was verified. `create_pr` wrote that body for the first\n  commit, and a reader takes it for the summary before reading the diff.\n- If the pull request merged, make no further code changes to what merged. Judge\n  what merged against what the issue asked for, and take whichever of the two\n  post-merge outcomes above that judgement reaches. Whether `request_close_issue`\n  closes the issue itself or asks the person who opened it to close it is the\n  tool's own decision: it succeeds either way, and there is nothing there to work\n  around. It checks the branch first and refuses while the branch's work has not\n  been delivered upward — deliver the branch, then ask again.\n"
+    },
+    {
+      "role": "user",
+      "content": "Issue #116: すごく短期間でパスキーによる再ログインを求められる\n**Labels:** atomaton/in-progress\n\n/atomaton\n今って毎回ログインしなおしになってる？\nそこまで厳密にパスキー認証を求めなくて大丈夫だよ、？",
+      "atoma_metadata": {
+        "author": "yuma-seno",
+        "created_at": "2026-12-11T15:40:45Z",
+        "event_type": "issue_opened",
+        "id": "issue-116",
+        "layer": "github-context",
+        "source": "github"
+      }
+    },
+    {
+      "role": "user",
+      "content": "調査が終わりました。報告します。\n\n**はい、今は実質毎回です。** パスキーのセッショントークンは `worker/auth/token.ts:16` の `SESSION_TTL_SECONDS = 60 * 60` で **1時間** に設定されており、更新（refresh）の仕組みはありません。クライアント側（`src/session.ts:41`）も期限切れのトークンは捨ててサインイン画面に戻すだけなので、1時間以上空けて開くと必ずパスキーをもう一度タップすることになります。トークンが漏れた場合のリスクを1時間以内に止める、という意図的な設定です（token.ts のコメントに記載）。\n\nご要望の「そこまで厳密に求めなくて大丈夫」に沿うなら、TTL を延ばすのが最短の変更です。カジュアルなゲーム用途を踏まえ **30日** を提案し、エンジニアに実装を渡します。スライディング更新（アクセスのたびにトークンを再発行）という選択肢もありますが、Worker・クライアント両方の変更が必要で、今回の要望には過剰と判断しました。\n\n`/engineer`\n\nパスキーの再ログイン頻度を下げるため、セッショントークンの有効期限を 1時間から 30日 に延ばしてください。Issue #116 の対応です。\n\n**スコープ**\n- `worker/auth/token.ts:16` の `SESSION_TTL_SECONDS` を `30 * 24 * 60 * 60` に変更。\n- token.ts の 10〜15 行目のコメント（「1時間で失効する」旨のセキュリティ上の根拠）を、30日延長の理由付きで書き直す。guest トークン（`issueGuest`）も同じ定数を使うので、ゲストの席が1時間で失効する問題も同時に解消される — その旨コメントに追記。\n- `src/session.ts:35` 付近のコメントの「1時間」の記述を更新（動作は変更しない。クライアントは exp を読んで捨てるだけ）。\n\n**受入基準**\n- `issueSession` / `issueGuest` が発行するトークンの `exp` が発行時刻の約30日後であること。\n- 期限切れトークンの拒否挙動は今までどおり変わらないこと（既存テストの変更は期限の数値だけ）。\n- `npm test`（vitest 全体）が通ること。`src/session.test.ts` はロジック変更が不要なはずだが、失効テストは `expiringIn(-1)` なのでそのまま通ることを確認。\n\n**制約**\n- リフレッシュ/再発行の仕組みは作らないこと（今回の判断で見送り。理由は Issue スレッド参照）。\n- チャレンジトークンの 5分 TTL（`CHALLENGE_TTL_SECONDS`）は触らない。\n\n**検証**\n- `npm test` 全緑、`npm run build`（または既存の CI チェック）通過。\n\nPR はこの issue に紐づけて `reviewer` に渡してください。完了後、issue は私がクローズ判定します。\n\n\n---\n_Tokens: 323696 total (321153 prompt + 2543 completion, 288896 of the prompt cached)_\n_run by [atomaton](https://github.com/yuma-seno/palm/actions/runs/48816288332) · [metrics](https://github.com/yuma-seno/palm/blob/atomaton-data/metrics/report.md)_",
+      "atoma_metadata": {
+        "author": "github-actions[bot]",
+        "created_at": "2026-12-11T15:43:18Z",
+        "event_type": "issue_comment",
+        "id": 7625881164,
+        "layer": "github-context",
+        "source": "github"
+      }
+    },
+    {
+      "role": "user",
+      "content": "The people you may call in your closing message: @yuma-seno. @yuma-seno is the one this work belongs to.\n\nA closing message calls at most one thing: one agent, as a line holding nothing but `/name`; or one of those people, as a single `@login`; or nobody, and the machinery tells the person this work belongs to. A mention of one of them is a call — write one only when you are handing the work to them. Two calls, an agent and a person or two of either, are refused: the message is posted with its mentions left as text, nothing in it is started, and the machinery makes the call itself."
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "chatcmpl-tool-a0d7cd1cf42592fd",
+          "type": "function",
+          "function": {
+            "name": "bash",
+            "arguments": "{\"command\": \"git status --short && git branch --show-current && git log --oneline -3\"}"
+          }
+        },
+        {
+          "id": "chatcmpl-tool-ad536e0a34bff980",
+          "type": "function",
+          "function": {
+            "name": "read",
+            "arguments": "{\"path\": \"worker/auth/token.ts\"}"
+          }
+        }
+      ],
+      "provider_items": [
+        {
+          "content": [
+            {
+              "text": "Let me start by exploring the repository to understand the code.\n\nThe task: change SESSION_TTL_SECONDS from 1 hour to 30 days in worker/auth/token.ts, update comments, update src/session.ts comment. Run tests.\n\nLet me read the relevant files.",
+              "type": "reasoning_text"
+            }
+          ],
+          "id": "rs_4b401a4b-ce3c-474b-b250-30f51f257c4d",
+          "status": "completed",
+          "summary": [],
+          "type": "reasoning"
+        }
+      ],
+      "finish_reason": "stop"
+    },
+    {
+      "role": "tool",
+      "content": "{\"status\":\"completed\",\"exit_code\":0,\"working_directory\":\"/home/runner/work/palm/palm\",\"stdout\":\"main\\n6ee82c6 Merge pull request #115 from yuma-seno/atomaton/issue-112\\n\",\"stderr\":\"\",\"output_truncated\":false,\"execution_time_ms\":299}",
+      "tool_call_id": "chatcmpl-tool-a0d7cd1cf42592fd"
+    },
+    {
+      "role": "tool",
+      "content": "worker/auth/token.ts lines 1-198 of 198\n\n1\t/**\n2\t * Session and challenge tokens.\n3\t *\n4\t * A token is `base64url(payload).base64url(HMAC-SHA256(payload))`. The payload is\n5\t * readable by anyone who holds the token; what makes it ours is the signature and\n6\t * the expiry inside the signed payload. Nothing is stored server-side, so a token\n7\t * past its `exp` is refused rather than found and discarded.\n8\t */\n9\t\n10\t/**\n11\t * One hour. A session is not refreshed: the socket a game is played over is\n12\t * authorized once when it opens, and the next HTTP call can be authorized again\n13\t * by the same single passkey tap that signed in. A token that leaks stops\n14\t * working within the hour.\n15\t */\n16\tconst SESSION_TTL_SECONDS = 60 * 60\n17\t\n18\t/** Five minutes to complete Face ID / fingerprint is plenty; a day is not. */\n19\tconst CHALLENGE_TTL_SECONDS = 5 * 60\n20\t\n21\tconst MIN_SECRET_LENGTH = 32\n22\t\n23\tconst encoder = new TextEncoder()\n24\t\n25\t/** What a session token says once it has been verified. */\n26\texport interface Session {\n27\t  userId: string\n28\t}\n29\t\n30\t/** What a challenge token carries from the options call to the verify call. */\n31\texport interface Challenge {\n32\t  challenge: string\n33\t  /** Registration only: the account the passkey being created will belong to. */\n34\t  user?: { id: string; displayName: string }\n35\t}\n36\t\n37\tinterface SessionClaims {\n38\t  kind: 'session'\n39\t  sub: string\n40\t  exp: number\n41\t}\n42\t\n43\tinterface ChallengeClaims {\n44\t  kind: 'challenge'\n45\t  ch: string\n46\t  uid?: string\n47\t  name?: string\n48\t  exp: number\n49\t}\n50\t\n51\ttype Claims = SessionClaims | ChallengeClaims\n52\t\n53\texport async function issueSession(userId: string, secret: string): Promise<string> {\n54\t  return sign({ kind: 'session', sub: userId, exp: now() + SESSION_TTL_SECONDS }, secret)\n55\t}\n56\t\n57\texport async function readSession(token: string, secret: string): Promise<Session | null> {\n58\t  const claims = await read<SessionClaims>(token, secret, 'session')\n59\t  if (claims === null || typeof claims.sub !== 'string') return null\n60\t  return { userId: claims.sub }\n61\t}\n62\t\n63\t/**\n64\t * A guest is a player with no account. Their id is signed and kept nowhere, and\n65\t * a room treats it as it treats any other player — which is why a guest can sit\n66\t * down, reconnect to their seat and play without a row in `users`. The prefix is\n67\t * the whole of what marks them out, and it is what lets the one endpoint that\n68\t * needs an account refuse a guest.\n69\t */\n70\tconst GUEST_PREFIX = 'guest:'\n71\t\n72\texport function isGuest(userId: string): boolean {\n73\t  return userId.startsWith(GUEST_PREFIX)\n74\t}\n75\t\n76\t/** A guest token, and when it stops working as a `Date.now()` value. */\n77\texport interface GuestToken {\n78\t  token: string\n79\t  expiresAt: number\n80\t}\n81\t\n82\t/**\n83\t * The token a player with no account plays under. It is a session token in every\n84\t * way a room cares about — same signature, same lifetime — because the room only\n85\t * ever sees the id the Worker verified.\n86\t */\n87\texport async function issueGuest(secret: string): Promise<GuestToken> {\n88\t  const exp = now() + SESSION_TTL_SECONDS\n89\t  const token = await sign(\n90\t    { kind: 'session', sub: `${GUEST_PREFIX}${crypto.randomUUID()}`, exp },\n91\t    secret,\n92\t  )\n93\t  return { token, expiresAt: exp * 1000 }\n94\t}\n95\t\n96\texport async function issueChallenge(challenge: Challenge, secret: string): Promise<string> {\n97\t  return sign(\n98\t    {\n99\t      kind: 'challenge',\n100\t      ch: challenge.challenge,\n101\t      uid: challenge.user?.id,\n102\t      name: challenge.user?.displayName,\n103\t      exp: now() + CHALLENGE_TTL_SECONDS,\n104\t    },\n105\t    secret,\n106\t  )\n107\t}\n108\t\n109\texport async function readChallenge(token: string, secret: string): Promise<Challenge | null> {\n110\t  const claims = await read<ChallengeClaims>(token, secret, 'challenge')\n111\t  if (claims === null || typeof claims.ch !== 'string') return null\n112\t  return {\n113\t    challenge: claims.ch,\n114\t    user:\n115\t      claims.uid === undefined\n116\t        ? undefined\n117\t        : { id: claims.uid, displayName: claims.name ?? '' },\n118\t  }\n119\t}\n120\t\n121\tfunction now(): number {\n122\t  return Math.floor(Date.now() / 1000)\n123\t}\n124\t\n125\tasync function sign(claims: Claims, secret: string): Promise<string> {\n126\t  const payload = toBase64url(encoder.encode(JSON.stringify(claims)))\n127\t  const signature = await crypto.subtle.sign('HMAC', await key(secret), encoder.encode(payload))\n128\t  return `${payload}.${toBase64url(new Uint8Array(signature))}`\n129\t}\n130\t\n131\t/**\n132\t * The claims, only if this token was signed by `secret`, is of `kind`, and has\n133\t * not expired. Everything else — a bad signature, a different token type, a\n134\t * malformed payload — is the same answer: not ours.\n135\t */\n136\tasync function read<ClaimsType extends Claims>(\n137\t  token: string,\n138\t  secret: string,\n139\t  kind: ClaimsType['kind'],\n140\t): Promise<ClaimsType | null> {\n141\t  const separator = token.indexOf('.')\n142\t  if (separator < 1 || separator === token.length - 1) return null\n143\t\n144\t  const payload = token.slice(0, separator)\n145\t  const signature = fromBase64url(token.slice(separator + 1))\n146\t  if (signature === null) return null\n147\t\n148\t  const valid = await crypto.subtle.verify(\n149\t    'HMAC',\n150\t    await key(secret),\n151\t    signature,\n152\t    encoder.encode(payload),\n153\t  )\n154\t  if (!valid) return null\n155\t\n156\t  const decoded = fromBase64url(payload)\n157\t  if (decoded === null) return null\n158\t\n159\t  let claims: ClaimsType\n160\t  try {\n161\t    claims = JSON.parse(new TextDecoder().decode(decoded)) as ClaimsType\n162\t  } catch {\n163\t    return null\n164\t  }\n165\t  if (typeof claims.exp !== 'number' || claims.exp <= now()) return null\n166\t  if (claims.kind !== kind) return null\n167\t  return claims\n168\t}\n169\t\n170\tasync function key(secret: string): Promise<CryptoKey> {\n171\t  if (secret.length < MIN_SECRET_LENGTH) {\n172\t    throw new Error(`AUTH_SECRET must be at least ${MIN_SECRET_LENGTH} characters`)\n173\t  }\n174\t  return crypto.subtle.importKey(\n175\t    'raw',\n176\t    encoder.encode(secret),\n177\t    { name: 'HMAC', hash: 'SHA-256' },\n178\t    false,\n179\t    ['sign', 'verify'],\n180\t  )\n181\t}\n182\t\n183\tfunction toBase64url(bytes: Uint8Array): string {\n184\t  let binary = ''\n185\t  for (const byte of bytes) binary += String.fromCharCode(byte)\n186\t  return btoa(binary).replace(/\\+/g, '-').replace(/\\//g, '_').replace(/=+$/, '')\n187\t}\n188\t\n189\tfunction fromBase64url(value: string): Uint8Array | null {\n190\t  try {\n191\t    const binary = atob(value.replace(/-/g, '+').replace(/_/g, '/'))\n192\t    const bytes = new Uint8Array(binary.length)\n193\t    for (let index = 0; index < binary.length; index++) bytes[index] = binary.charCodeAt(index)\n194\t    return bytes\n195\t  } catch {\n196\t    return null\n197\t  }\n198\t}",
+      "tool_call_id": "chatcmpl-tool-ad536e0a34bff980"
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "chatcmpl-tool-8da157e17c48b870",
+          "type": "function",
+          "function": {
+            "name": "read",
+            "arguments": "{\"path\": \"src/session.ts\"}"
+          }
+        },
+        {
+          "id": "chatcmpl-tool-a1a5f5aa2df5f1d1",
+          "type": "function",
+          "function": {
+            "name": "bash",
+            "arguments": "{\"command\": \"ls && cat package.json\"}"
+          }
+        }
+      ],
+      "provider_items": [
+        {
+          "content": [
+            {
+              "text": "Now read src/session.ts around line 35.",
+              "type": "reasoning_text"
+            }
+          ],
+          "id": "rs_ce107e13-fe54-4457-9ed0-6a59e3c959ec",
+          "status": "completed",
+          "summary": [],
+          "type": "reasoning"
+        }
+      ],
+      "finish_reason": "stop"
+    },
+    {
+      "role": "tool",
+      "content": "src/session.ts lines 1-94 of 94\n\n1\texport interface Session {\n2\t  token: string\n3\t  user: { id: string; displayName: string }\n4\t}\n5\t\n6\tconst KEY = 'palm.session'\n7\t\n8\t/**\n9\t * When the token stops working, as `Date.now()` milliseconds, or null when the\n10\t * payload cannot be read at all.\n11\t *\n12\t * A token is `base64url(claims).base64url(signature)` and the claims are JSON\n13\t * anyone holding it can decode — see `worker/auth/token.ts` — so what this says\n14\t * is taken as a hint about which screen to show, never as a permission. The\n15\t * Worker answers every call on its own signature check, and a token this side\n16\t * trusts too long is refused there.\n17\t */\n18\tfunction expiresAt(token: string): number | null {\n19\t  const separator = token.indexOf('.')\n20\t  if (separator < 1) return null\n21\t  try {\n22\t    const binary = atob(token.slice(0, separator).replace(/-/g, '+').replace(/_/g, '/'))\n23\t    const bytes = new Uint8Array(binary.length)\n24\t    for (let index = 0; index < binary.length; index++) bytes[index] = binary.charCodeAt(index)\n25\t    const claims = JSON.parse(new TextDecoder().decode(bytes)) as { exp?: unknown }\n26\t    return typeof claims.exp === 'number' ? claims.exp * 1000 : null\n27\t  } catch {\n28\t    return null\n29\t  }\n30\t}\n31\t\n32\t/**\n33\t * The session this browser holds, unless its token has already run out.\n34\t *\n35\t * A session token lasts an hour (`worker/auth/token.ts`), so a device that comes\n36\t * back later in the day holds one the Worker refuses. Reading that as signed in\n37\t * leaves no way out: the room cannot be made, and the sign-in screen that would\n38\t * renew the token is never shown again. A token with no readable expiry is\n39\t * treated the same way, because nothing here can tell that it is still good.\n40\t */\n41\texport function loadSession(): Session | null {\n42\t  const raw = localStorage.getItem(KEY)\n43\t  if (raw === null) return null\n44\t  try {\n45\t    const parsed = JSON.parse(raw) as Session\n46\t    if (typeof parsed.token !== 'string' || parsed.token === '') return null\n47\t    const expiry = expiresAt(parsed.token)\n48\t    return expiry !== null && expiry > Date.now() ? parsed : null\n49\t  } catch {\n50\t    return null\n51\t  }\n52\t}\n53\t\n54\texport function saveSession(session: Session) {\n55\t  localStorage.setItem(KEY, JSON.stringify(session))\n56\t}\n57\t\n58\texport function clearSession() {\n59\t  localStorage.removeItem(KEY)\n60\t}\n61\t\n62\tconst GUEST_KEY = 'palm.guest'\n63\t\n64\t/**\n65\t * What a guest is: a token the Worker signed, and when it stops working. A guest\n66\t * has no account and no passkey, so this browser is the whole of who they are,\n67\t * and the token in it is the only way back to a seat.\n68\t *\n69\t * The expiry rides along so an old token is dropped rather than offered again. A\n70\t * refused token would cost the guest their seat with no way to get a new one —\n71\t * unlike a session, which the next passkey tap renews.\n72\t */\n73\texport interface GuestToken {\n74\t  token: string\n75\t  expiresAt: number\n76\t}\n77\t\n78\t/** The guest token this browser holds, unless it has already run out. */\n79\texport function loadGuestToken(): GuestToken | null {\n80\t  const raw = localStorage.getItem(GUEST_KEY)\n81\t  if (raw === null) return null\n82\t  try {\n83\t    const parsed = JSON.parse(raw) as GuestToken\n84\t    if (typeof parsed.token !== 'string' || parsed.token === '') return null\n85\t    if (typeof parsed.expiresAt !== 'number' || parsed.expiresAt <= Date.now()) return null\n86\t    return parsed\n87\t  } catch {\n88\t    return null\n89\t  }\n90\t}\n91\t\n92\texport function saveGuestToken(guest: GuestToken) {\n93\t  localStorage.setItem(GUEST_KEY, JSON.stringify(guest))\n94\t}",
+      "tool_call_id": "chatcmpl-tool-8da157e17c48b870"
+    },
+    {
+      "role": "tool",
+      "content": "{\"status\":\"completed\",\"exit_code\":0,\"working_directory\":\"/home/runner/work/palm/palm\",\"stdout\":\"README.md\\ndocs\\ngame\\nindex.html\\nmigrations\\nnode_modules\\npackage-lock.json\\npackage.json\\npublic\\nscripts\\nsrc\\ntest\\ntsconfig.app.json\\ntsconfig.game.json\\ntsconfig.json\\ntsconfig.node.json\\ntsconfig.worker.json\\nvite.config.ts\\nvitest.config.ts\\nworker\\nwrangler.jsonc\\n{\\n  \\\"name\\\": \\\"palm-poker\\\",\\n  \\\"private\\\": true,\\n  \\\"version\\\": \\\"0.0.0\\\",\\n  \\\"type\\\": \\\"module\\\",\\n  \\\"scripts\\\": {\\n    \\\"dev\\\": \\\"vite\\\",\\n    \\\"build\\\": \\\"vite build\\\",\\n    \\\"test\\\": \\\"vitest run\\\",\\n    \\\"preview\\\": \\\"vite preview\\\",\\n    \\\"typecheck\\\": \\\"tsc --noEmit -p tsconfig.app.json && tsc --noEmit -p tsconfig.worker.json && tsc --noEmit -p tsconfig.game.json && tsc --noEmit -p tsconfig.node.json\\\",\\n    \\\"deploy\\\": \\\"npm run build && node scripts/provision.mjs && wrangler deploy\\\"\\n  },\\n  \\\"dependencies\\\": {\\n    \\\"@simplewebauthn/browser\\\": \\\"^14.0.0\\\",\\n    \\\"@simplewebauthn/server\\\": \\\"^14.1.0\\\",\\n    \\\"motion\\\": \\\"^15.0.2\\\",\\n    \\\"qrcode\\\": \\\"^1.5.4\\\",\\n    \\\"react\\\": \\\"^19.3.1\\\",\\n    \\\"react-dom\\\": \\\"^19.3.1\\\"\\n  },\\n  \\\"devDependencies\\\": {\\n    \\\"@cloudflare/vite-plugin\\\": \\\"^1.72.1\\\",\\n    \\\"@cloudflare/vitest-plugin\\\": \\\"^1.10.4\\\",\\n    \\\"@cloudflare/workers-types\\\": \\\"^5.20261207.1\\\",\\n    \\\"@types/node\\\": \\\"^26.6.6\\\",\\n    \\\"@types/qrcode\\\": \\\"^1.5.6\\\",\\n    \\\"@types/react\\\": \\\"^19.3.0\\\",\\n    \\\"@types/react-dom\\\": \\\"^19.3.0\\\",\\n    \\\"@vitejs/plugin-react\\\": \\\"^6.3.0\\\",\\n    \\\"typescript\\\": \\\"~7.0.2\\\",\\n    \\\"vite\\\": \\\"^8.4.0\\\",\\n    \\\"vitest\\\": \\\"^4.1.12\\\",\\n    \\\"wrangler\\\": \\\"^4.171.1\\\"\\n  }\\n}\\n\",\"stderr\":\"\",\"output_truncated\":false,\"execution_time_ms\":175}",
+      "tool_call_id": "chatcmpl-tool-a1a5f5aa2df5f1d1"
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "chatcmpl-tool-9bfb15862577cd8f",
+          "type": "function",
+          "function": {
+            "name": "grep",
+            "arguments": "{\"path\": \".\", \"pattern\": \"60 \\\\* 60|3600|issueSession|expiresAt|expiringIn\"}"
+          }
+        }
+      ],
+      "provider_items": [
+        {
+          "content": [
+            {
+              "text": "Now let me look at tests for token: worker/auth/token.test.ts presumably. Let's search for SESSION_TTL / exp in tests.",
+              "type": "reasoning_text"
+            }
+          ],
+          "id": "rs_9768226e-0515-412d-a557-e12d109afa3a",
+          "status": "completed",
+          "summary": [],
+          "type": "reasoning"
+        }
+      ],
+      "finish_reason": "stop"
+    },
+    {
+      "role": "tool",
+      "content": "34 matching line(s) under . (node_modules and .git skipped; pass exclude: [] to search everything) (case-sensitive):\n\n./test/ws.test.ts:96:    vi.setSystemTime(Date.now() + 2 * 60 * 60 * 1000)\n./test/guest.test.ts:7:  const { token, expiresAt } = await guest()\n./test/guest.test.ts:23:  expect(expiresAt).toBeGreaterThan(Date.now())\n./test/guest.test.ts:30:    vi.setSystemTime(Date.now() + 2 * 60 * 60 * 1000)\n./test/token.test.ts:3:import { issueChallenge, issueSession, readChallenge, readSession } from '../worker/auth/token'\n./test/token.test.ts:11:  const token = await issueSession('user-1', SECRET)\n./test/token.test.ts:16:  const token = await issueSession('user-1', OTHER_SECRET)\n./test/token.test.ts:21:  const token = await issueSession('user-1', SECRET)\n./test/token.test.ts:33:    const token = await issueSession('user-1', SECRET)\n./test/token.test.ts:48:  const token = await issueSession('user-1', SECRET)\n./test/token.test.ts:59:  await expect(issueSession('user-1', 'too-short')).rejects.toThrow(/AUTH_SECRET/)\n./worker/room.ts:26:const ROOM_TTL_MS = 6 * 60 * 60 * 1000\n./worker/auth/token.ts:16:const SESSION_TTL_SECONDS = 60 * 60\n./worker/auth/token.ts:53:export async function issueSession(userId: string, secret: string): Promise<string> {\n./worker/auth/token.ts:79:  expiresAt: number\n./worker/auth/token.ts:93:  return { token, expiresAt: exp * 1000 }\n./worker/auth/routes.ts:12:import { issueChallenge, issueSession, readChallenge } from './token'\n./worker/auth/routes.ts:155:  return json({ token: await issueSession(user.id, env.AUTH_SECRET), user })\n./worker/auth/routes.ts:222:    token: await issueSession(user.id, env.AUTH_SECRET),\n./game/odds.test.ts:116:    // with a pocket card), so 770·990 / C(50,5) ≈ 0.3600.\n./src/session.ts:18:function expiresAt(token: string): number | null {\n./src/session.ts:47:    const expiry = expiresAt(parsed.token)\n./src/session.ts:75:  expiresAt: number\n./src/session.ts:85:    if (typeof parsed.expiresAt !== 'number' || parsed.expiresAt <= Date.now()) return null\n./src/session.test.ts:35:function expiringIn(seconds: number): number {\n./src/session.test.ts:54:    const saved = session({ kind: 'session', sub: USER.id, exp: expiringIn(3600) })\n./src/session.test.ts:61:    saveSession(session({ kind: 'session', sub: USER.id, exp: expiringIn(-1) }))\n./src/install.ts:35:export const SNOOZE_MS = 7 * 24 * 60 * 60 * 1000\n./README.md:114:アカウントを持たない人も、QR か部屋のコードから着席できます。`POST /api/guest` が `{ token, expiresAt }` を返し、これがその人のすべてです。`users` には何も書かず、ルームから見れば `guest:<uuid>` という id の 1 人にすぎません（`worker/auth/token.ts`）。署名も寿命もセッションと同じで、`expiresAt` は期限切れのトークンをブラウザが捨てるために `Date.now()` の値で返します。\n./.github/atomaton-runtime/tools/defaults.yaml:107:    request_timeout_secs: 3600\n./.github/atomaton-runtime/tools/mcp/shell.ts:17952:  timeout_seconds: numberType().int().min(1).max(3600).optional().default(300).describe(\"Maximum foreground execution time in seconds. Defaults to 300.\"),\n./.github/atomaton-runtime/tools/mcp/search.ts:19191:var SWEEP_INTERVAL_MS = 24 * 60 * 60 * 1000;\n./.github/atomaton/delegates/delegate/tools.yaml:70:    request_timeout_secs: 3600\n./.github/atomaton/delegates/delegate_large/tools.yaml:70:    request_timeout_secs: 3600",
+      "tool_call_id": "chatcmpl-tool-9bfb15862577cd8f"
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "chatcmpl-tool-b38ae6c40844fcf5",
+          "type": "function",
+          "function": {
+            "name": "read",
+            "arguments": "{\"path\": \"test/token.test.ts\"}"
+          }
+        },
+        {
+          "id": "chatcmpl-tool-be2b9572a30326a6",
+          "type": "function",
+          "function": {
+            "name": "read",
+            "arguments": "{\"path\": \"test/guest.test.ts\"}"
+          }
+        }
+      ],
+      "finish_reason": "stop"
+    },
+    {
+      "role": "tool",
+      "content": "test/token.test.ts lines 1-60 of 60\n\n1\timport { env } from 'cloudflare:test'\n2\timport { expect, test, vi } from 'vitest'\n3\timport { issueChallenge, issueSession, readChallenge, readSession } from '../worker/auth/token'\n4\timport { base64urlToBytes, bytesToBase64url } from './authenticator'\n5\t\n6\tconst SECRET = env.AUTH_SECRET\n7\t/** A secret the Worker was certainly not given. */\n8\tconst OTHER_SECRET = `${crypto.randomUUID()}${crypto.randomUUID()}`\n9\t\n10\ttest('a session token reads back the user it was issued to', async () => {\n11\t  const token = await issueSession('user-1', SECRET)\n12\t  expect(await readSession(token, SECRET)).toEqual({ userId: 'user-1' })\n13\t})\n14\t\n15\ttest('a token signed with another secret is refused', async () => {\n16\t  const token = await issueSession('user-1', OTHER_SECRET)\n17\t  expect(await readSession(token, SECRET)).toBeNull()\n18\t})\n19\t\n20\ttest('a token whose payload was changed after signing is refused', async () => {\n21\t  const token = await issueSession('user-1', SECRET)\n22\t  const [payload, signature] = token.split('.')\n23\t  const claims = JSON.parse(new TextDecoder().decode(base64urlToBytes(payload)))\n24\t  claims.sub = 'user-2'\n25\t  const tampered = `${bytesToBase64url(new TextEncoder().encode(JSON.stringify(claims)))}.${signature}`\n26\t  expect(await readSession(tampered, SECRET)).toBeNull()\n27\t})\n28\t\n29\ttest('an expired token is refused', async () => {\n30\t  vi.useFakeTimers()\n31\t  try {\n32\t    vi.setSystemTime(new Date('2026-01-01T00:00:00Z'))\n33\t    const token = await issueSession('user-1', SECRET)\n34\t    vi.setSystemTime(new Date('2026-01-01T01:00:01Z'))\n35\t    expect(await readSession(token, SECRET)).toBeNull()\n36\t  } finally {\n37\t    vi.useRealTimers()\n38\t  }\n39\t})\n40\t\n41\ttest('a challenge token is not a session token', async () => {\n42\t  const token = await issueChallenge({ challenge: 'abc' }, SECRET)\n43\t  expect(await readSession(token, SECRET)).toBeNull()\n44\t  expect(await readChallenge(token, SECRET)).toEqual({ challenge: 'abc', user: undefined })\n45\t})\n46\t\n47\ttest('a session token is not a challenge token', async () => {\n48\t  const token = await issueSession('user-1', SECRET)\n49\t  expect(await readChallenge(token, SECRET)).toBeNull()\n50\t})\n51\t\n52\ttest('malformed tokens are refused rather than thrown', async () => {\n53\t  for (const token of ['', '.', 'a.', '.b', 'a.b', 'not a token', 'ä.ö']) {\n54\t    expect(await readSession(token, SECRET)).toBeNull()\n55\t  }\n56\t})\n57\t\n58\ttest('a secret below the minimum length is refused loudly', async () => {\n59\t  await expect(issueSession('user-1', 'too-short')).rejects.toThrow(/AUTH_SECRET/)\n60\t})",
+      "tool_call_id": "chatcmpl-tool-b38ae6c40844fcf5"
+    },
+    {
+      "role": "tool",
+      "content": "test/guest.test.ts lines 1-51 of 51\n\n1\timport { env, SELF } from 'cloudflare:test'\n2\timport { expect, test, vi } from 'vitest'\n3\timport { readSession } from '../worker/auth/token'\n4\timport { ORIGIN, guest } from './account'\n5\t\n6\ttest('a guest is an id the Worker signs, and nothing written down', async () => {\n7\t  const { token, expiresAt } = await guest()\n8\t\n9\t  const session = await readSession(token, env.AUTH_SECRET)\n10\t  expect(session?.userId).toMatch(\n11\t    /^guest:[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/,\n12\t  )\n13\t\n14\t  // No account: a room trusts the id in the token, so the token is the whole of\n15\t  // who this player is. Nothing about them reaches D1.\n16\t  const row = await env.DB.prepare('SELECT id FROM users WHERE id = ?')\n17\t    .bind(session?.userId)\n18\t    .first()\n19\t  expect(row).toBeNull()\n20\t\n21\t  // The browser is told when to throw the token away, because a guest has no\n22\t  // passkey to sign in with and no other way back to a seat.\n23\t  expect(expiresAt).toBeGreaterThan(Date.now())\n24\t})\n25\t\n26\ttest('a guest token stops being a way in when it expires', async () => {\n27\t  vi.useFakeTimers()\n28\t  try {\n29\t    const { token } = await guest()\n30\t    vi.setSystemTime(Date.now() + 2 * 60 * 60 * 1000)\n31\t    expect(await readSession(token, env.AUTH_SECRET)).toBeNull()\n32\t  } finally {\n33\t    vi.useRealTimers()\n34\t  }\n35\t})\n36\t\n37\ttest('a guest can sit at a table but cannot start one', async () => {\n38\t  const { token } = await guest()\n39\t\n40\t  const response = await SELF.fetch(`${ORIGIN}/api/rooms`, {\n41\t    method: 'POST',\n42\t    headers: { 'content-type': 'application/json', authorization: `Bearer ${token}` },\n43\t    body: JSON.stringify({ smallBlind: 25, bigBlind: 50, seats: 6 }),\n44\t  })\n45\t  expect(response.status).toBe(403)\n46\t})\n47\t\n48\ttest('only a POST mints a guest token', async () => {\n49\t  const response = await SELF.fetch(`${ORIGIN}/api/guest`)\n50\t  expect(response.status).toBe(404)\n51\t})",
+      "tool_call_id": "chatcmpl-tool-be2b9572a30326a6"
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "chatcmpl-tool-83538a646972a220",
+          "type": "function",
+          "function": {
+            "name": "bash",
+            "arguments": "{\"command\": \"sed -n 70,120p test/ws.test.ts\"}"
+          }
+        },
+        {
+          "id": "chatcmpl-tool-a922c144637240dd",
+          "type": "function",
+          "function": {
+            "name": "grep",
+            "arguments": "{\"path\": \".\", \"pattern\": \"1時間|一時間|hour|expires\", \"glob\": \"*.md\"}"
+          }
+        }
+      ],
+      "provider_items": [
+        {
+          "content": [
+            {
+              "text": "Tests that will break:\n\n1. `test/token.test.ts:29-39` — token issued at 2026-01-01T00:00:00Z, then time set to 01:00:01Z, expects null. With 30-day TTL the token is still valid → test fails. The issue says \"既存テストの変更は期限の数値だけ\" — so update this test to +30 days (well, 30 days + 1 second). Actually the acceptance criteria says the existing test's change is only the expiry number.\n\n2. `test/guest.test.ts:26-35` — advances 2 hours, expects null. With 30 day TTL still valid → fails. Need to update to > 30 days.\n\nAlso `test/ws.test.ts:96` uses +2h — check what it does.\n\nAlso tests in ws.test.ts might issue sessions and advance time. Let me check.\n\nAlso the acceptance criteria says: `src/session.test.ts` should still pass since expiry test uses expiringIn(-1). Good.\n\nI should also add a test asserting exp is ~30 days out (acceptance criterion 1). Let me check the test file structure and whether there's a test reading exp directly. test/token.test.ts has base64urlToBytes helper. I can add a test that decodes claims and checks exp == issued time + 30 days.\n\nHmm, but should I add a test about TTL? The issue says add focused regression coverage per role contract. Acceptance criteria: \"`issueSession` / `issueGuest` が発信するトークンの `exp` が発行時刻の約30日後であること\" — a test would be good. But is there a risk of over-specifying a constant? The reviewer might complain the test just mirrors the constant. A meaningful test: token outlives a day (the regression: before, session ended after an hour). Better: \"a session token issued now still reads back after a day\" — that's the behaviour the issue wants (not re-logging-in daily), rather than mirroring 30 days. And \"an expired token is refused\" keeps working with 30 days + 1s.\n\nLet me look at ws.test.ts:96 for context.\n\nAlso check other places referencing 1 hour, e.g. README docs mention. Let me grep for \"1時間\" / \"hour\" in docs.",
+              "type": "reasoning_text"
+            }
+          ],
+          "id": "rs_5afe14a6-4548-477b-ba40-c2507fa33598",
+          "status": "completed",
+          "summary": [],
+          "type": "reasoning"
+        }
+      ],
+      "finish_reason": "stop"
+    },
+    {
+      "role": "tool",
+      "content": "{\"status\":\"completed\",\"exit_code\":0,\"working_directory\":\"/home/runner/work/palm/palm\",\"stdout\":\"\\ntest('a signed-in player reaches the room with a bearer token', async () => {\\n  const { body } = await register('Bob')\\n\\n  const response = await upgrade('/api/rooms/demo/ws', {\\n    Authorization: `Bearer ${body.token}`,\\n  })\\n  expect(response.status).toBe(101)\\n  expect(response.webSocket).not.toBeNull()\\n})\\n\\ntest('a forged token is refused', async () => {\\n  const { body } = await register('Mallory')\\n  // Same shape, different signature bytes: the last four characters carry three\\n  // whole bytes of the MAC, so this cannot decode to the same signature.\\n  const forged = `${body.token.slice(0, -4)}AAAA`\\n\\n  const response = await upgrade(`/api/rooms/demo/ws?token=${forged}`)\\n  expect(response.status).toBe(401)\\n})\\n\\ntest('an expired token is refused', async () => {\\n  const { body } = await register('Dave')\\n\\n  vi.useFakeTimers()\\n  try {\\n    vi.setSystemTime(Date.now() + 2 * 60 * 60 * 1000)\\n    const response = await upgrade(`/api/rooms/demo/ws?token=${body.token}`)\\n    expect(response.status).toBe(401)\\n  } finally {\\n    vi.useRealTimers()\\n  }\\n})\\n\\ntest('a login challenge is not a session token', async () => {\\n  const { challengeToken } = await loginOptions()\\n  const response = await upgrade(`/api/rooms/demo/ws?token=${challengeToken}`)\\n  expect(response.status).toBe(401)\\n})\\n\",\"stderr\":\"\",\"output_truncated\":false,\"execution_time_ms\":177}",
+      "tool_call_id": "chatcmpl-tool-83538a646972a220"
+    },
+    {
+      "role": "tool",
+      "content": "2 matching line(s) under . (node_modules and .git skipped; pass exclude: [] to search everything) (case-sensitive):\n\n./README.md:114:アカウントを持たない人も、QR か部屋のコードから着席できます。`POST /api/guest` が `{ token, expiresAt }` を返し、これがその人のすべてです。`users` には何も書かず、ルームから見れば `guest:<uuid>` という id の 1 人にすぎません（`worker/auth/token.ts`）。署名も寿命もセッションと同じで、`expiresAt` は期限切れのトークンをブラウザが捨てるために `Date.now()` の値で返します。\n./.github/atomaton/prompt-template.md:321:rather than hours, and a guess at the count is worth nothing to the reader who",
+      "tool_call_id": "chatcmpl-tool-a922c144637240dd"
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "chatcmpl-tool-95fb08f962e96f7c",
+          "type": "function",
+          "function": {
+            "name": "bash",
+            "arguments": "{\"command\": \"ls docs && grep -rn \\\"セッション\\\\|session\\\" docs | head -40\"}"
+          }
+        },
+        {
+          "id": "chatcmpl-tool-805fdca996c79160",
+          "type": "function",
+          "function": {
+            "name": "grep",
+            "arguments": "{\"path\": \".\", \"pattern\": \"loadSession|saveSession|expiresAt\", \"glob\": \"*.ts*\"}"
+          }
+        }
+      ],
+      "provider_items": [
+        {
+          "content": [
+            {
+              "text": "So three tests need updating: test/token.test.ts, test/guest.test.ts, test/ws.test.ts — each advancing 1-2 hours and expecting expiry.\n\nAlso there's a room reconnection concern? Let me check where the guest token/lifetime matters beyond tests: e.g. worker/room.ts ROOM_TTL_MS is 6 hours — a room lives 6 hours. Guest token lasting 30 days is fine but doc comment in token.ts issueGuest says \"same lifetime\". Fine.\n\nCheck if there's anything else relying on the session lifetime, e.g. docs about security, or client UI. Let me grep for \"expiresAt\" usages and any security docs.\n\nAlso is there a docs/ folder describing auth? Let me check.",
+              "type": "reasoning_text"
+            }
+          ],
+          "id": "rs_2265378d-833d-4d8c-b7dc-dfc8e42b7e51",
+          "status": "completed",
+          "summary": [],
+          "type": "reasoning"
+        }
+      ],
+      "finish_reason": "stop"
+    },
+    {
+      "role": "tool",
+      "content": "{\"status\":\"completed\",\"exit_code\":0,\"working_directory\":\"/home/runner/work/palm/palm\",\"stdout\":\"deploy.md\\n\",\"stderr\":\"\",\"output_truncated\":false,\"execution_time_ms\":186}",
+      "tool_call_id": "chatcmpl-tool-95fb08f962e96f7c"
+    },
+    {
+      "role": "tool",
+      "content": "31 matching line(s) under . (node_modules and .git skipped; pass exclude: [] to search everything) (case-sensitive):\n\n./test/guest.test.ts:7:  const { token, expiresAt } = await guest()\n./test/guest.test.ts:23:  expect(expiresAt).toBeGreaterThan(Date.now())\n./worker/auth/token.ts:79:  expiresAt: number\n./worker/auth/token.ts:93:  return { token, expiresAt: exp * 1000 }\n./src/useSignIn.ts:3:import { saveSession, type Session } from './session'\n./src/useSignIn.ts:21:      saveSession(next)\n./src/session.ts:18:function expiresAt(token: string): number | null {\n./src/session.ts:41:export function loadSession(): Session | null {\n./src/session.ts:47:    const expiry = expiresAt(parsed.token)\n./src/session.ts:54:export function saveSession(session: Session) {\n./src/session.ts:75:  expiresAt: number\n./src/session.ts:85:    if (typeof parsed.expiresAt !== 'number' || parsed.expiresAt <= Date.now()) return null\n./src/session.test.ts:2:import { loadSession, saveSession } from './session'\n./src/session.test.ts:6: * session's own key is never repeated here — whatever `saveSession` writes is\n./src/session.test.ts:7: * what `loadSession` is given back.\n./src/session.test.ts:55:    saveSession(saved)\n./src/session.test.ts:57:    expect(loadSession()).toEqual(saved)\n./src/session.test.ts:61:    saveSession(session({ kind: 'session', sub: USER.id, exp: expiringIn(-1) }))\n./src/session.test.ts:63:    expect(loadSession()).toBeNull()\n./src/session.test.ts:67:    saveSession(session({ kind: 'session', sub: USER.id }))\n./src/session.test.ts:69:    expect(loadSession()).toBeNull()\n./src/session.test.ts:73:    saveSession({ token: 'not-a-token', user: USER })\n./src/session.test.ts:75:    expect(loadSession()).toBeNull()\n./src/session.test.ts:79:    expect(loadSession()).toBeNull()\n./src/App.tsx:8:import { clearSession, loadSession, type Session } from './session'\n./src/App.tsx:34:  const [session, setSession] = useState<Session | null>(loadSession)\n./.github/atomaton-runtime/scripts/save-agent-session.ts:334:function saveSession(targetPath, content, commitMessage) {\n./.github/atomaton-runtime/scripts/save-agent-session.ts:428:    return saveSession(target, readFileSync(sessionPath, \"utf8\"), commitMessage);\n./.github/atomaton-runtime/scripts/write-metrics-report.ts:153:function saveSession(targetPath, content, commitMessage) {\n./.github/atomaton-runtime/scripts/write-metrics-report.ts:1104:  const rowsWhy = saveSession(ROWS_PATH, `${JSON.stringify(rowsOf(sessions), null, 2)}\n./.github/atomaton-runtime/scripts/write-metrics-report.ts:1109:  const reportWhy = saveSession(REPORT_PATH, report, `atomaton: metrics from ${sessions.length} sessions`);",
+      "tool_call_id": "chatcmpl-tool-805fdca996c79160"
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "chatcmpl-tool-8156a57cbbc825de",
+          "type": "function",
+          "function": {
+            "name": "bash",
+            "arguments": "{\"command\": \"sed -n 1,80p .github/atomaton/config.yaml\"}"
+          }
+        }
+      ],
+      "provider_items": [
+        {
+          "content": [
+            {
+              "text": "Now let me think about whether there is a hidden consequence: room membership / player sessions. With a 30-day session token, is a `sub` id reused? Not relevant.\n\nOne more consideration: config for CI checks. Let's check .github/atomaton/config.yaml for checks to run.",
+              "type": "reasoning_text"
+            }
+          ],
+          "id": "rs_3b5f17d2-bca7-4968-8ca1-40420833e7ad",
+          "status": "completed",
+          "summary": [],
+          "type": "reasoning"
+        }
+      ],
+      "finish_reason": "stop"
+    },
+    {
+      "role": "tool",
+      "content": "{\"status\":\"completed\",\"exit_code\":0,\"working_directory\":\"/home/runner/work/palm/palm\",\"stdout\":\"# Everything this project declares, in one file.\\n#\\n# Every setting is explained in docs/, one entry per key. The comments here name\\n# what a key is; the entry says why, and where the key goes is indexed here:\\n#\\n#   https://github.com/yuma-seno/atomaton/blob/main/docs/config/reference.md\\n#\\n# Grouped by who consumes the value. Nothing here says where a file lives --\\n# .github/atomaton/README.md has that, and why.\\n#\\n# Everything but `tools` is yours. `tools` is the machinery's own.\\n\\n\\n# Where work branches from and merges back to. Empty = the default branch.\\nbase_branch: \\\"\\\"\\n\\n\\n# Run before checks, before deployments, and before an agent starts.\\nenvironment:\\n  setup_commands: [\\\"npm ci\\\"]\\n  # Rebuilds of the environment one piece of work may ask for. The refusal goes\\n  # to the agent, which carries on -- unlike the counters under `chain`.\\n  max_reloads: 3\\n\\n\\n# How a change is verified. Either let Atomaton run your checks, or name\\n# `your_workflow` instead. Both is a configuration error.\\n#\\n# Every check's commands are read from the DEFAULT BRANCH, so a pull request cannot\\n# add a check, rename one, or widen what one reaches, and an entry may name its own\\n# secrets.\\nchecks:\\n  # Each entry is its own job: it picks its own runner, they run in parallel, and a\\n  # failure names itself. `commands` run in order, stopping at the first failure.\\n  #\\n  # `secrets` is optional, and it decides which tree the commands run in.\\n  #\\n  # Naming none runs them in the pull request's tree, with no secret slots in the job\\n  # at all — where most checks belong, because `bun test` should read the change.\\n  jobs:\\n    - name: secrets\\n      commands:\\n        - bun run \\\"${ATOMATON_MACHINERY_ROOT:-.}/.github/atomaton-runtime/scripts/scan-secrets.ts\\\"\\n    - name: typecheck\\n      commands: [\\\"npm run typecheck\\\"]\\n    - name: test\\n      commands: [\\\"npm run test\\\"]\\n    - name: build\\n      commands: [\\\"npm run build\\\"]\\n    # - name: test-macos\\n    #   runs_on: macos-latest\\n    #   commands: [\\\"bun test\\\"]\\n    # Naming some runs them in the DEFAULT BRANCH's tree and hands the job those\\n    # secrets and no others, so a relative path below is the file that is already\\n    # merged. The pull request arrives as a path to read at $ATOMATON_PR_TREE — data,\\n    # never something to execute. Add the secret to the repository first.\\n    # - name: cloud-names\\n    #   secrets: [AWS_ROLE_ARN]\\n    #   commands:\\n    #     - ./scripts/check-env-names.sh \\\"$ATOMATON_PR_TREE\\\"\\n\\n  # your_workflow: ci.yml\\n\\n\\n# How a merged change ships. One list per event that ships it, or name\\n# `your_workflow` instead. Both is a configuration error.\\n#\\n# Every entry is a name, the commands that ship it, and — like a check — its own\\n# runner and its own secrets. They run one at a time, in declared order, and the\\n# first failure stops the rest.\\ndeploy:\\n  # Ships when a change lands on a branch. `branches` is how you say which; leave it\\n  # out and it means the default branch.\\n  #\\n  # `production` is everything this project needs in Cloudflare:\\n  #\\n  #   - `npm run deploy` builds, then `scripts/provision.mjs` takes the account\\n  #     CLOUDFLARE_ACCOUNT_ID names and skips account discovery, creates the\\n  #     `palm-poker` D1 database when the account has none, writes both ids into the\\n  #     built configuration and applies the migrations, then `wrangler deploy` ships\\n\",\"stderr\":\"\",\"output_truncated\":false,\"execution_time_ms\":180}",
+      "tool_call_id": "chatcmpl-tool-8156a57cbbc825de"
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "chatcmpl-tool-8ccafd0b4ce349c7",
+          "type": "function",
+          "function": {
+            "name": "bash",
+            "arguments": "{\"command\": \"sed -n 1,60p README.md\"}"
+          }
+        }
+      ],
+      "provider_items": [
+        {
+          "content": [
+            {
+              "text": "Now implement. Decide on wording for comments.\n\ntoken.ts lines 10-16 comment:\n\nCurrent:\n```\n/**\n * One hour. A session is not refreshed: the socket a game is played over is\n * authorized once when it opens, and the next HTTP call can be authorized again\n * by the same single passkey tap that signed in. A token that leaks stops\n * working within the hour.\n */\nconst SESSION_TTL_SECONDS = 60 * 60\n```\n\nNew — 30 days, and why:\n```\n/**\n * Thirty days. A session is not refreshed: the socket a game is played over is\n * authorized once when it opens, and after that the only thing that renews a\n * token is another sign-in. An hour meant any player who came back the next day\n * — or the same evening — had to reach for their passkey again, which is far\n * stricter than a game with no money in it needs. A leaked token now works for a\n * month; the rooms it can reach hold nothing but a seat.\n *\n * Guests share this lifetime: their token is the whole of who they are, and a\n * seat that expired between hands was a far worse bargain than the same month.\n */\nconst SESSION_TTL_SECONDS = 30 * 24 * 60 * 60\n```\n\nHmm — \"a game with no money in it\" — is that true? It's a poker game; maybe play money? Let me check README for whether it's real money. Careful: don't state unverified facts. The issue thread says \"カジュアルなゲーム用途\". Let me phrase: \"which is stricter than this game asks for.\" Avoid claiming no money.\n\nLet me check README briefly for the nature of the game.",
+              "type": "reasoning_text"
+            }
+          ],
+          "id": "rs_1952c9ae-686b-41ad-9c1a-0469b5991e06",
+          "status": "completed",
+          "summary": [],
+          "type": "reasoning"
+        }
+      ],
+      "finish_reason": "stop"
+    },
+    {
+      "role": "tool",
+      "content": "{\"status\":\"completed\",\"exit_code\":0,\"working_directory\":\"/home/runner/work/palm/palm\",\"stdout\":\"# Palm Poker\\n\\n全員のスマホを机に置いて対面で遊ぶ、リアルタイムポーカーの PWA です。\\n\\nゲームのルール・ルームの状態・パスキー認証と、対局の画面（デザイン 01〜10）・4 つのジェスチャー・ルームの WebSocket クライアント・PWA のシェルまでが入っています。画面が読む state はルームが送るものそのもので、形は `game/engine.ts` の `ClientState` に 1 つだけ書いてあります（`src/game.ts` はそれを `TableState` として読みます）。ルームは `POST /api/rooms` で作り、`/r/<code>` で入ります。トップはログイン状態で 2 つに分かれ、`/` がアカウントのない人の入り口、`/me` がログイン後のトップです。\\n\\n## 開発\\n\\n必要なもの: Node.js 22.12 以上（npm が付いてきます）\\n\\n```sh\\nnpm install\\nnpm run dev        # http://localhost:5173/\\n```\\n\\n`npm run dev` は Vite の開発サーバーを 1 本立ち上げるだけで、ページ・Worker・Durable Object・D1 がその中で動きます（[@cloudflare/vite-plugin](https://developers.cloudflare.com/workers/vite-plugin/) がまとめてくれます）。別に `wrangler dev` を走らせる必要はありません。\\n\\n| コマンド | 何をするか |\\n| --- | --- |\\n| `npm run dev` | 開発サーバー |\\n| `npm test` | vitest（Worker ランタイム・D1・Durable Object をそのまま使う）。`test/` が Worker 本体、`game/` がポーカーのルール。`AUTH_SECRET` はテストが自分で与えるので `.dev.vars` は要りません |\\n| `npm run typecheck` | `tsc --noEmit`（`src` / `worker` / `game` / 設定ファイル。`test` は `worker` 側で見ます） |\\n| `npm run build` | `vite build`（`dist/client` と `dist/palm_poker`） |\\n| `npm run deploy` | ビルド → D1 の用意とマイグレーション（`scripts/provision.mjs`）→ `wrangler deploy`。Cloudflare 側の設定は [`docs/deploy.md`](docs/deploy.md) |\\n\\n### 置き場所\\n\\n- `src/` — 画面（React）\\n- `game/` — ポーカーのルール。純 TS で、Worker にもソケットにもストレージにも依存しません（使うランタイムの機能は `crypto.getRandomValues` だけ）\\n- `worker/` — Cloudflare Worker 1 本。`worker/index.ts` が入口、`worker/auth/` がパスキー認証、`worker/room.ts` がルームごとの Durable Object `Room`\\n- `wrangler.jsonc` — Durable Object・D1・静的アセットのバインディング\\n- `scripts/provision.mjs` — デプロイの前に D1 データベースを用意し、その id をビルド済みの設定に書き込む\\n\\n### 画面\\n\\n| 画面 | 場所 | 何が出るか |\\n| --- | --- | --- |\\n| 01 ホーム（ログインなし） | `src/screens/Home.tsx` | 参加（QR・部屋番号）とパスキー |\\n| ログイン後のトップ | `src/screens/Me.tsx` | ルーム作成・参加・成績 |\\n| 成績 | `src/screens/Stats.tsx` | VPIP など 10 項目の値・定義・理想値 |\\n| 02 ルーム作成 | `src/screens/RoomCreate.tsx` | QR と 4 文字のコード、リンクのコピー／共有、開始ボタン |\\n| 03 参加 | `src/screens/JoinScan.tsx` | カメラで QR を読む／コードを手入力 |\\n| 04 着席待ち | `src/screens/SeatWait.tsx` | 席に着くまでの待ち |\\n| 05〜08 対局 | `src/screens/Table.tsx` | 状態・ベット・コミット・手札・スタックを 1 枚で兼ねる |\\n| ディーラー（ボード） | `src/screens/Dealer.tsx` | 場のカードとポット、メタ情報だけ。横向きに置いて使う |\\n| 09 ショーダウン | `src/screens/Showdown.tsx` | 役・収支・次の手、ルームを出る |\\n| 10 初回ヒント | `src/table/FirstHint.tsx` | 初めての対局に重ねる 3 コマ |\\n| 11 アカウントの誘導 | `src/screens/AfterGame.tsx` | 対局のあとに出すパスキー登録の案内 |\\n\\n### トップ\\n\\n`/` はアカウントのない人の入り口で、`/me` はログイン後のトップです。どちらを出すかはパスキーの有無で決まり、ログイン済みで `/` を開いても `/me` と同じ画面になります（`src/App.tsx`）。振り分けをリダイレクトにしていないのは、`go()` が履歴を 1 つ積むため、戻るボタンが `/` と `/me` の間で跳ねるからです。\\n\\n対局を終えてルームを出ると、`palm.afterGame` に印が付きます（`src/afterGame.ts`）。アカウントを持たないまま `/` に戻った人は、そこからパスキー登録の案内を受け取ります。印を付けるのはハンドが配られたルームを出たときだけなので、アプリを開いただけのトップ訪問では案内は出ません。\\n\\n### ルームの戻る操作\\n\\n対局画面（`/r/<code>`）とディーラー画面（`/r/<code>/dealer`）はブラウザの戻るで抜けません。ルームに入ったときに履歴へ自分の URL をもう 1 つ積み、`popstate` で戻ってきたらそれを積み直します（規則は `src/backGuard.ts`、履歴を触るのは `src/router.ts` の `useRoomBackGuard`）。積み直すとき戻った先の履歴は捨てられるので、戻るを連打しても履歴は増えません。iOS Safari のエッジスワイプも Android の戻るも `popstate` として届くため、同じように留まります。出るのはアプリの中の操作（ショーダウンとディーラー画面の「ルームを出る」、着席待ちの退出）だけで、これらは今までどおり `go(path.home)` で出ます。他の画面の戻るは変わりません。\\n\\nディーラーのアカウントも共有リンク `/r/<code>` からそのまま席に着けます。役割はアカウントではなく接続ごとに決まるので、ディーラー画面は同じ人が開いても `view=dealer` を付けた別の接続として卓を受け取ります。席に着いたディーラーの対局画面には、ボードと同じ「配る」「場を開く」が出ます（他のプレイヤーの画面には出ません。文言と出し分けは `src/dealerMove.ts`）。\\n\",\"stderr\":\"\",\"output_truncated\":false,\"execution_time_ms\":174}",
+      "tool_call_id": "chatcmpl-tool-8ccafd0b4ce349c7"
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "chatcmpl-tool-8998376f348e3739",
+          "type": "function",
+          "function": {
+            "name": "bash",
+            "arguments": "{\"command\": \"sed -n 130,240p worker/auth/routes.ts\"}"
+          }
+        }
+      ],
+      "provider_items": [
+        {
+          "content": [
+            {
+              "text": "Now consider: room TTL is 6 hours (ROOM_TTL_MS). A guest token living 30 days — fine, reconnecting to a room requires the room to still exist. But what about a guest whose room expired — they'd get token but no room. Not our concern.\n\nNow, there's a potential concern: does a longer session token lifetime interact with anything security-relevant that requires per-token revocation? Hint: `worker/auth/routes.ts` — login/logout; logout clears the token from browser only. With 30 days, a stolen token is valid for a month; there's no revocation list. Should mention in the comment as cost. The issue's decision is made; my job is to implement with comment stating the cost.\n\nLet me look at routes.ts to see if session tokens are tied to anything (e.g. user.delete etc.).",
+              "type": "reasoning_text"
+            }
+          ],
+          "id": "rs_f1366440-5cf4-4b1f-96cb-3b9389870e5e",
+          "status": "completed",
+          "summary": [],
+          "type": "reasoning"
+        }
+      ],
+      "finish_reason": "stop"
+    },
+    {
+      "role": "tool",
+      "content": "{\"status\":\"completed\",\"exit_code\":0,\"working_directory\":\"/home/runner/work/palm/palm\",\"stdout\":\"    .bind(credential.id)\\n    .first<{ user_id: string }>()\\n  if (existing !== null) return json({ error: 'passkey_already_registered' }, 409)\\n\\n  const createdAt = Date.now()\\n  await env.DB.batch([\\n    env.DB.prepare('INSERT INTO users (id, display_name, created_at) VALUES (?, ?, ?)').bind(\\n      user.id,\\n      user.displayName,\\n      createdAt,\\n    ),\\n    env.DB.prepare(\\n      `INSERT INTO passkey_credentials\\n         (credential_id, user_id, public_key, counter, transports, created_at)\\n       VALUES (?, ?, ?, ?, ?, ?)`,\\n    ).bind(\\n      credential.id,\\n      user.id,\\n      credential.publicKey,\\n      credential.counter,\\n      JSON.stringify(credential.transports ?? []),\\n      createdAt,\\n    ),\\n  ])\\n\\n  return json({ token: await issueSession(user.id, env.AUTH_SECRET), user })\\n}\\n\\nasync function loginOptions(env: Env, url: URL): Promise<Response> {\\n  const options = await generateAuthenticationOptions({\\n    rpID: url.hostname,\\n    // No `allowCredentials`: the passkey is discoverable, so the authenticator\\n    // can offer it without the player first saying who they are.\\n    userVerification: 'required',\\n  })\\n\\n  return json({\\n    options,\\n    challengeToken: await issueChallenge({ challenge: options.challenge }, env.AUTH_SECRET),\\n  })\\n}\\n\\nasync function loginVerify(request: Request, env: Env, url: URL): Promise<Response> {\\n  const body = await readJson(request)\\n  if (body === null) return badRequest('body must be JSON')\\n  if (typeof body.challengeToken !== 'string') return badRequest('challengeToken is required')\\n  const response = asAuthenticationResponse(body.response)\\n  if (response === null) return badRequest('response is required')\\n\\n  const challenge = await readChallenge(body.challengeToken, env.AUTH_SECRET)\\n  if (challenge === null) return badRequest('challengeToken is invalid or expired')\\n\\n  const stored = await env.DB.prepare(\\n    `SELECT credential_id, user_id, public_key, counter, transports\\n       FROM passkey_credentials\\n      WHERE credential_id = ?`,\\n  )\\n    .bind(response.id)\\n    .first<StoredCredential>()\\n  if (stored === null) return badRequest('authentication could not be verified')\\n\\n  const user = await env.DB.prepare('SELECT id, display_name FROM users WHERE id = ?')\\n    .bind(stored.user_id)\\n    .first<StoredUser>()\\n  if (user === null) return badRequest('authentication could not be verified')\\n\\n  let verified\\n  try {\\n    verified = await verifyAuthenticationResponse({\\n      response,\\n      expectedChallenge: challenge.challenge,\\n      expectedOrigin: url.origin,\\n      expectedRPID: url.hostname,\\n      credential: {\\n        id: stored.credential_id,\\n        publicKey: new Uint8Array(stored.public_key),\\n        counter: stored.counter,\\n        transports: JSON.parse(stored.transports) as string[],\\n      },\\n    })\\n  } catch {\\n    return badRequest('authentication could not be verified')\\n  }\\n  if (!verified.verified) return badRequest('authentication could not be verified')\\n\\n  // A counter that went backwards is a replayed assertion; the library refuses\\n  // it, and storing the new one is what keeps the next replay refused too.\\n  await env.DB.prepare('UPDATE passkey_credentials SET counter = ? WHERE credential_id = ?')\\n    .bind(verified.authenticationInfo.newCounter, stored.credential_id)\\n    .run()\\n\\n  return json({\\n    token: await issueSession(user.id, env.AUTH_SECRET),\\n    user: { id: user.id, displayName: user.display_name },\\n  })\\n}\\n\\ntype JsonObject = Record<string, unknown>\\n\\n/** An empty body is an empty object: the home screen sends no name at all. */\\nasync function readJson(request: Request): Promise<JsonObject | null> {\\n  const text = await request.text()\\n  if (text.trim() === '') return {}\\n  try {\\n    const value: unknown = JSON.parse(text)\\n    return typeof value === 'object' && value !== null ? (value as JsonObject) : null\\n  } catch {\\n    return null\\n  }\\n}\\n\\n\",\"stderr\":\"\",\"output_truncated\":false,\"execution_time_ms\":181}",
+      "tool_call_id": "chatcmpl-tool-8998376f348e3739"
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "chatcmpl-tool-afd24ea6816d3891",
+          "type": "function",
+          "function": {
+            "name": "bash",
+            "arguments": "{\"command\": \"grep -rn \\\"hour\\\\|時間\\\" worker src game README.md docs migrations | grep -v node_modules\"}"
+          }
+        }
+      ],
+      "provider_items": [
+        {
+          "content": [
+            {
+              "text": "Now write the changes.\n\ntoken.ts comment. Design the wording carefully — it must carry why-not (the leak window cost, and why the hour was there originally). Also mention guests.\n\nDraft:\n\n```\n/**\n * Thirty days. A session is not refreshed: nothing but another passkey tap puts\n * a new token in the browser, so this is how long a player who comes back\n * tomorrow, or next week, can be recognised without signing in again. An hour\n * was the earlier choice, on the reasoning that a leaked token then stops\n * working within it; that is still the cost, now paid over a month, and it is\n * one this game takes — the token buys a seat at a table, nothing else.\n *\n * Guests ride the same lifetime and need it more: their token is the whole of\n * who they are, so an hour meant a guest who stepped away from a hand came back\n * to a seat nobody could restore.\n */\nconst SESSION_TTL_SECONDS = 30 * 24 * 60 * 60\n```\n\nHmm \"stepped away from a hand came back to a seat nobody could restore\" — but does the client drop a guest token at expiry? Yes loadGuestToken drops it. Good.\n\nIs \"the token buys a seat at a table, nothing else\" true? It authorizes /api/rooms:create (guest refused), stats, etc. Account holder can create rooms, view stats. So \"nothing else\" is inaccurate — it also reaches the account's stats. Rewrite: \"the token buys a seat at a table and the account's own stats, nothing that can be spent.\" Hmm. Maybe simpler: \"that is still the cost, and it is one this game accepts: a leaked token reaches a seat and a stats page.\" Let me phrase:\n\n```\n * One hour was the earlier choice, on the reasoning that a leaked token stops\n * working within it. That reasoning still holds — only the window moved: a\n * month-long token that leaks is a month of somebody else's seats, and there is\n * no revocation to cut it short. The trade is deliberate: what a token reaches is\n * a chair at a table and the holder's own stats, and being asked for a passkey\n * every time you sit down drove players away from the game itself.\n```\n\n\"drove players away\" is a claim about motivation... The issue says \"そこまで厳密にパスキー認証を求めなくて大丈夫だよ\" — user request. Rather than claiming, state plainly: \"and being asked for a passkey again every day was more than this game needs.\"\n\nAlso \"no revocation\" — is that true? Logout just clears browser. Yes; there's no server-side session store (\"Nothing is stored server-side\" in the file header). So true.\n\nKeep it tighter. Final:\n\n```\n/**\n * Thirty days. A session is not refreshed: nothing but another passkey tap puts\n * a new token in the browser, so this is how long a player who comes back the\n * next day — or the next week — is recognised without signing in again.\n *\n * An hour was the earlier choice, on the reasoning that a leaked token stops\n * working within it. That cost has not gone: nothing here can revoke a token, so\n * one that leaks now works for a month. It is taken on purpose, because a token\n * reaches a chair at a table and the holder's own stats, and being asked for a\n * passkey every time is stricter than this game needs.\n *\n * Guests ride the same lifetime, and need it more: their token is the whole of\n * who they are, and there is no passkey that could give an expired one back.\n */\n```\n\nThat's decent, maybe a bit long but carries why and why-not. Good.\n\nNow src/session.ts comment: change \"A session token lasts an hour\" → \"A session token lasts a month\". Update whole paragraph:\n\n```\n * A session token lasts a month (`worker/auth/token.ts`), so a device that comes\n * back later in the day holds one the Worker still accepts...\n```\n\nWait, the paragraph's point is about showing the sign-in screen when the token runs out. Current text:\n\n```\n * A session token lasts an hour (`worker/auth/token.ts`), so a device that comes\n * back later in the day holds one the Worker refuses. Reading that as signed in\n * leaves no way out: the room cannot be made, and the sign-in screen that would\n * renew the token is never shown again. A token with no readable expiry is\n * treated the same way, because nothing here can tell that it is still good.\n```\n\nNew:\n\n```\n * A session token lasts a month (`worker/auth/token.ts`), so a device that comes\n * back later that month holds one the Worker accepts. Once it has run out, though,\n * reading the stale token as signed in leaves no way out: the room cannot be made,\n * and the sign-in screen that would renew it is never shown again. ...\n```\n\nSimpler: keep structure, change \"an hour\" to \"a month\", and \"later in the day\" → \"later in the month\". That's minimal and accurate.\n\nNow tests.\n\n1. test/token.test.ts expired test: advance 1h → change to 30 days + 1s? Cleaner: set time to '2026-01-31T00:00:01Z' from '2026-01-01T00:00:00Z' (30 days + 1s). Jan has 31 days, so 30 days after Jan 1 = Jan 31. Good.\n\nMaybe also add a test asserting a session still reads back a day later (the regression the issue is about)? Acceptance criteria asks exp ≈ 30 days after issue. A test mirroring the constant... The meaningful behaviour: \"a token still works a day later\" — but the actual requirement is 30 days. I think the right test in the test file: \"a session token is still good the next day\" — expresses the requirement in behaviour words. But a reviewer might want the exact TTL asserted. Hmm.\n\nBetter: one test that covers both: \"a session issued now is still good a day later, and refused after a month\" — that's readable and pins the intent. But the existing expired test already covers the latter. Let me add:\n\n```ts\ntest('a session survives the night, so the next visit needs no new passkey', async () => {\n  vi.useFakeTimers()\n  try {\n    vi.setSystemTime(new Date('2026-01-01T00:00:00Z'))\n    const token = await issueSession('user-1', SECRET)\n    vi.setSystemTime(new Date('2026-01-02T00:00:00Z'))\n    expect(await readSession(token, SECRET)).toEqual({ userId: 'user-1' })\n  } finally {\n    vi.useRealTimers()\n  }\n})\n```\n\nHmm but that only proves > 1 day. Do we want exact 30 days? The acceptance criterion says exp ≈ 30 days after issue. A test reading claims exp and asserting difference is 30 days would mirror the constant but also encode the decision. I lean to a behavioural test that catches the regression \"asked to sign in again too soon\" — e.g. still valid after 7 days, refused after 30 days (via existing expired test). Actually to make the intent crisp, I could write a single test that advances by 7 days and expects valid, plus the existing after-30-days refusal. That doesn't over-pin.\n\nBut then nothing catches a change to 1 hour? It catches it (7 days fails). Good.\n\nAlso I could encode exact: `expect(claims.exp - now).toBe(30 * 24 * 60 * 60)`. But duplicate constant in test is fine and is what pins the acceptance criterion. Hmm, the role says: \"A test says what. The behaviour, in the words the requirement uses.\" The requirement (acceptance criteria) is: exp is about 30 days after issue. So a test reading exp and checking ~30 days is literally the criterion. I'll do one test that asserts the claim: decode payload from issueSession and expect exp to be issue time + 30 days. That's directly the acceptance criterion. Plus keep expired test with 30 days+1s.\n\nHmm, but \"duplicating the constant\" — the reviewer might see it as a tautology test (change constant → test fails, which is intended: the TTL is the product decision). I think asserting the requirement is right. But better wording in behaviour: \"a token issued now stops working a month from now, not before.\"\n\nActually a single test can express the whole product decision without decoding:\n\n```ts\ntest('a session lasts a month, so a player is not asked for a passkey every day', async () => {\n  vi.useFakeTimers()\n  try {\n    vi.setSystemTime(new Date('2026-01-01T00:00:00Z'))\n    const token = await issueSession('user-1', SECRET)\n    vi.setSystemTime(new Date('2026-01-30T00:00:00Z'))  // 29 days later\n    expect(await readSession(token, SECRET)).toEqual({ userId: 'user-1' })\n  } finally { vi.useRealTimers() }\n})\n```\n\nand existing expired test at 30 days + 1s. Together they pin ~30 days without decoding internals. I like this: two behavioural boundaries. I'll do that.\n\nGuest test: `test/guest.test.ts:26-35` advance 2 hours → change to 30 days + 1s: `vi.setSystemTime(Date.now() + 31 * 24 * 60 * 60 * 1000)`.\n\nws.test.ts:96 advance 2 hours → `31 * 24 * 60 * 60 * 1000`.\n\nAlso, guest test line 23 `expect(expiresAt).toBeGreaterThan(Date.now())` — fine. Could strengthen but no.\n\nNow also check whether `test/account.ts` or others rely. Fine.\n\nLet me also double-check: any place documenting \"1 hour\" in worker code besides comment? grep for \"hour\" in worker/src.",
+              "type": "reasoning_text"
+            }
+          ],
+          "id": "rs_600e0c66-dca8-488d-a3ea-305ab5c8a565",
+          "status": "completed",
+          "summary": [],
+          "type": "reasoning"
+        }
+      ],
+      "finish_reason": "stop"
+    },
+    {
+      "role": "tool",
+      "content": "{\"status\":\"completed\",\"exit_code\":0,\"working_directory\":\"/home/runner/work/palm/palm\",\"stdout\":\"worker/auth/token.ts:11: * One hour. A session is not refreshed: the socket a game is played over is\\nworker/auth/token.ts:14: * working within the hour.\\nsrc/session.ts:35: * A session token lasts an hour (`worker/auth/token.ts`), so a device that comes\\nREADME.md:110:トークンの寿命は 1 時間、チャレンジは 5 分です。期限が切れたら、同じパスキーの操作でもう一度発行してください。\\nREADME.md:133:- state は画面がそのまま描くのに要るものを運びます。`smallBlind`・`bigBlind` はルームの設定、`seats` は席数、`hasDealer` はこの部屋にディーラーがいるかどうか（いる部屋では次のハンドをディーラーが配るので、ショーダウンは待ち時間を数えません）、`dealer` はその席のプレイヤーがルームのディーラーであるときだけ `{ canDeal, canReveal }` が入り（他の席では `null`）、`minBet` はこのラウンドで出せる最小の合計額、`handName` はショーダウンでの自分の役、`delta` はそのハンドで自分のスタックがどう動いたかです。`dealer_state` はそれに加えて `hand`・`awaitingReveal`（開くのを待っている）・`canDeal`（配れる人数がそろっている）・各席の `stack`/`bet`/`totalBet` を運びます\\nREADME.md:149:ルームはアラームで自分を片づけます。最後の接続が切れてから 15 分たったルーム（切断しただけの席は再接続のために残るので、socket の有無で判断します）、または誰も何もしないまま 6 時間たったルームは、ハンドの途中でもお開きにしてストレージを消します。ディーラーが `close` したとき、退室で誰もいなくなったときも同じです。お開きになったルームのコードは使いません。\\n\",\"stderr\":\"\",\"output_truncated\":false,\"execution_time_ms\":174}",
+      "tool_call_id": "chatcmpl-tool-afd24ea6816d3891"
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "chatcmpl-tool-9b260e917f0f983a",
+          "type": "function",
+          "function": {
+            "name": "read",
+            "arguments": "{\"path\": \"README.md:100-120\"}"
+          }
+        }
+      ],
+      "provider_items": [
+        {
+          "content": [
+            {
+              "text": "README.md:110 documents \"トークンの寿命は 1 時間\" — must update, otherwise docs contradict code. The issue's scope didn't mention README but it's a factual doc claim; updating it is part of the change. Let me read lines 100-120.",
+              "type": "reasoning_text"
+            }
+          ],
+          "id": "rs_c43d72d3-eee6-4cfd-9b4f-711ce96f6076",
+          "status": "completed",
+          "summary": [],
+          "type": "reasoning"
+        }
+      ],
+      "finish_reason": "stop"
+    },
+    {
+      "role": "tool",
+      "content": "README.md lines 100-120 of 212\n\n100\t| --- | --- | --- |\n101\t| `POST /api/auth/register/options` | `{ displayName? }`（省略できます） | `{ options, challengeToken }` |\n102\t| `POST /api/auth/register/verify` | `{ response, challengeToken }` | `{ token, user: { id, displayName } }` |\n103\t| `POST /api/auth/login/options` | なし | `{ options, challengeToken }` |\n104\t| `POST /api/auth/login/verify` | `{ response, challengeToken }` | `{ token, user: { id, displayName } }` |\n105\t\n106\t`options` はそのまま `@simplewebauthn/browser` の `startRegistration` / `startAuthentication` に渡せます。`challengeToken` はチャレンジと有効期限を署名して持たせたもので、`verify` にそのまま返してください。\n107\t\n108\tホーム画面には名前の入力欄がないので、`displayName` は省略できます。省略すると `Player 1A2B` のような名前になります。\n109\t\n110\tトークンの寿命は 1 時間、チャレンジは 5 分です。期限が切れたら、同じパスキーの操作でもう一度発行してください。\n111\t\n112\t### ゲスト\n113\t\n114\tアカウントを持たない人も、QR か部屋のコードから着席できます。`POST /api/guest` が `{ token, expiresAt }` を返し、これがその人のすべてです。`users` には何も書かず、ルームから見れば `guest:<uuid>` という id の 1 人にすぎません（`worker/auth/token.ts`）。署名も寿命もセッションと同じで、`expiresAt` は期限切れのトークンをブラウザが捨てるために `Date.now()` の値で返します。\n115\t\n116\tクライアントはトークンを localStorage の `palm.guest` に置き、`palm.session` があればそちらを優先します。再接続も同じトークンで行うので、再読み込みしても同じ席に戻ります。ルームの作成（`POST /api/rooms`）はアカウントのもので、ゲストのトークンでは 403 になります。\n117\t\n118\t### ルームと WebSocket\n119\t\n120\t`POST /api/rooms` に `{\"smallBlind\":25,\"bigBlind\":50,\"seats\":6}` を送ると、4 文字のコードとその設定が返ります（201）。トークンがないと 401、卓として成り立たない設定は 400 `invalid_settings` です。コードが既に使われていれば別のコードで作り直し、それが 8 回続けば 503 `no_room_code`、ルームを起動できなければ 502 `room_not_created` を返します。コードは `ABCDEFGHJKMNPQRSTUVWXYZ23456789` から 4 文字で、読み違えやすい `0`・`1`・`I`・`L`・`O` は入りません。画面はこのコードで `/r/<code>` を開き、そこから接続します。ルームを作った人はそのルームのディーラーで、ディーラー画面 `/r/<code>/dealer` を開きます。ディーラーのアカウントも共有リンクから席に着けます。\n\n[92 more lines. Continue with read(path: \"README.md:121\"), or add offset: 121 to this call.]",
+      "tool_call_id": "chatcmpl-tool-9b260e917f0f983a"
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "chatcmpl-tool-86713f09debc0588",
+          "type": "function",
+          "function": {
+            "name": "edit",
+            "arguments": "{\"new_string\": \"/**\\n * Thirty days. A session is not refreshed: nothing but another passkey tap puts\\n * a new token in the browser, so this is how long a player who comes back the\\n * next day — or the next week — is recognised without signing in again.\\n *\\n * An hour was the earlier choice, on the reasoning that a leaked token stops\\n * working within it. That cost has not gone away: nothing can revoke a token, so\\n * one that leaks now works for a month. It is paid on purpose — a token reaches a\\n * chair at a table and its holder's own stats, and asking for a passkey every time\\n * is stricter than this game needs.\\n *\\n * Guests ride the same lifetime and need it more: their token is the whole of who\\n * they are, and no passkey can give an expired one back to them.\\n */\\nconst SESSION_TTL_SECONDS = 30 * 24 * 60 * 60\", \"old_string\": \"/**\\n * One hour. A session is not refreshed: the socket a game is played over is\\n * authorized once when it opens, and the next HTTP call can be authorized again\\n * by the same single passkey tap that signed in. A token that leaks stops\\n * working within the hour.\\n */\\nconst SESSION_TTL_SECONDS = 60 * 60\", \"path\": \"worker/auth/token.ts\"}"
+          }
+        },
+        {
+          "id": "chatcmpl-tool-b918176a1baa1acf",
+          "type": "function",
+          "function": {
+            "name": "edit",
+            "arguments": "{\"new_string\": \" * A session token lasts a month (`worker/auth/token.ts`), so a device that comes\\n * back later in the month holds one the Worker accepts. Once it has run out,\\n * reading it as signed in leaves no way out: the room cannot be made, and the\\n * sign-in screen that would renew the token is never shown again. A token with no\\n * readable expiry is treated the same way, because nothing here can tell that it\\n * is still good.\", \"old_string\": \" * A session token lasts an hour (`worker/auth/token.ts`), so a device that comes\\n * back later in the day holds one the Worker refuses. Reading that as signed in\\n * leaves no way out: the room cannot be made, and the sign-in screen that would\\n * renew the token is never shown again. A token with no readable expiry is\\n * treated the same way, because nothing here can tell that it is still good.\", \"path\": \"src/session.ts\"}"
+          }
+        },
+        {
+          "id": "chatcmpl-tool-8a4723e26c77c81c",
+          "type": "function",
+          "function": {
+            "name": "edit",
+            "arguments": "{\"new_string\": \"トークンの寿命は 30 日、チャレンジは 5 分です。期限が切れたら、同じパスキーの操作でもう一度発行してください。\", \"old_string\": \"トークンの寿命は 1 時間、チャレンジは 5 分です。期限が切れたら、同じパスキーの操作でもう一度発行してください。\", \"path\": \"README.md\"}"
+          }
+        }
+      ],
+      "provider_items": [
+        {
+          "content": [
+            {
+              "text": "Update README line 110: \"トークンの寿命は 30 日、チャレンジは 5 分です。期限が切れたら、同じパスキーの操作でもう一度発行してください。\" — that sentence still applies.\n\nNow make edits.",
+              "type": "reasoning_text"
+            }
+          ],
+          "id": "rs_9ecd26b0-6163-4534-80cc-07be55daccb0",
+          "status": "completed",
+          "summary": [],
+          "type": "reasoning"
+        }
+      ],
+      "finish_reason": "stop"
+    },
+    {
+      "role": "tool",
+      "content": "Replaced 1 occurrence(s) in worker/auth/token.ts.",
+      "tool_call_id": "chatcmpl-tool-86713f09debc0588"
+    },
+    {
+      "role": "tool",
+      "content": "Replaced 1 occurrence(s) in src/session.ts.",
+      "tool_call_id": "chatcmpl-tool-b918176a1baa1acf"
+    },
+    {
+      "role": "tool",
+      "content": "Replaced 1 occurrence(s) in README.md.",
+      "tool_call_id": "chatcmpl-tool-8a4723e26c77c81c"
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "chatcmpl-tool-89923ea7abadf548",
+          "type": "function",
+          "function": {
+            "name": "edit",
+            "arguments": "{\"new_string\": \" * A session token lasts a month (`worker/auth/token.ts`), so a device that comes\\n * back later in the month holds one the Worker accepts without signing in again.\\n * A device that comes back after that holds one the Worker refuses, and reading\\n * it as signed in leaves no way out: the room cannot be made, and the sign-in\\n * screen that would renew the token is never shown again. A token with no\\n * readable expiry is treated the same way, because nothing here can tell that it\\n * is still good.\", \"old_string\": \" * A session token lasts a month (`worker/auth/token.ts`), so a device that comes\\n * back later in the month holds one the Worker accepts. Once it has run out,\\n * reading it as signed in leaves no way out: the room cannot be made, and the\\n * sign-in screen that would renew the token is never shown again. A token with no\\n * readable expiry is treated the same way, because nothing here can tell that it\\n * is still good.\", \"path\": \"src/session.ts\"}"
+          }
+        }
+      ],
+      "provider_items": [
+        {
+          "content": [
+            {
+              "text": "Wait: in src/session.ts the sentence \"Once it has run out, reading it as signed in leaves no way out...\" — the original said \"a device that comes back later in the day holds one the Worker refuses. Reading that as signed in...\" My rewrite changed the flow awkwardly: \"so a device that comes back later in the month holds one the Worker accepts. Once it has run out, reading it as signed in leaves no way out\". Hmm, the point of the doc is: the check drops expired tokens so the sign-in screen returns. Actually why does it matter now? Same reason. It reads okay but \"Once it has run out\" then \"reading it as signed in\" — slightly convoluted. Let me reword:\n\n```\n * A session token lasts a month (`worker/auth/token.ts`), so a device that comes\n * back later in the month holds one the Worker accepts without signing in again.\n * A device that comes back after that holds one the Worker refuses, and reading\n * that as signed in leaves no way out: the room cannot be made, and the sign-in\n * screen that would renew the token is never shown again. A token with no\n * readable expiry is treated the same way, because nothing here can tell that it\n * is still good.\n```\n\nThat's clearer. Apply.",
+              "type": "reasoning_text"
+            }
+          ],
+          "id": "rs_11f4ebff-e847-4433-b2a5-3c585809922e",
+          "status": "completed",
+          "summary": [],
+          "type": "reasoning"
+        }
+      ],
+      "finish_reason": "stop"
+    },
+    {
+      "role": "tool",
+      "content": "Replaced 1 occurrence(s) in src/session.ts.",
+      "tool_call_id": "chatcmpl-tool-89923ea7abadf548"
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "chatcmpl-tool-8c88cadb95f5929e",
+          "type": "function",
+          "function": {
+            "name": "read",
+            "arguments": "{\"path\": \"src/session.ts:30-45\"}"
+          }
+        },
+        {
+          "id": "chatcmpl-tool-b0c3f402133cba43",
+          "type": "function",
+          "function": {
+            "name": "read",
+            "arguments": "{\"path\": \"worker/auth/token.ts:1-30\"}"
+          }
+        }
+      ],
+      "provider_items": [
+        {
+          "content": [
+            {
+              "text": "Oops — I inverted it: old_string was the new text and new_string was... wait, I passed new_string = the \"A session token lasts a month ... without signing in again.\" version and old_string = the previous version? Let me check: In the call, `new_string` is the first parameter content and `old_string` second. I set new_string to the good version and old_string to the \"Once it has run out\" version. Both have \"so a device that comes back later in the month holds one the Worker accepts\" — old_string matches the file? The file has \"holds one the Worker accepts. Once it has run out,\" — yes matches old_string. Good, replacement worked and now file has the clear version. Let me verify by reading.",
+              "type": "reasoning_text"
+            }
+          ],
+          "id": "rs_8e0a51df-f7b4-4561-b8c1-a9949afa129c",
+          "status": "completed",
+          "summary": [],
+          "type": "reasoning"
+        }
+      ],
+      "finish_reason": "stop"
+    },
+    {
+      "role": "tool",
+      "content": "src/session.ts lines 30-45 of 96\n\n30\t}\n31\t\n32\t/**\n33\t * The session this browser holds, unless its token has already run out.\n34\t *\n35\t * A session token lasts a month (`worker/auth/token.ts`), so a device that comes\n36\t * back later in the month holds one the Worker accepts without signing in again.\n37\t * A device that comes back after that holds one the Worker refuses, and reading\n38\t * it as signed in leaves no way out: the room cannot be made, and the sign-in\n39\t * screen that would renew the token is never shown again. A token with no\n40\t * readable expiry is treated the same way, because nothing here can tell that it\n41\t * is still good.\n42\t */\n43\texport function loadSession(): Session | null {\n44\t  const raw = localStorage.getItem(KEY)\n45\t  if (raw === null) return null\n\n[51 more lines. Continue with read(path: \"src/session.ts:46\"), or add offset: 46 to this call.]",
+      "tool_call_id": "chatcmpl-tool-8c88cadb95f5929e"
+    },
+    {
+      "role": "tool",
+      "content": "worker/auth/token.ts lines 1-30 of 206\n\n1\t/**\n2\t * Session and challenge tokens.\n3\t *\n4\t * A token is `base64url(payload).base64url(HMAC-SHA256(payload))`. The payload is\n5\t * readable by anyone who holds the token; what makes it ours is the signature and\n6\t * the expiry inside the signed payload. Nothing is stored server-side, so a token\n7\t * past its `exp` is refused rather than found and discarded.\n8\t */\n9\t\n10\t/**\n11\t * Thirty days. A session is not refreshed: nothing but another passkey tap puts\n12\t * a new token in the browser, so this is how long a player who comes back the\n13\t * next day — or the next week — is recognised without signing in again.\n14\t *\n15\t * An hour was the earlier choice, on the reasoning that a leaked token stops\n16\t * working within it. That cost has not gone away: nothing can revoke a token, so\n17\t * one that leaks now works for a month. It is paid on purpose — a token reaches a\n18\t * chair at a table and its holder's own stats, and asking for a passkey every time\n19\t * is stricter than this game needs.\n20\t *\n21\t * Guests ride the same lifetime and need it more: their token is the whole of who\n22\t * they are, and no passkey can give an expired one back to them.\n23\t */\n24\tconst SESSION_TTL_SECONDS = 30 * 24 * 60 * 60\n25\t\n26\t/** Five minutes to complete Face ID / fingerprint is plenty; a day is not. */\n27\tconst CHALLENGE_TTL_SECONDS = 5 * 60\n28\t\n29\tconst MIN_SECRET_LENGTH = 32\n30\t\n\n[176 more lines. Continue with read(path: \"worker/auth/token.ts:31\"), or add offset: 31 to this call.]",
+      "tool_call_id": "chatcmpl-tool-b0c3f402133cba43"
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "chatcmpl-tool-9238c6982dc7fbb0",
+          "type": "function",
+          "function": {
+            "name": "edit",
+            "arguments": "{\"new_string\": \"test('a session lasts a month, so a player who comes back is not asked again', async () => {\\n  vi.useFakeTimers()\\n  try {\\n    vi.setSystemTime(new Date('2026-01-01T00:00:00Z'))\\n    const token = await issueSession('user-1', SECRET)\\n    vi.setSystemTime(new Date('2026-01-30T23:59:59Z'))\\n    expect(await readSession(token, SECRET)).toEqual({ userId: 'user-1' })\\n  } finally {\\n    vi.useRealTimers()\\n  }\\n})\\n\\ntest('an expired token is refused', async () => {\\n  vi.useFakeTimers()\\n  try {\\n    vi.setSystemTime(new Date('2026-01-01T00:00:00Z'))\\n    const token = await issueSession('user-1', SECRET)\\n    vi.setSystemTime(new Date('2026-01-31T00:00:01Z'))\\n    expect(await readSession(token, SECRET)).toBeNull()\\n  } finally {\\n    vi.useRealTimers()\\n  }\\n})\", \"old_string\": \"test('an expired token is refused', async () => {\\n  vi.useFakeTimers()\\n  try {\\n    vi.setSystemTime(new Date('2026-01-01T00:00:00Z'))\\n    const token = await issueSession('user-1', SECRET)\\n    vi.setSystemTime(new Date('2026-01-01T01:00:01Z'))\\n    expect(await readSession(token, SECRET)).toBeNull()\\n  } finally {\\n    vi.useRealTimers()\\n  }\\n})\", \"path\": \"test/token.test.ts\"}"
+          }
+        },
+        {
+          "id": "chatcmpl-tool-a59221e7367319f8",
+          "type": "function",
+          "function": {
+            "name": "edit",
+            "arguments": "{\"new_string\": \"    const { token } = await guest()\\n    vi.setSystemTime(Date.now() + 31 * 24 * 60 * 60 * 1000)\", \"old_string\": \"    const { token } = await guest()\\n    vi.setSystemTime(Date.now() + 2 * 60 * 60 * 1000)\", \"path\": \"test/guest.test.ts\"}"
+          }
+        },
+        {
+          "id": "chatcmpl-tool-a0fe39e1cd8a27a0",
+          "type": "function",
+          "function": {
+            "name": "edit",
+            "arguments": "{\"new_string\": \"    vi.setSystemTime(Date.now() + 31 * 24 * 60 * 60 * 1000)\\n    const response = await upgrade(`/api/rooms/demo/ws?token=${body.token}`)\", \"old_string\": \"    vi.setSystemTime(Date.now() + 2 * 60 * 60 * 1000)\\n    const response = await upgrade(`/api/rooms/demo/ws?token=${body.token}`)\", \"path\": \"test/ws.test.ts\"}"
+          }
+        }
+      ],
+      "provider_items": [
+        {
+          "content": [
+            {
+              "text": "Line 18 is 91 chars? Let's check formatting: repo uses prettier? There's no prettier config visible in ls (dotfiles hidden). Let me check `ls -a` for .prettierrc and see if any check enforces formatting. The checks are secrets/typecheck/test/build. No lint. But keep lines under ~88 consistent with style. Line 18: \" * chair at a table and its holder's own stats, and asking for a passkey every time\" = let me count: \" * \" (3) + text. \"chair at a table and its holder's own stats, and asking for a passkey every time\" is 82 chars → total 85. Fine, the file seems to wrap at ~84-86.\n\nNow update tests.\n\ntest/token.test.ts: modify expired test time and add the month boundary test.\n\nFor the expired test: setSystemTime to '2026-01-31T00:00:01Z' is 30 days + 1s after Jan 1. Good — keeps the \"just past expiry refused\" shape.\n\nAdd a test that a token still works 29 days later? Actually let me think about the best expression. The product requirement: 30 days. Boundary tests: valid at 30 days minus 1s, refused at 30 days + 1s. Both are behaviour and together pin the TTL exactly without decoding claims. Nice:\n\n```ts\ntest('a session lasts a month, not an hour', async () => {\n  vi.useFakeTimers()\n  try {\n    vi.setSystemTime(new Date('2026-01-01T00:00:00Z'))\n    const token = await issueSession('user-1', SECRET)\n    // Still the same session late in the month: the point of the change is that\n    // a player who comes back is not asked for a passkey again.\n    vi.setSystemTime(new Date('2026-01-30T23:59:59Z'))\n    expect(await readSession(token, SECRET)).toEqual({ userId: 'user-1' })\n  } finally {\n    vi.useRealTimers()\n  }\n})\n```\n\nAnd expired test at Jan 31 00:00:01.\n\nFrom Jan 1 00:00:00 to Jan 30 23:59:59 = 29 days 23:59:59 → valid. Good.\n\nGuest test: advance 31 days. And maybe add that a guest token is still good the next day? The guest test \"a guest token stops being a way in when it expires\" at 31 days. Fine; the same constant covers it. Add nothing more to keep the diff small? Acceptance criteria mention issueGuest exp ~30 days. Existing guest tests: expiresAt > now, and refusal after expiry. That covers it if the time moved to 31 days. Good.\n\nws.test.ts: change 2h to 31 days.\n\nLet me apply edits.",
+              "type": "reasoning_text"
+            }
+          ],
+          "id": "rs_4918e33e-d27e-4b6d-97df-c1158ca3da61",
+          "status": "completed",
+          "summary": [],
+          "type": "reasoning"
+        }
+      ],
+      "finish_reason": "stop"
+    },
+    {
+      "role": "tool",
+      "content": "Replaced 1 occurrence(s) in test/token.test.ts.",
+      "tool_call_id": "chatcmpl-tool-9238c6982dc7fbb0"
+    },
+    {
+      "role": "tool",
+      "content": "Replaced 1 occurrence(s) in test/guest.test.ts.",
+      "tool_call_id": "chatcmpl-tool-a59221e7367319f8"
+    },
+    {
+      "role": "tool",
+      "content": "Replaced 1 occurrence(s) in test/ws.test.ts.",
+      "tool_call_id": "chatcmpl-tool-a0fe39e1cd8a27a0"
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "chatcmpl-tool-8e3d391f59f18c9a",
+          "type": "function",
+          "function": {
+            "name": "bash",
+            "arguments": "{\"command\": \"ls -a | grep -i prettier; npm run typecheck 2>&1 | tail -5\", \"timeout_seconds\": 300}"
+          }
+        }
+      ],
+      "provider_items": [
+        {
+          "content": [
+            {
+              "text": "Wait — the token test name line: \"test('a session lasts a month, so a player who comes back is not asked again', ...)\" — is that line under 100 chars? ~88. Check prettier config maybe printWidth 100. Let's check `.prettierrc` existence.\n\nAlso examine guest.test expiresAt check — maybe strengthen: guest's expiresAt is the same 30 days? The guest test only checks > now. Could add a check that a guest token still reads a day later? Keep minimal.\n\nNow run tests. `npm test` might take a while (workers pool). Let's run typecheck and test.",
+              "type": "reasoning_text"
+            }
+          ],
+          "id": "rs_2445ffb5-6ccb-452b-a9ce-4e47fc632965",
+          "status": "completed",
+          "summary": [],
+          "type": "reasoning"
+        }
+      ],
+      "finish_reason": "stop"
+    },
+    {
+      "role": "tool",
+      "content": "{\"status\":\"completed\",\"exit_code\":0,\"working_directory\":\"/home/runner/work/palm/palm\",\"stdout\":\"npm notice\\nnpm notice New major version of npm available! 11.19.1 -> 12.2.3\\nnpm notice Changelog: https://github.com/npm/cli/releases/tag/v12.2.3\\nnpm notice To update run: npm install -g npm@12.2.3\\nnpm notice\\n\",\"stderr\":\"\",\"output_truncated\":false,\"execution_time_ms\":1267}",
+      "tool_call_id": "chatcmpl-tool-8e3d391f59f18c9a"
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "chatcmpl-tool-871ec3d434bb975a",
+          "type": "function",
+          "function": {
+            "name": "bash",
+            "arguments": "{\"command\": \"npm test 2>&1 | tail -30\", \"timeout_seconds\": 900}"
+          }
+        }
+      ],
+      "provider_items": [
+        {
+          "content": [
+            {
+              "text": "Hmm, typecheck output tail showed only npm notice — exit 0 so it passed presumably. But it ran suspiciously fast (1.2s). Maybe tsc is fast. Let me run npm test.",
+              "type": "reasoning_text"
+            }
+          ],
+          "id": "rs_05340e4f-79f1-4cf2-9df2-86e909bf7ba5",
+          "status": "completed",
+          "summary": [],
+          "type": "reasoning"
+        }
+      ],
+      "finish_reason": "stop"
+    },
+    {
+      "role": "tool",
+      "content": "{\"status\":\"completed\",\"exit_code\":0,\"working_directory\":\"/home/runner/work/palm/palm\",\"stdout\":\"   \\u001b[33m\\u001b[2m✓\\u001b[22m\\u001b[39m a hand played only by guests writes no row \\u001b[33m 398\\u001b[2mms\\u001b[22m\\u001b[39m\\n \\u001b[32m✓\\u001b[39m test/stats.test.ts \\u001b[2m(\\u001b[22m\\u001b[2m4 tests\\u001b[22m\\u001b[2m)\\u001b[22m\\u001b[32m 58\\u001b[2mms\\u001b[22m\\u001b[39m\\n \\u001b[32m✓\\u001b[39m src/backGuard.test.ts \\u001b[2m(\\u001b[22m\\u001b[2m8 tests\\u001b[22m\\u001b[2m)\\u001b[22m\\u001b[32m 4\\u001b[2mms\\u001b[22m\\u001b[39m\\n \\u001b[32m✓\\u001b[39m test/ws.test.ts \\u001b[2m(\\u001b[22m\\u001b[2m7 tests\\u001b[22m\\u001b[2m)\\u001b[22m\\u001b[32m 50\\u001b[2mms\\u001b[22m\\u001b[39m\\n \\u001b[32m✓\\u001b[39m test/auth.test.ts \\u001b[2m(\\u001b[22m\\u001b[2m10 tests\\u001b[22m\\u001b[2m)\\u001b[22m\\u001b[32m 81\\u001b[2mms\\u001b[22m\\u001b[39m\\n \\u001b[32m✓\\u001b[39m src/install.test.ts \\u001b[2m(\\u001b[22m\\u001b[2m9 tests\\u001b[22m\\u001b[2m)\\u001b[22m\\u001b[32m 3\\u001b[2mms\\u001b[22m\\u001b[39m\\n \\u001b[32m✓\\u001b[39m test/rooms.test.ts \\u001b[2m(\\u001b[22m\\u001b[2m4 tests\\u001b[22m\\u001b[2m)\\u001b[22m\\u001b[32m 56\\u001b[2mms\\u001b[22m\\u001b[39m\\n \\u001b[32m✓\\u001b[39m test/token.test.ts \\u001b[2m(\\u001b[22m\\u001b[2m9 tests\\u001b[22m\\u001b[2m)\\u001b[22m\\u001b[32m 6\\u001b[2mms\\u001b[22m\\u001b[39m\\n \\u001b[32m✓\\u001b[39m game/hand.test.ts \\u001b[2m(\\u001b[22m\\u001b[2m4 tests\\u001b[22m\\u001b[2m)\\u001b[22m\\u001b[32m 5\\u001b[2mms\\u001b[22m\\u001b[39m\\n \\u001b[32m✓\\u001b[39m src/session.test.ts \\u001b[2m(\\u001b[22m\\u001b[2m5 tests\\u001b[22m\\u001b[2m)\\u001b[22m\\u001b[32m 4\\u001b[2mms\\u001b[22m\\u001b[39m\\n \\u001b[32m✓\\u001b[39m test/routes.test.ts \\u001b[2m(\\u001b[22m\\u001b[2m9 tests\\u001b[22m\\u001b[2m)\\u001b[22m\\u001b[32m 3\\u001b[2mms\\u001b[22m\\u001b[39m\\n \\u001b[32m✓\\u001b[39m test/share.test.ts \\u001b[2m(\\u001b[22m\\u001b[2m8 tests\\u001b[22m\\u001b[2m)\\u001b[22m\\u001b[32m 5\\u001b[2mms\\u001b[22m\\u001b[39m\\n \\u001b[32m✓\\u001b[39m test/guest.test.ts \\u001b[2m(\\u001b[22m\\u001b[2m4 tests\\u001b[22m\\u001b[2m)\\u001b[22m\\u001b[32m 11\\u001b[2mms\\u001b[22m\\u001b[39m\\n \\u001b[32m✓\\u001b[39m src/fullscreenOnce.test.ts \\u001b[2m(\\u001b[22m\\u001b[2m4 tests\\u001b[22m\\u001b[2m)\\u001b[22m\\u001b[32m 12\\u001b[2mms\\u001b[22m\\u001b[39m\\n \\u001b[32m✓\\u001b[39m src/dealerMove.test.ts \\u001b[2m(\\u001b[22m\\u001b[2m5 tests\\u001b[22m\\u001b[2m)\\u001b[22m\\u001b[32m 4\\u001b[2mms\\u001b[22m\\u001b[39m\\n \\u001b[32m✓\\u001b[39m test/index.test.ts \\u001b[2m(\\u001b[22m\\u001b[2m4 tests\\u001b[22m\\u001b[2m)\\u001b[22m\\u001b[32m 9\\u001b[2mms\\u001b[22m\\u001b[39m\\n \\u001b[32m✓\\u001b[39m src/dealerBoard.test.ts \\u001b[2m(\\u001b[22m\\u001b[2m3 tests\\u001b[22m\\u001b[2m)\\u001b[22m\\u001b[32m 3\\u001b[2mms\\u001b[22m\\u001b[39m\\n \\u001b[32m✓\\u001b[39m src/table/handStart.test.ts \\u001b[2m(\\u001b[22m\\u001b[2m2 tests\\u001b[22m\\u001b[2m)\\u001b[22m\\u001b[32m 2\\u001b[2mms\\u001b[22m\\u001b[39m\\n \\u001b[32m✓\\u001b[39m src/table/foldThreshold.test.ts \\u001b[2m(\\u001b[22m\\u001b[2m2 tests\\u001b[22m\\u001b[2m)\\u001b[22m\\u001b[32m 2\\u001b[2mms\\u001b[22m\\u001b[39m\\n \\u001b[32m✓\\u001b[39m test/room.test.ts \\u001b[2m(\\u001b[22m\\u001b[2m21 tests\\u001b[22m\\u001b[2m)\\u001b[22m\\u001b[33m 14274\\u001b[2mms\\u001b[22m\\u001b[39m\\n   \\u001b[33m\\u001b[2m✓\\u001b[22m\\u001b[39m a seat holding chips belongs to the player in it, not to whoever asks next \\u001b[33m 340\\u001b[2mms\\u001b[22m\\u001b[39m\\n   \\u001b[33m\\u001b[2m✓\\u001b[22m\\u001b[39m a hand is dealt by the room itself and plays through to the showdown \\u001b[33m 5282\\u001b[2mms\\u001b[22m\\u001b[39m\\n   \\u001b[33m\\u001b[2m✓\\u001b[22m\\u001b[39m two guests with no accounts are dealt a hand and play it \\u001b[33m 5190\\u001b[2mms\\u001b[22m\\u001b[39m\\n   \\u001b[33m\\u001b[2m✓\\u001b[22m\\u001b[39m the dealer deals a hand and opens each street for every player \\u001b[33m 424\\u001b[2mms\\u001b[22m\\u001b[39m\\n\\n\\u001b[2m Test Files \\u001b[22m \\u001b[1m\\u001b[32m26 passed\\u001b[39m\\u001b[22m\\u001b[90m (26)\\u001b[39m\\n\\u001b[2m      Tests \\u001b[22m \\u001b[1m\\u001b[32m240 passed\\u001b[39m\\u001b[22m\\u001b[90m (240)\\u001b[39m\\n\\u001b[2m   Start at \\u001b[22m 15:45:14\\n\\u001b[2m   Duration \\u001b[22m 16.45s\\u001b[2m (transform 2.19s, setup 16.27s, import 668ms, tests 16.58s, environment 0ms)\\u001b[22m\\n\\n\",\"stderr\":\"\",\"output_truncated\":false,\"execution_time_ms\":17280}",
+      "tool_call_id": "chatcmpl-tool-871ec3d434bb975a"
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "chatcmpl-tool-9b8a1e7dcf147b84",
+          "type": "function",
+          "function": {
+            "name": "bash",
+            "arguments": "{\"command\": \"cp worker/auth/token.ts /tmp/token.ts.bak && sed -i 's/const SESSION_TTL_SECONDS = 30 \\\\* 24 \\\\* 60 \\\\* 60/const SESSION_TTL_SECONDS = 60 * 60/' worker/auth/token.ts && npx vitest run test/token.test.ts test/guest.test.ts test/ws.test.ts 2>&1 | grep -E \\\"✓|×|Tests |Test Files\\\" | tail -20; cp /tmp/token.ts.bak worker/auth/token.ts && grep -n \\\"SESSION_TTL_SECONDS =\\\" worker/auth/token.ts\", \"timeout_seconds\": 600}"
+          }
+        }
+      ],
+      "provider_items": [
+        {
+          "content": [
+            {
+              "text": "All 240 tests pass. Now build.\n\nAlso confirm that my new test actually fails against the old TTL — sanity check the regression test is meaningful. I can verify quickly by temporarily reverting the constant and running just token test... That costs a run but is valuable evidence. Let's do it: sed? No, use git stash-free approach: edit, run, revert. Use bash to temporarily patch? Editing via shell is fine for read-only? The rule says never create/switch/reset/rebase/commit/push through shell; editing files with sed is allowed. But safer: use edit tool twice. Alternatively run vitest with a fake? Simpler: use `git stash` — no, that's a git mutation of worktree.\n\nI'll do: edit constant to 60*60, run `npx vitest run test/token.test.ts test/guest.test.ts test/ws.test.ts`, then edit back. That verifies the tests fail as intended. Use sed to be quick (it's a scratch mutation reverted immediately).\n\nThen npm run build.",
+              "type": "reasoning_text"
+            }
+          ],
+          "id": "rs_7104ca4e-a37e-453c-b7aa-1639054847c6",
+          "status": "completed",
+          "summary": [],
+          "type": "reasoning"
+        }
+      ],
+      "finish_reason": "stop"
+    },
+    {
+      "role": "tool",
+      "content": "{\"status\":\"completed\",\"exit_code\":0,\"working_directory\":\"/home/runner/work/palm/palm\",\"stdout\":\"   \\u001b[32m✓\\u001b[39m a session token reads back the user it was issued to\\u001b[32m 2\\u001b[2mms\\u001b[22m\\u001b[39m\\n   \\u001b[32m✓\\u001b[39m a token signed with another secret is refused\\u001b[32m 0\\u001b[2mms\\u001b[22m\\u001b[39m\\n   \\u001b[32m✓\\u001b[39m a token whose payload was changed after signing is refused\\u001b[32m 1\\u001b[2mms\\u001b[22m\\u001b[39m\\n\\u001b[31m   \\u001b[31m×\\u001b[31m a session lasts a month, so a player who comes back is not asked again\\u001b[39m\\u001b[32m 4\\u001b[2mms\\u001b[22m\\u001b[39m\\n   \\u001b[32m✓\\u001b[39m an expired token is refused\\u001b[32m 1\\u001b[2mms\\u001b[22m\\u001b[39m\\n   \\u001b[32m✓\\u001b[39m a challenge token is not a session token\\u001b[32m 0\\u001b[2mms\\u001b[22m\\u001b[39m\\n   \\u001b[32m✓\\u001b[39m a session token is not a challenge token\\u001b[32m 0\\u001b[2mms\\u001b[22m\\u001b[39m\\n   \\u001b[32m✓\\u001b[39m malformed tokens are refused rather than thrown\\u001b[32m 0\\u001b[2mms\\u001b[22m\\u001b[39m\\n   \\u001b[32m✓\\u001b[39m a secret below the minimum length is refused loudly\\u001b[32m 2\\u001b[2mms\\u001b[22m\\u001b[39m\\n \\u001b[32m✓\\u001b[39m test/guest.test.ts \\u001b[2m(\\u001b[22m\\u001b[2m4 tests\\u001b[22m\\u001b[2m)\\u001b[22m\\u001b[32m 21\\u001b[2mms\\u001b[22m\\u001b[39m\\n \\u001b[32m✓\\u001b[39m test/ws.test.ts \\u001b[2m(\\u001b[22m\\u001b[2m7 tests\\u001b[22m\\u001b[2m)\\u001b[22m\\u001b[32m 50\\u001b[2mms\\u001b[22m\\u001b[39m\\n\\u001b[31m⎯⎯⎯⎯⎯⎯⎯\\u001b[39m\\u001b[1m\\u001b[41m Failed Tests 1 \\u001b[49m\\u001b[22m\\u001b[31m⎯⎯⎯⎯⎯⎯⎯\\u001b[39m\\n\\u001b[2m Test Files \\u001b[22m \\u001b[1m\\u001b[31m1 failed\\u001b[39m\\u001b[22m\\u001b[2m | \\u001b[22m\\u001b[1m\\u001b[32m2 passed\\u001b[39m\\u001b[22m\\u001b[90m (3)\\u001b[39m\\n\\u001b[2m      Tests \\u001b[22m \\u001b[1m\\u001b[31m1 failed\\u001b[39m\\u001b[22m\\u001b[2m | \\u001b[22m\\u001b[1m\\u001b[32m19 passed\\u001b[39m\\u001b[22m\\u001b[90m (20)\\u001b[39m\\n24:const SESSION_TTL_SECONDS = 30 * 24 * 60 * 60\\n\",\"stderr\":\"\",\"output_truncated\":false,\"execution_time_ms\":2964}",
+      "tool_call_id": "chatcmpl-tool-9b8a1e7dcf147b84"
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "chatcmpl-tool-8472ee49627e906e",
+          "type": "function",
+          "function": {
+            "name": "edit",
+            "arguments": "{\"new_string\": \"  // The browser is told when to throw the token away, because a guest has no\\n  // passkey to sign in with and no other way back to a seat. A guest keeps a\\n  // session's month, not an hour: an hour lost their seat between hands.\\n  expect(expiresAt).toBeGreaterThan(Date.now() + 29 * 24 * 60 * 60 * 1000)\", \"old_string\": \"  // The browser is told when to throw the token away, because a guest has no\\n  // passkey to sign in with and no other way back to a seat.\\n  expect(expiresAt).toBeGreaterThan(Date.now())\", \"path\": \"test/guest.test.ts\"}"
+          }
+        }
+      ],
+      "provider_items": [
+        {
+          "content": [
+            {
+              "text": "Interesting: with the old 1-hour TTL, the guest and ws expiry tests still pass (they expire after 31 days either way, so they pass with 1h too — expected). The new month test fails with the old TTL — good, it's the regression guard.\n\nHmm, but wait: the guest test at 31 days passes with 1h too — so the guest's long lifetime isn't pinned by any test. Acceptance criterion says issueGuest exp ~30 days. Should I pin that? The guest test could assert that a guest token still works the next day, or that expiresAt ≈ 30 days out. The guest's `expiresAt` is directly observable, so a test can assert it's about a month away — that is the acceptance criterion in its own words:\n\n```ts\nexpect(expiresAt).toBeGreaterThan(Date.now() + 29 * 24 * 60 * 60 * 1000)\n```\n\nHmm, exact-ish: the criterion says \"約30日後\". I could augment the existing guest test's `expiresAt` assertion:\n\n```\n// The browser is told when to throw the token away, because a guest has no\n// passkey to sign in with and no other way back to a seat.\nexpect(expiresAt).toBeGreaterThan(Date.now())\n```\n→\n```\nexpect(expiresAt).toBeGreaterThan(Date.now() + 29 * 24 * 60 * 60 * 1000)\n```\n\nThat pins the guest lifetime too. Is it double-pinning the same constant? It expresses that guests share the session lifetime, which is the change the issue explicitly notes (\"guest の席が1時間で失効する問題も同時に解消される\"). I'll add it — with a comment. And similarly, the session month test pins session.\n\nAlternatively, keep guest test but assert day-long validity behaviourally:\n\nActually better: pin the guest's expiry to same window in an explicit test name? The existing test \"a guest is an id the Worker signs, and nothing written down\" — the expiresAt assertion there is about the browser being told when to discard. Changing the assertion to 29 days fits: \"the browser is told when to throw the token away\" and it must be the same month.\n\nI'll make that edit and re-run guest test. Then build.",
+              "type": "reasoning_text"
+            }
+          ],
+          "id": "rs_2d91532c-46da-4500-be7d-8546347de164",
+          "status": "completed",
+          "summary": [],
+          "type": "reasoning"
+        }
+      ],
+      "finish_reason": "stop"
+    },
+    {
+      "role": "tool",
+      "content": "Replaced 1 occurrence(s) in test/guest.test.ts.",
+      "tool_call_id": "chatcmpl-tool-8472ee49627e906e"
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "chatcmpl-tool-8434d344ca1ba68f",
+          "type": "function",
+          "function": {
+            "name": "bash",
+            "arguments": "{\"command\": \"npx vitest run test/guest.test.ts 2>&1 | grep -E \\\"Tests |Test Files|×\\\" ; npm run build 2>&1 | tail -6\", \"timeout_seconds\": 600}"
+          }
+        }
+      ],
+      "finish_reason": "stop"
+    },
+    {
+      "role": "tool",
+      "content": "{\"status\":\"completed\",\"exit_code\":0,\"working_directory\":\"/home/runner/work/palm/palm\",\"stdout\":\"\\u001b[2m Test Files \\u001b[22m \\u001b[1m\\u001b[32m1 passed\\u001b[39m\\u001b[22m\\u001b[90m (1)\\u001b[39m\\n\\u001b[2m      Tests \\u001b[22m \\u001b[1m\\u001b[32m4 passed\\u001b[39m\\u001b[22m\\u001b[90m (4)\\u001b[39m\\ndist/client/assets/measure-BF4bAdQv.js             2.84 kB │ gzip:   1.27 kB\\ndist/client/assets/drag-measure-CkAy6rbX.js       14.74 kB │ gzip:   5.19 kB\\ndist/client/assets/layout-fetched-QNhCgEe_.js     36.61 kB │ gzip:  11.69 kB\\ndist/client/assets/index-Dc_FUPsm.js             417.73 kB │ gzip: 137.36 kB\\n\\n✓ built in 142ms\\n\",\"stderr\":\"\",\"output_truncated\":false,\"execution_time_ms\":3838}",
+      "tool_call_id": "chatcmpl-tool-8434d344ca1ba68f"
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "chatcmpl-tool-8378c185762f99fe",
+          "type": "function",
+          "function": {
+            "name": "bash",
+            "arguments": "{\"command\": \"npm test 2>&1 | grep -E \\\"Tests |Test Files|×\\\"; git status --short\", \"timeout_seconds\": 900}"
+          }
+        }
+      ],
+      "provider_items": [
+        {
+          "content": [
+            {
+              "text": "Guest test passes; build passes. dist/ is generated — check git status to ensure dist isn't tracked.\n\nRun full test suite again to be safe (guest test edit only). Then check git status.",
+              "type": "reasoning_text"
+            }
+          ],
+          "id": "rs_9d97dafc-1b19-4946-b3fe-8ec28bd6e9a5",
+          "status": "completed",
+          "summary": [],
+          "type": "reasoning"
+        }
+      ],
+      "finish_reason": "stop"
+    },
+    {
+      "role": "tool",
+      "content": "{\"status\":\"completed\",\"exit_code\":0,\"working_directory\":\"/home/runner/work/palm/palm\",\"stdout\":\"\\u001b[2m Test Files \\u001b[22m \\u001b[1m\\u001b[32m26 passed\\u001b[39m\\u001b[22m\\u001b[90m (26)\\u001b[39m\\n\\u001b[2m      Tests \\u001b[22m \\u001b[1m\\u001b[32m240 passed\\u001b[39m\\u001b[22m\\u001b[90m (240)\\u001b[39m\\n M README.md\\n M src/session.ts\\n M test/guest.test.ts\\n M test/token.test.ts\\n M test/ws.test.ts\\n M worker/auth/token.ts\\n\",\"stderr\":\"\",\"output_truncated\":false,\"execution_time_ms\":17344}",
+      "tool_call_id": "chatcmpl-tool-8378c185762f99fe"
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "chatcmpl-tool-a1bbd50b59dc1f68",
+          "type": "function",
+          "function": {
+            "name": "bash",
+            "arguments": "{\"command\": \"git diff\"}"
+          }
+        }
+      ],
+      "provider_items": [
+        {
+          "content": [
+            {
+              "text": "Clean diff, no dist artifacts. Let me review the full diff quickly, then commit & push, then create PR.\n\nThe issue says the PR should be linked to this issue and handed to `reviewer`.\n\nLet me view the diff.",
+              "type": "reasoning_text"
+            }
+          ],
+          "id": "rs_b535c18d-109f-4457-8506-6f5cd04676e0",
+          "status": "completed",
+          "summary": [],
+          "type": "reasoning"
+        }
+      ],
+      "finish_reason": "stop"
+    },
+    {
+      "role": "tool",
+      "content": "{\"status\":\"completed\",\"exit_code\":0,\"working_directory\":\"/home/runner/work/palm/palm\",\"stdout\":\"diff --git a/README.md b/README.md\\nindex 8bf34ae..f2b6566 100644\\n--- a/README.md\\n+++ b/README.md\\n@@ -107,7 +107,7 @@ printf 'AUTH_SECRET=%s\\\\n' \\\"$(openssl rand -hex 32)\\\" > .dev.vars\\n \\n ホーム画面には名前の入力欄がないので、`displayName` は省略できます。省略すると `Player 1A2B` のような名前になります。\\n \\n-トークンの寿命は 1 時間、チャレンジは 5 分です。期限が切れたら、同じパスキーの操作でもう一度発行してください。\\n+トークンの寿命は 30 日、チャレンジは 5 分です。期限が切れたら、同じパスキーの操作でもう一度発行してください。\\n \\n ### ゲスト\\n \\ndiff --git a/src/session.ts b/src/session.ts\\nindex c07c5ab..036a579 100644\\n--- a/src/session.ts\\n+++ b/src/session.ts\\n@@ -32,11 +32,13 @@ function expiresAt(token: string): number | null {\\n /**\\n  * The session this browser holds, unless its token has already run out.\\n  *\\n- * A session token lasts an hour (`worker/auth/token.ts`), so a device that comes\\n- * back later in the day holds one the Worker refuses. Reading that as signed in\\n- * leaves no way out: the room cannot be made, and the sign-in screen that would\\n- * renew the token is never shown again. A token with no readable expiry is\\n- * treated the same way, because nothing here can tell that it is still good.\\n+ * A session token lasts a month (`worker/auth/token.ts`), so a device that comes\\n+ * back later in the month holds one the Worker accepts without signing in again.\\n+ * A device that comes back after that holds one the Worker refuses, and reading\\n+ * it as signed in leaves no way out: the room cannot be made, and the sign-in\\n+ * screen that would renew the token is never shown again. A token with no\\n+ * readable expiry is treated the same way, because nothing here can tell that it\\n+ * is still good.\\n  */\\n export function loadSession(): Session | null {\\n   const raw = localStorage.getItem(KEY)\\ndiff --git a/test/guest.test.ts b/test/guest.test.ts\\nindex f58268e..ce41057 100644\\n--- a/test/guest.test.ts\\n+++ b/test/guest.test.ts\\n@@ -19,15 +19,16 @@ test('a guest is an id the Worker signs, and nothing written down', async () =>\\n   expect(row).toBeNull()\\n \\n   // The browser is told when to throw the token away, because a guest has no\\n-  // passkey to sign in with and no other way back to a seat.\\n-  expect(expiresAt).toBeGreaterThan(Date.now())\\n+  // passkey to sign in with and no other way back to a seat. A guest keeps a\\n+  // session's month, not an hour: an hour lost their seat between hands.\\n+  expect(expiresAt).toBeGreaterThan(Date.now() + 29 * 24 * 60 * 60 * 1000)\\n })\\n \\n test('a guest token stops being a way in when it expires', async () => {\\n   vi.useFakeTimers()\\n   try {\\n     const { token } = await guest()\\n-    vi.setSystemTime(Date.now() + 2 * 60 * 60 * 1000)\\n+    vi.setSystemTime(Date.now() + 31 * 24 * 60 * 60 * 1000)\\n     expect(await readSession(token, env.AUTH_SECRET)).toBeNull()\\n   } finally {\\n     vi.useRealTimers()\\ndiff --git a/test/token.test.ts b/test/token.test.ts\\nindex ed615b4..33a7215 100644\\n--- a/test/token.test.ts\\n+++ b/test/token.test.ts\\n@@ -26,12 +26,24 @@ test('a token whose payload was changed after signing is refused', async () => {\\n   expect(await readSession(tampered, SECRET)).toBeNull()\\n })\\n \\n+test('a session lasts a month, so a player who comes back is not asked again', async () => {\\n+  vi.useFakeTimers()\\n+  try {\\n+    vi.setSystemTime(new Date('2026-01-01T00:00:00Z'))\\n+    const token = await issueSession('user-1', SECRET)\\n+    vi.setSystemTime(new Date('2026-01-30T23:59:59Z'))\\n+    expect(await readSession(token, SECRET)).toEqual({ userId: 'user-1' })\\n+  } finally {\\n+    vi.useRealTimers()\\n+  }\\n+})\\n+\\n test('an expired token is refused', async () => {\\n   vi.useFakeTimers()\\n   try {\\n     vi.setSystemTime(new Date('2026-01-01T00:00:00Z'))\\n     const token = await issueSession('user-1', SECRET)\\n-    vi.setSystemTime(new Date('2026-01-01T01:00:01Z'))\\n+    vi.setSystemTime(new Date('2026-01-31T00:00:01Z'))\\n     expect(await readSession(token, SECRET)).toBeNull()\\n   } finally {\\n     vi.useRealTimers()\\ndiff --git a/test/ws.test.ts b/test/ws.test.ts\\nindex d759489..063ff79 100644\\n--- a/test/ws.test.ts\\n+++ b/test/ws.test.ts\\n@@ -93,7 +93,7 @@ test('an expired token is refused', async () => {\\n \\n   vi.useFakeTimers()\\n   try {\\n-    vi.setSystemTime(Date.now() + 2 * 60 * 60 * 1000)\\n+    vi.setSystemTime(Date.now() + 31 * 24 * 60 * 60 * 1000)\\n     const response = await upgrade(`/api/rooms/demo/ws?token=${body.token}`)\\n     expect(response.status).toBe(401)\\n   } finally {\\ndiff --git a/worker/auth/token.ts b/worker/auth/token.ts\\nindex f23f233..64f38fd 100644\\n--- a/worker/auth/token.ts\\n+++ b/worker/auth/token.ts\\n@@ -8,12 +8,20 @@\\n  */\\n \\n /**\\n- * One hour. A session is not refreshed: the socket a game is played over is\\n- * authorized once when it opens, and the next HTTP call can be authorized again\\n- * by the same single passkey tap that signed in. A token that leaks stops\\n- * working within the hour.\\n+ * Thirty days. A session is not refreshed: nothing but another passkey tap puts\\n+ * a new token in the browser, so this is how long a player who comes back the\\n+ * next day — or the next week — is recognised without signing in again.\\n+ *\\n+ * An hour was the earlier choice, on the reasoning that a leaked token stops\\n+ * working within it. That cost has not gone away: nothing can revoke a token, so\\n+ * one that leaks now works for a month. It is paid on purpose — a token reaches a\\n+ * chair at a table and its holder's own stats, and asking for a passkey every time\\n+ * is stricter than this game needs.\\n+ *\\n+ * Guests ride the same lifetime and need it more: their token is the whole of who\\n+ * they are, and no passkey can give an expired one back to them.\\n  */\\n-const SESSION_TTL_SECONDS = 60 * 60\\n+const SESSION_TTL_SECONDS = 30 * 24 * 60 * 60\\n \\n /** Five minutes to complete Face ID / fingerprint is plenty; a day is not. */\\n const CHALLENGE_TTL_SECONDS = 5 * 60\\n\",\"stderr\":\"\",\"output_truncated\":false,\"execution_time_ms\":186}",
+      "tool_call_id": "chatcmpl-tool-a1bbd50b59dc1f68"
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "chatcmpl-tool-bff82bdda9232d7f",
+          "type": "function",
+          "function": {
+            "name": "bash",
+            "arguments": "{\"command\": \"grep -rn \\\"—\\\" worker src game --include=*.ts | head -5\"}"
+          }
+        }
+      ],
+      "provider_items": [
+        {
+          "content": [
+            {
+              "text": "One concern: token.ts comment line lengths — the repo style wraps ~84-86. Line: \" * one that leaks now works for a month. It is paid on purpose — a token reaches a\" = 3 + ... let me count: \"one that leaks now works for a month. It is paid on purpose — a token reaches a\" = about 82 chars + 3 = 85. Others similar. Fine, consistent.\n\nAlso \"asking for a passkey every time\" — \"every time\" of what? Every visit. Maybe \"asking for a passkey on every visit\". Let me tighten:\n\n```\n * one that leaks now works for a month. It is paid on purpose — a token reaches a\n * chair at a table and its holder's own stats, and asking for a passkey on every\n * visit is stricter than this game needs.\n```\n\nYes, better. Also em dash usage: repo uses em dashes (\"—\") in comments elsewhere? Let me check quickly to be consistent. grep.",
+              "type": "reasoning_text"
+            }
+          ],
+          "id": "rs_504859e0-94de-4c21-a34c-8c609aaf1146",
+          "status": "completed",
+          "summary": [],
+          "type": "reasoning"
+        }
+      ],
+      "finish_reason": "stop"
+    },
+    {
+      "role": "tool",
+      "content": "{\"status\":\"completed\",\"exit_code\":0,\"working_directory\":\"/home/runner/work/palm/palm\",\"stdout\":\"worker/index.ts:47:    // A guest sits at somebody else's table, but a room — and the four\\nworker/index.ts:48:    // characters that name it — belongs to an account. The app sends a\\nworker/room.ts:31: * — but one that does not is a phone somebody walked away with, and the table\\nworker/room.ts:161:    // its own view. The seat follows the role, not the view — a player who asks\\nworker/room.ts:163:    // `playerById` — so the board alone holds none.\\n\",\"stderr\":\"\",\"output_truncated\":false,\"execution_time_ms\":188}",
+      "tool_call_id": "chatcmpl-tool-bff82bdda9232d7f"
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "chatcmpl-tool-8a19593c0098011b",
+          "type": "function",
+          "function": {
+            "name": "edit",
+            "arguments": "{\"new_string\": \" * chair at a table and its holder's own stats, and asking for a passkey on every\\n * visit is stricter than this game needs.\", \"old_string\": \" * chair at a table and its holder's own stats, and asking for a passkey every time\\n * is stricter than this game needs.\", \"path\": \"worker/auth/token.ts\"}"
+          }
+        }
+      ],
+      "provider_items": [
+        {
+          "content": [
+            {
+              "text": "Em dashes used. Good. Apply the \"on every visit\" tweak for clarity.",
+              "type": "reasoning_text"
+            }
+          ],
+          "id": "rs_53d06fb0-b943-4846-aa7e-28ac960afbc4",
+          "status": "completed",
+          "summary": [],
+          "type": "reasoning"
+        }
+      ],
+      "finish_reason": "stop"
+    },
+    {
+      "role": "tool",
+      "content": "Replaced 1 occurrence(s) in worker/auth/token.ts.",
+      "tool_call_id": "chatcmpl-tool-8a19593c0098011b"
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "chatcmpl-tool-a4345be3e678cd0e",
+          "type": "function",
+          "function": {
+            "name": "bash",
+            "arguments": "{\"command\": \"grep -rn \\\"logout\\\\|signOut\\\\|clearSession\\\" worker src | head -10\"}"
+          }
+        }
+      ],
+      "provider_items": [
+        {
+          "content": [
+            {
+              "text": "Now, one thing to consider: the comment says \"nothing can revoke a token\" — is that literally true? There's no server-side session store; logout just clears the browser (need to verify there's a logout endpoint that revokes). Let me check for logout in worker/auth/routes.ts and app.",
+              "type": "reasoning_text"
+            }
+          ],
+          "id": "rs_e19432ce-4159-4c49-aa8e-ed88383e982d",
+          "status": "completed",
+          "summary": [],
+          "type": "reasoning"
+        }
+      ],
+      "finish_reason": "stop"
+    },
+    {
+      "role": "tool",
+      "content": "{\"status\":\"completed\",\"exit_code\":0,\"working_directory\":\"/home/runner/work/palm/palm\",\"stdout\":\"src/session.ts:60:export function clearSession() {\\nsrc/App.tsx:8:import { clearSession, loadSession, type Session } from './session'\\nsrc/App.tsx:41:  const signOut = useCallback(() => {\\nsrc/App.tsx:42:    clearSession()\\nsrc/App.tsx:51:      <CreateRoute session={session} onSignOut={signOut} />\\n\",\"stderr\":\"\",\"output_truncated\":false,\"execution_time_ms\":184}",
+      "tool_call_id": "chatcmpl-tool-a4345be3e678cd0e"
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "chatcmpl-tool-8e979c339ca756c3",
+          "type": "function",
+          "function": {
+            "name": "commit_and_push",
+            "arguments": "{\"message\": \"Hold a passkey session for thirty days instead of an hour\\n\\nA session token is never refreshed, and the only thing that mints a new\\none is another passkey tap. With `SESSION_TTL_SECONDS` at an hour, a\\nplayer who put the phone down and came back the next day was always\\nsigned out, so a device that was already registered kept asking for the\\npasskey it had. That is stricter than this game needs, and the issue asks\\nfor it to be relaxed.\\n\\nThirty days is the new lifetime, taken on purpose: a leaked token now\\nworks for a month and nothing can revoke one, which buys a chair at a\\ntable and the holder's own stats.\\n\\nGuests share the constant, so a guest whose seat expired an hour into the\\nsession — with no passkey that could give it back — now keeps their seat\\nfor the same month.\\n\\nThe documentation and the code comments that stated the hour are updated\\nwith it, and the expiry tests move their clock to a month.\"}"
+          }
+        }
+      ],
+      "provider_items": [
+        {
+          "content": [
+            {
+              "text": "Confirmed: sign-out only clears localStorage; no revocation. Comment accurate.\n\nNow commit and push. Commit message: why — the reason (players asked for passkey on every visit; TTL was an hour; decided 30 days, guests included, trade-off accepted).",
+              "type": "reasoning_text"
+            }
+          ],
+          "id": "rs_63f4129b-d65b-497c-b656-d997a0dc14b5",
+          "status": "completed",
+          "summary": [],
+          "type": "reasoning"
+        }
+      ],
+      "finish_reason": "stop"
+    },
+    {
+      "role": "tool",
+      "content": "{\"ok\":true,\"committed\":true,\"pushed\":true}",
+      "tool_call_id": "chatcmpl-tool-8e979c339ca756c3"
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "chatcmpl-tool-871a2a99ed9c8df1",
+          "type": "function",
+          "function": {
+            "name": "create_pr",
+            "arguments": "{\"body\": \"## 何が変わるか\\n\\nパスキーのセッショントークンの寿命を **1 時間 → 30 日** に延ばします（`worker/auth/token.ts:24`）。トークンはリフレッシュされず、新しいものを発行するのはパスキーのタップだけなので、1 時間だと翌日戻ってきたプレイヤーは必ずサインインし直しになっていました。30 日あれば、一度登録した端末はその月のあいだ認識されたままです。\\n\\n同じ定数をゲストトークンも使うため、**ゲストの席が 1 時間で失効していた問題も同時に解消**します。ゲストにはパスキーがなく、切れたトークンを取り戻す手段がないので、こちらは実害が大きい側でした。\\n\\nトレードオフは意図的に受け入れています。トークンは失効させられない（サーバ側にセッションを持たず、サインアウトはブラウザの localStorage を消すだけ）ので、漏れたトークンは 1 か月有効です。それで届くのは卓の椅子と本人の成績だけ、という判断です。この理由と「以前は 1 時間だった」経緯は `worker/auth/token.ts` のコメントに残しました。\\n\\nチャレンジトークンの 5 分（`CHALLENGE_TTL_SECONDS`）と、リフレッシュ／再発行の仕組みは触っていません（後者は Issue の判断で見送り）。\\n\\n変わったファイル:\\n\\n- `worker/auth/token.ts` — `SESSION_TTL_SECONDS = 30 * 24 * 60 * 60`、コメントを書き直し\\n- `src/session.ts:35` — 「1 時間」と書いていたコメントを更新（動作は変更なし。クライアントは署名済み `exp` を読んで期限切れを捨てるだけ）\\n- `README.md:110` — トークンの寿命の記述を 30 日に\\n- `test/token.test.ts` — 29 日 23:59:59 では有効、30 日 + 1 秒では拒否、という境界\\n- `test/guest.test.ts` — `expiresAt` が 29 日以上先であること、31 日後には拒否されること\\n- `test/ws.test.ts` — 期限切れトークンの拒否テストの時計を 31 日に\\n\\n## 検証\\n\\n- `npm test` — 26 ファイル / 240 テストすべて成功\\n- `npm run typecheck` — 成功\\n- `npm run build` — 成功\\n\\n新しい「29 日後も有効」テストが本当に回帰を捕まえるか確認するため、`SESSION_TTL_SECONDS` を一時的に `60 * 60` に戻して `test/token.test.ts` を走らせ、このテストだけが落ちる（他の 19 テストは通る）ことを見てから戻しました。\", \"reviewer\": \"reviewer\", \"title\": \"セッショントークンの寿命を 30 日に延ばす\"}"
+          }
+        }
+      ],
+      "finish_reason": "stop"
+    },
+    {
+      "role": "tool",
+      "content": "{\"number\":117,\"url\":\"https://github.com/yuma-seno/palm/pull/117\",\"base\":\"\",\"validation_dispatched\":true}",
+      "tool_call_id": "chatcmpl-tool-871a2a99ed9c8df1"
+    }
+  ],
+  "metadata": {
+    "github_context": {
+      "agent": "engineer",
+      "event_count": 2,
+      "snapshot_hash": "9fb07ae3386552326837b7d9ada5d909e22ec2ddc0caf2867732db0aabaac4eb",
+      "version": 1,
+      "type": "issue",
+      "session_number": "116"
+    }
+  },
+  "atoma_runs": [
+    {
+      "compactions": 0,
+      "ended": "2026-12-11T15:46:25Z",
+      "ended_because": "completed",
+      "iterations": 27,
+      "loop_recoveries": 0,
+      "messages": 68,
+      "seconds": 116,
+      "server_calls": {
+        "files": {
+          "edit": 9,
+          "grep": 3,
+          "read": 7
+        },
+        "github": {
+          "commit_and_push": 1,
+          "create_pr": 1
+        },
+        "shell": {
+          "bash": 16
+        }
+      },
+      "started": "2026-12-11T15:44:29Z"
+    }
+  ]
+}
