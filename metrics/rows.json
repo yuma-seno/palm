@@ -7748,6 +7748,73 @@
     ]
   },
   {
+    "path": "sessions/issue-80/atomaton.json",
+    "agent": "atomaton",
+    "messages": 74,
+    "calls": 39,
+    "failed": 4,
+    "refused": 1,
+    "skills": [
+      "environment"
+    ],
+    "reported": true,
+    "tools": {
+      "bash": 17,
+      "grep": 1,
+      "get_issue": 1,
+      "get_branch": 2,
+      "list_prs": 1,
+      "sync_branch": 1,
+      "load_skill": 1,
+      "fetch": 8,
+      "read": 2,
+      "get_pr_diff": 1,
+      "get_check_runs": 1,
+      "commit_and_push": 2,
+      "create_pr": 1
+    },
+    "acts": {
+      "other": 8,
+      "search": 5,
+      "verify": 2,
+      "edit": 2
+    },
+    "runs": [
+      {
+        "compactions": 0,
+        "ended": "2026-12-11T10:52:57Z",
+        "ended_because": "completed",
+        "iterations": 31,
+        "loop_recoveries": 0,
+        "messages": 74,
+        "seconds": 285,
+        "server_calls": {
+          "files": {
+            "grep": 1,
+            "read": 2
+          },
+          "github": {
+            "commit_and_push": 2,
+            "create_pr": 1,
+            "get_branch": 2,
+            "get_check_runs": 1,
+            "get_issue": 1,
+            "get_pr_diff": 1,
+            "list_prs": 1,
+            "sync_branch": 1
+          },
+          "shell": {
+            "bash": 17
+          },
+          "web": {
+            "fetch": 8
+          }
+        },
+        "started": "2026-12-11T10:48:12Z"
+      }
+    ]
+  },
+  {
     "path": "sessions/pr-15/archive/engineer-1.json",
     "agent": "engineer",
     "messages": 128,
