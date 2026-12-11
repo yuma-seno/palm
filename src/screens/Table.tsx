@@ -31,6 +31,7 @@ export function Table({
   onHintDone,
   peek,
   arm,
+  folded,
   carried,
 }: {
   state: TableState
@@ -41,6 +42,8 @@ export function Table({
   peek?: boolean
   /** Dev gallery only: hold the armed fold carry open without a gesture. */
   arm?: boolean
+  /** Dev gallery only: the hand already folded, without the gesture that folds it. */
+  folded?: boolean
   /** Dev gallery only: show chips mid-carry, as if a drag were running. */
   carried?: { drag: DragView; from: { x: number; y: number } }
 }) {
@@ -55,7 +58,8 @@ export function Table({
   const peeking = peek ?? arm ?? heldPeek
   const [odds, setOdds] = useState<CategoryOdds[]>([])
   const oddsOf = useRef<{ cards: string; odds: CategoryOdds[] } | null>(null)
-  const [folded, setFolded] = useState(false)
+  const [heldFold, setHeldFold] = useState(false)
+  const isFolded = folded ?? heldFold
   const grabFrom = useRef({ x: 0, y: 0 })
   const longPress = useRef(0)
 
@@ -67,7 +71,7 @@ export function Table({
   }, [])
 
   // A new hand hands you cards again, whatever you did with the last ones.
-  useEffect(() => setFolded(false), [state.phase])
+  useEffect(() => setHeldFold(false), [state.phase])
 
   const scale = betScale(state)
   const { drag, begin, promoteToAllIn } = useBetDrag({
@@ -141,7 +145,7 @@ export function Table({
 
   const fold = () => {
     if (!state.isTurn) return
-    setFolded(true)
+    setHeldFold(true)
     vibrate('heavy')
     sound.flip()
     onAction('fold')
@@ -203,7 +207,7 @@ export function Table({
       {state.holeCards.length > 0 && (
         <Hand
           cards={state.holeCards}
-          folded={folded}
+          folded={isFolded}
           dimmed={carrying}
           peek={peek}
           arm={arm}

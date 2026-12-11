@@ -7,13 +7,19 @@ import { vibrate } from '../haptics'
 import { foldArmed } from './foldThreshold'
 import type { Card } from '../game'
 
-const W = 96
+/**
+ * The two cards are the other thing a seat shows the table: at 112 they read
+ * from across it, and the lift takes them to 132. The fan starts at 64 rather
+ * than the mock-up's 84, which was measured for 96: at 112 the second card
+ * reaches the call chips' band on a 375-wide phone instead.
+ */
+const W = 112
 const H = W * 1.44
 
 /** Held: the cards come up out of the field, larger and face up. */
 const PEEK = [
-  { x: -1, y: 15, rotate: -8, scale: 118 / W },
-  { x: 9, y: 9, rotate: 6, scale: 118 / W },
+  { x: -1, y: 15, rotate: -8, scale: 132 / W },
+  { x: 9, y: 9, rotate: 6, scale: 132 / W },
 ]
 const REST = [
   { x: 0, y: 0, rotate: -7, scale: 1 },
@@ -133,7 +139,7 @@ export function Hand({
       className="gesture"
       style={{
         position: 'absolute',
-        left: x(84),
+        left: x(64),
         top: thumb(HAND_CY),
         width: W,
         height: H,
@@ -197,6 +203,27 @@ export function Hand({
           </motion.div>
         ))}
       </motion.div>
+
+      {/* Folded, the cards leave the field and the word takes their place. The
+          cards alone said it only while they were flying; from the next seat
+          the empty felt of a folded player has to say it for the rest of the
+          hand, so the word stays where the cards were. */}
+      {folded && (
+        <div
+          style={{
+            position: 'absolute',
+            left: W / 2,
+            top: H / 2,
+            transform: 'translate(-50%,-50%)',
+            fontSize: 34,
+            letterSpacing: '0.06em',
+            whiteSpace: 'nowrap',
+            color: 'var(--fg)',
+          }}
+        >
+          フォールド
+        </div>
+      )}
     </div>
   )
 }
