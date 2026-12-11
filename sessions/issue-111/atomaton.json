@@ -456,7 +456,7 @@
       ],
       "atoma_metadata": {
         "agent": "atomaton",
-        "github_comment_id": 7631401971
+        "github_comment_id": 7633135095
       },
       "reasoning_content": "Design approved; dispatch to engineer. This is a large multi-screen implementation. One leaf? It's big — decompose into sub-issues? The role says split when more than one leaf. This is a full UI overhaul across many screens. Could split into: tokens+theme, screens, animations, copy. But sub-issues branch from parent branch; dependencies exist (tokens first). Reasonable: create sub-issues and launch engineer sequentially. Or one engineer task — it's coherent but huge. I'll decompose into 3-4 children with dependencies.\n\nLet me check repo structure quickly? Minimal: create sub-issues.\n\nPlan children:\n1. トークンとテーマ刷新 (app.css, colors, fonts) — engineer, no deps.\n2. 対局系画面 (対局・レイズシート・席選択・待ち・ショーダウン) — depends on 1.\n3. ホーム・ディーラー・成績・インストール誘導・文言 — depends on 1 (could be parallel with 2? both depend on tokens; independent of each other).\n4. アニメーション — depends on 2.\n\nCreate 4 sub-issues, launch 1 immediately.",
       "finish_reason": "tool_calls"
@@ -569,7 +569,7 @@
     },
     {
       "role": "user",
-      "content": "Atomaton: All sub-tasks completed (last: #120). Re-invoking the parent's agent for aggregation.",
+      "content": "Atomaton: All sub-tasks completed (last: #120). Re-invoking the parent's agent for aggregation.\n",
       "atoma_metadata": {
         "author": "github-actions[bot]",
         "created_at": "2026-12-11T18:57:01Z",
@@ -602,14 +602,74 @@
       "role": "tool",
       "content": "{\"dispatched\":[\"#121→engineer\",\"#122→engineer\"],\"failed\":[],\"complete\":true,\"note\":\"Every sub-agent is running. This session ends here, and resumes when all sub-issues are closed.\"}\n\n--- /tmp/atomaton-workspace is over its limit; this is not part of the answer above ---\nNothing you have put there will reach the next run on this issue: it holds 5.6 MB, over the 5.0 MB limit.\n\nThe largest are:\n     286 KB  /tmp/atomaton-workspace/design/out/palm-screens.png\n     255 KB  /tmp/atomaton-workspace/design/out/palm-direction.png\n     249 KB  /tmp/atomaton-workspace/fetch/api.github.com-repos-yuma-seno-palm-git-blobs-6037fc6d9beef9-44fa6aa95a3c.txt\n\nDelete what the next run does not need. /tmp/atomaton-workspace is an ordinary directory, so the tools you already use remove a file there. Build output, dependency trees and logs do not belong in it; notes, scratch scripts and intermediate results do. If what is there is only useful to you now, leave it and let it go when this run ends.",
       "tool_call_id": "call_5092c7cf8793422a8e7b49cc"
+    },
+    {
+      "role": "user",
+      "content": "<details><summary>Report</summary>\n\n**Sub-issue #122**\n\nマージされた内容は #122 の検収を満たしているので、この issue を閉じます。PR #125 は `atomaton/issue-111` にマージ済みで、head の `atomaton-check` は success です。\n\n検収の 3 点は次の状態です。\n\n- **ホーム 2 状態・ディーラー 2 状態・成績＋i シートが designs/111 どおり** — 満たしています。ギャラリーを 390・375・320 で描画して 6 枚の PNG と突き合わせ、レビューでも同じ突き合わせが済んでいます。ディーラーは参加コードを出す状態と配ったあとの状態の 2 つで、空きカードは破線、ムーブは `src/dealerMove.ts` の語彙（場を開く／次のハンドを配る）です。ホームの紙のカードは 340px 未満でタイトルと QR が重なりますが、`src/ui/design.ts:11` の「フォントとカードは px」に沿って受け入れる判断を `src/ui/TableCard.tsx` のコメントに残しました。\n- **部屋を立てるとディーラー画面が開く** — 満たしています。`src/App.tsx` の `CreateRoute` がルームを作ってそのまま `go(path.dealer(room.code))` し、`RoomCreate.tsx` と `ui/InviteLink.tsx` は削除しました。ブラウザで実際にルームを作る動きまでは、この環境に Worker のセッションがないため確かめていません。\n- **旧文言が残らない** — 満たしています。`src/copy.test.ts` が `src/**` から「ルームに参加する」「ルームを作成しました」などの退けた文言を探し、CI の 250 件の中で通っています。README と `docs/deploy.md` も今の画面に合わせました。\n\nクローズ条件（親ブランチへの PR のマージと CI での検収）はこれで満たされています。既定ブランチへの配送は #111 の集約 PR が持ちます。\n\n人に残るのは実機での見た目の確認だけです。インストールバーの iOS の手順シートとパスキーのプロンプトは、この環境では形しか確かめられていません。`docs/deploy.md` の PWA とパスキーの項がその手順です。\n\nLinked pull requests:\n- #125 ホーム・ディーラー・成績を墨と朱の画面にする (done)\n\n</details>",
+      "atoma_metadata": {
+        "author": "github-actions[bot]",
+        "created_at": "2026-12-11T19:41:25Z",
+        "event_type": "issue_comment",
+        "id": 7632447218,
+        "layer": "github-context",
+        "source": "github"
+      }
+    },
+    {
+      "role": "user",
+      "content": "<details><summary>Report</summary>\n\n**Sub-issue #121**\n\n#121 の対局系 5 画面は親ブランチ `atomaton/issue-111` にマージされ、検収 3 点も満たしています。\n\nPR #126 は 2/5・BB アンティ 5・10 席の卓で、対局・めくり・レイズシート・席選択・待ち・ショーダウンを `designs/111` に合わせて作り直しました。着席→対局→レイズ→ショーダウンは `src/screens/SeatSelect.tsx` → `Table.tsx` → `RaiseSheet.tsx` → `Showdown.tsx` の並びで、マージ後の head の `atomaton-check`（secrets / typecheck / test / build）は success です。\n\n検収の 3 点は次のとおりです。\n\n| 検収 | 確かめ方 |\n| --- | --- |\n| 8 席以上でも数字の段が落ちて重ならない | `src/table/numbers.ts` の段（132/60 → 112/52 → 96/44 → 82/38 → 70/32）と 6 桁の万丸めを `src/table/numbers.test.ts` が押さえ、10 席の卓の描画でも重ならないことを見ています |\n| レイズの 2 倍 / 3 倍 / 5 倍 / オールインの位置 | `src/table/raise.ts` の `stepPosition` と `raiseAmount` を `src/table/raise.test.ts` が 4 位置で押さえ、往復しても戻ります |\n| 10 席で席選択が機能する | `src/table/seats.ts` が 3 番を手前中央に置いて時計回りに 10 席を返し、`src/table/seats.test.ts` が席の重複と並びを見ています。着席済みの席は `seat_taken` を返してリングを描き直します |\n\nスコープの残りも入っています。場のカードはプレイヤーの画面に出さず、手札は押している間だけ右へ 55px 動いて役の確率 7 行（ワンピース〜フォーカード、ストレートフラッシュはフラッシュに含める）が出ます。操作は押すだけで、ドラッグはレイズの額トラックだけです。配る・めくる・アンティのアニメーションは別の子 issue の担当どおり、この issue では静止状態までにしています。\n\n途中で見つけて直したものも同じ PR に入っています。アンティがポットの分割に混ざってビッグブラインドに戻っていたこと、アンティだけでオールインになった席がどのポットにも入れず勝てなかったこと、ディーラー盤面のポットがアンティ分だけ少なかったことです。どれもショーダウン時点の額を見るテストで押さえ、修正前の並びに戻すと落ちることを確かめています。\n\n確かめていないことがあります。端末では動かしておらず、確認はヘッドレスの Chromium 390×844 だけです。コンテナに日本語フォントがないため字面は豆腐で、配置・大きさ・色だけを見ています。ディーラー盤面の参加コードと QR の状態（`dealer-wait`・`dealer-reveal`）は親ブランチから来たもので、今回描いていません。\n\n親ブランチに 1 語だけ残っています。`README.md:46` の 09 の行が「ルームを出る」で、画面のボタンは「退室する」です。#122 が画面から外した語なので、`README.md` を読まない `src/copy.test.ts` は素通りします。修正は #111 側の 1 語です。\n\nLinked pull requests:\n- #126 Rebuild the play screens: table, lift, raise, seat and showdown (done)\n\n</details>",
+      "atoma_metadata": {
+        "author": "github-actions[bot]",
+        "created_at": "2026-12-11T20:06:45Z",
+        "event_type": "issue_comment",
+        "id": 7633079534,
+        "layer": "github-context",
+        "source": "github"
+      }
+    },
+    {
+      "role": "user",
+      "content": "Atomaton: All sub-tasks completed (last: #121). Re-invoking the parent's agent for aggregation.",
+      "atoma_metadata": {
+        "author": "github-actions[bot]",
+        "created_at": "2026-12-11T20:06:48Z",
+        "event_type": "issue_comment",
+        "id": 7633080947,
+        "layer": "github-context",
+        "source": "github"
+      }
+    },
+    {
+      "role": "user",
+      "content": "The people you may call in your closing message: @yuma-seno. @yuma-seno is the one this work belongs to.\n\nA closing message calls at most one thing: one agent, as a line holding nothing but `/name`; or one of those people, as a single `@login`; or nobody, and the machinery tells the person this work belongs to. A mention of one of them is a call — write one only when you are handing the work to them. Two calls, an agent and a person or two of either, are refused: the message is posted with its mentions left as text, nothing in it is started, and the machinery makes the call itself."
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "call_cc532492b1dc4f5298b6b2da",
+          "type": "function",
+          "function": {
+            "name": "launch_sub_agent",
+            "arguments": "{\"tasks\":[{\"agent\": \"engineer\", \"issue\": 123}]}"
+          }
+        }
+      ],
+      "reasoning_content": "121 done, 122 done, 120 done. Remaining: 123 (animations). Launch it. Also README.md:46 one-word fix — small mechanical, I can do myself here and it will be carried into the delivery. Do it now.",
+      "finish_reason": "tool_calls"
+    },
+    {
+      "role": "tool",
+      "content": "{\"dispatched\":[\"#123→engineer\"],\"failed\":[],\"complete\":true,\"note\":\"Every sub-agent is running. This session ends here, and resumes when all sub-issues are closed.\"}",
+      "tool_call_id": "call_cc532492b1dc4f5298b6b2da"
     }
   ],
   "metadata": {
     "github_context": {
       "agent": "atomaton",
-      "event_count": 31,
+      "event_count": 34,
       "session_number": "111",
-      "snapshot_hash": "15e05517ffce8afb3df553c9b2dcf591bbd73db264037d091efa424b0eb20eed",
+      "snapshot_hash": "b5974a050316fa36f54053e3a07941bf981968f066041a718c61dcd953021a8b",
       "type": "issue",
       "version": 1
     }
@@ -702,6 +762,21 @@
         }
       },
       "started": "2026-12-11T18:57:57Z"
+    },
+    {
+      "compactions": 0,
+      "ended": "2026-12-11T20:08:39Z",
+      "ended_because": "completed",
+      "iterations": 1,
+      "loop_recoveries": 0,
+      "messages": 63,
+      "seconds": 50,
+      "server_calls": {
+        "atomaton": {
+          "launch_sub_agent": 1
+        }
+      },
+      "started": "2026-12-11T20:07:49Z"
     }
   ]
 }
