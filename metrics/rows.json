@@ -8387,7 +8387,7 @@
   {
     "path": "sessions/issue-86/architect.json",
     "agent": "architect",
-    "messages": 63,
+    "messages": 65,
     "calls": 39,
     "failed": 0,
     "refused": 0,
@@ -8422,6 +8422,17 @@
           }
         },
         "started": "2026-12-11T12:17:29Z"
+      },
+      {
+        "compactions": 0,
+        "ended": "2026-12-11T12:27:08Z",
+        "ended_because": "failed",
+        "iterations": 0,
+        "loop_recoveries": 0,
+        "messages": 65,
+        "seconds": 12,
+        "server_calls": {},
+        "started": "2026-12-11T12:26:56Z"
       }
     ]
   },
