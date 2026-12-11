@@ -39,6 +39,7 @@ const render = (state: TableState) =>
   renderToStaticMarkup(
     createElement(Showdown, {
       state,
+      onDealerMove: () => undefined,
       onLeave: () => undefined,
       onAway: () => undefined,
     }),
