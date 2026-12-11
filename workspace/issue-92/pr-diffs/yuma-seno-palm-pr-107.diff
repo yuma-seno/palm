@@ -47,7 +47,7 @@ index 3fc15ab..c816e6c 100644
  ### オフライン
  
 diff --git a/game/engine.test.ts b/game/engine.test.ts
-index 7ff8ae2..7a3b0d3 100644
+index 7ff8ae2..35036d8 100644
 --- a/game/engine.test.ts
 +++ b/game/engine.test.ts
 @@ -9,6 +9,7 @@ import {
@@ -58,7 +58,17 @@ index 7ff8ae2..7a3b0d3 100644
    startHand,
    type ActionType,
    type ErrorCode,
-@@ -424,3 +425,122 @@ describe('the dealer', () => {
+@@ -279,6 +280,9 @@ describe('all-in', () => {
+     expect(playerAt(game, 2)!.stack).toBe(DEFAULT_STACK - 10 + 13)
+     expect(playerAt(game, 1)!.stack).toBe(DEFAULT_STACK - 5)
+     expect(chipsInStacks(game)).toBe(3 * DEFAULT_STACK)
++    // A tied pot leaves chips on more than one seat, so there is another hand to
++    // deal: `canDeal` reads the stacks after the payout, not which hand won.
++    expect(canDeal(game)).toBe(true)
+   })
+ })
+ 
+@@ -424,3 +428,122 @@ describe('the dealer', () => {
      expect(game.awaitingReveal).toBe(false)
    })
  })
@@ -645,10 +655,26 @@ index d3022c0..dd32532 100644
 +  30_000,
 +)
 diff --git a/test/room.test.ts b/test/room.test.ts
-index b3c9ffa..08aaa86 100644
+index b3c9ffa..6ce8d1c 100644
 --- a/test/room.test.ts
 +++ b/test/room.test.ts
-@@ -535,3 +535,63 @@ test(
+@@ -497,9 +497,12 @@ test(
+     // Both players were still in, so the hands were read against the board the
+     // room dealt out — and it stopped there, at the hand the dealer deals again.
+     expect(last?.state?.wentToShowdown).toBe(true)
+-    // One stack took the other, so there is nobody left to deal to: this hand is
+-    // the last until somebody sits back down.
+-    expect(last?.state?.canDeal).toBe(false)
++    // Heads-up all in usually ends with one stack taking the other, and then there
++    // is nobody left to deal to. The board is dealt at random, so it can also
++    // split the pot and leave both seats funded — and the room's answer has to be
++    // whatever the stacks it just paid say it is.
++    const funded = (last?.state?.players ?? []).filter((player) => player.stack > 0).length
++    expect(last?.state?.canDeal).toBe(funded >= 2)
+   },
+   30_000,
+ )
+@@ -535,3 +538,63 @@ test(
    30_000,
  )
  
