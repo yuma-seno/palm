@@ -1,0 +1,74 @@
+##
+ [Attaching files - GitHub Docs](//duckduckgo.com/l/?uddg=https%3A%2F%2Fdocs.github.com%2Fen%2Fget%2Dstarted%2Fwriting%2Don%2Dgithub%2Fworking%2Dwith%2Dadvanced%2Dformatting%2Fattaching%2Dfiles&rut=17e263104b4004c943683cf1a9136de106d3c7500b5f5004eb5c05a678627975)
+
+ [docs.github.com/en/get-started/writing-on-github/working-with-advanced-formatting/attaching-files](//duckduckgo.com/l/?uddg=https%3A%2F%2Fdocs.github.com%2Fen%2Fget%2Dstarted%2Fwriting%2Don%2Dgithub%2Fworking%2Dwith%2Dadvanced%2Dformatting%2Fattaching%2Dfiles&rut=17e263104b4004c943683cf1a9136de106d3c7500b5f5004eb5c05a678627975)
+
+ [To upload videos greater than 10MB to a repository owned by a user or organization on a paid GitHub plan, you must either be an organization member or outside collaborator, or be on a paid plan.](//duckduckgo.com/l/?uddg=https%3A%2F%2Fdocs.github.com%2Fen%2Fget%2Dstarted%2Fwriting%2Don%2Dgithub%2Fworking%2Dwith%2Dadvanced%2Dformatting%2Fattaching%2Dfiles&rut=17e263104b4004c943683cf1a9136de106d3c7500b5f5004eb5c05a678627975)
+
+##
+ [REST API endpoints for repository contents - GitHub Docs](//duckduckgo.com/l/?uddg=https%3A%2F%2Fdocs.github.com%2Fen%2Frest%2Frepos%2Fcontents&rut=01474b2882ad481a82711ed4d97efdb8dd2bf8d5aa67adda8b881352bd2f4338)
+
+ [docs.github.com/en/rest/repos/contents](//duckduckgo.com/l/?uddg=https%3A%2F%2Fdocs.github.com%2Fen%2Frest%2Frepos%2Fcontents&rut=01474b2882ad481a82711ed4d97efdb8dd2bf8d5aa67adda8b881352bd2f4338)
+
+ [Use the REST API to create, modify, and delete Base64 encoded content in a repository.](//duckduckgo.com/l/?uddg=https%3A%2F%2Fdocs.github.com%2Fen%2Frest%2Frepos%2Fcontents&rut=01474b2882ad481a82711ed4d97efdb8dd2bf8d5aa67adda8b881352bd2f4338)
+
+##
+ [GitHub - lisonge/user-attachments: upload file to github by cookie](//duckduckgo.com/l/?uddg=https%3A%2F%2Fgithub.com%2Flisonge%2Fuser%2Dattachments&rut=52dbc753ec80fec72c0892b577c086e3f2021d13047572b2bb8af6c4fd3e8c6c)
+
+ [github.com/lisonge/user-attachments](//duckduckgo.com/l/?uddg=https%3A%2F%2Fgithub.com%2Flisonge%2Fuser%2Dattachments&rut=52dbc753ec80fec72c0892b577c086e3f2021d13047572b2bb8af6c4fd3e8c6c)
+
+ [upload file to github by cookie. Contribute to lisonge/user-attachments development by creating an account on GitHub.](//duckduckgo.com/l/?uddg=https%3A%2F%2Fgithub.com%2Flisonge%2Fuser%2Dattachments&rut=52dbc753ec80fec72c0892b577c086e3f2021d13047572b2bb8af6c4fd3e8c6c)
+
+##
+ [How to programmatically upload attachments to GitHub...](//duckduckgo.com/l/?uddg=https%3A%2F%2Fdaily.dev%2Fposts%2Fhow%2Dto%2Dprogrammatically%2Dupload%2Dattachments%2Dto%2Dgithub%2Dissues%2Dpull%2Drequests%2Dand%2Dcomments%2Dfinally%2Df%2Dv8lxrycy7&rut=258d9f5eb0ec1a79a182739e877260a1418b0478901ffc2c822166702c9b443a)
+
+ [daily.dev/posts/how-to-programmatically-upload-attachments-to-github-issues-pull-requests-and-comments-finally-f-v8lxrycy7](//duckduckgo.com/l/?uddg=https%3A%2F%2Fdaily.dev%2Fposts%2Fhow%2Dto%2Dprogrammatically%2Dupload%2Dattachments%2Dto%2Dgithub%2Dissues%2Dpull%2Drequests%2Dand%2Dcomments%2Dfinally%2Df%2Dv8lxrycy7&rut=258d9f5eb0ec1a79a182739e877260a1418b0478901ffc2c822166702c9b443a)
+
+ [GitHub has long lacked a programmatic API for uploading image attachments to Issues, Pull Requests, and Comments. An undocumented endpoint at uploads.github.com now works with Bearer token authentication, enabling automation via curl or scripts.](//duckduckgo.com/l/?uddg=https%3A%2F%2Fdaily.dev%2Fposts%2Fhow%2Dto%2Dprogrammatically%2Dupload%2Dattachments%2Dto%2Dgithub%2Dissues%2Dpull%2Drequests%2Dand%2Dcomments%2Dfinally%2Df%2Dv8lxrycy7&rut=258d9f5eb0ec1a79a182739e877260a1418b0478901ffc2c82216
+6702c9b443a)
+
+##
+ [How to upload a file using GitHub API](//duckduckgo.com/l/?uddg=https%3A%2F%2Fgithub.com%2Forgs%2Fcommunity%2Fdiscussions%2F24723&rut=e1a11d8a6b326d23c2f8b1e179be6adf6c8025a684bdc53303187f6f61ea2e8b)
+
+ [github.com/orgs/community/discussions/24723](//duckduckgo.com/l/?uddg=https%3A%2F%2Fgithub.com%2Forgs%2Fcommunity%2Fdiscussions%2F24723&rut=e1a11d8a6b326d23c2f8b1e179be6adf6c8025a684bdc53303187f6f61ea2e8b)
+
+ [To upload a new file do you still need it? My problem is that with HTTPFul i manage to put the zip file into github repo but the the file is corrupt, when i I do git pull and try to unzip the file it say unsupported format. and the size of the file is also just 4K.](//duckduckgo.com/l/?uddg=https%3A%2F%2Fgithub.com%2Forgs%2Fcommunity%2Fdiscussions%2F24723&rut=e1a11d8a6b326d23c2f8b1e179be6adf6c8025a684bdc53303187f6f61ea2e8b)
+
+##
+ [How to programmatically upload attachments to GitHub Issues, Pull ...](//duckduckgo.com/l/?uddg=https%3A%2F%2Fisland94.org%2F2026%2F08%2Fprogrammatically%2Dupload%2Dattachments%2Dto%2Dgithub%2Dissues%2Dpull%2Drequests%2Dcomments&rut=9dcb02d963f349e80dc28895b2d5a1b0af1eddce369bc859f9b2afdd8871275d)
+
+ [island94.org/2026/08/programmatically-upload-attachments-to-github-issues-pull-requests-comments](//duckduckgo.com/l/?uddg=https%3A%2F%2Fisland94.org%2F2026%2F08%2Fprogrammatically%2Dupload%2Dattachments%2Dto%2Dgithub%2Dissues%2Dpull%2Drequests%2Dcomments&rut=9dcb02d963f349e80dc28895b2d5a1b0af1eddce369bc859f9b2afdd8871275d)
+
+ [It's possible to programmatically upload images to GitHub Issues, Pull Requests and Comments via automation. Finally, though maybe mistakenly, I dunno. It's fairly well known that for the longest time, GitHub has not had a programmatic interface for uploading images and attachments. It's possible in the browser, by dragging-and-dropping your image, but not via something you can script or ...](//duckduckgo.com/l/?uddg=https%3A%2F%2Fisland94.org%2F2026%2F08%2Fprogrammatically%2Dupload%2Dattachme
+nts%2Dto%2Dgithub%2Dissues%2Dpull%2Drequests%2Dcomments&rut=9dcb02d963f349e80dc28895b2d5a1b0af1eddce369bc859f9b2afdd8871275d)
+
+##
+ [How to upload github asset file using CURL - Stack Overflow](//duckduckgo.com/l/?uddg=https%3A%2F%2Fstackoverflow.com%2Fquestions%2F37786539%2Fhow%2Dto%2Dupload%2Dgithub%2Dasset%2Dfile%2Dusing%2Dcurl&rut=3eba95435cda4c30d5a6c923aef14788aedad19629c155e76380e6bcf3674e48)
+
+ [stackoverflow.com/questions/37786539/how-to-upload-github-asset-file-using-curl](//duckduckgo.com/l/?uddg=https%3A%2F%2Fstackoverflow.com%2Fquestions%2F37786539%2Fhow%2Dto%2Dupload%2Dgithub%2Dasset%2Dfile%2Dusing%2Dcurl&rut=3eba95435cda4c30d5a6c923aef14788aedad19629c155e76380e6bcf3674e48)
+
+ [I want to upload a file on my desktop called 'hello.txt' to my git repository which has a release. How do I do this? I read the git documentation but it says something like : POST https://&lt;uplo...](//duckduckgo.com/l/?uddg=https%3A%2F%2Fstackoverflow.com%2Fquestions%2F37786539%2Fhow%2Dto%2Dupload%2Dgithub%2Dasset%2Dfile%2Dusing%2Dcurl&rut=3eba95435cda4c30d5a6c923aef14788aedad19629c155e76380e6bcf3674e48)
+
+##
+ [How to attach file to a GitHub issue? - Stack Overflow](//duckduckgo.com/l/?uddg=https%3A%2F%2Fstackoverflow.com%2Fquestions%2F10963205%2Fhow%2Dto%2Dattach%2Dfile%2Dto%2Da%2Dgithub%2Dissue&rut=c4dc30a1966b222e21360a5eb85a381f5742f92f969874b51451baf61821c6ca)
+
+ [stackoverflow.com/questions/10963205/how-to-attach-file-to-a-github-issue](//duckduckgo.com/l/?uddg=https%3A%2F%2Fstackoverflow.com%2Fquestions%2F10963205%2Fhow%2Dto%2Dattach%2Dfile%2Dto%2Da%2Dgithub%2Dissue&rut=c4dc30a1966b222e21360a5eb85a381f5742f92f969874b51451baf61821c6ca)
+
+ [I migrated with a project from Bitbucket to GitHub and I cannot find a way to attach a file to an issue (ex: screenshot, specs, etc). How to do it?](//duckduckgo.com/l/?uddg=https%3A%2F%2Fstackoverflow.com%2Fquestions%2F10963205%2Fhow%2Dto%2Dattach%2Dfile%2Dto%2Da%2Dgithub%2Dissue&rut=c4dc30a1966b222e21360a5eb85a381f5742f92f969874b51451baf61821c6ca)
+
+##
+ [GitHub's undocumented attachment upload endpoint opens doors for ...](//duckduckgo.com/l/?uddg=https%3A%2F%2Fnews.lavx.hu%2Farticle%2Fgithub%2Ds%2Dundocumented%2Dattachment%2Dupload%2Dendpoint%2Dopens%2Ddoors%2Dfor%2Dautomation&rut=ef7e68163a8d1885b2a3ac0ab268b57c05f21d65014be8a8068a781758cf616d)
+
+ [news.lavx.hu/article/github-s-undocumented-attachment-upload-endpoint-opens-doors-for-automation](//duckduckgo.com/l/?uddg=https%3A%2F%2Fnews.lavx.hu%2Farticle%2Fgithub%2Ds%2Dundocumented%2Dattachment%2Dupload%2Dendpoint%2Dopens%2Ddoors%2Dfor%2Dautomation&rut=ef7e68163a8d1885b2a3ac0ab268b57c05f21d65014be8a8068a781758cf616d)
+
+ [Developers can now programmatically upload images and files to GitHub Issues, Pull Requests, and Comments through an unofficial endpoint at uploads.github.com, enabling CI/CD pipelines to attach screenshots, visual diffs, and other assets without third-party storage services.](//duckduckgo.com/l/?uddg=https%3A%2F%2Fnews.lavx.hu%2Farticle%2Fgithub%2Ds%2Dundocumented%2Dattachment%2Dupload%2Dendpoint%2Dopens%2Ddoors%2Dfor%2Dautomation&rut=ef7e68163a8d1885b2a3ac0ab268b57c05f21d65014be8a8068a781758
+cf616d)
+
+##
+ [Gh Attach | Awesome GitHub Copilot](//duckduckgo.com/l/?uddg=https%3A%2F%2Fawesome%2Dcopilot.github.com%2Fskill%2Fgh%2Dattach%2F&rut=3422ca2553988e87ccaff3385118da7568e8e680b2271f72dda8e3b68fac6647)
+
+ [awesome-copilot.github.com/skill/gh-attach/](//duckduckgo.com/l/?uddg=https%3A%2F%2Fawesome%2Dcopilot.github.com%2Fskill%2Fgh%2Dattach%2F&rut=3422ca2553988e87ccaff3385118da7568e8e680b2271f72dda8e3b68fac6647)
+
+ [gh attach uploads a file to GitHub's internal user-attachments endpoint (no public API exists) and prints the URL, which GitHub auto-renders (image/video/file) wherever it's pasted.](//duckduckgo.com/l/?uddg=https%3A%2F%2Fawesome%2Dcopilot.github.com%2Fskill%2Fgh%2Dattach%2F&rut=3422ca2553988e87ccaff3385118da7568e8e680b2271f72dda8e3b68fac6647)
+
+ [Feedback](//duckduckgo.com/feedback.html)
