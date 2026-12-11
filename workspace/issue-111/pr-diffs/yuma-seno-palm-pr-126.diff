@@ -1,24 +1,24 @@
 diff --git a/README.md b/README.md
-index 6a131e63..ec0582fc 100644
+index 0b4695d3..0ddd1b4a 100644
 --- a/README.md
 +++ b/README.md
-@@ -40,11 +40,11 @@ npm run dev        # http://localhost:5173/
+@@ -39,11 +39,11 @@ npm run dev        # http://localhost:5173/
+ | ログイン後のトップ | `src/screens/Me.tsx` | 卓を開く・卓に入る・成績 |
  | 成績 | `src/screens/Stats.tsx` | VPIP など 10 項目の値・定義・理想値 |
- | 02 ルーム作成 | `src/screens/RoomCreate.tsx` | QR と 4 文字のコード、リンクのコピー／共有、開始ボタン |
  | 03 参加 | `src/screens/JoinScan.tsx` | カメラで QR を読む／コードを手入力 |
 -| 04 着席待ち | `src/screens/SeatWait.tsx` | 席に着くまでの待ち |
 -| 05〜08 対局 | `src/screens/Table.tsx` | 状態・ベット・コミット・手札・スタックを 1 枚で兼ねる（右上に離席・復席） |
 +| 04a 席を選ぶ | `src/screens/SeatSelect.tsx` | 10 席のスタジアム型の卓。空席は輪郭、着席済みは面、押した席が朱 |
 +| 04 着席待ち | `src/screens/SeatWait.tsx` | 席に着くまでの待ち。同じ卓の形で、自分の席が朱 |
 +| 05〜08 対局 | `src/screens/Table.tsx` | ベット・スタック・バッジ・手札・アクションを 1 枚で兼ねる。離席は自分の数字の下 |
- | ディーラー（ボード） | `src/screens/Dealer.tsx` | 場のカードとポット、メタ情報だけ。横向きに置いて使う |
--| 09 ショーダウン | `src/screens/Showdown.tsx` | 役・収支・次の手、ルームを出る |
+ | ディーラー（ボード） | `src/screens/Dealer.tsx` | 参加コードと QR、場のカードとポット。卓を立てるとここが開く。横向きに置いて使う |
+-| 09 ショーダウン | `src/screens/Showdown.tsx` | 役・収支・次の手、退室する |
 -| 10 初回ヒント | `src/table/FirstHint.tsx` | 初めての対局に重ねる 3 コマ |
 +| 09 ショーダウン | `src/screens/Showdown.tsx` | 役・収支・スタック・手札、ルームを出る（ディーラーは「次のハンドを配る」） |
  | 11 アカウントの誘導 | `src/screens/AfterGame.tsx` | 対局のあとに出すパスキー登録の案内 |
  
  ### トップ
-@@ -59,32 +59,28 @@ npm run dev        # http://localhost:5173/
+@@ -58,32 +58,28 @@ npm run dev        # http://localhost:5173/
  
  ディーラーのアカウントも共有リンク `/r/<code>` からそのまま席に着けます。役割はアカウントではなく接続ごとに決まるので、ディーラー画面は同じ人が開いても `view=dealer` を付けた別の接続として卓を受け取ります。席に着いたディーラーの対局画面には、ボードと同じ「配る」「場を開く」が出ます（他のプレイヤーの画面には出ません。文言と出し分けは `src/dealerMove.ts`）。
  
@@ -63,7 +63,7 @@ index 6a131e63..ec0582fc 100644
  
  離席したままハンドが終わるとショーダウン画面になりますが、そこにも「復席」があります。次のハンドが配られるのを待たずに戻れます。
  
-@@ -153,13 +149,13 @@ Worker は検証に通ったリクエストへ `X-User-Id` ヘッダを付けて
+@@ -152,13 +148,13 @@ Worker は検証に通ったリクエストへ `X-User-Id` ヘッダを付けて
  
  画面側は `src/room.ts` がこの socket を張ります。切断は 500ms から倍々で 8 秒頭打ちの間隔で繋ぎ直し、繋がったら `join` を送り直します（state は毎回まるごと来るので、取りこぼしの再生はしません）。
  
@@ -74,8 +74,8 @@ index 6a131e63..ec0582fc 100644
  
  ### 開発用ギャラリー
  
--`npm run dev` のあと `/dev/?s=05` を開くと、固定のデータで 1 画面ずつ出せます。使えるのは `01`・`01m`・`02`〜`09e`・`10`〜`12f` で、`01m` はログイン後のトップ、`12` は成績（ハンドあり）、`12e` はその 0 ハンドの表示、`12f` は成績の読み込みに失敗した表示、`11` は対局後のアカウント誘導、`05`・`06`・`10` は同じ対局画面（`06` は自分の番、`10` はヒントを重ねたところ、`06n` はコール額 0 でノックが効く状態、`05a` は離席中の表示）、`07` は手札をめくったところ、`07f` はフォールドのアーム中、`08` はチップを運んでいるところ、`08p` はその確定ライン越え、`09a` は離席したままハンドが終わったショーダウン、`09c` はショーダウンの退出確認中、`09d` はディーラー付きの部屋のショーダウン（次のハンドを待つバーが出ない）です。`04c`・`04w` は退出の確認中（`04w` はゲストが対局中に出るときの一文つき）、`04d`・`05r`・`09e` はディーラーのアカウントが席に着いている画面（着席待ちの「配る」、場を開くの待ち、ショーダウンの「次のハンドを配る」）、`05f` はフォールドしたあとの対局画面（手札のあった場所に「フォールド」が残ります）、`dealer` はディーラー画面で、こちらは窓を横向きにすると出ます。開発ビルドにだけ入り、`vite build` の成果物には入りません。デザインのモックと同じセーフエリア（上 59px / 下 34px）を当ててあるので、スクリーンショットの比較に使えます。
-+`npm run dev` のあと `/dev/?s=05` を開くと、固定のデータで 1 画面ずつ出せます。使えるのは `01`・`01m`・`02`〜`09e`・`11`・`12`〜`12f` で、`01m` はログイン後のトップ、`12` は成績（ハンドあり）、`12e` はその 0 ハンドの表示、`12f` は成績の読み込みに失敗した表示、`11` は対局後のアカウント誘導、`04a` は席を選ぶ画面、`05` は対局画面（`06` は自分の番、`06n` はコール額 0 でチェックできる状態、`05a` は離席中の表示、`05f` はフォールドしたあと）、`07` は手札をめくったところ（`07s` はリバーでストレートフラッシュ）、`08` はレイズシート、`09a` は離席したままハンドが終わったショーダウン、`09c` はショーダウンの退出確認中、`09d` はディーラー付きの部屋のショーダウン（次のハンドを待つバーが出ない）です。`04c`・`04w` は退出の確認中（`04w` はゲストが対局中に出るときの一文つき）、`04d`・`05r`・`09e` はディーラーのアカウントが席に着いている画面（着席待ちの「配る」、場を開くの待ち、ショーダウンの「次のハンドを配る」）、`dealer` はディーラー画面で、こちらは窓を横向きにすると出ます。開発ビルドにだけ入り、`vite build` の成果物には入りません。デザインのモックと同じセーフエリア（上 59px / 下 34px）を当ててあるので、スクリーンショットの比較に使えます。
+-`npm run dev` のあと `/dev/?s=05` を開くと、固定のデータで 1 画面ずつ出せます。使えるのは `01`・`01m`・`03`〜`09e`・`10`〜`12f`・`dealer`・`dealer-wait`・`dealer-reveal` で、`01m` はログイン後のトップ、`12` は成績（ハンドあり）、`12i` は i で開くシート、`12e` はその 0 ハンドの表示、`12f` は成績の読み込みに失敗した表示、`11` は対局後のアカウント誘導、`05`・`06`・`10` は同じ対局画面（`06` は自分の番、`10` はヒントを重ねたところ、`06n` はコール額 0 でノックが効く状態、`05a` は離席中の表示）、`07` は手札をめくったところ、`07f` はフォールドのアーム中、`08` はチップを運んでいるところ、`08p` はその確定ライン越え、`09a` は離席したままハンドが終わったショーダウン、`09c` はショーダウンの退出確認中、`09d` はディーラー付きの部屋のショーダウン（次のハンドを待つバーが出ない）です。`04c`・`04w` は退出の確認中（`04w` はゲストが対局中に出るときの一文つき）、`04d`・`05r`・`09e` はディーラーのアカウントが席に着いている画面（着席待ちの「配る」、場を開くの待ち、ショーダウンの「次のハンドを配る」）、`05f` はフォールドしたあとの対局画面（手札のあった場所に「フォールド」が残ります）、`dealer`・`dealer-wait`・`dealer-reveal` はディーラー画面の 3 状態（配ったあと、参加コードを出しているところ、場を開くの待ち）で、こちらは窓を横向きにすると出ます。開発ビルドにだけ入り、`vite build` の成果物には入りません。デザインのモックと同じセーフエリア（上 59px / 下 34px）を当ててあるので、スクリーンショットの比較に使えます。
++`npm run dev` のあと `/dev/?s=05` を開くと、固定のデータで 1 画面ずつ出せます。使えるのは `01`・`01m`・`03`〜`09e`・`11`・`12`〜`12f`・`dealer`・`dealer-wait`・`dealer-reveal` で、`01m` はログイン後のトップ、`12` は成績（ハンドあり）、`12i` は i で開くシート、`12e` はその 0 ハンドの表示、`12f` は成績の読み込みに失敗した表示、`11` は対局後のアカウント誘導、`04a` は席を選ぶ画面、`05` は対局画面（`06` は自分の番、`06n` はコール額 0 でチェックできる状態、`05a` は離席中の表示、`05f` はフォールドしたあと）、`07` は手札をめくったところ（`07s` はリバーでストレートフラッシュ）、`08` はレイズシート、`09a` は離席したままハンドが終わったショーダウン、`09c` はショーダウンの退出確認中、`09d` はディーラー付きの部屋のショーダウン（次のハンドを待つバーが出ない）です。`04c`・`04w` は退出の確認中（`04w` はゲストが対局中に出るときの一文つき）、`04d`・`05r`・`09e` はディーラーのアカウントが席に着いている画面（着席待ちの「配る」、場を開くの待ち、ショーダウンの「次のハンドを配る」）、`dealer`・`dealer-wait`・`dealer-reveal` はディーラー画面の 3 状態（配ったあと、参加コードを出しているところ、場を開くの待ち）で、こちらは窓を横向きにすると出ます。開発ビルドにだけ入り、`vite build` の成果物には入りません。デザインのモックと同じセーフエリア（上 59px / 下 34px）を当ててあるので、スクリーンショットの比較に使えます。
  
  ### オフライン
  
@@ -665,10 +665,10 @@ index 25a471cc..d2b2c52a 100644
        'roomId',
        'seats',
 diff --git a/src/App.tsx b/src/App.tsx
-index b698e9fd..01165877 100644
+index da20814f..fb26dbc0 100644
 --- a/src/App.tsx
 +++ b/src/App.tsx
-@@ -8,7 +8,7 @@ import { path } from './routes'
+@@ -7,7 +7,7 @@ import { path } from './routes'
  import { clearSession, loadSession, type Session } from './session'
  import { useSignIn } from './useSignIn'
  import { useDealer } from './useDealer'
@@ -677,9 +677,9 @@ index b698e9fd..01165877 100644
  import type { PlayerStats } from '../game/stats'
  import { AfterGame } from './screens/AfterGame'
  import { Dealer } from './screens/Dealer'
-@@ -17,17 +17,16 @@ import { JoinScan } from './screens/JoinScan'
+@@ -15,17 +15,16 @@ import { Home } from './screens/Home'
+ import { JoinScan } from './screens/JoinScan'
  import { Me } from './screens/Me'
- import { RoomCreate } from './screens/RoomCreate'
  import { RoomClosed } from './screens/RoomClosed'
 +import { SeatSelect } from './screens/SeatSelect'
  import { SeatWait } from './screens/SeatWait'
@@ -697,21 +697,18 @@ index b698e9fd..01165877 100644
  export default function App() {
    const route = useRoute()
    const [session, setSession] = useState<Session | null>(loadSession)
-@@ -160,7 +159,12 @@ function CreateRoute({ session, onSignOut }: { session: Session; onSignOut: () =
+@@ -180,7 +179,9 @@ function CreateRoute({ session, onSignOut }: { session: Session; onSignOut: () =
    const [error, setError] = useState<string | null>(null)
  
    useEffect(() => {
 -    createRoom({ smallBlind: 25, bigBlind: 50, seats: 6 }, session.token)
 +    // The table the design draws: 2/5 with the big blind's ante of 5, and the
 +    // ten seats the seat ring is sized for.
-+    createRoom(
-+      { smallBlind: 2, bigBlind: 5, ante: 5, seats: SEATS },
-+      session.token,
-+    )
-       .then(setRoom)
++    createRoom({ smallBlind: 2, bigBlind: 5, ante: 5, seats: SEATS }, session.token)
+       .then((room) => go(path.dealer(room.code)))
        .catch((failure: unknown) => {
          // 401 is the token being refused, not the room: it expired, or it was
-@@ -206,9 +210,8 @@ function DealerRoute({ code, session }: { code: string; session: Session }) {
+@@ -256,19 +257,13 @@ function DealerRoute({ code, session }: { code: string; session: Session }) {
  
  function RoomRoute({ code, session }: { code: string; session: Session | null }) {
    const player = usePlayerToken(session)
@@ -722,9 +719,7 @@ index b698e9fd..01165877 100644
  
    // The way out of a room is on its screens, not on the browser's back button —
    // for as long as this route is up, whatever the hand is doing.
-@@ -218,11 +221,6 @@ function RoomRoute({ code, session }: { code: string; session: Session | null })
-   // that this player has played (it waits for that before it appears).
-   useEffect(() => markRoomVisited(), [])
+   useRoomBackGuard(code)
  
 -  const hintDone = useCallback(() => {
 -    localStorage.setItem(HINT_KEY, 'seen')
@@ -734,7 +729,7 @@ index b698e9fd..01165877 100644
    // The dealer's two moves go up the same socket as this seat's own actions: the
    // room decides by the account, not by the screen the connection is on.
    const dealerAction = (move: DealerAction) => (move === 'deal' ? deal() : reveal())
-@@ -245,7 +243,9 @@ function RoomRoute({ code, session }: { code: string; session: Session | null })
+@@ -291,7 +286,9 @@ function RoomRoute({ code, session }: { code: string; session: Session | null })
  
    if (closed) return <RoomClosed onHome={() => go(path.home)} />
  
@@ -745,13 +740,13 @@ index b698e9fd..01165877 100644
      return (
        <div className="screen">
          <LiveEdge on={false} />
-@@ -264,21 +264,30 @@ function RoomRoute({ code, session }: { code: string; session: Session | null })
+@@ -310,21 +307,31 @@ function RoomRoute({ code, session }: { code: string; session: Session | null })
              ? '入室できませんでした'
              : connection === 'lost'
-               ? 'つながりを待っています'
+               ? '接続しています'
 -              : '着席しています…'}
--          {error !== null && connection !== 'lost' ? `（${error}）` : ''}
 +              : '入室しています…'}
+           {error !== null && connection !== 'lost' ? `（${error}）` : ''}
          </div>
 -        {/* A full room and a lost connection both end here, and neither is a
 -            place to be stuck: the way out is the same one screen 04 offers. */}
@@ -783,7 +778,7 @@ index b698e9fd..01165877 100644
          onDealerMove={dealerAction}
          onLeave={leave}
          warnLostSeat={seatNotComingBack}
-@@ -295,16 +304,12 @@ function RoomRoute({ code, session }: { code: string; session: Session | null })
+@@ -341,16 +348,12 @@ function RoomRoute({ code, session }: { code: string; session: Session | null })
        />
      )
  
@@ -815,18 +810,50 @@ index 725fd2c5..a9594f09 100644
  ): Promise<Room> {
    const response = await post('/api/rooms', settings, token)
 diff --git a/src/dev/Gallery.tsx b/src/dev/Gallery.tsx
-index d9fa3309..0bbb6a01 100644
+index ebfe2a63..5c4c9429 100644
 --- a/src/dev/Gallery.tsx
 +++ b/src/dev/Gallery.tsx
-@@ -4,6 +4,7 @@ import { Home } from '../screens/Home'
+@@ -3,6 +3,7 @@ import { AfterGame } from '../screens/AfterGame'
+ import { Home } from '../screens/Home'
  import { Me } from '../screens/Me'
  import { JoinScan } from '../screens/JoinScan'
- import { RoomCreate } from '../screens/RoomCreate'
 +import { SeatSelect } from '../screens/SeatSelect'
  import { SeatWait } from '../screens/SeatWait'
  import { Showdown } from '../screens/Showdown'
  import { Stats } from '../screens/Stats'
-@@ -53,7 +54,8 @@ const idle: TableState = {
+@@ -15,20 +16,18 @@ import type { PlayerStats } from '../../game/stats'
+  * Dev only: one screen at a time with fixed data, so each can be laid against
+  * the design's SVG at 390x844 (issue #13's verification). `?s=05` picks one.
+  *
+- * 07 and 08 are the two states a gesture holds open — the lifted cards and the
+- * chips mid-carry. They are injected (`peek` / `carried`), not driven, so the
+- * gallery can show them without exercising the gesture itself. `06n` is 06
+- * with nothing to call, which is the only state where a knock is a check — the
+- * gesture needs somewhere to be exercised. `07s` is 07 on a river that made a
+- * straight flush, which is the longest row the odds panel has to draw.
++ * 07 is the hand lifted: the pair turned over, the odds panel in the room that
++ * opens beside it, and the felt above dimmed. `07s` is 07 on a river that made a
++ * straight flush, which is the longest row the odds panel has to draw. 08 is the
++ * raise sheet, opened by its own prop (`raise`), so the gallery shows it
++ * without the sheet having to be swiped open. `06n` is 06 with nothing to call,
++ * which is the only state where the action row offers a check.
+  *
+- * 07f and 08p are the states issue #67's changes hold open: the fold carry
+- * armed past the threshold (`arm`) and a carry past the confirm line
+- * (`past`). They sit beside 07 and 08 so the states #66 added keep their keys.
+- *
+- * 05a is the seat that has stepped away: the word at the top says 離席中 in the
+- * place the turn would take, and the only control left on the felt is the way
+- * back. The room keeps the seat, so nothing else about the screen changes.
++ * 04a is the seat chooser, before anybody has sat down; 04 is the wait after it,
++ * with the ring's own seat marked. 05a is the seat that has stepped away: the
++ * word at the top says 離席中 in the place the turn would take, and the only
++ * control left on the felt is the way back. The room keeps the seat, so nothing
++ * else about the screen changes.
+  * 09a is the same seat one screen later, on the showdown a hand ended on while
+  * it was away: the way back is the only thing the screen adds for it.
+  *
+@@ -51,7 +50,8 @@ const idle: TableState = {
    roomId: '7QF2',
    phase: 'preflop',
    seat: 3,
@@ -836,7 +863,7 @@ index d9fa3309..0bbb6a01 100644
    hasDealer: false,
    dealer: null,
    holeCards: [
-@@ -64,19 +66,22 @@ const idle: TableState = {
+@@ -62,12 +62,15 @@ const idle: TableState = {
    stack: 1250,
    bet: 125,
    pot: 750,
@@ -855,15 +882,7 @@ index d9fa3309..0bbb6a01 100644
    actionResult: null,
    handName: null,
    delta: 0,
-   away: false,
- }
- 
--const room: Room = { code: '7QF2', smallBlind: 25, bigBlind: 50, seats: 6 }
-+const room: Room = { code: '7QF2', smallBlind: 2, bigBlind: 5, seats: 10 }
- 
- /**
-  * The dealer's board. It has no design number — it is not one of the phone
-@@ -99,6 +104,8 @@ const board: DealerState = {
+@@ -95,6 +98,8 @@ const board: DealerState = {
    awaitingReveal: true,
    currentBet: 250,
    lastRaise: 250,
@@ -872,9 +891,9 @@ index d9fa3309..0bbb6a01 100644
    pots: [],
    smallBlind: 25,
    bigBlind: 50,
-@@ -161,58 +168,86 @@ const screens: Record<string, ReactNode> = {
-   '01m': <Me onCreate={noop} onJoin={noop} onStats={noop} />,
-   '02': <RoomCreate room={room} ready={false} error={null} onStart={noop} />,
+@@ -156,58 +161,86 @@ const screens: Record<string, ReactNode> = {
+   '01': <Home busy={false} error={null} onContinue={noop} onJoin={noop} />,
+   '01m': <Me stats={played} onCreate={noop} onJoin={noop} onStats={noop} />,
    '03': <JoinScan onJoin={noop} onClose={noop} />,
 -  '04': <SeatWait seat={3} dealer={null} {...dealerMoves} onLeave={noop} />,
 -  '04c': <SeatWait seat={3} dealer={null} {...dealerMoves} armed onLeave={noop} />,
@@ -985,7 +1004,7 @@ index d9fa3309..0bbb6a01 100644
    // panel ever draws, beside the cards it must not touch.
    '07s': (
      <Table
-@@ -233,32 +268,13 @@ const screens: Record<string, ReactNode> = {
+@@ -228,32 +261,13 @@ const screens: Record<string, ReactNode> = {
          isTurn: true,
        }}
        peek
@@ -1021,7 +1040,7 @@ index d9fa3309..0bbb6a01 100644
    '09': (
      <Showdown
        onLeave={noop}
-@@ -312,6 +328,7 @@ const screens: Record<string, ReactNode> = {
+@@ -307,6 +321,7 @@ const screens: Record<string, ReactNode> = {
          ...idle,
          phase: 'showdown',
          hasDealer: true,
@@ -1029,7 +1048,7 @@ index d9fa3309..0bbb6a01 100644
          stack: 1875,
          handName: 'フラッシュ',
          delta: 375,
-@@ -319,7 +336,7 @@ const screens: Record<string, ReactNode> = {
+@@ -314,7 +329,7 @@ const screens: Record<string, ReactNode> = {
      />
    ),
    // 09e is the same showdown on the dealer's own phone: the line hands the deal
@@ -1038,14 +1057,14 @@ index d9fa3309..0bbb6a01 100644
    '09e': (
      <Showdown
        onLeave={noop}
-@@ -335,7 +352,6 @@ const screens: Record<string, ReactNode> = {
+@@ -330,7 +345,6 @@ const screens: Record<string, ReactNode> = {
        }}
      />
    ),
 -  '10': <Table state={{ ...idle, isTurn: true }} showHint onAction={noop} {...dealerMoves} onHintDone={noop} />,
    '11': <AfterGame busy={false} error={null} onContinue={noop} onLater={noop} />,
    '12': <Stats stats={played} failed={false} onBack={noop} onRetry={noop} />,
-   '12e': <Stats stats={none} failed={false} onBack={noop} onRetry={noop} />,
+   // 12i is the sheet an i opens: the definition, the band, and the one button.
 diff --git a/src/game.ts b/src/game.ts
 index 73afa6bf..6072edcd 100644
 --- a/src/game.ts
@@ -1216,18 +1235,20 @@ index 73afa6bf..6072edcd 100644
    return amount >= allIn ? 'allin' : 'bet'
  }
 diff --git a/src/screens/Dealer.tsx b/src/screens/Dealer.tsx
-index ee81b543..5eb13616 100644
+index de5d168a..c5c4c8d7 100644
 --- a/src/screens/Dealer.tsx
 +++ b/src/screens/Dealer.tsx
-@@ -85,7 +85,7 @@ export function Dealer({
-     )
-   }
- 
--  const pot = state.players.reduce((sum, player) => sum + player.totalBet, 0)
-+  const { pot } = state
-   // The room deals and opens on its own timer; the hand it does not deal itself
-   // is the one a showdown decided, and that one waits for this button. A street
-   // still waiting is the room's to open too, so the board offers no move for it.
+@@ -65,7 +65,9 @@ export function Dealer({
+   const board = useBoard()
+   const waiting = state === null || state.phase === 'waiting'
+   const roomId = state?.roomId ?? code
+-  const pot = state === null ? 0 : state.players.reduce((sum, player) => sum + player.totalBet, 0)
++  // The engine's figure, the same one a player is sent: the seats carry bets,
++  // and the ante is none of them.
++  const pot = state === null ? 0 : state.pot
+   const url = `${window.location.origin}${path.room(roomId)}`
+   const trouble = connection === 'lost' ? '接続しています' : error
+   // The room deals and opens a street on its own timer too, so the board offers
 diff --git a/src/screens/SeatSelect.tsx b/src/screens/SeatSelect.tsx
 new file mode 100644
 index 00000000..bf7dc714
@@ -1357,7 +1378,7 @@ index 00000000..bf7dc714
 +  )
 +}
 diff --git a/src/screens/SeatWait.tsx b/src/screens/SeatWait.tsx
-index fa11b30b..256fc28f 100644
+index fa11b30b..3f368363 100644
 --- a/src/screens/SeatWait.tsx
 +++ b/src/screens/SeatWait.tsx
 @@ -1,34 +1,38 @@
@@ -1546,7 +1567,7 @@ index fa11b30b..256fc28f 100644
  
        {move !== null && (
 -        <Pill onPress={() => onDealerMove(move.move)} style={{ top: y(538) }}>
-+        <Pill paper onPress={() => onDealerMove(move.move)} style={{ top: y(660) }}>
++        <Pill primary onPress={() => onDealerMove(move.move)} style={{ top: y(660) }}>
            {move.label}
          </Pill>
        )}
@@ -1587,7 +1608,7 @@ index 5bb6016a..740d2f02 100644
    handName: 'フラッシュ',
    delta: 375,
 diff --git a/src/screens/Showdown.tsx b/src/screens/Showdown.tsx
-index aa842385..96c23ad8 100644
+index aa842385..75d5a2c4 100644
 --- a/src/screens/Showdown.tsx
 +++ b/src/screens/Showdown.tsx
 @@ -1,30 +1,31 @@
@@ -1803,7 +1824,7 @@ index aa842385..96c23ad8 100644
        </div>
        {move !== null && (
 -        <Pill onPress={() => onDealerMove(move.move)} style={{ top: y(668) }}>
-+        <Pill paper onPress={() => onDealerMove(move.move)} style={{ top: y(678) }}>
++        <Pill primary onPress={() => onDealerMove(move.move)} style={{ top: y(678) }}>
            {move.label}
          </Pill>
        )}
@@ -1836,7 +1857,7 @@ index aa842385..96c23ad8 100644
    )
  }
 diff --git a/src/screens/Table.tsx b/src/screens/Table.tsx
-index 14f241e5..bf83401c 100644
+index 14f241e5..dda7fe77 100644
 --- a/src/screens/Table.tsx
 +++ b/src/screens/Table.tsx
 @@ -1,202 +1,166 @@
@@ -2172,7 +2193,7 @@ index 14f241e5..bf83401c 100644
 +          button where a street is waiting to be opened. It cannot be both: a
 +          street that has closed has no bet to fold to. */}
 +      {move !== null ? (
-+        <Pill paper onPress={() => onDealerMove(move.move)} style={{ top: y(468) }}>
++        <Pill primary onPress={() => onDealerMove(move.move)} style={{ top: y(468) }}>
 +          {move.label}
 +        </Pill>
 +      ) : (
@@ -4742,14 +4763,14 @@ index 4b76e9bb..00000000
 -/** How tall a stack of `count` chips at `width` draws, so layouts can reserve it. */
 -export const stackHeight = (width: number, count: number) => (count - 1) * width * 0.2 + width * 0.6
 diff --git a/src/ui/LeaveConfirm.tsx b/src/ui/LeaveConfirm.tsx
-index 96134087..e7d5ab5b 100644
+index c5210bf5..5446bf20 100644
 --- a/src/ui/LeaveConfirm.tsx
 +++ b/src/ui/LeaveConfirm.tsx
 @@ -20,6 +20,7 @@ export function LeaveConfirm({
    warnLostSeat = false,
    armed = false,
    closing = false,
-+  label = 'ルームを出る',
++  label = '退室する',
    style,
  }: {
    onLeave: () => void
@@ -4757,57 +4778,20 @@ index 96134087..e7d5ab5b 100644
     * whether to close the table, and the wording says so.
     */
    closing?: boolean
-+  /** What the button says before it asks: the table's screens say 退室する. */
++  /** What the button says before it asks: the play screens say 退出する. */
 +  label?: string
    /**
     * Where the question sits along the bottom edge. Centred is the default: every
     * screen that offers it is a phone held upright, and the way out belongs under
 @@ -82,7 +85,7 @@ export function LeaveConfirm({
          ) : closing ? (
-           '卓をお開きにする'
+           '解散'
          ) : (
--          'ルームを出る'
+-          '退室する'
 +          label
          )}
        </button>
      </div>
-diff --git a/src/ui/Pill.tsx b/src/ui/Pill.tsx
-index 37aa2985..a37885df 100644
---- a/src/ui/Pill.tsx
-+++ b/src/ui/Pill.tsx
-@@ -10,12 +10,15 @@ export function Pill({
-   children,
-   onPress,
-   quiet = false,
-+  paper = false,
-   disabled = false,
-   style,
- }: {
-   children: ReactNode
-   onPress: () => void
-   quiet?: boolean
-+  /** The one action a screen is asking for: paper, with the ground's ink on it. */
-+  paper?: boolean
-   disabled?: boolean
-   style?: CSSProperties
- }) {
-@@ -31,11 +34,11 @@ export function Pill({
-         right: 24,
-         height: 58,
-         borderRadius: 29,
--        background: quiet ? 'rgba(241,241,239,0.05)' : 'var(--bg-700)',
--        border: `1px solid ${
--          quiet ? 'rgba(241,241,239,0.12)' : 'rgba(241,241,239,0.45)'
--        }`,
--        color: quiet ? 'var(--fg-50)' : 'var(--fg)',
-+        background: paper ? 'var(--fg)' : quiet ? 'rgba(241,241,239,0.05)' : 'var(--bg-700)',
-+        border: paper
-+          ? 'none'
-+          : `1px solid ${quiet ? 'rgba(241,241,239,0.12)' : 'rgba(241,241,239,0.45)'}`,
-+        color: paper ? 'var(--bg-950)' : quiet ? 'var(--fg-50)' : 'var(--fg)',
-         fontSize: 17,
-         letterSpacing: '0.04em',
-         ...style,
 diff --git a/src/ui/design.ts b/src/ui/design.ts
 index ac86bd30..71b70d78 100644
 --- a/src/ui/design.ts
