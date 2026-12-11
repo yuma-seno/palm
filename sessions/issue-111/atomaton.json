@@ -454,12 +454,12 @@
           }
         }
       ],
-      "reasoning_content": "Design approved; dispatch to engineer. This is a large multi-screen implementation. One leaf? It's big — decompose into sub-issues? The role says split when more than one leaf. This is a full UI overhaul across many screens. Could split into: tokens+theme, screens, animations, copy. But sub-issues branch from parent branch; dependencies exist (tokens first). Reasonable: create sub-issues and launch engineer sequentially. Or one engineer task — it's coherent but huge. I'll decompose into 3-4 children with dependencies.\n\nLet me check repo structure quickly? Minimal: create sub-issues.\n\nPlan children:\n1. トークンとテーマ刷新 (app.css, colors, fonts) — engineer, no deps.\n2. 対局系画面 (対局・レイズシート・席選択・待ち・ショーダウン) — depends on 1.\n3. ホーム・ディーラー・成績・インストール誘導・文言 — depends on 1 (could be parallel with 2? both depend on tokens; independent of each other).\n4. アニメーション — depends on 2.\n\nCreate 4 sub-issues, launch 1 immediately.",
-      "finish_reason": "tool_calls",
       "atoma_metadata": {
-        "github_comment_id": 7630864054,
-        "agent": "atomaton"
-      }
+        "agent": "atomaton",
+        "github_comment_id": 7631401971
+      },
+      "reasoning_content": "Design approved; dispatch to engineer. This is a large multi-screen implementation. One leaf? It's big — decompose into sub-issues? The role says split when more than one leaf. This is a full UI overhaul across many screens. Could split into: tokens+theme, screens, animations, copy. But sub-issues branch from parent branch; dependencies exist (tokens first). Reasonable: create sub-issues and launch engineer sequentially. Or one engineer task — it's coherent but huge. I'll decompose into 3-4 children with dependencies.\n\nLet me check repo structure quickly? Minimal: create sub-issues.\n\nPlan children:\n1. トークンとテーマ刷新 (app.css, colors, fonts) — engineer, no deps.\n2. 対局系画面 (対局・レイズシート・席選択・待ち・ショーダウン) — depends on 1.\n3. ホーム・ディーラー・成績・インストール誘導・文言 — depends on 1 (could be parallel with 2? both depend on tokens; independent of each other).\n4. アニメーション — depends on 2.\n\nCreate 4 sub-issues, launch 1 immediately.",
+      "finish_reason": "tool_calls"
     },
     {
       "role": "tool",
@@ -554,14 +554,62 @@
       "role": "tool",
       "content": "{\"dispatched\":[\"#120→engineer\"],\"failed\":[],\"complete\":true,\"note\":\"Every sub-agent is running. This session ends here, and resumes when all sub-issues are closed.\"}",
       "tool_call_id": "call_bda9469582e647edba124d47"
+    },
+    {
+      "role": "user",
+      "content": "<details><summary>Report</summary>\n\n**Sub-issue #120**\n\n#120 の検収は満たされています。PR #124 が親ブランチ `atomaton/issue-111` にマージされ（マージコミット `8febddd`、親に PR ヘッド `0c3ff10`）、そのブランチの内容を API で直接読んで確認しました。\n\n- **配色**: `src/app.css` の土地トークンが墨 `#070708` / 面 `#121214` / 面2 `#1C1C1F` / 紙 `#F6F4EE` / 朱 `#EE5A3C` / 灰 `#9A999E`。`--red` も朱で、`src/ui/Card.tsx` の赤は `var(--red)`。\n- **地**: `.felt-lamp` / `.felt-weave` / `.felt-vignette` と `src/ui/Felt.tsx` は親ブランチに存在しません。`html` / `body` が `var(--bg-950)` を持つので、`<Felt />` を外した画面もフラットな墨のままです。\n- **書体**: `--font` の先頭が Noto Sans JP、数字 300 / -0.035em・見出し 500 / -0.01em・本文 400 / 0・ラベル 500 / 0.12em のトークンが入っています。\n- **PWA**: manifest と `index.html` の theme-color は `#070708`、`icon-180.png` も親ブランチにあります。\n\n検収の 2 点について。ビルドと既存テストは PR ヘッド `0c3ff10` の `atomaton-check` が success で、`config.yaml` の typecheck / test / build / secrets の 4 ジョブが通っています。手元でも最終ツリーで `npm run typecheck`・`npm run build`・`npm run test`（258 件 / 27 ファイル）が通ることを確認済みです。\n\ndev ギャラリーの表示は、マージ前に Chromium で 390×844 の `?s=01` / `05` / `06` / `12` と 844×390 の `dealer` を描画して確認しました（フラットな黒、紙の文字、`06` の「あなたの番」とラインが朱、カードのハート・ダイヤが朱、`12` に朱なし）。マージ後の `src/app.css` は私が描画したものと同一内容（3998 バイト、トークン行まで一致）で、マージで内容が変わっていないことを突き合わせています。\n\nCI が確認しているのは typecheck・test・build で、ギャラリーの描画そのものは CI のジョブではありません。クローズ条件の「PR の CI で確認できる」はこの範囲で満たしており、描画の確認は上記のローカル描画とマージ後ファイルの一致で担保しています。\n\n残りは兄弟の 121 / 122 / 123 です。既存画面がアクセント枠をルームコードや参加枠にも使っていて今はそこも朱になりますが、`src/app.css` のコメントにも書いたとおり画面の書き換えは 121 / 122 の担当なので、この子では触っていません。成績画面に朱は出ていません。\n\nLinked pull requests:\n- #124 トークン基盤の刷新（墨と朱） (done)\n\n</details>",
+      "atoma_metadata": {
+        "author": "github-actions[bot]",
+        "created_at": "2026-12-11T18:56:58Z",
+        "event_type": "issue_comment",
+        "id": 7631355718,
+        "layer": "github-context",
+        "source": "github"
+      }
+    },
+    {
+      "role": "user",
+      "content": "Atomaton: All sub-tasks completed (last: #120). Re-invoking the parent's agent for aggregation.",
+      "atoma_metadata": {
+        "author": "github-actions[bot]",
+        "created_at": "2026-12-11T18:57:01Z",
+        "event_type": "issue_comment",
+        "id": 7631357121,
+        "layer": "github-context",
+        "source": "github"
+      }
+    },
+    {
+      "role": "user",
+      "content": "The people you may call in your closing message: @yuma-seno. @yuma-seno is the one this work belongs to.\n\nA closing message calls at most one thing: one agent, as a line holding nothing but `/name`; or one of those people, as a single `@login`; or nobody, and the machinery tells the person this work belongs to. A mention of one of them is a call — write one only when you are handing the work to them. Two calls, an agent and a person or two of either, are refused: the message is posted with its mentions left as text, nothing in it is started, and the machinery makes the call itself."
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "call_5092c7cf8793422a8e7b49cc",
+          "type": "function",
+          "function": {
+            "name": "launch_sub_agent",
+            "arguments": "{\"tasks\":[{\"agent\": \"engineer\", \"issue\": 121}, {\"agent\": \"engineer\", \"issue\": 122}]}"
+          }
+        }
+      ],
+      "reasoning_content": "#120 done, 121/122/123 not launched yet (only 120 was launched). Launch them now — they depend only on the token base. Launch all three together.",
+      "finish_reason": "tool_calls"
+    },
+    {
+      "role": "tool",
+      "content": "{\"dispatched\":[\"#121→engineer\",\"#122→engineer\"],\"failed\":[],\"complete\":true,\"note\":\"Every sub-agent is running. This session ends here, and resumes when all sub-issues are closed.\"}\n\n--- /tmp/atomaton-workspace is over its limit; this is not part of the answer above ---\nNothing you have put there will reach the next run on this issue: it holds 5.6 MB, over the 5.0 MB limit.\n\nThe largest are:\n     286 KB  /tmp/atomaton-workspace/design/out/palm-screens.png\n     255 KB  /tmp/atomaton-workspace/design/out/palm-direction.png\n     249 KB  /tmp/atomaton-workspace/fetch/api.github.com-repos-yuma-seno-palm-git-blobs-6037fc6d9beef9-44fa6aa95a3c.txt\n\nDelete what the next run does not need. /tmp/atomaton-workspace is an ordinary directory, so the tools you already use remove a file there. Build output, dependency trees and logs do not belong in it; notes, scratch scripts and intermediate results do. If what is there is only useful to you now, leave it and let it go when this run ends.",
+      "tool_call_id": "call_5092c7cf8793422a8e7b49cc"
     }
   ],
   "metadata": {
     "github_context": {
       "agent": "atomaton",
-      "event_count": 29,
+      "event_count": 31,
       "session_number": "111",
-      "snapshot_hash": "a2ea2a3adc87afa7d71626c6910c67b96dd7be5bf336726c46ece9127d593392",
+      "snapshot_hash": "15e05517ffce8afb3df553c9b2dcf591bbd73db264037d091efa424b0eb20eed",
       "type": "issue",
       "version": 1
     }
@@ -639,6 +687,21 @@
         }
       },
       "started": "2026-12-11T18:35:37Z"
+    },
+    {
+      "compactions": 0,
+      "ended": "2026-12-11T18:58:37Z",
+      "ended_because": "completed",
+      "iterations": 1,
+      "loop_recoveries": 0,
+      "messages": 57,
+      "seconds": 40,
+      "server_calls": {
+        "atomaton": {
+          "launch_sub_agent": 1
+        }
+      },
+      "started": "2026-12-11T18:57:57Z"
     }
   ]
 }
