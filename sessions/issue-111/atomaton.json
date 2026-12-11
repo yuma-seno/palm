@@ -677,7 +677,7 @@
     },
     {
       "role": "user",
-      "content": "Atomaton: All sub-tasks completed (last: #123). Re-invoking the parent's agent for aggregation.",
+      "content": "Atomaton: All sub-tasks completed (last: #123). Re-invoking the parent's agent for aggregation.\n",
       "atoma_metadata": {
         "author": "github-actions[bot]",
         "created_at": "2026-12-11T20:32:17Z",
@@ -704,12 +704,12 @@
           }
         }
       ],
-      "reasoning_content": "All children done. Deliver: create PR for this issue's branch. But first fix the README.md:46 leftover word \"ルームを出る\" — small mechanical, I can do it myself. Then commit_and_push, create_pr.",
-      "finish_reason": "tool_calls",
       "atoma_metadata": {
-        "github_comment_id": 7634055833,
-        "agent": "atomaton"
-      }
+        "agent": "atomaton",
+        "github_comment_id": 7634055833
+      },
+      "reasoning_content": "All children done. Deliver: create PR for this issue's branch. But first fix the README.md:46 leftover word \"ルームを出る\" — small mechanical, I can do it myself. Then commit_and_push, create_pr.",
+      "finish_reason": "tool_calls"
     },
     {
       "role": "tool",
@@ -848,14 +848,309 @@
       "role": "tool",
       "content": "{\"number\":128,\"url\":\"https://github.com/yuma-seno/palm/pull/128\",\"base\":\"\",\"validation_dispatched\":true}",
       "tool_call_id": "call_92acc9a17f6b4ae88d37496b"
+    },
+    {
+      "role": "user",
+      "content": "PR #128: デザイン刷新「墨と朱」の実装\n**Labels:** atomaton/in-progress\n**Linked Issue:** #111\n\n/reviewer\n\nPart of #111\n# デザイン刷新「墨と朱」（designs/111 の実装）\n\n`business-docs` ブランチ `designs/111/` のデザイン一式を、4 つの子 issue で実装しました。\n\n- **#120 トークン基盤**（PR #124）: `app.css` を墨 `#070708` / 紙 `#F6F4EE` / 朱 `#EE5A3C` に、テクスチャ 3 層を削除、Noto Sans JP、manifest のテーマ色。\n- **#121 対局系画面**（PR #126）: 対局・レイズシート・席選択（10 席スタジアム型）・待ち・ショーダウン。奥=ベット額主役・数字の段と万丸め、手前=手札＋役の確率 7 行、押すだけの操作。ブラインド 2/5・BB アンティ 5。アンティまわりのポット計算の不具合 3 件も同じ PR で直し、テストで押さえています。\n- **#122 ホーム・ディーラー・成績・文言**（PR #125）: ホーム 2 状態＋インストール誘導バー、ディーラー画面（部屋を立てたら即開く）、成績のリング/横棒＋ i のシート、文言の「卓」寄せとラベル削除（`src/copy.test.ts` が退けた文言を検出）。\n- **#123 アニメーション**（PR #127）: 配る 120ms・めくる 160ms・ブラインド/アンティ 240ms、reduced-motion 対応。\n\nREADME の旧文言 1 語（「ルームを出る」→「退室する」）は集約時に直しました。\n\n## 実機での確認をお願いしたいこと\n\n- 速さの最終調整（動きの ms は仕様値のままです）\n- インストール誘導バーの iOS での手順シートと、パスキーのプロンプト\n- 大きめの机で離れた席からベット額・BTN が読めるか\n---\n_Opened by [`atomaton`](https://github.com/yuma-seno/palm/actions/runs/48869852390)_\n",
+      "atoma_metadata": {
+        "author": "github-actions[bot]",
+        "created_at": "2026-12-11T20:37:37Z",
+        "event_type": "pr_opened",
+        "id": "pr-128",
+        "layer": "github-context",
+        "source": "github"
+      }
+    },
+    {
+      "role": "user",
+      "content": "/atomaton\n\nコードにマージを止める欠陥は見つかりませんでした。直していただきたいのは、この PR が消した操作を今も案内している docs の 2 箇所です。\n\n1. `docs/deploy.md:83` のデプロイ後の確認が、まだ「4 つのジェスチャー（押して覗く、ノック＝チェック、チップドラッグ＝ベット、スワイプ＝フォールド）」を実機で動かして確かめろと書いています。この PR はノック・チップドラッグ・スワイプ＝フォールドを削除しており、同じ 3 項目のリストの次の PWA の項はこの PR がバー前提に書き換えています。この手順どおりに確かめると 3 つは動かず、リリースしてよいかの判断を誤ります。`README.md:61` からの「操作」表に合わせ、押す操作（フォールド／コール（チェック）／レイズと、レイズシートの目盛り）と、手札を押さえて覗く動作に書き換えてください。\n\n2. `README.md:5` が「対局の画面（デザイン 01〜10）・4 つのジェスチャー」のままです。同じ PR が書いた `README.md:72` は「卓そのものはドラッグを受けません。額を運ぶ操作も確定ラインもなく…」と言っていて、同じファイルの中で矛盾しています。画面の番号も 01〜12 に増え（10 の初回ヒントが消え、04a・ディーラー・12 が入りました）、冒頭の一文だけが古いままです。今の操作と画面に合わせてください。ついでに `README.md:53` の「ルームを出る」が 46・57 行の「退室する」と揺れているので、どちらかに揃えてください。\n\nそのほかは、確認した範囲で問題ありませんでした。\n\n<details><summary>確認したこと（削除したものの参照・席数・アンテ・生成物・依存・セキュリティ）</summary>\n\n削除したものの利用者は全ツリーを検索して残っていません。`src/screens/RoomCreate.tsx`、`src/ui/{InviteLink,Felt,Chip,share}.tsx`・`share.ts`、`src/table/{BetZone,CallChips,CommitLine,DragLayer,FirstHint,Knock,Stack}.tsx`、`src/table/{useBetDrag,foldThreshold,handStart}.ts`、`test/share.test.ts` への import はゼロ。CSS 変数の `--ink`・`--bg-900`・`--bg-600` と `felt-lamp`／`felt-weave`／`felt-vignette` も参照ゼロでした。`seatAt`・`snapAmount`・`betScale`・`amountFromDrag`・`markRoomVisited`・`palm.hint`・`palm.install.room` の残骸もありません。\n\n10 席化は席番号の範囲で破綻しません。`joinSeat` は `game.seats` で弾き（`game/engine.ts:218`）、`seatsAfter` が回すのは `MAX_SEATS` ですが席番号は 0〜seats-1 に限られるため、6 席のルームでも同じ順序になります。`test/rooms.test.ts` は 11 席を拒否する側に更新されています。\n\nアンテの精算は、フォールドした席が勝てない形になっています。`postAnte` は `totalBet` に入れず `antePaid` に積み（`game/engine.ts:743`）、`settle` で main pot に足したうえで `inHand` の全員を `seats` に足しますが（`game/engine.ts:872`）、支払いは `live`（`inHand && !folded`）で絞った contenders に対してなので、フォールドした席は候補から落ちます。BB がアンテだけでオールインするケース、アンテがサイドポットに吸われないケースは `game/engine.test.ts` にありました。`middleOf` がポットにアンテを含むので、ディーラー画面のポットと各席のポットが一致します（`game/view.test.ts` の「shows the pot the players see, ante included」）。\n\n生成物は触っていません。`package.json` の `build` は `vite build` だけで、アイコンを書き出すスクリプトは `scripts/` にありません。`public/icons/*.png` と `mark*.svg` は手で作る資産なので、直接編集は次のビルドに上書きされません。差分に `.github/`、`worker/` の設定、`package.json`／`package-lock.json` は入っていません。\n\nセキュリティの 4 形状はどれも当たりませんでした。認証情報の追加はなく、`POST /api/rooms` の `ante` は `worker/rooms.ts` の `readSettings` で 0 か正の整数に検証されています。新しい経路や認可の抜けはなく、非信任入力がシェル・クエリ・テンプレートに届く変更もありません。\n\n画面側の契約も突き合わせました。`Table` は `callAmount === 0` のとき `check` を送り（`src/screens/Table.tsx:212`）、レイズの額は `minBet` とスタックの間に clamp された整数で、オールインは `betAction` が別扱いにするのでサーバーの検証に落ちません。`ClientState` の新しい `ante`・`post`・`taken`・`toAct` は、`SeatSelect`・`Table`・`SeatWait`・`Showdown`・`Me` が読む形と一致しています。場のカードはディーラー画面だけが描き、プレイヤー画面は `holeCards` とオッズだけを使っています。\n\n</details>\n\n確かめられていないのは見た目と速さです。ブラウザで画面を開いていないので、実機での読みやすさと動きの ms は測っていません。仕様値どおりという主張も、コードの値と設計値の突き合わせまでで、動かしての確認はしていません。大きい画面を並行して読ませる補助の run は無料枠が尽きて起動できなかったため、上の画面はすべてこの run で読みました。\n\n\n---\n_Tokens: 7142043 total (7100437 prompt + 41606 completion, 6647334 of the prompt cached)_\n_run by [reviewer](https://github.com/yuma-seno/palm/actions/runs/48871213757) · [metrics](https://github.com/yuma-seno/palm/blob/atomaton-data/metrics/report.md)_",
+      "atoma_metadata": {
+        "author": "github-actions[bot]",
+        "created_at": "2026-12-11T20:47:29Z",
+        "event_type": "pr_comment",
+        "id": 7634359946,
+        "layer": "github-context",
+        "source": "github"
+      }
+    },
+    {
+      "role": "user",
+      "content": "```diff\ndiff --git a/README.md b/README.md\nindex 6a131e63..9f7f59d7 100644\n--- a/README.md\n+++ b/README.md\n@@ -35,16 +35,15 @@ npm run dev        # http://localhost:5173/\n \n | 画面 | 場所 | 何が出るか |\n | --- | --- | --- |\n-| 01 ホーム（ログインなし） | `src/screens/Home.tsx` | 参加（QR・部屋番号）とパスキー |\n-| ログイン後のトップ | `src/screens/Me.tsx` | ルーム作成・参加・成績 |\n+| 01 ホーム（ログインなし） | `src/screens/Home.tsx` | 卓に入る（QR・4 文字のコード）と、パスキーで開く卓 |\n+| ログイン後のトップ | `src/screens/Me.tsx` | 卓を開く・卓に入る・成績 |\n | 成績 | `src/screens/Stats.tsx` | VPIP など 10 項目の値・定義・理想値 |\n-| 02 ルーム作成 | `src/screens/RoomCreate.tsx` | QR と 4 文字のコード、リンクのコピー／共有、開始ボタン |\n | 03 参加 | `src/screens/JoinScan.tsx` | カメラで QR を読む／コードを手入力 |\n-| 04 着席待ち | `src/screens/SeatWait.tsx` | 席に着くまでの待ち |\n-| 05〜08 対局 | `src/screens/Table.tsx` | 状態・ベット・コミット・手札・スタックを 1 枚で兼ねる（右上に離席・復席） |\n-| ディーラー（ボード） | `src/screens/Dealer.tsx` | 場のカードとポット、メタ情報だけ。横向きに置いて使う |\n-| 09 ショーダウン | `src/screens/Showdown.tsx` | 役・収支・次の手、ルームを出る |\n-| 10 初回ヒント | `src/table/FirstHint.tsx` | 初めての対局に重ねる 3 コマ |\n+| 04a 席を選ぶ | `src/screens/SeatSelect.tsx` | 10 席のスタジアム型の卓。空席は輪郭、着席済みは面、押した席が朱 |\n+| 04 着席待ち | `src/screens/SeatWait.tsx` | 席に着くまでの待ち。同じ卓の形で、自分の席が朱 |\n+| 05〜08 対局 | `src/screens/Table.tsx` | ベット・スタック・バッジ・手札・アクションを 1 枚で兼ねる。離席は自分の数字の下 |\n+| ディーラー（ボード） | `src/screens/Dealer.tsx` | 参加コードと QR、場のカードとポット。卓を立てるとここが開く。横向きに置いて使う |\n+| 09 ショーダウン | `src/screens/Showdown.tsx` | 役・収支・スタック・手札、退室する（ディーラーは「次のハンドを配る」） |\n | 11 アカウントの誘導 | `src/screens/AfterGame.tsx` | 対局のあとに出すパスキー登録の案内 |\n \n ### トップ\n@@ -55,36 +54,34 @@ npm run dev        # http://localhost:5173/\n \n ### ルームの戻る操作\n \n-対局画面（`/r/<code>`）とディーラー画面（`/r/<code>/dealer`）はブラウザの戻るで抜けません。ルームに入ったときに履歴へ自分の URL をもう 1 つ積み、`popstate` で戻ってきたらそれを積み直します（規則は `src/backGuard.ts`、履歴を触るのは `src/router.ts` の `useRoomBackGuard`）。積み直すとき戻った先の履歴は捨てられるので、戻るを連打しても履歴は増えません。iOS Safari のエッジスワイプも Android の戻るも `popstate` として届くため、同じように留まります。出るのはアプリの中の操作（ショーダウンとディーラー画面の「ルームを出る」、着席待ちの退出）だけで、これらは今までどおり `go(path.home)` で出ます。他の画面の戻るは変わりません。\n+対局画面（`/r/<code>`）とディーラー画面（`/r/<code>/dealer`）はブラウザの戻るで抜けません。ルームに入ったときに履歴へ自分の URL をもう 1 つ積み、`popstate` で戻ってきたらそれを積み直します（規則は `src/backGuard.ts`、履歴を触るのは `src/router.ts` の `useRoomBackGuard`）。積み直すとき戻った先の履歴は捨てられるので、戻るを連打しても履歴は増えません。iOS Safari のエッジスワイプも Android の戻るも `popstate` として届くため、同じように留まります。出るのはアプリの中の操作（ショーダウンの「退室する」、ディーラー画面の「解散」、着席待ちの退出）だけで、これらは今までどおり `go(path.home)` で出ます。他の画面の戻るは変わりません。\n \n ディーラーのアカウントも共有リンク `/r/<code>` からそのまま席に着けます。役割はアカウントではなく接続ごとに決まるので、ディーラー画面は同じ人が開いても `view=dealer` を付けた別の接続として卓を受け取ります。席に着いたディーラーの対局画面には、ボードと同じ「配る」「場を開く」が出ます（他のプレイヤーの画面には出ません。文言と出し分けは `src/dealerMove.ts`）。\n \n-### ジェスチャー\n+### 操作\n \n | 操作 | 何が起きるか |\n | --- | --- |\n-| 手札を押さえる | めくる。離すと戻る（押下 240ms / 解放 180ms） |\n-| 手札を上へ払う | フォールド。220ms |\n-| スタックを上へ運ぶ | ベット（相手のベットがあればレイズ）。運んだ高さが額になり、ラインの少し上でオールイン（長押しでもオールイン） |\n-| コールのチップを上へ運ぶ | コール |\n-| 卓を 2 回叩く | チェック。2 打目が 320ms 以内のときだけ効きます |\n+| 手札を押さえる | めくる。離すと戻る（160ms、札の上辺を軸に倒れる）。めくっているあいだ、役の確率が手札の左に出る |\n+| フォールド / コール（チェック）を押す | そのまま送る。確認はありません |\n+| レイズを押す | レイズシートが下から上がる |\n+| 目盛りを横に払う | 額が動く。左端が 2 倍、3 倍（基準）が初期位置、5 倍が幅の 6 割、右端がオールイン |\n+| −5 / −1 / +1 / +5 を押す | 額をチップ単位で刻む。2 倍より下、オールインより上へは行きません |\n+| レイズ / 戻るを押す | その額を送る／シートを閉じる |\n \n-確定ラインを越えて指を離すと送信、越える前に離すとスタックへ戻ります（コミット後に跳ね返す動きはありません）。送られる額は、ラインの高さの額以上です。\n+卓そのものはドラッグを受けません。額を運ぶ操作も確定ラインもなく、指を離した場所で何かが決まることはありません（issue #121）。\n \n-運んだ額は次のように決まります（`src/game.ts`、issue #88）。\n+レイズの額は `src/table/raise.ts` が持ちます。基準はベット額の 3 倍（`raiseReference`）、目盛りの位置は `stepPosition`、その位置の額は `raiseAmount` です。最小ベットとスタック上限はそのまま守るので、浅いスタックではバー全体が 2 倍からオールインに縮みます。倍率は`基準 750・3倍`のようにシートに出すので、目盛りの数字を読まなくても意図した額かどうか分かります。\n \n-- 基準値はベットならポットの半分、レイズなら現在のベット額の 3 倍です。確定ラインの高さがその基準値になります。\n-- 確定ライン以降の額は、基準値の半分（ベットなら 0.5 ポット、レイズなら 0.5 ベット）刻みにスナップします。ラインより手前はスナップせず、基準値までなめらかに上がるだけです（そこでは離しても送信されないので、目安の数字です）。表の最小ベットとスタック上限はそのまま守るので、刻みから外れる額は最小ベットかオールインになります。\n-- 全額に届くのはラインの 120px 上（`src/ui/design.ts` の `Y_SATURATE`）で、そこから上はオールインです。ラインまでの普通のスワイプはポット相当の額に収まり、オールインは意図して上まで運んだときだけになります。ラインより上では額が等比で増えるので、深いスタックでも倍率を選べます。\n-- ドラッグ中は額の下に「ポットの 1.5 倍」「ベットの 3 倍」のように倍率を出します。\n+押したことは振動と音（`src/haptics.ts` / `src/sound.ts`）で返します。触覚は補助で、iOS では鳴りません。画面はルームから返ってきた state で書き換わるので、押した瞬間に手元で額が動くことはありません。\n \n-触覚（`navigator.vibrate`）は補助で、iOS では鳴りません。光・音・ラインの発光が確認の本体です（`src/haptics.ts` / `src/sound.ts`）。\n+配る・めくる・アンティの速さは `src/table/motion.ts` が持ちます。designs/111 の palm-motion の値そのままで、ここでは丸めていません（速さの最終調整は実機で行う前提です）。アンティとブラインドは 240ms の一拍で、SB が 80ms、BB が 160ms に前へ出ます。アンティは BB の数字に足さずポットへ入るので、BB のベットは 5 で、10 にはなりません。配るのは 1 枚 120ms で、2 枚目は 60ms 後に卓の中央を出るので、2 枚とも落ち着くのは 180ms です。めくるのは 160ms で、上辺を軸に 80ms ずつ、裏が倒れてから表が降ります（数字は右下にあるので、倒れきる前から読めます）。1 つの動きが終わってから次を始めるので、配るのはブラインドの一拍が終わってからです。\n \n-`prefers-reduced-motion: reduce` のときは、持ち上がりと落下をその場のクロスフェード（120ms）に置き換えます。ラインの光は残します（spec §5 ルール 6）。\n+`prefers-reduced-motion: reduce` のときは、ブラインド・配る・めくるの動きを出さず、その場で切り替えます。レイズシートのせり上がりも同じです（`src/ui/usePrefersReducedMotion.ts`、`src/table/motion.ts` の `timings`）。\n \n ### 離席\n \n-対局画面の右上に「離席」があります。押すとすぐに離席し、確認はありません（席もチップもそのまま残るので、聞くことがありません）。離席したプレイヤーは、そのハンドに参加していればフォールドで手から外れ、卓はその席を待たずに進みます。離席のあいだに配られるハンドには配られず、戻すと次のハンドから配られます。オールインしているときは降りる判断がないので、手はそのまま残ります。戻すときは同じ場所の「復席」を押します。離席はルームの状態なので、ハンドの進行中でも、画面を閉じて再接続しても変わりません。\n+対局画面の自分の数字の下に「離席」があります。押すとすぐに離席し、確認はありません（席もチップもそのまま残るので、聞くことがありません）。離席したプレイヤーは、そのハンドに参加していればフォールドで手から外れ、卓はその席を待たずに進みます。離席のあいだに配られるハンドには配られず、戻すと次のハンドから配られます。オールインしているときは降りる判断がないので、手はそのまま残ります。戻すときは同じ場所の「復席」を押します。離席はルームの状態なので、ハンドの進行中でも、画面を閉じて再接続しても変わりません。\n \n 離席したままハンドが終わるとショーダウン画面になりますが、そこにも「復席」があります。次のハンドが配られるのを待たずに戻れます。\n \n@@ -153,19 +150,19 @@ Worker は検証に通ったリクエストへ `X-User-Id` ヘッダを付けて\n \n 画面側は `src/room.ts` がこの socket を張ります。切断は 500ms から倍々で 8 秒頭打ちの間隔で繋ぎ直し、繋がったら `join` を送り直します（state は毎回まるごと来るので、取りこぼしの再生はしません）。\n \n-ブラインドと席数は `POST /api/rooms` で決まり、以後そのルームの state が `smallBlind`・`bigBlind` として運びます（API を通さずに開いたルームは既定の 10/20・9 席で始まります）。`POST /api/rooms` で作ったルームは作った人がディーラーで、ディーラーのいないルームは今までどおり、2 人以上そろってから最後の変化が 5 秒続くと次のハンドが自動で始まります。\n+ブラインド・アンティ・席数は `POST /api/rooms` で決まり、以後そのルームの state が `smallBlind`・`bigBlind`・`ante` として運びます（API を通さずに開いたルームは既定の 10/20・アンティなし・10 席で始まります）。アプリが作るルームは 2/5・ビッグブラインドのアンティ 5・10 席です（`src/App.tsx`）。アンティはビッグブラインドがブラインドの前に払うポットの金で、コールすべき額ではありません（`game/engine.ts`）。`POST /api/rooms` で作ったルームは作った人がディーラーで、ディーラーのいないルームは今までどおり、2 人以上そろってから最後の変化が 5 秒続くと次のハンドが自動で始まります。\n \n ルームはアラームで自分を片づけます。最後の接続が切れてから 15 分たったルーム（切断しただけの席は再接続のために残るので、socket の有無で判断します）、または誰も何もしないまま 6 時間たったルームは、ハンドの途中でもお開きにしてストレージを消します。ディーラーが `close` したとき、退室で誰もいなくなったときも同じです。お開きになったルームのコードは使いません。\n \n ### 開発用ギャラリー\n \n-`npm run dev` のあと `/dev/?s=05` を開くと、固定のデータで 1 画面ずつ出せます。使えるのは `01`・`01m`・`02`〜`09e`・`10`〜`12f` で、`01m` はログイン後のトップ、`12` は成績（ハンドあり）、`12e` はその 0 ハンドの表示、`12f` は成績の読み込みに失敗した表示、`11` は対局後のアカウント誘導、`05`・`06`・`10` は同じ対局画面（`06` は自分の番、`10` はヒントを重ねたところ、`06n` はコール額 0 でノックが効く状態、`05a` は離席中の表示）、`07` は手札をめくったところ、`07f` はフォールドのアーム中、`08` はチップを運んでいるところ、`08p` はその確定ライン越え、`09a` は離席したままハンドが終わったショーダウン、`09c` はショーダウンの退出確認中、`09d` はディーラー付きの部屋のショーダウン（次のハンドを待つバーが出ない）です。`04c`・`04w` は退出の確認中（`04w` はゲストが対局中に出るときの一文つき）、`04d`・`05r`・`09e` はディーラーのアカウントが席に着いている画面（着席待ちの「配る」、場を開くの待ち、ショーダウンの「次のハンドを配る」）、`05f` はフォールドしたあとの対局画面（手札のあった場所に「フォールド」が残ります）、`dealer` はディーラー画面で、こちらは窓を横向きにすると出ます。開発ビルドにだけ入り、`vite build` の成果物には入りません。デザインのモックと同じセーフエリア（上 59px / 下 34px）を当ててあるので、スクリーンショットの比較に使えます。\n+`npm run dev` のあと `/dev/?s=05` を開くと、固定のデータで 1 画面ずつ出せます。使えるのは `01`・`01m`・`03`〜`09e`・`11`・`12`〜`12f`・`dealer`・`dealer-wait`・`dealer-reveal` で、`01m` はログイン後のトップ、`12` は成績（ハンドあり）、`12i` は i で開くシート、`12e` はその 0 ハンドの表示、`12f` は成績の読み込みに失敗した表示、`11` は対局後のアカウント誘導、`04a` は席を選ぶ画面、`05` は対局画面（`06` は自分の番、`06n` はコール額 0 でチェックできる状態、`05a` は離席中の表示、`05f` はフォールドしたあと）、`07` は手札をめくったところ（`07s` はリバーでストレートフラッシュ）、`08` はレイズシート、`09a` は離席したままハンドが終わったショーダウン、`09c` はショーダウンの退出確認中、`09d` はディーラー付きの部屋のショーダウン（次のハンドを待つバーが出ない）です。`04c`・`04w` は退出の確認中（`04w` はゲストが対局中に出るときの一文つき）、`04d`・`05r`・`09e` はディーラーのアカウントが席に着いている画面（着席待ちの「配る」、場を開くの待ち、ショーダウンの「次のハンドを配る」）、`dealer`・`dealer-wait`・`dealer-reveal` はディーラー画面の 3 状態（配ったあと、参加コードを出しているところ、場を開くの待ち）で、こちらは窓を横向きにすると出ます。開発ビルドにだけ入り、`vite build` の成果物には入りません。デザインのモックと同じセーフエリア（上 59px / 下 34px）を当ててあるので、スクリーンショットの比較に使えます。\n \n ### オフライン\n \n `public/sw.js` はアプリのシェルだけをキャッシュします。`/api/*` と WebSocket は素通しで、オフラインのあいだは繋がりません（対局はサーバーが持つ状態なので、繋ぎ直すまで動きません）。`public/manifest.webmanifest` でホーム画面に追加できます。\n \n-ホーム画面への追加は `src/install.ts` が受け持ちます。Chrome の `beforeinstallprompt` をモジュールの読み込み時に捕まえておき、ルームに一度入ったあとのトップ画面に一行の導線として出します（閉じたら 7 日間は出しません）。iOS にはこのイベントがないので、同じ導線から共有シートの手順を出します。どちらも `src/ui/Install.tsx` で、トップ画面以外には置いていません。\n+ホーム画面への追加は `src/install.ts` が受け持ちます。Chrome の `beforeinstallprompt` をモジュールの読み込み時に捕まえておき、トップ画面を開いたところで下端のバーとして出します（インストール済みなら出さず、閉じたら 7 日間は出しません）。iOS にはこのイベントがないので、バーの「追加」から共有シートの手順を出します。どちらも `src/ui/Install.tsx` で、トップ画面以外には置いていません。\n \n ## デプロイ\n \ndiff --git a/docs/deploy.md b/docs/deploy.md\nindex 17e9dae1..b913e352 100644\n--- a/docs/deploy.md\n+++ b/docs/deploy.md\n@@ -81,7 +81,7 @@ gh workflow run atomaton-deploy.yml -f target=production\n \n - **パスキー** — 公開 URL にスマホでアクセスし、Face ID などの実認証器で登録・ログインする。workers.dev ドメインでパスキーが使えるかは未検証の項目だった（iOS Safari / Android Chrome のいずれかで確認する）\n - **操作感** — 4 つのジェスチャー（押して覗く、ノック＝チェック、チップドラッグ＝ベット、スワイプ＝フォールド）を実際に指で動かして確認する\n-- **PWA** — ルームに一度入ってトップへ戻ると「ホーム画面に追加」の導線が出る。Android / デスクトップ Chrome はそれがネイティブのプロンプトを開き、iOS Safari は説明シートの「共有を開く」から共有メニューの「ホーム画面に追加」へ進む。追加したあとは全画面（standalone）で開き、トップ画面の下端にインストールの案内が何も残っていないことを iOS / Android の両方で確認する\n+- **PWA** — トップ画面を開くと下端に「ホーム画面に追加」のバーが出る。Android / デスクトップ Chrome はその「追加」がネイティブのプロンプトを開き、iOS Safari は説明シートの「共有を開く」から共有メニューの「ホーム画面に追加」へ進む。追加したあとは全画面（standalone）で開き、トップ画面の下端にインストールの案内が何も残っていないことを iOS / Android の両方で確認する\n \n ## 手元からデプロイする\n \ndiff --git a/game/engine.test.ts b/game/engine.test.ts\nindex 30d0c674..37692b40 100644\n--- a/game/engine.test.ts\n+++ b/game/engine.test.ts\n@@ -8,14 +8,17 @@ import {\n   DEFAULT_STACK,\n   joinSeat,\n   leaveSeat,\n+  MAX_SEATS,\n   playerAt,\n   revealStreet,\n   setAway,\n   startHand,\n+  viewFor,\n   type ActionType,\n   type ErrorCode,\n   type Game,\n } from './engine'\n+import { compare, evaluate } from './hand'\n import { lowRandom, parseCards } from './testing'\n \n function table(seats: number[], stacks?: number[]): Game {\n@@ -85,7 +88,7 @@ describe('the table', () => {\n   it('refuses a seat that is taken or out of range', () => {\n     const game = table([0])\n     expect(joinSeat(game, 0, null)).toEqual({ ok: false, code: 'seat_taken' })\n-    expect(joinSeat(game, 9, null)).toEqual({ ok: false, code: 'seat_out_of_range' })\n+    expect(joinSeat(game, MAX_SEATS, null)).toEqual({ ok: false, code: 'seat_out_of_range' })\n     expect(joinSeat(game, -1, null)).toEqual({ ok: false, code: 'seat_out_of_range' })\n     expect(joinSeat(game, 1.5, null)).toEqual({ ok: false, code: 'seat_out_of_range' })\n     expect(joinSeat(game, 8, null)).toMatchObject({ ok: true })\n@@ -640,3 +643,107 @@ describe('stepping away', () => {\n     expect(game.awaitingReveal).toBe(false)\n   })\n })\n+\n+describe('the big blind ante', () => {\n+  /** A three-handed table playing the design's 2/5 with a 5 ante. */\n+  function anteTable(ante = 5): Game {\n+    let game = createGame({ roomId: 'room', ante })\n+    for (const seat of [0, 1, 2]) {\n+      const joined = joinSeat(game, seat, null)\n+      if (!joined.ok) throw new Error(joined.code)\n+      game = joined.game\n+    }\n+    return game\n+  }\n+\n+  it('comes out of the big blind before the blinds, and is pot money', () => {\n+    const game = startHand(anteTable(), lowRandom)\n+    const big = playerAt(game, game.blinds?.big as number)\n+    // The ante and the blind, in that order.\n+    expect(big?.stack).toBe(DEFAULT_STACK - 5 - 20)\n+    expect(big?.bet).toBe(20)\n+    // The ante is in the middle with the blinds: chips that were paid, not bet.\n+    expect(viewFor(game, 0).pot).toBe(5 + 10 + 20)\n+    expect(game.players.reduce((sum, other) => sum + other.totalBet, 0)).toBe(10 + 20)\n+  })\n+\n+  it('is not a price anybody has to call', () => {\n+    const game = startHand(anteTable(), lowRandom)\n+    // The blind is still the bet to beat: an ante is paid, not matched.\n+    expect(game.currentBet).toBe(20)\n+    expect(game.lastRaise).toBe(20)\n+  })\n+\n+  it('is won by whoever takes the pot, not handed back to the big blind', () => {\n+    // Two-handed at the design's 2/5 with a 5 ante: the big blind pays the ante\n+    // and then the blind, and the small blind pays neither.\n+    let game = createGame({ roomId: 'room', smallBlind: 2, bigBlind: 5, ante: 5 })\n+    for (const seat of [0, 1]) {\n+      const joined = joinSeat(game, seat, null)\n+      if (!joined.ok) throw new Error(joined.code)\n+      game = joined.game\n+    }\n+    game = startHand(game, lowRandom)\n+    const { small, big } = game.blinds as { small: number; big: number }\n+    game = play(game, small, { action: 'call' })\n+    game = play(game, big, { action: 'check' })\n+    // Both seats see the whole hand out, checking every street.\n+    while (game.phase !== 'showdown') {\n+      game = game.toAct === null ? reveal(game) : play(game, game.toAct, { action: 'check' })\n+    }\n+\n+    // One pot, holding both bets and the ante: nothing is cut out by the ante.\n+    expect(game.pots).toHaveLength(1)\n+    expect(game.pots[0].amount).toBe(5 + 5 + 5)\n+    // So the winner is up by what the other seat put in, ante included.\n+    const winner = game.pots[0].winners[0]\n+    expect(playerAt(game, winner)!.stack).toBe(\n+      DEFAULT_STACK + (winner === small ? 5 + 5 : 5),\n+    )\n+  })\n+\n+  it('lets a big blind all-in on the ante alone win the pot', () => {\n+    // Five chips at 2/5 with a 5 ante: the ante takes the whole stack before the\n+    // blind, so this seat holds no bet at any level and the split the pots are\n+    // cut by never puts it in a pot. It is still dealt in, and still can win.\n+    let game = createGame({\n+      roomId: 'room',\n+      smallBlind: 2,\n+      bigBlind: 5,\n+      ante: 5,\n+      startingStack: 5,\n+    })\n+    for (const seat of [0, 1]) {\n+      const joined = joinSeat(game, seat, null)\n+      if (!joined.ok) throw new Error(joined.code)\n+      game = joined.game\n+    }\n+    game = startHand(game, lowRandom)\n+    const { small, big } = game.blinds as { small: number; big: number }\n+    expect(playerAt(game, big)!.totalBet).toBe(0)\n+    game = play(game, small, { action: 'call' })\n+    while (game.phase !== 'showdown') {\n+      game = game.toAct === null ? reveal(game) : play(game, game.toAct, { action: 'check' })\n+    }\n+\n+    // Both stacks went in, five each, and the ante is the whole of the big\n+    // blind's: one pot of ten, both of them in it.\n+    expect(game.pots).toHaveLength(1)\n+    expect(game.pots[0].amount).toBe(10)\n+    expect(game.pots[0].seats).toContain(big)\n+    const handOf = (seat: number) =>\n+      evaluate([...playerAt(game, seat)!.hole, ...game.community])\n+    const better = compare(handOf(big), handOf(small))\n+    expect(better).not.toBe(0)\n+    const winner = better > 0 ? big : small\n+    expect(game.pots[0].winners).toEqual([winner])\n+    expect(playerAt(game, winner)!.stack).toBe(10)\n+    expect(playerAt(game, better > 0 ? small : big)!.stack).toBe(0)\n+  })\n+\n+  it('is nothing at all unless the room asks for it', () => {\n+    const game = startHand(table([0, 1, 2]), lowRandom)\n+    expect(game.ante).toBe(0)\n+    expect(game.players.reduce((sum, other) => sum + other.totalBet, 0)).toBe(30)\n+  })\n+})\ndiff --git a/game/engine.ts b/game/engine.ts\nindex 083ae286..99f3f095 100644\n--- a/game/engine.ts\n+++ b/game/engine.ts\n@@ -100,10 +100,31 @@ export interface Game {\n   wentToShowdown: boolean\n   smallBlind: number\n   bigBlind: number\n+  /**\n+   * Chips the big blind pays before the blinds, on top of them: the ante is in\n+   * the pot from the deal and is nobody's bet, so it neither sets the price to\n+   * call nor counts toward matching it. 0 for a table with no ante.\n+   */\n+  ante: number\n+  /**\n+   * Ante chips paid into this hand's pot. Kept apart from `totalBet` because the\n+   * pots are split by that figure: an ante in it becomes a level of its own, and\n+   * the big blind — the only seat that pays it — is paid it back as a side pot\n+   * nobody could match, which takes the ante out of the winner's share on every\n+   * hand.\n+   */\n+  antePaid: number\n   startingStack: number\n   phase: Phase\n   hand: number\n   button: number | null\n+  /**\n+   * The seats the blinds came from this hand. Public like the button: the ring\n+   * of badges on every phone is read from across the table, and heads-up the\n+   * button posts the small blind itself, which is why this is kept as the seats\n+   * the deal chose rather than worked out again by whoever draws them.\n+   */\n+  blinds: { small: number; big: number } | null\n   players: Player[]\n   deck: Card[]\n   community: Card[]\n@@ -116,7 +137,7 @@ export interface Game {\n }\n \n export const MIN_PLAYERS = 2\n-export const MAX_SEATS = 9\n+export const MAX_SEATS = 10\n export const DEFAULT_SMALL_BLIND = 10\n export const DEFAULT_BIG_BLIND = 20\n /** 100 big blinds at the default 10/20. */\n@@ -130,6 +151,8 @@ export interface RoomConfig {\n   dealer?: string\n   smallBlind?: number\n   bigBlind?: number\n+  /** The big blind's ante, in chips. Omitted: no ante. */\n+  ante?: number\n   startingStack?: number\n }\n \n@@ -146,10 +169,13 @@ export function createGame(config: RoomConfig): Game {\n     wentToShowdown: false,\n     smallBlind,\n     bigBlind,\n+    ante: config.ante ?? 0,\n+    antePaid: 0,\n     startingStack: config.startingStack ?? DEFAULT_STACK,\n     phase: 'waiting',\n     hand: 0,\n     button: null,\n+    blinds: null,\n     players: [],\n     deck: [],\n     community: [],\n@@ -160,6 +186,15 @@ export function createGame(config: RoomConfig): Game {\n   }\n }\n \n+/**\n+ * Chips in the middle: everything the seats put in this hand, and the ante,\n+ * which is in the pot without being anybody's bet. One figure for the phones\n+ * and the board, so the two cannot drift apart.\n+ */\n+function middleOf(game: Game): number {\n+  return game.players.reduce((sum, other) => sum + other.totalBet, game.antePaid)\n+}\n+\n export function playerAt(game: Game, seat: number): Player | null {\n   return game.players.find((player) => player.seat === seat) ?? null\n }\n@@ -313,6 +348,7 @@ export function startHand(game: Game, random: Random = cryptoRandom): Game {\n   next.currentBet = next.bigBlind\n   next.lastRaise = next.bigBlind\n   next.toAct = null\n+  next.antePaid = 0\n \n   for (const player of next.players) {\n     player.inHand = player.stack > 0 && !player.away\n@@ -345,6 +381,10 @@ export function startHand(game: Game, random: Random = cryptoRandom): Game {\n   const headsUp = seats.length === 2\n   const smallBlindSeat = headsUp ? next.button : nextSeat(next, next.button, seats)\n   const bigBlindSeat = nextSeat(next, smallBlindSeat, seats)\n+  next.blinds = { small: smallBlindSeat, big: bigBlindSeat }\n+  // The ante comes out of the big blind's stack before the blinds do, and it is\n+  // not a bet: it is in the pot, and the price to call is still the big blind.\n+  postAnte(next, bigBlindSeat, next.ante)\n   postBlind(next, smallBlindSeat, next.smallBlind)\n   postBlind(next, bigBlindSeat, next.bigBlind)\n \n@@ -453,6 +493,12 @@ export interface ClientState {\n   seat: number | null\n   /** How many seats this room has: the seat numbers this client may ask for. */\n   seats: number\n+  /**\n+   * Which seats hold a player. The seats are the table's own furniture — who is\n+   * sitting in them reads from across it — and the seat map draws the empty ones\n+   * as an outline, so it is told the whole row, not only this seat.\n+   */\n+  taken: boolean[]\n   /**\n    * Whether this room is run by a dealer: the table does not deal itself, so the\n    * next hand starts when that person deals it rather than on a timer. The\n@@ -496,6 +542,11 @@ export interface ClientState {\n    */\n   currentBet: number\n   isTurn: boolean\n+  /**\n+   * Whose turn it is, for the word above the numbers: a table says \"2番の番\",\n+   * and the seats read it without the screen having to ask anybody.\n+   */\n+  toAct: number | null\n   /** Chips this player still has to put in to call, capped at their stack. */\n   callAmount: number\n   /**\n@@ -505,6 +556,13 @@ export interface ClientState {\n   minBet: number\n   smallBlind: number\n   bigBlind: number\n+  /** The big blind's ante, shown beside the blinds. 0 when the table has none. */\n+  ante: number\n+  /**\n+   * The badge this seat wears this hand: the button, or the blind it posted.\n+   * Null between hands, and for a seat that is not in one.\n+   */\n+  post: 'button' | 'small' | 'big' | null\n   actionResult: ActionResult | null\n   /** The hand this player turned over at the showdown, named; null before then. */\n   handName: string | null\n@@ -542,15 +600,17 @@ export function viewFor(game: Game, seat: number | null): ClientState {\n     phase: game.phase,\n     seat: player === null ? null : player.seat,\n     seats: game.seats,\n+    taken: Array.from({ length: game.seats }, (_, index) => playerAt(game, index) !== null),\n     hasDealer: game.dealer !== null,\n     dealer: dealing ? { canDeal: canDeal(game), canReveal: game.awaitingReveal } : null,\n     holeCards: player === null ? [] : [...player.hole],\n     community: [...game.community],\n     stack: player === null ? 0 : player.stack,\n     bet: player === null ? 0 : player.bet,\n-    pot: game.players.reduce((sum, other) => sum + other.totalBet, 0),\n+    pot: middleOf(game),\n     currentBet: game.currentBet,\n     isTurn: player !== null && game.toAct === player.seat,\n+    toAct: game.toAct,\n     callAmount:\n       player === null\n         ? 0\n@@ -561,6 +621,17 @@ export function viewFor(game: Game, seat: number | null): ClientState {\n         : Math.min(game.currentBet + game.lastRaise, player.stack + player.bet),\n     smallBlind: game.smallBlind,\n     bigBlind: game.bigBlind,\n+    ante: game.ante,\n+    post:\n+      player === null || game.blinds === null\n+        ? null\n+        : game.button === player.seat\n+          ? 'button'\n+          : game.blinds.small === player.seat\n+            ? 'small'\n+            : game.blinds.big === player.seat\n+              ? 'big'\n+              : null,\n     actionResult: player === null ? null : player.result,\n     handName: player === null ? null : player.handName,\n     delta: player === null ? 0 : player.stack - player.stackAtStart,\n@@ -587,6 +658,12 @@ export interface DealerState {\n   /** Chips to match in the current round. */\n   currentBet: number\n   lastRaise: number\n+  /**\n+   * Chips in the middle: the bets plus the ante, the same figure the players are\n+   * sent. The board must not add it up from `players` itself — `DealerSeat`\n+   * carries bets, and the ante is not one of them.\n+   */\n+  pot: number\n   /** Filled in when the hand settles: what each pot was and who took it. */\n   pots: Pot[]\n   smallBlind: number\n@@ -607,7 +684,7 @@ export interface DealerSeat {\n   stack: number\n   /** Chips committed in the current betting round. */\n   bet: number\n-  /** Chips committed in the hand in progress: the pot is the sum of these. */\n+  /** Chips committed in the hand in progress, less the ante, which is no bet. */\n   totalBet: number\n   inHand: boolean\n   folded: boolean\n@@ -629,6 +706,7 @@ export function dealerViewFor(game: Game): DealerState {\n     currentBet: game.currentBet,\n     lastRaise: game.lastRaise,\n     pots: game.pots.map((pot) => ({ ...pot, seats: [...pot.seats], winners: [...pot.winners] })),\n+    pot: middleOf(game),\n     smallBlind: game.smallBlind,\n     bigBlind: game.bigBlind,\n     canDeal: canDeal(game),\n@@ -657,6 +735,22 @@ function postBlind(game: Game, seat: number, blind: number): void {\n   commit(player, Math.min(blind, player.stack))\n }\n \n+/**\n+ * The big blind's ante: chips into the pot without a bet beside them, which is\n+ * why it cannot go through `commit` — `bet` is what this round is matched\n+ * against, and the ante is not part of that.\n+ */\n+function postAnte(game: Game, seat: number, ante: number): void {\n+  const player = playerAt(game, seat)\n+  if (player === null || ante <= 0) return\n+  const paid = Math.min(ante, player.stack)\n+  player.stack -= paid\n+  // Into the pot, not into `totalBet`: see `Game.antePaid` for what putting it\n+  // in the split costs the winner of every hand.\n+  game.antePaid += paid\n+  if (player.stack === 0) player.allIn = true\n+}\n+\n function commit(player: Player, paid: number): void {\n   player.stack -= paid\n   player.bet += paid\n@@ -770,6 +864,19 @@ function settle(game: Game, live: Player[]): void {\n   }\n \n   game.pots = buildPots(game.players)\n+  // The ante is nobody's bet, so it is not one of the levels the pots are cut\n+  // by: it is added to the main pot, and everybody dealt in may win it. That\n+  // last part is not a formality — a stack as short as the ante is paid before\n+  // the blinds, holds no bet at any level, and would otherwise stand in no pot\n+  // and lose the chips it went all-in with.\n+  if (game.antePaid > 0) {\n+    if (game.pots.length === 0) game.pots.push({ amount: 0, seats: [], winners: [] })\n+    const main = game.pots[0]\n+    main.amount += game.antePaid\n+    for (const player of game.players) {\n+      if (player.inHand && !main.seats.includes(player.seat)) main.seats.push(player.seat)\n+    }\n+  }\n   for (const pot of game.pots) {\n     const contenders = pot.seats.filter((seat) => live.some((player) => player.seat === seat))\n     // A pot nobody who stayed in reached could only come from a folded player's\ndiff --git a/game/odds.test.ts b/game/odds.test.ts\nindex 96e94528..7ac18cbb 100644\n--- a/game/odds.test.ts\n+++ b/game/odds.test.ts\n@@ -1,7 +1,7 @@\n import { describe, expect, it } from 'vitest'\n import { createDeck, type Card } from './cards'\n import { evaluate, FLUSH, PAIR, STRAIGHT, STRAIGHT_FLUSH } from './hand'\n-import { handOdds, PREFLOP_TRIALS } from './odds'\n+import { atLeastOdds, handOdds, PREFLOP_TRIALS } from './odds'\n import { parseCards } from './testing'\n \n /** A seeded Lehmer generator: the same seed, the same sampled runout. */\n@@ -156,3 +156,38 @@ describe('handOdds', () => {\n     expect(PREFLOP_TRIALS).toBeGreaterThanOrEqual(2000)\n   })\n })\n+\n+describe('the rows the peeked hand shows', () => {\n+  it('reads \"or better\": each row is that hand and everything above it', () => {\n+    // One pair is the bottom row, four of a kind the top, and the straight\n+    // flush is folded into the flush rather than given a row of its own.\n+    const odds = [\n+      { category: 1, probability: 0.4 },\n+      { category: 2, probability: 0.1 },\n+      { category: 3, probability: 0.05 },\n+      { category: 8, probability: 0.01 },\n+    ]\n+    // Read strongest-first and summed, then listed the way the panel lists it:\n+    // one pair at the top, four of a kind at the bottom (designs/111).\n+    expect(atLeastOdds(odds)).toEqual([\n+      { category: 1, probability: 0.56 },\n+      { category: 2, probability: 0.16 },\n+      { category: 3, probability: 0.05 + 0.01 },\n+    ])\n+  })\n+\n+  it('draws seven rows at most, and never one for a high card', () => {\n+    const everyRow = Array.from({ length: 9 }, (_, category) => ({\n+      category,\n+      probability: 0.01,\n+    }))\n+    const rows = atLeastOdds(everyRow)\n+    expect(rows).toHaveLength(7)\n+    expect(rows[0].category).toBe(1)\n+    expect(rows.at(-1)?.category).toBe(7)\n+  })\n+\n+  it('has nothing to say about a hand that is not dealt', () => {\n+    expect(atLeastOdds([])).toEqual([])\n+  })\n+})\ndiff --git a/game/odds.ts b/game/odds.ts\nindex 04bfee1c..14c22d43 100644\n--- a/game/odds.ts\n+++ b/game/odds.ts\n@@ -34,6 +34,32 @@ export interface CategoryOdds {\n   made: boolean\n }\n \n+/**\n+ * The chance the player ends up with at least each category — what the odds\n+ * panel shows. `handOdds` answers \"exactly this\"; a table reads \"or better\", so\n+ * each row is the sum of that category and everything above it. Straight flush\n+ * is not a row of its own: it is rare enough that it belongs inside flush.\n+ *\n+ * The order is the panel's: the weakest row at the top, four of a kind at the\n+ * bottom, so the numbers fall as the hand they name gets rarer. `handOdds`\n+ * answers most-likely-first, which is why this sorts before it sums — a\n+ * cumulative total is only \"or better\" when it is read strongest-first.\n+ */\n+export function atLeastOdds(\n+  odds: readonly { category: number; probability: number }[],\n+): { category: number; probability: number }[] {\n+  const strongestFirst = [...odds].sort((a, b) => b.category - a.category)\n+  const rows: { category: number; probability: number }[] = []\n+  let atLeast = 0\n+  for (const odd of strongestFirst) {\n+    atLeast += odd.probability\n+    if (odd.category >= 1 && odd.category <= 7) {\n+      rows.push({ category: odd.category, probability: atLeast })\n+    }\n+  }\n+  return rows.reverse()\n+}\n+\n /**\n  * The distribution of the player's final hand category, strongest-first. The\n  * probabilities sum to 1: every runout ends in exactly one category, and the\ndiff --git a/game/view.test.ts b/game/view.test.ts\nindex 25a471cc..d2b2c52a 100644\n--- a/game/view.test.ts\n+++ b/game/view.test.ts\n@@ -98,6 +98,7 @@ describe('the state a client is sent', () => {\n \n     expect(Object.keys(first).sort()).toEqual([\n       'actionResult',\n+      'ante',\n       'away',\n       'bet',\n       'bigBlind',\n@@ -112,12 +113,15 @@ describe('the state a client is sent', () => {\n       'isTurn',\n       'minBet',\n       'phase',\n+      'post',\n       'pot',\n       'roomId',\n       'seat',\n       'seats',\n       'smallBlind',\n       'stack',\n+      'taken',\n+      'toAct',\n     ])\n   })\n \n@@ -153,7 +157,8 @@ describe('the state a client is sent', () => {\n       roomId: 'room',\n       phase: 'preflop',\n       seat: null,\n-      seats: 9,\n+      seats: 10,\n+      taken: [true, true, false, false, false, false, false, false, false, false],\n       hasDealer: false,\n       dealer: null,\n       holeCards: [],\n@@ -163,10 +168,13 @@ describe('the state a client is sent', () => {\n       pot: 30,\n       currentBet: 20,\n       isTurn: false,\n+      toAct: 0,\n       callAmount: 0,\n       minBet: 0,\n       smallBlind: 10,\n       bigBlind: 20,\n+      ante: 0,\n+      post: null,\n       actionResult: null,\n       handName: null,\n       delta: 0,\n@@ -263,7 +271,44 @@ describe(\n```\n\n*[Diff truncated at 30000 characters due to size]*",
+      "atoma_metadata": {
+        "author": "github",
+        "created_at": "2026-12-11T20:48:09Z",
+        "event_type": "pr_diff",
+        "id": "pr-128-diff",
+        "layer": "github-context",
+        "sha": "1e40f08b",
+        "source": "github"
+      }
+    },
+    {
+      "role": "user",
+      "content": "The people you may call in your closing message: @yuma-seno. @yuma-seno is the one this work belongs to.\n\nA closing message calls at most one thing: one agent, as a line holding nothing but `/name`; or one of those people, as a single `@login`; or nobody, and the machinery tells the person this work belongs to. A mention of one of them is a call — write one only when you are handing the work to them. Two calls, an agent and a person or two of either, are refused: the message is posted with its mentions left as text, nothing in it is started, and the machinery makes the call itself."
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "call_93a7271435de4bf69430b80c",
+          "type": "function",
+          "function": {
+            "name": "read",
+            "arguments": "{\"limit\":10,\"offset\":78,\"path\":\"docs/deploy.md\"}"
+          }
+        },
+        {
+          "id": "call_cf0f5eb35d544a209bbc6d3d",
+          "type": "function",
+          "function": {
+            "name": "read",
+            "arguments": "{\"limit\":8,\"offset\":1,\"path\":\"README.md\"}"
+          }
+        },
+        {
+          "id": "call_fa43926738ca4f51991b49dc",
+          "type": "function",
+          "function": {
+            "name": "read",
+            "arguments": "{\"limit\":4,\"offset\":52,\"path\":\"README.md\"}"
+          }
+        }
+      ],
+      "reasoning_content": "The reviewer found docs issues: `docs/deploy.md:83` and `README.md:5`, `README.md:53`. Wait — the diff shown suggests those were already fixed? The diff shows deploy.md PWA line changed but \"操作感 — 4 つのジェスチャー...\" line unchanged (context line, not changed). README diff doesn't show line 5 change. Reviewer says these 2 spots still need fixing. I should fix them myself (small mechanical) and push, then merge? Reviewer said \"直していただきたい\" — fix docs. Small mechanical; do it here.",
+      "finish_reason": "tool_calls"
+    },
+    {
+      "role": "tool",
+      "content": "docs/deploy.md lines 78-87 of 115\n\n78\tこれは通常の経路ではなく、自動のデプロイが何らかの理由で走らなかったときの代わりです。マージすれば走るので、ふだんは使いません。\n79\t\n80\t## 4. デプロイ後の確認（残る人の作業）\n81\t\n82\t- **パスキー** — 公開 URL にスマホでアクセスし、Face ID などの実認証器で登録・ログインする。workers.dev ドメインでパスキーが使えるかは未検証の項目だった（iOS Safari / Android Chrome のいずれかで確認する）\n83\t- **操作感** — 4 つのジェスチャー（押して覗く、ノック＝チェック、チップドラッグ＝ベット、スワイプ＝フォールド）を実際に指で動かして確認する\n84\t- **PWA** — トップ画面を開くと下端に「ホーム画面に追加」のバーが出る。Android / デスクトップ Chrome はその「追加」がネイティブのプロンプトを開き、iOS Safari は説明シートの「共有を開く」から共有メニューの「ホーム画面に追加」へ進む。追加したあとは全画面（standalone）で開き、トップ画面の下端にインストールの案内が何も残っていないことを iOS / Android の両方で確認する\n85\t\n86\t## 手元からデプロイする\n87\t\n\n[28 more lines. Continue with read(path: \"docs/deploy.md:88\"), or add offset: 88 to this call.]",
+      "tool_call_id": "call_93a7271435de4bf69430b80c"
+    },
+    {
+      "role": "tool",
+      "content": "README.md lines 1-8 of 218\n\n1\t# Palm Poker\n2\t\n3\t全員のスマホを机に置いて対面で遊ぶ、リアルタイムポーカーの PWA です。\n4\t\n5\tゲームのルール・ルームの状態・パスキー認証と、対局の画面（デザイン 01〜10）・4 つのジェスチャー・ルームの WebSocket クライアント・PWA のシェルまでが入っています。画面が読む state はルームが送るものそのもので、形は `game/engine.ts` の `ClientState` に 1 つだけ書いてあります（`src/game.ts` はそれを `TableState` として読みます）。ルームは `POST /api/rooms` で作り、`/r/<code>` で入ります。トップはログイン状態で 2 つに分かれ、`/` がアカウントのない人の入り口、`/me` がログイン後のトップです。\n6\t\n7\t## 開発\n8\t\n\n[210 more lines. Continue with read(path: \"README.md:9\"), or add offset: 9 to this call.]",
+      "tool_call_id": "call_cf0f5eb35d544a209bbc6d3d"
+    },
+    {
+      "role": "tool",
+      "content": "README.md lines 52-55 of 218\n\n52\t\n53\t対局を終えてルームを出ると、`palm.afterGame` に印が付きます（`src/afterGame.ts`）。アカウントを持たないまま `/` に戻った人は、そこからパスキー登録の案内を受け取ります。印を付けるのはハンドが配られたルームを出たときだけなので、アプリを開いただけのトップ訪問では案内は出ません。\n54\t\n55\t### ルームの戻る操作\n\n[163 more lines. Continue with read(path: \"README.md:56\"), or add offset: 56 to this call.]",
+      "tool_call_id": "call_fa43926738ca4f51991b49dc"
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "call_89bef17f56db48bd8daa68e1",
+          "type": "function",
+          "function": {
+            "name": "edit",
+            "arguments": "{\"new_string\":\"- **操作感** — 押す操作（フォールド／コール（チェック）／レイズと、レイズシートの目盛り・−5/−1/+1/+5）と、手札を押さえて覗く動作を実際に指で確認する\",\"old_string\":\"- **操作感** — 4 つのジェスチャー（押して覗く、ノック＝チェック、チップドラッグ＝ベット、スワイプ＝フォールド）を実際に指で動かして確認する\",\"path\":\"docs/deploy.md\"}"
+          }
+        },
+        {
+          "id": "call_cdf2e2ea8d7f425d82dd5e41",
+          "type": "function",
+          "function": {
+            "name": "edit",
+            "arguments": "{\"new_string\":\"ゲームのルール・ルームの状態・パスキー認証と、対局の画面（デザイン 01〜12）・押す操作と手札を覗く動作・ルームの WebSocket クライアント・PWA のシェルまでが入っています。\",\"old_string\":\"ゲームのルール・ルームの状態・パスキー認証と、対局の画面（デザイン 01〜10）・4 つのジェスチャー・ルームの WebSocket クライアント・PWA のシェルまでが入っています。\",\"path\":\"README.md\"}"
+          }
+        },
+        {
+          "id": "call_51f76183fdc14f5b850fc6c8",
+          "type": "function",
+          "function": {
+            "name": "edit",
+            "arguments": "{\"new_string\":\"対局を終えて退室すると、`palm.afterGame` に印が付きます（`src/afterGame.ts`）。アカウントを持たないまま `/` に戻った人は、そこからパスキー登録の案内を受け取ります。印を付けるのはハンドが配られたルームから退室したときだけなので、アプリを開いただけのトップ訪問では案内は出ません。\",\"old_string\":\"対局を終えてルームを出ると、`palm.afterGame` に印が付きます（`src/afterGame.ts`）。アカウントを持たないまま `/` に戻った人は、そこからパスキー登録の案内を受け取ります。印を付けるのはハンドが配られたルームを出たときだけなので、アプリを開いただけのトップ訪問では案内は出ません。\",\"path\":\"README.md\"}"
+          }
+        }
+      ],
+      "finish_reason": "tool_calls"
+    },
+    {
+      "role": "tool",
+      "content": "Replaced 1 occurrence(s) in docs/deploy.md.",
+      "tool_call_id": "call_89bef17f56db48bd8daa68e1"
+    },
+    {
+      "role": "tool",
+      "content": "Replaced 1 occurrence(s) in README.md.",
+      "tool_call_id": "call_cdf2e2ea8d7f425d82dd5e41"
+    },
+    {
+      "role": "tool",
+      "content": "Replaced 1 occurrence(s) in README.md.",
+      "tool_call_id": "call_51f76183fdc14f5b850fc6c8"
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "call_40777a6969464632af27a5c0",
+          "type": "function",
+          "function": {
+            "name": "grep",
+            "arguments": "{\"path\":\"README.md\",\"pattern\":\"ルームを出|ジェスチャー|01〜10\"}"
+          }
+        }
+      ],
+      "finish_reason": "tool_calls"
+    },
+    {
+      "role": "tool",
+      "content": "No match for ルームを出|ジェスチャー|01〜10 under README.md (case-sensitive).",
+      "tool_call_id": "call_40777a6969464632af27a5c0"
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "call_ef6f6287136146f68341448a",
+          "type": "function",
+          "function": {
+            "name": "commit_and_push",
+            "arguments": "{\"message\":\"レビュー指摘: ドキュメントの旧ジェスチャー表記と文言の揺れを直す\"}"
+          }
+        }
+      ],
+      "finish_reason": "tool_calls"
+    },
+    {
+      "role": "tool",
+      "content": "{\"ok\":true,\"committed\":true,\"pushed\":true}",
+      "tool_call_id": "call_ef6f6287136146f68341448a"
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "call_813b4152601146ac84a35d14",
+          "type": "function",
+          "function": {
+            "name": "check_merge_readiness",
+            "arguments": "{}"
+          }
+        }
+      ],
+      "finish_reason": "tool_calls"
+    },
+    {
+      "role": "tool",
+      "content": "{\"number\":128,\"ready\":false,\"blockers\":[{\"kind\":\"mergeability-unknown\",\"detail\":\"GitHub could not compute a merge state for this pull request; retry shortly\"}],\"stacked_merge\":false,\"required_checks\":[\"atomaton-check\"],\"checks\":[],\"ci_dispatched\":false,\"validation_dispatched\":false,\"summary\":\"Not mergeable:\\n1. [mergeability-unknown] GitHub could not compute a merge state for this pull request; retry shortly\"}",
+      "tool_call_id": "call_813b4152601146ac84a35d14"
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "call_567f6699f70b4c57996a720c",
+          "type": "function",
+          "function": {
+            "name": "check_merge_readiness",
+            "arguments": "{}"
+          }
+        }
+      ],
+      "finish_reason": "tool_calls"
+    },
+    {
+      "role": "tool",
+      "content": "{\"number\":128,\"ready\":false,\"blockers\":[{\"kind\":\"checks-pending\",\"detail\":\"required check \\\"atomaton-check\\\" has not registered yet; workflow run \\\"Atomaton Check on f56ec143d0339b1eddf78f75c8341a6848c8400b\\\" (in_progress) unfinished on this commit, and dispatching CI would duplicate it\"}],\"stacked_merge\":false,\"required_checks\":[\"atomaton-check\"],\"checks\":[],\"ci_dispatched\":false,\"validation_dispatched\":false,\"summary\":\"Not mergeable:\\n1. [checks-pending] required check \\\"atomaton-check\\\" has not registered yet; workflow run \\\"Atomaton Check on f56ec143d0339b1eddf78f75c8341a6848c8400b\\\" (in_progress) unfinished on this commit, and dispatching CI would duplicate it\"}",
+      "tool_call_id": "call_567f6699f70b4c57996a720c"
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "call_d03547b105f247df9547ee29",
+          "type": "function",
+          "function": {
+            "name": "bash",
+            "arguments": "{\"command\":\"sleep 120\",\"timeout_seconds\":130}"
+          }
+        }
+      ],
+      "reasoning_content": "Wait for CI — but I cannot wait. I can retry once more, else report. Actually check_merge_readiness dispatches CI; retry shortly. Try a couple more times.",
+      "finish_reason": "tool_calls"
+    },
+    {
+      "role": "tool",
+      "content": "{\"status\":\"completed\",\"exit_code\":0,\"working_directory\":\"/home/runner/work/palm/palm\",\"stdout\":\"\",\"stderr\":\"\",\"output_truncated\":false,\"execution_time_ms\":120174}",
+      "tool_call_id": "call_d03547b105f247df9547ee29"
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "call_379ac2f36af641a0a2bb2ed4",
+          "type": "function",
+          "function": {
+            "name": "check_merge_readiness",
+            "arguments": "{}"
+          }
+        }
+      ],
+      "finish_reason": "tool_calls"
+    },
+    {
+      "role": "tool",
+      "content": "{\"number\":128,\"ready\":true,\"blockers\":[],\"stacked_merge\":false,\"required_checks\":[\"atomaton-check\"],\"checks\":[{\"name\":\"atomaton-check\",\"status\":\"completed\",\"conclusion\":\"success\"}],\"ci_dispatched\":false,\"validation_dispatched\":false,\"summary\":\"Ready to merge.\"}",
+      "tool_call_id": "call_379ac2f36af641a0a2bb2ed4"
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "call_1760c2f2c4364198a9cf4a43",
+          "type": "function",
+          "function": {
+            "name": "merge_pr",
+            "arguments": "{}"
+          }
+        }
+      ],
+      "finish_reason": "tool_calls"
+    },
+    {
+      "role": "tool",
+      "content": "{\"merged\":true,\"closed_issue\":null,\"parent_issue\":111,\"parent_outcome\":\"reinvoked\",\"reinvoked_agent\":\"atomaton\",\"stacked_merge\":false}",
+      "tool_call_id": "call_1760c2f2c4364198a9cf4a43"
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "call_2b9fd9829dbf40bd80cd7a06",
+          "type": "function",
+          "function": {
+            "name": "get_check_runs",
+            "arguments": "{\"ref\":\"main\"}"
+          }
+        }
+      ],
+      "finish_reason": "tool_calls"
+    },
+    {
+      "role": "tool",
+      "content": "[{\"name\":\"run\",\"status\":\"queued\",\"conclusion\":null,\"html_url\":\"https://github.com/yuma-seno/palm/actions/runs/48874506019/job/150299546214\"},{\"name\":\"plan-deploy\",\"status\":\"in_progress\",\"conclusion\":null,\"html_url\":\"https://github.com/yuma-seno/palm/actions/runs/48874491840/job/150299498361\"}]",
+      "tool_call_id": "call_2b9fd9829dbf40bd80cd7a06"
+    },
+    {
+      "role": "assistant",
+      "content": "PR #128 をマージしました。レビューの指摘 2 点はマージ前に直して CI を通しています。\n\n- `docs/deploy.md:83` の「操作感」を、削除された 3 つのジェスチャーを案内しない形（押す操作＋手札を押さえて覗く動作）に書き換え。PWA の項は reviewer がすでにバー前提に書き換えていたため未変更。\n- `README.md:5` を「デザイン 01〜12・押す操作と手札を覗く動作」に更新し、`README.md:53` の「ルームを出る」を「退室する」に揃えました（46・57 行と一致）。旧表記の残存は grep で 0 件を確認。\n\nmain へのマージ後、デプロイの workflow（plan-deploy / run）が動き始めています。実機での確認事項（動きの速さ、iOS のインストール手順シートとパスキー、離れた席からの読みやすさ）は PR 本文と `docs/deploy.md` の「デプロイ後の確認」に残してあります。",
+      "reasoning_content": "Merged; deployment in progress. The parent re-invocation will come. My turn should end with a report. The merge_pr result says parent outcome reinvoked, so I'll just end with a summary comment.",
+      "finish_reason": "stop",
+      "atoma_metadata": {
+        "github_comment_id": 7634759220,
+        "agent": "atomaton"
+      }
     }
   ],
   "metadata": {
     "github_context": {
       "agent": "atomaton",
-      "event_count": 36,
+      "event_count": 39,
       "session_number": "111",
-      "snapshot_hash": "3bace2dd5daac9d2e3f52e71955cc4e98fe1a09fb4f816c482e4f5c5bdde9d46",
+      "snapshot_hash": "d161a01e8d959bb8272588144921692d5e8a12072225781921e7a74a638f61ff",
       "type": "issue",
       "version": 1
     }
@@ -987,6 +1282,32 @@
         }
       },
       "started": "2026-12-11T20:33:24Z"
+    },
+    {
+      "compactions": 0,
+      "ended": "2026-12-11T20:59:39Z",
+      "ended_because": "completed",
+      "iterations": 11,
+      "loop_recoveries": 0,
+      "messages": 111,
+      "seconds": 622,
+      "server_calls": {
+        "files": {
+          "edit": 3,
+          "grep": 1,
+          "read": 3
+        },
+        "github": {
+          "check_merge_readiness": 3,
+          "commit_and_push": 1,
+          "get_check_runs": 1,
+          "merge_pr": 1
+        },
+        "shell": {
+          "bash": 1
+        }
+      },
+      "started": "2026-12-11T20:49:17Z"
     }
   ]
 }
