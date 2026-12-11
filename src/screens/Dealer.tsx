@@ -1,4 +1,6 @@
 import { useEffect, useState } from 'react'
+import type { CSSProperties } from 'react'
+import { boardBox, type BoardBox } from '../dealerBoard'
 import { enterFullscreenOnce } from '../fullscreenOnce'
 import { formatAmount, MIN_PLAYERS, type DealerSeat, type DealerState, type Phase } from '../game'
 import { CardFace } from '../ui/Card'
@@ -13,6 +15,9 @@ import type { Connection } from '../room'
  * while the players hold their own phones. Two moves are here — deal a hand, and
  * open the street the betting just closed — because those are the dealer's work
  * at a real table. Everything else at the table is the players'.
+ *
+ * The board is landscape even in an upright hand: it is turned on the spot there
+ * (see `boardBox`) rather than the phone being asked to turn.
  */
 
 const CARD_W = 64
@@ -60,21 +65,7 @@ export function Dealer({
   onReveal: () => void
   onLeave: () => void
 }) {
-  const landscape = useLandscape()
-
-  if (!landscape) {
-    return (
-      <div className="screen">
-        <Felt />
-        <LiveEdge on={false} />
-        <div style={{ ...CENTRE, fontSize: 17 }}>端末を横向きにしてください</div>
-        <div style={{ ...CENTRE, marginTop: 34, fontSize: 12, color: 'var(--fg-50)' }}>
-          この画面は卓のボードです
-        </div>
-        <LeaveConfirm onLeave={onLeave} style={LEAVE} />
-      </div>
-    )
-  }
+  const board = useBoard()
 
   if (state === null) {
     return (
@@ -101,7 +92,7 @@ export function Dealer({
       : null
 
   return (
-    <div className="screen gesture" onPointerDown={enterFullscreenOnce}>
+    <div className="screen gesture" style={boardStyle(board)} onPointerDown={enterFullscreenOnce}>
       <Felt />
       <LiveEdge on={next !== null} />
 
@@ -307,16 +298,42 @@ const CENTRE = {
 }
 
 /**
- * A board is landscape. The rest of the app is a phone held upright, so this
- * asks for a turn rather than forcing one: rotating the whole document would
- * turn every player's screen too.
+ * Where the board is drawn. A phone lying sideways already is the screen. An
+ * upright one gets a box with the viewport's two sides swapped, turned a quarter
+ * turn about its middle: the board lies landscape without the phone being asked
+ * to turn. Pinned to the viewport rather than to the screen, so the middle it
+ * turns about is the middle of the glass.
+ *
+ * Hit testing follows a transform, so the buttons and the way out stay under the
+ * finger where they are drawn.
  */
-function useLandscape(): boolean {
-  const [landscape, setLandscape] = useState(() => window.innerWidth >= window.innerHeight)
+function boardStyle(board: BoardBox): CSSProperties | undefined {
+  if (!board.turned) return undefined
+  return {
+    position: 'fixed',
+    left: '50%',
+    top: '50%',
+    width: board.width,
+    height: board.height,
+    transform: 'translate(-50%,-50%) rotate(90deg)',
+  }
+}
+
+/**
+ * The board's box, followed as the screen changes under it: the phone is turned,
+ * a bar slides away, and the board has to lie the way the glass does now rather
+ * than the way it did when the screen opened.
+ */
+function useBoard(): BoardBox {
+  const [board, setBoard] = useState(() => boardBox(window.innerWidth, window.innerHeight))
   useEffect(() => {
-    const update = () => setLandscape(window.innerWidth >= window.innerHeight)
+    const update = () => setBoard(boardBox(window.innerWidth, window.innerHeight))
     window.addEventListener('resize', update)
-    return () => window.removeEventListener('resize', update)
+    window.addEventListener('orientationchange', update)
+    return () => {
+      window.removeEventListener('resize', update)
+      window.removeEventListener('orientationchange', update)
+    }
   }, [])
-  return landscape
+  return board
 }
