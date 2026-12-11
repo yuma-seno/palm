@@ -181,7 +181,7 @@ index 0000000..d4063a5
 +  return null
 +}
 diff --git a/src/dev/Gallery.tsx b/src/dev/Gallery.tsx
-index 81fb778..b68a0dd 100644
+index 81fb778..6b4160b 100644
 --- a/src/dev/Gallery.tsx
 +++ b/src/dev/Gallery.tsx
 @@ -32,6 +32,10 @@ import type { PlayerStats } from '../../game/stats'
@@ -235,7 +235,7 @@ index 81fb778..b68a0dd 100644
 +      state={{ ...idle, dealer: { canDeal: false, canReveal: true } }}
 +      showHint={false}
 +      onAction={noop}
-+      {...dealerMoves}
++      onDealerMove={(move) => console.log('dealer', move)}
 +      onHintDone={noop}
 +    />
 +  ),
@@ -580,6 +580,29 @@ index 59f5810..e34f6ca 100644
        {(state.isTurn || carrying) && (
          <CommitLine lit={drag?.past ?? carried?.drag.past ?? false} />
        )}
+diff --git a/src/table/Knock.tsx b/src/table/Knock.tsx
+index d977143..ae902ad 100644
+--- a/src/table/Knock.tsx
++++ b/src/table/Knock.tsx
+@@ -45,7 +45,17 @@ export function Knock({ enabled, onCheck }: { enabled: boolean; onCheck: () => v
+       <div
+         className="gesture"
+         onPointerDown={tap}
+-        style={{ position: 'absolute', left: 0, right: 0, top: y(250), height: y(310) }}
++        style={{
++          position: 'absolute',
++          left: 0,
++          right: 0,
++          top: y(250),
++          height: y(310),
++          // An inert band over the felt is not a target: while the knock cannot
++          // fire it must not swallow taps meant for what is drawn beneath it —
++          // the dealer's button on this screen sits in this band.
++          pointerEvents: enabled ? undefined : 'none',
++        }}
+       />
+       <div className="layer">
+         {ripples.map((ripple) => (
 diff --git a/src/useDealer.ts b/src/useDealer.ts
 index 238fe76..677712c 100644
 --- a/src/useDealer.ts
