@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { x, y } from '../ui/design'
-import { roomCodeFrom } from '../routes'
+import { roomCodeFrom, roomCodeInput } from '../routes'
 
 interface Detection {
   rawValue: string
@@ -230,8 +230,14 @@ export function JoinScan({
           <input
             autoFocus
             value={code}
-            onChange={(event) => setCode(event.target.value.toUpperCase())}
-            maxLength={8}
+            onChange={(event) => setCode(roomCodeInput(event.target.value))}
+            // `text` would bring up the IME's full-width layout; the email
+            // keyboard is the half-width ASCII one on both iOS and Android.
+            inputMode="email"
+            autoCapitalize="none"
+            autoComplete="off"
+            autoCorrect="off"
+            spellCheck={false}
             className="mat"
             style={{
               width: 180,

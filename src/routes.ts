@@ -43,3 +43,23 @@ export function roomCodeFrom(text: string): string | null {
   const match = /\/r\/([a-z0-9]{4,8})/i.exec(text) ?? /^([a-z0-9]{4,8})$/i.exec(text.trim())
   return match?.[1] ? match[1].toUpperCase() : null
 }
+
+/**
+ * What the code field holds while it is being typed. A phone's keyboard can
+ * still deliver full-width characters (and a paste can carry anything), so the
+ * value is folded to half-width and cut down to what a code can be — before it
+ * is stored, not at submit, where it would already be wrong on screen.
+ *
+ * The limit is applied here rather than through `maxLength`: that counts the
+ * raw keystrokes, and one full-width character can normalise to several.
+ */
+export function roomCodeInput(value: string): string {
+  // NFKC turns ＡＢＣ and １２３ into ASCII; lowercasing first lets the one
+  // filter keep both cases, and the codes' own uppercase is restored after.
+  return value
+    .normalize('NFKC')
+    .toLowerCase()
+    .replace(/[^a-z0-9]/g, '')
+    .slice(0, 8)
+    .toUpperCase()
+}
