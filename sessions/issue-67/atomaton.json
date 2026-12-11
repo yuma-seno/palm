@@ -6,7 +6,7 @@
     },
     {
       "role": "user",
-      "content": "Issue #67: 対局面の誤操作を低減する（フォールドの確定タイミング、コールの当たり、オールインの見える化）\n**Labels:** atomaton/sub-issue, atomaton/launched\n**Sub-issue of:** #64\n\n## 背景\n\n親 issue #64（全体再設計）の葉。監査（親 issue のコメント参照）のうち、**対局面（Table 周辺）の誤操作の余地**を扱う。ジェスチャの文法（押さえる＝めくる／上へ払い＝フォールド／スタックを運ぶ＝ベット／コールのチップを運ぶ＝コール／卓を 2 回叩く＝チェック）は壊さない。テーマ（モノトーン化）は兄弟 issue #66 が担当するので、この子は色に手を入れない。\n\n## 監査で挙がった誤操作の余地と、この子の答え\n\n1. **フォールドが 44px を越えた瞬間に即確定する**（`src/table/Hand.tsx:54-63`）。閾値自体は適切（残す）が、越えた時点でコミットするため、指が滑っただけで席を失う。→ **文法を保ったまま確定を「指を離すまで」に変える**: 移動中はカードが指に追従し、閾値を越えると「フォールド」のラベル（現行の Knock のラベルと同じ文法）を出す。閾値を越えたまま離す＝フォールド、閾値手前で離す＝元に戻る（現行の peek 復帰と同じ）。誤って越えても戻せる。\n2. **コールのチップの当たりが小さい**（`src/table/CallChips.tsx`、54px の円）。親指の最小当たり 44px は満たすが、額に比べて小さい。→ 当たり判定を 72px 以上に広げる（見た目の円はそのまま、ヒットエリアを透明で拡張）。\n3. **オールインの長押し（450ms、`src/screens/Table.tsx:88`）が無文書**。FirstHint は peek・ノック・フォールドしか教えない。→ 運搬中の DragLayer の補助文（`y(800)` の既存枠）に「押さえたまま＝オールイン」を追加する。FirstHint への追加はしない（ヒントは補助まで下げる方針。兄弟 issue「入口フロー」が FirstHint を扱う）。\n4. **ノックの無効条件は現行どおり**（コールが残っているとき・ドラッグ中は無効、`src/screens/Table.tsx:144`）。うまくいっているので**残す**。変更しない。\n5. **ベットの確定ライン**（`useBetDrag.ts`、ラインを越えたら `past`、離して確定）は現行どおり**残す**。ライン越えの触覚（vibrate）と音も残す。\n\n## やること\n\n- 上の 1〜3 を実装する。4〜5 は「現行を残す」という判断をこの issue のコメントに書き残すこと（実装は不要）。\n- `src/table/`（Hand, CallChips, Knock, DragLayer, useBetDrag）と `src/screens/Table.tsx` が主な変更先。CommitLine の演出（lit 状態）は #66 のトークンに乗るので触らない。\n- ギャラリーの 07（ピープ）・08（運搬）は #66 が追加するので、この子は**状態の変化を固定表示で出せるようギャラリーの state を調整するだけでよい**（07 は移動中・08 はライン越え中の `drag` を注入）。#66 が先に着地していたらその追加の上に載せること。\n\n## 制約\n\n- 兄弟 issue（#62 ディーラーモード、#63 確率表示）が `Table.tsx`・`Hand.tsx`・`game/engine.ts` を触る。**着手前に `merge_base_into_branch` で親ブランチの最新を取り込み、競合したら PR 上に解決を書き残すこと**。\n- 色は変えない（#66 の領域）。座標系（390x844 の `ui/design.ts` 文法）は守る。\n- `prefers-reduced-motion` でのフォールバック（`usePrefersReducedMotion`）を壊さないこと。\n- 機能は減らさない。音・バイブの既存の使い分けは保つ。\n\n## 検証\n\n- `npm run typecheck` と `npm test` を通す。フォールドの確定タイミングに触る振る舞いに unit test を足せるなら足す（Hand は DOM コンポーネントなので、閾値判定を純粋関数に切り出して試せる）。\n- 開発ギャラリーで 06/06n/07/08 を目視確認する。\n\n## 受け入れ基準\n\n- 閾値を越えても指を離すまでフォールドは確定せず、越えていない手前で離すと元に戻る。\n- コールチップの当たり判定が 72px 以上になる。\n- オールインの長押しが運搬中の補助文で分かる。\n- ノックの無効条件・ベットの確定ラインは現行のままである。\n- typecheck と test が通る。\n\n## Close condition\n\nこの子の PR が親（#64）のブランチにマージされ、マージ後の HEAD で上の受け入れ基準が差分とテストで確認できたら、この issue を閉じてよいのはこの子自身です。",
+      "content": "Issue #67: 対局面の誤操作を低減する（フォールドの確定タイミング、コールの当たり、オールインの見える化）\n**Labels:** atomaton/in-progress, atomaton/sub-issue, atomaton/launched\n**Sub-issue of:** #64\n\n## 背景\n\n親 issue #64（全体再設計）の葉。監査（親 issue のコメント参照）のうち、**対局面（Table 周辺）の誤操作の余地**を扱う。ジェスチャの文法（押さえる＝めくる／上へ払い＝フォールド／スタックを運ぶ＝ベット／コールのチップを運ぶ＝コール／卓を 2 回叩く＝チェック）は壊さない。テーマ（モノトーン化）は兄弟 issue #66 が担当するので、この子は色に手を入れない。\n\n## 監査で挙がった誤操作の余地と、この子の答え\n\n1. **フォールドが 44px を越えた瞬間に即確定する**（`src/table/Hand.tsx:54-63`）。閾値自体は適切（残す）が、越えた時点でコミットするため、指が滑っただけで席を失う。→ **文法を保ったまま確定を「指を離すまで」に変える**: 移動中はカードが指に追従し、閾値を越えると「フォールド」のラベル（現行の Knock のラベルと同じ文法）を出す。閾値を越えたまま離す＝フォールド、閾値手前で離す＝元に戻る（現行の peek 復帰と同じ）。誤って越えても戻せる。\n2. **コールのチップの当たりが小さい**（`src/table/CallChips.tsx`、54px の円）。親指の最小当たり 44px は満たすが、額に比べて小さい。→ 当たり判定を 72px 以上に広げる（見た目の円はそのまま、ヒットエリアを透明で拡張）。\n3. **オールインの長押し（450ms、`src/screens/Table.tsx:88`）が無文書**。FirstHint は peek・ノック・フォールドしか教えない。→ 運搬中の DragLayer の補助文（`y(800)` の既存枠）に「押さえたまま＝オールイン」を追加する。FirstHint への追加はしない（ヒントは補助まで下げる方針。兄弟 issue「入口フロー」が FirstHint を扱う）。\n4. **ノックの無効条件は現行どおり**（コールが残っているとき・ドラッグ中は無効、`src/screens/Table.tsx:144`）。うまくいっているので**残す**。変更しない。\n5. **ベットの確定ライン**（`useBetDrag.ts`、ラインを越えたら `past`、離して確定）は現行どおり**残す**。ライン越えの触覚（vibrate）と音も残す。\n\n## やること\n\n- 上の 1〜3 を実装する。4〜5 は「現行を残す」という判断をこの issue のコメントに書き残すこと（実装は不要）。\n- `src/table/`（Hand, CallChips, Knock, DragLayer, useBetDrag）と `src/screens/Table.tsx` が主な変更先。CommitLine の演出（lit 状態）は #66 のトークンに乗るので触らない。\n- ギャラリーの 07（ピープ）・08（運搬）は #66 が追加するので、この子は**状態の変化を固定表示で出せるようギャラリーの state を調整するだけでよい**（07 は移動中・08 はライン越え中の `drag` を注入）。#66 が先に着地していたらその追加の上に載せること。\n\n## 制約\n\n- 兄弟 issue（#62 ディーラーモード、#63 確率表示）が `Table.tsx`・`Hand.tsx`・`game/engine.ts` を触る。**着手前に `merge_base_into_branch` で親ブランチの最新を取り込み、競合したら PR 上に解決を書き残すこと**。\n- 色は変えない（#66 の領域）。座標系（390x844 の `ui/design.ts` 文法）は守る。\n- `prefers-reduced-motion` でのフォールバック（`usePrefersReducedMotion`）を壊さないこと。\n- 機能は減らさない。音・バイブの既存の使い分けは保つ。\n\n## 検証\n\n- `npm run typecheck` と `npm test` を通す。フォールドの確定タイミングに触る振る舞いに unit test を足せるなら足す（Hand は DOM コンポーネントなので、閾値判定を純粋関数に切り出して試せる）。\n- 開発ギャラリーで 06/06n/07/08 を目視確認する。\n\n## 受け入れ基準\n\n- 閾値を越えても指を離すまでフォールドは確定せず、越えていない手前で離すと元に戻る。\n- コールチップの当たり判定が 72px 以上になる。\n- オールインの長押しが運搬中の補助文で分かる。\n- ノックの無効条件・ベットの確定ラインは現行のままである。\n- typecheck と test が通る。\n\n## Close condition\n\nこの子の PR が親（#64）のブランチにマージされ、マージ後の HEAD で上の受け入れ基準が差分とテストで確認できたら、この issue を閉じてよいのはこの子自身です。",
       "atoma_metadata": {
         "author": "github-actions[bot]",
         "created_at": "2026-12-11T02:28:02Z",
@@ -757,12 +757,12 @@
           }
         }
       ],
-      "reasoning_content": "The worktree now holds conflict markers (the tool merged). I need to resolve each file by writing my intended content (parent + my edits). I have the exact intended content — I wrote it before. The files now contain markers. I should rewrite each with my intended final content, then commit_and_push with resolved_paths.\n\nMy intended contents are what I wrote earlier (the current versions before conflict markers). I still have them in this conversation; rewrite each file. CallChips was not conflicted (it kept? it was also changed... only 4 files conflicted; CallChips and foldThreshold files were merged fine — wait CallChips also differs between main and branch? #66 didn't touch CallChips apparently... but I changed it relative to main too. Anyway it's fine).\n\nAlso check the other non-conflicted files still hold my content (foldThreshold*, CallChips). Verify quickly after rewriting.\n\nRewrite the 4 files with the exact content I wrote earlier.",
-      "finish_reason": "tool_calls",
       "atoma_metadata": {
-        "github_comment_id": 7608298473,
-        "agent": "atomaton"
-      }
+        "agent": "atomaton",
+        "github_comment_id": 7608298473
+      },
+      "reasoning_content": "The worktree now holds conflict markers (the tool merged). I need to resolve each file by writing my intended content (parent + my edits). I have the exact intended content — I wrote it before. The files now contain markers. I should rewrite each with my intended final content, then commit_and_push with resolved_paths.\n\nMy intended contents are what I wrote earlier (the current versions before conflict markers). I still have them in this conversation; rewrite each file. CallChips was not conflicted (it kept? it was also changed... only 4 files conflicted; CallChips and foldThreshold files were merged fine — wait CallChips also differs between main and branch? #66 didn't touch CallChips apparently... but I changed it relative to main too. Anyway it's fine).\n\nAlso check the other non-conflicted files still hold my content (foldThreshold*, CallChips). Verify quickly after rewriting.\n\nRewrite the 4 files with the exact content I wrote earlier.",
+      "finish_reason": "tool_calls"
     },
     {
       "role": "tool",
@@ -921,16 +921,177 @@
       "role": "tool",
       "content": "{\"number\":73,\"url\":\"https://github.com/yuma-seno/palm/pull/73\",\"base\":\"atomaton/issue-64\",\"validation_dispatched\":true}",
       "tool_call_id": "chatcmpl-tool-b7f697dda71f55e5"
+    },
+    {
+      "role": "user",
+      "content": "PR #73: 対局面の誤操作を低減する（フォールドは指を離すまで確定しない・コールの当たり72px・オールインの見える化）\n**Labels:** atomaton/in-progress\n**Linked Issue:** #67\n\n/reviewer\n\nPart of #67\n## 変更内容\n\n監査（#64）で挙がった対局面の誤操作の余地のうち、3 点を実装しました。ジェスチャの文法（押さえる＝めくる／上へ払い＝フォールド）は変えていません。\n\n### 1. フォールドは指を離すまで確定しない（`src/table/Hand.tsx`）\n\n- 従来は閾値（44px）を越えた瞬間にフォールドが確定し、指が滑っただけで席を失っていました。\n- 変更後: 閾値を越えるとフォールドが**アーム**され、「フォールド」のラベル（Knock のラベルと同じ文法 — 34px・`var(--acc)`・中央寄り）が出てカードが指に追従します（上限 150px）。**閾値を越えたまま指を離すと確定**、**手前で離すと元に戻る**（peek 復帰と同じ動線）。pointercancel では確定しません。\n- 閾値判定は `src/table/foldThreshold.ts` に純粋関数として切り出し、unit test（`src/table/foldThreshold.test.ts`）を追加しました。閾値 44 は変えていません。\n- 触覚: 閾値越えはベットの確定ラインと同じ `vibrate('light')`。確定時の `heavy`＋`sound.flip()` は従来どおり `Table.fold()` が鳴らします。\n\n### 2. コールチップの当たり判定を 72px に（`src/table/CallChips.tsx`）\n\n- 見た目の円（54px）とラベル・チップの位置は動かさず、透明な当たり判定を 72px に広げました（親指の最小 44px を余裕を持って満たす）。\n\n### 3. オールインの長押しを見える化（`src/table/DragLayer.tsx`）\n\n- 運搬中の補助文（`y(800)` の既存枠）に「押さえたままにするとオールイン」を追加。FirstHint は触っていません（ヒントは補助まで、という方針に従う）。\n\n### ギャラリー（`src/dev/Gallery.tsx`）\n\n- `07f`（フォールドのアーム状態）と `08p`（ライン越え中）を追加。#66 が着地させた `07`（ピープ）・`08`（運搬）はそのまま残し、新しい状態は隣のキーに置きました。\n\n### 現行を残す判断（issue の 4・5）\n\n- **ノックの無効条件**（コールが残っているとき・ドラッグ中は無効、`src/screens/Table.tsx`）はうまくいっているので**そのまま**。\n- **ベットの確定ライン**（`useBetDrag.ts` のライン越え→ `past` → 離して確定、vibrate と音つき）も**そのまま**。\n\n## 検証\n\n- `npm run typecheck`（4 プロジェクト）と `npm test`（21 ファイル・164 件、新規 2 件を含む）が通っています。\n- 閾値判定は unit test で検証しました。ギャラリーの 06/06n/07/07f/08/08p の**目視確認はこの run ではできません**（ブラウザが使えないため） — レビュー時に開発ビルドでご確認ください。\n- `prefers-reduced-motion` 下では、アーム中もカードが指に追従します（直接操作なのでアニメーションではない）が、復帰・確定の演出は従来の `still` の扱いに従います。\n\n## 競合の解決\n\n兄弟 issue の着地済み変更は親ブランチから取り込んだ上で着手したため、Hand/Table/DragLayer/Gallery の 4 ファイルで #66 側の変更と重なり、ブランチ作成時に競合が出ました。**本変更側の内容で解決済み**です（#66 の変更は土台に取り込み済みなので、実質「#66 の上に本変更を載せた」状態）。\n---\n_Opened by [`atomaton`](https://github.com/yuma-seno/palm/actions/runs/48701463266)_\n",
+      "atoma_metadata": {
+        "author": "github-actions[bot]",
+        "created_at": "2026-12-11T03:03:38Z",
+        "event_type": "pr_opened",
+        "id": "pr-73",
+        "layer": "github-context",
+        "source": "github"
+      }
+    },
+    {
+      "role": "user",
+      "content": "/atomaton\n\n修正が必要な点が3つあります。フォールドの確定タイミングそのもの（閾値44はそのまま、越えたらアーム、離して確定、手前で戻る、`pointercancel` では確定しない）は `src/table/Hand.tsx` の実装と `src/table/foldThreshold.ts` の純粋関数で確認でき、`atomaton-check` は HEAD で success です。コールチップの当たり判定も、外側の div が 72×72（`src/table/CallChips.tsx:28-31`）で受けているので 72px を満たしています。以下は「見える化」の実装漏れです。\n\n1. アーム中の「フォールド」ラベルが、指に追従して上がるカードの下に隠れます。ラベルは `src/table/Hand.tsx:147-162` で、カードを乗せている `motion.div`（`src/table/Hand.tsx:163`、`animate={{ y: folded ? 0 : ride }}`）より前に置かれています。同じスタッキング文脈では後の兄弟が上に描かれるので、不透明なカード面がラベルの上に来ます。座標で見ると、アームした瞬間は `ride` が travel と同じ 45 なのでカード上端は約 -46、ラベルの箱は `top: -64` から約41px（-64〜-23）にあり、語の下半分はすでにカードに隠れます。travel が 65 を越えると語全体がカードの裏に回り、`RIDE` の上限 150 までそのままです。越えたことが一番伝わる場面でラベルが見えません。求める修正は、ラベルをカードと同じ `ride` の変換の内側に置いてカード上端から一定距離上を保つ（riding する `motion.div` の子にして `top: -64`）か、ラベルにカードより上の重なり順と `ride` ぶんの持ち上げを与えることです。\n\n2. 「押さえたままにするとオールイン」が、コールを運んでいるときにも出ます。`src/table/DragLayer.tsx:70-88` の補助文は、ベット運搬とコール運搬の両方で描かれます（`src/screens/Table.tsx:185-189` は `drag.kind` を見ずに `DragLayer` を出しています）。長押しのタイマーは `grabStack`（`src/screens/Table.tsx:98-104`）だけが張り、`grabCall`（`src/screens/Table.tsx:106-110`）は張りません。`promoteToAllIn` も `current.kind !== 'bet'` なら即 return します（`src/table/useBetDrag.ts:101-106`）。コールのチップを押さえても何も起きないのに、画面は「オールインになる」と言います。さらに `kind: 'allin'` に昇格した後も同じ文が残り、すでに終わった操作を促します。求める修正は、この一行を `drag.kind === 'bet'` のときだけ出すことです。コール運搬と昇格後の両方が同時に直ります。\n\n3. 2行になった補助文が、下端のセーフエリアに掛かります。`src/table/DragLayer.tsx:78` の枠は `top: y(800)` のまま `lineHeight: 1.7` が入り、行が1つ増えました。`y()` は 844 の座標系なので、11px × 1.7 の2行は 800 から約 837 まで下がります。`src/ui/design.ts:15` の `SAFE_BOTTOM = 34` は 810 より下をセーフエリアとして空ける約束で、`thumb()` もそこを基準にしています。ほかの下端の文は `y(774)`〜`y(786)` の1行に収まっています（`src/screens/Home.tsx:91`、`src/screens/SeatWait.tsx:118`、`src/screens/AfterGame.tsx:81`）。インストールした iOS では、追加した行がホームインジケータの帯に入ります。求める修正は、枠を上げて2行とも 810 より上に収めることです（2行で約37px なので `top: y(772)` 前後）。追加行を既存行の上に置く形でも構いません。\n\n確認できていないことがあります。この run ではブラウザを使えないため、開発ギャラリー（`07`・`07f`・`08`・`08p`）の描画は見ていません。上の1と3は、コードの重なり順と `ui/design.ts` の座標から出したもので、実機での目視をお願いします。\n\nブロックではありませんが、PR 本文の「閾値越えはベットの確定ラインと同じ `vibrate('light')`」は、ベットのラインが `vibrate('medium')` ＋ `sound.chip()`（`src/screens/Table.tsx:68-71`）なので同じではありません。実装が `light` なのは軽い合図として妥当なので、本文の記述だけ直しておいてください。\n\n\n---\n_Tokens: 739000 total (708087 prompt + 30913 completion, 664121 of the prompt cached)_\n_run by [reviewer](https://github.com/yuma-seno/palm/actions/runs/48703085744) · [metrics](https://github.com/yuma-seno/palm/blob/atomaton-data/metrics/report.md)_",
+      "atoma_metadata": {
+        "author": "github-actions[bot]",
+        "created_at": "2026-12-11T03:08:25Z",
+        "event_type": "pr_comment",
+        "id": 7608391565,
+        "layer": "github-context",
+        "source": "github"
+      }
+    },
+    {
+      "role": "user",
+      "content": "```diff\ndiff --git a/src/dev/Gallery.tsx b/src/dev/Gallery.tsx\nindex 735c39f..468ff9d 100644\n--- a/src/dev/Gallery.tsx\n+++ b/src/dev/Gallery.tsx\n@@ -22,6 +22,10 @@ import type { PlayerStats } from '../../game/stats'\n  * with nothing to call, which is the only state where a knock is a check — the\n  * gesture needs somewhere to be exercised.\n  *\n+ * 07f and 08p are the states issue #67's changes hold open: the fold carry\n+ * armed past the threshold (`arm`) and a carry past the confirm line\n+ * (`past`). They sit beside 07 and 08 so the states #66 added keep their keys.\n+ *\n  * The state below is the Room's own `ClientState`: a screen added here cannot be\n  * given a field the server does not send.\n  */\n@@ -106,6 +110,9 @@ const screens: Record<string, ReactNode> = {\n   '07': (\n     <Table state={{ ...idle, isTurn: true }} peek showHint={false} onAction={noop} onHintDone={noop} />\n   ),\n+  '07f': (\n+    <Table state={{ ...idle, isTurn: true }} arm showHint={false} onAction={noop} onHintDone={noop} />\n+  ),\n   '08': (\n     <Table\n       state={{ ...idle, isTurn: true }}\n@@ -115,6 +122,15 @@ const screens: Record<string, ReactNode> = {\n       onHintDone={noop}\n     />\n   ),\n+  '08p': (\n+    <Table\n+      state={{ ...idle, isTurn: true }}\n+      carried={{ drag: { kind: 'bet', x: 195, y: 300, amount: 375, past: true }, from: { x: 348, y: 792 } }}\n+      showHint={false}\n+      onAction={noop}\n+      onHintDone={noop}\n+    />\n+  ),\n   '09': (\n     <Showdown\n       onLeave={noop}\ndiff --git a/src/screens/Table.tsx b/src/screens/Table.tsx\nindex 3824e84..2eaa579 100644\n--- a/src/screens/Table.tsx\n+++ b/src/screens/Table.tsx\n@@ -28,6 +28,7 @@ export function Table({\n   onAction,\n   onHintDone,\n   peek,\n+  arm,\n   carried,\n }: {\n   state: TableState\n@@ -36,13 +37,15 @@ export function Table({\n   onHintDone: () => void\n   /** Dev gallery only: hold the hand's lifted state open without a gesture. */\n   peek?: boolean\n+  /** Dev gallery only: hold the armed fold carry open without a gesture. */\n+  arm?: boolean\n   /** Dev gallery only: show chips mid-carry, as if a drag were running. */\n   carried?: { drag: DragView; from: { x: number; y: number } }\n }) {\n   const root = useRef<HTMLDivElement>(null)\n   const [lineY, setLineY] = useState(500)\n   const [heldPeek, setPeeking] = useState(false)\n-  const peeking = peek ?? heldPeek\n+  const peeking = peek ?? arm ?? heldPeek\n   const [folded, setFolded] = useState(false)\n   const grabFrom = useRef({ x: 0, y: 0 })\n   const longPress = useRef(0)\n@@ -173,6 +176,7 @@ export function Table({\n           folded={folded}\n           dimmed={carrying}\n           peek={peek}\n+          arm={arm}\n           onPeek={setPeeking}\n           onFold={fold}\n         />\ndiff --git a/src/table/CallChips.tsx b/src/table/CallChips.tsx\nindex c0491f1..9b1b040 100644\n--- a/src/table/CallChips.tsx\n+++ b/src/table/CallChips.tsx\n@@ -5,6 +5,10 @@ import { formatAmount } from '../game'\n /**\n  * The call, with the exact chips already pulled out of your stack and waiting\n  * under the thumb (spec §4, 06): no number to type, no menu to open.\n+ *\n+ * The circle that shows is 54px; the ring that listens is 72px (issue #67).\n+ * The visible chips keep their size, and the hit area grows around them\n+ * transparently — a thumb's worth of margin on a gesture this small.\n  */\n export function CallChips({\n   amount,\n@@ -21,17 +25,17 @@ export function CallChips({\n         position: 'absolute',\n         left: x(314),\n         top: thumb(CALL_Y),\n-        width: 54,\n-        height: 54,\n-        marginLeft: -27,\n-        marginTop: -27,\n+        width: 72,\n+        height: 72,\n+        marginLeft: -36,\n+        marginTop: -36,\n       }}\n     >\n       <div\n         className=\"grab\"\n         style={{\n           position: 'absolute',\n-          inset: 0,\n+          inset: 9,\n           borderRadius: '50%',\n           background: 'rgba(241,241,239,0.06)',\n           border: '1px dashed rgba(241,241,239,0.45)',\n@@ -40,8 +44,8 @@ export function CallChips({\n       <div\n         style={{\n           position: 'absolute',\n-          left: 27,\n-          top: 35,\n+          left: 36,\n+          top: 44,\n           transform: 'translate(-50%, -50%)',\n         }}\n       >\n@@ -52,7 +56,7 @@ export function CallChips({\n           position: 'absolute',\n           left: 0,\n           right: 0,\n-          top: -23,\n+          top: -14,\n           textAlign: 'center',\n           fontSize: 13,\n           whiteSpace: 'nowrap',\ndiff --git a/src/table/DragLayer.tsx b/src/table/DragLayer.tsx\nindex 9b4648d..c72e5cd 100644\n--- a/src/table/DragLayer.tsx\n+++ b/src/table/DragLayer.tsx\n@@ -67,6 +67,9 @@ export function DragLayer({ drag, from }: { drag: DragView; from: { x: number; y\n         </svg>\n       )}\n \n+      {/* The all-in long press is spoken here, in the carry, where it happens\n+          (issue #67). FirstHint keeps to peek, knock and fold: hints stay\n+          auxiliary and never grow a fourth frame. */}\n       <div\n         style={{\n           position: 'absolute',\n@@ -75,10 +78,13 @@ export function DragLayer({ drag, from }: { drag: DragView; from: { x: number; y\n           top: y(800),\n           textAlign: 'center',\n           fontSize: 11,\n+          lineHeight: 1.7,\n           color: 'var(--fg-50)',\n         }}\n       >\n         ラインを越えると確定 ・ 手前で離すと戻る\n+        <br />\n+        押さえたままにするとオールイン\n       </div>\n     </div>\n   )\ndiff --git a/src/table/Hand.tsx b/src/table/Hand.tsx\nindex 26f5aa0..ed95df5 100644\n--- a/src/table/Hand.tsx\n+++ b/src/table/Hand.tsx\n@@ -1,8 +1,10 @@\n-import { useRef, useState } from 'react'\n+import { useEffect, useRef, useState } from 'react'\n import { motion } from 'motion/react'\n import { CardBack, CardFace } from '../ui/Card'\n import { thumb, x, HAND_CY } from '../ui/design'\n import { usePrefersReducedMotion } from '../ui/usePrefersReducedMotion'\n+import { vibrate } from '../haptics'\n+import { foldArmed } from './foldThreshold'\n import type { Card } from '../game'\n \n const W = 96\n@@ -18,9 +20,18 @@ const REST = [\n   { x: 0, y: 0, rotate: 7, scale: 1 },\n ]\n \n+/** How far the cards ride the finger before the ride is capped, in px. */\n+const RIDE = 150\n+/** The gallery's fixed armed carry holds the cards this far up. */\n+const ARMED_LIFT = 120\n+\n /**\n  * Your two cards: pressed to see them, carried up to fold (spec §4, 07 and §5).\n  * Neither hands the screen a button — the gesture is the thing.\n+ *\n+ * Crossing the fold threshold does not commit (issue #67): it only arms the\n+ * fold — the word shows and the cards ride the finger — and the commit waits\n+ * for the finger to lift. Released short of the line, the carry comes back.\n  */\n export function Hand({\n   cards,\n@@ -29,6 +40,7 @@ export function Hand({\n   onPeek,\n   onFold,\n   peek: fixedPeek,\n+  arm: fixedArm,\n }: {\n   cards: Card[]\n   folded: boolean\n@@ -37,42 +49,73 @@ export function Hand({\n   onFold: () => void\n   /** Dev gallery only: hold the lifted state open without a gesture. */\n   peek?: boolean\n+  /** Dev gallery only: hold the armed fold carry open without a gesture. */\n+  arm?: boolean\n }) {\n   const [holding, setHolding] = useState(false)\n-  // A fixed peek (the dev gallery) is a picture, not a movement: it shows the\n+  const [armed, setArmed] = useState(false)\n+  const [riding, setRiding] = useState(0)\n+  // A fixed state (the dev gallery) is a picture, not a movement: it shows the\n   // lifted arrangement even when reduced motion would keep the cards in place.\n-  const peeking = fixedPeek ?? holding\n+  const peeking = fixedPeek ?? fixedArm ?? holding\n   // Lifting a card is the one movement rule 6 replaces; the face still comes\n   // in on a 120ms crossfade, so pressing is as legible as it was.\n   const still = usePrefersReducedMotion()\n+  const armed$ = useRef(false)\n+  const armedNow = fixedArm ?? armed\n+  // The fixed armed carry holds the cards partway up the finger's line.\n+  const ride = fixedArm ? ARMED_LIFT : riding\n   const origin = useRef<number | null>(null)\n   const folded$ = useRef(false)\n   folded$.current = folded\n \n+  // After a fold the ride is spent; a dealt hand starts from the felt again.\n+  useEffect(() => {\n+    if (!folded) setRiding(0)\n+  }, [folded])\n+\n   const start = (event: React.PointerEvent) => {\n     if (folded) return\n     event.currentTarget.setPointerCapture(event.pointerId)\n     origin.current = event.clientY\n+    armed$.current = false\n+    setArmed(false)\n+    setRiding(0)\n     setHolding(true)\n     onPeek(true)\n   }\n \n   const move = (event: React.PointerEvent) => {\n     if (origin.current === null || folded$.current) return\n-    // Upward travel is a fold; staying put is a peek. The threshold is far\n-    // enough that a thumb resting on the cards never folds them by accident.\n-    if (origin.current - event.clientY > 44) {\n-      origin.current = null\n-      setHolding(false)\n-      onPeek(false)\n-      onFold()\n+    // Upward travel is a fold carry; staying put is a peek. The threshold is\n+    // far enough that a thumb resting on the cards never folds them by\n+    // accident, and passing it only arms — release makes the decision.\n+    const travel = origin.current - event.clientY\n+    const past = foldArmed(travel)\n+    if (past && !armed$.current) {\n+      // Crossing the line is worth the same light tap the bet line gives; the\n+      // heavy beat and the flip stay with the commit itself.\n+      vibrate('light')\n     }\n+    armed$.current = past\n+    setArmed(past)\n+    if (travel > 0) setRiding(Math.min(travel, RIDE))\n   }\n \n-  const end = () => {\n+  const settle = (commit: boolean) => {\n+    // A cancelled pointer never commits: only a lifted finger past the line does.\n+    const decided = commit && origin.current !== null && armed$.current && !folded$.current\n     origin.current = null\n+    armed$.current = false\n+    setArmed(false)\n     setHolding(false)\n     onPeek(false)\n+    if (decided) {\n+      // The ride eases out with the fold itself; resetting it here would snap.\n+      onFold()\n+    } else {\n+      setRiding(0)\n+    }\n   }\n \n   const target = (index: number) => {\n@@ -80,7 +123,8 @@ export function Hand({\n       if (still) return { ...REST[index], opacity: 0 }\n       return { y: -320, rotate: index === 0 ? -22 : 20, scale: 1, opacity: 0 }\n     }\n-    if (peeking && (!still || fixedPeek !== undefined)) return { ...PEEK[index], opacity: 1 }\n+    if (peeking && (!still || fixedPeek !== undefined || fixedArm !== undefined))\n+      return { ...PEEK[index], opacity: 1 }\n     return { ...REST[index], opacity: 1 }\n   }\n \n@@ -97,35 +141,60 @@ export function Hand({\n       }}\n       onPointerDown={start}\n       onPointerMove={move}\n-      onPointerUp={end}\n-      onPointerCancel={end}\n+      onPointerUp={() => settle(true)}\n+      onPointerCancel={() => settle(false)}\n     >\n-      {cards.map((card, index) => (\n-        <motion.div\n-          key={index}\n-          animate={target(index)}\n-          transition={{\n-            duration: still ? 0.12 : folded ? 0.22 : peeking ? 0.24 : 0.18,\n-            ease: folded ? [0.4, 0, 0.7, 0.2] : [0.2, 0, 0, 1],\n+      {armedNow && (\n+        <div\n+          style={{\n+            position: 'absolute',\n+            left: -42,\n+            width: 180,\n+            top: -64,\n+            textAlign: 'center',\n+            fontSize: 34,\n+            color: 'var(--acc)',\n+            whiteSpace: 'nowrap',\n           }}\n-          style={{ position: 'absolute', left: index * 84, top: 0, width: W, height: H }}\n         >\n+          フォールド\n+        </div>\n+      )}\n+      <motion.div\n+        animate={{ y: folded ? 0 : ride }}\n+        transition={{\n+          duration: folded ? 0.22 : still ? 0 : 0.16,\n+          ease: [0.2, 0, 0, 1],\n+        }}\n+        style={{ position: 'absolute', inset: 0 }}\n+      >\n+        {cards.map((card, index) => (\n           <motion.div\n-            animate={{ opacity: peeking ? 0 : 1 }}\n-            transition={{ duration: 0.12 }}\n-            style={{ position: 'absolute', inset: 0 }}\n-          >\n-            <CardBack width={W} dim={dimmed && !peeking ? 0.45 : 1} />\n-          </motion.div>\n-          <motion.div\n-            animate={{ opacity: peeking ? 1 : 0 }}\n-            transition={{ duration: 0.12 }}\n-            style={{ position: 'absolute', inset: 0 }}\n+            key={index}\n+            animate={target(index)}\n+            transition={{\n+              duration: still ? 0.12 : folded ? 0.22 : peeking ? 0.24 : 0.18,\n+              ease: folded ? [0.4, 0, 0.7, 0.2] : [0.2, 0, 0, 1],\n+            }}\n+            style={{ position: 'absolute', left: index * 84, top: 0, width: W, height: H }}\n           >\n-            <CardFace rank={card.rank} suit={card.suit} width={W} />\n+            <motion.div\n+              animate={{ opacity: peeking ? 0 : 1 }}\n+              transition={{ duration: 0.12 }}\n+              style={{ position: 'absolute', inset: 0 }}\n+            >\n+              <CardBack width={W} dim={dimmed && !peeking ? 0.45 : 1} />\n+            </motion.div>\n+            <motion.div\n+              animate={{ opacity: peeking ? 1 : 0 }}\n+              transition={{ duration: 0.12 }}\n+              style={{ position: 'absolute', inset: 0 }}\n+            >\n+              <CardFace rank={card.rank} suit={card.suit} width={W} />\n+            </motion.div>\n           </motion.div>\n-        </motion.div>\n-      ))}\n+        ))}\n+      </motion.div>\n     </div>\n   )\n }\ndiff --git a/src/table/foldThreshold.test.ts b/src/table/foldThreshold.test.ts\nnew file mode 100644\nindex 0000000..39122de\n--- /dev/null\n+++ b/src/table/foldThreshold.test.ts\n@@ -0,0 +1,14 @@\n+import { describe, expect, it } from 'vitest'\n+import { FOLD_THRESHOLD, foldArmed } from './foldThreshold'\n+\n+describe('foldArmed', () => {\n+  it('arms only past the threshold, never at it', () => {\n+    expect(foldArmed(FOLD_THRESHOLD)).toBe(false)\n+    expect(foldArmed(FOLD_THRESHOLD + 1)).toBe(true)\n+  })\n+\n+  it('a resting thumb or a downward travel never arms', () => {\n+    expect(foldArmed(0)).toBe(false)\n+    expect(foldArmed(-30)).toBe(false)\n+  })\n+})\ndiff --git a/src/table/foldThreshold.ts b/src/table/foldThreshold.ts\nnew file mode 100644\nindex 0000000..ca4f473\n--- /dev/null\n+++ b/src/table/foldThreshold.ts\n@@ -0,0 +1,12 @@\n+/**\n+ * The fold carry is decided when the finger lifts, not when the travel passes\n+ * the line (issue #67): past the threshold the fold only arms — the word shows\n+ * and the cards ride the finger — and a release past the line commits. A thumb\n+ * that slid too far can come back and release short to keep the seat.\n+ */\n+export const FOLD_THRESHOLD = 44\n+\n+/** Whether an upward travel, in px, has gone far enough to arm the fold. */\n+export function foldArmed(travelUp: number): boolean {\n+  return travelUp > FOLD_THRESHOLD\n+}\n```",
+      "atoma_metadata": {
+        "author": "github",
+        "created_at": "2026-12-11T03:08:41Z",
+        "event_type": "pr_diff",
+        "id": "pr-73-diff",
+        "layer": "github-context",
+        "sha": "32de87c3",
+        "source": "github"
+      }
+    },
+    {
+      "role": "user",
+      "content": "The people you may call in your closing message: @yuma-seno. @yuma-seno is the one this work belongs to.\n\nA closing message calls at most one thing: one agent, as a line holding nothing but `/name`; or one of those people, as a single `@login`; or nobody, and the machinery tells the person this work belongs to. A mention of one of them is a call — write one only when you are handing the work to them. Two calls, an agent and a person or two of either, are refused: the message is posted with its mentions left as text, nothing in it is started, and the machinery makes the call itself."
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "chatcmpl-tool-adf2d4caf818ce93",
+          "type": "function",
+          "function": {
+            "name": "edit",
+            "arguments": "{\"new_string\": \"      <motion.div\\n        animate={{ y: folded ? 0 : ride }}\\n        transition={{\\n          duration: folded ? 0.22 : still ? 0 : 0.16,\\n          ease: [0.2, 0, 0, 1],\\n        }}\\n        style={{ position: 'absolute', inset: 0 }}\\n      >\\n        {/* The word rides with the cards: it sits a fixed distance above the\\n            card tops, so crossing the line always shows it, never under them. */}\\n        {armedNow && (\\n          <div\\n            style={{\\n              position: 'absolute',\\n              left: 0,\\n              width: 180,\\n              top: -64,\\n              textAlign: 'center',\\n              fontSize: 34,\\n              color: 'var(--acc)',\\n              whiteSpace: 'nowrap',\\n            }}\\n          >\\n            フォールド\\n          </div>\\n        )}\\n        {cards.map((card, index) => (\", \"old_string\": \"      {armedNow && (\\n        <div\\n          style={{\\n            position: 'absolute',\\n            left: -42,\\n            width: 180,\\n            top: -64,\\n            textAlign: 'center',\\n            fontSize: 34,\\n            color: 'var(--acc)',\\n            whiteSpace: 'nowrap',\\n          }}\\n        >\\n          フォールド\\n        </div>\\n      )}\\n      <motion.div\\n        animate={{ y: folded ? 0 : ride }}\\n        transition={{\\n          duration: folded ? 0.22 : still ? 0 : 0.16,\\n          ease: [0.2, 0, 0, 1],\\n        }}\\n        style={{ position: 'absolute', inset: 0 }}\\n      >\\n        {cards.map((card, index) => (\", \"path\": \"src/table/Hand.tsx\"}"
+          }
+        },
+        {
+          "id": "chatcmpl-tool-9152625dcbc161af",
+          "type": "function",
+          "function": {
+            "name": "edit",
+            "arguments": "{\"new_string\": \"    if (past && !armed$.current) {\\n      // A light tap says the line is crossed; the heavy beat and the flip stay\\n      // with the commit itself.\\n      vibrate('light')\\n    }\", \"old_string\": \"    if (past && !armed$.current) {\\n      // Crossing the line is worth the same light tap the bet line gives; the\\n      // heavy beat and the flip stay with the commit itself.\\n      vibrate('light')\\n    }\", \"path\": \"src/table/Hand.tsx\"}"
+          }
+        }
+      ],
+      "reasoning_content": "I'm the run on PR #73 (reviewer gave 3 fixes). I need to fix:\n\n1. Label hidden behind cards: put the label inside the riding motion.div as a child with top: -64, so it rides with the cards and stays above cards (rendered after? Inside the riding div, label should be before cards in DOM but positioned above; stacking within same context: later siblings paint on top. Cards are opaque and occupy top:0.. within the riding div. Label at top:-64 (outside cards box) — no overlap spatially if it rides with the cards. Reviewer suggested: \"riding する motion.div の子にして top: -64\" — that fixes both overlap and ride. But at small travel (45), label top = -64 + ride → -19; cards top = ride(45) + PEEK y(15)... hmm. Cards within riding div are at their own animate positions (PEEK y≈15, but scaled 118/96≈1.23, so card top ≈ 15 - something). Label box height ~41px (fontSize 34 * lineheight ~1.2). Label at top -64+ride: at ride=45 → top=-19, bottom ≈ +22 → cards start around y=15*... card top edge: cards have height 138, y animate 15, scale 1.23 around center? Motion scale transforms around center (50% 50%). Card top = 15 + (138*(1-1.23)/2) = 15 - 16 = -1 → at ride 45, top ≈ 44. Label bottom ≈ 22 < 44. OK no overlap at ride=45. At ride=150: label top=86, bottom≈127, cards top≈149. Fine — label stays ~22px above card top consistently since both ride together. Good.\n\nBut wait — at ride=0 (just before armed? armed implies ride>=45 anyway since armed = past threshold and riding only set when travel>0; armedNow fixed gallery ride=120). Good.\n\nAlso the label should be above in z? Within the riding div, put label as first child — cards painted after, but they don't overlap spatially now. Fine.\n\n2. DragLayer: show all-in line only when drag.kind === 'bet'. Also keep first line for call carry? The reviewer says: \"この一行を drag.kind === 'bet' のときだけ出す\" — the all-in line only for bet. The existing first line stays for both (it's about the line, relevant for bet; for call carry, is the line relevant? Call drag also crosses line to commit? callAmount carry: past matters too (commit when past line?). Keep first line as-is; conditionally render the all-in line:\n\n```tsx\n{drag.kind === 'bet' && (\n  <>\n    <br />\n    押さえたままにするとオールイン\n  </>\n)}\n```\n\nFor fixed carried (gallery), kind: 'bet' in both 08 and 08p → line shows. Good.\n\n3. Move frame up: top: y(800) → y(772). Two lines ~37px: 11*1.7*2 = 37.4 → 772+37 = 809 ≤ 810. Reviewer suggested y(772). But careful: for call carry (single line after fix? No — call carry still shows first line only, single line ~19px at y772..791, fine). Also does it collide with anything? Stack at FEET 792 region... the text is centered horizontally full width; chips at FEET 792. Other bottom texts at y(774)-786 single line. y(772) two lines ending 809. OK use y(772).\n\nWait — but with lineHeight 1.7 and 2 lines = 37.4px; from 772 → 809.4. Slightly over? 772+37.4=809.4 < 810. OK. Maybe y(770) to be safe. Reviewer said \"y(772) 前後\". Use y(770) — top 770, ends 807.4. Fine.\n\n4. PR body fix: change \"ベットの確定ラインと同じ vibrate('light')\" wording. Update PR body via update_pr (keep machinery tags; must not include the /reviewer line etc.). I need to rewrite body: replace that sentence. The body content I passed originally — I must reproduce it minus forbidden parts (the machinery keeps /reviewer line, Part of #67, Opened by footnote; I must not include those). My original body included \"### 触覚: ... ベットの確定ラインと同じ light\". Rewrite that bullet: \"触覚: 閾値越えは軽い合図として vibrate('light')（ベットの確定ラインは medium＋音で、別の強さ）。確定時の heavy＋sound.flip() は従来どおり Table.fold() が鳴らします。\"\n\nAlso the comment in Hand says \"Crossing the line is worth the same light tap the bet line gives\" — inaccurate; fix comment: \"A light tap says the line is crossed; the heavy beat and the flip stay with the commit itself.\"\n\nThen run typecheck+test, commit_and_push, then... I'm on a PR run. After fixing, end with report? On a PR run, outcome is re-review: create_pr is already open; commit_and_push then the machinery? Per role: reviewer gave fixes; I'm the run on PR #73 — I should apply fixes, validate, commit, push, and end with /reviewer line to request re-review. Yes — dispatch reviewer again with slash line.\n\nAlso should I update PR body via update_pr (allowed for me; pull_number 73).\n\nLet me apply edits.\n\nEdit 1 — Hand.tsx: move label inside riding motion.div. Current structure:\n\n```tsx\n      {armedNow && (\n        <div ... フォールド </div>\n      )}\n      <motion.div animate={{ y: folded ? 0 : ride }} ...>\n        {cards.map(...)}\n      </motion.div>\n```\n\nNew:\n\n```tsx\n      <motion.div animate={{ y: folded ? 0 : ride }} ...>\n        {armedNow && (\n          <div style={{ position:'absolute', left:-42, width:180, top:-64, ... }}>フォールド</div>\n        )}\n        {cards.map(...)}\n      </motion.div>\n```\n\nWait: left -42 relative to riding div (inset 0 of container width 96). Same as before. Cards positioned left index*84 → 0..180. Label centered over 0..180: left -42 width 180 → spans -42..138? No: left:-42, width:180 → -42..138, centered at 48, not 90! Original bug? In my original code left:-42 width:180 centers at 48 — but cards span 0..180 center 90. Hmm, original label CSS: left:-42 width 180 textAlign center → text centered at x=48. Wrong centering! Should be left:0, width:180 → center 90. Wait container width is W=96; absolute left:0 width:180 overflows right — fine. Let me recheck: cards at left 0 and left 84, each 96 wide → span 0..180, center 90. Label div: left 0, width 180, textAlign center → center 90. Correct. So fix left: -42 → 0. (My original had left:-42 which mis-centers; reviewer didn't flag it but since I'm restructuring, use left: 0.)\n\nHmm wait, why did I write -42? I think I computed left:90-... whatever; use left: 0, width: 180.\n\nLabel inside riding div: cards painted after label but spatially separate; when folded, label hidden (armedNow false after settle since setArmed(false)). Good.\n\nEdit 2 — DragLayer: conditional second line + top y(770). \n\nEdit 3 — Hand comment about vibrate wording.\n\nAlso update PR body. Then validate, commit, push, end with /reviewer.\n\nEdit DragLayer text block:\n\n```tsx\n      <div\n        style={{\n          position: 'absolute',\n          left: 0,\n          right: 0,\n          top: y(770),\n          textAlign: 'center',\n          fontSize: 11,\n          lineHeight: 1.7,\n          color: 'var(--fg-50)',\n        }}\n      >\n        ラインを越えると確定 ・ 手前で離すと戻る\n        {drag.kind === 'bet' && (\n          <>\n            <br />\n            押さえたままにするとオールイン\n          </>\n        )}\n      </div>\n```\n\nComment update: mention only bet carries speak it.\n\nNow do the edits.",
+      "finish_reason": "tool_calls"
+    },
+    {
+      "role": "tool",
+      "content": "Replaced 1 occurrence(s) in src/table/Hand.tsx.",
+      "tool_call_id": "chatcmpl-tool-adf2d4caf818ce93"
+    },
+    {
+      "role": "tool",
+      "content": "Replaced 1 occurrence(s) in src/table/Hand.tsx.",
+      "tool_call_id": "chatcmpl-tool-9152625dcbc161af"
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "chatcmpl-tool-b732e35f5731f97c",
+          "type": "function",
+          "function": {
+            "name": "edit",
+            "arguments": "{\"new_string\": \"      {/* The all-in long press is spoken here, in the carry, where it happens\\n          (issue #67) — and only for a bet carry: the timer lives on the stack's\\n          grab alone, so the call never promotes. FirstHint keeps to peek,\\n          knock and fold: hints stay auxiliary and never grow a fourth frame. */}\\n      <div\\n        style={{\\n          position: 'absolute',\\n          left: 0,\\n          right: 0,\\n          // Two lines end just above the safe area (810 at 844): the bottom\\n          // band is the home indicator's.\\n          top: y(770),\\n          textAlign: 'center',\\n          fontSize: 11,\\n          lineHeight: 1.7,\\n          color: 'var(--fg-50)',\\n        }}\\n      >\\n        ラインを越えると確定 ・ 手前で離すと戻る\\n        {drag.kind === 'bet' && (\\n          <>\\n            <br />\\n            押さえたままにするとオールイン\\n          </>\\n        )}\\n      </div>\", \"old_string\": \"      {/* The all-in long press is spoken here, in the carry, where it happens\\n          (issue #67). FirstHint keeps to peek, knock and fold: hints stay\\n          auxiliary and never grow a fourth frame. */}\\n      <div\\n        style={{\\n          position: 'absolute',\\n          left: 0,\\n          right: 0,\\n          top: y(800),\\n          textAlign: 'center',\\n          fontSize: 11,\\n          lineHeight: 1.7,\\n          color: 'var(--fg-50)',\\n        }}\\n      >\\n        ラインを越えると確定 ・ 手前で離すと戻る\\n        <br />\\n        押さえたままにするとオールイン\\n      </div>\", \"path\": \"src/table/DragLayer.tsx\"}"
+          }
+        }
+      ],
+      "finish_reason": "tool_calls"
+    },
+    {
+      "role": "tool",
+      "content": "Replaced 1 occurrence(s) in src/table/DragLayer.tsx.",
+      "tool_call_id": "chatcmpl-tool-b732e35f5731f97c"
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "chatcmpl-tool-a1cfbca5a5227165",
+          "type": "function",
+          "function": {
+            "name": "update_pr",
+            "arguments": "{\"body\": \"## 変更内容\\n\\n監査（#64）で挙がった対局面の誤操作の余地のうち、3 点を実装しました。ジェスチャの文法（押さえる＝めくる／上へ払い＝フォールド）は変えていません。\\n\\n### 1. フォールドは指を離すまで確定しない（`src/table/Hand.tsx`）\\n\\n- 従来は閾値（44px）を越えた瞬間にフォールドが確定し、指が滑っただけで席を失っていました。\\n- 変更後: 閾値を越えるとフォールドが**アーム**され、「フォールド」のラベル（Knock のラベルと同じ文法 — 34px・`var(--acc)`・中央寄り）が出てカードが指に追従します（上限 150px）。ラベルはカードと同じ変換の内側にあり、カード上端から一定距離を保つので越えた瞬間から見えます。**閾値を越えたまま指を離すと確定**、**手前で離すと元に戻る**（peek 復帰と同じ動線）。pointercancel では確定しません。\\n- 閾値判定は `src/table/foldThreshold.ts` に純粋関数として切り出し、unit test（`src/table/foldThreshold.test.ts`）を追加しました。閾値 44 は変えていません。\\n- 触覚: 閾値越えは軽い合図として `vibrate('light')`（ベットの確定ラインは `vibrate('medium')`＋音で、意図的に別の強さです）。確定時の `heavy`＋`sound.flip()` は従来どおり `Table.fold()` が鳴らします。\\n\\n### 2. コールチップの当たり判定を 72px に（`src/table/CallChips.tsx`）\\n\\n- 見た目の円（54px）とラベル・チップの位置は動かさず、透明な当たり判定を 72px に広げました（親指の最小 44px を余裕を持って満たす）。\\n\\n### 3. オールインの長押しを見える化（`src/table/DragLayer.tsx`）\\n\\n- 運搬中の補助文に「押さえたままにするとオールイン」を追加。長押しはスタックをつかんだときだけ張られるので、**ベット運搬のときだけ**出します（コール運搬・昇格後には出ません）。FirstHint は触っていません（ヒントは補助まで、という方針に従う）。\\n- 補助文の枠は `y(770)` に上げ、2 行とも下端のセーフエリア（810）の上に収めました。\\n\\n### ギャラリー（`src/dev/Gallery.tsx`）\\n\\n- `07f`（フォールドのアーム状態）と `08p`（ライン越え中）を追加。#66 が着地させた `07`（ピープ）・`08`（運搬）はそのまま残し、新しい状態は隣のキーに置きました。\\n\\n### 現行を残す判断（issue の 4・5）\\n\\n- **ノックの無効条件**（コールが残っているとき・ドラッグ中は無効、`src/screens/Table.tsx`）はうまくいっているので**そのまま**。\\n- **ベットの確定ライン**（`useBetDrag.ts` のライン越え→ `past` → 離して確定、vibrate と音つき）も**そのまま**。\\n\\n## 検証\\n\\n- `npm run typecheck`（4 プロジェクト）と `npm test`（21 ファイル・164 件、新規 2 件を含む）が通っています。\\n- 閾値判定は unit test で検証しました。ギャラリーの 06/06n/07/07f/08/08p の**目視確認はこの run ではできません**（ブラウザが使えないため） — レビュー時に開発ビルドでご確認ください。\\n- `prefers-reduced-motion` 下では、アーム中もカードが指に追従します（直接操作なのでアニメーションではない）が、復帰・確定の演出は従来の `still` の扱いに従います。\\n\\n## 競合の解決\\n\\n兄弟 issue の着地済み変更は親ブランチから取り込んだ上で着手したため、Hand/Table/DragLayer/Gallery の 4 ファイルで #66 側の変更と重なり、ブランチ作成時に競合が出ました。**本変更側の内容で解決済み**です（#66 の変更は土台に取り込み済みなので、実質「#66 の上に本変更を載せた」状態）。\", \"pull_number\": 73}"
+          }
+        }
+      ],
+      "reasoning_content": "Now update the PR body (fix the vibrate wording). Reconstruct body without machinery tags. Then typecheck+test, commit_and_push, end with /reviewer.",
+      "finish_reason": "tool_calls"
+    },
+    {
+      "role": "tool",
+      "content": "{\"number\":73,\"url\":\"https://github.com/yuma-seno/palm/pull/73\"}",
+      "tool_call_id": "chatcmpl-tool-a1cfbca5a5227165"
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "chatcmpl-tool-a8f2a528e326cebf",
+          "type": "function",
+          "function": {
+            "name": "bash",
+            "arguments": "{\"command\": \"npm run typecheck 2>&1 | grep -cE \\\"error TS\\\" ; npm test 2>&1 | grep -E \\\"Test Files|Tests \\\" | tail -2\"}"
+          }
+        }
+      ],
+      "finish_reason": "tool_calls"
+    },
+    {
+      "role": "tool",
+      "content": "{\"status\":\"completed\",\"exit_code\":0,\"working_directory\":\"/home/runner/work/palm/palm\",\"stdout\":\"0\\n\\u001b[2m Test Files \\u001b[22m \\u001b[1m\\u001b[32m21 passed\\u001b[39m\\u001b[22m\\u001b[90m (21)\\u001b[39m\\n\\u001b[2m      Tests \\u001b[22m \\u001b[1m\\u001b[32m164 passed\\u001b[39m\\u001b[22m\\u001b[90m (164)\\u001b[39m\\n\",\"stderr\":\"\",\"output_truncated\":false,\"execution_time_ms\":21767}",
+      "tool_call_id": "chatcmpl-tool-a8f2a528e326cebf"
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "chatcmpl-tool-9a9bc224a8f771d6",
+          "type": "function",
+          "function": {
+            "name": "commit_and_push",
+            "arguments": "{\"message\": \"レビュー指摘の修正: フォールドのラベルをカードの変換の内側に移す、オールインの補助文をベット運搬だけにする、補助文の枠をセーフエリアの上へ\\n\\n- Hand: 「フォールド」のラベルを riding する motion.div の子にしてカードと同じ ride 変換に乗せ、カード上端から一定距離を保つ（越えた瞬間からカードの下に隠れない）。中央寄せもカード範囲（0..180）の中心に直す\\n- DragLayer: 「押さえたままにするとオールイン」は drag.kind === 'bet' のときだけ出す（長押しのタイマーはスタックをつかんだときだけ。コール運搬と昇格後には出ない）。枠を y(770) に上げ、2 行をセーフエリア（810）の上に収める\\n- Hand のコメントの、ベットのラインと同じ強さという誤記を直す（ベットのラインは medium＋音）\"}"
+          }
+        }
+      ],
+      "finish_reason": "tool_calls"
+    },
+    {
+      "role": "tool",
+      "content": "{\"ok\":true,\"committed\":true,\"pushed\":true}",
+      "tool_call_id": "chatcmpl-tool-9a9bc224a8f771d6"
+    },
+    {
+      "role": "assistant",
+      "content": "/reviewer\n\n指摘の 3 点を修正して push しました（HEAD で typecheck 0 エラー、テスト 21 ファイル・164 件すべて pass）。再レビューをお願いします。\n\n1. **ラベルの隠れ**: 「フォールド」のラベルをカードと同じ `ride` 変換の内側（riding する `motion.div` の子、`top: -64`）に移しました。カード上端から一定距離を保つので、越えた瞬間からカードの下に隠れません。あわせて中央寄せをカード範囲（0..180px）の中心になるよう `left: 0, width: 180` に直しています（旧実装は `left: -42` で中心が 48px にずれていました）。\n2. **オールインの補助文**: `drag.kind === 'bet'` のときだけ出すようにしました。コール運搬と `allin` 昇格後の両方で出なくなります（一行の条件で同時に直る形です）。\n3. **セーフエリア**: 補助文の枠を `y(800)` → `y(770)` に上げました。11px × 1.7 の 2 行で 770〜約 807、810 のセーフエリアの上に収まります。\n\nPR 本文の「ベットの確定ラインと同じ `vibrate('light')`」の誤記も直しました（ベットのラインは `vibrate('medium')`＋`sound.chip()`）。`Hand.tsx` 側のコメントも同様に直してあります。\n\n実機での目視（`07f` のラベルの見え方、`08p` の補助文の収まり）は私の側では確認できていないので、開発ギャラリーでのご確認をお願いします。",
+      "reasoning_content": "Committed and pushed. Now end with /reviewer to request re-review. Keep the closing message: report the fixes concisely in Japanese (thread language), fold details. First sentence = answer.",
+      "finish_reason": "stop",
+      "atoma_metadata": {
+        "github_comment_id": 7608443299,
+        "agent": "atomaton"
+      }
     }
   ],
   "metadata": {
     "github_context": {
       "agent": "atomaton",
-      "event_count": 1,
-      "snapshot_hash": "0094178da167ef086dd3163925a89a29fc30ae630ed92d8322c57fab467fcb5e",
-      "version": 1,
+      "event_count": 4,
+      "session_number": "67",
+      "snapshot_hash": "79af60cc55d7c77d332f3b2a089bd32aadde297708b5e37da15dd5076f7d4a5d",
       "type": "issue",
-      "session_number": "67"
+      "version": 1
     }
   },
   "atoma_runs": [
@@ -963,6 +1124,28 @@
         }
       },
       "started": "2026-12-11T02:52:46Z"
+    },
+    {
+      "compactions": 0,
+      "ended": "2026-12-11T03:11:20Z",
+      "ended_because": "completed",
+      "iterations": 6,
+      "loop_recoveries": 0,
+      "messages": 108,
+      "seconds": 110,
+      "server_calls": {
+        "files": {
+          "edit": 3
+        },
+        "github": {
+          "commit_and_push": 1,
+          "update_pr": 1
+        },
+        "shell": {
+          "bash": 1
+        }
+      },
+      "started": "2026-12-11T03:09:30Z"
     }
   ]
 }
