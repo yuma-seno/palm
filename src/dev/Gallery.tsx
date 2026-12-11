@@ -48,6 +48,8 @@ const idle: TableState = {
   community: [],
   stack: 1250,
   bet: 125,
+  pot: 750,
+  currentBet: 375,
   isTurn: false,
   callAmount: 250,
   minBet: 500,
@@ -151,7 +153,7 @@ const screens: Record<string, ReactNode> = {
   ),
   '08': (
     <Table
-      state={{ ...idle, isTurn: true }}
+      state={{ ...idle, isTurn: true, callAmount: 0 }}
       carried={{ drag: { kind: 'bet', x: 195, y: 430, amount: 375, past: false }, from: { x: 348, y: 792 } }}
       showHint={false}
       onAction={noop}
@@ -160,7 +162,7 @@ const screens: Record<string, ReactNode> = {
   ),
   '08p': (
     <Table
-      state={{ ...idle, isTurn: true }}
+      state={{ ...idle, isTurn: true, callAmount: 0 }}
       carried={{ drag: { kind: 'bet', x: 195, y: 300, amount: 375, past: true }, from: { x: 348, y: 792 } }}
       showHint={false}
       onAction={noop}
