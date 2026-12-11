@@ -32,10 +32,18 @@ export function newRoomCode(): string {
  * room decides whether the code was free: this asks the Durable Object to take
  * the settings, and a name already in use refuses, so the next code is tried
  * instead of a live table's blinds being overwritten under its players.
+ *
+ * `dealer` is the verified creator, taken from the request's session rather than
+ * from its body: the one who made the room is the one who deals at it.
  */
-export async function createRoom(request: Request, env: Env): Promise<Response> {
-  const settings = readSettings(await readJson(request))
-  if (settings === null) return Response.json({ error: 'invalid_settings' }, { status: 400 })
+export async function createRoom(
+  request: Request,
+  env: Env,
+  dealer: string,
+): Promise<Response> {
+  const table = readSettings(await readJson(request))
+  if (table === null) return Response.json({ error: 'invalid_settings' }, { status: 400 })
+  const settings: RoomSettings = { ...table, dealer }
 
   for (let attempt = 0; attempt < CODE_ATTEMPTS; attempt += 1) {
     const code = newRoomCode()

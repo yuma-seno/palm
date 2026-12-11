@@ -1,7 +1,17 @@
+import { env, runInDurableObject } from 'cloudflare:test'
 import { expect, test } from 'vitest'
 import { seatAt } from '../src/game'
 import { guest, register } from './account'
-import { newRoom, open, until, type Client, type Wire, type WireState } from './table'
+import {
+  newRoom,
+  open,
+  until,
+  type Client,
+  type DealerWire,
+  type DealerWireState,
+  type Wire,
+  type WireState,
+} from './table'
 
 type Card = WireState['holeCards'][number]
 
@@ -128,7 +138,10 @@ test('a taken seat is refused, and the next one round the table is taken instead
 
 test('a full table refuses every seat, and the walk ends at the room\'s own size', async () => {
   const abc = [await register('Alice'), await register('Bob'), await register('Carol')]
-  const code = await newRoom(abc[0].body.token, { smallBlind: 5, bigBlind: 10, seats: 2 })
+  // The room's owner runs the table rather than sitting at it, so the two seats
+  // belong to players.
+  const host = await register('Host')
+  const code = await newRoom(host.body.token, { smallBlind: 5, bigBlind: 10, seats: 2 })
 
   // Two players take the two seats, so the room is full.
   const seated: Client[] = []
@@ -202,3 +215,166 @@ test(
   },
   30000,
 )
+
+/** The dealer's next snapshot of the table after `mark`. */
+async function nextDealer(dealer: Client<DealerWire>, mark: number): Promise<DealerWireState> {
+  const message = await until(dealer, (m) => m.type === 'dealer_state', mark)
+  return message.state as DealerWireState
+}
+
+test('the room creator is its dealer, and is sent the table rather than a seat', async () => {
+  const host = await register('Host')
+  const code = await newRoom(host.body.token, { smallBlind: 5, bigBlind: 10, seats: 2 })
+
+  const dealer = await open<DealerWire>(host.body.token, code)
+  expect(await until(dealer, () => true)).toMatchObject({
+    type: 'dealer_state',
+    state: { roomId: code, phase: 'waiting', players: [], community: [], canDeal: false },
+  })
+
+  // The creator runs the table from outside it: a seat is refused, and says so
+  // with a word of its own rather than the one a player hears from a taken seat.
+  dealer.send({ type: 'join', seat: 0 })
+  expect(await until(dealer, (m) => m.type === 'error')).toEqual({
+    type: 'error',
+    code: 'is_dealer',
+  })
+
+  // A reconnect lands on the same branch: the room decides by the token alone.
+  const again = await open<DealerWire>(host.body.token, code)
+  expect((await until(again, () => true)).type).toBe('dealer_state')
+})
+
+test('only the dealer deals and opens, and a player who asks is refused', async () => {
+  const host = await register('Host')
+  const alice = await register('Alice')
+  const code = await newRoom(host.body.token, { smallBlind: 5, bigBlind: 10, seats: 2 })
+  const dealer = await open<DealerWire>(host.body.token, code)
+  await until(dealer, () => true)
+
+  const player = await open(alice.body.token, code)
+  await until(player, (m) => m.type === 'state')
+  player.send({ type: 'join', seat: 0 })
+  await until(player, (m) => m.state?.seat === 0)
+
+  for (const action of ['deal', 'reveal']) {
+    const mark = player.log.length
+    player.send({ type: 'dealer', action })
+    expect(await until(player, (m) => m.type === 'error', mark)).toEqual({
+      type: 'error',
+      code: 'not_dealer',
+    })
+  }
+
+  // The dealer's own socket is the only one that is listened to, and an action
+  // nobody defined is not one of its two moves.
+  dealer.send({ type: 'dealer', action: 'flip' })
+  expect(await until(dealer, (m) => m.type === 'error')).toEqual({
+    type: 'error',
+    code: 'invalid_message',
+  })
+})
+
+test(
+  'the dealer deals a hand and opens each street for every player',
+  async () => {
+    const host = await register('Host')
+    const code = await newRoom(host.body.token, { smallBlind: 5, bigBlind: 10, seats: 2 })
+    const dealer = await open<DealerWire>(host.body.token, code)
+    await until(dealer, () => true)
+
+    const table: Client[] = []
+    for (const [seat, player] of [await guest(), await guest()].entries()) {
+      const client = await open(player.token, code)
+      await until(client, (m) => m.type === 'state')
+      client.send({ type: 'join', seat })
+      await until(client, (m) => m.state?.seat === seat)
+      table.push(client)
+    }
+
+    // A room with a dealer deals nothing itself: the two seated players wait
+    // until the dealer asks for a hand.
+    expect((await until(dealer, (m) => m.state?.canDeal === true)).state?.players).toHaveLength(2)
+
+    const playerMarks = table.map((client) => client.log.length)
+    dealer.send({ type: 'dealer', action: 'deal' })
+    await Promise.all(
+      table.map((client, seat) =>
+        until(client, (m) => m.state?.phase === 'preflop', playerMarks[seat]),
+      ),
+    )
+    expect((await until(dealer, (m) => m.state?.phase === 'preflop')).state?.community).toEqual([])
+
+    // Preflop closes on the players' action, and the flop is not dealt until
+    // the dealer opens it: the board nobody has seen cannot be bet into.
+    await act(table[0], { action: 'call' })
+    await act(table[1], { action: 'check' })
+    expect((await until(dealer, (m) => m.state?.awaitingReveal === true)).state?.community).toEqual(
+      [],
+    )
+
+    const streets = [
+      { phase: 'flop', cards: 3 },
+      { phase: 'turn', cards: 4 },
+      { phase: 'river', cards: 5 },
+    ]
+    for (const street of streets) {
+      const marks = table.map((client) => client.log.length)
+      const mark = dealer.log.length
+      dealer.send({ type: 'dealer', action: 'reveal' })
+
+      // What the dealer opens is what every player is then playing on.
+      const board = await nextDealer(dealer, mark)
+      expect(board.phase).toBe(street.phase)
+      expect(board.community).toHaveLength(street.cards)
+      for (const [seat, client] of table.entries()) {
+        const state = await until(client, (m) => m.type === 'state', marks[seat])
+        expect(state.state?.phase).toBe(street.phase)
+        // The board is on the table, not in the dealer's pocket: a player's
+        // phone is sent the cards the dealer just turned over.
+        expect(state.state?.community).toEqual(board.community)
+      }
+
+      if (street.phase !== 'river') {
+        // Left of the button acts first on every street after the flop.
+        await act(table[1], { action: 'check' })
+        await act(table[0], { action: 'check' })
+      }
+    }
+
+    // The river's betting settled the hand, on the board the dealer opened.
+    await act(table[1], { action: 'check' })
+    await act(table[0], { action: 'check' })
+    const settled = await until(dealer, (m) => m.state?.phase === 'showdown')
+    expect(settled.state?.community).toHaveLength(5)
+    expect(settled.state?.pots.reduce((sum, pot) => sum + pot.amount, 0)).toBe(20)
+
+    // The dealer's own snapshot never reaches a player's socket: the board is
+    // public and rides in the player's state, the dealer's view of the table is
+    // not.
+    for (const client of table) {
+      expect(JSON.stringify(client.log)).not.toContain('dealer_state')
+    }
+  },
+  30_000,
+)
+
+test('a room with a dealer never arms a hand of its own', async () => {
+  const host = await register('Host')
+  const code = await newRoom(host.body.token, { smallBlind: 5, bigBlind: 10, seats: 2 })
+  const dealer = await open<DealerWire>(host.body.token, code)
+  await until(dealer, () => true)
+  for (const [seat, player] of [await guest(), await guest()].entries()) {
+    const client = await open(player.token, code)
+    await until(client, (m) => m.type === 'state')
+    client.send({ type: 'join', seat })
+    await until(client, (m) => m.state?.seat === seat)
+  }
+
+  // Two players are seated and a deal is possible, so a room that dealt itself
+  // would have the deal alarm standing. What is scheduled is the idle TTL.
+  const stub = env.ROOM.getByName(code)
+  const alarm = await runInDurableObject(stub, (_room, state) => state.storage.getAlarm())
+  expect(alarm).not.toBeNull()
+  expect((alarm as number) - Date.now()).toBeGreaterThan(60_000)
+})

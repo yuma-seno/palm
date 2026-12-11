@@ -29,7 +29,7 @@ export function OddsPanel({ odds, peeking }: { odds: CategoryOdds[]; peeking: bo
         textAlign: 'right',
         pointerEvents: 'none',
         whiteSpace: 'nowrap',
-        color: 'var(--ivory-50)',
+        color: 'var(--fg-64)',
         fontSize: 11,
         lineHeight: 1.8,
         letterSpacing: '0.04em',
@@ -37,7 +37,7 @@ export function OddsPanel({ odds, peeking }: { odds: CategoryOdds[]; peeking: bo
     >
       {shown.map((odd) => (
         <div key={odd.category} style={{ display: 'flex', gap: 6, justifyContent: 'flex-end' }}>
-          <span style={{ color: 'var(--ivory-64)' }}>{categoryName(odd.category)}</span>
+          <span style={{ color: 'var(--fg-50)' }}>{categoryName(odd.category)}</span>
           <span className="num">{Math.round(odd.probability * 100)}%</span>
         </div>
       ))}

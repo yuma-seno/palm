@@ -41,7 +41,7 @@ export function RoomCreate({
           textAlign: 'center',
           fontSize: 13,
           letterSpacing: '0.04em',
-          color: 'var(--ivory-64)',
+          color: 'var(--fg-64)',
         }}
       >
         ルームを作成しました
@@ -66,7 +66,7 @@ export function RoomCreate({
           width: x(260),
           aspectRatio: '1',
           borderRadius: 22,
-          background: 'var(--ivory)',
+          background: 'var(--fg)',
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'center',
@@ -95,7 +95,7 @@ export function RoomCreate({
           top: y(476),
           textAlign: 'center',
           fontSize: 11,
-          color: 'var(--ivory-50)',
+          color: 'var(--fg-50)',
         }}
       >
         読み取れないときは、コードを伝える
@@ -110,7 +110,7 @@ export function RoomCreate({
             width: x(90),
             height: 34,
             borderRadius: 17,
-            border: '1px solid rgba(224,174,85,0.3)',
+            border: '1px solid rgba(241,241,239,0.3)',
           }}
         >
           <div
@@ -123,7 +123,7 @@ export function RoomCreate({
               fontSize: 15,
               letterSpacing: '0.22em',
               textIndent: '0.22em',
-              color: 'var(--brass)',
+              color: 'var(--acc)',
             }}
           >
             {room.code.split('').join(' ')}
@@ -142,7 +142,7 @@ export function RoomCreate({
             top: y(604),
             textAlign: 'center',
             fontSize: 13,
-            color: 'var(--ivory-50)',
+            color: 'var(--fg-50)',
           }}
         >
           ブラインド {room.smallBlind} / {room.bigBlind} ・ {room.seats} 人まで
@@ -150,7 +150,7 @@ export function RoomCreate({
       )}
 
       <Pill quiet={!ready} disabled={!ready} onPress={onStart} style={{ top: y(706) }}>
-        <span style={{ fontSize: 15 }}>全員そろったら、はじめる</span>
+        <span style={{ fontSize: 15 }}>卓のディーラー画面へ</span>
       </Pill>
 
       {error !== null && (
@@ -162,7 +162,7 @@ export function RoomCreate({
             top: y(786),
             textAlign: 'center',
             fontSize: 11,
-            color: 'var(--ivory-50)',
+            color: 'var(--fg-50)',
           }}
         >
           {error}

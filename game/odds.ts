@@ -16,12 +16,13 @@ import { evaluate } from './hand'
  * streets are Monte Carlo. From the flop on the enumeration is exact and cheap:
  * C(47,2) = 1081 completions on the flop, 46 on the turn, 1 on the river.
  *
- * `trials` bounds the preflop sampling. Measured at the default on the
- * test runner's node: 4000 runouts of 21 `evaluateFive` calls each take ~82ms,
- * which a phone press can afford, and it leaves the flush estimate's error at
- * a fraction of the shown percent.
+ * `trials` bounds the preflop sampling. Measured where this was written: 2000
+ * runouts of 21 `evaluateFive` calls each take ~60ms, and the flop's exact 1081
+ * completions ~20ms. The press that asks for the odds is the only thing that
+ * asks for them, so that is the stall it can afford, and the error at this size
+ * is about half a shown percentage point.
  */
-export const PREFLOP_TRIALS = 4000
+export const PREFLOP_TRIALS = 2000
 
 export interface CategoryOdds {
   category: number

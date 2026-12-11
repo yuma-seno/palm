@@ -5,6 +5,10 @@ import { formatAmount } from '../game'
 /**
  * The call, with the exact chips already pulled out of your stack and waiting
  * under the thumb (spec §4, 06): no number to type, no menu to open.
+ *
+ * The circle that shows is 54px; the ring that listens is 72px (issue #67).
+ * The visible chips keep their size, and the hit area grows around them
+ * transparently — a thumb's worth of margin on a gesture this small.
  */
 export function CallChips({
   amount,
@@ -21,26 +25,27 @@ export function CallChips({
         position: 'absolute',
         left: x(314),
         top: thumb(CALL_Y),
-        width: 54,
-        height: 54,
-        marginLeft: -27,
-        marginTop: -27,
+        width: 72,
+        height: 72,
+        marginLeft: -36,
+        marginTop: -36,
       }}
     >
       <div
+        className="grab"
         style={{
           position: 'absolute',
-          inset: 0,
+          inset: 9,
           borderRadius: '50%',
-          background: 'rgba(224,174,85,0.06)',
-          border: '1px dashed rgba(224,174,85,0.45)',
+          background: 'rgba(241,241,239,0.06)',
+          border: '1px dashed rgba(241,241,239,0.45)',
         }}
       />
       <div
         style={{
           position: 'absolute',
-          left: 27,
-          top: 35,
+          left: 36,
+          top: 44,
           transform: 'translate(-50%, -50%)',
         }}
       >
@@ -51,7 +56,7 @@ export function CallChips({
           position: 'absolute',
           left: 0,
           right: 0,
-          top: -23,
+          top: -14,
           textAlign: 'center',
           fontSize: 13,
           whiteSpace: 'nowrap',

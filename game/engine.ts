@@ -26,6 +26,8 @@ export type ErrorCode =
   | 'nothing_to_call'
   | 'cannot_check'
   | 'not_enough_chips'
+  | 'nothing_to_reveal'
+  | 'is_dealer'
 
 export interface ActionResult {
   action: ActionType
@@ -69,6 +71,14 @@ export interface Game {
   roomId: string
   /** How many seats this room has. Never more than `MAX_SEATS`. */
   seats: number
+  /**
+   * The verified identity that opened the room. A dealer is not seated: it deals
+   * each hand and opens each street, and the button is `button`, not this. Null
+   * for a room nobody owns, which deals and opens itself.
+   */
+  dealer: string | null
+  /** Betting has closed and the next street waits for the dealer to open it. */
+  awaitingReveal: boolean
   smallBlind: number
   bigBlind: number
   startingStack: number
@@ -97,6 +107,8 @@ export interface RoomConfig {
   roomId: string
   /** The table's size, decided when the room is created. Defaults to every seat. */
   seats?: number
+  /** The created room's owner, who deals and opens the board. Omitted: the room runs itself. */
+  dealer?: string
   smallBlind?: number
   bigBlind?: number
   startingStack?: number
@@ -110,6 +122,8 @@ export function createGame(config: RoomConfig): Game {
   return {
     roomId: config.roomId,
     seats: config.seats ?? MAX_SEATS,
+    dealer: config.dealer ?? null,
+    awaitingReveal: false,
     smallBlind,
     bigBlind,
     startingStack: config.startingStack ?? DEFAULT_STACK,
@@ -144,6 +158,9 @@ export function joinSeat(game: Game, seat: number, playerId: string | null): Out
   if (!Number.isInteger(seat) || seat < 0 || seat >= game.seats) {
     return { ok: false, code: 'seat_out_of_range' }
   }
+  // The room's owner runs the table from outside it. Sitting down would hand the
+  // dealer its own seat back, and the board would be a player's phone again.
+  if (game.dealer !== null && playerId === game.dealer) return { ok: false, code: 'is_dealer' }
   if (playerAt(game, seat) !== null) return { ok: false, code: 'seat_taken' }
   const next = clone(game)
   next.players.push({
@@ -189,6 +206,7 @@ export function startHand(game: Game, random: Random = cryptoRandom): Game {
   next.phase = 'preflop'
   next.community = []
   next.pots = []
+  next.awaitingReveal = false
   next.deck = shuffle(createDeck(), random)
   next.currentBet = next.bigBlind
   next.lastRaise = next.bigBlind
@@ -308,6 +326,21 @@ export function act(
   return { ok: true, game: next }
 }
 
+/**
+ * The dealer's move: open the street the betting just closed. The cards come off
+ * the deck here rather than when the betting closed, so a board nobody has
+ * opened cannot be bet into and cannot reach a player's state early.
+ */
+export function revealStreet(game: Game): Outcome {
+  if (!game.awaitingReveal) return { ok: false, code: 'nothing_to_reveal' }
+  const next = clone(game)
+  openStreet(next)
+  // The hands that were all-in behind the closed street have no decision to make:
+  // `advance` closes again for the next one, or settles when the river is done.
+  advance(next, next.button ?? 0)
+  return { ok: true, game: next }
+}
+
 /** What one player is told about the game: their own cards, and the board. */
 export interface ClientState {
   roomId: string
@@ -346,9 +379,14 @@ export interface ClientState {
 }
 
 /**
- * Build the snapshot for one seat: their own cards, and the public board.
- * Nothing from another player's hand can reach it — this function is the only
- * producer of a client state, and it reads one player.
+ * Build the snapshot for one seat: their own cards, and the board as far as it
+ * has been opened. Nothing from another player's hand can reach it — this
+ * function is the only producer of a client state, and it reads one player.
+ *
+ * The board is here because it is the table's, not one player's: the cards lie
+ * face up between the seats, every player reads the same ones, and the odds the
+ * peek offers are computed from them. `dealerViewFor` is the dealer's snapshot,
+ * which adds the move that opens the next street.
  */
 export function viewFor(game: Game, seat: number | null): ClientState {
   const player = seat === null ? null : playerAt(game, seat)
@@ -375,6 +413,78 @@ export function viewFor(game: Game, seat: number | null): ClientState {
     actionResult: player === null ? null : player.result,
     handName: player === null ? null : player.handName,
     delta: player === null ? 0 : player.stack - player.stackAtStart,
+  }
+}
+
+/**
+ * What the dealer is told: the table as everybody can see it. The board is here
+ * because the dealer's screen is the board, and only the cards that have been
+ * opened are in it. No hole card reaches this either — a hand is named here only
+ * once the showdown has read it.
+ */
+export interface DealerState {
+  roomId: string
+  phase: Phase
+  /** How many seats this room has: the ring is drawn from the seating chart. */
+  seats: number
+  hand: number
+  button: number | null
+  /** The board as far as it has been opened. */
+  community: Card[]
+  awaitingReveal: boolean
+  /** Chips to match in the current round. */
+  currentBet: number
+  lastRaise: number
+  /** Filled in when the hand settles: what each pot was and who took it. */
+  pots: Pot[]
+  smallBlind: number
+  bigBlind: number
+  /** Whether there is a hand to deal: what the dealer's "deal" is offered on. */
+  canDeal: boolean
+  players: DealerSeat[]
+}
+
+export interface DealerSeat {
+  seat: number
+  stack: number
+  /** Chips committed in the current betting round. */
+  bet: number
+  /** Chips committed in the hand in progress: the pot is the sum of these. */
+  totalBet: number
+  inHand: boolean
+  folded: boolean
+  allIn: boolean
+  result: ActionResult | null
+  handName: string | null
+}
+
+/** Build the snapshot for the dealer. See `DealerState`: the public table, and no hand. */
+export function dealerViewFor(game: Game): DealerState {
+  return {
+    roomId: game.roomId,
+    phase: game.phase,
+    seats: game.seats,
+    hand: game.hand,
+    button: game.button,
+    community: [...game.community],
+    awaitingReveal: game.awaitingReveal,
+    currentBet: game.currentBet,
+    lastRaise: game.lastRaise,
+    pots: game.pots.map((pot) => ({ ...pot, seats: [...pot.seats], winners: [...pot.winners] })),
+    smallBlind: game.smallBlind,
+    bigBlind: game.bigBlind,
+    canDeal: canDeal(game),
+    players: game.players.map((player) => ({
+      seat: player.seat,
+      stack: player.stack,
+      bet: player.bet,
+      totalBet: player.totalBet,
+      inHand: player.inHand,
+      folded: player.folded,
+      allIn: player.allIn,
+      result: player.result === null ? null : { ...player.result },
+      handName: player.handName,
+    })),
   }
 }
 
@@ -415,6 +525,10 @@ function raiseTo(game: Game, amount: number, raisedFrom: number): void {
 /**
  * Close streets until somebody has to act or the hand is over. A street where
  * nobody is left with chips behind is dealt out without betting.
+ *
+ * A room with a dealer stops at each close instead: the next street's cards wait
+ * in the deck for `revealStreet`, because the board is the dealer's screen and
+ * opening it is the dealer's move.
  */
 function advance(game: Game, from: number): void {
   for (;;) {
@@ -432,6 +546,8 @@ function advance(game: Game, from: number): void {
       settle(game, live)
       return
     }
+    closeStreet(game)
+    if (game.dealer !== null) return
     openStreet(game)
     from = game.button ?? 0
   }
@@ -453,7 +569,8 @@ function nextToAct(game: Game, from: number): number | null {
   return null
 }
 
-function openStreet(game: Game): void {
+/** The betting round is over: every chip committed stays in the pot it is in. */
+function closeStreet(game: Game): void {
   for (const player of game.players) {
     player.bet = 0
     player.acted = false
@@ -462,9 +579,15 @@ function openStreet(game: Game): void {
   game.currentBet = 0
   game.lastRaise = game.bigBlind
   game.toAct = null
+  game.awaitingReveal = true
+}
+
+/** Deal the next street's cards and move the hand on to it. */
+function openStreet(game: Game): void {
   const dealt = game.phase === 'preflop' ? 3 : 1
   for (let i = 0; i < dealt; i += 1) game.community.push(game.deck.pop() as Card)
   game.phase = game.phase === 'preflop' ? 'flop' : game.phase === 'flop' ? 'turn' : 'river'
+  game.awaitingReveal = false
 }
 
 /** Pay out every pot and end the hand. `live` is the players who did not fold. */
