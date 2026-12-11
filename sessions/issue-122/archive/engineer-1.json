@@ -1,0 +1,32 @@
+{
+  "messages": [
+    {
+      "role": "user",
+      "content": "Issue #122: ホーム・ディーラー・成績・文言の実装\n**Labels:** atomaton/sub-issue, atomaton/launched\n**Sub-issue of:** #111\n\n**Sub-issue of:** #111\n\n# ホーム・ディーラー・成績・文言の実装\n\nトークン基盤（トークン基盤の子 issue）の上に、ホーム・ディーラー・成績画面を作り直し、文言を「行動だけ」に統一する。\n\n## スコープ\n- **ホーム（ログイン前）**: ヘッダー（ロゴ＋ログイン）の下に「卓に入る」（主）と「卓を開く」（副）のカード。タグラインなし\n- **ホーム（ログイン後）**: 主従が逆転（卓を開くが主）＋成績カード（VPIP/PFR は横棒＋数字、ハンド数は数字だけ。理想の白い線は付けない）\n- **インストール誘導バー**: 両ホームの下端、高さ 68px。左にアプリアイコン、文言「ホーム画面に追加」、紙色の「追加」ボタン、×。インストール済みなら非表示、×で閉じられる。`beforeinstallprompt` を拾い、iOS では共有シートからの追加を案内するダイアログ\n- **ディーラー画面**: ボードとポット、部屋番号と QR コード、解散ボタンのみ。プレイヤー情報なし。**部屋を立てたら即この画面が開く**（現状の QR 画面経由を廃止）。配る・場を開く・次のハンドの帯もこの画面に持つ\n- **成績画面**: VPIP/PFR/勝率はリング（数字＋外側に理想の白い目盛り）、6 項目（ATS/3-BET/WTSD/WSD/WWSF/アグレッション）は横棒＋理想の白い線（棒を 4px ずつ突き抜ける、黒で切断してから引く）、ストリート別フォールドは縦棒 3 本、ハンド数は数字だけ。朱は使わない。各項目名の右に i ボタン → 下からシートで定義と理想の幅（文言は既存 `src/screens/Stats.tsx` の定義を使う）\n- **文言置換**: 「つながりを待っています」→「接続しています」、「ルームを作成しました」→「ルームを作りました」、「指紋か顔で、すぐ作れます」等 → 削除/「次からはパスキーで入れます」、「友達のルームの QR を枠に入れる」→「QR を枠に入れる」、「ルームを出る」→「退室する」、「ルームに参加する」→「卓に入る」等。UI の見える文言を「卓」に寄せる（技術的な状態名としての「ルーム」は残す）。説明ラベル（「スタック」「ハンド n」「離すと確定」など）は削る\n\n## 制約\n- 正: `business-docs` ブランチ `designs/111/`（`palm-home`, `palm-home-me`, `palm-dealer`, `palm-dealer-wait`, `palm-stats`, `palm-stats-info`）\n- 対局系画面は別の子 issue が担当。重なる文言（退室する等）はここで定義文字列を置換しておけば両方に効く\n\n## 検収\n- ホーム 2 状態・ディーラー 2 状態・成績＋ i シートが designs/111 どおりに表示される\n- 部屋を立てるとディーラー画面が開く\n- 全画面の見える文言に「ルームに参加する」「ルームを作成しました」等の旧文言が残らない\n\n## クローズ条件\nこの issue の親ブランチに対する PR がマージされ、上記検収が CI（ビルド・テスト）で確認できること。",
+      "atoma_metadata": {
+        "source": "github",
+        "layer": "github-context",
+        "event_type": "issue_opened",
+        "id": "issue-122",
+        "author": "github-actions[bot]",
+        "created_at": "2026-12-11T18:37:05Z"
+      }
+    },
+    {
+      "role": "user",
+      "content": "The people you may call in your closing message: @yuma-seno. @yuma-seno is the one this work belongs to.\n\nA closing message calls at most one thing: one agent, as a line holding nothing but `/name`; or one of those people, as a single `@login`; or nobody, and the machinery tells the person this work belongs to. A mention of one of them is a call — write one only when you are handing the work to them. Two calls, an agent and a person or two of either, are refused: the message is posted with its mentions left as text, nothing in it is started, and the machinery makes the call itself."
+    },
+    {
+      "role": "user",
+      "content": "This run was started by the `atomaton` agent, which is waiting on your result. When you finish, report back to it: end your response with a line holding nothing but `/atomaton`, followed by what you concluded and what it should do next. Do not end with a plain comment and no such line -- the agent that started you would never be told the work is done."
+    }
+  ],
+  "metadata": {
+    "github_context": {
+      "version": 1,
+      "snapshot_hash": "638e73e002e2db9a33963335d3ecdec8b5f02ee1156db8281328c2e53273caba",
+      "event_count": 1,
+      "agent": "engineer"
+    }
+  }
+}
