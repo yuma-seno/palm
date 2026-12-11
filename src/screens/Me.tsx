@@ -1,94 +1,158 @@
-import { y } from '../ui/design'
-import { Felt } from '../ui/Felt'
-import { Pill } from '../ui/Pill'
-import { Brand } from './Brand'
+import { DESIGN_W, y } from '../ui/design'
+import type { PlayerStats } from '../../game/stats'
+import { CardMark } from '../ui/Card'
+import { InstallBar } from '../ui/Install'
+import { RateBar, rate } from '../ui/RateBar'
+import { TableCard } from '../ui/TableCard'
 
 /**
- * The top with an account. What a returning player does, in the order the table
- * wants it: open a room of their own, sit down at somebody else's, or look at
- * how they have been playing.
+ * A position inside the 成績 card, as the design draws it. The card is inset 24
+ * either side, so `x()` — a share of the screen — would read this card's own
+ * width as if it were the screen's and pull every column toward the left. The
+ * card's design width is the screen's minus those two insets.
+ */
+const cardX = (px: number) => `calc(100% / ${DESIGN_W - 48} * ${px})`
+
+/**
+ * 01m — the top with an account (palm-home-me). The order flips once opening a
+ * table is something this person can do without asking, and the screen gains the
+ * third thing a returning player wants: how they have been playing.
+ *
+ * Three numbers and no ideal marks on the strip. The strip is a glance; the
+ * bands belong on the screen it opens, where there is room for them.
  */
 export function Me({
+  stats,
   onCreate,
   onJoin,
   onStats,
 }: {
+  stats: PlayerStats | null
   onCreate: () => void
   onJoin: () => void
   onStats: () => void
 }) {
   return (
     <div className="screen">
-      <Felt />
-      <Brand />
-
-      <Pill onPress={onCreate} style={{ top: y(520) }}>
-        ルームを作る
-      </Pill>
+      <div style={{ position: 'absolute', left: 24, top: 40 }}>
+        <CardMark size={27} />
+      </div>
       <div
         style={{
           position: 'absolute',
-          left: 0,
-          right: 0,
-          top: y(596),
-          textAlign: 'center',
-          fontSize: 11,
-          letterSpacing: '0.02em',
-          color: 'var(--fg-50)',
+          left: 84,
+          top: 66,
+          fontSize: 13,
+          fontWeight: 700,
+          lineHeight: 1,
+          letterSpacing: '0.22em',
         }}
       >
-        友達を呼んで、卓を開きます
+        PALM POKER
       </div>
 
-      <div style={{ position: 'absolute', left: 0, right: 0, top: y(640), textAlign: 'center' }}>
-        <button
-          type="button"
-          onClick={onJoin}
-          style={{ fontSize: 13, letterSpacing: '0.03em', color: 'var(--fg-64)' }}
-        >
-          ルームに参加する
-        </button>
-        <div
-          style={{
-            paddingTop: 10,
-            fontSize: 11,
-            letterSpacing: '0.02em',
-            color: 'var(--fg-50)',
-          }}
-        >
-          QR を読み取るか、部屋番号で入ります
-        </div>
-      </div>
+      <TableCard
+        hero
+        title="卓を開く"
+        sub="友達に QR を見せる"
+        top={226}
+        height={184}
+        onPress={onCreate}
+      />
+      <TableCard
+        title="卓に入る"
+        sub="QR か 4 文字のコード"
+        top={430}
+        height={118}
+        onPress={onJoin}
+      />
 
-      <div
+      <button
+        type="button"
+        onClick={onStats}
         style={{
           position: 'absolute',
           left: 24,
           right: 24,
-          top: y(730),
-          height: 1,
-          background: 'rgba(241,241,239,0.08)',
+          top: y(554),
+          height: 148,
+          borderRadius: 26,
+          background: 'var(--bg-800)',
+          textAlign: 'left',
         }}
-      />
-      <div style={{ position: 'absolute', left: 0, right: 0, top: y(750), textAlign: 'center' }}>
-        <button
-          type="button"
-          onClick={onStats}
-          style={{ fontSize: 13, letterSpacing: '0.03em', color: 'var(--fg-64)' }}
-        >
-          成績
-        </button>
+      >
         <div
           style={{
-            paddingTop: 8,
+            position: 'absolute',
+            left: 24,
+            top: 27,
             fontSize: 11,
-            letterSpacing: '0.02em',
+            lineHeight: 1,
+            fontWeight: 600,
+            letterSpacing: '0.14em',
             color: 'var(--fg-50)',
           }}
         >
-          打ったハンドの集計を見る
+          成績
         </div>
-      </div>
+        <div
+          className="num"
+          style={{ position: 'absolute', left: 24, top: 66, fontSize: 36, lineHeight: 1 }}
+        >
+          {stats === null ? '—' : stats.hands.toLocaleString('en-US')}
+        </div>
+        <div
+          style={{
+            position: 'absolute',
+            left: 24,
+            top: 111,
+            fontSize: 11,
+            lineHeight: 1,
+            fontWeight: 500,
+            color: 'var(--muted)',
+          }}
+        >
+          ハンド
+        </div>
+        {(['vpip', 'pfr'] as const).map((key) => {
+          const value = stats === null ? null : rate(stats[key])
+          // A share of the card, so the two columns keep the design's gap to
+          // its right edge at every width.
+          const left = cardX(key === 'vpip' ? 134 : 238)
+          return (
+            <div key={key}>
+              <div
+                className="num"
+                style={{
+                  position: 'absolute',
+                  left,
+                  top: 67,
+                  fontSize: 24,
+                  lineHeight: 1,
+                }}
+              >
+                {value === null ? '—' : `${Math.round(value * 100)}%`}
+              </div>
+              <RateBar value={value} style={{ left, width: cardX(96), top: 100 }} />
+              <div
+                style={{
+                  position: 'absolute',
+                  left,
+                  top: 111,
+                  fontSize: 11,
+                  lineHeight: 1,
+                  fontWeight: 500,
+                  color: 'var(--muted)',
+                }}
+              >
+                {key === 'vpip' ? 'VPIP' : 'PFR'}
+              </div>
+            </div>
+          )
+        })}
+      </button>
+
+      <InstallBar />
     </div>
   )
 }

@@ -9,7 +9,7 @@ const PATHS: Record<Exclude<Suit, 'c'>, string> = {
   d: 'M50 6 L87 50 L50 94 L13 50Z',
 }
 
-const RED = '#c7453c'
+const RED = 'var(--red)'
 const INK = '#101013'
 
 export function SuitPath({ suit, size }: { suit: Suit; size: number }) {
@@ -62,44 +62,35 @@ export function CardMark({
 }
 
 /**
- * The face: warm white, rank and suit in the top-left and again turned 180° in the
- * bottom-right. Nothing in the middle — at 96px the rank reads from one place.
+ * The face: warm white, and the card named where the thumb leaves it — rank and
+ * pip in the bottom-right corner, in the suit's own colour (designs/111). The
+ * top-left index of a card dealt by a person is not there: this one is read
+ * under a thumb, and one index is enough at any size.
  */
 export function CardFace({ rank, suit, width }: { rank: number; suit: Suit; width: number }) {
   const label = rankLabel(rank)
   const h = width * 1.44
-  const r = width * 0.1
-  const rs = label.length === 1 ? width * 0.25 : width * 0.195
+  const r = width * 0.11
+  const size = label.length === 1 ? width * 0.36 : width * 0.28
+  const pip = width * 0.21
+  const red = suit === 'h' || suit === 'd'
   return (
     <svg width={width} height={h} viewBox={`0 0 ${width} ${h}`} aria-hidden="true">
-      <rect width={width} height={h} rx={r} fill="#f4f4f2" />
-      <rect
-        x={0.5}
-        y={0.5}
-        width={width - 1}
-        height={h - 1}
-        rx={r - 0.5}
-        fill="none"
-        stroke={INK}
-        strokeOpacity={0.1}
-      />
-      {[0, 180].map((turn) => (
-        <g key={turn} transform={turn ? `translate(${width} ${h}) rotate(180)` : undefined}>
-          <text
-            x={width * 0.105}
-            y={h * 0.215}
-            fontSize={rs}
-            fontWeight={700}
-            fill={INK}
-            paintOrder="stroke"
-          >
-            {label}
-          </text>
-          <g transform={`translate(${width * 0.185 - (width * 0.155) / 2} ${h * 0.335 - (width * 0.155) / 2})`}>
-            <SuitPath suit={suit} size={width * 0.155} />
-          </g>
-        </g>
-      ))}
+      <rect width={width} height={h} rx={r} fill="var(--fg)" />
+      <text
+        x={width * 0.82}
+        y={h * 0.78}
+        textAnchor="end"
+        fontSize={size}
+        fontWeight={500}
+        letterSpacing="-0.02em"
+        fill={red ? RED : INK}
+      >
+        {label}
+      </text>
+      <g transform={`translate(${width * 0.78 - pip / 2} ${h * 0.82})`}>
+        <SuitPath suit={suit} size={pip} />
+      </g>
     </svg>
   )
 }
@@ -128,7 +119,7 @@ export function CardBack({ width, dim = 1 }: { width: number; dim?: number }) {
           <stop offset="100%" stopColor="#FFFFFF" stopOpacity="0" />
         </linearGradient>
       </defs>
-      <rect width={width} height={h} rx={r} fill="#141417" />
+      <rect width={width} height={h} rx={r} fill="var(--bg-700)" />
       <rect width={width} height={h} rx={r} fill={`url(#weave-${id})`} />
       <rect
         x={i}
@@ -137,7 +128,7 @@ export function CardBack({ width, dim = 1 }: { width: number; dim?: number }) {
         height={h - 2 * i}
         rx={r * 0.6}
         fill="none"
-        stroke="#f1f1ef"
+        stroke="var(--fg)"
         strokeOpacity={0.3}
       />
       <rect
@@ -147,16 +138,16 @@ export function CardBack({ width, dim = 1 }: { width: number; dim?: number }) {
         height={h - 2 * j}
         rx={r * 0.45}
         fill="none"
-        stroke="#f1f1ef"
+        stroke="var(--fg)"
         strokeOpacity={0.12}
       />
       <g transform={`translate(${width / 2} ${h / 2}) scale(${(width * 0.4) / 100}) translate(-50 -50)`}>
         <g opacity={0.42}>
           <path
             d="M12 22 a12 12 0 0 1 12 -12 h32 l24 24 v54 a12 12 0 0 1 -12 12 h-44 a12 12 0 0 1 -12 -12 Z"
-            fill="#f1f1ef"
+            fill="var(--fg)"
           />
-          <path d="M56 10 l24 24 h-14 a10 10 0 0 1 -10 -10 Z" fill="#f1f1ef" />
+          <path d="M56 10 l24 24 h-14 a10 10 0 0 1 -10 -10 Z" fill="var(--fg)" />
         </g>
       </g>
       <rect width={width} height={h} rx={r} fill={`url(#sheen-${id})`} />

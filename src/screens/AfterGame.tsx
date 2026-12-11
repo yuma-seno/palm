@@ -1,5 +1,4 @@
 import { y } from '../ui/design'
-import { Felt } from '../ui/Felt'
 import { Pill } from '../ui/Pill'
 import { Brand } from './Brand'
 
@@ -22,7 +21,6 @@ export function AfterGame({
 }) {
   return (
     <div className="screen">
-      <Felt />
       <Brand />
 
       <div
@@ -68,7 +66,7 @@ export function AfterGame({
           color: 'var(--fg-50)',
         }}
       >
-        {error ?? '指紋か顔で、すぐ作れます'}
+        {error}
       </div>
 
       <button

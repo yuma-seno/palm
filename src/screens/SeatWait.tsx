@@ -1,149 +1,120 @@
-import { x, y } from '../ui/design'
+import { SeatMap } from '../table/SeatMap'
 import { enterFullscreen } from '../fullscreen'
 import { LeaveConfirm } from '../ui/LeaveConfirm'
 import { LiveEdge } from '../ui/LiveEdge'
-import { Felt } from '../ui/Felt'
 import { Pill } from '../ui/Pill'
+import { x, y } from '../ui/design'
 import { dealerMove, type DealerAction } from '../dealerMove'
 import { MIN_PLAYERS, type TableState } from '../game'
 
 /**
- * 04 — seated, waiting for the host to deal (spec §4). The dealer's own phone
- * deals from here too: a waiting hand is on this screen, so this is where the
- * deal button belongs for the one seat that may start it.
+ * 04 — seated, waiting for the first hand (designs/111, palm-wait). The ring is
+ * the chooser's ring, with this device's own seat ringed in 朱 and filled, so the
+ * screen that says you are in the room is the same picture as the one that put
+ * you there.
+ *
+ * The dealer's own phone deals from here too: a waiting hand is on this screen,
+ * so this is where the deal button belongs for the one seat that may start it.
  */
 export function SeatWait({
-  seat,
-  dealer,
+  state,
   onDealerMove,
   onLeave,
   warnLostSeat = false,
   armed = false,
 }: {
-  seat: number
-  /** The dealer's moves, non-null only for the seat holding the room's account. */
-  dealer: TableState['dealer']
+  state: TableState
   onDealerMove: (move: DealerAction) => void
   onLeave: () => void
   warnLostSeat?: boolean
   /** Dev gallery only: show the way out already asking. */
   armed?: boolean
 }) {
-  const move = dealerMove(dealer, 'waiting')
+  const move = dealerMove(state.dealer, 'waiting')
+  const seated = state.seat
+  const count = state.taken.filter(Boolean).length
   return (
     // The first tap a seated player makes. It is the one moment a browser will
     // grant fullscreen, and a guest is the one who needs it: no app installed,
     // so an address bar otherwise stays on the screen for the whole game.
     <div className="screen" onPointerDown={enterFullscreen}>
-      <Felt />
       <LiveEdge on={move !== null} />
 
       <div
         style={{
           position: 'absolute',
-          left: x(195),
-          top: y(374),
-          width: 132,
-          height: 132,
-          marginLeft: -66,
-          marginTop: -66,
-          borderRadius: '50%',
-          background: 'rgba(241,241,239,0.04)',
-        }}
-      />
-      <div
-        style={{
-          position: 'absolute',
-          left: x(195),
-          top: y(374),
-          width: 112,
-          height: 112,
-          marginLeft: -56,
-          marginTop: -56,
-          borderRadius: '50%',
-          border: '1px dashed rgba(241,241,239,0.18)',
-        }}
-      />
-      <div
-        style={{
-          position: 'absolute',
-          left: x(195),
-          top: y(374),
-          width: 84,
-          height: 84,
-          marginLeft: -42,
-          marginTop: -42,
-          borderRadius: '50%',
-          background: 'var(--bg-700)',
-          border: '1px solid rgba(241,241,239,0.35)',
-        }}
-      />
-      {/* The brass dot on the ring marks your seat's angle at the table. */}
-      <div
-        style={{
-          position: 'absolute',
-          left: x(195),
-          top: y(332),
-          width: 6,
-          height: 6,
-          marginLeft: -3,
-          marginTop: -3,
-          borderRadius: '50%',
-          background: 'var(--acc)',
-        }}
-      />
-      <div
-        style={{
-          position: 'absolute',
-          left: 0,
-          right: 0,
-          top: y(358),
-          textAlign: 'center',
-          fontSize: 26,
-          fontWeight: 500,
-          fontVariantNumeric: 'tabular-nums',
+          left: x(24),
+          right: x(24),
+          top: y(30),
+          display: 'flex',
+          justifyContent: 'space-between',
+          alignItems: 'baseline',
+          fontSize: 13,
+          color: 'var(--muted)',
         }}
       >
-        {seat + 1}
+        <span style={{ letterSpacing: '0.06em' }}>{state.roomId}</span>
+        <span>
+          {state.smallBlind}/{state.bigBlind}
+          {state.ante > 0 ? ` ・ アンティ ${state.ante}` : ''}
+        </span>
+        <span style={{ fontVariantNumeric: 'tabular-nums' }}>
+          {seated === null ? '' : `${seated + 1}番`}
+        </span>
       </div>
+
+      <SeatMap seats={state.seats} taken={state.taken} mine={seated} />
 
       <div
         style={{
           position: 'absolute',
           left: 0,
           right: 0,
-          top: y(470),
+          top: y(556),
           textAlign: 'center',
           fontSize: 17,
         }}
       >
-        {seat + 1} 番目に着席しました
+        {seated === null ? '' : `${seated + 1}番に着席しました`}
       </div>
       <div
         style={{
           position: 'absolute',
           left: 0,
           right: 0,
-          top: y(504),
+          top: y(590),
           textAlign: 'center',
           fontSize: 13,
           color: 'var(--fg-64)',
         }}
       >
-        {dealer === null
+        {state.dealer === null
           ? 'ディーラーがはじめるのを待っています'
           : move !== null
             ? 'あなたが配ります'
             : `${MIN_PLAYERS} 人からはじめられます`}
       </div>
+      <div
+        style={{
+          position: 'absolute',
+          left: 0,
+          right: 0,
+          top: y(624),
+          textAlign: 'center',
+          fontSize: 12,
+          color: 'var(--muted)',
+        }}
+      >
+        {count}人が着席
+      </div>
 
       {move !== null && (
-        <Pill onPress={() => onDealerMove(move.move)} style={{ top: y(538) }}>
+        <Pill primary onPress={() => onDealerMove(move.move)} style={{ top: y(660) }}>
           {move.label}
         </Pill>
       )}
 
-      <LeaveConfirm onLeave={onLeave} warnLostSeat={warnLostSeat} armed={armed} />
+      <LeaveConfirm onLeave={onLeave} warnLostSeat={warnLostSeat} armed={armed} label="退出する" />
     </div>
   )
 }

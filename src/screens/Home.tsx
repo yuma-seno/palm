@@ -1,17 +1,17 @@
 import { useState } from 'react'
 import { y } from '../ui/design'
-import { Felt } from '../ui/Felt'
-import { InstallPrompt } from '../ui/Install'
-import { Pill } from '../ui/Pill'
-import { Brand } from './Brand'
+import { CardMark } from '../ui/Card'
+import { InstallBar } from '../ui/Install'
+import { TableCard } from '../ui/TableCard'
 
 /**
- * 01 — the top without an account. The screen exists to get someone to a table,
- * so joining is what it offers first; creating a room needs an account, and the
- * press says which button to use instead of doing nothing.
+ * 01 — the top without an account (palm-home). The header is the whole of the
+ * chrome: the mark, the word, and the one way in. Under it the two ways to a
+ * table, the one that needs nothing leading.
  *
- * The join leads to `03`, which carries both ways in — the camera and the code
- * typed by hand — so this screen names them and does not repeat the input.
+ * There is no line under the word any more. A sentence about what the app is
+ * says nothing a first-time visitor can act on; the two cards name the two
+ * actions, and the bar at the foot names the third.
  */
 export function Home({
   busy,
@@ -27,77 +27,76 @@ export function Home({
   const [needsAccount, setNeedsAccount] = useState(false)
   return (
     <div className="screen">
-      <Felt />
-      <Brand />
-
-      <Pill onPress={onJoin} style={{ top: y(520) }}>
-        ルームに参加する
-      </Pill>
+      <div style={{ position: 'absolute', left: 24, top: 40 }}>
+        <CardMark size={27} />
+      </div>
       <div
         style={{
           position: 'absolute',
-          left: 0,
-          right: 0,
-          top: y(596),
-          textAlign: 'center',
-          fontSize: 11,
-          letterSpacing: '0.02em',
-          color: 'var(--fg-50)',
+          left: 84,
+          top: 66,
+          fontSize: 13,
+          fontWeight: 700,
+          lineHeight: 1,
+          letterSpacing: '0.22em',
         }}
       >
-        QR を読み取るか、部屋番号で入ります
+        PALM POKER
       </div>
-
-      <div style={{ position: 'absolute', left: 0, right: 0, top: y(636), textAlign: 'center' }}>
-        <button
-          type="button"
-          onClick={() => setNeedsAccount(true)}
-          style={{ fontSize: 13, letterSpacing: '0.03em', color: 'var(--fg-64)' }}
-        >
-          ルームを作る
-        </button>
-        {needsAccount && (
-          <div
-            style={{
-              paddingTop: 12,
-              fontSize: 11,
-              letterSpacing: '0.02em',
-              color: 'var(--acc)',
-            }}
-          >
-            ルームを作るには、パスキーで続けてください
-          </div>
-        )}
-      </div>
-
-      <div
+      <button
+        type="button"
+        onClick={onContinue}
+        disabled={busy}
         style={{
           position: 'absolute',
-          left: 24,
           right: 24,
-          top: y(690),
-          height: 1,
-          background: 'rgba(241,241,239,0.08)',
-        }}
-      />
-      <Pill quiet onPress={onContinue} style={{ top: y(704) }}>
-        {busy ? '待っています…' : 'パスキーで続ける'}
-      </Pill>
-      <div
-        style={{
-          position: 'absolute',
-          left: 0,
-          right: 0,
-          top: y(774),
-          textAlign: 'center',
-          fontSize: 11,
-          letterSpacing: '0.02em',
-          color: 'var(--fg-50)',
+          top: 52,
+          minHeight: 44,
+          padding: '0 0 0 12px',
+          display: 'flex',
+          alignItems: 'center',
+          fontSize: 15,
+          color: 'var(--muted)',
         }}
       >
-        {error ?? '指紋か顔で、すぐ入れます'}
-      </div>
-      <InstallPrompt />
+        {busy ? '接続しています…' : 'ログイン'}
+      </button>
+
+      <TableCard
+        hero
+        title="卓に入る"
+        sub="QR か 4 文字のコード"
+        top={226}
+        height={184}
+        onPress={onJoin}
+      />
+      <TableCard
+        title="卓を開く"
+        sub="友達に QR を見せる"
+        trailing="パスキー"
+        top={430}
+        height={118}
+        onPress={() => setNeedsAccount(true)}
+      />
+
+      {(needsAccount || error !== null) && (
+        <div
+          style={{
+            position: 'absolute',
+            left: 24,
+            right: 24,
+            top: y(568),
+            textAlign: 'center',
+            fontSize: 12,
+            lineHeight: 1.6,
+            color: error === null ? 'var(--muted)' : 'var(--acc)',
+          }}
+        >
+          {error ?? '卓を開くには、パスキーで続けてください'}
+        </div>
+      )}
+
+      <InstallBar />
     </div>
   )
 }

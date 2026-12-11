@@ -67,7 +67,7 @@ export function JoinScan({
   }, [onJoin])
 
   return (
-    <div className="screen" style={{ background: '#08080a' }}>
+    <div className="screen" style={{ background: 'var(--bg-950)' }}>
       <video
         ref={video}
         autoPlay
@@ -79,11 +79,9 @@ export function JoinScan({
           width: '100%',
           height: '100%',
           objectFit: 'cover',
-          background: camera === 'on' ? '#000' : '#08080a',
+          background: camera === 'on' ? '#000' : 'var(--bg-950)',
         }}
       />
-      <div className="layer felt-lamp" style={{ opacity: camera === 'on' ? 0.35 : 1 }} />
-      <div className="layer felt-weave" />
 
       {/* The frame: everything outside it is dimmed, the corners are brass. */}
       <div
@@ -94,7 +92,7 @@ export function JoinScan({
           width: x(242),
           aspectRatio: '1',
           borderRadius: 20,
-          boxShadow: '0 0 0 200vmax rgba(8,8,10,0.62)',
+          boxShadow: '0 0 0 200vmax rgba(7,7,8,0.62)',
           border: '1px solid rgba(241,241,239,0.08)',
         }}
       >
@@ -173,7 +171,7 @@ export function JoinScan({
           opacity: 0.8,
         }}
       >
-        友達のルームの QR を枠に入れる
+        QR を枠に入れる
       </div>
 
       <div
@@ -218,7 +216,7 @@ export function JoinScan({
           style={{
             position: 'absolute',
             inset: 0,
-            background: 'rgba(8,8,10,0.82)',
+            background: 'rgba(7,7,8,0.82)',
             display: 'flex',
             flexDirection: 'column',
             alignItems: 'center',
@@ -226,7 +224,7 @@ export function JoinScan({
             gap: 20,
           }}
         >
-          <label style={{ fontSize: 13, color: 'var(--fg-64)' }}>ルームのコード</label>
+          <label style={{ fontSize: 13, color: 'var(--fg-64)' }}>卓のコード</label>
           <input
             autoFocus
             value={code}

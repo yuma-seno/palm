@@ -69,10 +69,13 @@ function readSettings(body: Record<string, unknown> | null): RoomSettings | null
   const smallBlind = body.smallBlind ?? DEFAULT_SMALL_BLIND
   const bigBlind = body.bigBlind ?? DEFAULT_BIG_BLIND
   const seats = body.seats ?? MAX_SEATS
+  const ante = body.ante ?? 0
   if (!positiveInteger(smallBlind) || !positiveInteger(bigBlind)) return null
   if (bigBlind < smallBlind) return null
   if (!positiveInteger(seats) || seats < MIN_PLAYERS || seats > MAX_SEATS) return null
-  return { smallBlind, bigBlind, seats }
+  // An ante is chips like any other: a whole positive number, or none at all.
+  if (ante !== 0 && !positiveInteger(ante)) return null
+  return { smallBlind, bigBlind, seats, ante }
 }
 
 function positiveInteger(value: unknown): value is number {

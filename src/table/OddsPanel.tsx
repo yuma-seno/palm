@@ -1,70 +1,64 @@
-import { motion } from 'motion/react'
 import { categoryName } from '../../game/hand'
-import { thumb, x, HAND_CY } from '../ui/design'
-import type { CategoryOdds } from '../../game/odds'
+import { y } from '../ui/design'
+import { usePrefersReducedMotion } from '../ui/usePrefersReducedMotion'
 
-/** How many of the strongest categories the panel shows, and its cutoff. */
-const SHOWN = 4
-const FLOOR = 0.02
-
-/**
- * Where a lifted hand ends, measured from the hand's own left edge: the second
- * card sits 84px along, and the lift widens it from 112 to 132 and carries it
- * 9px right — 84 + 112 + 10 + 9 = 215px past `x(64)`. Everything to the right
- * of that is the felt the panel may use: about 105px on the design's 390, and
- * less on a narrower screen. That is narrower than a category name, so a name
- * wraps rather than running onto the cards.
- */
-const CARDS_RIGHT = `calc(${x(64)} + 215px)`
+/** Where the seven rows start, how far apart they are and how wide, in design px. */
+const TOP = 618
+const LINE = 17.5
+const WIDTH = 86
 
 /**
- * What the hand is likely to become, read while the cards are held. It sits in
- * the felt to the right of the hand: the cards under the thumb are the peek,
- * and the felt above them is where the fold gesture travels. It takes no
- * pointer events, so neither gesture is the panel's.
+ * What the hand is likely to become, read while a thumb is on the cards
+ * (designs/111, palm-table-peek).
  *
- * Its edges are the screen's, not the hand's — the hand's own box is one card
- * wide, and the panel beside it starts where the lifted cards end.
+ * The rows are "this or better" — a table asks whether it will make a flush,
+ * not whether a flush will be exactly what it ends with — so each is the sum of
+ * that category and every stronger one. Seven rows, one pair through four of a
+ * kind: a straight flush is rare enough to live inside the flush row, and a high
+ * card is not a hand anyone is waiting for.
+ *
+ * It sits in the room the hand opens by sliding right, to the left of the cards,
+ * and takes no pointer events: the thumb stays the hand's. The rows rise from
+ * one pair to four of a kind, so the numbers fall as the hand gets rarer — the
+ * shape reads at a glance without reading a word.
  */
-export function OddsPanel({ odds, peeking }: { odds: CategoryOdds[]; peeking: boolean }) {
-  const shown = odds.filter((odd) => odd.probability >= FLOOR).slice(0, SHOWN)
+export function OddsPanel({
+  odds,
+  peeking,
+}: {
+  odds: { category: number; probability: number }[]
+  peeking: boolean
+}) {
+  const still = usePrefersReducedMotion()
   return (
-    <motion.div
-      animate={{ opacity: peeking ? 1 : 0 }}
-      transition={{ duration: 0.12 }}
+    <div
       style={{
         position: 'absolute',
-        left: CARDS_RIGHT,
-        right: 6,
-        top: thumb(HAND_CY - 52),
-        textAlign: 'right',
+        left: 24,
+        width: WIDTH,
+        top: y(TOP),
         pointerEvents: 'none',
-        color: 'var(--fg-64)',
-        fontSize: 11,
-        lineHeight: 1.8,
-        letterSpacing: '0.04em',
+        fontSize: 12,
+        lineHeight: `${LINE}px`,
+        color: 'var(--muted)',
+        opacity: peeking ? 1 : 0,
+        transition: still ? undefined : 'opacity 120ms linear',
       }}
     >
-      {shown.map((odd) => (
-        <div key={odd.category} style={{ display: 'flex', gap: 6, justifyContent: 'flex-end' }}>
-          {/* `min-width: 0` is what lets this shrink below its text, so a long
-              name breaks into the column and keeps the row right-aligned; the
-              percentage beside it never narrows. */}
-          <span style={{ color: 'var(--fg-50)', minWidth: 0 }}>
-            {categoryName(odd.category)}
+      {odds.map((odd) => (
+        <div key={odd.category} style={{ display: 'flex', justifyContent: 'space-between', gap: 6 }}>
+          <span style={{ whiteSpace: 'nowrap' }}>{categoryName(odd.category)}</span>
+          <span className="num" style={{ color: 'var(--fg)', flexShrink: 0 }}>
+            {format(odd.probability)}
           </span>
-          {/* A category the hand already holds is not a chance: a percentage
-              beside it reads as though the hand were still to come, so it is
-              named as held instead. */}
-          {odd.made ? (
-            <span style={{ flexShrink: 0 }}>成立中</span>
-          ) : (
-            <span className="num" style={{ flexShrink: 0 }}>
-              {Math.round(odd.probability * 100)}%
-            </span>
-          )}
         </div>
       ))}
-    </motion.div>
+    </div>
   )
+}
+
+/** A whole percentage as a whole number, and anything smaller with one decimal. */
+function format(probability: number): string {
+  const percent = probability * 100
+  return `${percent < 1 ? percent.toFixed(1) : Math.round(percent)}%`
 }

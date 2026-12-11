@@ -8,14 +8,17 @@ import {
   DEFAULT_STACK,
   joinSeat,
   leaveSeat,
+  MAX_SEATS,
   playerAt,
   revealStreet,
   setAway,
   startHand,
+  viewFor,
   type ActionType,
   type ErrorCode,
   type Game,
 } from './engine'
+import { compare, evaluate } from './hand'
 import { lowRandom, parseCards } from './testing'
 
 function table(seats: number[], stacks?: number[]): Game {
@@ -85,7 +88,7 @@ describe('the table', () => {
   it('refuses a seat that is taken or out of range', () => {
     const game = table([0])
     expect(joinSeat(game, 0, null)).toEqual({ ok: false, code: 'seat_taken' })
-    expect(joinSeat(game, 9, null)).toEqual({ ok: false, code: 'seat_out_of_range' })
+    expect(joinSeat(game, MAX_SEATS, null)).toEqual({ ok: false, code: 'seat_out_of_range' })
     expect(joinSeat(game, -1, null)).toEqual({ ok: false, code: 'seat_out_of_range' })
     expect(joinSeat(game, 1.5, null)).toEqual({ ok: false, code: 'seat_out_of_range' })
     expect(joinSeat(game, 8, null)).toMatchObject({ ok: true })
@@ -638,5 +641,109 @@ describe('stepping away', () => {
     expect(game.phase).toBe('showdown')
     expect(game.wentToShowdown).toBe(false)
     expect(game.awaitingReveal).toBe(false)
+  })
+})
+
+describe('the big blind ante', () => {
+  /** A three-handed table playing the design's 2/5 with a 5 ante. */
+  function anteTable(ante = 5): Game {
+    let game = createGame({ roomId: 'room', ante })
+    for (const seat of [0, 1, 2]) {
+      const joined = joinSeat(game, seat, null)
+      if (!joined.ok) throw new Error(joined.code)
+      game = joined.game
+    }
+    return game
+  }
+
+  it('comes out of the big blind before the blinds, and is pot money', () => {
+    const game = startHand(anteTable(), lowRandom)
+    const big = playerAt(game, game.blinds?.big as number)
+    // The ante and the blind, in that order.
+    expect(big?.stack).toBe(DEFAULT_STACK - 5 - 20)
+    expect(big?.bet).toBe(20)
+    // The ante is in the middle with the blinds: chips that were paid, not bet.
+    expect(viewFor(game, 0).pot).toBe(5 + 10 + 20)
+    expect(game.players.reduce((sum, other) => sum + other.totalBet, 0)).toBe(10 + 20)
+  })
+
+  it('is not a price anybody has to call', () => {
+    const game = startHand(anteTable(), lowRandom)
+    // The blind is still the bet to beat: an ante is paid, not matched.
+    expect(game.currentBet).toBe(20)
+    expect(game.lastRaise).toBe(20)
+  })
+
+  it('is won by whoever takes the pot, not handed back to the big blind', () => {
+    // Two-handed at the design's 2/5 with a 5 ante: the big blind pays the ante
+    // and then the blind, and the small blind pays neither.
+    let game = createGame({ roomId: 'room', smallBlind: 2, bigBlind: 5, ante: 5 })
+    for (const seat of [0, 1]) {
+      const joined = joinSeat(game, seat, null)
+      if (!joined.ok) throw new Error(joined.code)
+      game = joined.game
+    }
+    game = startHand(game, lowRandom)
+    const { small, big } = game.blinds as { small: number; big: number }
+    game = play(game, small, { action: 'call' })
+    game = play(game, big, { action: 'check' })
+    // Both seats see the whole hand out, checking every street.
+    while (game.phase !== 'showdown') {
+      game = game.toAct === null ? reveal(game) : play(game, game.toAct, { action: 'check' })
+    }
+
+    // One pot, holding both bets and the ante: nothing is cut out by the ante.
+    expect(game.pots).toHaveLength(1)
+    expect(game.pots[0].amount).toBe(5 + 5 + 5)
+    // So the winner is up by what the other seat put in, ante included.
+    const winner = game.pots[0].winners[0]
+    expect(playerAt(game, winner)!.stack).toBe(
+      DEFAULT_STACK + (winner === small ? 5 + 5 : 5),
+    )
+  })
+
+  it('lets a big blind all-in on the ante alone win the pot', () => {
+    // Five chips at 2/5 with a 5 ante: the ante takes the whole stack before the
+    // blind, so this seat holds no bet at any level and the split the pots are
+    // cut by never puts it in a pot. It is still dealt in, and still can win.
+    let game = createGame({
+      roomId: 'room',
+      smallBlind: 2,
+      bigBlind: 5,
+      ante: 5,
+      startingStack: 5,
+    })
+    for (const seat of [0, 1]) {
+      const joined = joinSeat(game, seat, null)
+      if (!joined.ok) throw new Error(joined.code)
+      game = joined.game
+    }
+    game = startHand(game, lowRandom)
+    const { small, big } = game.blinds as { small: number; big: number }
+    expect(playerAt(game, big)!.totalBet).toBe(0)
+    game = play(game, small, { action: 'call' })
+    while (game.phase !== 'showdown') {
+      game = game.toAct === null ? reveal(game) : play(game, game.toAct, { action: 'check' })
+    }
+
+    // Both stacks went in, five each, and the ante is the whole of the big
+    // blind's: one pot of ten, both of them in it.
+    expect(game.pots).toHaveLength(1)
+    expect(game.pots[0].amount).toBe(10)
+    expect(game.pots[0].seats).toContain(big)
+    const handOf = (seat: number) =>
+      evaluate([...playerAt(game, seat)!.hole, ...game.community])
+    const better = compare(handOf(big), handOf(small))
+    expect(better).not.toBe(0)
+    const winner = better > 0 ? big : small
+    expect(game.pots[0].winners).toEqual([winner])
+    expect(playerAt(game, winner)!.stack).toBe(10)
+    expect(playerAt(game, better > 0 ? small : big)!.stack).toBe(0)
+  })
+
+  it('is nothing at all unless the room asks for it', () => {
+    const game = startHand(table([0, 1, 2]), lowRandom)
+    expect(game.ante).toBe(0)
+    expect(game.players.reduce((sum, other) => sum + other.totalBet, 0)).toBe(30)
   })
 })

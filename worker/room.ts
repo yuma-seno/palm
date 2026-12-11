@@ -86,6 +86,8 @@ export interface RoomSettings {
   smallBlind: number
   bigBlind: number
   seats: number
+  /** The big blind's ante, in chips. Omitted: the table plays without one. */
+  ante?: number
   /** The verified identity that created the room: it deals and opens the board. */
   dealer?: string
 }
@@ -315,6 +317,7 @@ export class Room extends DurableObject<Env> {
       dealer: settings.dealer,
       smallBlind: settings.smallBlind,
       bigBlind: settings.bigBlind,
+      ante: settings.ante,
     })
   }
 
