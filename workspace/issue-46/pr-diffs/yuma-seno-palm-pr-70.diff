@@ -1,0 +1,538 @@
+diff --git a/game/engine.ts b/game/engine.ts
+index f6f54aa..d941639 100644
+--- a/game/engine.ts
++++ b/game/engine.ts
+@@ -308,7 +308,7 @@ export function act(
+   return { ok: true, game: next }
+ }
+ 
+-/** What one player is told about the game: their own cards and nobody else's. */
++/** What one player is told about the game: their own cards, and the board. */
+ export interface ClientState {
+   roomId: string
+   phase: Phase
+@@ -316,6 +316,15 @@ export interface ClientState {
+   /** How many seats this room has: the seat numbers this client may ask for. */
+   seats: number
+   holeCards: Card[]
++  /**
++   * The cards of the board that have been dealt so far, empty before the flop.
++   * This is public information — the board sits on the table between the
++   * players, where everyone can read it — so every seat gets the same list.
++   * Hole cards stay the opposite: this function is the only producer of a
++   * client state, and it reads one player, so nothing from another player's
++   * hand can reach it.
++   */
++  community: Card[]
+   stack: number
+   /** Chips this player has committed in the current round. */
+   bet: number
+@@ -337,10 +346,9 @@ export interface ClientState {
+ }
+ 
+ /**
+- * Build the snapshot for one seat. Nothing from another player's hand can reach
+- * it: this function is the only producer of a client state, and it reads one
+- * player. The community cards are left out on purpose — the board is on the
+- * table between the players, and a phone shows its owner's own information.
++ * Build the snapshot for one seat: their own cards, and the public board.
++ * Nothing from another player's hand can reach it — this function is the only
++ * producer of a client state, and it reads one player.
+  */
+ export function viewFor(game: Game, seat: number | null): ClientState {
+   const player = seat === null ? null : playerAt(game, seat)
+@@ -350,6 +358,7 @@ export function viewFor(game: Game, seat: number | null): ClientState {
+     seat: player === null ? null : player.seat,
+     seats: game.seats,
+     holeCards: player === null ? [] : [...player.hole],
++    community: [...game.community],
+     stack: player === null ? 0 : player.stack,
+     bet: player === null ? 0 : player.bet,
+     isTurn: player !== null && game.toAct === player.seat,
+diff --git a/game/hand.ts b/game/hand.ts
+index 9afad17..6a21793 100644
+--- a/game/hand.ts
++++ b/game/hand.ts
+@@ -35,6 +35,11 @@ export function handName(value: HandValue): string {
+   return NAMES[value.category]
+ }
+ 
++/** The same names, for a category alone — what the odds panel shows. */
++export function categoryName(category: number): string {
++  return NAMES[category]
++}
++
+ /** The best five-card hand in `cards` (5, 6 or 7 of them — seven at a showdown). */
+ export function evaluate(cards: readonly Card[]): HandValue {
+   if (cards.length < 5) throw new Error('a hand needs at least five cards')
+diff --git a/game/odds.test.ts b/game/odds.test.ts
+new file mode 100644
+index 0000000..94b4665
+--- /dev/null
++++ b/game/odds.test.ts
+@@ -0,0 +1,137 @@
++import { describe, expect, it } from 'vitest'
++import { createDeck, type Card } from './cards'
++import { evaluate, FLUSH, PAIR, STRAIGHT_FLUSH } from './hand'
++import { handOdds, PREFLOP_TRIALS } from './odds'
++import { parseCards } from './testing'
++
++/** A seeded Lehmer generator: the same seed, the same sampled runout. */
++function seeded(seed: number) {
++  let state = seed % 2147483647 || 1
++  return (max: number) => {
++    state = (state * 48271) % 2147483647
++    return state % max
++  }
++}
++
++function probabilityOf(odds: { category: number; probability: number }[], category: number) {
++  return odds.find((odd) => odd.category === category)?.probability ?? 0
++}
++
++function totalProbability(odds: { probability: number }[]) {
++  return odds.reduce((sum, odd) => sum + odd.probability, 0)
++}
++
++/** An independent brute-force count of a final category, for the exact streets. */
++function exactProbability(hole: Card[], community: Card[], category: number): number {
++  const known = new Set([...hole, ...community].map((card) => `${card.rank}${card.suit}`))
++  const remaining = createDeck().filter((card) => !known.has(`${card.rank}${card.suit}`))
++  const missing = 5 - community.length
++  let hits = 0
++  let total = 0
++  for (let i = 0; i < remaining.length; i += 1) {
++    if (missing === 1) {
++      const board = [...community, remaining[i]]
++      if (evaluate([...hole, ...board]).category === category) hits += 1
++      total += 1
++      continue
++    }
++    for (let j = i + 1; j < remaining.length; j += 1) {
++      const board = [...community, remaining[i], remaining[j]]
++      if (evaluate([...hole, ...board]).category === category) hits += 1
++      total += 1
++    }
++  }
++  return hits / total
++}
++
++describe('handOdds', () => {
++  it('reads a complete board exactly, as the showdown does', () => {
++    const hole = parseCards('Ah 9h')
++    const board = parseCards('Kh Qh 2c 3d Th')
++    const odds = handOdds(hole, board)
++    expect(odds).toEqual([{ category: FLUSH, probability: 1 }])
++    expect(evaluate([...hole, ...board]).category).toBe(FLUSH)
++  })
++
++  it('enumerates the flop exactly, matching a brute-force count', () => {
++    const hole = parseCards('As Ks')
++    const board = parseCards('Qs Jh 4d')
++    const odds = handOdds(hole, board)
++    for (const { category, probability } of odds) {
++      expect(probability).toBeCloseTo(exactProbability(hole, board, category), 10)
++    }
++    // A flush draw two cards from coming in: the reference is the exact count
++    // of runouts that make five spades, straight flushes included.
++    expect(probabilityOf(odds, FLUSH)).toBeCloseTo(exactProbability(hole, board, FLUSH), 10)
++  })
++
++  it('enumerates the turn exactly, matching a brute-force count', () => {
++    const hole = parseCards('7d 8d')
++    const board = parseCards('9d Td Kc 2h')
++    const odds = handOdds(hole, board)
++    for (const { category, probability } of odds) {
++      expect(probability).toBeCloseTo(exactProbability(hole, board, category), 10)
++    }
++  })
++
++  it('samples the preflop runout to the known flush figure for suited cards', () => {
++    // Suited hole cards make a flush by the river ≈ 6.4% of the time.
++    const odds = handOdds(parseCards('7s 8s'), [], seeded(7))
++    const flush = probabilityOf(odds, FLUSH)
++    expect(flush).toBeGreaterThan(0.055)
++    expect(flush).toBeLessThan(0.075)
++    // A straight flush is possible but rare; its own category keeps the count.
++    const straightFlush = probabilityOf(odds, STRAIGHT_FLUSH)
++    expect(straightFlush).toBeGreaterThan(0)
++    expect(straightFlush).toBeLessThan(0.01)
++  })
++
++  it('puts a pocket pair at its exact one-pair figure', () => {
++    // A pocket pair ends as exactly one pair when the five board cards are of
++    // distinct ranks (no ace among them), make no straight with the pocket ace
++    // (no A-2-3-4-5, no A-K-Q-J-10, no run inside the board) and make no flush
++    // with the pocket suits. That is 770 of the C(12,5) rank sets, and 1024−34
++    // of the 4⁵ suit assignments per set (the 34 that reach five of a suit
++    // with a pocket card), so 770·990 / C(50,5) ≈ 0.3600.
++    const odds = handOdds(parseCards('Ad Ac'), [], seeded(11), 8000)
++    expect(probabilityOf(odds, PAIR)).toBeGreaterThan(0.348)
++    expect(probabilityOf(odds, PAIR)).toBeLessThan(0.372)
++  })
++
++  it('sums to one, strongest first, and repeats itself for the same seed', () => {
++    const hole = parseCards('Th 9h')
++    const first = handOdds(hole, [], seeded(3))
++    const second = handOdds(hole, [], seeded(3))
++    expect(first).toEqual(second)
++    expect(totalProbability(first)).toBeCloseTo(1, 9)
++    for (let i = 1; i < first.length; i += 1) {
++      expect(first[i - 1].probability).toBeGreaterThanOrEqual(first[i].probability)
++    }
++  })
++
++  it('spends its trial budget only on the street that needs sampling', () => {
++    let drawn = 0
++    const counter = (max: number) => {
++      drawn += 1
++      return max > 1 ? max - 1 : 0
++    }
++    handOdds(parseCards('Ah Ad'), [], counter, 100)
++    // 100 preflop runouts, 5 draws each; the flop would enumerate, not sample.
++    expect(drawn).toBe(500)
++    handOdds(parseCards('Ah Ad'), parseCards('2c 7d 9h'), counter, 100)
++    expect(drawn).toBe(500)
++  })
++
++  it('answers nothing for a hand that is not dealt', () => {
++    expect(handOdds([], parseCards('2c 7d 9h'))).toEqual([])
++    expect(handOdds(parseCards('Ah Ad'), parseCards('2c 7d 9h Ts 4s 8c Qs'))).toEqual([])
++  })
++
++  it('keeps its default budget where a phone press can afford it', () => {
++    const start = performance.now()
++    handOdds(parseCards('Ah Kd'), [])
++    const elapsed = performance.now() - start
++    expect(elapsed).toBeLessThan(1000)
++    expect(PREFLOP_TRIALS).toBeGreaterThanOrEqual(2000)
++  })
++})
+diff --git a/game/odds.ts b/game/odds.ts
+new file mode 100644
+index 0000000..56a60cd
+--- /dev/null
++++ b/game/odds.ts
+@@ -0,0 +1,124 @@
++import { createDeck, cryptoRandom, type Card, type Random } from './cards'
++import { evaluate } from './hand'
++
++/**
++ * How likely each hand category is to be what this player holds when the hand
++ * ends, given their two hole cards and whatever of the board has been dealt.
++ *
++ * Only the runout of the remaining deck is sampled — the opponents' cards are
++ * deliberately not: what category the player's own best five cards fall in is
++ * decided by their seven cards alone, so a simulated opponent can change no
++ * number this module returns. Removing them collapses what has to be sampled
++ * from a seat-counted enumeration to the deck alone.
++ *
++ * Preflop (0–2 known board cards) cannot be enumerated exactly — C(50,5) ≈
++ * 2.1M runouts, and `evaluate` walks the 21 five-card hands of each — so those
++ * streets are Monte Carlo. From the flop on the enumeration is exact and cheap:
++ * C(47,2) = 1081 completions on the flop, 46 on the turn, 1 on the river.
++ *
++ * `trials` bounds the preflop sampling. Measured at the default on the
++ * test runner's node: 4000 runouts of 21 `evaluateFive` calls each take ~82ms,
++ * which a phone press can afford, and it leaves the flush estimate's error at
++ * a fraction of the shown percent.
++ */
++export const PREFLOP_TRIALS = 4000
++
++export interface CategoryOdds {
++  category: number
++  probability: number
++}
++
++/**
++ * The distribution of the player's final hand category, strongest-first. The
++ * probabilities sum to 1: every runout ends in exactly one category.
++ */
++export function handOdds(
++  hole: readonly Card[],
++  community: readonly Card[],
++  random: Random = cryptoRandom,
++  trials: number = PREFLOP_TRIALS,
++): CategoryOdds[] {
++  if (hole.length !== 2 || community.length > 5) return []
++  if (community.length === 5) {
++    // The hand is already read: this is what the player holds.
++    const final = evaluate([...hole, ...community]).category
++    return count([[final, 1]], 1)
++  }
++
++  const counts = new Map<number, number>()
++  const seen = new Set([...hole, ...community].map(key))
++  const remaining = createDeck().filter((card) => !seen.has(key(card)))
++  const missing = 5 - community.length
++
++  if (community.length >= 3) {
++    // Exact: walk every completion of the board.
++    walkCombinations(remaining, missing, (completion) => {
++      const board = [...community, ...completion]
++      const category = evaluate([...hole, ...board]).category
++      counts.set(category, (counts.get(category) ?? 0) + 1)
++    })
++    return count([...counts], sumOf(counts))
++  }
++
++  // Preflop: sample the runout.
++  for (let i = 0; i < trials; i += 1) {
++    const drawn = sample(remaining, missing, random)
++    const category = evaluate([...hole, ...community, ...drawn]).category
++    counts.set(category, (counts.get(category) ?? 0) + 1)
++  }
++  return count([...counts], trials)
++}
++
++function count(
++  entries: [category: number, count: number][],
++  total: number,
++): CategoryOdds[] {
++  const odds = entries.map(([category, n]) => ({ category, probability: n / total }))
++  // Strongest-first, ties broken by category for a stable order.
++  odds.sort((a, b) => b.probability - a.probability || a.category - b.category)
++  return odds
++}
++
++function key(card: Card): string {
++  return `${card.rank}${card.suit}`
++}
++
++function sumOf(counts: Map<number, number>): number {
++  let total = 0
++  for (const count of counts.values()) total += count
++  return total
++}
++
++/** Fisher–Yates on indices, taking the first `size`. */
++function sample(remaining: Card[], size: number, random: Random): Card[] {
++  const pool = [...remaining]
++  const drawn: Card[] = []
++  for (let i = 0; i < size; i += 1) {
++    const j = random(pool.length - i) + i
++    const held = pool[i]
++    pool[i] = pool[j]
++    pool[j] = held
++    drawn.push(pool[i])
++  }
++  return drawn
++}
++
++function walkCombinations(
++  cards: Card[],
++  size: number,
++  visit: (combination: Card[]) => void,
++): void {
++  const chosen: Card[] = []
++  const walk = (start: number): void => {
++    if (chosen.length === size) {
++      visit([...chosen])
++      return
++    }
++    for (let i = start; i < cards.length; i += 1) {
++      chosen.push(cards[i])
++      walk(i + 1)
++      chosen.pop()
++    }
++  }
++  walk(0)
++}
+diff --git a/game/view.test.ts b/game/view.test.ts
+index 95b8c1f..6631c78 100644
+--- a/game/view.test.ts
++++ b/game/view.test.ts
+@@ -34,21 +34,37 @@ describe('the state a client is sent', () => {
+     }
+   })
+ 
+-  it('carries no board and no other player’s chips', () => {
++  it('carries the board the way the table shows it, and no other player’s chips', () => {
+     let game = startHand(table([0, 1, 2]), lowRandom)
+     game = play(game, 0, { action: 'call' })
+     game = play(game, 1, { action: 'call' })
+     game = play(game, 2, { action: 'check' })
+     expect(game.community).toHaveLength(3)
+ 
+-    const view = viewFor(game, 0)
+-    const body = JSON.stringify(view)
+-    for (const signature of cardSignatures(game.community)) expect(body).not.toContain(signature)
+-    expect(Object.keys(view).sort()).toEqual([
++    // The board is public — every seat reads the same cards off the table.
++    const [first, second, third] = [0, 1, 2].map((seat) => viewFor(game, seat))
++    expect(first.community).toEqual(game.community)
++    expect(second.community).toEqual(first.community)
++    expect(third.community).toEqual(first.community)
++
++    // Hole cards stay the opposite: only the player's own.
++    const body = JSON.stringify(first)
++    const otherHoleCards = game.players
++      .filter((player) => player.seat !== 0)
++      .flatMap((player) => player.hole)
++    for (const signature of cardSignatures(otherHoleCards)) {
++      expect(body).not.toContain(signature)
++    }
++
++    // Preflop the board is empty, as it is on the table.
++    expect(viewFor(startHand(table([0, 1]), lowRandom), 0).community).toEqual([])
++
++    expect(Object.keys(first).sort()).toEqual([
+       'actionResult',
+       'bet',
+       'bigBlind',
+       'callAmount',
++      'community',
+       'delta',
+       'handName',
+       'holeCards',
+@@ -84,6 +100,7 @@ describe('the state a client is sent', () => {
+       seat: null,
+       seats: 9,
+       holeCards: [],
++      community: [],
+       stack: 0,
+       bet: 0,
+       isTurn: false,
+diff --git a/src/dev/Gallery.tsx b/src/dev/Gallery.tsx
+index 7871bc3..d440d25 100644
+--- a/src/dev/Gallery.tsx
++++ b/src/dev/Gallery.tsx
+@@ -33,6 +33,7 @@ const idle: TableState = {
+     { rank: 14, suit: 's' },
+     { rank: 13, suit: 'h' },
+   ],
++  community: [],
+   stack: 1250,
+   bet: 125,
+   isTurn: false,
+diff --git a/src/screens/Table.tsx b/src/screens/Table.tsx
+index e369bae..d1344f5 100644
+--- a/src/screens/Table.tsx
++++ b/src/screens/Table.tsx
+@@ -6,6 +6,7 @@ import { DragLayer } from '../table/DragLayer'
+ import { FirstHint } from '../table/FirstHint'
+ import { Hand } from '../table/Hand'
+ import { Knock } from '../table/Knock'
++import { OddsPanel } from '../table/OddsPanel'
+ import { Stack } from '../table/Stack'
+ import { useBetDrag } from '../table/useBetDrag'
+ import { Felt } from '../ui/Felt'
+@@ -14,6 +15,7 @@ import { Y_COMMIT, y, Y_STATE } from '../ui/design'
+ import { enterFullscreenOnce } from '../fullscreenOnce'
+ import { vibrate } from '../haptics'
+ import { sound } from '../sound'
++import { handOdds, type CategoryOdds } from '../../game/odds'
+ import type { Action, TableState } from '../game'
+ 
+ /**
+@@ -35,6 +37,8 @@ export function Table({
+   const root = useRef<HTMLDivElement>(null)
+   const [lineY, setLineY] = useState(500)
+   const [peeking, setPeeking] = useState(false)
++  const [odds, setOdds] = useState<CategoryOdds[]>([])
++  const oddsOf = useRef<{ cards: string; odds: CategoryOdds[] } | null>(null)
+   const [folded, setFolded] = useState(false)
+   const grabFrom = useRef({ x: 0, y: 0 })
+   const longPress = useRef(0)
+@@ -94,6 +98,22 @@ export function Table({
+     begin('call', event, state.callAmount)
+   }
+ 
++  // Lifting the cards is the only thing that asks for the odds, so they are
++  // sampled here rather than on a render: sampling a preflop board walks a few
++  // thousand runouts, and the felt deals a street on renders of its own. The
++  // result is kept per set of cards, so pressing again costs nothing.
++  const peek = (on: boolean) => {
++    setPeeking(on)
++    if (!on) return
++    const cards = [...state.holeCards, ...state.community]
++      .map((card) => `${card.rank}${card.suit}`)
++      .join('')
++    if (oddsOf.current?.cards !== cards) {
++      oddsOf.current = { cards, odds: handOdds(state.holeCards, state.community) }
++    }
++    setOdds(oddsOf.current.odds)
++  }
++
+   const fold = () => {
+     if (!state.isTurn) return
+     setFolded(true)
+@@ -158,11 +178,13 @@ export function Table({
+           cards={state.holeCards}
+           folded={folded}
+           dimmed={drag !== null}
+-          onPeek={setPeeking}
++          onPeek={peek}
+           onFold={fold}
+         />
+       )}
+ 
++      <OddsPanel odds={odds} peeking={peeking} />
++
+       {drag !== null && <DragLayer drag={drag} from={grabFrom.current} />}
+ 
+       {showHint && <FirstHint onDone={onHintDone} />}
+diff --git a/src/table/OddsPanel.tsx b/src/table/OddsPanel.tsx
+new file mode 100644
+index 0000000..f53d0a2
+--- /dev/null
++++ b/src/table/OddsPanel.tsx
+@@ -0,0 +1,46 @@
++import { motion } from 'motion/react'
++import { categoryName } from '../../game/hand'
++import { thumb, HAND_CY } from '../ui/design'
++import type { CategoryOdds } from '../../game/odds'
++
++/** How many of the strongest categories the panel shows, and its cutoff. */
++const SHOWN = 4
++const FLOOR = 0.02
++
++/**
++ * What the hand is likely to become, read while the cards are held. It sits in
++ * the felt to the right of the hand: the cards under the thumb are the peek,
++ * and the felt above them is where the fold gesture travels. It takes no
++ * pointer events, so neither gesture is the panel's.
++ *
++ * The position is the screen's, not the hand's — the hand's own box is one card
++ * wide, and the panel beside it is wider than that.
++ */
++export function OddsPanel({ odds, peeking }: { odds: CategoryOdds[]; peeking: boolean }) {
++  const shown = odds.filter((odd) => odd.probability >= FLOOR).slice(0, SHOWN)
++  return (
++    <motion.div
++      animate={{ opacity: peeking ? 1 : 0 }}
++      transition={{ duration: 0.12 }}
++      style={{
++        position: 'absolute',
++        right: 6,
++        top: thumb(HAND_CY - 52),
++        textAlign: 'right',
++        pointerEvents: 'none',
++        whiteSpace: 'nowrap',
++        color: 'var(--ivory-50)',
++        fontSize: 11,
++        lineHeight: 1.8,
++        letterSpacing: '0.04em',
++      }}
++    >
++      {shown.map((odd) => (
++        <div key={odd.category} style={{ display: 'flex', gap: 6, justifyContent: 'flex-end' }}>
++          <span style={{ color: 'var(--ivory-64)' }}>{categoryName(odd.category)}</span>
++          <span className="num">{Math.round(odd.probability * 100)}%</span>
++        </div>
++      ))}
++    </motion.div>
++  )
++}
+diff --git a/test/ws.test.ts b/test/ws.test.ts
+index 186efb6..d9e286e 100644
+--- a/test/ws.test.ts
++++ b/test/ws.test.ts
+@@ -38,6 +38,7 @@ test('a signed-in player reaches the room with the token in the query string', a
+       seat: null,
+       seats: 9,
+       holeCards: [],
++      community: [],
+       stack: 0,
+       bet: 0,
+       isTurn: false,
