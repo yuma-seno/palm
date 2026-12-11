@@ -35,6 +35,32 @@ export interface CategoryOdds {
 }
 
 /**
+ * The chance the player ends up with at least each category — what the odds
+ * panel shows. `handOdds` answers "exactly this"; a table reads "or better", so
+ * each row is the sum of that category and everything above it. Straight flush
+ * is not a row of its own: it is rare enough that it belongs inside flush.
+ *
+ * The order is the panel's: the weakest row at the top, four of a kind at the
+ * bottom, so the numbers fall as the hand they name gets rarer. `handOdds`
+ * answers most-likely-first, which is why this sorts before it sums — a
+ * cumulative total is only "or better" when it is read strongest-first.
+ */
+export function atLeastOdds(
+  odds: readonly { category: number; probability: number }[],
+): { category: number; probability: number }[] {
+  const strongestFirst = [...odds].sort((a, b) => b.category - a.category)
+  const rows: { category: number; probability: number }[] = []
+  let atLeast = 0
+  for (const odd of strongestFirst) {
+    atLeast += odd.probability
+    if (odd.category >= 1 && odd.category <= 7) {
+      rows.push({ category: odd.category, probability: atLeast })
+    }
+  }
+  return rows.reverse()
+}
+
+/**
  * The distribution of the player's final hand category, strongest-first. The
  * probabilities sum to 1: every runout ends in exactly one category, and the
  * one the player already holds is flagged `made`.

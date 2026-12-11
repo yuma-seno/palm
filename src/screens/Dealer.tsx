@@ -65,7 +65,9 @@ export function Dealer({
   const board = useBoard()
   const waiting = state === null || state.phase === 'waiting'
   const roomId = state?.roomId ?? code
-  const pot = state === null ? 0 : state.players.reduce((sum, player) => sum + player.totalBet, 0)
+  // The engine's figure, the same one a player is sent: the seats carry bets,
+  // and the ante is none of them.
+  const pot = state === null ? 0 : state.pot
   const url = `${window.location.origin}${path.room(roomId)}`
   const trouble = connection === 'lost' ? '接続しています' : error
   // The room deals and opens a street on its own timer too, so the board offers

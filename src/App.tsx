@@ -7,7 +7,7 @@ import { path } from './routes'
 import { clearSession, loadSession, type Session } from './session'
 import { useSignIn } from './useSignIn'
 import { useDealer } from './useDealer'
-import { useRoom } from './useRoom'
+import { rememberedSeat, useRoom } from './useRoom'
 import type { PlayerStats } from '../game/stats'
 import { AfterGame } from './screens/AfterGame'
 import { Dealer } from './screens/Dealer'
@@ -15,16 +15,15 @@ import { Home } from './screens/Home'
 import { JoinScan } from './screens/JoinScan'
 import { Me } from './screens/Me'
 import { RoomClosed } from './screens/RoomClosed'
+import { SeatSelect } from './screens/SeatSelect'
 import { SeatWait } from './screens/SeatWait'
 import { Showdown } from './screens/Showdown'
 import { Stats } from './screens/Stats'
 import { Table } from './screens/Table'
 import { LeaveConfirm } from './ui/LeaveConfirm'
 import { LiveEdge } from './ui/LiveEdge'
-import type { Action } from './game'
+import { SEATS, type Action } from './game'
 import type { DealerAction } from './dealerMove'
-
-const HINT_KEY = 'palm.hint'
 
 export default function App() {
   const route = useRoute()
@@ -180,7 +179,9 @@ function CreateRoute({ session, onSignOut }: { session: Session; onSignOut: () =
   const [error, setError] = useState<string | null>(null)
 
   useEffect(() => {
-    createRoom({ smallBlind: 25, bigBlind: 50, seats: 6 }, session.token)
+    // The table the design draws: 2/5 with the big blind's ante of 5, and the
+    // ten seats the seat ring is sized for.
+    createRoom({ smallBlind: 2, bigBlind: 5, ante: 5, seats: SEATS }, session.token)
       .then((room) => go(path.dealer(room.code)))
       .catch((failure: unknown) => {
         // 401 is the token being refused, not the room: it expired, or it was
@@ -256,18 +257,12 @@ function DealerRoute({ code, session }: { code: string; session: Session }) {
 
 function RoomRoute({ code, session }: { code: string; session: Session | null }) {
   const player = usePlayerToken(session)
-  const { state, connection, error, closed, act, setAway, leave: leaveRoom, deal, reveal } =
+  const { state, connection, error, closed, join, act, setAway, leave: leaveRoom, deal, reveal } =
     useRoom(code, player.token)
-  const [hintSeen, setHintSeen] = useState(() => localStorage.getItem(HINT_KEY) === 'seen')
 
   // The way out of a room is on its screens, not on the browser's back button —
   // for as long as this route is up, whatever the hand is doing.
   useRoomBackGuard(code)
-
-  const hintDone = useCallback(() => {
-    localStorage.setItem(HINT_KEY, 'seen')
-    setHintSeen(true)
-  }, [])
 
   // The dealer's two moves go up the same socket as this seat's own actions: the
   // room decides by the account, not by the screen the connection is on.
@@ -291,7 +286,9 @@ function RoomRoute({ code, session }: { code: string; session: Session | null })
 
   if (closed) return <RoomClosed onHome={() => go(path.home)} />
 
-  if (state === null || state.seat === null) {
+  // The table is only known once a state has arrived, and a connection that has
+  // not opened has no seat to ask for: the wait is on this screen either way.
+  if (state === null || (state.seat === null && (connection !== 'open' || player.failed))) {
     return (
       <div className="screen">
         <LiveEdge on={false} />
@@ -310,21 +307,31 @@ function RoomRoute({ code, session }: { code: string; session: Session | null })
             ? '入室できませんでした'
             : connection === 'lost'
               ? '接続しています'
-              : '着席しています…'}
+              : '入室しています…'}
           {error !== null && connection !== 'lost' ? `（${error}）` : ''}
         </div>
-        {/* A full room and a lost connection both end here, and neither is a
-            place to be stuck: the way out is the same one screen 04 offers. */}
-        <LeaveConfirm onLeave={leave} warnLostSeat={seatNotComingBack} />
+        {/* A lost connection ends here, and it is not a place to be stuck: the
+            way out is the same one every room screen offers. */}
+        <LeaveConfirm onLeave={leave} warnLostSeat={seatNotComingBack} label="退出する" />
       </div>
     )
   }
 
+  if (state.seat === null)
+    return (
+      <SeatSelect
+        state={state}
+        preferred={rememberedSeat(code, state.seats)}
+        error={error}
+        onSit={join}
+        onLeave={leave}
+      />
+    )
+
   if (state.phase === 'waiting')
     return (
       <SeatWait
-        seat={state.seat}
-        dealer={state.dealer}
+        state={state}
         onDealerMove={dealerAction}
         onLeave={leave}
         warnLostSeat={seatNotComingBack}
@@ -341,16 +348,12 @@ function RoomRoute({ code, session }: { code: string; session: Session | null })
       />
     )
 
-  const send = (action: Action, amount?: number) => act(action, amount)
-
   return (
     <Table
       state={state}
-      showHint={!hintSeen && state.isTurn}
-      onAction={send}
+      onAction={(action: Action, amount?: number) => act(action, amount)}
       onAway={setAway}
       onDealerMove={dealerAction}
-      onHintDone={hintDone}
     />
   )
 }

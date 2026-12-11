@@ -98,6 +98,7 @@ describe('the state a client is sent', () => {
 
     expect(Object.keys(first).sort()).toEqual([
       'actionResult',
+      'ante',
       'away',
       'bet',
       'bigBlind',
@@ -112,12 +113,15 @@ describe('the state a client is sent', () => {
       'isTurn',
       'minBet',
       'phase',
+      'post',
       'pot',
       'roomId',
       'seat',
       'seats',
       'smallBlind',
       'stack',
+      'taken',
+      'toAct',
     ])
   })
 
@@ -153,7 +157,8 @@ describe('the state a client is sent', () => {
       roomId: 'room',
       phase: 'preflop',
       seat: null,
-      seats: 9,
+      seats: 10,
+      taken: [true, true, false, false, false, false, false, false, false, false],
       hasDealer: false,
       dealer: null,
       holeCards: [],
@@ -163,10 +168,13 @@ describe('the state a client is sent', () => {
       pot: 30,
       currentBet: 20,
       isTurn: false,
+      toAct: 0,
       callAmount: 0,
       minBet: 0,
       smallBlind: 10,
       bigBlind: 20,
+      ante: 0,
+      post: null,
       actionResult: null,
       handName: null,
       delta: 0,
@@ -263,7 +271,44 @@ describe('the showdown a client is sent', () => {
   })
 })
 
+describe('what the table reads from a seat across it', () => {
+  it('names the seats that are taken, so the ring can be drawn', () => {
+    const game = startHand(table([0, 2]), lowRandom)
+    expect(viewFor(game, 0).taken).toEqual([true, false, true, false, false, false, false, false, false, false])
+  })
+
+  it('gives the seat with the button the button badge', () => {
+    const game = startHand(table([0, 2]), lowRandom)
+    const button = game.button as number
+    expect(viewFor(game, button).post).toBe('button')
+    // Heads-up the button posts the small blind itself, so the other seat is the
+    // one wearing the big blind.
+    const other = [0, 2].find((seat) => seat !== button) as number
+    expect(viewFor(game, other).post).toBe('big')
+  })
+
+  it('says whose turn it is', () => {
+    const game = startHand(table([0, 1, 2]), lowRandom)
+    expect(viewFor(game, 0).toAct).toBe(game.toAct)
+    expect(game.toAct).not.toBeNull()
+  })
+})
+
 describe('the state the dealer is sent', () => {
+  it('shows the pot the players see, ante included', () => {
+    let game = createGame({ roomId: 'room', dealer: 'host', smallBlind: 2, bigBlind: 5, ante: 5 })
+    for (const seat of [0, 1]) {
+      const joined = joinSeat(game, seat, `player-${seat}`)
+      if (!joined.ok) throw new Error(joined.code)
+      game = joined.game
+    }
+    game = startHand(game, lowRandom)
+    // The small blind's two, the big blind's five, and the ante: the board and
+    // the phones read the same pot, and the board does not add it up itself.
+    expect(dealerViewFor(game).pot).toBe(2 + 5 + 5)
+    expect(viewFor(game, 0).pot).toBe(dealerViewFor(game).pot)
+  })
+
   it('is the public table, with the board it has opened and nobody’s hand', () => {
     const view = dealerViewFor(startHand(hosted([0, 1]), lowRandom))
     expect(Object.keys(view).sort()).toEqual([
@@ -277,6 +322,7 @@ describe('the state the dealer is sent', () => {
       'lastRaise',
       'phase',
       'players',
+      'pot',
       'pots',
       'roomId',
       'seats',

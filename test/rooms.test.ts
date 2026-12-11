@@ -74,7 +74,7 @@ test('a table that cannot be played is refused', async () => {
   const { body: session } = await register('Mallory')
   for (const body of [
     { smallBlind: 50, bigBlind: 10, seats: 6 }, // a big blind below the small one
-    { smallBlind: 25, bigBlind: 50, seats: 10 }, // more seats than a table has
+    { smallBlind: 25, bigBlind: 50, seats: 11 }, // more seats than a table has
     { smallBlind: 25, bigBlind: 50, seats: 1 }, // fewer than two players
     { smallBlind: 0, bigBlind: 50, seats: 6 }, // chips are counted in whole numbers above zero
   ]) {
