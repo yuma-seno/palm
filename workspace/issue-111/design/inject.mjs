@@ -12,7 +12,7 @@ for (const m of texts.matchAll(/<text[^>]*>([^<]*)<\/text>/g)) {
   for (const ch of m[1]) chars.add(ch)
 }
 // characters used in CSS/label strings and numerals, plus punctuation, just in case
-for (const ch of '0123456789,+-.%/()・。、「」！？：；ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz 画面一覧いま提案前後ホーム作成参加待機対局ボード呼ぶ着席自分待ちショーダウン画面一覧いま提案前後') chars.add(ch)
+for (const ch of '0123456789,+-.%/()（）・。、「」！？：；ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz 画面一覧自分の席と卓の中央後中手札役割合番待つホームログイン参加着席対局レイズショーダウンディーラー待機ハンド解散配るベットコールポットスタック') chars.add(ch)
 const subset = await subsetFont(fontBuf, [...chars].join(''), { targetFormat: 'woff2' })
 const b64 = Buffer.from(subset).toString('base64')
 const fontCss = `@font-face{font-family:Palm;src:url(data:font/woff2;base64,${b64}) format("woff2");font-weight:100 900;font-display:block;}`
