@@ -1,0 +1,194 @@
+# Palm Poker
+
+全員のスマホを机に置いて対面で遊ぶ、リアルタイムポーカーの PWA です。
+
+ゲームのルール・ルームの状態・パスキー認証と、対局の画面（デザイン 01〜10）・4 つのジェスチャー・ルームの WebSocket クライアント・PWA のシェルまでが入っています。画面が読む state はルームが送るものそのもので、形は `game/engine.ts` の `ClientState` に 1 つだけ書いてあります（`src/game.ts` はそれを `TableState` として読みます）。ルームは `POST /api/rooms` で作り、`/r/<code>` で入ります。トップはログイン状態で 2 つに分かれ、`/` がアカウントのない人の入り口、`/me` がログイン後のトップです。
+
+## 開発
+
+必要なもの: Node.js 22.12 以上（npm が付いてきます）
+
+```sh
+npm install
+npm run dev        # http://localhost:5173/
+```
+
+`npm run dev` は Vite の開発サーバーを 1 本立ち上げるだけで、ページ・Worker・Durable Object・D1 がその中で動きます（[@cloudflare/vite-plugin](https://developers.cloudflare.com/workers/vite-plugin/) がまとめてくれます）。別に `wrangler dev` を走らせる必要はありません。
+
+| コマンド | 何をするか |
+| --- | --- |
+| `npm run dev` | 開発サーバー |
+| `npm test` | vitest（Worker ランタイム・D1・Durable Object をそのまま使う）。`test/` が Worker 本体、`game/` がポーカーのルール。`AUTH_SECRET` はテストが自分で与えるので `.dev.vars` は要りません |
+| `npm run typecheck` | `tsc --noEmit`（`src` / `worker` / `game` / 設定ファイル。`test` は `worker` 側で見ます） |
+| `npm run build` | `vite build`（`dist/client` と `dist/palm_poker`） |
+| `npm run deploy` | ビルド → D1 の用意とマイグレーション（`scripts/provision.mjs`）→ `wrangler deploy`。Cloudflare 側の設定は [`docs/deploy.md`](docs/deploy.md) |
+
+### 置き場所
+
+- `src/` — 画面（React）
+- `game/` — ポーカーのルール。純 TS で、Worker にもソケットにもストレージにも依存しません（使うランタイムの機能は `crypto.getRandomValues` だけ）
+- `worker/` — Cloudflare Worker 1 本。`worker/index.ts` が入口、`worker/auth/` がパスキー認証、`worker/room.ts` がルームごとの Durable Object `Room`
+- `wrangler.jsonc` — Durable Object・D1・静的アセットのバインディング
+- `scripts/provision.mjs` — デプロイの前に D1 データベースを用意し、その id をビルド済みの設定に書き込む
+
+### 画面
+
+| 画面 | 場所 | 何が出るか |
+| --- | --- | --- |
+| 01 ホーム（ログインなし） | `src/screens/Home.tsx` | 参加（QR・部屋番号）とパスキー |
+| ログイン後のトップ | `src/screens/Me.tsx` | ルーム作成・参加・成績 |
+| 成績 | `src/screens/Stats.tsx` | VPIP など 10 項目の値・定義・理想値 |
+| 02 ルーム作成 | `src/screens/RoomCreate.tsx` | QR と 4 文字のコード、リンクのコピー／共有、開始ボタン |
+| 03 参加 | `src/screens/JoinScan.tsx` | カメラで QR を読む／コードを手入力 |
+| 04 着席待ち | `src/screens/SeatWait.tsx` | 席に着くまでの待ち |
+| 05〜08 対局 | `src/screens/Table.tsx` | 状態・ベット・コミット・手札・スタックを 1 枚で兼ねる |
+| 09 ショーダウン | `src/screens/Showdown.tsx` | 役・収支・次の手、ルームを出る |
+| 10 初回ヒント | `src/table/FirstHint.tsx` | 初めての対局に重ねる 3 コマ |
+| 11 アカウントの誘導 | `src/screens/AfterGame.tsx` | 対局のあとに出すパスキー登録の案内 |
+
+### トップ
+
+`/` はアカウントのない人の入り口で、`/me` はログイン後のトップです。どちらを出すかはパスキーの有無で決まり、ログイン済みで `/` を開いても `/me` と同じ画面になります（`src/App.tsx`）。振り分けをリダイレクトにしていないのは、`go()` が履歴を 1 つ積むため、戻るボタンが `/` と `/me` の間で跳ねるからです。
+
+対局を終えてルームを出ると、`palm.afterGame` に印が付きます（`src/afterGame.ts`）。アカウントを持たないまま `/` に戻った人は、そこからパスキー登録の案内を受け取ります。印を付けるのはハンドが配られたルームを出たときだけなので、アプリを開いただけのトップ訪問では案内は出ません。
+
+### ジェスチャー
+
+| 操作 | 何が起きるか |
+| --- | --- |
+| 手札を押さえる | めくる。離すと戻る（押下 240ms / 解放 180ms） |
+| 手札を上へ払う | フォールド。220ms |
+| スタックを上へ運ぶ | ベット。運んだ高さが額になり、上まで運ぶとオールイン（長押しでもオールイン） |
+| コールのチップを上へ運ぶ | コール |
+| 卓を 2 回叩く | チェック。2 打目が 320ms 以内のときだけ効きます |
+
+確定ラインを越えて指を離すと送信、越える前に離すとスタックへ戻ります（コミット後に跳ね返す動きはありません）。
+
+触覚（`navigator.vibrate`）は補助で、iOS では鳴りません。光・音・ラインの発光が確認の本体です（`src/haptics.ts` / `src/sound.ts`）。
+
+`prefers-reduced-motion: reduce` のときは、持ち上がりと落下をその場のクロスフェード（120ms）に置き換えます。ラインの光は残します（spec §5 ルール 6）。
+
+### 認証
+
+認証はパスキーだけで、パスワードもメールアドレスも持ちません。資格情報は D1 の `users` と `passkey_credentials` に保存します（`migrations/0001_auth.sql`）。確認が通ったあとは HMAC で署名したトークンを返し、サーバー側にセッションは保存しません。
+
+署名鍵は Worker シークレット `AUTH_SECRET` です。ローカルではリポジトリ直下の `.dev.vars` に置きます（`.dev.vars*` はコミットされません）。32 文字以上が要ります。
+
+```sh
+printf 'AUTH_SECRET=%s\n' "$(openssl rand -hex 32)" > .dev.vars
+```
+
+`AUTH_SECRET` がないと、認証 API もルームへの接続も 500 で止まります。
+
+登録とログインは同じ操作です。どちらも `options` で認証器への依頼を作り、`verify` でその答えをトークンと交換します。
+
+| エンドポイント | 本文 | 応答 |
+| --- | --- | --- |
+| `POST /api/auth/register/options` | `{ displayName? }`（省略できます） | `{ options, challengeToken }` |
+| `POST /api/auth/register/verify` | `{ response, challengeToken }` | `{ token, user: { id, displayName } }` |
+| `POST /api/auth/login/options` | なし | `{ options, challengeToken }` |
+| `POST /api/auth/login/verify` | `{ response, challengeToken }` | `{ token, user: { id, displayName } }` |
+
+`options` はそのまま `@simplewebauthn/browser` の `startRegistration` / `startAuthentication` に渡せます。`challengeToken` はチャレンジと有効期限を署名して持たせたもので、`verify` にそのまま返してください。
+
+ホーム画面には名前の入力欄がないので、`displayName` は省略できます。省略すると `Player 1A2B` のような名前になります。
+
+トークンの寿命は 1 時間、チャレンジは 5 分です。期限が切れたら、同じパスキーの操作でもう一度発行してください。
+
+### ゲスト
+
+アカウントを持たない人も、QR か部屋のコードから着席できます。`POST /api/guest` が `{ token, expiresAt }` を返し、これがその人のすべてです。`users` には何も書かず、ルームから見れば `guest:<uuid>` という id の 1 人にすぎません（`worker/auth/token.ts`）。署名も寿命もセッションと同じで、`expiresAt` は期限切れのトークンをブラウザが捨てるために `Date.now()` の値で返します。
+
+クライアントはトークンを localStorage の `palm.guest` に置き、`palm.session` があればそちらを優先します。再接続も同じトークンで行うので、再読み込みしても同じ席に戻ります。ルームの作成（`POST /api/rooms`）はアカウントのもので、ゲストのトークンでは 403 になります。
+
+### ルームと WebSocket
+
+`POST /api/rooms` に `{"smallBlind":25,"bigBlind":50,"seats":6}` を送ると、4 文字のコードとその設定が返ります（201）。トークンがないと 401、卓として成り立たない設定は 400 `invalid_settings` です。コードが既に使われていれば別のコードで作り直し、それが 8 回続けば 503 `no_room_code`、ルームを起動できなければ 502 `room_not_created` を返します。コードは `ABCDEFGHJKMNPQRSTUVWXYZ23456789` から 4 文字で、読み違えやすい `0`・`1`・`I`・`L`・`O` は入りません。画面はこのコードで `/r/<code>` を開き、そこから接続します。
+
+`GET /api/rooms/:roomId/ws` に WebSocket でつなぐと、`roomId` に対応する `Room` に届きます。トークンがない接続は 401 になります。トークンはクエリの `token` か、`Authorization: Bearer <token>` で渡します（ブラウザの WebSocket はハンドシェイクにヘッダを付けられないので、実際はクエリを使います）。
+
+プロトコルは JSON です。
+
+- 接続すると必ず 1 通 `{"type":"state","state":{...}}` が返ります。再接続の復帰はこの 1 通で完結します
+- 席に着くには `{"type":"join","seat":0}`（seat は 0〜8）。埋まっている席を頼むと `{"type":"error","code":"seat_taken"}` が返るので、次の席を頼み直します
+- アクションは `{"type":"action","action":"check|call|bet|fold|allin","amount":n}`。レイズは `bet` で、`amount` はそのラウンドで自分が置く合計額（例: 20 がベット済みのところで 60 に上げるなら `amount: 60`）
+- 不正なアクションには `{"type":"error","code":"..."}` が返り、状態は変わりません
+- 状態が変わるたび、各クライアントへ自分用に絞ったスナップショットが届きます。他人の手札が届くことはありません。盤面（コミュニティカード）は実物の卓を見るので、既定では配りません
+- state は画面がそのまま描くのに要るものを運びます。`smallBlind`・`bigBlind` はルームの設定、`seats` は席数、`minBet` はこのラウンドで出せる最小の合計額、`handName` はショーダウンでの自分の役、`delta` はそのハンドで自分のスタックがどう動いたかです
+
+```js
+// ブラウザのコンソールで（token は /api/auth/*/verify が返したもの）
+const ws = new WebSocket(`ws://localhost:5173/api/rooms/demo/ws?token=${token}`)
+ws.onmessage = (e) => console.log(e.data)
+// {"type":"state","state":{"roomId":"demo","phase":"waiting","seat":null,"holeCards":[],...}}
+ws.onopen = () => ws.send(JSON.stringify({ type: 'join', seat: 0 }))
+```
+
+Worker は検証に通ったリクエストへ `X-User-Id` ヘッダを付けてから `Room` に渡します。クライアントが同じ名前で送ってきたヘッダは捨てます。`Room` はそのヘッダだけを本人とみなすので、切断して戻ってきたプレイヤーは同じ席・同じ手札に戻ります。
+
+画面側は `src/room.ts` がこの socket を張ります。切断は 500ms から倍々で 8 秒頭打ちの間隔で繋ぎ直し、繋がったら `join` を送り直します（state は毎回まるごと来るので、取りこぼしの再生はしません）。
+
+ブラインドと席数は `POST /api/rooms` で決まり、以後そのルームの state が `smallBlind`・`bigBlind` として運びます（API を通さずに開いたルームは既定の 10/20・9 席で始まります）。2 人以上そろってから最後の変化が 5 秒続くと次のハンドが自動で始まり、誰も何もしないまま 6 時間たつとルームのストレージは消えます。
+
+### 開発用ギャラリー
+
+`npm run dev` のあと `/dev/?s=05` を開くと、固定のデータで 1 画面ずつ出せます。使えるのは `01`・`01m`・`02`〜`06`・`06n`・`09`・`10`〜`12`・`12e` で、`01m` はログイン後のトップ、`12` は成績（ハンドあり）、`12e` はその 0 ハンドの表示、`12f` は成績の読み込みに失敗した表示、`11` は対局後のアカウント誘導、`05`・`06`・`10` は同じ対局画面（`06` は自分の番、`10` はヒントを重ねたところ、`06n` はコール額 0 でノックが効く状態）です。`04c`・`04w`・`09c` は退出の確認中（`04w` はゲストが対局中に出るときの一文つき）です。`07`（手札をめくったところ）と `08`（チップを運んでいるところ）は押して初めて出るので、ギャラリーではなくジェスチャーを動かして撮ります。開発ビルドにだけ入り、`vite build` の成果物には入りません。デザインのモックと同じセーフエリア（上 59px / 下 34px）を当ててあるので、スクリーンショットの比較に使えます。
+
+### オフライン
+
+`public/sw.js` はアプリのシェルだけをキャッシュします。`/api/*` と WebSocket は素通しで、オフラインのあいだは繋がりません（対局はサーバーが持つ状態なので、繋ぎ直すまで動きません）。`public/manifest.webmanifest` でホーム画面に追加できます。
+
+ホーム画面への追加は `src/install.ts` が受け持ちます。Chrome の `beforeinstallprompt` をモジュールの読み込み時に捕まえておき、ルームに一度入ったあとのトップ画面に一行の導線として出します（閉じたら 7 日間は出しません）。iOS にはこのイベントがないので、同じ導線から共有シートの手順を出します。どちらも `src/ui/Install.tsx` で、トップ画面以外には置いていません。
+
+## デプロイ
+
+main にマージされるたびに、Cloudflare の構成ごと自動で公開されます。人が設定するのは GitHub のシークレット 3 つだけです（Cloudflare の API トークンとアカウント ID、パスキーの署名鍵）。手順の全文は [`docs/deploy.md`](docs/deploy.md) にあります。
+
+- `CLOUDFLARE_API_TOKEN`（リポジトリのシークレット）— Workers と D1 を触れるトークン。Cloudflare の「Edit Cloudflare Workers」テンプレートに `D1` の `Edit` を足して作ります
+- `CLOUDFLARE_ACCOUNT_ID`（リポジトリのシークレット）— 配備先のアカウント ID。設定すると provision も wrangler もアカウント発見をせず、この ID を使います
+- `AUTH_SECRET`（リポジトリのシークレット）— `openssl rand -hex 32` の実行結果。パスキー認証のトークンに署名する鍵です
+
+`npm run deploy` が 1 コマンドで次の順に進みます（CI でも手元でも同じです）。
+
+1. `npm run build`
+2. `node scripts/provision.mjs` — D1 の用意とマイグレーションの適用
+3. `wrangler deploy`
+
+手順 2 が [`scripts/provision.mjs`](scripts/provision.mjs) です。`CLOUDFLARE_ACCOUNT_ID` をアカウントとして使い（無ければトークンから読み）、`palm-poker` の D1 データベースを探して（無ければ作り）、その id をビルド済みの `dist/palm_poker/wrangler.json` に書き込みます。`wrangler deploy` はこのファイルを読むので、`wrangler.jsonc` は `00000000-...` の仮の値のままです。ローカル開発もこのままで動きます。
+
+`AUTH_SECRET` は `wrangler deploy` では設定されません。CI はデプロイの後に `wrangler secret put` で Worker のシークレットとして入れます（`config.yaml` の `deploy.on_merge`）。手元で試すときは `npx wrangler login` のあと `npm run deploy` です。
+
+---
+
+以下は、このリポジトリの開発基盤である atomaton の説明です。触らなくても開発はできます。
+
+## atomaton（開発基盤）
+
+atomaton（GitHub Actions で動くエージェント配布物）を導入済みのテンプレートリポジトリです。「Use this template」からリポジトリを作ると、atomaton が入った状態で始められます。
+
+- 導入バージョン: v0.36.3
+
+### 作った後にやること
+
+1. **シークレットを設定する**（Settings → Secrets and variables → Actions）
+   - `ORCAROUTER_API_KEY` — エージェントの実行に必須
+   - `ATOMATON_UPDATE_TOKEN` — 新リリースを自動で取り込む場合に必要（Contents / Pull requests の読み書き＋Workflows の書き込み権限を持つ PAT）
+2. **リポジトリ設定を合わせる**（テンプレートからは引き継がれません）
+   - Pull Requests: マージ方法は Merge commit のみ、Automatically delete head branches を有効化
+   - Actions → Workflow permissions: Read and write permissions ＋ Allow GitHub Actions to create and approve pull requests を有効化
+   - Actions → Actions policies: Enforcement を Active にして新しいポリシーを作る
+     - GitHub は 2026-12-02 から、public リポジトリで `pull_request_target` を既定でブロックします。設定しないと PR の入口ワークフローが起動しません
+     - 許可するイベント: `pull_request_target` のみ
+     - 対象ワークフロー: `.github/workflows/atomaton-pr-entry.yml` と `.github/workflows/atomaton-pr-closed.yml` の 2 ファイル。**全ワークフローへの許可にはしない**
+   - Rules → Rulesets → New ruleset → Import a ruleset で、同梱の `.github/atomaton/rulesets/main.json` を取り込む
+3. **エージェントに初期設定を頼む**
+   - 新しい Issue を作り、本文の先頭行に単独で `/atomaton` と書き、続けて「このプロジェクトに合わせて `environment.setup_commands` を設定して」など、やってほしいことを書く。エージェントが config を整えます
+
+### LLM プロバイダーについて
+
+プロバイダーは OrcaRouter に限定されません。エージェント定義（`.github/atomaton/agent-definitions/`）の `provider` を変更し、そのプロバイダー用の名前でシークレットを設定すれば、対応している他のプロバイダーも利用できます。
+
+### 使い方
+
+- エージェントへの依頼は Issue / コメントの先頭行に単独で `/atomaton` と書くのが合図です
+- atomaton の新リリースは毎日自動で検知され、通知 Issue が立ちます（シークレット未設定でも検知は動きます）
