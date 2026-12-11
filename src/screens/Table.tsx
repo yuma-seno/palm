@@ -11,12 +11,12 @@ import { Stack } from '../table/Stack'
 import { useBetDrag } from '../table/useBetDrag'
 import { Felt } from '../ui/Felt'
 import { LiveEdge } from '../ui/LiveEdge'
-import { Y_COMMIT, y, Y_STATE } from '../ui/design'
+import { DESIGN_H, Y_COMMIT, Y_SATURATE, y, Y_STATE } from '../ui/design'
 import { enterFullscreenOnce } from '../fullscreenOnce'
 import { vibrate } from '../haptics'
 import { sound } from '../sound'
 import { handOdds, type CategoryOdds } from '../../game/odds'
-import type { Action, TableState } from '../game'
+import { betScale, type Action, type TableState } from '../game'
 import type { DragView } from '../table/useBetDrag'
 
 /**
@@ -45,7 +45,12 @@ export function Table({
   carried?: { drag: DragView; from: { x: number; y: number } }
 }) {
   const root = useRef<HTMLDivElement>(null)
-  const [lineY, setLineY] = useState(500)
+  // The two lines a bet drag reads: the one a release commits past, and the one
+  // above it where the whole stack arrives. Both are drawn at design positions
+  // and measured against the screen the gesture is actually on.
+  const [height, setHeight] = useState(DESIGN_H)
+  const lineY = (height * Y_COMMIT) / DESIGN_H
+  const topY = (height * Y_SATURATE) / DESIGN_H
   const [heldPeek, setPeeking] = useState(false)
   const peeking = peek ?? arm ?? heldPeek
   const [odds, setOdds] = useState<CategoryOdds[]>([])
@@ -55,7 +60,7 @@ export function Table({
   const longPress = useRef(0)
 
   useEffect(() => {
-    const measure = () => setLineY((root.current?.clientHeight ?? 844) * (Y_COMMIT / 844))
+    const measure = () => setHeight(root.current?.clientHeight ?? DESIGN_H)
     measure()
     window.addEventListener('resize', measure)
     return () => window.removeEventListener('resize', measure)
@@ -64,11 +69,13 @@ export function Table({
   // A new hand hands you cards again, whatever you did with the last ones.
   useEffect(() => setFolded(false), [state.phase])
 
+  const scale = betScale(state)
   const { drag, begin, promoteToAllIn } = useBetDrag({
     min: state.minBet,
     max: state.stack + state.bet,
-    step: state.bigBlind,
+    scale,
     lineY,
+    topY,
     onCross: () => {
       vibrate('medium')
       sound.chip()
@@ -210,9 +217,13 @@ export function Table({
       <OddsPanel odds={peek === true ? readOdds() : odds} peeking={peeking} />
 
       {drag !== null ? (
-        <DragLayer drag={drag} from={grabFrom.current} />
+        <DragLayer drag={drag} from={grabFrom.current} scale={drag.kind === 'bet' ? scale : null} />
       ) : carried ? (
-        <DragLayer drag={carried.drag} from={carried.from} />
+        <DragLayer
+          drag={carried.drag}
+          from={carried.from}
+          scale={carried.drag.kind === 'bet' ? scale : null}
+        />
       ) : null}
 
       {showHint && <FirstHint onDone={onHintDone} />}

@@ -1,15 +1,24 @@
 import { ChipStack } from '../ui/Chip'
 import { y } from '../ui/design'
-import { formatAmount } from '../game'
+import { formatAmount, formatMultiple, type BetScale } from '../game'
 import type { DragView } from './useBetDrag'
 
 /**
  * Chips in hand (spec §4, 08): they leave the stack under the finger with no
  * lag, the amount sits above them at 40px, and the trail back to the stack says
- * where they came from. Only the amount is readable while they are carried —
- * the cards and the stack step back.
+ * where they came from. Only the amount and what it is a multiple of are
+ * readable while they are carried — the cards and the stack step back.
  */
-export function DragLayer({ drag, from }: { drag: DragView; from: { x: number; y: number } }) {
+export function DragLayer({
+  drag,
+  from,
+  scale,
+}: {
+  drag: DragView
+  from: { x: number; y: number }
+  /** What a bet drag counts in, and what one of it is called; null for a call. */
+  scale: BetScale | null
+}) {
   return (
     <div className="layer">
       <svg style={{ position: 'absolute', inset: 0, width: '100%', height: '100%' }}>
@@ -51,6 +60,27 @@ export function DragLayer({ drag, from }: { drag: DragView; from: { x: number; y
           }}
         >
           {formatAmount(drag.amount)}
+        </div>
+      )}
+
+      {/* The multiple the amount is, so a bet is chosen by shape — half the pot,
+          three times the bet — and not by reading a number mid-swipe. */}
+      {scale !== null && drag.amount > 0 && (
+        <div
+          className="num"
+          style={{
+            position: 'absolute',
+            left: drag.x,
+            top: drag.y - 50,
+            width: 200,
+            marginLeft: -100,
+            textAlign: 'center',
+            fontSize: 12,
+            letterSpacing: '0.04em',
+            color: 'var(--fg-64)',
+          }}
+        >
+          {scale.of === 'pot' ? 'ポット' : 'ベット'}の {formatMultiple(drag.amount / scale.unit)} 倍
         </div>
       )}
 

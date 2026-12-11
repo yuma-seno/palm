@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { amountFromDrag, betAction, type Action } from '../game'
+import { amountFromDrag, betAction, type Action, type BetScale } from '../game'
 
 export interface DragView {
   kind: 'bet' | 'call' | 'allin'
@@ -17,10 +17,12 @@ export interface DragConfig {
   min: number
   /** All-in: the whole stack, plus what is already out this round. */
   max: number
-  /** Bets are counted in chips of this size. */
-  step: number
+  /** What the amount counts in: the pot to bet into, or the bet to raise. */
+  scale: BetScale
   /** The confirm line, in screen px. */
   lineY: number
+  /** Where a bet drag reaches the whole stack: a band above the line. */
+  topY: number
   onCross: () => void
   onCommit: (action: Action, amount: number) => void
 }
@@ -50,7 +52,7 @@ export function useBetDrag(config: DragConfig) {
       const move = (pointer: PointerEvent) => {
         const current = drag$.current
         if (current === null) return
-        const { min, max, step, lineY, onCross } = config$.current
+        const { min, max, scale, lineY, topY, onCross } = config$.current
         const next: DragView = {
           kind: current.kind,
           x: pointer.clientX,
@@ -62,10 +64,11 @@ export function useBetDrag(config: DragConfig) {
                 ? current.amount
                 : amountFromDrag(pointer.clientY, {
                     startY: startY$.current,
-                    topY: 60,
+                    lineY,
+                    topY,
                     min,
                     max,
-                    step,
+                    ...scale,
                   }),
           past: pointer.clientY <= lineY,
         }
