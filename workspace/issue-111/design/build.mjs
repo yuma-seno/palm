@@ -170,11 +170,6 @@ function badge({ x = 24, y = 66, w = 92, h = 48, label, btn = false }) {
     text({ x: x + w / 2, y: y + h / 2 + 7.5, size: 20, weight: 600, fill: C.muted, anchor: 'middle', text: label })
 }
 
-/**
- * The far band, at the top of the screen: the end of the table you sit opposite,
- * so every other seat reads it from across a big table. The bet is the largest
- * number on the screen for that reason; the stack sits beside it, still large.
- */
 // Numbers grow; the band does not. Above a hundred thousand a figure is written
 // in 万 so that it stays four or five characters (125,000 -> 12.5万).
 const fmt = (n) =>
@@ -190,6 +185,57 @@ const SCALE = [[132, 60], [112, 52], [96, 44], [82, 38], [70, 32], [60, 28]]
 function numSizes(bet, stack) {
   for (const [b, s] of SCALE) if (W(bet, b) + W(stack, s) <= 322) return [b, s]
   return [56, 26]
+}
+
+/**
+ * Ten seats around the table, numbered from the near one. The ring is read the
+ * way you sit at it, so seat 3 is the bottom: the seat the table screens call
+ * "3番" is the one nearest the bottom edge on every screen.
+ */
+function seatRing({ cx, cy, rx, ry, r, taken = [], chosen = null, label = 11, span = 10 }) {
+  let s = ''
+  for (let n = 1; n <= span; n++) {
+    const a = ((90 + (n - 3) * (360 / span)) * Math.PI) / 180
+    const x = cx + rx * Math.cos(a), y = cy + ry * Math.sin(a)
+    if (taken.includes(n)) {
+      s += `<circle cx="${x}" cy="${y}" r="${r}" fill="${C.surf2}"/>`
+      s += text({ x, y: y + label * 0.36, size: label, weight: 600, fill: C.faint, anchor: 'middle', text: String(n) })
+    } else if (n === chosen) {
+      if (r >= 18) s += `<circle cx="${x}" cy="${y}" r="${r + 8}" fill="none" stroke="${C.accent}" stroke-opacity="0.28"/>`
+      s += `<circle cx="${x}" cy="${y}" r="${r}" fill="${C.accent}" fill-opacity="0.14" stroke="${C.accent}" stroke-width="${r >= 18 ? 2 : 1.5}"/>`
+      s += text({ x, y: y + label * 0.4, size: label + (r >= 18 ? 2 : 0), weight: 700, fill: C.accent, anchor: 'middle', text: String(n) })
+    } else {
+      s += `<circle cx="${x}" cy="${y}" r="${r}" fill="none" stroke="${C.ink}" stroke-opacity="0.20"/>`
+      s += text({ x, y: y + label * 0.36, size: label, weight: 500, fill: C.muted, anchor: 'middle', text: String(n) })
+    }
+  }
+  return s
+}
+
+/**
+ * A rate, read against the band a good one sits in: the track is the whole
+ * circle, the band is a faint arc, and the value is the accent arc from twelve
+ * o'clock. The band is what makes the number mean something.
+ */
+function ring({ cx, cy, r, w, value, band = null }) {
+  const arc = (from, to, colour, opacity) => {
+    const a0 = -Math.PI / 2 + from * 2 * Math.PI, a1 = -Math.PI / 2 + to * 2 * Math.PI
+    const large = to - from > 0.5 ? 1 : 0
+    return `<path d="M${cx + r * Math.cos(a0)} ${cy + r * Math.sin(a0)} A${r} ${r} 0 ${large} 1 ${cx + r * Math.cos(a1)} ${cy + r * Math.sin(a1)}" fill="none" stroke="${colour}" stroke-opacity="${opacity}" stroke-width="${w}" stroke-linecap="butt"/>`
+  }
+  let s = `<circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="${C.ink}" stroke-opacity="0.07" stroke-width="${w}"/>`
+  if (band) s += arc(band[0], band[1], C.ink, 0.28)
+  if (value > 0.01) s += arc(0, value, C.ink, 1)
+  return s
+}
+
+/** One rate on a line: the same band-and-bar, under a name and a value. */
+function statBar({ x0, x1, y, value, band, colour = C.ink }) {
+  const h = 5
+  let s = `<rect x="${x0}" y="${y}" width="${x1 - x0}" height="${h}" rx="${h / 2}" fill="${C.ink}" fill-opacity="0.07"/>`
+  if (band) s += `<rect x="${x0 + (x1 - x0) * band[0]}" y="${y}" width="${(x1 - x0) * (band[1] - band[0])}" height="${h}" rx="${h / 2}" fill="${C.ink}" fill-opacity="0.20"/>`
+  s += `<rect x="${x0}" y="${y}" width="${(x1 - x0) * value}" height="${h}" rx="${h / 2}" fill="${colour}"/>`
+  return s
 }
 
 /**
@@ -338,11 +384,17 @@ function homeScreen({ signedIn }) {
   if (signedIn) {
     s += qrCard('卓を開く', '友達に QR を見せる', 226, 184)
     s += darkCard('卓に入る', 'QR か 4 文字のコード', 430, 118)
-    s += rect(24, 554, 342, 136, C.surf, 26)
-    s += text({ x: 48, y: 588, size: 11, weight: 600, tracking: '0.14em', fill: C.faint, text: '成績' })
-    ;[['128', 'ハンド', 48], ['24%', 'VPIP', 175], ['20%', 'PFR', 288]].forEach(([v, l, x]) => {
-      s += text({ x, y: 644, size: 40, weight: 300, tracking: '-0.02em', text: v })
-      s += text({ x, y: 672, size: 11, weight: 500, fill: C.muted, text: l })
+    s += rect(24, 554, 342, 148, C.surf, 26)
+    s += text({ x: 48, y: 590, size: 11, weight: 600, tracking: '0.14em', fill: C.faint, text: '成績' })
+    // a count has no band; the two rates get the bar and band the stats screen uses
+    s += text({ x: 48, y: 648, size: 36, weight: 300, tracking: '-0.02em', text: '128' })
+    s += text({ x: 48, y: 674, size: 11, weight: 500, fill: C.muted, text: 'ハンド' })
+    ;[['24%', 'VPIP', 158, 0.24, [0.20, 0.30]], ['20%', 'PFR', 262, 0.20, [0.16, 0.24]]].forEach(([v, l, x, r, band]) => {
+      s += text({ x, y: 640, size: 24, weight: 500, text: v })
+      s += `<rect x="${x}" y="654" width="80" height="4" rx="2" fill="${C.ink}" fill-opacity="0.07"/>`
+      s += `<rect x="${x + 80 * band[0]}" y="654" width="${80 * (band[1] - band[0])}" height="4" rx="2" fill="${C.ink}" fill-opacity="0.22"/>`
+      s += `<rect x="${x}" y="654" width="${80 * r}" height="4" rx="2" fill="${C.ink}"/>`
+      s += text({ x, y: 674, size: 11, weight: 500, fill: C.muted, text: l })
     })
   } else {
     s += qrCard('卓に入る', 'QR か 4 文字のコード', 226, 184)
@@ -400,26 +452,9 @@ write('palm-table-wait.svg', tableScreen({
   s += topRow({ seat: '' })
   s += text({ x: 195, y: 148, size: 20, weight: 600, tracking: '0.14em', fill: C.muted, anchor: 'middle', text: '席を選ぶ' })
 
-  const cx = 195, cy = 410, rx = 158, ry = 130
-  s += `<ellipse cx="${cx}" cy="${cy}" rx="112" ry="78" fill="#0C0C0E" stroke="${C.ink}" stroke-opacity="0.08"/>`
-  const angleOf = { 3: 90, 4: 150, 5: 210, 6: 270, 1: 330, 2: 30 }
-  const taken = { 1: true, 3: true }
-  const chosen = 5
-  for (const seat of [1, 2, 3, 4, 5, 6]) {
-    const a = (angleOf[seat] * Math.PI) / 180
-    const x = cx + rx * Math.cos(a), y = cy + ry * Math.sin(a)
-    if (taken[seat]) {
-      s += `<circle cx="${x}" cy="${y}" r="30" fill="${C.surf2}"/>`
-      s += text({ x, y: y + 5, size: 13, weight: 600, fill: C.faint, anchor: 'middle', text: String(seat) })
-    } else if (seat === chosen) {
-      s += `<circle cx="${x}" cy="${y}" r="38" fill="none" stroke="${C.accent}" stroke-opacity="0.28" stroke-width="1"/>`
-      s += `<circle cx="${x}" cy="${y}" r="30" fill="${C.accent}" fill-opacity="0.14" stroke="${C.accent}" stroke-width="2"/>`
-      s += text({ x, y: y + 5, size: 15, weight: 700, fill: C.accent, anchor: 'middle', text: String(seat) })
-    } else {
-      s += `<circle cx="${x}" cy="${y}" r="30" fill="none" stroke="${C.ink}" stroke-opacity="0.20"/>`
-      s += text({ x, y: y + 5, size: 13, weight: 500, fill: C.muted, anchor: 'middle', text: String(seat) })
-    }
-  }
+  s += `<ellipse cx="195" cy="410" rx="112" ry="78" fill="#0C0C0E" stroke="${C.ink}" stroke-opacity="0.08"/>`
+  s += seatRing({ cx: 195, cy: 410, rx: 158, ry: 130, r: 22, taken: [1, 3, 6, 8], chosen: 5, label: 11 })
+
   s += pill({ x: 24, y: 672, w: 342, h: 62, label: '5番に座る', kind: 'primary', size: 18, weight: 600 })
   s += text({ x: 195, y: 786, size: 14, weight: 500, fill: C.faint, anchor: 'middle', text: '退出する' })
   write('palm-seat.svg', s)
@@ -430,22 +465,8 @@ write('palm-table-wait.svg', tableScreen({
   let s = head(390, 844)
   s += liveEdge(false)
   s += topRow({})
-  const cx = 195, cy = 340, r = 118
-  s += `<circle cx="${cx}" cy="${cy}" r="58" fill="${C.surf}" stroke="${C.ink}" stroke-opacity="0.05"/>`
-  const angleOf = { 3: 90, 4: 150, 5: 210, 6: 270, 1: 330, 2: 30 }
-  const taken = { 1: true, 3: true }
-  for (const seat of [1, 2, 3, 4, 5, 6]) {
-    const a = (angleOf[seat] * Math.PI) / 180
-    const x = cx + r * Math.cos(a), y = cy + r * Math.sin(a)
-    const you = seat === 3
-    if (taken[seat]) {
-      s += `<circle cx="${x}" cy="${y}" r="${you ? 15 : 13}" fill="${C.paper}"${you ? ` stroke="${C.accent}" stroke-width="2"` : ''}/>`
-      s += text({ x, y: y + 4, size: 10.5, weight: 700, fill: C.cardInk, anchor: 'middle', text: String(seat) })
-    } else {
-      s += `<circle cx="${x}" cy="${y}" r="13" fill="none" stroke="${C.ink}" stroke-opacity="0.18"/>`
-      s += text({ x, y: y + 4, size: 10.5, weight: 500, fill: C.faint, anchor: 'middle', text: String(seat) })
-    }
-  }
+  s += `<ellipse cx="195" cy="340" rx="104" ry="76" fill="#0C0C0E" stroke="${C.ink}" stroke-opacity="0.08"/>`
+  s += seatRing({ cx: 195, cy: 340, rx: 152, ry: 124, r: 16, taken: [1, 6], chosen: 3, label: 11 })
   s += text({ x: 195, y: 540, size: 15, weight: 500, anchor: 'middle', text: '3番に着席しました' })
   s += text({ x: 195, y: 576, size: 12, weight: 400, fill: C.muted, anchor: 'middle', text: 'ディーラーがはじめるのを待っています' })
   s += text({ x: 195, y: 610, size: 11, weight: 500, fill: C.faint, anchor: 'middle', text: '2人が着席' })
@@ -528,6 +549,50 @@ write('palm-dealer.svg', dealerHand())
   write('palm-numbers.svg', s)
 }
 
+/* ---------------- 11 stats: every rate against the band a good one sits in ---------------- */
+{
+  let s = head(390, 844)
+  s += liveEdge(false)
+  s += text({ x: 24, y: 74, size: 30, weight: 500, tracking: '-0.01em', text: '成績' })
+  s += text({ x: 366, y: 72, size: 13, weight: 500, fill: C.faint, anchor: 'end', text: '1,284 ハンド' })
+
+  // The three numbers you check first, with the band beside them: the ring's arc
+  // against the faint band is the reading, not the digits alone.
+  ;[['VPIP', '24%', 0.24, [0.20, 0.30], '31 / 128', 96],
+    ['PFR', '20%', 0.20, [0.16, 0.24], '26 / 128', 195],
+    ['勝率', '48%', 0.48, null, '614 勝', 294]].forEach(([name, v, ratio, band, count, x]) => {
+    s += ring({ cx: x, cy: 200, r: 44, w: 7, value: ratio, band })
+    s += text({ x, y: 208, size: 22, weight: 600, anchor: 'middle', text: v })
+    s += text({ x, y: 280, size: 15, weight: 500, anchor: 'middle', text: name })
+    s += text({ x, y: 300, size: 11, weight: 400, fill: C.faint, anchor: 'middle', text: count })
+  })
+  s += line(24, 336, 366, 336, C.ink, 1, 0.07)
+
+  // The rest: one line each, the bar showing where the number sits inside its band.
+  ;[['ATS', '42%', 0.42, [0.35, 0.50]],
+    ['3-BET', '7%', 0.07, [0.05, 0.08]],
+    ['WTSD', '27%', 0.27, [0.25, 0.30]],
+    ['WSD', '54%', 0.54, [0.50, 0.60]],
+    ['WWSF', '33%', 0.33, [0.30, 0.35]],
+    ['アグレッション', '55%', 0.55, [0.50, 0.60]]].forEach(([name, v, ratio, band], i) => {
+    const y = 378 + i * 50
+    s += text({ x: 24, y, size: 15, weight: 400, text: name })
+    s += text({ x: 366, y, size: 17, weight: 500, anchor: 'end', text: v })
+    s += statBar({ x0: 24, x1: 366, y: y + 12, value: ratio, band })
+  })
+
+  // Three values of the same measure in a row: the shape (each street rarer than
+  // the one before) is the point, so they get height rather than a line each.
+  s += text({ x: 24, y: 686, size: 13, weight: 500, fill: C.muted, text: 'ストリート別フォールド' })
+  ;[['フロップ', '14%', 0.14], ['ターン', '11%', 0.11], ['リバー', '7%', 0.07]].forEach(([n, v, r], i) => {
+    const x = 24 + i * 118, base = 800, hgt = (r / 0.15) * 78
+    s += rect(x, base - hgt, 64, hgt, C.ink, 3)
+    s += text({ x: x + 64, y: base - hgt - 10, size: 13, weight: 500, fill: C.muted, anchor: 'end', text: v })
+    s += text({ x, y: base + 20, size: 12, weight: 400, fill: C.faint, text: n })
+  })
+  write('palm-stats.svg', s)
+}
+
 /* ---------------- 13 direction board: what the screens are held to ---------------- */
 {
   const w = 1200, h = 1800
@@ -606,10 +671,11 @@ write('palm-dealer.svg', dealerHand())
     '役の確率は「それ以上の役ができる確率」。ワンペアから上まで、いつも全部出す。',
     '配る・めくる・アンティは動きで見せる。同時に二つ動かさない。',
     '数字は幅で決める。ベットとスタックを合わせて帯に収まる段まで下げ、6 桁以上は万で丸める（125,000 → 12.5万）。',
+    '率は、理想の幅を帯で添えて見せる。回数は数字だけ。並んだ三つは、棒の高さで形を見る。',
   ]
   rules.forEach((r, i) => {
-    s += text({ x: 64, y: 1330 + i * 36, size: 15, weight: 500, fill: C.faint, text: String(i + 1) })
-    s += text({ x: 104, y: 1330 + i * 36, size: 15, weight: 400, text: r })
+    s += text({ x: 64, y: 1324 + i * 34, size: 15, weight: 500, fill: C.faint, text: String(i + 1) })
+    s += text({ x: 104, y: 1324 + i * 34, size: 15, weight: 400, text: r })
   })
   write('palm-direction.svg', s)
 }
