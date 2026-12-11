@@ -8082,6 +8082,69 @@
     ]
   },
   {
+    "path": "sessions/issue-83/atomaton.json",
+    "agent": "atomaton",
+    "messages": 117,
+    "calls": 59,
+    "failed": 1,
+    "refused": 0,
+    "skills": [
+      "vector-design"
+    ],
+    "reported": false,
+    "tools": {
+      "bash": 33,
+      "glob": 1,
+      "read": 8,
+      "load_skill": 1,
+      "grep": 2,
+      "get_issue": 2,
+      "get_issue_comments": 5,
+      "search_issues": 2,
+      "edit": 3,
+      "commit_and_push": 1,
+      "create_pr": 1
+    },
+    "acts": {
+      "other": 8,
+      "edit": 18,
+      "search": 6,
+      "verify": 1
+    },
+    "runs": [
+      {
+        "compactions": 0,
+        "ended": "2026-12-11T12:15:49Z",
+        "ended_because": "completed",
+        "iterations": 54,
+        "loop_recoveries": 0,
+        "messages": 117,
+        "seconds": 998,
+        "server_calls": {
+          "files": {
+            "edit": 3,
+            "glob": 1,
+            "grep": 2,
+            "read": 8
+          },
+          "github": {
+            "commit_and_push": 1,
+            "create_pr": 1,
+            "get_issue": 2,
+            "get_issue_comments": 5
+          },
+          "search": {
+            "search_issues": 2
+          },
+          "shell": {
+            "bash": 33
+          }
+        },
+        "started": "2026-12-11T11:59:11Z"
+      }
+    ]
+  },
+  {
     "path": "sessions/issue-84/architect.json",
     "agent": "architect",
     "messages": 15,
