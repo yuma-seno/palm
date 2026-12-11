@@ -33,6 +33,16 @@ function hosted(seats: number[]): Game {
   return game
 }
 
+/** A room with a dealer, playing in its own seat: the phone and the board are one account. */
+function dealerSeated(): Game {
+  const game = createGame({ roomId: 'room', dealer: 'host' })
+  const host = joinSeat(game, 0, 'host')
+  if (!host.ok) throw new Error(host.code)
+  const player = joinSeat(host.game, 1, 'player-1')
+  if (!player.ok) throw new Error(player.code)
+  return player.game
+}
+
 function play(game: Game, seat: number, action: { action: 'check' | 'call' | 'fold' | 'allin' }): Game {
   const outcome = act(game, seat, action)
   if (!outcome.ok) throw new Error(`seat ${seat} ${action.action}: ${outcome.code}`)
@@ -92,6 +102,7 @@ describe('the state a client is sent', () => {
       'bigBlind',
       'callAmount',
       'community',
+      'dealer',
       'delta',
       'handName',
       'hasDealer',
@@ -128,6 +139,7 @@ describe('the state a client is sent', () => {
       seat: null,
       seats: 9,
       hasDealer: false,
+      dealer: null,
       holeCards: [],
       community: [],
       stack: 0,
@@ -159,10 +171,33 @@ describe('the state a client is sent', () => {
     expect(viewFor(startHand(hosted([0, 1]), lowRandom), 0).hasDealer).toBe(true)
     expect(viewFor(startHand(table([0, 1]), lowRandom), 0).hasDealer).toBe(false)
 
-    // The identity behind the dealer is the room's own business: it can seat
-    // nobody, so no seat needs to know which account it is.
+    // The identity behind the dealer is the room's own business: a seat knows
+    // whether this room deals by hand, not which account does it.
     const body = JSON.stringify(viewFor(startHand(hosted([0, 1]), lowRandom), 0))
     expect(body).not.toContain('host')
+  })
+
+  it('offers the dealer’s moves to the dealer’s own seat and to no other', () => {
+    const seated = dealerSeated()
+    // Nothing is dealt and two players are seated, so the hand can start; the
+    // dealer's phone offers that, and no other phone is told about it.
+    expect(viewFor(seated, 0).dealer).toEqual({ canDeal: true, canReveal: false })
+    expect(viewFor(seated, 1).dealer).toBeNull()
+    expect(viewFor(seated, null).dealer).toBeNull()
+
+    // The betting closes on the players' own actions, and the street waits for
+    // the one seat that may open it.
+    const closed = play(play(startHand(seated, lowRandom), 0, { action: 'call' }), 1, {
+      action: 'check',
+    })
+    expect(closed.awaitingReveal).toBe(true)
+    expect(viewFor(closed, 0).dealer).toEqual({ canDeal: false, canReveal: true })
+    expect(viewFor(closed, 1).dealer).toBeNull()
+
+    // A room nobody owns has no dealer anywhere, and neither does a room whose
+    // dealer is not sitting in it.
+    expect(viewFor(startHand(table([0, 1]), lowRandom), 0).dealer).toBeNull()
+    expect(viewFor(startHand(hosted([0, 1]), lowRandom), 0).dealer).toBeNull()
   })
 })
 

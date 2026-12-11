@@ -63,10 +63,10 @@ test('the room plays the blinds it was created with, not the ones a socket asks 
     await create(session.token, { smallBlind: 5, bigBlind: 10, seats: 4 })
   ).json()) as Created
 
-  // Bob made the room, so Bob's connection is the dealer's: the whole table,
+  // Bob made the room, so the shared link is Bob's own screen: a player's state,
   // playing the blinds the room was created with.
   const first = await firstMessage(created.code, session.token)
-  expect(first.type).toBe('dealer_state')
+  expect(first.type).toBe('state')
   expect(first.state).toMatchObject({ roomId: created.code, smallBlind: 5, bigBlind: 10 })
 })
 

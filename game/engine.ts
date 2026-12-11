@@ -27,7 +27,6 @@ export type ErrorCode =
   | 'cannot_check'
   | 'not_enough_chips'
   | 'nothing_to_reveal'
-  | 'is_dealer'
 
 export interface ActionResult {
   action: ActionType
@@ -72,9 +71,10 @@ export interface Game {
   /** How many seats this room has. Never more than `MAX_SEATS`. */
   seats: number
   /**
-   * The verified identity that opened the room. A dealer is not seated: it deals
-   * each hand and opens each street, and the button is `button`, not this. Null
-   * for a room nobody owns, which deals and opens itself.
+   * The verified identity that opened the room. It deals each hand and opens
+   * each street, from its own screen or from a seat it took itself, and the
+   * button is `button`, not this. Null for a room nobody owns, which deals and
+   * opens itself.
    */
   dealer: string | null
   /** Betting has closed and the next street waits for the dealer to open it. */
@@ -158,9 +158,6 @@ export function joinSeat(game: Game, seat: number, playerId: string | null): Out
   if (!Number.isInteger(seat) || seat < 0 || seat >= game.seats) {
     return { ok: false, code: 'seat_out_of_range' }
   }
-  // The room's owner runs the table from outside it. Sitting down would hand the
-  // dealer its own seat back, and the board would be a player's phone again.
-  if (game.dealer !== null && playerId === game.dealer) return { ok: false, code: 'is_dealer' }
   if (playerAt(game, seat) !== null) return { ok: false, code: 'seat_taken' }
   const next = clone(game)
   next.players.push({
@@ -356,6 +353,14 @@ export interface ClientState {
    * need the fact, not the id.
    */
   hasDealer: boolean
+  /**
+   * The dealer's two moves, filled in for the one seat that is the room's dealer
+   * and null for every other. The dealer may sit down, and the screen it plays
+   * on then offers what its other screen does — the same account either way.
+   * Both flags are public facts (whether a hand may be dealt, and whether a
+   * street waits to be opened), so no seat learns anything the table hides.
+   */
+  dealer: { canDeal: boolean; canReveal: boolean } | null
   holeCards: Card[]
   /**
    * The cards of the board that have been dealt so far, empty before the flop.
@@ -398,12 +403,17 @@ export interface ClientState {
  */
 export function viewFor(game: Game, seat: number | null): ClientState {
   const player = seat === null ? null : playerAt(game, seat)
+  // The deal waits for a person in a room with a dealer, and that person may be
+  // in one of the seats: the seat holding the dealer's account is the one told
+  // what the dealer may do, and no other seat is.
+  const dealing = player !== null && game.dealer !== null && player.playerId === game.dealer
   return {
     roomId: game.roomId,
     phase: game.phase,
     seat: player === null ? null : player.seat,
     seats: game.seats,
     hasDealer: game.dealer !== null,
+    dealer: dealing ? { canDeal: canDeal(game), canReveal: game.awaitingReveal } : null,
     holeCards: player === null ? [] : [...player.hole],
     community: [...game.community],
     stack: player === null ? 0 : player.stack,

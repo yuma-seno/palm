@@ -38,6 +38,7 @@ test('a signed-in player reaches the room with the token in the query string', a
       seat: null,
       seats: 9,
       hasDealer: false,
+      dealer: null,
       holeCards: [],
       community: [],
       stack: 0,

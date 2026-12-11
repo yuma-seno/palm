@@ -60,10 +60,8 @@ export function useRoom(code: string, token: string | null) {
         }
       },
       onError: (errorCode) => {
-        // The room's creator holds no seat in it — the room answers a join from
-        // the dealer with `is_dealer` — and the screen that token belongs on is
-        // the board the hand is dealt from. Not a failure to report, and not a
-        // code to put in front of somebody either.
+        // No longer sent — the room seats the dealer now — and kept only until
+        // the dealer screen asks for its own view.
         if (errorCode === 'is_dealer') return go(path.dealer(code))
         // A seat somebody else holds, or one past the end of this table, is
         // refused rather than fatal: ask for the next one round, and give up
