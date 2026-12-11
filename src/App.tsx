@@ -18,8 +18,8 @@ import { SeatWait } from './screens/SeatWait'
 import { Showdown } from './screens/Showdown'
 import { Stats } from './screens/Stats'
 import { Table } from './screens/Table'
-import { y } from './ui/design'
 import { Felt } from './ui/Felt'
+import { LeaveConfirm } from './ui/LeaveConfirm'
 import { LiveEdge } from './ui/LiveEdge'
 import type { Action } from './game'
 
@@ -82,6 +82,9 @@ function MeRoute() {
 function StatsRoute({ session }: { session: Session }) {
   const [stats, setStats] = useState<PlayerStats | null>(null)
   const [failed, setFailed] = useState(false)
+  // A read that failed is not the account's answer: the same request gets one
+  // more attempt each time the screen's own button asks for it.
+  const [attempt, setAttempt] = useState(0)
 
   useEffect(() => {
     let live = true
@@ -95,9 +98,19 @@ function StatsRoute({ session }: { session: Session }) {
     return () => {
       live = false
     }
-  }, [session.token])
+  }, [session.token, attempt])
 
-  return <Stats stats={stats} failed={failed} onBack={() => go(path.me)} />
+  return (
+    <Stats
+      stats={stats}
+      failed={failed}
+      onBack={() => go(path.me)}
+      onRetry={() => {
+        setFailed(false)
+        setAttempt((count) => count + 1)
+      }}
+    />
+  )
 }
 
 /** The top for a device with no passkey, and the offer a finished hand leaves. */
@@ -184,6 +197,11 @@ function RoomRoute({ code, session }: { code: string; session: Session | null })
     go(path.home)
   }
 
+  // A guest who leaves a hand in progress cannot come back to the seat or the
+  // chips on it; an account holder at the same table can sit down again.
+  const seatNotComingBack =
+    session === null && state !== null && state.seat !== null && state.phase !== 'waiting'
+
   if (state === null || state.seat === null) {
     return (
       <div className="screen">
@@ -209,28 +227,15 @@ function RoomRoute({ code, session }: { code: string; session: Session | null })
         </div>
         {/* A full room and a lost connection both end here, and neither is a
             place to be stuck: the way out is the same one screen 04 offers. */}
-        <button
-          type="button"
-          onClick={leave}
-          style={{
-            position: 'absolute',
-            left: 0,
-            right: 0,
-            top: y(780),
-            textAlign: 'center',
-            fontSize: 13,
-            letterSpacing: '0.04em',
-            color: 'var(--fg-50)',
-          }}
-        >
-          ルームを出る
-        </button>
+        <LeaveConfirm onLeave={leave} warnLostSeat={seatNotComingBack} />
       </div>
     )
   }
 
-  if (state.phase === 'waiting') return <SeatWait seat={state.seat} onLeave={leave} />
-  if (state.phase === 'showdown') return <Showdown state={state} onLeave={leave} />
+  if (state.phase === 'waiting')
+    return <SeatWait seat={state.seat} onLeave={leave} warnLostSeat={seatNotComingBack} />
+  if (state.phase === 'showdown')
+    return <Showdown state={state} onLeave={leave} warnLostSeat={seatNotComingBack} />
 
   const send = (action: Action, amount?: number) => act(action, amount)
 

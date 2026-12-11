@@ -112,10 +112,12 @@ export function Stats({
   stats,
   failed,
   onBack,
+  onRetry,
 }: {
   stats: PlayerStats | null
   failed: boolean
   onBack: () => void
+  onRetry: () => void
 }) {
   return (
     <div className="screen">
@@ -124,13 +126,19 @@ export function Stats({
       <div style={{ position: 'absolute', left: 0, right: 0, top: y(72), textAlign: 'center' }}>
         <div style={{ fontSize: 17, letterSpacing: '0.08em' }}>成績</div>
       </div>
+      {/* The label is drawn where it always was; the 12px padding around it is
+          what makes the target 44px tall without moving the type. */}
       <button
         type="button"
         onClick={onBack}
         style={{
           position: 'absolute',
-          left: 20,
-          top: y(72),
+          left: 8,
+          top: `calc(${y(72)} - 14px)`,
+          minHeight: 44,
+          padding: '0 12px',
+          display: 'flex',
+          alignItems: 'center',
           fontSize: 13,
           letterSpacing: '0.03em',
           color: 'var(--fg-64)',
@@ -250,10 +258,27 @@ export function Stats({
           }}
         >
           {failed
-            ? '成績を読めませんでした。開き直してください'
+            ? '成績を読めませんでした'
             : stats === null
               ? '集計しています…'
               : 'まだデータがありません'}
+          {failed && (
+            <button
+              type="button"
+              onClick={onRetry}
+              style={{
+                minWidth: 44,
+                minHeight: 44,
+                marginTop: 6,
+                padding: '0 20px',
+                fontSize: 13,
+                letterSpacing: '0.03em',
+                color: 'var(--fg-64)',
+              }}
+            >
+              開き直す
+            </button>
+          )}
           {!failed && stats !== null && (
             <div style={{ paddingTop: 10, fontSize: 11, color: 'var(--fg-50)' }}>
               ログインしてから打ったハンドが、ここに貯まります

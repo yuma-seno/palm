@@ -3,6 +3,7 @@ import { x, y, thumb } from '../ui/design'
 import { CardFace } from '../ui/Card'
 import { ChipStack } from '../ui/Chip'
 import { Felt } from '../ui/Felt'
+import { LeaveConfirm } from '../ui/LeaveConfirm'
 import { LiveEdge } from '../ui/LiveEdge'
 import { formatAmount, formatSigned, type TableState } from '../game'
 
@@ -13,9 +14,22 @@ import { formatAmount, formatSigned, type TableState } from '../game'
  *
  * The way out of the room is here rather than only on the way in: a hand ends
  * and the table deals the next one, so a player who is done has to be able to
- * say so from the screen that says the hand is over.
+ * say so from the screen that says the hand is over. It sits at the bottom
+ * edge, away from the bar that counts down to the next hand, so the two are
+ * never read as one thing.
  */
-export function Showdown({ state, onLeave }: { state: TableState; onLeave: () => void }) {
+export function Showdown({
+  state,
+  onLeave,
+  warnLostSeat = false,
+  armed = false,
+}: {
+  state: TableState
+  onLeave: () => void
+  warnLostSeat?: boolean
+  /** Dev gallery only: show the way out already asking. */
+  armed?: boolean
+}) {
   const [first, second] = state.holeCards
   const delta = state.delta
   return (
@@ -116,22 +130,7 @@ export function Showdown({ state, onLeave }: { state: TableState; onLeave: () =>
         />
       </div>
 
-      <button
-        type="button"
-        onClick={onLeave}
-        style={{
-          position: 'absolute',
-          left: 0,
-          right: 0,
-          top: y(730),
-          textAlign: 'center',
-          fontSize: 13,
-          letterSpacing: '0.04em',
-          color: 'var(--fg-50)',
-        }}
-      >
-        ルームを出る
-      </button>
+      <LeaveConfirm onLeave={onLeave} warnLostSeat={warnLostSeat} armed={armed} />
     </div>
   )
 }

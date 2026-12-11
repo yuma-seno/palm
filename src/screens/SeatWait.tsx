@@ -1,10 +1,22 @@
 import { x, y } from '../ui/design'
 import { enterFullscreen } from '../fullscreen'
+import { LeaveConfirm } from '../ui/LeaveConfirm'
 import { LiveEdge } from '../ui/LiveEdge'
 import { Felt } from '../ui/Felt'
 
 /** 04 — seated, waiting for the host to deal (spec §4). */
-export function SeatWait({ seat, onLeave }: { seat: number; onLeave: () => void }) {
+export function SeatWait({
+  seat,
+  onLeave,
+  warnLostSeat = false,
+  armed = false,
+}: {
+  seat: number
+  onLeave: () => void
+  warnLostSeat?: boolean
+  /** Dev gallery only: show the way out already asking. */
+  armed?: boolean
+}) {
   return (
     // The first tap a seated player makes. It is the one moment a browser will
     // grant fullscreen, and a guest is the one who needs it: no app installed,
@@ -108,22 +120,7 @@ export function SeatWait({ seat, onLeave }: { seat: number; onLeave: () => void 
         親がはじめるのを待っています
       </div>
 
-      <button
-        type="button"
-        onClick={onLeave}
-        style={{
-          position: 'absolute',
-          left: 0,
-          right: 0,
-          top: y(780),
-          textAlign: 'center',
-          fontSize: 13,
-          letterSpacing: '0.04em',
-          color: 'var(--fg-50)',
-        }}
-      >
-        ルームを出る
-      </button>
+      <LeaveConfirm onLeave={onLeave} warnLostSeat={warnLostSeat} armed={armed} />
     </div>
   )
 }
