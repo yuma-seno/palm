@@ -47,7 +47,7 @@ index 3fc15ab..c816e6c 100644
  ### オフライン
  
 diff --git a/game/engine.test.ts b/game/engine.test.ts
-index 7ff8ae2..b979fb4 100644
+index 7ff8ae2..7a3b0d3 100644
 --- a/game/engine.test.ts
 +++ b/game/engine.test.ts
 @@ -9,6 +9,7 @@ import {
@@ -58,7 +58,7 @@ index 7ff8ae2..b979fb4 100644
    startHand,
    type ActionType,
    type ErrorCode,
-@@ -424,3 +425,77 @@ describe('the dealer', () => {
+@@ -424,3 +425,122 @@ describe('the dealer', () => {
      expect(game.awaitingReveal).toBe(false)
    })
  })
@@ -135,9 +135,54 @@ index 7ff8ae2..b979fb4 100644
 +      code: 'not_seated',
 +    })
 +  })
++
++  it('does not move the turn when a seat that is not to act steps away', () => {
++    const game = startHand(table([0, 1, 2]), lowRandom)
++    expect(game.toAct).toBe(0)
++    // Seat 1 sits behind the player to act. Its fold leaves the turn on seat 0
++    // rather than handing seat 2 the move out of order.
++    const after = stepAway(game, 1, true)
++    expect(playerAt(after, 1)!.folded).toBe(true)
++    expect(after.toAct).toBe(0)
++  })
++
++  it('folds a seat that steps away while a street waits to be opened', () => {
++    // A room with a dealer stops at every close, so seat 1 steps away with the
++    // flop still in the deck and no turn held by anyone.
++    let game = startHand(hosted([0, 1, 2]), lowRandom)
++    game = play(game, 0, { action: 'call' })
++    game = play(game, 1, { action: 'call' })
++    game = play(game, 2, { action: 'check' })
++    expect(game.awaitingReveal).toBe(true)
++
++    game = stepAway(game, 1, true)
++    expect(playerAt(game, 1)).toMatchObject({ away: true, folded: true })
++    expect(game.toAct).toBeNull()
++
++    // Opening the street is what moves the hand on, and the turn it lands on is a
++    // seat that is at the table: the away seat is never asked to act.
++    game = reveal(game)
++    expect(game.phase).toBe('flop')
++    expect(game.toAct).toBe(2)
++  })
++
++  it('ends the hand when the fold under a waiting street leaves one seat in it', () => {
++    // The same state with the fold taking the last other player out: the hand is
++    // over even though the street was never opened, and nothing is left waiting
++    // for the room to open it.
++    let game = startHand(hosted([0, 1]), lowRandom)
++    game = play(game, 0, { action: 'call' })
++    game = play(game, 1, { action: 'check' })
++    expect(game.awaitingReveal).toBe(true)
++
++    game = stepAway(game, 1, true)
++    expect(game.phase).toBe('showdown')
++    expect(game.wentToShowdown).toBe(false)
++    expect(game.awaitingReveal).toBe(false)
++  })
 +})
 diff --git a/game/engine.ts b/game/engine.ts
-index a8c17dc..47f0e13 100644
+index a8c17dc..8754fe9 100644
 --- a/game/engine.ts
 +++ b/game/engine.ts
 @@ -43,6 +43,12 @@ export interface Player {
@@ -179,7 +224,7 @@ index a8c17dc..47f0e13 100644
      hole: [],
      bet: 0,
      totalBet: 0,
-@@ -201,6 +213,40 @@ export function vacateSeat(game: Game, seat: number): Outcome {
+@@ -201,6 +213,49 @@ export function vacateSeat(game: Game, seat: number): Outcome {
    return { ok: true, game: next }
  }
  
@@ -207,20 +252,29 @@ index a8c17dc..47f0e13 100644
 +  // make, and stepping away must not cost them the share of the pot they can win.
 +  if (next.phase === 'waiting' || next.phase === 'showdown') return { ok: true, game: next }
 +  if (!target.inHand || target.folded || target.allIn) return { ok: true, game: next }
-+  // A street the dealer has yet to open has no decision left in it: the fold
-+  // stands, and opening that street is what settles the hand.
-+  if (next.awaitingReveal) return { ok: true, game: next }
 +
 +  target.folded = true
 +  target.result = { action: 'fold', amount: 0 }
-+  advance(next, seat)
++  const live = next.players.filter((player) => player.inHand && !player.folded)
++  // The fold can be the one that ends the hand, whether the street is open or is
++  // still waiting in the deck for its opening.
++  if (live.length <= 1) {
++    settle(next, live)
++    return { ok: true, game: next }
++  }
++  // Only the fold that takes the turn moves it on. `advance` walks the order from
++  // the seat that just acted, so running it for a seat anywhere else would hand
++  // the turn to whoever sits left of that seat and pass over the player whose
++  // turn it is. A street waiting to be opened has no turn to move either: it is
++  // opened from `awaitingReveal`, and the folded seat is skipped then.
++  if (next.toAct === seat) advance(next, seat)
 +  return { ok: true, game: next }
 +}
 +
  /**
   * Deal a hand: move the button, post the blinds, hand out two cards each and let
   * the first player act. Returns the game unchanged when there is nobody to deal
-@@ -222,7 +268,7 @@ export function startHand(game: Game, random: Random = cryptoRandom): Game {
+@@ -222,7 +277,7 @@ export function startHand(game: Game, random: Random = cryptoRandom): Game {
    next.toAct = null
  
    for (const player of next.players) {
@@ -229,7 +283,19 @@ index a8c17dc..47f0e13 100644
      player.stackAtStart = player.stack
      player.hole = []
      player.bet = 0
-@@ -393,6 +439,12 @@ export interface ClientState {
+@@ -273,7 +328,10 @@ export function act(
+   }
+   if (game.toAct !== seat) return { ok: false, code: 'not_your_turn' }
+   const acting = playerAt(game, seat)
+-  if (acting === null || !acting.inHand || acting.folded || acting.allIn) {
++  // An away seat has no move to make: stepping away folds it out of the hand, so
++  // the turn never comes to it — this is the guard that says so rather than
++  // leaving the promise to the callers that set the flag.
++  if (acting === null || !acting.inHand || acting.folded || acting.allIn || acting.away) {
+     return { ok: false, code: 'not_your_turn' }
+   }
+ 
+@@ -393,6 +451,12 @@ export interface ClientState {
    handName: string | null
    /** What the hand in progress has done to this player's stack, signed. */
    delta: number
@@ -242,7 +308,7 @@ index a8c17dc..47f0e13 100644
  }
  
  /**
-@@ -431,6 +483,7 @@ export function viewFor(game: Game, seat: number | null): ClientState {
+@@ -431,6 +495,7 @@ export function viewFor(game: Game, seat: number | null): ClientState {
      actionResult: player === null ? null : player.result,
      handName: player === null ? null : player.handName,
      delta: player === null ? 0 : player.stack - player.stackAtStart,
@@ -250,6 +316,16 @@ index a8c17dc..47f0e13 100644
    }
  }
  
+@@ -618,6 +683,9 @@ function openStreet(game: Game): void {
+ /** Pay out every pot and end the hand. `live` is the players who did not fold. */
+ function settle(game: Game, live: Player[]): void {
+   game.toAct = null
++  // A settled hand has no street left in the deck: the room opens whatever
++  // `awaitingReveal` names, so a hand that is over must not say it is waiting.
++  game.awaitingReveal = false
+   const showdown = live.length > 1
+   game.wentToShowdown = showdown
+   if (showdown) {
 diff --git a/game/view.test.ts b/game/view.test.ts
 index a714e05..383c7d5 100644
 --- a/game/view.test.ts
@@ -506,10 +582,10 @@ index 7e43dce..4a8e670 100644
 +  return { state, connection, error, act, setAway }
  }
 diff --git a/test/hand-players.test.ts b/test/hand-players.test.ts
-index d3022c0..5ea97b5 100644
+index d3022c0..dd32532 100644
 --- a/test/hand-players.test.ts
 +++ b/test/hand-players.test.ts
-@@ -232,3 +232,50 @@ test(
+@@ -232,3 +232,58 @@ test(
    },
    30_000,
  )
@@ -557,6 +633,14 @@ index d3022c0..5ea97b5 100644
 +    const stayed = rows.filter((row) => row.folded_on === null)
 +    expect(stayed).toHaveLength(2)
 +    expect(stayed.every((row) => row.saw_flop === 1 && row.went_showdown === 1)).toBe(true)
++
++    // Stepping away after the hand is over changes no hand: the rows of the hand
++    // that just settled are written once, so this adds none.
++    const other = (leaver + 1) % table.length
++    const mark = table[other].log.length
++    table[other].send({ type: 'away', away: true })
++    await until(table[other], (m) => m.state?.away === true, mark)
++    expect(await handRows(code)).toHaveLength(3)
 +  },
 +  30_000,
 +)
@@ -654,7 +738,7 @@ index 89899f1..6efe572 100644
    })
  })
 diff --git a/worker/room.ts b/worker/room.ts
-index b830784..b49cec8 100644
+index b830784..58d9de3 100644
 --- a/worker/room.ts
 +++ b/worker/room.ts
 @@ -8,6 +8,7 @@ import {
@@ -673,7 +757,7 @@ index b830784..b49cec8 100644
      if (payload.type === 'dealer') return this.dealer(room, socket, payload.action)
      return this.fail(socket, 'invalid_message')
    }
-@@ -281,6 +283,37 @@ export class Room extends DurableObject<Env> {
+@@ -281,6 +283,38 @@ export class Room extends DurableObject<Env> {
      this.broadcast()
    }
  
@@ -703,8 +787,9 @@ index b830784..b49cec8 100644
 +
 +    await this.persist()
 +    // Stepping away can be the fold that ends the hand, and the statistics of a
-+    // settled hand are written here and not only from `take`.
-+    await this.record(room)
++    // settled hand are written on the change that settles it — the room may be
++    // sent `away` again after the hand is over, and a hand is written once.
++    if (before.phase !== 'showdown' && room.game.phase === 'showdown') await this.record(room)
 +    this.broadcast()
 +  }
 +
