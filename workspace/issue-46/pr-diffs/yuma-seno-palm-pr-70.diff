@@ -1,8 +1,8 @@
 diff --git a/game/engine.ts b/game/engine.ts
-index f6f54aa..d941639 100644
+index c4202f4..be47f7a 100644
 --- a/game/engine.ts
 +++ b/game/engine.ts
-@@ -308,7 +308,7 @@ export function act(
+@@ -341,7 +341,7 @@ export function revealStreet(game: Game): Outcome {
    return { ok: true, game: next }
  }
  
@@ -11,7 +11,7 @@ index f6f54aa..d941639 100644
  export interface ClientState {
    roomId: string
    phase: Phase
-@@ -316,6 +316,15 @@ export interface ClientState {
+@@ -349,6 +349,15 @@ export interface ClientState {
    /** How many seats this room has: the seat numbers this client may ask for. */
    seats: number
    holeCards: Card[]
@@ -27,21 +27,28 @@ index f6f54aa..d941639 100644
    stack: number
    /** Chips this player has committed in the current round. */
    bet: number
-@@ -337,10 +346,9 @@ export interface ClientState {
+@@ -370,12 +379,14 @@ export interface ClientState {
  }
  
  /**
 - * Build the snapshot for one seat. Nothing from another player's hand can reach
-- * it: this function is the only producer of a client state, and it reads one
-- * player. The community cards are left out on purpose — the board is on the
-- * table between the players, and a phone shows its owner's own information.
-+ * Build the snapshot for one seat: their own cards, and the public board.
-+ * Nothing from another player's hand can reach it — this function is the only
-+ * producer of a client state, and it reads one player.
+- * it: this function is the only producer of a player's state, and it reads one
+- * player. The community cards are left out: the board is the table's, and this
+- * snapshot is a phone showing its owner their own information. The dealer's
+- * snapshot (`dealerViewFor`) is what carries the board, and it carries only what
+- * has been opened.
++ * Build the snapshot for one seat: their own cards, and the board as far as it
++ * has been opened. Nothing from another player's hand can reach it — this
++ * function is the only producer of a client state, and it reads one player.
++ *
++ * The board is here because it is the table's, not one player's: the cards lie
++ * face up between the seats, every player reads the same ones, and the odds the
++ * peek offers are computed from them. `dealerViewFor` is the dealer's snapshot,
++ * which adds the move that opens the next street.
   */
  export function viewFor(game: Game, seat: number | null): ClientState {
    const player = seat === null ? null : playerAt(game, seat)
-@@ -350,6 +358,7 @@ export function viewFor(game: Game, seat: number | null): ClientState {
+@@ -385,6 +396,7 @@ export function viewFor(game: Game, seat: number | null): ClientState {
      seat: player === null ? null : player.seat,
      seats: game.seats,
      holeCards: player === null ? [] : [...player.hole],
@@ -210,10 +217,10 @@ index 0000000..94b4665
 +})
 diff --git a/game/odds.ts b/game/odds.ts
 new file mode 100644
-index 0000000..56a60cd
+index 0000000..f47d5bc
 --- /dev/null
 +++ b/game/odds.ts
-@@ -0,0 +1,124 @@
+@@ -0,0 +1,125 @@
 +import { createDeck, cryptoRandom, type Card, type Random } from './cards'
 +import { evaluate } from './hand'
 +
@@ -232,12 +239,13 @@ index 0000000..56a60cd
 + * streets are Monte Carlo. From the flop on the enumeration is exact and cheap:
 + * C(47,2) = 1081 completions on the flop, 46 on the turn, 1 on the river.
 + *
-+ * `trials` bounds the preflop sampling. Measured at the default on the
-+ * test runner's node: 4000 runouts of 21 `evaluateFive` calls each take ~82ms,
-+ * which a phone press can afford, and it leaves the flush estimate's error at
-+ * a fraction of the shown percent.
++ * `trials` bounds the preflop sampling. Measured where this was written: 2000
++ * runouts of 21 `evaluateFive` calls each take ~60ms, and the flop's exact 1081
++ * completions ~20ms. The press that asks for the odds is the only thing that
++ * asks for them, so that is the stall it can afford, and the error at this size
++ * is about half a shown percentage point.
 + */
-+export const PREFLOP_TRIALS = 4000
++export const PREFLOP_TRIALS = 2000
 +
 +export interface CategoryOdds {
 +  category: number
@@ -339,10 +347,10 @@ index 0000000..56a60cd
 +  walk(0)
 +}
 diff --git a/game/view.test.ts b/game/view.test.ts
-index 95b8c1f..6631c78 100644
+index 7c7bf76..c628e73 100644
 --- a/game/view.test.ts
 +++ b/game/view.test.ts
-@@ -34,21 +34,37 @@ describe('the state a client is sent', () => {
+@@ -61,21 +61,37 @@ describe('the state a client is sent', () => {
      }
    })
  
@@ -385,7 +393,7 @@ index 95b8c1f..6631c78 100644
        'delta',
        'handName',
        'holeCards',
-@@ -84,6 +100,7 @@ describe('the state a client is sent', () => {
+@@ -111,6 +127,7 @@ describe('the state a client is sent', () => {
        seat: null,
        seats: 9,
        holeCards: [],
@@ -394,10 +402,10 @@ index 95b8c1f..6631c78 100644
        bet: 0,
        isTurn: false,
 diff --git a/src/dev/Gallery.tsx b/src/dev/Gallery.tsx
-index 7871bc3..d440d25 100644
+index ba6a840..dd18965 100644
 --- a/src/dev/Gallery.tsx
 +++ b/src/dev/Gallery.tsx
-@@ -33,6 +33,7 @@ const idle: TableState = {
+@@ -43,6 +43,7 @@ const idle: TableState = {
      { rank: 14, suit: 's' },
      { rank: 13, suit: 'h' },
    ],
@@ -406,7 +414,7 @@ index 7871bc3..d440d25 100644
    bet: 125,
    isTurn: false,
 diff --git a/src/screens/Table.tsx b/src/screens/Table.tsx
-index e369bae..d1344f5 100644
+index 2eaa579..59f5810 100644
 --- a/src/screens/Table.tsx
 +++ b/src/screens/Table.tsx
 @@ -6,6 +6,7 @@ import { DragLayer } from '../table/DragLayer'
@@ -423,18 +431,18 @@ index e369bae..d1344f5 100644
  import { sound } from '../sound'
 +import { handOdds, type CategoryOdds } from '../../game/odds'
  import type { Action, TableState } from '../game'
+ import type { DragView } from '../table/useBetDrag'
  
- /**
-@@ -35,6 +37,8 @@ export function Table({
-   const root = useRef<HTMLDivElement>(null)
+@@ -46,6 +48,8 @@ export function Table({
    const [lineY, setLineY] = useState(500)
-   const [peeking, setPeeking] = useState(false)
+   const [heldPeek, setPeeking] = useState(false)
+   const peeking = peek ?? arm ?? heldPeek
 +  const [odds, setOdds] = useState<CategoryOdds[]>([])
 +  const oddsOf = useRef<{ cards: string; odds: CategoryOdds[] } | null>(null)
    const [folded, setFolded] = useState(false)
    const grabFrom = useRef({ x: 0, y: 0 })
    const longPress = useRef(0)
-@@ -94,6 +98,22 @@ export function Table({
+@@ -109,6 +113,25 @@ export function Table({
      begin('call', event, state.callAmount)
    }
  
@@ -442,39 +450,44 @@ index e369bae..d1344f5 100644
 +  // sampled here rather than on a render: sampling a preflop board walks a few
 +  // thousand runouts, and the felt deals a street on renders of its own. The
 +  // result is kept per set of cards, so pressing again costs nothing.
-+  const peek = (on: boolean) => {
-+    setPeeking(on)
-+    if (!on) return
++  const readOdds = () => {
 +    const cards = [...state.holeCards, ...state.community]
 +      .map((card) => `${card.rank}${card.suit}`)
 +      .join('')
 +    if (oddsOf.current?.cards !== cards) {
 +      oddsOf.current = { cards, odds: handOdds(state.holeCards, state.community) }
 +    }
-+    setOdds(oddsOf.current.odds)
++    return oddsOf.current.odds
++  }
++
++  const lift = (on: boolean) => {
++    setPeeking(on)
++    if (on) setOdds(readOdds())
 +  }
 +
    const fold = () => {
      if (!state.isTurn) return
      setFolded(true)
-@@ -158,11 +178,13 @@ export function Table({
-           cards={state.holeCards}
-           folded={folded}
-           dimmed={drag !== null}
+@@ -177,11 +200,15 @@ export function Table({
+           dimmed={carrying}
+           peek={peek}
+           arm={arm}
 -          onPeek={setPeeking}
-+          onPeek={peek}
++          onPeek={lift}
            onFold={fold}
          />
        )}
  
-+      <OddsPanel odds={odds} peeking={peeking} />
++      {/* The dev gallery holds the lift open without a gesture, so its picture
++          asks for the odds on the render that draws it. */}
++      <OddsPanel odds={peek === true ? readOdds() : odds} peeking={peeking} />
 +
-       {drag !== null && <DragLayer drag={drag} from={grabFrom.current} />}
- 
-       {showHint && <FirstHint onDone={onHintDone} />}
+       {drag !== null ? (
+         <DragLayer drag={drag} from={grabFrom.current} />
+       ) : carried ? (
 diff --git a/src/table/OddsPanel.tsx b/src/table/OddsPanel.tsx
 new file mode 100644
-index 0000000..f53d0a2
+index 0000000..67bcf86
 --- /dev/null
 +++ b/src/table/OddsPanel.tsx
 @@ -0,0 +1,46 @@
@@ -509,7 +522,7 @@ index 0000000..f53d0a2
 +        textAlign: 'right',
 +        pointerEvents: 'none',
 +        whiteSpace: 'nowrap',
-+        color: 'var(--ivory-50)',
++        color: 'var(--fg-64)',
 +        fontSize: 11,
 +        lineHeight: 1.8,
 +        letterSpacing: '0.04em',
@@ -517,13 +530,55 @@ index 0000000..f53d0a2
 +    >
 +      {shown.map((odd) => (
 +        <div key={odd.category} style={{ display: 'flex', gap: 6, justifyContent: 'flex-end' }}>
-+          <span style={{ color: 'var(--ivory-64)' }}>{categoryName(odd.category)}</span>
++          <span style={{ color: 'var(--fg-50)' }}>{categoryName(odd.category)}</span>
 +          <span className="num">{Math.round(odd.probability * 100)}%</span>
 +        </div>
 +      ))}
 +    </motion.div>
 +  )
 +}
+diff --git a/test/room.test.ts b/test/room.test.ts
+index 17630b5..75f923a 100644
+--- a/test/room.test.ts
++++ b/test/room.test.ts
+@@ -330,6 +330,9 @@ test(
+       for (const [seat, client] of table.entries()) {
+         const state = await until(client, (m) => m.type === 'state', marks[seat])
+         expect(state.state?.phase).toBe(street.phase)
++        // The board is on the table, not in the dealer's pocket: a player's
++        // phone is sent the cards the dealer just turned over.
++        expect(state.state?.community).toEqual(board.community)
+       }
+ 
+       if (street.phase !== 'river') {
+@@ -346,11 +349,11 @@ test(
+     expect(settled.state?.community).toHaveLength(5)
+     expect(settled.state?.pots.reduce((sum, pot) => sum + pot.amount, 0)).toBe(20)
+ 
+-    // The board is the dealer's, and the dealer's snapshot is nobody else's: no
+-    // player's socket was sent either.
++    // The dealer's own snapshot never reaches a player's socket: the board is
++    // public and rides in the player's state, the dealer's view of the table is
++    // not.
+     for (const client of table) {
+       expect(JSON.stringify(client.log)).not.toContain('dealer_state')
+-      expect(JSON.stringify(client.log)).not.toContain('"community"')
+     }
+   },
+   30_000,
+diff --git a/test/table.ts b/test/table.ts
+index 2c46a55..7278713 100644
+--- a/test/table.ts
++++ b/test/table.ts
+@@ -9,6 +9,8 @@ export interface WireState {
+   seat: number | null
+   seats: number
+   holeCards: { rank: number; suit: string }[]
++  /** The board as far as it has been opened — public, so every seat has it. */
++  community: { rank: number; suit: string }[]
+   stack: number
+   bet: number
+   isTurn: boolean
 diff --git a/test/ws.test.ts b/test/ws.test.ts
 index 186efb6..d9e286e 100644
 --- a/test/ws.test.ts
