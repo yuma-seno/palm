@@ -80,10 +80,10 @@ index 6a131e63..ec0582fc 100644
  ### オフライン
  
 diff --git a/game/engine.test.ts b/game/engine.test.ts
-index 30d0c674..af19ad2d 100644
+index 30d0c674..37692b40 100644
 --- a/game/engine.test.ts
 +++ b/game/engine.test.ts
-@@ -8,10 +8,12 @@ import {
+@@ -8,14 +8,17 @@ import {
    DEFAULT_STACK,
    joinSeat,
    leaveSeat,
@@ -96,7 +96,12 @@ index 30d0c674..af19ad2d 100644
    type ActionType,
    type ErrorCode,
    type Game,
-@@ -85,7 +87,7 @@ describe('the table', () => {
+ } from './engine'
++import { compare, evaluate } from './hand'
+ import { lowRandom, parseCards } from './testing'
+ 
+ function table(seats: number[], stacks?: number[]): Game {
+@@ -85,7 +88,7 @@ describe('the table', () => {
    it('refuses a seat that is taken or out of range', () => {
      const game = table([0])
      expect(joinSeat(game, 0, null)).toEqual({ ok: false, code: 'seat_taken' })
@@ -105,7 +110,7 @@ index 30d0c674..af19ad2d 100644
      expect(joinSeat(game, -1, null)).toEqual({ ok: false, code: 'seat_out_of_range' })
      expect(joinSeat(game, 1.5, null)).toEqual({ ok: false, code: 'seat_out_of_range' })
      expect(joinSeat(game, 8, null)).toMatchObject({ ok: true })
-@@ -640,3 +642,68 @@ describe('stepping away', () => {
+@@ -640,3 +643,107 @@ describe('stepping away', () => {
      expect(game.awaitingReveal).toBe(false)
    })
  })
@@ -168,6 +173,45 @@ index 30d0c674..af19ad2d 100644
 +    )
 +  })
 +
++  it('lets a big blind all-in on the ante alone win the pot', () => {
++    // Five chips at 2/5 with a 5 ante: the ante takes the whole stack before the
++    // blind, so this seat holds no bet at any level and the split the pots are
++    // cut by never puts it in a pot. It is still dealt in, and still can win.
++    let game = createGame({
++      roomId: 'room',
++      smallBlind: 2,
++      bigBlind: 5,
++      ante: 5,
++      startingStack: 5,
++    })
++    for (const seat of [0, 1]) {
++      const joined = joinSeat(game, seat, null)
++      if (!joined.ok) throw new Error(joined.code)
++      game = joined.game
++    }
++    game = startHand(game, lowRandom)
++    const { small, big } = game.blinds as { small: number; big: number }
++    expect(playerAt(game, big)!.totalBet).toBe(0)
++    game = play(game, small, { action: 'call' })
++    while (game.phase !== 'showdown') {
++      game = game.toAct === null ? reveal(game) : play(game, game.toAct, { action: 'check' })
++    }
++
++    // Both stacks went in, five each, and the ante is the whole of the big
++    // blind's: one pot of ten, both of them in it.
++    expect(game.pots).toHaveLength(1)
++    expect(game.pots[0].amount).toBe(10)
++    expect(game.pots[0].seats).toContain(big)
++    const handOf = (seat: number) =>
++      evaluate([...playerAt(game, seat)!.hole, ...game.community])
++    const better = compare(handOf(big), handOf(small))
++    expect(better).not.toBe(0)
++    const winner = better > 0 ? big : small
++    expect(game.pots[0].winners).toEqual([winner])
++    expect(playerAt(game, winner)!.stack).toBe(10)
++    expect(playerAt(game, better > 0 ? small : big)!.stack).toBe(0)
++  })
++
 +  it('is nothing at all unless the room asks for it', () => {
 +    const game = startHand(table([0, 1, 2]), lowRandom)
 +    expect(game.ante).toBe(0)
@@ -175,7 +219,7 @@ index 30d0c674..af19ad2d 100644
 +  })
 +})
 diff --git a/game/engine.ts b/game/engine.ts
-index 083ae286..43aad3f8 100644
+index 083ae286..99f3f095 100644
 --- a/game/engine.ts
 +++ b/game/engine.ts
 @@ -100,10 +100,31 @@ export interface Game {
@@ -242,7 +286,23 @@ index 083ae286..43aad3f8 100644
      players: [],
      deck: [],
      community: [],
-@@ -313,6 +339,7 @@ export function startHand(game: Game, random: Random = cryptoRandom): Game {
+@@ -160,6 +186,15 @@ export function createGame(config: RoomConfig): Game {
+   }
+ }
+ 
++/**
++ * Chips in the middle: everything the seats put in this hand, and the ante,
++ * which is in the pot without being anybody's bet. One figure for the phones
++ * and the board, so the two cannot drift apart.
++ */
++function middleOf(game: Game): number {
++  return game.players.reduce((sum, other) => sum + other.totalBet, game.antePaid)
++}
++
+ export function playerAt(game: Game, seat: number): Player | null {
+   return game.players.find((player) => player.seat === seat) ?? null
+ }
+@@ -313,6 +348,7 @@ export function startHand(game: Game, random: Random = cryptoRandom): Game {
    next.currentBet = next.bigBlind
    next.lastRaise = next.bigBlind
    next.toAct = null
@@ -250,7 +310,7 @@ index 083ae286..43aad3f8 100644
  
    for (const player of next.players) {
      player.inHand = player.stack > 0 && !player.away
-@@ -345,6 +372,10 @@ export function startHand(game: Game, random: Random = cryptoRandom): Game {
+@@ -345,6 +381,10 @@ export function startHand(game: Game, random: Random = cryptoRandom): Game {
    const headsUp = seats.length === 2
    const smallBlindSeat = headsUp ? next.button : nextSeat(next, next.button, seats)
    const bigBlindSeat = nextSeat(next, smallBlindSeat, seats)
@@ -261,7 +321,7 @@ index 083ae286..43aad3f8 100644
    postBlind(next, smallBlindSeat, next.smallBlind)
    postBlind(next, bigBlindSeat, next.bigBlind)
  
-@@ -453,6 +484,12 @@ export interface ClientState {
+@@ -453,6 +493,12 @@ export interface ClientState {
    seat: number | null
    /** How many seats this room has: the seat numbers this client may ask for. */
    seats: number
@@ -274,7 +334,7 @@ index 083ae286..43aad3f8 100644
    /**
     * Whether this room is run by a dealer: the table does not deal itself, so the
     * next hand starts when that person deals it rather than on a timer. The
-@@ -496,6 +533,11 @@ export interface ClientState {
+@@ -496,6 +542,11 @@ export interface ClientState {
     */
    currentBet: number
    isTurn: boolean
@@ -286,7 +346,7 @@ index 083ae286..43aad3f8 100644
    /** Chips this player still has to put in to call, capped at their stack. */
    callAmount: number
    /**
-@@ -505,6 +547,13 @@ export interface ClientState {
+@@ -505,6 +556,13 @@ export interface ClientState {
    minBet: number
    smallBlind: number
    bigBlind: number
@@ -300,7 +360,7 @@ index 083ae286..43aad3f8 100644
    actionResult: ActionResult | null
    /** The hand this player turned over at the showdown, named; null before then. */
    handName: string | null
-@@ -542,15 +591,17 @@ export function viewFor(game: Game, seat: number | null): ClientState {
+@@ -542,15 +600,17 @@ export function viewFor(game: Game, seat: number | null): ClientState {
      phase: game.phase,
      seat: player === null ? null : player.seat,
      seats: game.seats,
@@ -312,14 +372,14 @@ index 083ae286..43aad3f8 100644
      stack: player === null ? 0 : player.stack,
      bet: player === null ? 0 : player.bet,
 -    pot: game.players.reduce((sum, other) => sum + other.totalBet, 0),
-+    pot: game.players.reduce((sum, other) => sum + other.totalBet, game.antePaid),
++    pot: middleOf(game),
      currentBet: game.currentBet,
      isTurn: player !== null && game.toAct === player.seat,
 +    toAct: game.toAct,
      callAmount:
        player === null
          ? 0
-@@ -561,6 +612,17 @@ export function viewFor(game: Game, seat: number | null): ClientState {
+@@ -561,6 +621,17 @@ export function viewFor(game: Game, seat: number | null): ClientState {
          : Math.min(game.currentBet + game.lastRaise, player.stack + player.bet),
      smallBlind: game.smallBlind,
      bigBlind: game.bigBlind,
@@ -337,7 +397,37 @@ index 083ae286..43aad3f8 100644
      actionResult: player === null ? null : player.result,
      handName: player === null ? null : player.handName,
      delta: player === null ? 0 : player.stack - player.stackAtStart,
-@@ -657,6 +719,22 @@ function postBlind(game: Game, seat: number, blind: number): void {
+@@ -587,6 +658,12 @@ export interface DealerState {
+   /** Chips to match in the current round. */
+   currentBet: number
+   lastRaise: number
++  /**
++   * Chips in the middle: the bets plus the ante, the same figure the players are
++   * sent. The board must not add it up from `players` itself — `DealerSeat`
++   * carries bets, and the ante is not one of them.
++   */
++  pot: number
+   /** Filled in when the hand settles: what each pot was and who took it. */
+   pots: Pot[]
+   smallBlind: number
+@@ -607,7 +684,7 @@ export interface DealerSeat {
+   stack: number
+   /** Chips committed in the current betting round. */
+   bet: number
+-  /** Chips committed in the hand in progress: the pot is the sum of these. */
++  /** Chips committed in the hand in progress, less the ante, which is no bet. */
+   totalBet: number
+   inHand: boolean
+   folded: boolean
+@@ -629,6 +706,7 @@ export function dealerViewFor(game: Game): DealerState {
+     currentBet: game.currentBet,
+     lastRaise: game.lastRaise,
+     pots: game.pots.map((pot) => ({ ...pot, seats: [...pot.seats], winners: [...pot.winners] })),
++    pot: middleOf(game),
+     smallBlind: game.smallBlind,
+     bigBlind: game.bigBlind,
+     canDeal: canDeal(game),
+@@ -657,6 +735,22 @@ function postBlind(game: Game, seat: number, blind: number): void {
    commit(player, Math.min(blind, player.stack))
  }
  
@@ -360,13 +450,23 @@ index 083ae286..43aad3f8 100644
  function commit(player: Player, paid: number): void {
    player.stack -= paid
    player.bet += paid
-@@ -770,6 +848,9 @@ function settle(game: Game, live: Player[]): void {
+@@ -770,6 +864,19 @@ function settle(game: Game, live: Player[]): void {
    }
  
    game.pots = buildPots(game.players)
 +  // The ante is nobody's bet, so it is not one of the levels the pots are cut
-+  // by: it is added to the main pot, where every seat that paid it can win it.
-+  if (game.antePaid > 0 && game.pots.length > 0) game.pots[0].amount += game.antePaid
++  // by: it is added to the main pot, and everybody dealt in may win it. That
++  // last part is not a formality — a stack as short as the ante is paid before
++  // the blinds, holds no bet at any level, and would otherwise stand in no pot
++  // and lose the chips it went all-in with.
++  if (game.antePaid > 0) {
++    if (game.pots.length === 0) game.pots.push({ amount: 0, seats: [], winners: [] })
++    const main = game.pots[0]
++    main.amount += game.antePaid
++    for (const player of game.players) {
++      if (player.inHand && !main.seats.includes(player.seat)) main.seats.push(player.seat)
++    }
++  }
    for (const pot of game.pots) {
      const contenders = pot.seats.filter((seat) => live.some((player) => player.seat === seat))
      // A pot nobody who stayed in reached could only come from a folded player's
@@ -460,7 +560,7 @@ index 04bfee1c..14c22d43 100644
   * The distribution of the player's final hand category, strongest-first. The
   * probabilities sum to 1: every runout ends in exactly one category, and the
 diff --git a/game/view.test.ts b/game/view.test.ts
-index 25a471cc..c665375d 100644
+index 25a471cc..d2b2c52a 100644
 --- a/game/view.test.ts
 +++ b/game/view.test.ts
 @@ -98,6 +98,7 @@ describe('the state a client is sent', () => {
@@ -511,7 +611,7 @@ index 25a471cc..c665375d 100644
        actionResult: null,
        handName: null,
        delta: 0,
-@@ -263,6 +271,29 @@ describe('the showdown a client is sent', () => {
+@@ -263,7 +271,44 @@ describe('the showdown a client is sent', () => {
    })
  })
  
@@ -539,8 +639,31 @@ index 25a471cc..c665375d 100644
 +})
 +
  describe('the state the dealer is sent', () => {
++  it('shows the pot the players see, ante included', () => {
++    let game = createGame({ roomId: 'room', dealer: 'host', smallBlind: 2, bigBlind: 5, ante: 5 })
++    for (const seat of [0, 1]) {
++      const joined = joinSeat(game, seat, `player-${seat}`)
++      if (!joined.ok) throw new Error(joined.code)
++      game = joined.game
++    }
++    game = startHand(game, lowRandom)
++    // The small blind's two, the big blind's five, and the ante: the board and
++    // the phones read the same pot, and the board does not add it up itself.
++    expect(dealerViewFor(game).pot).toBe(2 + 5 + 5)
++    expect(viewFor(game, 0).pot).toBe(dealerViewFor(game).pot)
++  })
++
    it('is the public table, with the board it has opened and nobody’s hand', () => {
      const view = dealerViewFor(startHand(hosted([0, 1]), lowRandom))
+     expect(Object.keys(view).sort()).toEqual([
+@@ -277,6 +322,7 @@ describe('the state the dealer is sent', () => {
+       'lastRaise',
+       'phase',
+       'players',
++      'pot',
+       'pots',
+       'roomId',
+       'seats',
 diff --git a/src/App.tsx b/src/App.tsx
 index b698e9fd..01165877 100644
 --- a/src/App.tsx
@@ -692,7 +815,7 @@ index 725fd2c5..a9594f09 100644
  ): Promise<Room> {
    const response = await post('/api/rooms', settings, token)
 diff --git a/src/dev/Gallery.tsx b/src/dev/Gallery.tsx
-index d9fa3309..a65b9783 100644
+index d9fa3309..0bbb6a01 100644
 --- a/src/dev/Gallery.tsx
 +++ b/src/dev/Gallery.tsx
 @@ -4,6 +4,7 @@ import { Home } from '../screens/Home'
@@ -740,7 +863,16 @@ index d9fa3309..a65b9783 100644
  
  /**
   * The dealer's board. It has no design number — it is not one of the phone
-@@ -161,58 +166,86 @@ const screens: Record<string, ReactNode> = {
+@@ -99,6 +104,8 @@ const board: DealerState = {
+   awaitingReveal: true,
+   currentBet: 250,
+   lastRaise: 250,
++  // The seats' totalBet above, which is what the board shows (no ante at 25/50).
++  pot: 4300,
+   pots: [],
+   smallBlind: 25,
+   bigBlind: 50,
+@@ -161,58 +168,86 @@ const screens: Record<string, ReactNode> = {
    '01m': <Me onCreate={noop} onJoin={noop} onStats={noop} />,
    '02': <RoomCreate room={room} ready={false} error={null} onStart={noop} />,
    '03': <JoinScan onJoin={noop} onClose={noop} />,
@@ -853,7 +985,7 @@ index d9fa3309..a65b9783 100644
    // panel ever draws, beside the cards it must not touch.
    '07s': (
      <Table
-@@ -233,32 +266,13 @@ const screens: Record<string, ReactNode> = {
+@@ -233,32 +268,13 @@ const screens: Record<string, ReactNode> = {
          isTurn: true,
        }}
        peek
@@ -889,7 +1021,7 @@ index d9fa3309..a65b9783 100644
    '09': (
      <Showdown
        onLeave={noop}
-@@ -312,6 +326,7 @@ const screens: Record<string, ReactNode> = {
+@@ -312,6 +328,7 @@ const screens: Record<string, ReactNode> = {
          ...idle,
          phase: 'showdown',
          hasDealer: true,
@@ -897,7 +1029,7 @@ index d9fa3309..a65b9783 100644
          stack: 1875,
          handName: 'フラッシュ',
          delta: 375,
-@@ -319,7 +334,7 @@ const screens: Record<string, ReactNode> = {
+@@ -319,7 +336,7 @@ const screens: Record<string, ReactNode> = {
      />
    ),
    // 09e is the same showdown on the dealer's own phone: the line hands the deal
@@ -906,7 +1038,7 @@ index d9fa3309..a65b9783 100644
    '09e': (
      <Showdown
        onLeave={noop}
-@@ -335,7 +350,6 @@ const screens: Record<string, ReactNode> = {
+@@ -335,7 +352,6 @@ const screens: Record<string, ReactNode> = {
        }}
      />
    ),
@@ -1083,6 +1215,19 @@ index 73afa6bf..6072edcd 100644
  export function betAction(amount: number, allIn: number): ActionType {
    return amount >= allIn ? 'allin' : 'bet'
  }
+diff --git a/src/screens/Dealer.tsx b/src/screens/Dealer.tsx
+index ee81b543..5eb13616 100644
+--- a/src/screens/Dealer.tsx
++++ b/src/screens/Dealer.tsx
+@@ -85,7 +85,7 @@ export function Dealer({
+     )
+   }
+ 
+-  const pot = state.players.reduce((sum, player) => sum + player.totalBet, 0)
++  const { pot } = state
+   // The room deals and opens on its own timer; the hand it does not deal itself
+   // is the one a showdown decided, and that one waits for this button. A street
+   // still waiting is the room's to open too, so the board offers no move for it.
 diff --git a/src/screens/SeatSelect.tsx b/src/screens/SeatSelect.tsx
 new file mode 100644
 index 00000000..bf7dc714
@@ -4664,11 +4809,34 @@ index 37aa2985..a37885df 100644
          letterSpacing: '0.04em',
          ...style,
 diff --git a/src/ui/design.ts b/src/ui/design.ts
-index ac86bd30..961e5f11 100644
+index ac86bd30..71b70d78 100644
 --- a/src/ui/design.ts
 +++ b/src/ui/design.ts
-@@ -20,22 +20,3 @@ export const x = (px: number) => `calc(100% / ${DESIGN_W} * ${px})`;
- /** A vertical position on the top half, in design px from the top. */
+@@ -1,41 +1,18 @@
+ /**
+  * The mock-ups are drawn at 390x844 (spec §4). Screens place themselves with
+- * the same numbers they were designed with, through these three helpers:
++ * the same numbers they were designed with, through these two helpers:
+  *
+- *   x()       horizontal position, proportional to the screen width
+- *   y()       vertical position on the top half, proportional to the height
+- *   thumb()   vertical position on the bottom half, measured from the home
+- *             indicator up, so the hand and the stack stay under the thumb
+- *             whatever the viewport height is
++ *   x()   horizontal position, proportional to the screen width
++ *   y()   vertical position, proportional to the screen height
+  *
+  * Sizes that should not grow with the screen (fonts, cards, chips) stay px.
+  */
+ export const DESIGN_W = 390;
+ export const DESIGN_H = 844;
+-export const SAFE_BOTTOM = 34;
+ 
+ /** A horizontal position or width, in design px. */
+ export const x = (px: number) => `calc(100% / ${DESIGN_W} * ${px})`;
+ 
+-/** A vertical position on the top half, in design px from the top. */
++/** A vertical position, in design px from the top. */
  export const y = (px: number) => `calc(100% / ${DESIGN_H} * ${px})`;
  
 -/** A vertical position on the bottom half, measured up from the home indicator. */
