@@ -1,0 +1,266 @@
+import { useRef, useState } from 'react'
+import { motion } from 'motion/react'
+import { formatAmount, formatMultiple } from '../game'
+import { y } from '../ui/design'
+import { usePrefersReducedMotion } from '../ui/usePrefersReducedMotion'
+import {
+  raiseAmount,
+  raisePosition,
+  raiseReference,
+  RAISE_STEPS,
+  stepPosition,
+  type RaiseTrack,
+} from './raise'
+
+/** The chips a stepper moves, either side of the amount. */
+const STEPS = [-5, -1, 1, 5] as const
+
+/** The sheet's height at the design's 844, and the least it is ever given. */
+const SHEET = 400
+
+/**
+ * The raise, from the bottom (designs/111, palm-table-raise).
+ *
+ * A sheet rather than a gesture: the amount is set on the track — the one drag
+ * the design keeps — or by the four chip steppers beside it, and confirmed by
+ * the button. It covers the table while it is up, because the amount is the only
+ * thing being decided and the felt behind it is dimmed like a thing put down.
+ *
+ * The track counts in multiples of the price to call: 2× is the smallest legal
+ * raise, 3× is the reference the thumb starts on, 5× sits six tenths along, and
+ * the right end is the whole stack.
+ */
+export function RaiseSheet({
+  track,
+  onConfirm,
+  onClose,
+}: {
+  track: RaiseTrack
+  onConfirm: (amount: number) => void
+  onClose: () => void
+}) {
+  const [amount, setAmount] = useState(() => raiseReference(track))
+  const bar = useRef<HTMLDivElement>(null)
+  const held = useRef(false)
+  const still = usePrefersReducedMotion()
+  const reference = raiseReference(track)
+  const allIn = amount >= track.max
+  const position = raisePosition(amount, track)
+
+  const slide = (event: React.PointerEvent) => {
+    const rect = bar.current?.getBoundingClientRect()
+    if (!rect || rect.width === 0) return
+    setAmount(raiseAmount((event.clientX - rect.left) / rect.width, track))
+  }
+
+  const nudge = (chips: number) => setAmount(raiseAmount(raisePosition(amount + chips, track), track))
+
+  return (
+    <motion.div
+      initial={{ y: still ? 0 : SHEET }}
+      animate={{ y: 0 }}
+      transition={{ duration: still ? 0 : 0.24, ease: [0.2, 0, 0, 1] }}
+      className="gesture"
+      style={{
+        position: 'absolute',
+        left: 0,
+        right: 0,
+        // The design starts the sheet at 444 of 844; the min() keeps it deep
+        // enough to hold its rows on a shorter phone rather than crowding them.
+        top: `min(${y(444)}, calc(100% - ${SHEET}px))`,
+        bottom: 0,
+        background: 'var(--bg-800)',
+        borderRadius: '24px 24px 0 0',
+        boxShadow: '0 -1px 0 rgba(246, 244, 238, 0.06)',
+      }}
+    >
+      <div
+        style={{
+          position: 'absolute',
+          left: '50%',
+          top: 14,
+          width: 44,
+          height: 4,
+          marginLeft: -22,
+          borderRadius: 2,
+          background: 'var(--bg-700)',
+        }}
+      />
+
+      {STEPS.map((chips, index) => (
+        <button
+          key={chips}
+          type="button"
+          onClick={() => nudge(chips)}
+          aria-label={chips > 0 ? `${chips} 増やす` : `${-chips} 減らす`}
+          style={{
+            position: 'absolute',
+            left: index < 2 ? 24 + index * 56 : 314 - (3 - index) * 56,
+            top: 52,
+            width: 52,
+            height: 52,
+            borderRadius: '50%',
+            border: '1px solid rgba(246, 244, 238, 0.18)',
+            fontSize: 15,
+            fontVariantNumeric: 'tabular-nums',
+          }}
+        >
+          {chips > 0 ? `+${chips}` : chips}
+        </button>
+      ))}
+
+      <div
+        className="num"
+        style={{
+          position: 'absolute',
+          left: 0,
+          right: 0,
+          top: 112,
+          textAlign: 'center',
+          fontSize: allIn ? 48 : 60,
+          lineHeight: 1.1,
+        }}
+      >
+        {allIn ? 'オールイン' : formatAmount(amount)}
+      </div>
+
+      <div
+        style={{
+          position: 'absolute',
+          left: 0,
+          right: 0,
+          top: 190,
+          textAlign: 'center',
+          fontSize: 12,
+          letterSpacing: '0.04em',
+          color: 'var(--muted)',
+        }}
+      >
+        {`基準 ${formatAmount(reference)}・${
+          track.unit > 0 ? formatMultiple(amount / track.unit) : '0'
+        }倍`}
+      </div>
+
+      {/* The track. The finger owns the whole row, not the 1px line: the line is
+          the scale, and a scale you have to hit exactly is not a slider. */}
+      <div
+        ref={bar}
+        onPointerDown={(event) => {
+          held.current = true
+          event.currentTarget.setPointerCapture(event.pointerId)
+          slide(event)
+        }}
+        onPointerMove={(event) => {
+          if (held.current) slide(event)
+        }}
+        onPointerUp={() => {
+          held.current = false
+        }}
+        onPointerCancel={() => {
+          held.current = false
+        }}
+        style={{ position: 'absolute', left: 24, right: 24, top: 226, height: 44 }}
+      >
+        <div
+          style={{
+            position: 'absolute',
+            left: 0,
+            right: 0,
+            top: '50%',
+            height: 1,
+            background: 'rgba(246, 244, 238, 0.18)',
+          }}
+        />
+        {Array.from({ length: 11 }, (_, index) => index / 10).map((at) => {
+          const labelled = at === 1 || RAISE_STEPS.some((step) => stepPosition(step) === at)
+          return (
+            <div
+              key={at}
+              style={{
+                position: 'absolute',
+                left: `${at * 100}%`,
+                top: '50%',
+                width: 1,
+                height: labelled ? 12 : 6,
+                marginTop: labelled ? -6 : -3,
+                background: 'rgba(246, 244, 238, 0.18)',
+              }}
+            />
+          )
+        })}
+        <div
+          style={{
+            position: 'absolute',
+            left: `${position * 100}%`,
+            top: '50%',
+            width: 18,
+            height: 18,
+            marginLeft: -9,
+            marginTop: -9,
+            borderRadius: '50%',
+            background: 'var(--acc)',
+          }}
+        />
+      </div>
+
+      {RAISE_STEPS.map((step) => (
+        <span
+          key={step}
+          style={{
+            position: 'absolute',
+            left: `calc(24px + (100% - 48px) * ${stepPosition(step)})`,
+            top: 264,
+            transform: 'translateX(-50%)',
+            fontSize: 11,
+            color: 'var(--muted)',
+            fontVariantNumeric: 'tabular-nums',
+          }}
+        >
+          {step}
+        </span>
+      ))}
+      <span style={{ position: 'absolute', right: 24, top: 264, fontSize: 11, color: 'var(--muted)' }}>
+        オールイン
+      </span>
+
+      <div
+        style={{
+          position: 'absolute',
+          left: 24,
+          right: 24,
+          bottom: `calc(var(--safe-bottom) + 15px)`,
+          display: 'flex',
+          gap: 12,
+        }}
+      >
+        <button
+          type="button"
+          onClick={() => onConfirm(amount)}
+          style={{
+            flex: 1,
+            height: 55,
+            borderRadius: 28,
+            background: 'var(--fg)',
+            color: 'var(--bg-950)',
+            fontSize: 17,
+          }}
+        >
+          {allIn ? 'オールイン' : 'レイズ'}
+        </button>
+        <button
+          type="button"
+          onClick={onClose}
+          style={{
+            width: 78,
+            height: 55,
+            borderRadius: 28,
+            border: '1px solid rgba(246, 244, 238, 0.18)',
+            fontSize: 15,
+          }}
+        >
+          戻る
+        </button>
+      </div>
+    </motion.div>
+  )
+}

@@ -8,6 +8,7 @@ import {
   DEFAULT_STACK,
   joinSeat,
   leaveSeat,
+  MAX_SEATS,
   playerAt,
   revealStreet,
   setAway,
@@ -85,7 +86,7 @@ describe('the table', () => {
   it('refuses a seat that is taken or out of range', () => {
     const game = table([0])
     expect(joinSeat(game, 0, null)).toEqual({ ok: false, code: 'seat_taken' })
-    expect(joinSeat(game, 9, null)).toEqual({ ok: false, code: 'seat_out_of_range' })
+    expect(joinSeat(game, MAX_SEATS, null)).toEqual({ ok: false, code: 'seat_out_of_range' })
     expect(joinSeat(game, -1, null)).toEqual({ ok: false, code: 'seat_out_of_range' })
     expect(joinSeat(game, 1.5, null)).toEqual({ ok: false, code: 'seat_out_of_range' })
     expect(joinSeat(game, 8, null)).toMatchObject({ ok: true })
@@ -198,7 +199,7 @@ describe('betting', () => {
     expect(game.wentToShowdown).toBe(false)
     // The small blind's 10 and the big blind's own 20: the uncalled half of the
     // big blind is a pot of its own and comes back the same way.
-    expect(game.pots.reduce((sum, pot) => sum + pot.amount, 0)).toBe(30)
+    expect(game.players.reduce((sum, other) => sum + other.totalBet, 0)).toBe(30)
     expect(game.pots.flatMap((pot) => pot.winners)).toEqual([1, 1])
     expect(playerAt(game, 1)!.stack).toBe(DEFAULT_STACK + 10)
     expect(playerAt(game, 0)!.stack).toBe(DEFAULT_STACK - 10)
@@ -638,5 +639,42 @@ describe('stepping away', () => {
     expect(game.phase).toBe('showdown')
     expect(game.wentToShowdown).toBe(false)
     expect(game.awaitingReveal).toBe(false)
+  })
+})
+
+describe('the big blind ante', () => {
+  /** A three-handed table playing the design's 2/5 with a 5 ante. */
+  function anteTable(ante = 5): Game {
+    let game = createGame({ roomId: 'room', ante })
+    for (const seat of [0, 1, 2]) {
+      const joined = joinSeat(game, seat, null)
+      if (!joined.ok) throw new Error(joined.code)
+      game = joined.game
+    }
+    return game
+  }
+
+  it('comes out of the big blind before the blinds, and is pot money', () => {
+    const game = startHand(anteTable(), lowRandom)
+    const big = playerAt(game, game.blinds?.big as number)
+    // The ante and the blind, in that order.
+    expect(big?.stack).toBe(DEFAULT_STACK - 5 - 20)
+    expect(big?.bet).toBe(20)
+    // The ante is in the middle with the blinds: chips that were paid, not bet.
+    const middle = game.players.reduce((sum, other) => sum + other.totalBet, 0)
+    expect(middle).toBe(5 + 10 + 20)
+  })
+
+  it('is not a price anybody has to call', () => {
+    const game = startHand(anteTable(), lowRandom)
+    // The blind is still the bet to beat: an ante is paid, not matched.
+    expect(game.currentBet).toBe(20)
+    expect(game.lastRaise).toBe(20)
+  })
+
+  it('is nothing at all unless the room asks for it', () => {
+    const game = startHand(table([0, 1, 2]), lowRandom)
+    expect(game.ante).toBe(0)
+    expect(game.players.reduce((sum, other) => sum + other.totalBet, 0)).toBe(30)
   })
 })

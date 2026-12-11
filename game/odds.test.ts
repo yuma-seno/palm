@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { createDeck, type Card } from './cards'
 import { evaluate, FLUSH, PAIR, STRAIGHT, STRAIGHT_FLUSH } from './hand'
-import { handOdds, PREFLOP_TRIALS } from './odds'
+import { atLeastOdds, handOdds, PREFLOP_TRIALS } from './odds'
 import { parseCards } from './testing'
 
 /** A seeded Lehmer generator: the same seed, the same sampled runout. */
@@ -154,5 +154,40 @@ describe('handOdds', () => {
     const elapsed = performance.now() - start
     expect(elapsed).toBeLessThan(1000)
     expect(PREFLOP_TRIALS).toBeGreaterThanOrEqual(2000)
+  })
+})
+
+describe('the rows the peeked hand shows', () => {
+  it('reads "or better": each row is that hand and everything above it', () => {
+    // One pair is the bottom row, four of a kind the top, and the straight
+    // flush is folded into the flush rather than given a row of its own.
+    const odds = [
+      { category: 1, probability: 0.4 },
+      { category: 2, probability: 0.1 },
+      { category: 3, probability: 0.05 },
+      { category: 8, probability: 0.01 },
+    ]
+    // Read strongest-first and summed, then listed the way the panel lists it:
+    // one pair at the top, four of a kind at the bottom (designs/111).
+    expect(atLeastOdds(odds)).toEqual([
+      { category: 1, probability: 0.56 },
+      { category: 2, probability: 0.16 },
+      { category: 3, probability: 0.05 + 0.01 },
+    ])
+  })
+
+  it('draws seven rows at most, and never one for a high card', () => {
+    const everyRow = Array.from({ length: 9 }, (_, category) => ({
+      category,
+      probability: 0.01,
+    }))
+    const rows = atLeastOdds(everyRow)
+    expect(rows).toHaveLength(7)
+    expect(rows[0].category).toBe(1)
+    expect(rows.at(-1)?.category).toBe(7)
+  })
+
+  it('has nothing to say about a hand that is not dealt', () => {
+    expect(atLeastOdds([])).toEqual([])
   })
 })

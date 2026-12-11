@@ -103,7 +103,7 @@ export interface Room {
 }
 
 export async function createRoom(
-  settings: { smallBlind: number; bigBlind: number; seats: number },
+  settings: { smallBlind: number; bigBlind: number; seats: number; ante?: number },
   token: string,
 ): Promise<Room> {
   const response = await post('/api/rooms', settings, token)

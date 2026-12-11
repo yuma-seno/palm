@@ -1,17 +1,17 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { RoomSocket, type Connection } from './room'
-import { clampRemembered, seatAt, SEATS, type Action, type TableState } from './game'
+import { clampRemembered, SEATS, type Action, type TableState } from './game'
 
-/** Remembered per room, so coming back reclaims the seat you already had. */
+/** Remembered per room, so the seat chooser opens on the seat you had. */
 const seatKey = (code: string) => `palm.seat.${code}`
 
-/** Every seat took one look and said no: the table is full, and that is not an error code. */
-const SEAT_FULL = '満席です'
-
 /** The seat this device last held in the room, clamped to the table there is. */
-function rememberedSeat(code: string, seats: number): number {
+export function rememberedSeat(code: string, seats: number): number {
   return clampRemembered(Number(sessionStorage.getItem(seatKey(code))), seats)
 }
+
+/** What the room says when the seat under the finger went to somebody else. */
+const SEAT_TAKEN = 'その席は埋まりました'
 
 export function useRoom(code: string, token: string | null) {
   const [state, setState] = useState<TableState | null>(null)
@@ -28,61 +28,29 @@ export function useRoom(code: string, token: string | null) {
     url.protocol = url.protocol === 'https:' ? 'wss:' : 'ws:'
     url.searchParams.set('token', token)
 
-    // The seat to ask for next, how big the table turned out to be, and how many
-    // seats have said no since one was taken. Nothing is requested until the
-    // first state of a connection arrives: the room sends one the moment a
-    // socket opens, it names the table this room turned out to be — a code can
-    // come back after its TTL with a different seat count — and it carries this
-    // device's own seat when the connection already holds one.
-    const seek = { seat: 0, seats: SEATS, refusals: 0 }
-    let awaitingFirstState = false
-
     const room: RoomSocket = new RoomSocket(url.toString(), {
       onState: (next) => {
         setState(next)
         setError(null)
-        seek.seats = next.seats
-        if (next.seat !== null) {
-          // Seated: this connection holds a seat, whatever the walk was doing.
-          seek.seat = next.seat
-          seek.refusals = 0
-          sessionStorage.setItem(seatKey(code), String(next.seat))
-        } else if (awaitingFirstState) {
-          // The one moment the remembered seat matters: this connection holds
-          // no seat yet, so ask for the one this device last held, clamped to
-          // this room's table, and let the walk go on from there. States that
-          // arrive later with nobody seated — other players joining, acting —
-          // leave the walk alone.
-          awaitingFirstState = false
-          seek.seat = rememberedSeat(code, next.seats)
-          seek.refusals = 0
-          room.join(seek.seat)
-        }
+        // A connection that already holds a seat keeps it across a reconnect,
+        // and the seat is remembered for the chooser that follows a lost one.
+        if (next.seat !== null) sessionStorage.setItem(seatKey(code), String(next.seat))
       },
       onError: (errorCode) => {
-        // A seat somebody else holds, or one past the end of this table, is
-        // refused rather than fatal: ask for the next one round, and give up
-        // only once every seat has said no.
-        if (errorCode !== 'seat_taken' && errorCode !== 'seat_out_of_range') {
-          return setError(errorCode)
-        }
-        seek.refusals += 1
-        const next = seatAt(seek.seat, 1, seek.seats)
-        if (next === null || seek.refusals >= seek.seats) return setError(SEAT_FULL)
-        seek.seat = next
-        room.join(next)
+        // A seat somebody else took while the chooser was open is not fatal:
+        // the next state names the seats that are held, and the ring redraws.
+        setError(
+          errorCode === 'seat_taken' || errorCode === 'seat_out_of_range'
+            ? SEAT_TAKEN
+            : errorCode,
+        )
       },
-      onConnection: (next) => {
-        setConnection(next)
-        // Every socket opens without a seat of its own, with a state on its
-        // way: that state is where the seat is decided, on reconnect too.
-        awaitingFirstState = next === 'open'
-      },
+      onConnection: (next) => setConnection(next),
       onClosed: () => setClosed(true),
     })
     socket.current = room
-    // No seat is named here: the join waits for the first state, which is also
-    // where a seat this device already holds comes back on its own.
+    // Nothing is joined here: the screen asks for a seat by name, and the room
+    // is the one that says whether it is still free.
     room.start(null)
 
     return () => {
@@ -90,6 +58,9 @@ export function useRoom(code: string, token: string | null) {
       socket.current = null
     }
   }, [code, token])
+
+  /** Take a seat by name. The room answers with the state, or with SEAT_TAKEN. */
+  const join = useCallback((seat: number) => socket.current?.join(seat), [])
 
   const act = useCallback(
     (action: Action, amount?: number) => socket.current?.act(action, amount),
@@ -112,5 +83,8 @@ export function useRoom(code: string, token: string | null) {
   /** Away is the room's state, not this screen's: it comes back in the next snapshot. */
   const setAway = useCallback((away: boolean) => socket.current?.away(away), [])
 
-  return { state, connection, error, closed, act, setAway, leave, deal, reveal }
+  return { state, connection, error, closed, join, act, setAway, leave, deal, reveal }
 }
+
+/** The widest table a room may be made with, which the chooser also assumes. */
+export { SEATS }

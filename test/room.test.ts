@@ -1,6 +1,6 @@
 import { env, runInDurableObject } from 'cloudflare:test'
 import { expect, test, vi } from 'vitest'
-import { seatAt } from '../src/game'
+
 import { readStats } from '../worker/stats'
 import { guest, register } from './account'
 import {
@@ -137,7 +137,7 @@ test('a taken seat is refused, and the next one round the table is taken instead
   expect((await until(second, (m) => m.state?.seat === 1)).state).toMatchObject({ seat: 1 })
 })
 
-test('a full table refuses every seat, and the walk ends at the room\'s own size', async () => {
+test('a full table refuses every seat it has', async () => {
   const abc = [await register('Alice'), await register('Bob'), await register('Carol')]
   // The room's owner takes no seat in this test, so the two seats belong to
   // the players.
@@ -154,25 +154,23 @@ test('a full table refuses every seat, and the walk ends at the room\'s own size
     seated.push(client)
   }
 
-  // The third walks the table the way the screen does: the state says how many
-  // seats there are, and each refusal moves on until the walk returns nothing.
+  // The third asks for every seat the state names, and every one of them is
+  // refused: the chooser draws them as taken and the sit button is off.
   const last = await open(abc[2].body.token, code)
   const first = await until(last, (m) => m.type === 'state')
   expect(first.state?.seats).toBe(2)
 
   let cursor = last.log.length
   const refusals: string[] = []
-  for (let attempt = 0; ; attempt += 1) {
-    const seat = seatAt(0, attempt, first.state?.seats as number)
-    if (seat === null) break
+  const seats = first.state?.seats as number
+  for (let seat = 0; seat < seats; seat += 1) {
     last.send({ type: 'join', seat })
     const refusal = await until(last, (m) => m.type !== 'state', cursor)
     cursor = last.log.length
     expect(refusal.type).toBe('error')
     refusals.push(refusal.code as string)
   }
-  // Both seats said no, and a third ask would have been past the table: the walk
-  // never reached it, because it stopped at the room's two seats.
+  // Both seats said no, and the chooser never asks about a third.
   expect(refusals).toEqual(['seat_taken', 'seat_taken'])
 }, 30000)
 

@@ -1,229 +1,129 @@
-import { useEffect, useRef, useState } from 'react'
-import { motion } from 'motion/react'
+import { useState } from 'react'
 import { CardBack, CardFace } from '../ui/Card'
-import { thumb, x, HAND_CY } from '../ui/design'
+import { y } from '../ui/design'
 import { usePrefersReducedMotion } from '../ui/usePrefersReducedMotion'
-import { vibrate } from '../haptics'
-import { foldArmed } from './foldThreshold'
 import type { Card } from '../game'
+import { CARD_STEP, CARD_W, CARDS_W } from './Cards'
+
+/** The card, and the pair's own measurements, come from the shared row. */
+const W = CARD_W
+const STEP = CARD_STEP
+const TOTAL = CARDS_W
+
+/** How far the hand slides over while a thumb is on it, in px. */
+export const LIFT = 55
+
+/** How long the pair takes to slide over, and a face to turn, in ms. */
+const SLIDE = 160
+const TURN = 120
+
+/** Where the middle of the hand sits, in design px from the top. */
+const HAND_CY = 712
 
 /**
- * The two cards are the other thing a seat shows the table: at 112 they read
- * from across it, and the lift takes them to 132. The fan starts at 64 rather
- * than the mock-up's 84, which was measured for 96: at 112 the second card
- * reaches the call chips' band on a 375-wide phone instead.
- */
-const W = 112
-const H = W * 1.44
-
-/** Held: the cards come up out of the field, larger and face up. */
-const PEEK = [
-  { x: -1, y: 15, rotate: -8, scale: 132 / W },
-  { x: 9, y: 9, rotate: 6, scale: 132 / W },
-]
-const REST = [
-  { x: 0, y: 0, rotate: -7, scale: 1 },
-  { x: 0, y: 0, rotate: 7, scale: 1 },
-]
-
-/** How far the cards ride the finger before the ride is capped, in px. */
-const RIDE = 150
-/** The gallery's fixed armed carry holds the cards this far up. */
-const ARMED_LIFT = 120
-
-/**
- * Your two cards: pressed to see them, carried up to fold (spec §4, 07 and §5).
- * Neither hands the screen a button — the gesture is the thing.
+ * Your two cards, side by side and named in the corner they are read from.
  *
- * Crossing the fold threshold does not commit (issue #67): it only arms the
- * fold — the word shows and the cards ride the finger — and the commit waits
- * for the finger to lift. Released short of the line, the carry comes back.
+ * Pressing one turns them over and slides the pair to the right — the odds take
+ * the room that opens on the left — and lifting the thumb turns them back. That
+ * is the whole of the hand's own behaviour: folding is a button now, on the row
+ * above, so nothing here can fold a hand by accident (designs/111, rule 5:
+ * everything is a press, and the only drag is the raise's amount).
+ *
+ * The turn and the slide are CSS transitions on plain style, not an animation
+ * library's: a card that is face-down must be face-down on the first paint,
+ * whatever the browser decides to do with a script-driven keyframe.
  */
 export function Hand({
   cards,
   folded,
   dimmed,
   onPeek,
-  onFold,
-  peek: fixedPeek,
-  arm: fixedArm,
+  fixed,
 }: {
   cards: Card[]
   folded: boolean
   dimmed: boolean
   onPeek: (peeking: boolean) => void
-  onFold: () => void
-  /** Dev gallery only: hold the lifted state open without a gesture. */
-  peek?: boolean
-  /** Dev gallery only: hold the armed fold carry open without a gesture. */
-  arm?: boolean
+  /** Dev gallery only: hold the lifted state open without a thumb. */
+  fixed?: boolean
 }) {
   const [holding, setHolding] = useState(false)
-  const [armed, setArmed] = useState(false)
-  const [riding, setRiding] = useState(0)
-  // A fixed state (the dev gallery) is a picture, not a movement: it shows the
-  // lifted arrangement even when reduced motion would keep the cards in place.
-  const peeking = fixedPeek ?? fixedArm ?? holding
-  // Lifting a card is the one movement rule 6 replaces; the face still comes
-  // in on a 120ms crossfade, so pressing is as legible as it was.
+  const peeking = fixed === true || holding
   const still = usePrefersReducedMotion()
-  const armed$ = useRef(false)
-  const armedNow = fixedArm ?? armed
-  // The fixed armed carry holds the cards partway up the finger's line.
-  const ride = fixedArm ? ARMED_LIFT : riding
-  const origin = useRef<number | null>(null)
-  const folded$ = useRef(false)
-  folded$.current = folded
 
-  // After a fold the ride is spent; a dealt hand starts from the felt again.
-  useEffect(() => {
-    if (!folded) setRiding(0)
-  }, [folded])
+  if (folded) {
+    return (
+      <div
+        style={{
+          position: 'absolute',
+          left: 0,
+          right: 0,
+          top: y(HAND_CY - 10),
+          textAlign: 'center',
+          fontSize: 13,
+          letterSpacing: '0.18em',
+          textIndent: '0.18em',
+          color: 'var(--fg-50)',
+        }}
+      >
+        フォールド
+      </div>
+    )
+  }
 
-  const start = (event: React.PointerEvent) => {
-    if (folded) return
+  const down = (event: React.PointerEvent) => {
     event.currentTarget.setPointerCapture(event.pointerId)
-    origin.current = event.clientY
-    armed$.current = false
-    setArmed(false)
-    setRiding(0)
     setHolding(true)
     onPeek(true)
   }
 
-  const move = (event: React.PointerEvent) => {
-    if (origin.current === null || folded$.current) return
-    // Upward travel is a fold carry; staying put is a peek. The threshold is
-    // far enough that a thumb resting on the cards never folds them by
-    // accident, and passing it only arms — release makes the decision.
-    const travel = origin.current - event.clientY
-    const past = foldArmed(travel)
-    if (past && !armed$.current) {
-      // A light tap says the line is crossed; the heavy beat and the flip stay
-      // with the commit itself.
-      vibrate('light')
-    }
-    armed$.current = past
-    setArmed(past)
-    if (travel > 0) setRiding(Math.min(travel, RIDE))
-  }
-
-  const settle = (commit: boolean) => {
-    // A cancelled pointer never commits: only a lifted finger past the line does.
-    const decided = commit && origin.current !== null && armed$.current && !folded$.current
-    origin.current = null
-    armed$.current = false
-    setArmed(false)
+  const up = () => {
     setHolding(false)
     onPeek(false)
-    if (decided) {
-      // The ride eases out with the fold itself; resetting it here would snap.
-      onFold()
-    } else {
-      setRiding(0)
-    }
   }
 
-  const target = (index: number) => {
-    if (folded) {
-      if (still) return { ...REST[index], opacity: 0 }
-      return { y: -320, rotate: index === 0 ? -22 : 20, scale: 1, opacity: 0 }
-    }
-    if (peeking && (!still || fixedPeek !== undefined || fixedArm !== undefined))
-      return { ...PEEK[index], opacity: 1 }
-    return { ...REST[index], opacity: 1 }
-  }
+  const turn = still ? undefined : `opacity ${TURN}ms linear`
 
   return (
     <div
       className="gesture"
+      onPointerDown={down}
+      onPointerUp={up}
+      onPointerCancel={up}
       style={{
         position: 'absolute',
-        left: x(64),
-        top: thumb(HAND_CY),
-        width: W,
-        height: H,
-        marginTop: -H / 2,
+        left: '50%',
+        // The pair slides over to make room for the odds; the transition is the
+        // same one the faces turn on, so the screen moves as one thing.
+        marginLeft: -TOTAL / 2 + (peeking ? LIFT : 0),
+        transition: still ? undefined : `margin-left ${SLIDE}ms cubic-bezier(0.2, 0, 0, 1)`,
+        top: y(HAND_CY - (W * 1.44) / 2),
+        width: TOTAL,
+        height: W * 1.44,
       }}
-      onPointerDown={start}
-      onPointerMove={move}
-      onPointerUp={() => settle(true)}
-      onPointerCancel={() => settle(false)}
     >
-      <motion.div
-        animate={{ y: folded ? 0 : ride }}
-        transition={{
-          duration: folded ? 0.22 : still ? 0 : 0.16,
-          ease: [0.2, 0, 0, 1],
-        }}
-        style={{ position: 'absolute', inset: 0 }}
-      >
-        {/* The word rides with the cards: it sits a fixed distance above the
-            card tops, so crossing the line always shows it, never under them. */}
-        {armedNow && (
-          <div
-            style={{
-              position: 'absolute',
-              left: 0,
-              width: 180,
-              top: -64,
-              textAlign: 'center',
-              fontSize: 34,
-              color: 'var(--acc)',
-              whiteSpace: 'nowrap',
-            }}
-          >
-            フォールド
-          </div>
-        )}
-        {cards.map((card, index) => (
-          <motion.div
-            key={index}
-            animate={target(index)}
-            transition={{
-              duration: still ? 0.12 : folded ? 0.22 : peeking ? 0.24 : 0.18,
-              ease: folded ? [0.4, 0, 0.7, 0.2] : [0.2, 0, 0, 1],
-            }}
-            style={{ position: 'absolute', left: index * 84, top: 0, width: W, height: H }}
-          >
-            <motion.div
-              animate={{ opacity: peeking ? 0 : 1 }}
-              transition={{ duration: 0.12 }}
-              style={{ position: 'absolute', inset: 0 }}
-            >
-              <CardBack width={W} dim={dimmed && !peeking ? 0.45 : 1} />
-            </motion.div>
-            <motion.div
-              animate={{ opacity: peeking ? 1 : 0 }}
-              transition={{ duration: 0.12 }}
-              style={{ position: 'absolute', inset: 0 }}
-            >
-              <CardFace rank={card.rank} suit={card.suit} width={W} />
-            </motion.div>
-          </motion.div>
-        ))}
-      </motion.div>
-
-      {/* Folded, the cards leave the field and the word takes their place. The
-          cards alone said it only while they were flying; from the next seat
-          the empty felt of a folded player has to say it for the rest of the
-          hand, so the word stays where the cards were. */}
-      {folded && (
+      {cards.map((card, index) => (
+        // The shadow makes one card sit on the other: two paper faces meeting
+        // edge to edge are one white shape (designs/111, rule 3).
         <div
+          key={index}
           style={{
             position: 'absolute',
-            left: W / 2,
-            top: H / 2,
-            transform: 'translate(-50%,-50%)',
-            fontSize: 34,
-            letterSpacing: '0.06em',
-            whiteSpace: 'nowrap',
-            color: 'var(--fg)',
+            left: index * STEP,
+            top: 0,
+            width: W,
+            height: W * 1.44,
+            filter: 'drop-shadow(0 8px 18px rgba(0, 0, 0, 0.55))',
           }}
         >
-          フォールド
+          <div style={{ position: 'absolute', inset: 0, opacity: peeking ? 0 : 1, transition: turn }}>
+            <CardBack width={W} dim={dimmed ? 0.45 : 1} />
+          </div>
+          <div style={{ position: 'absolute', inset: 0, opacity: peeking ? 1 : 0, transition: turn }}>
+            <CardFace rank={card.rank} suit={card.suit} width={W} />
+          </div>
         </div>
-      )}
+      ))}
     </div>
   )
 }
