@@ -25,6 +25,7 @@ import { Felt } from './ui/Felt'
 import { LeaveConfirm } from './ui/LeaveConfirm'
 import { LiveEdge } from './ui/LiveEdge'
 import type { Action } from './game'
+import type { DealerAction } from './dealerMove'
 
 const HINT_KEY = 'palm.hint'
 
@@ -61,8 +62,10 @@ export default function App() {
   if (route.name === 'room') {
     return <RoomRoute code={route.code} session={session} />
   }
-  // The room's creator runs the table rather than sitting at it, and only an
-  // account can create a room: a guest that opened this address signs in first.
+  // The board the room is dealt from, by default. The same account may also
+  // sit down on the shared link, and then it deals from its seat too. Only an
+  // account can create a room, so a guest that opened this address signs in
+  // first.
   if (route.name === 'dealer') {
     return session ? (
       <DealerRoute code={route.code} session={session} />
@@ -205,7 +208,10 @@ function DealerRoute({ code, session }: { code: string; session: Session }) {
 
 function RoomRoute({ code, session }: { code: string; session: Session | null }) {
   const player = usePlayerToken(session)
-  const { state, connection, error, closed, act, leave: leaveRoom } = useRoom(code, player.token)
+  const { state, connection, error, closed, act, leave: leaveRoom, deal, reveal } = useRoom(
+    code,
+    player.token,
+  )
   const [hintSeen, setHintSeen] = useState(() => localStorage.getItem(HINT_KEY) === 'seen')
 
   // The way out of a room is on its screens, not on the browser's back button —
@@ -220,6 +226,10 @@ function RoomRoute({ code, session }: { code: string; session: Session | null })
     localStorage.setItem(HINT_KEY, 'seen')
     setHintSeen(true)
   }, [])
+
+  // The dealer's two moves go up the same socket as this seat's own actions: the
+  // room decides by the account, not by the screen the connection is on.
+  const dealerAction = (move: DealerAction) => (move === 'deal' ? deal() : reveal())
 
   // Walking out of a room this player dealt into is what the top's account
   // offer is for; walking out of one they never sat down in is the same as
@@ -270,9 +280,24 @@ function RoomRoute({ code, session }: { code: string; session: Session | null })
   }
 
   if (state.phase === 'waiting')
-    return <SeatWait seat={state.seat} onLeave={leave} warnLostSeat={seatNotComingBack} />
+    return (
+      <SeatWait
+        seat={state.seat}
+        dealer={state.dealer}
+        onDealerMove={dealerAction}
+        onLeave={leave}
+        warnLostSeat={seatNotComingBack}
+      />
+    )
   if (state.phase === 'showdown')
-    return <Showdown state={state} onLeave={leave} warnLostSeat={seatNotComingBack} />
+    return (
+      <Showdown
+        state={state}
+        onDealerMove={dealerAction}
+        onLeave={leave}
+        warnLostSeat={seatNotComingBack}
+      />
+    )
 
   const send = (action: Action, amount?: number) => act(action, amount)
 
@@ -281,6 +306,7 @@ function RoomRoute({ code, session }: { code: string; session: Session | null })
       state={state}
       showHint={!hintSeen && state.isTurn}
       onAction={send}
+      onDealerMove={dealerAction}
       onHintDone={hintDone}
     />
   )

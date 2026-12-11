@@ -28,7 +28,7 @@ function table(seats: number[], stacks?: number[]): Game {
   return game
 }
 
-/** A table with a dealer: the room's owner, who holds no seat at it. */
+/** A table with a dealer: the room's owner, who in this fixture takes no seat. */
 function hosted(seats: number[]): Game {
   let game = createGame({ roomId: 'room', dealer: 'host' })
   for (const seat of seats) {
@@ -378,10 +378,20 @@ describe('the dealer', () => {
     expect(game.community).toEqual([])
   })
 
-  it('refuses the dealer a seat at its own table', () => {
+  it('seats the dealer at its own table, and still deals by hand', () => {
     const game = createGame({ roomId: 'room', dealer: 'host' })
-    expect(joinSeat(game, 0, 'host')).toEqual({ ok: false, code: 'is_dealer' })
-    expect(joinSeat(game, 0, 'player')).toMatchObject({ ok: true })
+    const joined = joinSeat(game, 0, 'host')
+    if (!joined.ok) throw new Error(joined.code)
+    expect(joined.game.players.map((player) => player.playerId)).toEqual(['host'])
+    // Sitting down does not hand the room back its own deal: it is still the
+    // dealer's, so the hand waits for that account rather than for a timer.
+    expect(joined.game.dealer).toBe('host')
+    expect(canDeal(joined.game)).toBe(false)
+
+    const second = joinSeat(joined.game, 1, 'player')
+    if (!second.ok) throw new Error(second.code)
+    expect(canDeal(second.game)).toBe(true)
+    expect(startHand(second.game, lowRandom).phase).toBe('preflop')
 
     // A room nobody owns seats whoever asks, including the identity that would
     // have been its dealer.

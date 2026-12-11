@@ -12,7 +12,9 @@ import { Stack } from '../table/Stack'
 import { useBetDrag } from '../table/useBetDrag'
 import { Felt } from '../ui/Felt'
 import { LiveEdge } from '../ui/LiveEdge'
+import { Pill } from '../ui/Pill'
 import { DESIGN_H, Y_COMMIT, Y_SATURATE, y, Y_STATE } from '../ui/design'
+import { dealerMove, type DealerAction } from '../dealerMove'
 import { enterFullscreenOnce } from '../fullscreenOnce'
 import { vibrate } from '../haptics'
 import { sound } from '../sound'
@@ -24,11 +26,17 @@ import type { DragView } from '../table/useBetDrag'
  * 05, 06, 07 and 08 — one screen. It is nearly empty when it is not your turn,
  * and on your turn it grows only what you can act on: the call chips, the line,
  * and the word. Every action is a gesture on this screen (spec §2, principle 4).
+ *
+ * The one button is the dealer's: a street the betting closed waits for the
+ * dealer to open it, and while the dealer's own phone sits in a seat that wait
+ * is this screen's. It is not a gesture because it is not a poker action — it is
+ * the table being run, and the same button the board offers.
  */
 export function Table({
   state,
   showHint,
   onAction,
+  onDealerMove,
   onHintDone,
   peek,
   arm,
@@ -38,6 +46,7 @@ export function Table({
   state: TableState
   showHint: boolean
   onAction: (action: Action, amount?: number) => void
+  onDealerMove: (move: DealerAction) => void
   onHintDone: () => void
   /** Dev gallery only: hold the hand's lifted state open without a gesture. */
   peek?: boolean
@@ -63,6 +72,7 @@ export function Table({
   const isFolded = folded ?? heldFold
   const grabFrom = useRef({ x: 0, y: 0 })
   const longPress = useRef(0)
+  const move = dealerMove(state.dealer, state.phase)
 
   useEffect(() => {
     const measure = () => setHeight(root.current?.clientHeight ?? DESIGN_H)
@@ -167,7 +177,7 @@ export function Table({
     // screen keeps no flag of its own: it unmounts for the showdown between hands.
     <div ref={root} className="screen gesture" onPointerDown={enterFullscreenOnce}>
       <Felt />
-      <LiveEdge on={state.isTurn} />
+      <LiveEdge on={state.isTurn || move !== null} />
 
       {state.isTurn && !peeking && (
         <div
@@ -188,6 +198,15 @@ export function Table({
       )}
 
       <BetZone amount={state.bet} dim={!state.isTurn || carrying || peeking} />
+
+      {/* The dealer's button sits where the chips land, not under the thumb: the
+          hand owns the thumb, and while a street waits to be opened neither the
+          hand nor a bet is playable. */}
+      {move !== null && (
+        <Pill onPress={() => onDealerMove(move.move)} style={{ top: y(430) }}>
+          {move.label}
+        </Pill>
+      )}
 
       {(state.isTurn || carrying) && (
         <CommitLine lit={drag?.past ?? carried?.drag.past ?? false} />

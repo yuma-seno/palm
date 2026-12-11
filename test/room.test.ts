@@ -139,8 +139,8 @@ test('a taken seat is refused, and the next one round the table is taken instead
 
 test('a full table refuses every seat, and the walk ends at the room\'s own size', async () => {
   const abc = [await register('Alice'), await register('Bob'), await register('Carol')]
-  // The room's owner runs the table rather than sitting at it, so the two seats
-  // belong to players.
+  // The room's owner takes no seat in this test, so the two seats belong to
+  // the players.
   const host = await register('Host')
   const code = await newRoom(host.body.token, { smallBlind: 5, bigBlind: 10, seats: 2 })
 
@@ -223,34 +223,124 @@ async function nextDealer(dealer: Client<DealerWire>, mark: number): Promise<Dea
   return message.state as DealerWireState
 }
 
-test('the room creator is its dealer, and is sent the table rather than a seat', async () => {
+test('the room creator’s view is decided by the connection, not by the account', async () => {
   const host = await register('Host')
   const code = await newRoom(host.body.token, { smallBlind: 5, bigBlind: 10, seats: 2 })
 
-  const dealer = await open<DealerWire>(host.body.token, code)
+  // The dealer's screen asks for the table.
+  const dealer = await open<DealerWire>(host.body.token, code, 'dealer')
   expect(await until(dealer, () => true)).toMatchObject({
     type: 'dealer_state',
     state: { roomId: code, phase: 'waiting', players: [], community: [], canDeal: false },
   })
 
-  // The creator runs the table from outside it: a seat is refused, and says so
-  // with a word of its own rather than the one a player hears from a taken seat.
-  dealer.send({ type: 'join', seat: 0 })
-  expect(await until(dealer, (m) => m.type === 'error')).toEqual({
-    type: 'error',
-    code: 'is_dealer',
-  })
+  // The same account opening the shared link is a player's, and it takes a seat
+  // like anybody: the room deals by hand either way.
+  const phone = await open(host.body.token, code)
+  expect((await until(phone, () => true)).type).toBe('state')
+  phone.send({ type: 'join', seat: 0 })
+  expect((await until(phone, (m) => m.state?.seat === 0)).state).toMatchObject({ seat: 0 })
 
-  // A reconnect lands on the same branch: the room decides by the token alone.
-  const again = await open<DealerWire>(host.body.token, code)
+  // A reconnect lands on the same branch on whichever screen it opens.
+  const again = await open<DealerWire>(host.body.token, code, 'dealer')
   expect((await until(again, () => true)).type).toBe('dealer_state')
+  const back = await open(host.body.token, code)
+  expect((await until(back, (m) => m.type === 'state')).state?.seat).toBe(0)
 })
+
+test('a player who asks for the dealer’s view is still a player', async () => {
+  const host = await register('Host')
+  const alice = await register('Alice')
+  const code = await newRoom(host.body.token, { smallBlind: 5, bigBlind: 10, seats: 2 })
+
+  // Alice sits first, on a plain connection. The board's address carries no
+  // seat of its own — it belongs to whoever the room's dealer is.
+  const phone = await open(alice.body.token, code)
+  phone.send({ type: 'join', seat: 0 })
+  expect((await until(phone, (m) => m.state?.seat === 0)).state?.seat).toBe(0)
+
+  // Asking for the dealer's view does not take the seat with it: the view
+  // decides which snapshot a connection is sent, and a player's seat follows
+  // the account, not the view.
+  const dealerView = await open(alice.body.token, code, 'dealer')
+  const first = await until(dealerView, () => true)
+  expect(first.type).toBe('state')
+  expect((first as { state?: WireState }).state?.seat).toBe(0)
+
+  // The view decides which snapshot a connection is sent, not what it may do:
+  // the dealer's authority stays with the account.
+  dealerView.send({ type: 'dealer', action: 'deal' })
+  const refused = await until(dealerView, (m) => m.type === 'error')
+  expect(refused).toEqual({ type: 'error', code: 'not_dealer' })
+
+  // The seat follows the account on this connection too, so asking for another
+  // seat is refused the way it is for any seated player — the not_dealer answer
+  // is the one before it, read from a mark past it.
+  dealerView.send({ type: 'join', seat: 1 })
+  const second = await until(dealerView, (m) => m.type === 'error', dealerView.log.indexOf(refused) + 1)
+  expect(second).toEqual({ type: 'error', code: 'seat_taken' })
+})
+
+test(
+  'the dealer’s own seat is told what the dealer may do, and no other seat is',
+  async () => {
+    const host = await register('Host')
+    const alice = await register('Alice')
+    const code = await newRoom(host.body.token, { smallBlind: 5, bigBlind: 10, seats: 2 })
+    const dealer = await open<DealerWire>(host.body.token, code, 'dealer')
+    await until(dealer, (m) => m.type === 'dealer_state')
+
+    // One account, two connections: the board, and the shared link it will sit
+    // down on. Nothing is seated yet, so nothing is offered.
+    const phone = await open(host.body.token, code)
+    expect((await until(phone, (m) => m.type === 'state')).state?.dealer).toBeNull()
+    phone.send({ type: 'join', seat: 0 })
+    expect((await until(phone, (m) => m.state?.seat === 0)).state?.dealer).toEqual({
+      canDeal: false,
+      canReveal: false,
+    })
+
+    const player = await open(alice.body.token, code)
+    await until(player, (m) => m.type === 'state')
+    player.send({ type: 'join', seat: 1 })
+    // Two players are seated, so a hand can be dealt — but only the seat that is
+    // the dealer's account is told so.
+    expect((await until(player, (m) => m.state?.seat === 1)).state?.dealer).toBeNull()
+    expect((await until(phone, (m) => m.state?.dealer?.canDeal === true)).state?.dealer).toEqual({
+      canDeal: true,
+      canReveal: false,
+    })
+
+    // The same account deals from the seat it holds: the room still deals by
+    // hand, and the hand is the account's, not the connection's.
+    phone.send({ type: 'dealer', action: 'deal' })
+    const dealt = await until(phone, (m) => m.state?.phase === 'preflop')
+    expect(dealt.state?.holeCards).toHaveLength(2)
+    expect(dealt.state?.dealer).toEqual({ canDeal: false, canReveal: false })
+    await until(dealer, (m) => m.state?.phase === 'preflop')
+
+    // Preflop closes on the players' own actions, and the only screen that may
+    // open the street is told there is one waiting.
+    await act(phone, { action: 'call' })
+    expect((await act(player, { action: 'check' })).phase).toBe('preflop')
+    expect((await until(phone, (m) => m.state?.dealer?.canReveal === true)).state?.dealer).toEqual({
+      canDeal: false,
+      canReveal: true,
+    })
+
+    phone.send({ type: 'dealer', action: 'reveal' })
+    const flop = await until(phone, (m) => m.state?.phase === 'flop')
+    expect(flop.state?.community).toHaveLength(3)
+    expect(flop.state?.dealer).toEqual({ canDeal: false, canReveal: false })
+  },
+  30_000,
+)
 
 test('only the dealer deals and opens, and a player who asks is refused', async () => {
   const host = await register('Host')
   const alice = await register('Alice')
   const code = await newRoom(host.body.token, { smallBlind: 5, bigBlind: 10, seats: 2 })
-  const dealer = await open<DealerWire>(host.body.token, code)
+  const dealer = await open<DealerWire>(host.body.token, code, 'dealer')
   await until(dealer, () => true)
 
   const player = await open(alice.body.token, code)
@@ -281,7 +371,7 @@ test(
   async () => {
     const host = await register('Host')
     const code = await newRoom(host.body.token, { smallBlind: 5, bigBlind: 10, seats: 2 })
-    const dealer = await open<DealerWire>(host.body.token, code)
+    const dealer = await open<DealerWire>(host.body.token, code, 'dealer')
     await until(dealer, () => true)
 
     const table: Client[] = []
@@ -363,7 +453,7 @@ test(
 test('a room with a dealer never arms a hand of its own', async () => {
   const host = await register('Host')
   const code = await newRoom(host.body.token, { smallBlind: 5, bigBlind: 10, seats: 2 })
-  const dealer = await open<DealerWire>(host.body.token, code)
+  const dealer = await open<DealerWire>(host.body.token, code, 'dealer')
   await until(dealer, () => true)
   for (const [seat, player] of [await guest(), await guest()].entries()) {
     const client = await open(player.token, code)
@@ -383,7 +473,7 @@ test('a room with a dealer never arms a hand of its own', async () => {
 test('a player who leaves gives the seat up at once', async () => {
   const host = await register('Host')
   const code = await newRoom(host.body.token, { smallBlind: 5, bigBlind: 10, seats: 2 })
-  const dealer = await open<DealerWire>(host.body.token, code)
+  const dealer = await open<DealerWire>(host.body.token, code, 'dealer')
   await until(dealer, () => true)
 
   const alice = await register('Alice')
@@ -415,7 +505,7 @@ test('a player who leaves gives the seat up at once', async () => {
 test('the dealer closing the table tells every player and ends the room', async () => {
   const host = await register('Host')
   const code = await newRoom(host.body.token, { smallBlind: 5, bigBlind: 10, seats: 2 })
-  const dealer = await open<DealerWire>(host.body.token, code)
+  const dealer = await open<DealerWire>(host.body.token, code, 'dealer')
   await until(dealer, () => true)
 
   const table: Client[] = []
@@ -455,7 +545,7 @@ test('the dealer closing the table tells every player and ends the room', async 
 test('a table one player is left at is not dealt to', async () => {
   const host = await register('Host')
   const code = await newRoom(host.body.token, { smallBlind: 5, bigBlind: 10, seats: 3 })
-  const dealer = await open<DealerWire>(host.body.token, code)
+  const dealer = await open<DealerWire>(host.body.token, code, 'dealer')
   await until(dealer, () => true)
 
   const table: Client[] = []
@@ -492,7 +582,7 @@ test('a table one player is left at is not dealt to', async () => {
 test('a table nobody is connected to is closed by its own timer', async () => {
   const host = await register('Host')
   const code = await newRoom(host.body.token, { smallBlind: 5, bigBlind: 10, seats: 2 })
-  const dealer = await open<DealerWire>(host.body.token, code)
+  const dealer = await open<DealerWire>(host.body.token, code, 'dealer')
   await until(dealer, () => true)
 
   const table: Client[] = []
@@ -534,7 +624,7 @@ test('a table nobody is connected to is closed by its own timer', async () => {
 test('a player who leaves mid-hand is folded out and paid out of the seat', async () => {
   const host = await register('Host')
   const code = await newRoom(host.body.token, { smallBlind: 5, bigBlind: 10, seats: 2 })
-  const dealer = await open<DealerWire>(host.body.token, code)
+  const dealer = await open<DealerWire>(host.body.token, code, 'dealer')
   await until(dealer, () => true)
 
   const table: Client[] = []
@@ -566,7 +656,7 @@ test('a hand a leave settles is written to the statistics', async () => {
   const alice = await register('Alice')
   const bob = await register('Bob')
   const code = await newRoom(host.body.token, { smallBlind: 5, bigBlind: 10, seats: 2 })
-  const dealer = await open<DealerWire>(host.body.token, code)
+  const dealer = await open<DealerWire>(host.body.token, code, 'dealer')
   await until(dealer, () => true)
 
   const table: Client[] = []
@@ -595,7 +685,7 @@ test('a hand a leave settles is written to the statistics', async () => {
 test('a seat given up mid-hand is not taken back before the hand settles', async () => {
   const host = await register('Host')
   const code = await newRoom(host.body.token, { smallBlind: 5, bigBlind: 10, seats: 4 })
-  const dealer = await open<DealerWire>(host.body.token, code)
+  const dealer = await open<DealerWire>(host.body.token, code, 'dealer')
   await until(dealer, () => true)
 
   const accounts = [await register('Alice'), await register('Bob'), await register('Carol')]
@@ -632,7 +722,7 @@ test('a seat given up mid-hand is not taken back before the hand settles', async
 test('the empty clock starts when the last socket goes, not at the last change', async () => {
   const host = await register('Host')
   const code = await newRoom(host.body.token, { smallBlind: 5, bigBlind: 10, seats: 2 })
-  const dealer = await open<DealerWire>(host.body.token, code)
+  const dealer = await open<DealerWire>(host.body.token, code, 'dealer')
   await until(dealer, () => true)
 
   const table: Client[] = []
@@ -674,7 +764,7 @@ test('a leave with the board waiting to open ends the hand, not the reveal', asy
   const alice = await register('Alice')
   const bob = await register('Bob')
   const code = await newRoom(host.body.token, { smallBlind: 5, bigBlind: 10, seats: 2 })
-  const dealer = await open<DealerWire>(host.body.token, code)
+  const dealer = await open<DealerWire>(host.body.token, code, 'dealer')
   await until(dealer, () => true)
 
   const table: Client[] = []

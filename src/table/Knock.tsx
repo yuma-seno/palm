@@ -45,7 +45,17 @@ export function Knock({ enabled, onCheck }: { enabled: boolean; onCheck: () => v
       <div
         className="gesture"
         onPointerDown={tap}
-        style={{ position: 'absolute', left: 0, right: 0, top: y(250), height: y(310) }}
+        style={{
+          position: 'absolute',
+          left: 0,
+          right: 0,
+          top: y(250),
+          height: y(310),
+          // An inert band over the felt is not a target: while the knock cannot
+          // fire it must not swallow taps meant for what is drawn beneath it —
+          // the dealer's button on this screen sits in this band.
+          pointerEvents: enabled ? undefined : 'none',
+        }}
       />
       <div className="layer">
         {ripples.map((ripple) => (

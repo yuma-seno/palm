@@ -1,8 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { RoomSocket, type Connection } from './room'
 import { clampRemembered, seatAt, SEATS, type Action, type TableState } from './game'
-import { go } from './router'
-import { path } from './routes'
 
 /** Remembered per room, so coming back reclaims the seat you already had. */
 const seatKey = (code: string) => `palm.seat.${code}`
@@ -62,11 +60,6 @@ export function useRoom(code: string, token: string | null) {
         }
       },
       onError: (errorCode) => {
-        // The room's creator holds no seat in it — the room answers a join from
-        // the dealer with `is_dealer` — and the screen that token belongs on is
-        // the board the hand is dealt from. Not a failure to report, and not a
-        // code to put in front of somebody either.
-        if (errorCode === 'is_dealer') return go(path.dealer(code))
         // A seat somebody else holds, or one past the end of this table, is
         // refused rather than fatal: ask for the next one round, and give up
         // only once every seat has said no.
@@ -103,6 +96,12 @@ export function useRoom(code: string, token: string | null) {
     [],
   )
 
+  // A seat does not take the dealer's authority away: these two go up the same
+  // socket as the table's actions, and the room checks the account, not the
+  // screen the connection came from.
+  const deal = useCallback(() => socket.current?.dealer('deal'), [])
+  const reveal = useCallback(() => socket.current?.dealer('reveal'), [])
+
   /**
    * Give the seat up on the way out. A socket that closes keeps the seat for a
    * reconnect — that is what lets a dropped phone come back to its chips — so
@@ -110,5 +109,5 @@ export function useRoom(code: string, token: string | null) {
    */
   const leave = useCallback(() => socket.current?.leave(), [])
 
-  return { state, connection, error, closed, act, leave }
+  return { state, connection, error, closed, act, leave, deal, reveal }
 }

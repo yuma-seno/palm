@@ -8,6 +8,7 @@ import { Felt } from '../ui/Felt'
 import { LeaveConfirm } from '../ui/LeaveConfirm'
 import { LiveEdge } from '../ui/LiveEdge'
 import { Pill } from '../ui/Pill'
+import { dealerMove } from '../dealerMove'
 import type { Connection } from '../room'
 
 /**
@@ -90,11 +91,7 @@ export function Dealer({
   }
 
   const pot = state.players.reduce((sum, player) => sum + player.totalBet, 0)
-  const next = state.awaitingReveal
-    ? { label: '場を開く', press: onReveal }
-    : state.canDeal
-      ? { label: state.phase === 'showdown' ? '次のハンドを配る' : '配る', press: onDeal }
-      : null
+  const next = dealerMove({ canDeal: state.canDeal, canReveal: state.awaitingReveal }, state.phase)
 
   return (
     <div className="screen gesture" style={boardStyle(board)} onPointerDown={enterFullscreenOnce}>
@@ -198,7 +195,7 @@ export function Dealer({
 
       {next !== null && (
         <Pill
-          onPress={next.press}
+          onPress={next.move === 'deal' ? onDeal : onReveal}
           style={{ left: '50%', right: 'auto', width: 240, marginLeft: -120, bottom: 16 }}
         >
           <span style={{ fontSize: 15 }}>{next.label}</span>

@@ -3,27 +3,40 @@ import { enterFullscreen } from '../fullscreen'
 import { LeaveConfirm } from '../ui/LeaveConfirm'
 import { LiveEdge } from '../ui/LiveEdge'
 import { Felt } from '../ui/Felt'
+import { Pill } from '../ui/Pill'
+import { dealerMove, type DealerAction } from '../dealerMove'
+import { MIN_PLAYERS, type TableState } from '../game'
 
-/** 04 — seated, waiting for the host to deal (spec §4). */
+/**
+ * 04 — seated, waiting for the host to deal (spec §4). The dealer's own phone
+ * deals from here too: a waiting hand is on this screen, so this is where the
+ * deal button belongs for the one seat that may start it.
+ */
 export function SeatWait({
   seat,
+  dealer,
+  onDealerMove,
   onLeave,
   warnLostSeat = false,
   armed = false,
 }: {
   seat: number
+  /** The dealer's moves, non-null only for the seat holding the room's account. */
+  dealer: TableState['dealer']
+  onDealerMove: (move: DealerAction) => void
   onLeave: () => void
   warnLostSeat?: boolean
   /** Dev gallery only: show the way out already asking. */
   armed?: boolean
 }) {
+  const move = dealerMove(dealer, 'waiting')
   return (
     // The first tap a seated player makes. It is the one moment a browser will
     // grant fullscreen, and a guest is the one who needs it: no app installed,
     // so an address bar otherwise stays on the screen for the whole game.
     <div className="screen" onPointerDown={enterFullscreen}>
       <Felt />
-      <LiveEdge on={false} />
+      <LiveEdge on={move !== null} />
 
       <div
         style={{
@@ -117,8 +130,18 @@ export function SeatWait({
           color: 'var(--fg-64)',
         }}
       >
-        ディーラーがはじめるのを待っています
+        {dealer === null
+          ? 'ディーラーがはじめるのを待っています'
+          : move !== null
+            ? 'あなたが配ります'
+            : `${MIN_PLAYERS} 人からはじめられます`}
       </div>
+
+      {move !== null && (
+        <Pill onPress={() => onDealerMove(move.move)} style={{ top: y(538) }}>
+          {move.label}
+        </Pill>
+      )}
 
       <LeaveConfirm onLeave={onLeave} warnLostSeat={warnLostSeat} armed={armed} />
     </div>
