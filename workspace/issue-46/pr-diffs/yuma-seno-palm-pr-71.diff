@@ -1,0 +1,1941 @@
+diff --git a/README.md b/README.md
+index 32d022a..222e3aa 100644
+--- a/README.md
++++ b/README.md
+@@ -107,18 +107,19 @@ printf 'AUTH_SECRET=%s\n' "$(openssl rand -hex 32)" > .dev.vars
+ 
+ ### ルームと WebSocket
+ 
+-`POST /api/rooms` に `{"smallBlind":25,"bigBlind":50,"seats":6}` を送ると、4 文字のコードとその設定が返ります（201）。トークンがないと 401、卓として成り立たない設定は 400 `invalid_settings` です。コードが既に使われていれば別のコードで作り直し、それが 8 回続けば 503 `no_room_code`、ルームを起動できなければ 502 `room_not_created` を返します。コードは `ABCDEFGHJKMNPQRSTUVWXYZ23456789` から 4 文字で、読み違えやすい `0`・`1`・`I`・`L`・`O` は入りません。画面はこのコードで `/r/<code>` を開き、そこから接続します。
++`POST /api/rooms` に `{"smallBlind":25,"bigBlind":50,"seats":6}` を送ると、4 文字のコードとその設定が返ります（201）。トークンがないと 401、卓として成り立たない設定は 400 `invalid_settings` です。コードが既に使われていれば別のコードで作り直し、それが 8 回続けば 503 `no_room_code`、ルームを起動できなければ 502 `room_not_created` を返します。コードは `ABCDEFGHJKMNPQRSTUVWXYZ23456789` から 4 文字で、読み違えやすい `0`・`1`・`I`・`L`・`O` は入りません。画面はこのコードで `/r/<code>` を開き、そこから接続します。ルームを作った人はプレイヤーではなくディーラーで、その端末は `/r/<code>/dealer` を開きます。
+ 
+ `GET /api/rooms/:roomId/ws` に WebSocket でつなぐと、`roomId` に対応する `Room` に届きます。トークンがない接続は 401 になります。トークンはクエリの `token` か、`Authorization: Bearer <token>` で渡します（ブラウザの WebSocket はハンドシェイクにヘッダを付けられないので、実際はクエリを使います）。
+ 
+ プロトコルは JSON です。
+ 
+-- 接続すると必ず 1 通 `{"type":"state","state":{...}}` が返ります。再接続の復帰はこの 1 通で完結します
+-- 席に着くには `{"type":"join","seat":0}`（seat は 0〜8）。埋まっている席を頼むと `{"type":"error","code":"seat_taken"}` が返るので、次の席を頼み直します
++- 接続すると必ず 1 通スナップショットが返ります。プレイヤーには `{"type":"state","state":{...}}`、ルームを作った人（ディーラー）にはルーム全体の `{"type":"dealer_state","state":{...}}` です。再接続の復帰はこの 1 通で完結します
++- 席に着くには `{"type":"join","seat":0}`（seat は 0〜8）。埋まっている席を頼むと `{"type":"error","code":"seat_taken"}` が返るので、次の席を頼み直します。ディーラーは席を持たないので `is_dealer` で断られます
+ - アクションは `{"type":"action","action":"check|call|bet|fold|allin","amount":n}`。レイズは `bet` で、`amount` はそのラウンドで自分が置く合計額（例: 20 がベット済みのところで 60 に上げるなら `amount: 60`）
++- ディーラーの操作は 2 つです。`{"type":"dealer","action":"deal"}` でハンドを配り、`{"type":"dealer","action":"reveal"}` でベットが締まったストリート（フロップ・ターン・リバー）を開きます。ディーラー以外が送ると `{"type":"error","code":"not_dealer"}` で、状態は変わりません
+ - 不正なアクションには `{"type":"error","code":"..."}` が返り、状態は変わりません
+-- 状態が変わるたび、各クライアントへ自分用に絞ったスナップショットが届きます。他人の手札が届くことはありません。盤面（コミュニティカード）は実物の卓を見るので、既定では配りません
+-- state は画面がそのまま描くのに要るものを運びます。`smallBlind`・`bigBlind` はルームの設定、`seats` は席数、`minBet` はこのラウンドで出せる最小の合計額、`handName` はショーダウンでの自分の役、`delta` はそのハンドで自分のスタックがどう動いたかです
++- 状態が変わるたび、各クライアントへ自分用に絞ったスナップショットが届きます。プレイヤーに他人の手札が届くことはありません。盤面（コミュニティカード）はディーラーの画面がボードそのものなので、プレイヤーの state には載せず、ディーラーの `dealer_state` には**開いた分だけ**が載ります
++- state は画面がそのまま描くのに要るものを運びます。`smallBlind`・`bigBlind` はルームの設定、`seats` は席数、`minBet` はこのラウンドで出せる最小の合計額、`handName` はショーダウンでの自分の役、`delta` はそのハンドで自分のスタックがどう動いたかです。`dealer_state` はそれに加えて `community`・`awaitingReveal`（開くのを待っている）・`canDeal`（配れる人数がそろっている）・各席の `stack`/`bet`/`totalBet` を運びます
+ 
+ ```js
+ // ブラウザのコンソールで（token は /api/auth/*/verify が返したもの）
+@@ -132,7 +133,7 @@ Worker は検証に通ったリクエストへ `X-User-Id` ヘッダを付けて
+ 
+ 画面側は `src/room.ts` がこの socket を張ります。切断は 500ms から倍々で 8 秒頭打ちの間隔で繋ぎ直し、繋がったら `join` を送り直します（state は毎回まるごと来るので、取りこぼしの再生はしません）。
+ 
+-ブラインドと席数は `POST /api/rooms` で決まり、以後そのルームの state が `smallBlind`・`bigBlind` として運びます（API を通さずに開いたルームは既定の 10/20・9 席で始まります）。2 人以上そろってから最後の変化が 5 秒続くと次のハンドが自動で始まり、誰も何もしないまま 6 時間たつとルームのストレージは消えます。
++ブラインドと席数は `POST /api/rooms` で決まり、以後そのルームの state が `smallBlind`・`bigBlind` として運びます（API を通さずに開いたルームは既定の 10/20・9 席で始まります）。`POST /api/rooms` で作ったルームは作った人がディーラーで、ハンドを配るのもストリートを開くのもその操作です（`game/engine.ts` の `startHand` と `revealStreet`）。ディーラーのいないルームは今までどおり、2 人以上そろってから最後の変化が 5 秒続くと次のハンドが自動で始まります。誰も何もしないまま 6 時間たつとルームのストレージは消えます。
+ 
+ ### 開発用ギャラリー
+ 
+diff --git a/game/engine.test.ts b/game/engine.test.ts
+index e5c2205..bfaf36b 100644
+--- a/game/engine.test.ts
++++ b/game/engine.test.ts
+@@ -8,6 +8,7 @@ import {
+   DEFAULT_STACK,
+   joinSeat,
+   playerAt,
++  revealStreet,
+   startHand,
+   type ActionType,
+   type ErrorCode,
+@@ -26,12 +27,30 @@ function table(seats: number[], stacks?: number[]): Game {
+   return game
+ }
+ 
++/** A table with a dealer: the room's owner, who holds no seat at it. */
++function hosted(seats: number[]): Game {
++  let game = createGame({ roomId: 'room', dealer: 'host' })
++  for (const seat of seats) {
++    const joined = joinSeat(game, seat, `player-${seat}`)
++    if (!joined.ok) throw new Error(`seat ${seat}: ${joined.code}`)
++    game = joined.game
++  }
++  return game
++}
++
+ function play(game: Game, seat: number, action: { action: ActionType; amount?: number }): Game {
+   const outcome = act(game, seat, action)
+   if (!outcome.ok) throw new Error(`seat ${seat} ${action.action}: ${outcome.code}`)
+   return outcome.game
+ }
+ 
++/** The dealer's move, which has to be accepted for a hand to go on. */
++function reveal(game: Game): Game {
++  const outcome = revealStreet(game)
++  if (!outcome.ok) throw new Error(`reveal: ${outcome.code}`)
++  return outcome.game
++}
++
+ function reject(
+   game: Game,
+   seat: number,
+@@ -271,3 +290,109 @@ it('a room seats no more than the table it was created with', () => {
+   expect(third.ok).toBe(false)
+   if (!third.ok) expect(third.code).toBe('seat_out_of_range')
+ })
++
++describe('the dealer', () => {
++  it('closes the betting without dealing, and leaves the street to the dealer', () => {
++    let game = startHand(hosted([0, 1]), lowRandom)
++    expect(game.awaitingReveal).toBe(false)
++
++    game = play(game, 0, { action: 'call' })
++    game = play(game, 1, { action: 'check' })
++
++    // Preflop is closed: the chips are in, nobody is to act, and the flop is
++    // still in the deck until the dealer opens it.
++    expect(game.phase).toBe('preflop')
++    expect(game.awaitingReveal).toBe(true)
++    expect(game.toAct).toBeNull()
++    expect(game.community).toEqual([])
++  })
++
++  it('opens the flop, the turn and the river one at a time', () => {
++    let game = play(play(startHand(hosted([0, 1]), lowRandom), 0, { action: 'call' }), 1, {
++      action: 'check',
++    })
++
++    game = reveal(game)
++    expect(game.phase).toBe('flop')
++    expect(game.community).toHaveLength(3)
++    expect(game.awaitingReveal).toBe(false)
++    // The player left of the button acts first on a new street.
++    expect(game.toAct).toBe(1)
++
++    game = play(play(game, 1, { action: 'check' }), 0, { action: 'check' })
++    expect(game.awaitingReveal).toBe(true)
++    game = reveal(game)
++    expect(game.phase).toBe('turn')
++    expect(game.community).toHaveLength(4)
++
++    game = play(play(game, 1, { action: 'check' }), 0, { action: 'check' })
++    game = reveal(game)
++    expect(game.phase).toBe('river')
++    expect(game.community).toHaveLength(5)
++
++    // The river settles on the betting that closes it, not on a fourth open.
++    game = play(play(game, 1, { action: 'check' }), 0, { action: 'check' })
++    expect(game.phase).toBe('showdown')
++    expect(chipsInStacks(game)).toBe(2 * DEFAULT_STACK)
++  })
++
++  it('refuses to open a street the betting has not closed', () => {
++    const game = startHand(hosted([0, 1]), lowRandom)
++    expect(revealStreet(game)).toEqual({ ok: false, code: 'nothing_to_reveal' })
++
++    // Nor a second time on the same street.
++    const opened = reveal(play(play(game, 0, { action: 'call' }), 1, { action: 'check' }))
++    expect(revealStreet(opened)).toEqual({ ok: false, code: 'nothing_to_reveal' })
++  })
++
++  it('runs an all-in board out one street for each open', () => {
++    let game = play(play(startHand(hosted([0, 1]), lowRandom), 0, { action: 'allin' }), 1, {
++      action: 'allin',
++    })
++    // Nobody has chips behind, so every street closes the moment it is dealt.
++    expect(game.phase).toBe('preflop')
++    expect(game.awaitingReveal).toBe(true)
++    expect(game.community).toEqual([])
++
++    const streets = [
++      { phase: 'flop', cards: 3 },
++      { phase: 'turn', cards: 4 },
++      { phase: 'showdown', cards: 5 },
++    ] as const
++    for (const street of streets) {
++      game = reveal(game)
++      expect(game.phase).toBe(street.phase)
++      expect(game.community).toHaveLength(street.cards)
++    }
++    // The showdown read the board the dealer opened, and paid the hand out.
++    expect(chipsInStacks(game)).toBe(2 * DEFAULT_STACK)
++  })
++
++  it('leaves the board empty when the hand ends before a street is opened', () => {
++    let game = startHand(hosted([0, 1]), lowRandom)
++    game = play(game, 0, { action: 'fold' })
++    expect(game.phase).toBe('showdown')
++    // Every card the players could see was one the dealer opened, and nobody
++    // opened one: the felt stays bare at the showdown.
++    expect(game.community).toEqual([])
++  })
++
++  it('refuses the dealer a seat at its own table', () => {
++    const game = createGame({ roomId: 'room', dealer: 'host' })
++    expect(joinSeat(game, 0, 'host')).toEqual({ ok: false, code: 'is_dealer' })
++    expect(joinSeat(game, 0, 'player')).toMatchObject({ ok: true })
++
++    // A room nobody owns seats whoever asks, including the identity that would
++    // have been its dealer.
++    const unowned = createGame({ roomId: 'room' })
++    expect(joinSeat(unowned, 0, 'host')).toMatchObject({ ok: true })
++  })
++
++  it('deals and opens itself when the room has no dealer', () => {
++    let game = play(startHand(table([0, 1]), lowRandom), 0, { action: 'call' })
++    game = play(game, 1, { action: 'check' })
++    expect(game.phase).toBe('flop')
++    expect(game.community).toHaveLength(3)
++    expect(game.awaitingReveal).toBe(false)
++  })
++})
+diff --git a/game/engine.ts b/game/engine.ts
+index f6f54aa..c4202f4 100644
+--- a/game/engine.ts
++++ b/game/engine.ts
+@@ -26,6 +26,8 @@ export type ErrorCode =
+   | 'nothing_to_call'
+   | 'cannot_check'
+   | 'not_enough_chips'
++  | 'nothing_to_reveal'
++  | 'is_dealer'
+ 
+ export interface ActionResult {
+   action: ActionType
+@@ -69,6 +71,14 @@ export interface Game {
+   roomId: string
+   /** How many seats this room has. Never more than `MAX_SEATS`. */
+   seats: number
++  /**
++   * The verified identity that opened the room. A dealer is not seated: it deals
++   * each hand and opens each street, and the button is `button`, not this. Null
++   * for a room nobody owns, which deals and opens itself.
++   */
++  dealer: string | null
++  /** Betting has closed and the next street waits for the dealer to open it. */
++  awaitingReveal: boolean
+   smallBlind: number
+   bigBlind: number
+   startingStack: number
+@@ -97,6 +107,8 @@ export interface RoomConfig {
+   roomId: string
+   /** The table's size, decided when the room is created. Defaults to every seat. */
+   seats?: number
++  /** The created room's owner, who deals and opens the board. Omitted: the room runs itself. */
++  dealer?: string
+   smallBlind?: number
+   bigBlind?: number
+   startingStack?: number
+@@ -110,6 +122,8 @@ export function createGame(config: RoomConfig): Game {
+   return {
+     roomId: config.roomId,
+     seats: config.seats ?? MAX_SEATS,
++    dealer: config.dealer ?? null,
++    awaitingReveal: false,
+     smallBlind,
+     bigBlind,
+     startingStack: config.startingStack ?? DEFAULT_STACK,
+@@ -144,6 +158,9 @@ export function joinSeat(game: Game, seat: number, playerId: string | null): Out
+   if (!Number.isInteger(seat) || seat < 0 || seat >= game.seats) {
+     return { ok: false, code: 'seat_out_of_range' }
+   }
++  // The room's owner runs the table from outside it. Sitting down would hand the
++  // dealer its own seat back, and the board would be a player's phone again.
++  if (game.dealer !== null && playerId === game.dealer) return { ok: false, code: 'is_dealer' }
+   if (playerAt(game, seat) !== null) return { ok: false, code: 'seat_taken' }
+   const next = clone(game)
+   next.players.push({
+@@ -189,6 +206,7 @@ export function startHand(game: Game, random: Random = cryptoRandom): Game {
+   next.phase = 'preflop'
+   next.community = []
+   next.pots = []
++  next.awaitingReveal = false
+   next.deck = shuffle(createDeck(), random)
+   next.currentBet = next.bigBlind
+   next.lastRaise = next.bigBlind
+@@ -308,6 +326,21 @@ export function act(
+   return { ok: true, game: next }
+ }
+ 
++/**
++ * The dealer's move: open the street the betting just closed. The cards come off
++ * the deck here rather than when the betting closed, so a board nobody has
++ * opened cannot be bet into and cannot reach a player's state early.
++ */
++export function revealStreet(game: Game): Outcome {
++  if (!game.awaitingReveal) return { ok: false, code: 'nothing_to_reveal' }
++  const next = clone(game)
++  openStreet(next)
++  // The hands that were all-in behind the closed street have no decision to make:
++  // `advance` closes again for the next one, or settles when the river is done.
++  advance(next, next.button ?? 0)
++  return { ok: true, game: next }
++}
++
+ /** What one player is told about the game: their own cards and nobody else's. */
+ export interface ClientState {
+   roomId: string
+@@ -338,9 +371,11 @@ export interface ClientState {
+ 
+ /**
+  * Build the snapshot for one seat. Nothing from another player's hand can reach
+- * it: this function is the only producer of a client state, and it reads one
+- * player. The community cards are left out on purpose — the board is on the
+- * table between the players, and a phone shows its owner's own information.
++ * it: this function is the only producer of a player's state, and it reads one
++ * player. The community cards are left out: the board is the table's, and this
++ * snapshot is a phone showing its owner their own information. The dealer's
++ * snapshot (`dealerViewFor`) is what carries the board, and it carries only what
++ * has been opened.
+  */
+ export function viewFor(game: Game, seat: number | null): ClientState {
+   const player = seat === null ? null : playerAt(game, seat)
+@@ -369,6 +404,78 @@ export function viewFor(game: Game, seat: number | null): ClientState {
+   }
+ }
+ 
++/**
++ * What the dealer is told: the table as everybody can see it. The board is here
++ * because the dealer's screen is the board, and only the cards that have been
++ * opened are in it. No hole card reaches this either — a hand is named here only
++ * once the showdown has read it.
++ */
++export interface DealerState {
++  roomId: string
++  phase: Phase
++  /** How many seats this room has: the ring is drawn from the seating chart. */
++  seats: number
++  hand: number
++  button: number | null
++  /** The board as far as it has been opened. */
++  community: Card[]
++  awaitingReveal: boolean
++  /** Chips to match in the current round. */
++  currentBet: number
++  lastRaise: number
++  /** Filled in when the hand settles: what each pot was and who took it. */
++  pots: Pot[]
++  smallBlind: number
++  bigBlind: number
++  /** Whether there is a hand to deal: what the dealer's "deal" is offered on. */
++  canDeal: boolean
++  players: DealerSeat[]
++}
++
++export interface DealerSeat {
++  seat: number
++  stack: number
++  /** Chips committed in the current betting round. */
++  bet: number
++  /** Chips committed in the hand in progress: the pot is the sum of these. */
++  totalBet: number
++  inHand: boolean
++  folded: boolean
++  allIn: boolean
++  result: ActionResult | null
++  handName: string | null
++}
++
++/** Build the snapshot for the dealer. See `DealerState`: the public table, and no hand. */
++export function dealerViewFor(game: Game): DealerState {
++  return {
++    roomId: game.roomId,
++    phase: game.phase,
++    seats: game.seats,
++    hand: game.hand,
++    button: game.button,
++    community: [...game.community],
++    awaitingReveal: game.awaitingReveal,
++    currentBet: game.currentBet,
++    lastRaise: game.lastRaise,
++    pots: game.pots.map((pot) => ({ ...pot, seats: [...pot.seats], winners: [...pot.winners] })),
++    smallBlind: game.smallBlind,
++    bigBlind: game.bigBlind,
++    canDeal: canDeal(game),
++    players: game.players.map((player) => ({
++      seat: player.seat,
++      stack: player.stack,
++      bet: player.bet,
++      totalBet: player.totalBet,
++      inHand: player.inHand,
++      folded: player.folded,
++      allIn: player.allIn,
++      result: player.result === null ? null : { ...player.result },
++      handName: player.handName,
++    })),
++  }
++}
++
+ function clone(game: Game): Game {
+   return structuredClone(game)
+ }
+@@ -406,6 +513,10 @@ function raiseTo(game: Game, amount: number, raisedFrom: number): void {
+ /**
+  * Close streets until somebody has to act or the hand is over. A street where
+  * nobody is left with chips behind is dealt out without betting.
++ *
++ * A room with a dealer stops at each close instead: the next street's cards wait
++ * in the deck for `revealStreet`, because the board is the dealer's screen and
++ * opening it is the dealer's move.
+  */
+ function advance(game: Game, from: number): void {
+   for (;;) {
+@@ -423,6 +534,8 @@ function advance(game: Game, from: number): void {
+       settle(game, live)
+       return
+     }
++    closeStreet(game)
++    if (game.dealer !== null) return
+     openStreet(game)
+     from = game.button ?? 0
+   }
+@@ -444,7 +557,8 @@ function nextToAct(game: Game, from: number): number | null {
+   return null
+ }
+ 
+-function openStreet(game: Game): void {
++/** The betting round is over: every chip committed stays in the pot it is in. */
++function closeStreet(game: Game): void {
+   for (const player of game.players) {
+     player.bet = 0
+     player.acted = false
+@@ -453,9 +567,15 @@ function openStreet(game: Game): void {
+   game.currentBet = 0
+   game.lastRaise = game.bigBlind
+   game.toAct = null
++  game.awaitingReveal = true
++}
++
++/** Deal the next street's cards and move the hand on to it. */
++function openStreet(game: Game): void {
+   const dealt = game.phase === 'preflop' ? 3 : 1
+   for (let i = 0; i < dealt; i += 1) game.community.push(game.deck.pop() as Card)
+   game.phase = game.phase === 'preflop' ? 'flop' : game.phase === 'flop' ? 'turn' : 'river'
++  game.awaitingReveal = false
+ }
+ 
+ /** Pay out every pot and end the hand. `live` is the players who did not fold. */
+diff --git a/game/view.test.ts b/game/view.test.ts
+index 95b8c1f..7c7bf76 100644
+--- a/game/view.test.ts
++++ b/game/view.test.ts
+@@ -1,5 +1,15 @@
+ import { describe, expect, it } from 'vitest'
+-import { act, createGame, joinSeat, playerAt, startHand, viewFor, type Game } from './engine'
++import {
++  act,
++  createGame,
++  dealerViewFor,
++  joinSeat,
++  playerAt,
++  revealStreet,
++  startHand,
++  viewFor,
++  type Game,
++} from './engine'
+ import { cardSignatures, lowRandom, parseCards } from './testing'
+ 
+ function table(seats: number[]): Game {
+@@ -12,12 +22,29 @@ function table(seats: number[]): Game {
+   return game
+ }
+ 
+-function play(game: Game, seat: number, action: { action: 'check' | 'call' | 'fold' }): Game {
++/** The same table, with the room's owner running it from outside the seats. */
++function hosted(seats: number[]): Game {
++  let game = createGame({ roomId: 'room', dealer: 'host' })
++  for (const seat of seats) {
++    const joined = joinSeat(game, seat, `player-${seat}`)
++    if (!joined.ok) throw new Error(`seat ${seat}: ${joined.code}`)
++    game = joined.game
++  }
++  return game
++}
++
++function play(game: Game, seat: number, action: { action: 'check' | 'call' | 'fold' | 'allin' }): Game {
+   const outcome = act(game, seat, action)
+   if (!outcome.ok) throw new Error(`seat ${seat} ${action.action}: ${outcome.code}`)
+   return outcome.game
+ }
+ 
++function reveal(game: Game): Game {
++  const outcome = revealStreet(game)
++  if (!outcome.ok) throw new Error(`reveal: ${outcome.code}`)
++  return outcome.game
++}
++
+ describe('the state a client is sent', () => {
+   it('holds the player’s own cards and nobody else’s', () => {
+     const game = startHand(table([0, 1, 2]), lowRandom)
+@@ -150,3 +177,80 @@ describe('the showdown a client is sent', () => {
+     expect(viewFor(game, 1).delta).toBe(10)
+   })
+ })
++
++describe('the state the dealer is sent', () => {
++  it('is the public table, with the board it has opened and nobody’s hand', () => {
++    const view = dealerViewFor(startHand(hosted([0, 1]), lowRandom))
++    expect(Object.keys(view).sort()).toEqual([
++      'awaitingReveal',
++      'bigBlind',
++      'button',
++      'canDeal',
++      'community',
++      'currentBet',
++      'hand',
++      'lastRaise',
++      'phase',
++      'players',
++      'pots',
++      'roomId',
++      'seats',
++      'smallBlind',
++    ])
++    expect(Object.keys(view.players[0]).sort()).toEqual([
++      'allIn',
++      'bet',
++      'folded',
++      'handName',
++      'inHand',
++      'result',
++      'seat',
++      'stack',
++      'totalBet',
++    ])
++  })
++
++  it('holds no card nobody has been shown, before the flop or after it', () => {
++    let game = startHand(hosted([0, 1, 2]), lowRandom)
++    // Popped from the end: 2h 9h Qh, then 3c, then 4d.
++    game.deck = parseCards('4d 3c Qh 9h 2h')
++    playerAt(game, 0)!.hole = parseCards('Ah Kh')
++    playerAt(game, 1)!.hole = parseCards('As Ad')
++    playerAt(game, 2)!.hole = parseCards('7c 2d')
++    const holeCards = cardSignatures(game.players.flatMap((player) => player.hole))
++
++    const before = dealerViewFor(game)
++    expect(before.community).toEqual([])
++    // A hand is named here only once the showdown has read it.
++    expect(before.players.map((player) => player.handName)).toEqual([null, null, null])
++    for (const signature of holeCards) expect(JSON.stringify(before)).not.toContain(signature)
++
++    game = play(play(play(game, 0, { action: 'call' }), 1, { action: 'call' }), 2, { action: 'check' })
++    // The betting is closed and the flop is still in the deck: this is what the
++    // dealer's screen reads to offer "open", and why it has no board yet.
++    expect(dealerViewFor(game)).toMatchObject({ awaitingReveal: true, community: [] })
++
++    game = reveal(game)
++    const after = dealerViewFor(game)
++    expect(after.community).toEqual(game.community)
++    expect(after.community).toHaveLength(3)
++    for (const signature of holeCards) expect(JSON.stringify(after)).not.toContain(signature)
++  })
++
++  it('names the hands the showdown read, and reports the pots it paid', () => {
++    let game = startHand(hosted([0, 1]), lowRandom)
++    // Popped from the end: 2c, then 7d 9s 3h, then 4c.
++    game.deck = parseCards('4c 3h 9s 7d 2c')
++    playerAt(game, 0)!.hole = parseCards('Qh Qd')
++    playerAt(game, 1)!.hole = parseCards('Kh Kd')
++    game = play(play(game, 0, { action: 'allin' }), 1, { action: 'allin' })
++    game = reveal(reveal(reveal(game)))
++
++    const view = dealerViewFor(game)
++    expect(view.phase).toBe('showdown')
++    expect(view.community).toEqual(parseCards('2c 7d 9s 3h 4c'))
++    expect(view.players.map((player) => player.handName)).toEqual(['ワンペア', 'ワンペア'])
++    expect(view.pots.map((pot) => pot.amount)).toEqual([2 * 2000])
++    expect(view.pots.flatMap((pot) => pot.winners)).toEqual([1])
++  })
++})
+diff --git a/src/App.tsx b/src/App.tsx
+index 070a2cd..941c118 100644
+--- a/src/App.tsx
++++ b/src/App.tsx
+@@ -7,9 +7,11 @@ import { go, useRoomBackGuard, useRoute } from './router'
+ import { path } from './routes'
+ import { clearSession, loadSession, type Session } from './session'
+ import { useSignIn } from './useSignIn'
++import { useDealer } from './useDealer'
+ import { useRoom } from './useRoom'
+ import type { PlayerStats } from '../game/stats'
+ import { AfterGame } from './screens/AfterGame'
++import { Dealer } from './screens/Dealer'
+ import { Home } from './screens/Home'
+ import { JoinScan } from './screens/JoinScan'
+ import { Me } from './screens/Me'
+@@ -58,6 +60,15 @@ export default function App() {
+   if (route.name === 'room') {
+     return <RoomRoute code={route.code} session={session} />
+   }
++  // The room's creator runs the table rather than sitting at it, and only an
++  // account can create a room: a guest that opened this address signs in first.
++  if (route.name === 'dealer') {
++    return session ? (
++      <DealerRoute code={route.code} session={session} />
++    ) : (
++      <TopRoute onSession={setSession} />
++    )
++  }
+   return session ? <MeRoute /> : <TopRoute onSession={setSession} />
+ }
+ 
+@@ -127,11 +138,10 @@ function TopRoute({ onSession }: { onSession: (session: Session) => void }) {
+   return <Home busy={busy} error={error} onContinue={signIn} onJoin={() => go(path.scan)} />
+ }
+ 
+-/** 02, and the hand-off to the table the moment the room starts. */
++/** 02, and the way to the board the room is run from. */
+ function CreateRoute({ session, onSignOut }: { session: Session; onSignOut: () => void }) {
+   const [room, setRoom] = useState<Room | null>(null)
+   const [error, setError] = useState<string | null>(null)
+-  const { state } = useRoom(room?.code ?? '', session.token)
+ 
+   useEffect(() => {
+     createRoom({ smallBlind: 25, bigBlind: 50, seats: 6 }, session.token)
+@@ -147,19 +157,28 @@ function CreateRoute({ session, onSignOut }: { session: Session; onSignOut: () =
+       })
+   }, [session.token, onSignOut])
+ 
+-  useEffect(() => {
+-    if (room !== null && state !== null && state.phase !== 'waiting') go(path.room(room.code))
+-  }, [room, state])
+-
+-  // The room deals itself once the table is full, so the pill takes the host to
+-  // their seat rather than asking the server for a hand nobody else can see.
++  // The host is the room's dealer: there is no seat to wait for here, and no
++  // hand to be dealt until the host is on the board to deal it.
+   const start = () => {
+-    if (room !== null) go(path.room(room.code))
++    if (room !== null) go(path.dealer(room.code))
+   }
+ 
+-  const ready = room !== null && state?.seat != null
++  return <RoomCreate room={room} ready={room !== null} error={error} onStart={start} />
++}
+ 
+-  return <RoomCreate room={room} ready={ready} error={error} onStart={start} />
++/** The board on the creator's device: the same room, seen as the whole table. */
++function DealerRoute({ code, session }: { code: string; session: Session }) {
++  const { state, connection, error, deal, reveal } = useDealer(code, session.token)
++  return (
++    <Dealer
++      state={state}
++      connection={connection}
++      error={error}
++      onDeal={deal}
++      onReveal={reveal}
++      onLeave={() => go(path.home)}
++    />
++  )
+ }
+ 
+ function RoomRoute({ code, session }: { code: string; session: Session | null }) {
+diff --git a/src/game.ts b/src/game.ts
+index f6f9383..a5b87d5 100644
+--- a/src/game.ts
++++ b/src/game.ts
+@@ -6,7 +6,9 @@
+  * server filters every state to the player it is sending to, and there is no
+  * field for another player's stack, the pot, or anyone else's cards — the
+  * screen's rule ("your information only", spec §2) is enforced by the type, not
+- * by remembering not to render something.
++ * by remembering not to render something. A dealer is the one screen that is
++ * sent the table instead (`DealerState`): chips, the board that has been opened,
++ * and no hand until the showdown names one.
+  */
+ import { MAX_SEATS, type ActionType } from '../game/engine'
+ 
+@@ -14,10 +16,15 @@ export type {
+   ActionResult,
+   ActionType as Action,
+   ClientState as TableState,
++  DealerSeat,
++  DealerState,
+   Phase,
+ } from '../game/engine'
+ export type { Card, Suit } from '../game/cards'
+ 
++/** How many players make a hand: below this the dealer is still waiting. */
++export { MIN_PLAYERS } from '../game/engine'
++
+ /** How many seats a table has at most: the wire's seats are 0 to SEATS - 1. */
+ export const SEATS = MAX_SEATS
+ 
+diff --git a/src/room.ts b/src/room.ts
+index cf901ae..a703290 100644
+--- a/src/room.ts
++++ b/src/room.ts
+@@ -1,24 +1,30 @@
+ /**
+  * The room socket (#12's contract).
+  *
+- * Client to server: `join` and `action`. Server to client: `state`, sent once
+- * immediately on connect and again after every change, plus `error`. Because
+- * every state is a whole filtered snapshot, a dropped connection recovers by
+- * reconnecting and sending `join` again — there is no gap to replay.
++ * Client to server: `join`, `action`, and the dealer's `dealer`. Server to
++ * client: `state` for a player and `dealer_state` for the room's creator, sent
++ * once immediately on connect and again after every change, plus `error`.
++ * Because every state is a whole filtered snapshot, a dropped connection
++ * recovers by reconnecting — there is no gap to replay.
+  */
+-import type { Action, TableState } from './game'
++import type { Action, DealerState, TableState } from './game'
++
++/** What a dealer may do: deal a hand, or open the street the betting closed. */
++export type DealerAction = 'deal' | 'reveal'
+ 
+ export type ClientMessage =
+   | { type: 'join'; seat: number }
+   | { type: 'action'; action: Action; amount?: number }
++  | { type: 'dealer'; action: DealerAction }
+ 
+ export type ServerMessage =
+   | { type: 'state'; state: TableState }
++  | { type: 'dealer_state'; state: DealerState }
+   | { type: 'error'; code: string }
+ 
+ export const encode = (message: ClientMessage): string => JSON.stringify(message)
+ 
+-/** Anything that is not one of the two messages is not a message. */
++/** Anything that is not one of the three messages is not a message. */
+ export function decode(raw: string): ServerMessage | null {
+   let value: unknown
+   try {
+@@ -28,8 +34,11 @@ export function decode(raw: string): ServerMessage | null {
+   }
+   if (typeof value !== 'object' || value === null) return null
+   const message = value as { type?: unknown; state?: unknown; code?: unknown }
+-  if (message.type === 'state' && typeof message.state === 'object' && message.state !== null) {
+-    return { type: 'state', state: message.state as TableState }
++  if (typeof message.state === 'object' && message.state !== null) {
++    if (message.type === 'state') return { type: 'state', state: message.state as TableState }
++    if (message.type === 'dealer_state') {
++      return { type: 'dealer_state', state: message.state as DealerState }
++    }
+   }
+   if (message.type === 'error' && typeof message.code === 'string') {
+     return { type: 'error', code: message.code }
+@@ -43,7 +52,10 @@ export const backoff = (attempt: number): number => Math.min(8000, 500 * 2 ** at
+ export type Connection = 'connecting' | 'open' | 'lost'
+ 
+ export interface RoomHandlers {
+-  onState: (state: TableState) => void
++  /** A player's own snapshot. A socket the room treats as the dealer gets the other one. */
++  onState?: (state: TableState) => void
++  /** The dealer's snapshot of the whole table: only the room's creator is sent one. */
++  onDealerState?: (state: DealerState) => void
+   onError: (code: string) => void
+   onConnection: (connection: Connection) => void
+ }
+@@ -81,6 +93,11 @@ export class RoomSocket {
+     this.sendMessage(amount === undefined ? { type: 'action', action } : { type: 'action', action, amount })
+   }
+ 
++  /** The dealer's two moves. A socket the room does not treat as the dealer is refused. */
++  dealer(action: DealerAction) {
++    this.sendMessage({ type: 'dealer', action })
++  }
++
+   stop() {
+     this.stopped = true
+     if (this.timer !== undefined) clearTimeout(this.timer)
+@@ -104,7 +121,8 @@ export class RoomSocket {
+     socket.addEventListener('message', (event) => {
+       const message = decode(String(event.data))
+       if (message === null) return
+-      if (message.type === 'state') this.handlers.onState(message.state)
++      if (message.type === 'state') this.handlers.onState?.(message.state)
++      else if (message.type === 'dealer_state') this.handlers.onDealerState?.(message.state)
+       else this.handlers.onError(message.code)
+     })
+     socket.addEventListener('close', () => {
+diff --git a/src/routes.ts b/src/routes.ts
+index f908d79..1b9c5f5 100644
+--- a/src/routes.ts
++++ b/src/routes.ts
+@@ -10,6 +10,7 @@ export type Route =
+   | { name: 'create' }
+   | { name: 'scan' }
+   | { name: 'room'; code: string }
++  | { name: 'dealer'; code: string }
+ 
+ export const path = {
+   home: '/',
+@@ -18,6 +19,8 @@ export const path = {
+   create: '/new',
+   scan: '/scan',
+   room: (code: string) => `/r/${code}`,
++  /** The room creator's own screen: the board on the table, not a seat at it. */
++  dealer: (code: string) => `/r/${code}/dealer`,
+ }
+ 
+ /** Everything the app serves is a route here; an unknown path is the home. */
+@@ -28,6 +31,9 @@ export function parseRoute(pathname: string): Route {
+   if (parts[0] === 'stats') return { name: 'stats' }
+   if (parts[0] === 'new') return { name: 'create' }
+   if (parts[0] === 'scan') return { name: 'scan' }
++  if (parts[0] === 'r' && parts[1] && parts[2] === 'dealer') {
++    return { name: 'dealer', code: decodeURIComponent(parts[1]) }
++  }
+   if (parts[0] === 'r' && parts[1]) return { name: 'room', code: decodeURIComponent(parts[1]) }
+   return { name: 'home' }
+ }
+diff --git a/src/screens/Dealer.tsx b/src/screens/Dealer.tsx
+new file mode 100644
+index 0000000..ae65f22
+--- /dev/null
++++ b/src/screens/Dealer.tsx
+@@ -0,0 +1,334 @@
++import { useEffect, useState } from 'react'
++import { enterFullscreenOnce } from '../fullscreenOnce'
++import { formatAmount, MIN_PLAYERS, type DealerSeat, type DealerState, type Phase } from '../game'
++import { CardFace } from '../ui/Card'
++import { Felt } from '../ui/Felt'
++import { LiveEdge } from '../ui/LiveEdge'
++import { Pill } from '../ui/Pill'
++import type { Connection } from '../room'
++
++/**
++ * The room creator's screen: the board itself, lying on the table in landscape
++ * while the players hold their own phones. Two moves are here — deal a hand, and
++ * open the street the betting just closed — because those are the dealer's work
++ * at a real table. Everything else at the table is the players'.
++ */
++
++const CARD_W = 64
++const SLOT = { width: CARD_W, height: CARD_W * 1.44, borderRadius: CARD_W * 0.1 }
++
++/**
++ * The ring the seats sit on, as a share of the screen. Three quarters of the
++ * circle, starting at the bottom left: the bottom edge is where the dealer is,
++ * and the two moves belong there rather than among the players.
++ */
++const RING_X = 38
++const RING_Y = 30
++const RING_START = Math.PI * 0.75
++const RING_SPAN = Math.PI * 1.5
++
++const PHASE_LABEL: Record<Phase, string> = {
++  waiting: '着席待ち',
++  preflop: 'プリフロップ',
++  flop: 'フロップ',
++  turn: 'ターン',
++  river: 'リバー',
++  showdown: 'ショーダウン',
++}
++
++const TAG = { fontSize: 10, letterSpacing: '0.04em', color: 'var(--ivory-64)' }
++
++export function Dealer({
++  state,
++  connection,
++  error,
++  onDeal,
++  onReveal,
++  onLeave,
++}: {
++  state: DealerState | null
++  connection: Connection
++  error: string | null
++  onDeal: () => void
++  onReveal: () => void
++  onLeave: () => void
++}) {
++  const landscape = useLandscape()
++
++  if (!landscape) {
++    return (
++      <div className="screen">
++        <Felt />
++        <LiveEdge on={false} />
++        <div style={{ ...CENTRE, fontSize: 17 }}>端末を横向きにしてください</div>
++        <div style={{ ...CENTRE, marginTop: 34, fontSize: 12, color: 'var(--ivory-50)' }}>
++          この画面は卓のボードです
++        </div>
++        <Leave onLeave={onLeave} />
++      </div>
++    )
++  }
++
++  if (state === null) {
++    return (
++      <div className="screen">
++        <Felt />
++        <LiveEdge on={false} />
++        <div style={{ ...CENTRE, fontSize: 13, color: 'var(--ivory-64)' }}>
++          {connection === 'lost'
++            ? 'つながりを待っています'
++            : error !== null
++              ? error
++              : 'ディーラーとして接続しています…'}
++        </div>
++        <Leave onLeave={onLeave} />
++      </div>
++    )
++  }
++
++  const pot = state.players.reduce((sum, player) => sum + player.totalBet, 0)
++  const next = state.awaitingReveal
++    ? { label: '場を開く', press: onReveal }
++    : state.canDeal
++      ? { label: state.phase === 'showdown' ? '次のハンドを配る' : '配る', press: onDeal }
++      : null
++
++  return (
++    <div className="screen gesture" onPointerDown={enterFullscreenOnce}>
++      <Felt />
++      <LiveEdge on={next !== null} />
++
++      <div
++        style={{
++          position: 'absolute',
++          left: 20,
++          top: 12,
++          display: 'flex',
++          alignItems: 'baseline',
++          gap: 10,
++        }}
++      >
++        <span style={{ fontSize: 15, letterSpacing: '0.22em', color: 'var(--brass)' }}>
++          {state.roomId}
++        </span>
++        <span style={{ fontSize: 11, color: 'var(--ivory-50)' }}>{PHASE_LABEL[state.phase]}</span>
++        {state.hand > 0 && (
++          <span className="num" style={{ fontSize: 11, color: 'var(--ivory-50)' }}>
++            ハンド {state.hand}
++          </span>
++        )}
++      </div>
++      <div style={{ position: 'absolute', right: 20, top: 14, fontSize: 11, color: 'var(--ivory-50)' }}>
++        ブラインド {state.smallBlind} / {state.bigBlind}
++      </div>
++
++      {state.players.map((player) => (
++        <Seat
++          key={player.seat}
++          player={player}
++          seats={state.seats}
++          button={state.button === player.seat}
++          won={state.pots.some((dealt) => dealt.winners.includes(player.seat))}
++        />
++      ))}
++
++      <div style={{ ...CENTRE, width: '100%' }}>
++        <div style={{ fontSize: 11, letterSpacing: '0.08em', color: 'var(--ivory-50)' }}>ポット</div>
++        <div className="num" style={{ fontSize: 28, fontWeight: 700, color: 'var(--brass)' }}>
++          {formatAmount(pot)}
++        </div>
++        <div style={{ display: 'flex', gap: 8, justifyContent: 'center', marginTop: 8 }}>
++          {Array.from({ length: 5 }, (_, index) => {
++            const card = state.community[index]
++            return card === undefined ? (
++              <div key={index} style={{ ...SLOT, border: '1px dashed rgba(242,237,223,0.16)' }} />
++            ) : (
++              <CardFace key={index} rank={card.rank} suit={card.suit} width={CARD_W} />
++            )
++          })}
++        </div>
++        <div style={{ fontSize: 12, color: 'var(--ivory-64)', marginTop: 10 }}>{statusOf(state)}</div>
++        {state.pots.map((dealt, index) => (
++          <div
++            key={index}
++            className="num"
++            style={{ fontSize: 11, color: 'var(--ivory-50)', marginTop: 2 }}
++          >
++            {state.pots.length > 1 ? (index === 0 ? 'メイン' : `サイド ${index}`) : 'ポット'}{' '}
++            {formatAmount(dealt.amount)}
++            {dealt.winners.length > 0 &&
++              ` → ${dealt.winners.map((seat) => `${seat + 1}番`).join('・')}`}
++          </div>
++        ))}
++      </div>
++
++      {next !== null && (
++        <Pill
++          onPress={next.press}
++          style={{ left: '50%', right: 'auto', width: 240, marginLeft: -120, bottom: 16 }}
++        >
++          <span style={{ fontSize: 15 }}>{next.label}</span>
++        </Pill>
++      )}
++
++      {(state.phase === 'waiting' || state.phase === 'showdown') &&
++        state.players.length < MIN_PLAYERS && (
++          <div
++            style={{
++              position: 'absolute',
++              left: '50%',
++              bottom: 84,
++              transform: 'translateX(-50%)',
++              fontSize: 11,
++              color: 'var(--ivory-50)',
++            }}
++          >
++            {MIN_PLAYERS} 人からはじめられます
++          </div>
++        )}
++
++      {connection === 'lost' && (
++        <div
++          style={{
++            position: 'absolute',
++            left: '50%',
++            bottom: 84,
++            transform: 'translateX(-50%)',
++            fontSize: 11,
++            color: 'var(--red)',
++          }}
++        >
++          つながりを待っています
++        </div>
++      )}
++
++      <Leave onLeave={onLeave} />
++
++      {error !== null && connection !== 'lost' && (
++        <div
++          style={{
++            position: 'absolute',
++            right: 20,
++            bottom: 16,
++            fontSize: 11,
++            color: 'var(--ivory-50)',
++          }}
++        >
++          {error}
++        </div>
++      )}
++    </div>
++  )
++}
++
++function Seat({
++  player,
++  seats,
++  button,
++  won,
++}: {
++  player: DealerSeat
++  seats: number
++  button: boolean
++  won: boolean
++}) {
++  const word = wordOf(player)
++  const angle = RING_START + (player.seat / seats) * RING_SPAN
++  const place = {
++    left: `calc(50% + ${(Math.cos(angle) * RING_X).toFixed(2)}%)`,
++    top: `calc(50% + ${(Math.sin(angle) * RING_Y).toFixed(2)}%)`,
++  }
++  return (
++    <div
++      style={{
++        position: 'absolute',
++        ...place,
++        transform: 'translate(-50%,-50%)',
++        width: 104,
++        textAlign: 'center',
++        opacity: player.folded ? 0.42 : 1,
++      }}
++    >
++      <div style={{ fontSize: 10, letterSpacing: '0.08em', color: button ? 'var(--brass)' : 'var(--ivory-50)' }}>
++        {player.seat + 1} 番{button ? ' · BTN' : ''}
++      </div>
++      <div className="num" style={{ fontSize: 15 }}>
++        {formatAmount(player.stack)}
++      </div>
++      {player.bet > 0 && (
++        <div className="num" style={{ fontSize: 11, color: 'var(--brass)' }}>
++          ベット {formatAmount(player.bet)}
++        </div>
++      )}
++      {player.allIn && <div style={TAG}>オールイン</div>}
++      {word !== null && <div style={TAG}>{word}</div>}
++      {player.handName !== null && <div style={{ fontSize: 11 }}>{player.handName}</div>}
++      {won && <div style={{ ...TAG, color: 'var(--brass)' }}>獲得</div>}
++    </div>
++  )
++}
++
++/**
++ * The word a seat needs beyond what its chips say. The chips in front of a seat
++ * are a number: they cannot tell a bet from a call, and a check leaves none at
++ * all. Folding is the one word that needs no chips either.
++ */
++function wordOf(player: DealerSeat): string | null {
++  if (player.folded) return 'フォールド'
++  if (player.result?.action === 'check') return 'チェック'
++  if (player.result?.action === 'call') return 'コール'
++  return null
++}
++
++function statusOf(state: DealerState): string {
++  if (state.awaitingReveal) return '場を開いてください'
++  if (state.phase === 'showdown') return 'ショーダウン'
++  if (state.phase === 'waiting') {
++    return state.players.length < MIN_PLAYERS
++      ? `着席を待っています（${state.players.length}人）`
++      : 'はじめられます'
++  }
++  return 'ベット中'
++}
++
++function Leave({ onLeave }: { onLeave: () => void }) {
++  return (
++    <button
++      type="button"
++      onClick={onLeave}
++      style={{
++        position: 'absolute',
++        left: 20,
++        bottom: 16,
++        fontSize: 12,
++        letterSpacing: '0.04em',
++        color: 'var(--ivory-50)',
++      }}
++    >
++      ルームを出る
++    </button>
++  )
++}
++
++const CENTRE = {
++  position: 'absolute' as const,
++  left: '50%' as const,
++  top: '50%' as const,
++  transform: 'translate(-50%,-50%)',
++  textAlign: 'center' as const,
++}
++
++/**
++ * A board is landscape. The rest of the app is a phone held upright, so this
++ * asks for a turn rather than forcing one: rotating the whole document would
++ * turn every player's screen too.
++ */
++function useLandscape(): boolean {
++  const [landscape, setLandscape] = useState(() => window.innerWidth >= window.innerHeight)
++  useEffect(() => {
++    const update = () => setLandscape(window.innerWidth >= window.innerHeight)
++    window.addEventListener('resize', update)
++    return () => window.removeEventListener('resize', update)
++  }, [])
++  return landscape
++}
+diff --git a/src/screens/RoomCreate.tsx b/src/screens/RoomCreate.tsx
+index 9dd0e0b..59d66c9 100644
+--- a/src/screens/RoomCreate.tsx
++++ b/src/screens/RoomCreate.tsx
+@@ -150,7 +150,7 @@ export function RoomCreate({
+       )}
+ 
+       <Pill quiet={!ready} disabled={!ready} onPress={onStart} style={{ top: y(706) }}>
+-        <span style={{ fontSize: 15 }}>全員そろったら、はじめる</span>
++        <span style={{ fontSize: 15 }}>卓のディーラー画面へ</span>
+       </Pill>
+ 
+       {error !== null && (
+diff --git a/src/screens/SeatWait.tsx b/src/screens/SeatWait.tsx
+index e607e25..774294c 100644
+--- a/src/screens/SeatWait.tsx
++++ b/src/screens/SeatWait.tsx
+@@ -105,7 +105,7 @@ export function SeatWait({ seat, onLeave }: { seat: number; onLeave: () => void
+           color: 'var(--ivory-64)',
+         }}
+       >
+-        親がはじめるのを待っています
++        ディーラーがはじめるのを待っています
+       </div>
+ 
+       <button
+diff --git a/src/useDealer.ts b/src/useDealer.ts
+new file mode 100644
+index 0000000..238fe76
+--- /dev/null
++++ b/src/useDealer.ts
+@@ -0,0 +1,51 @@
++import { useCallback, useEffect, useRef, useState } from 'react'
++import { RoomSocket, type Connection } from './room'
++import type { DealerState } from './game'
++
++/**
++ * The room creator's connection: the whole table instead of one seat.
++ *
++ * There is no seat to walk here — the dealer holds none — and nothing to ask
++ * for once connected: the room sends the table the moment the socket opens and
++ * again after every change. A reconnect returns the same snapshot, so the
++ * screen needs no recovery of its own.
++ */
++export function useDealer(code: string, token: string | null) {
++  const [state, setState] = useState<DealerState | null>(null)
++  const [connection, setConnection] = useState<Connection>('connecting')
++  const [error, setError] = useState<string | null>(null)
++  const socket = useRef<RoomSocket | null>(null)
++
++  useEffect(() => {
++    if (code === '' || token === null) return
++    const url = new URL(`/api/rooms/${encodeURIComponent(code)}/ws`, window.location.href)
++    url.protocol = url.protocol === 'https:' ? 'wss:' : 'ws:'
++    url.searchParams.set('token', token)
++
++    const room = new RoomSocket(url.toString(), {
++      onDealerState: (next) => {
++        setState(next)
++        setError(null)
++      },
++      // A player's snapshot on this route means this token is not the creator's:
++      // the room decides that by the token, and says so by what it sends.
++      onState: () => setError('このルームのディーラーではありません'),
++      onError: (errorCode) => setError(errorCode),
++      onConnection: setConnection,
++    })
++    socket.current = room
++    // No seat is asked for: the dealer holds none, and the first snapshot
++    // arrives by itself.
++    room.start(null)
++
++    return () => {
++      room.stop()
++      socket.current = null
++    }
++  }, [code, token])
++
++  const deal = useCallback(() => socket.current?.dealer('deal'), [])
++  const reveal = useCallback(() => socket.current?.dealer('reveal'), [])
++
++  return { state, connection, error, deal, reveal }
++}
+diff --git a/test/hand-players.test.ts b/test/hand-players.test.ts
+index d3ec6f8..d3022c0 100644
+--- a/test/hand-players.test.ts
++++ b/test/hand-players.test.ts
+@@ -1,7 +1,14 @@
+ import { env } from 'cloudflare:test'
+ import { expect, test } from 'vitest'
+ import { guest, register } from './account'
+-import { newRoom, open, until, type Client, type WireState } from './table'
++import {
++  newRoom,
++  open,
++  until,
++  type Client,
++  type DealerWire,
++  type WireState,
++} from './table'
+ 
+ /** One row of `hand_players`, as D1 hands it back. */
+ interface HandRow {
+@@ -74,8 +81,16 @@ async function seat(token: string, room: string, seatNumber: number): Promise<Cl
+ }
+ 
+ /** Wait for the room to deal the next hand to every player at the table. */
+-async function dealt(table: Client[]): Promise<void> {
++async function dealt(table: Client[], dealer: Client<DealerWire>): Promise<void> {
+   const marks = table.map((client) => client.log.length)
++  const dealerMark = dealer.log.length
++  dealer.send({ type: 'dealer', action: 'deal' })
++  const answer = await until(
++    dealer,
++    (message) => message.type === 'error' || message.type === 'dealer_state',
++    dealerMark,
++  )
++  if (answer.type === 'error') throw new Error(`deal: ${answer.code}`)
+   await Promise.all(
+     table.map((client, index) =>
+       until(client, (message) => message.state?.phase === 'preflop', marks[index]),
+@@ -83,17 +98,31 @@ async function dealt(table: Client[]): Promise<void> {
+   )
+ }
+ 
++/** The dealer opens the street the betting just closed, and every player hears it. */
++async function reveal(table: Client[], dealer: Client<DealerWire>): Promise<void> {
++  const marks = table.map((client) => client.log.length)
++  dealer.send({ type: 'dealer', action: 'reveal' })
++  await Promise.all(
++    table.map((client, index) => until(client, (message) => message.state !== undefined, marks[index])),
++  )
++}
++
+ /** The hand in front of the table as the room has it, or undefined while nothing is dealt. */
+ function phaseOf(table: Client[]): string | undefined {
+   return latest(table[0])?.phase
+ }
+ 
+ /** Play the hand out: whoever is to act calls what is owed, or checks. */
+-async function playHand(table: Client[]): Promise<void> {
++async function playHand(table: Client[], dealer: Client<DealerWire>): Promise<void> {
+   for (let step = 0; step < 200; step += 1) {
+     if (phaseOf(table) === 'showdown') return
+     const actor = table.findIndex((client) => latest(client)?.isTurn === true)
+-    if (actor === -1) throw new Error('nobody was to act and the hand had not settled')
++    if (actor === -1) {
++      // Nobody is to act and the hand has not settled: the betting closed, and
++      // the next street is the dealer's to open.
++      await reveal(table, dealer)
++      continue
++    }
+     const state = latest(table[actor]) as WireState
+     await take(table, actor, state.callAmount > 0 ? { action: 'call' } : { action: 'check' })
+   }
+@@ -108,7 +137,12 @@ test(
+     for (const name of seats) accounts.push(await register(name))
+     const userIds = accounts.map((account) => account.body.user.id)
+ 
+-    const code = await newRoom(accounts[0].body.token, { smallBlind: 10, bigBlind: 20, seats: 4 })
++    // The room's creator deals at it and takes no seat: the four seats are the
++    // four accounts, and every hand begins when the dealer deals it.
++    const host = await register('Host')
++    const code = await newRoom(host.body.token, { smallBlind: 10, bigBlind: 20, seats: 4 })
++    const dealer = await open<DealerWire>(host.body.token, code)
++    expect((await until(dealer, () => true)).type).toBe('dealer_state')
+ 
+     const table: Client[] = []
+     for (const [seatNumber, account] of accounts.entries()) {
+@@ -116,16 +150,16 @@ test(
+     }
+ 
+     // The first hand: nobody folds, so all four are still in at the showdown.
+-    await dealt(table)
+-    await playHand(table)
++    await dealt(table, dealer)
++    await playHand(table, dealer)
+ 
+-    // The room deals again on its own once the table has been quiet for a moment.
+-    await dealt(table)
++    // The next hand waits for the dealer, who deals it once this one is over.
++    await dealt(table, dealer)
+     // The second hand: the first player to act folds.
+     const folder = table.findIndex((client) => latest(client)?.isTurn === true)
+     expect(folder).toBeGreaterThanOrEqual(0)
+     await take(table, folder, { action: 'fold' })
+-    await playHand(table)
++    await playHand(table, dealer)
+ 
+     const rows = await handRows(code)
+     expect(rows).toHaveLength(8)
+@@ -180,14 +214,16 @@ test(
+     // belong to guests, and a guest's hand is nobody's statistics.
+     const host = await register('Host')
+     const code = await newRoom(host.body.token, { smallBlind: 10, bigBlind: 20, seats: 4 })
++    const dealer = await open<DealerWire>(host.body.token, code)
++    await until(dealer, () => true)
+ 
+     const table = [
+       await seat((await guest()).token, code, 0),
+       await seat((await guest()).token, code, 1),
+     ]
+ 
+-    await dealt(table)
+-    await playHand(table)
++    await dealt(table, dealer)
++    await playHand(table, dealer)
+     expect(phaseOf(table)).toBe('showdown')
+ 
+     // The account four sit in the other test: the write path itself is known to
+diff --git a/test/room.test.ts b/test/room.test.ts
+index 56077f5..17630b5 100644
+--- a/test/room.test.ts
++++ b/test/room.test.ts
+@@ -1,7 +1,17 @@
++import { env, runInDurableObject } from 'cloudflare:test'
+ import { expect, test } from 'vitest'
+ import { seatAt } from '../src/game'
+ import { guest, register } from './account'
+-import { newRoom, open, until, type Client, type Wire, type WireState } from './table'
++import {
++  newRoom,
++  open,
++  until,
++  type Client,
++  type DealerWire,
++  type DealerWireState,
++  type Wire,
++  type WireState,
++} from './table'
+ 
+ type Card = WireState['holeCards'][number]
+ 
+@@ -128,7 +138,10 @@ test('a taken seat is refused, and the next one round the table is taken instead
+ 
+ test('a full table refuses every seat, and the walk ends at the room\'s own size', async () => {
+   const abc = [await register('Alice'), await register('Bob'), await register('Carol')]
+-  const code = await newRoom(abc[0].body.token, { smallBlind: 5, bigBlind: 10, seats: 2 })
++  // The room's owner runs the table rather than sitting at it, so the two seats
++  // belong to players.
++  const host = await register('Host')
++  const code = await newRoom(host.body.token, { smallBlind: 5, bigBlind: 10, seats: 2 })
+ 
+   // Two players take the two seats, so the room is full.
+   const seated: Client[] = []
+@@ -202,3 +215,163 @@ test(
+   },
+   30000,
+ )
++
++/** The dealer's next snapshot of the table after `mark`. */
++async function nextDealer(dealer: Client<DealerWire>, mark: number): Promise<DealerWireState> {
++  const message = await until(dealer, (m) => m.type === 'dealer_state', mark)
++  return message.state as DealerWireState
++}
++
++test('the room creator is its dealer, and is sent the table rather than a seat', async () => {
++  const host = await register('Host')
++  const code = await newRoom(host.body.token, { smallBlind: 5, bigBlind: 10, seats: 2 })
++
++  const dealer = await open<DealerWire>(host.body.token, code)
++  expect(await until(dealer, () => true)).toMatchObject({
++    type: 'dealer_state',
++    state: { roomId: code, phase: 'waiting', players: [], community: [], canDeal: false },
++  })
++
++  // The creator runs the table from outside it: a seat is refused, and says so
++  // with a word of its own rather than the one a player hears from a taken seat.
++  dealer.send({ type: 'join', seat: 0 })
++  expect(await until(dealer, (m) => m.type === 'error')).toEqual({
++    type: 'error',
++    code: 'is_dealer',
++  })
++
++  // A reconnect lands on the same branch: the room decides by the token alone.
++  const again = await open<DealerWire>(host.body.token, code)
++  expect((await until(again, () => true)).type).toBe('dealer_state')
++})
++
++test('only the dealer deals and opens, and a player who asks is refused', async () => {
++  const host = await register('Host')
++  const alice = await register('Alice')
++  const code = await newRoom(host.body.token, { smallBlind: 5, bigBlind: 10, seats: 2 })
++  const dealer = await open<DealerWire>(host.body.token, code)
++  await until(dealer, () => true)
++
++  const player = await open(alice.body.token, code)
++  await until(player, (m) => m.type === 'state')
++  player.send({ type: 'join', seat: 0 })
++  await until(player, (m) => m.state?.seat === 0)
++
++  for (const action of ['deal', 'reveal']) {
++    const mark = player.log.length
++    player.send({ type: 'dealer', action })
++    expect(await until(player, (m) => m.type === 'error', mark)).toEqual({
++      type: 'error',
++      code: 'not_dealer',
++    })
++  }
++
++  // The dealer's own socket is the only one that is listened to, and an action
++  // nobody defined is not one of its two moves.
++  dealer.send({ type: 'dealer', action: 'flip' })
++  expect(await until(dealer, (m) => m.type === 'error')).toEqual({
++    type: 'error',
++    code: 'invalid_message',
++  })
++})
++
++test(
++  'the dealer deals a hand and opens each street for every player',
++  async () => {
++    const host = await register('Host')
++    const code = await newRoom(host.body.token, { smallBlind: 5, bigBlind: 10, seats: 2 })
++    const dealer = await open<DealerWire>(host.body.token, code)
++    await until(dealer, () => true)
++
++    const table: Client[] = []
++    for (const [seat, player] of [await guest(), await guest()].entries()) {
++      const client = await open(player.token, code)
++      await until(client, (m) => m.type === 'state')
++      client.send({ type: 'join', seat })
++      await until(client, (m) => m.state?.seat === seat)
++      table.push(client)
++    }
++
++    // A room with a dealer deals nothing itself: the two seated players wait
++    // until the dealer asks for a hand.
++    expect((await until(dealer, (m) => m.state?.canDeal === true)).state?.players).toHaveLength(2)
++
++    const playerMarks = table.map((client) => client.log.length)
++    dealer.send({ type: 'dealer', action: 'deal' })
++    await Promise.all(
++      table.map((client, seat) =>
++        until(client, (m) => m.state?.phase === 'preflop', playerMarks[seat]),
++      ),
++    )
++    expect((await until(dealer, (m) => m.state?.phase === 'preflop')).state?.community).toEqual([])
++
++    // Preflop closes on the players' action, and the flop is not dealt until
++    // the dealer opens it: the board nobody has seen cannot be bet into.
++    await act(table[0], { action: 'call' })
++    await act(table[1], { action: 'check' })
++    expect((await until(dealer, (m) => m.state?.awaitingReveal === true)).state?.community).toEqual(
++      [],
++    )
++
++    const streets = [
++      { phase: 'flop', cards: 3 },
++      { phase: 'turn', cards: 4 },
++      { phase: 'river', cards: 5 },
++    ]
++    for (const street of streets) {
++      const marks = table.map((client) => client.log.length)
++      const mark = dealer.log.length
++      dealer.send({ type: 'dealer', action: 'reveal' })
++
++      // What the dealer opens is what every player is then playing on.
++      const board = await nextDealer(dealer, mark)
++      expect(board.phase).toBe(street.phase)
++      expect(board.community).toHaveLength(street.cards)
++      for (const [seat, client] of table.entries()) {
++        const state = await until(client, (m) => m.type === 'state', marks[seat])
++        expect(state.state?.phase).toBe(street.phase)
++      }
++
++      if (street.phase !== 'river') {
++        // Left of the button acts first on every street after the flop.
++        await act(table[1], { action: 'check' })
++        await act(table[0], { action: 'check' })
++      }
++    }
++
++    // The river's betting settled the hand, on the board the dealer opened.
++    await act(table[1], { action: 'check' })
++    await act(table[0], { action: 'check' })
++    const settled = await until(dealer, (m) => m.state?.phase === 'showdown')
++    expect(settled.state?.community).toHaveLength(5)
++    expect(settled.state?.pots.reduce((sum, pot) => sum + pot.amount, 0)).toBe(20)
++
++    // The board is the dealer's, and the dealer's snapshot is nobody else's: no
++    // player's socket was sent either.
++    for (const client of table) {
++      expect(JSON.stringify(client.log)).not.toContain('dealer_state')
++      expect(JSON.stringify(client.log)).not.toContain('"community"')
++    }
++  },
++  30_000,
++)
++
++test('a room with a dealer never arms a hand of its own', async () => {
++  const host = await register('Host')
++  const code = await newRoom(host.body.token, { smallBlind: 5, bigBlind: 10, seats: 2 })
++  const dealer = await open<DealerWire>(host.body.token, code)
++  await until(dealer, () => true)
++  for (const [seat, player] of [await guest(), await guest()].entries()) {
++    const client = await open(player.token, code)
++    await until(client, (m) => m.type === 'state')
++    client.send({ type: 'join', seat })
++    await until(client, (m) => m.state?.seat === seat)
++  }
++
++  // Two players are seated and a deal is possible, so a room that dealt itself
++  // would have the deal alarm standing. What is scheduled is the idle TTL.
++  const stub = env.ROOM.getByName(code)
++  const alarm = await runInDurableObject(stub, (_room, state) => state.storage.getAlarm())
++  expect(alarm).not.toBeNull()
++  expect((alarm as number) - Date.now()).toBeGreaterThan(60_000)
++})
+diff --git a/test/rooms.test.ts b/test/rooms.test.ts
+index abd17ad..37b7c2d 100644
+--- a/test/rooms.test.ts
++++ b/test/rooms.test.ts
+@@ -10,7 +10,7 @@ interface Created {
+ }
+ 
+ interface Wire {
+-  type: 'state' | 'error'
++  type: 'state' | 'dealer_state' | 'error'
+   code?: string
+   state?: { roomId: string; smallBlind: number; bigBlind: number }
+ }
+@@ -23,19 +23,18 @@ function create(token: string, body: unknown): Promise<Response> {
+   })
+ }
+ 
+-/** The `state` a socket is sent the moment it opens. */
+-async function firstState(code: string, token: string): Promise<Wire['state']> {
++/** The message a socket is sent the moment it opens. */
++async function firstMessage(code: string, token: string): Promise<Wire> {
+   const response = await SELF.fetch(`${ORIGIN}/api/rooms/${code}/ws?token=${token}`, {
+     headers: { Upgrade: 'websocket' },
+   })
+   expect(response.status).toBe(101)
+   const socket = response.webSocket
+   if (socket === null) throw new Error('expected a WebSocket')
+-  const message = await new Promise<Wire>((resolve) => {
++  return new Promise<Wire>((resolve) => {
+     socket.addEventListener('message', (event) => resolve(JSON.parse(event.data as string) as Wire))
+     socket.accept()
+   })
+-  return message.state
+ }
+ 
+ test('a room is created for a signed-in player, and for nobody else', async () => {
+@@ -64,8 +63,11 @@ test('the room plays the blinds it was created with, not the ones a socket asks
+     await create(session.token, { smallBlind: 5, bigBlind: 10, seats: 4 })
+   ).json()) as Created
+ 
+-  const state = await firstState(created.code, session.token)
+-  expect(state).toMatchObject({ roomId: created.code, smallBlind: 5, bigBlind: 10 })
++  // Bob made the room, so Bob's connection is the dealer's: the whole table,
++  // playing the blinds the room was created with.
++  const first = await firstMessage(created.code, session.token)
++  expect(first.type).toBe('dealer_state')
++  expect(first.state).toMatchObject({ roomId: created.code, smallBlind: 5, bigBlind: 10 })
+ })
+ 
+ test('a table that cannot be played is refused', async () => {
+diff --git a/test/routes.test.ts b/test/routes.test.ts
+index a303136..80702cd 100644
+--- a/test/routes.test.ts
++++ b/test/routes.test.ts
+@@ -29,3 +29,12 @@ test('a path that only starts like one of them is the top', () => {
+ test('a room code with an escape in it is decoded once', () => {
+   expect(parseRoute('/r/%E3%81%82')).toEqual({ name: 'room', code: 'あ' })
+ })
++
++test('the dealer screen is its own address for the same room', () => {
++  expect(path.dealer('7QF2')).toBe('/r/7QF2/dealer')
++  expect(parseRoute('/r/7QF2/dealer')).toEqual({ name: 'dealer', code: '7QF2' })
++  expect(parseRoute('/r/7QF2/dealer/')).toEqual({ name: 'dealer', code: '7QF2' })
++  // The shared link is still the players' one, and a stray tail is not a route.
++  expect(parseRoute('/r/7QF2')).toEqual({ name: 'room', code: '7QF2' })
++  expect(parseRoute('/r/7QF2/table')).toEqual({ name: 'room', code: '7QF2' })
++})
+diff --git a/test/table.ts b/test/table.ts
+index 12089a7..2c46a55 100644
+--- a/test/table.ts
++++ b/test/table.ts
+@@ -16,12 +16,52 @@ export interface WireState {
+   actionResult: unknown
+ }
+ 
++/** The messages a player's socket receives. */
+ export interface Wire {
+   type: 'state' | 'error'
+   code?: string
+   state?: WireState
+ }
+ 
++/**
++ * The snapshot the room sends its dealer. It is the whole table — the board as
++ * far as it has been opened, and the chips in front of each seat — and never a
++ * hand before the showdown names one.
++ */
++export interface DealerWireState {
++  roomId: string
++  phase: string
++  seats: number
++  hand: number
++  button: number | null
++  community: { rank: number; suit: string }[]
++  awaitingReveal: boolean
++  currentBet: number
++  lastRaise: number
++  pots: { amount: number; seats: number[]; winners: number[] }[]
++  smallBlind: number
++  bigBlind: number
++  canDeal: boolean
++  players: {
++    seat: number
++    stack: number
++    bet: number
++    totalBet: number
++    inHand: boolean
++    folded: boolean
++    allIn: boolean
++    result: { action: string; amount: number } | null
++    handName: string | null
++  }[]
++}
++
++/** The messages the dealer's socket receives. */
++export interface DealerWire {
++  type: 'dealer_state' | 'error'
++  code?: string
++  state?: DealerWireState
++}
++
+ /** A room made the way the screen makes one: through the API, with its settings. */
+ export async function newRoom(
+   token: string,
+@@ -37,14 +77,18 @@ export async function newRoom(
+   return room.code
+ }
+ 
+-/** A room socket that keeps everything it is sent, so a test can read back. */
+-export interface Client {
++/**
++ * A room socket that keeps everything it is sent, so a test can read back. What
++ * arrives is decided by the token: a player is sent `state`, and the room's
++ * creator `dealer_state`.
++ */
++export interface Client<M = Wire> {
+   socket: WebSocket
+-  log: Wire[]
++  log: M[]
+   send: (message: unknown) => void
+ }
+ 
+-export async function open(token: string, room: string): Promise<Client> {
++export async function open<M = Wire>(token: string, room: string): Promise<Client<M>> {
+   const response = await SELF.fetch(`${ORIGIN}/api/rooms/${room}/ws?token=${token}`, {
+     headers: { Upgrade: 'websocket' },
+   })
+@@ -52,20 +96,20 @@ export async function open(token: string, room: string): Promise<Client> {
+   const socket = response.webSocket
+   if (socket === null) throw new Error('expected a WebSocket')
+ 
+-  const log: Wire[] = []
++  const log: M[] = []
+   socket.addEventListener('message', (event) => {
+-    log.push(JSON.parse(event.data as string) as Wire)
++    log.push(JSON.parse(event.data as string) as M)
+   })
+   socket.accept()
+   return { socket, log, send: (message: unknown) => socket.send(JSON.stringify(message)) }
+ }
+ 
+ /** The first message after `from` that matches, waiting for it to arrive. */
+-export async function until(
+-  client: Client,
+-  match: (message: Wire) => boolean,
++export async function until<M>(
++  client: Client<M>,
++  match: (message: M) => boolean,
+   from = 0,
+-): Promise<Wire> {
++): Promise<M> {
+   let cursor = from
+   for (;;) {
+     while (cursor < client.log.length) {
+diff --git a/worker/index.ts b/worker/index.ts
+index d1dc7d2..cf76fad 100644
+--- a/worker/index.ts
++++ b/worker/index.ts
+@@ -52,7 +52,7 @@ export default {
+       return new Response('Forbidden', { status: 403 })
+     }
+ 
+-    if (target.kind === 'create') return createRoom(request, env)
++    if (target.kind === 'create') return createRoom(request, env, session.userId)
+     return env.ROOM.getByName(target.id).fetch(asAuthenticatedUser(request, session.userId))
+   },
+ } satisfies ExportedHandler<Env>
+diff --git a/worker/room.ts b/worker/room.ts
+index f9b8986..880d90d 100644
+--- a/worker/room.ts
++++ b/worker/room.ts
+@@ -3,14 +3,17 @@ import {
+   act,
+   canDeal,
+   createGame,
++  dealerViewFor,
+   joinSeat,
+   playerAt,
+   playerById,
++  revealStreet,
+   startHand,
+   vacateSeat,
+   viewFor,
+   type ActionType,
+   type ClientState,
++  type DealerState,
+   type ErrorCode,
+   type Game,
+ } from '../game/engine'
+@@ -26,8 +29,10 @@ const DEAL_DELAY_MS = 5_000
+ 
+ const ACTIONS: readonly string[] = ['check', 'call', 'bet', 'fold', 'allin']
+ 
+-/** Error codes on the wire: the rules' own, plus the one only a socket sees. */
+-type WireCode = ErrorCode | 'invalid_message'
++const DEALER_ACTIONS: readonly string[] = ['deal', 'reveal']
++
++/** Error codes on the wire: the rules' own, plus the ones only a socket sees. */
++type WireCode = ErrorCode | 'invalid_message' | 'not_dealer'
+ 
+ /** Per-socket state, written with the Hibernation API so it outlives eviction. */
+ interface Attachment {
+@@ -44,11 +49,13 @@ interface Stored {
+   actions: LoggedAction[]
+ }
+ 
+-/** The settings a room takes when it is created: its blinds and its table size. */
++/** The settings a room takes when it is created: its blinds, its size and its dealer. */
+ export interface RoomSettings {
+   smallBlind: number
+   bigBlind: number
+   seats: number
++  /** The verified identity that created the room: it deals and opens the board. */
++  dealer?: string
+ }
+ 
+ /**
+@@ -69,8 +76,20 @@ export class Room extends DurableObject<Env> {
+     // the first message is handled.
+     ctx.blockConcurrencyWhile(async () => {
+       const stored = (await ctx.storage.get<Stored>('room')) ?? null
+-      // A room stored before the action log existed reads back without one.
+-      this.room = stored === null ? null : { ...stored, actions: stored.actions ?? [] }
++      // A room stored before the action log or the dealer existed reads back
++      // without one, and `undefined` would read as a dealer being present.
++      this.room =
++        stored === null
++          ? null
++          : {
++              ...stored,
++              actions: stored.actions ?? [],
++              game: {
++                ...stored.game,
++                dealer: stored.game.dealer ?? null,
++                awaitingReveal: stored.game.awaitingReveal ?? false,
++              },
++            }
+     })
+   }
+ 
+@@ -96,10 +115,14 @@ export class Room extends DurableObject<Env> {
+     this.ctx.acceptWebSocket(pair[1])
+ 
+     // A player who already holds a seat lands back on it, so a reconnect is
+-    // complete once this first snapshot arrives.
+-    const seat = playerById(game, playerId)?.seat ?? null
++    // complete once this first snapshot arrives. The dealer holds no seat and
++    // is sent the table instead — the same branch on a reconnect as on a first
++    // connection, because the room decides by the token and nothing else.
++    const dealer = this.isDealer(playerId)
++    const seat = dealer ? null : (playerById(game, playerId)?.seat ?? null)
+     pair[1].serializeAttachment({ seat, playerId } satisfies Attachment)
+-    this.send(pair[1], viewFor(game, seat))
++    if (dealer) this.sendDealer(pair[1], dealerViewFor(game))
++    else this.send(pair[1], viewFor(game, seat))
+ 
+     return new Response(null, { status: 101, webSocket: pair[0] })
+   }
+@@ -131,6 +154,7 @@ export class Room extends DurableObject<Env> {
+ 
+     if (payload.type === 'join') return this.join(room, socket, payload.seat)
+     if (payload.type === 'action') return this.take(room, socket, payload.action, payload.amount)
++    if (payload.type === 'dealer') return this.dealer(room, socket, payload.action)
+     return this.fail(socket, 'invalid_message')
+   }
+ 
+@@ -146,7 +170,7 @@ export class Room extends DurableObject<Env> {
+       return
+     }
+ 
+-    if (canDeal(room.game)) {
++    if (room.game.dealer === null && canDeal(room.game)) {
+       room.game = startHand(room.game)
+       room.actions = []
+       await this.persist()
+@@ -177,6 +201,7 @@ export class Room extends DurableObject<Env> {
+     return createGame({
+       roomId: this.ctx.id.name ?? '',
+       seats: settings.seats,
++      dealer: settings.dealer,
+       smallBlind: settings.smallBlind,
+       bigBlind: settings.bigBlind,
+     })
+@@ -244,6 +269,36 @@ export class Room extends DurableObject<Env> {
+     this.broadcast()
+   }
+ 
++  /**
++   * The dealer's two moves: deal a hand, or open the street the betting closed.
++   * The socket's identity is checked against the room's own dealer, so a player
++   * who asks is refused and the game is left alone.
++   */
++  private async dealer(room: Stored, socket: WebSocket, action: unknown): Promise<void> {
++    if (!this.isDealer(this.attachmentOf(socket).playerId)) {
++      return this.fail(socket, 'not_dealer')
++    }
++    if (typeof action !== 'string' || !DEALER_ACTIONS.includes(action)) {
++      return this.fail(socket, 'invalid_message')
++    }
++
++    if (action === 'deal') {
++      if (!canDeal(room.game)) return this.fail(socket, 'wrong_phase')
++      room.game = startHand(room.game)
++      room.actions = []
++    } else {
++      const outcome = revealStreet(room.game)
++      if (!outcome.ok) return this.fail(socket, outcome.code)
++      room.game = outcome.game
++    }
++
++    await this.persist()
++    // Opened on the river, the hand settles without another player acting, so
++    // the statistics are written here and not only from `take`.
++    await this.record(room)
++    this.broadcast()
++  }
++
+   private async persist(): Promise<void> {
+     const room = this.room
+     if (room === null) return
+@@ -251,7 +306,12 @@ export class Room extends DurableObject<Env> {
+     await this.ctx.storage.put('room', room)
+ 
+     const idleAt = room.lastActivity + ROOM_TTL_MS
+-    const dealAt = canDeal(room.game) ? room.lastActivity + DEAL_DELAY_MS : Number.POSITIVE_INFINITY
++    // A room with a dealer deals when it is told to: what is left to wait for is
++    // the idle TTL that drops the room.
++    const dealAt =
++      room.game.dealer === null && canDeal(room.game)
++        ? room.lastActivity + DEAL_DELAY_MS
++        : Number.POSITIVE_INFINITY
+     await this.ctx.storage.setAlarm(Math.min(idleAt, dealAt))
+   }
+ 
+@@ -316,7 +376,9 @@ export class Room extends DurableObject<Env> {
+       // A socket that closed between the change and this broadcast must not
+       // cost the players after it their snapshot.
+       try {
+-        this.send(socket, viewFor(room.game, this.attachmentOf(socket).seat))
++        const { seat, playerId } = this.attachmentOf(socket)
++        if (this.isDealer(playerId)) this.sendDealer(socket, dealerViewFor(room.game))
++        else this.send(socket, viewFor(room.game, seat))
+       } catch {
+         continue
+       }
+@@ -327,6 +389,16 @@ export class Room extends DurableObject<Env> {
+     socket.send(JSON.stringify({ type: 'state', state }))
+   }
+ 
++  private sendDealer(socket: WebSocket, state: DealerState): void {
++    socket.send(JSON.stringify({ type: 'dealer_state', state }))
++  }
++
++  /** The room's owner: the one identity that may deal and open a street. */
++  private isDealer(playerId: string): boolean {
++    const dealer = this.room?.game.dealer ?? null
++    return dealer !== null && dealer === playerId
++  }
++
+   private fail(socket: WebSocket, code: WireCode): void {
+     socket.send(JSON.stringify({ type: 'error', code }))
+   }
+diff --git a/worker/rooms.ts b/worker/rooms.ts
+index 340ce55..244135e 100644
+--- a/worker/rooms.ts
++++ b/worker/rooms.ts
+@@ -32,10 +32,18 @@ export function newRoomCode(): string {
+  * room decides whether the code was free: this asks the Durable Object to take
+  * the settings, and a name already in use refuses, so the next code is tried
+  * instead of a live table's blinds being overwritten under its players.
++ *
++ * `dealer` is the verified creator, taken from the request's session rather than
++ * from its body: the one who made the room is the one who deals at it.
+  */
+-export async function createRoom(request: Request, env: Env): Promise<Response> {
+-  const settings = readSettings(await readJson(request))
+-  if (settings === null) return Response.json({ error: 'invalid_settings' }, { status: 400 })
++export async function createRoom(
++  request: Request,
++  env: Env,
++  dealer: string,
++): Promise<Response> {
++  const table = readSettings(await readJson(request))
++  if (table === null) return Response.json({ error: 'invalid_settings' }, { status: 400 })
++  const settings: RoomSettings = { ...table, dealer }
+ 
+   for (let attempt = 0; attempt < CODE_ATTEMPTS; attempt += 1) {
+     const code = newRoomCode()
