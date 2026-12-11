@@ -42,7 +42,7 @@ npm run dev        # http://localhost:5173/
 | 04 着席待ち | `src/screens/SeatWait.tsx` | 席に着くまでの待ち |
 | 05〜08 対局 | `src/screens/Table.tsx` | 状態・ベット・コミット・手札・スタックを 1 枚で兼ねる（右上に離席・復席） |
 | ディーラー（ボード） | `src/screens/Dealer.tsx` | 参加コードと QR、場のカードとポット。卓を立てるとここが開く。横向きに置いて使う |
-| 09 ショーダウン | `src/screens/Showdown.tsx` | 役・収支・次の手、ルームを出る |
+| 09 ショーダウン | `src/screens/Showdown.tsx` | 役・収支・次の手、退室する |
 | 10 初回ヒント | `src/table/FirstHint.tsx` | 初めての対局に重ねる 3 コマ |
 | 11 アカウントの誘導 | `src/screens/AfterGame.tsx` | 対局のあとに出すパスキー登録の案内 |
 

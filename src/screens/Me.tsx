@@ -1,9 +1,17 @@
-import { x, y } from '../ui/design'
+import { DESIGN_W, y } from '../ui/design'
 import type { PlayerStats } from '../../game/stats'
 import { CardMark } from '../ui/Card'
 import { InstallBar } from '../ui/Install'
 import { RateBar, rate } from '../ui/RateBar'
 import { TableCard } from '../ui/TableCard'
+
+/**
+ * A position inside the 成績 card, as the design draws it. The card is inset 24
+ * either side, so `x()` — a share of the screen — would read this card's own
+ * width as if it were the screen's and pull every column toward the left. The
+ * card's design width is the screen's minus those two insets.
+ */
+const cardX = (px: number) => `calc(100% / ${DESIGN_W - 48} * ${px})`
 
 /**
  * 01m — the top with an account (palm-home-me). The order flips once opening a
@@ -108,10 +116,9 @@ export function Me({
         </div>
         {(['vpip', 'pfr'] as const).map((key) => {
           const value = stats === null ? null : rate(stats[key])
-          // A share of the width, like everything else on the screen: the card
-          // is inset 24 either side, so the design's own x would put the second
-          // column through its right edge on a narrower phone.
-          const left = x(key === 'vpip' ? 134 : 238)
+          // A share of the card, so the two columns keep the design's gap to
+          // its right edge at every width.
+          const left = cardX(key === 'vpip' ? 134 : 238)
           return (
             <div key={key}>
               <div
@@ -126,7 +133,7 @@ export function Me({
               >
                 {value === null ? '—' : `${Math.round(value * 100)}%`}
               </div>
-              <RateBar value={value} style={{ left, width: x(96), top: 100 }} />
+              <RateBar value={value} style={{ left, width: cardX(96), top: 100 }} />
               <div
                 style={{
                   position: 'absolute',

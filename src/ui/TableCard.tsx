@@ -70,6 +70,10 @@ export function TableCard({
         >
           {sub}
         </div>
+        {/* Right-anchored 88 of the card's 342. Below a 340-wide screen the
+            glyph meets the title; the type stays 38 rather than shrinking with
+            the screen (design.ts: fonts are px), because 360 is the narrowest
+            phone the app draws for. */}
         <div style={{ position: 'absolute', right: 26, top: 62 }}>
           <QrGlyph size={88} />
         </div>
