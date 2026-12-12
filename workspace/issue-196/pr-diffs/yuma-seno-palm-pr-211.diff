@@ -1,0 +1,103 @@
+diff --git a/src/screens/Dealer.test.ts b/src/screens/Dealer.test.ts
+index 2ee2c9d..c6edc55 100644
+--- a/src/screens/Dealer.test.ts
++++ b/src/screens/Dealer.test.ts
+@@ -1,7 +1,8 @@
+ import { createElement } from 'react'
+ import { renderToStaticMarkup } from 'react-dom/server'
+ import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
+-import { Dealer } from './Dealer'
++import { BOARD_X, CARD_GAP, CARD_W, CARD_Y, Dealer } from './Dealer'
++import { CARD_RATIO } from '../dealerBoard'
+ import type { DealerState } from '../game'
+ 
+ /**
+@@ -70,7 +71,7 @@ afterAll(() => vi.unstubAllGlobals())
+ describe('the dealer’s board', () => {
+   it('draws the five slots, with the cards out and the rest dashed', () => {
+     const markup = render(state)
+-    expect(markup.match(/<svg width="118"/g)).toHaveLength(4)
++    expect(markup.match(/<svg width="140"/g)).toHaveLength(4)
+     expect(markup.match(/border:1px dashed/g)).toHaveLength(1)
+   })
+ 
+@@ -83,6 +84,26 @@ describe('the dealer’s board', () => {
+   })
+ })
+ 
++/**
++ * The board has 844×390 of design px to itself, and the row of five shares it
++ * with the pot above and the move pill below. The cards fill the band between
++ * the two, so these are the bounds that band sets: a margin at each end of the
++ * box, and a card that ends before the pill starts.
++ */
++describe('the room the cards have', () => {
++  it('centres the five, a margin at each end', () => {
++    expect(BOARD_X * 2 + 5 * CARD_W + 4 * CARD_GAP).toBe(844)
++    expect(BOARD_X).toBeGreaterThan(0)
++  })
++
++  it('ends them clear of the move pill, and starts them under the pot', () => {
++    // The pill is 44 high and 6 off the box's bottom; the pot's number is drawn
++    // at the box's 56 and is 58 high.
++    expect(CARD_Y + CARD_W * CARD_RATIO).toBeLessThan(390 - 6 - 44)
++    expect(CARD_Y).toBeGreaterThanOrEqual(56 + 58)
++  })
++})
++
+ /**
+  * Upright, the board lies landscape in a box with the viewport's two sides
+  * swapped, and that box is pinned to the glass. The glass is the whole viewport
+diff --git a/src/screens/Dealer.tsx b/src/screens/Dealer.tsx
+index e161fa1..fc85406 100644
+--- a/src/screens/Dealer.tsx
++++ b/src/screens/Dealer.tsx
+@@ -34,11 +34,19 @@ const DH = 390
+ const bx = (px: number) => `calc(100% / ${DW} * ${px})`
+ const by = (px: number) => `calc(100% / ${DH} * ${px})`
+ 
+-const CARD_W = 118
+-const CARD_GAP = 12
+-const CARD_Y = 160
++/**
++ * The board's five, and the band they lie in, in the design px of the 844×390
++ * box. A card is 1.44 times its width (`CARD_RATIO`), so it is the band that
++ * bounds the width: the row comes out under the pot and ends clear of the move
++ * pill (`bottom: 6`, 44 high), and a card wider than that band runs into the
++ * pill — the pill and the pot take the rest of the height between them.
++ * `BOARD_X` centres what the five slots and their four gaps leave of the width.
++ */
++export const CARD_W = 140
++export const CARD_GAP = 12
++export const CARD_Y = 128
+ /** The five slots centred in the box, wherever the box's edges are. */
+-const BOARD_X = DW / 2 - (5 * CARD_W + 4 * CARD_GAP) / 2
++export const BOARD_X = DW / 2 - (5 * CARD_W + 4 * CARD_GAP) / 2
+ 
+ /** The corner the way out sits in, per state. */
+ const CORNER: CSSProperties = { left: 'auto', right: 4, bottom: 0 }
+@@ -188,11 +196,14 @@ export function Dealer({
+             <Qr text={url} size={44} />
+           </div>
+ 
++          {/* The pot is at the top of the box rather than a third of the way
++              down it: the height it holds is the band the cards take (see
++              `CARD_Y`), and the room's code and the QR share that top line. */}
+           <div
+             style={{
+               position: 'absolute',
+               left: '50%',
+-              top: by(64),
++              top: by(40),
+               transform: 'translateX(-50%)',
+               fontSize: 10,
+               fontWeight: 600,
+@@ -208,7 +219,7 @@ export function Dealer({
+             style={{
+               position: 'absolute',
+               left: '50%',
+-              top: by(92),
++              top: by(56),
+               transform: 'translateX(-50%)',
+               fontSize: 58,
+               lineHeight: 1,
