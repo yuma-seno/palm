@@ -1,0 +1,338 @@
+diff --git a/.github/atomaton/config.yaml b/.github/atomaton/config.yaml
+index 5a33cb7a..47349616 100644
+--- a/.github/atomaton/config.yaml
++++ b/.github/atomaton/config.yaml
+@@ -253,7 +253,20 @@ tools:
+   # listed in .github/atomaton/README.md and in docs/tools/reference.md; it is not here
+   # because deleting one breaks a run, and an agent only starts the servers its own
+   # `mcp_servers` names.
+-  servers: {}
++  servers:
++    # `web` is the shipped fetch server, entered through a wrapper: an SVG response
++    # used to be refused outright — the shipped server's image branch sniffs only
++    # bitmap magic bytes, so content-type `image/svg+xml` always threw and
++    # `raw: true` never reached the body (#136). The shipped web.ts takes no argv
++    # of its own, so pointing config at it with arguments does nothing; the entry
++    # here reads the shipped module as text, applies web-fetch-svg/patch.ts, and
++    # imports the patched copy. Bitmap images are untouched. Patch rather than
++    # fork: the shipped server is replaced wholesale on upgrade, and the entry
++    # re-patches whatever the upgrade ships on the next start.
++    web:
++      args:
++        - run
++        - "${ATOMATON_MACHINERY_ROOT:-.}/.github/atomaton/tools/web-fetch-svg/entry.ts"
+ 
+   # Your own hooks, run after Atomaton's on every call to every server.
+   # Added to what Atomaton watches, never replacing it.
+diff --git a/.github/atomaton/tools/web-fetch-svg/README.md b/.github/atomaton/tools/web-fetch-svg/README.md
+new file mode 100644
+index 00000000..c8e5aace
+--- /dev/null
++++ b/.github/atomaton/tools/web-fetch-svg/README.md
+@@ -0,0 +1,38 @@
++# web-fetch-svg
++
++`fetch` が SVG を返せるようにする、web サーバーへの 1 行のパッチ。
++
++## 背景（#136）
++
++出荷時の `fetch` は content-type が `image/*` の応答をすべてビットマップとして扱い、
++png/jpeg/gif/webp のマジックバイトをスニフして、一致しなければ例外を投げます。
++SVG は `image/svg+xml` として届くため**必ず**ここで落ち、本文ごと捨てられます。
++`raw: true` も効きません（同じ分岐の内側なので）。
++
++SVG は画像でもありテキストでもあります。designs/111 の素材を別ブランチから読む、
++モックアップのパスの数値を確認する、という作業がこのリポジトリでは繰り返し起き、
++そのたびに node の `https` 直取得という回り道をしていました。
++
++## パッチの内容
++
++`image/svg+xml` の応答を画像分岐から外し、テキスト本文として返す分岐に落ちるようにします。
++ビットマップ（png/jpeg/gif/webp）はこれまでどおり画像として返ります。それ以外の挙動は
++出荷時のサーバーと同じです。
++
++## 構成
++
++- `config.yaml` の `tools.servers.web.args` が、このフォルダの `entry.ts` を起動します。
++- `entry.ts` は出荷時の `web.ts` を**テキストとして読み**、`patch.ts` の `applyPatches` を通し、
++  結果を OS の一時ディレクトリに書いて import します。出荷時のファイル自体は編集しません。
++- 最初の版は「web.ts に `--patch-svg-as-text` を渡す」構成でしたが、web.ts は argv を
++  読まないため何も起こりませんでした（レビューで指摘）。このエントリが読み込む側です。
++- 出荷時の `web.ts` がアップグレードで書き換わり、分岐のテキストが一致しなくなったときは、
++  `applyPatches` が例外を投げて**サーバーの起動が失敗します**。黙って SVG を読めなくなるより
++  起動しないほうが、次の run がすぐ気づけます。そのときはパッチを新しいソースに対して切り直してください。
++
++## なぜフォークではなくパッチか
++
++出荷時のランタイム（`.github/atomaton-runtime/`）はアップグレードで丸ごと置き換わります。
++フォークはアップグレードの修正を取り込めません。このパッチはアップグレードが配る同じモジュールに乗るので、
++分岐そのものが書き換わらない限り効き続けます。`config.yaml` 側の override は
++field-by-field なので、argv 以外の部分はアップグレードが持ち越します。
+diff --git a/.github/atomaton/tools/web-fetch-svg/entry.ts b/.github/atomaton/tools/web-fetch-svg/entry.ts
+new file mode 100644
+index 00000000..1af9ddb6
+--- /dev/null
++++ b/.github/atomaton/tools/web-fetch-svg/entry.ts
+@@ -0,0 +1,25 @@
++/**
++ * The entry the config overrides the shipped web server with (#136).
++ *
++ * The shipped web.ts has no argv and no patch hook: any argument bun hands it
++ * is ignored, so pointing config at web.ts with arguments does nothing — which
++ * is what the first cut of this fix got wrong. This entry reads the shipped
++ * module as text, runs the patch over it, writes the result beside this file
++ * in the OS temp dir, and imports that instead. The shipped module itself is
++ * never edited, so an upgrade replaces it wholesale and this entry re-patches
++ * the new source on the next start.
++ */
++import { mkdtempSync, writeFileSync } from "fs";
++import { join } from "path";
++import { tmpdir } from "os";
++import { pathToFileURL } from "url";
++import { applyPatches } from "./patch";
++
++const machineryRoot = process.env.ATOMATON_MACHINERY_ROOT ?? ".";
++const shipped = join(machineryRoot, ".github/atomaton-runtime/tools/mcp/web.ts");
++
++const patched = applyPatches(await Bun.file(shipped).text());
++const dir = mkdtempSync(join(tmpdir(), "palm-web-"));
++const patchedPath = join(dir, "web-patched.ts");
++writeFileSync(patchedPath, patched.code);
++await import(pathToFileURL(patchedPath).href);
+diff --git a/.github/atomaton/tools/web-fetch-svg/patch.ts b/.github/atomaton/tools/web-fetch-svg/patch.ts
+new file mode 100644
+index 00000000..137a5ecd
+--- /dev/null
++++ b/.github/atomaton/tools/web-fetch-svg/patch.ts
+@@ -0,0 +1,49 @@
++/**
++ * The `--patch-svg-as-text` argument of the web server's argv.
++ *
++ * The shipped `fetch` treats every `image/*` response as a bitmap: it sniffs
++ * png/jpeg/gif/webp magic bytes and throws on anything else. An SVG arrives
++ * with content-type `image/svg+xml`, has no bitmap signature, and so is
++ * refused whole — body and all, `raw: true` included (#136). But an SVG is
++ * also text, and its text is what a caller usually wants: reading a design
++ * asset on another branch, checking what a mock-up's paths actually say.
++ *
++ * This patch rewrites that one branch in the source `entry.ts` hands it:
++ * `image/svg+xml` falls through to the text path, which hands the body back
++ * as-is. Bitmaps are untouched, and so is everything else about the server.
++ *
++ * The argv form is gone: the shipped web.ts reads no argv, so passing one did
++ * nothing. The entry in this folder is the loader — it reads the shipped
++ * module as text, calls `applyPatches` here, and imports the patched copy.
++ */
++
++/** The branch the shipped server refuses SVGs in, and what it becomes. */
++const REFUSED = `if (declared.startsWith("image/")) {`
++const PATCHED = `if (declared.startsWith("image/") && !declared.includes("svg")) {`
++
++/**
++ * The marker the patched source carries, so a double application is a no-op
++ * and a mismatch with an upgraded runtime is detectable rather than silent.
++ */
++export const PATCH_MARKER = "fetch-patch:svg-as-text-v1"
++
++/**
++ * What the server reads before starting the fetch tool. `source` is the whole
++ * text of the shipped `web.ts` as the upgrade delivered it.
++ */
++export function applyPatches(source: string): { code: string; applied: string[] } {
++  const applied: string[] = []
++  if (source.includes(PATCH_MARKER)) return { code: source, applied: ["already-patched"] }
++  if (!source.includes(REFUSED)) {
++    // The upgrade rewrote the branch: the patch no longer matches. Say so —
++    // the server refusing to start is the signal to re-read web.ts and re-cut
++    // this patch against the new source, not something to ride over.
++    throw new Error(
++      "web-fetch-svg patch: the shipped web.ts no longer contains the bitmap branch this patch matches; re-cut the patch against the upgraded source (#136)",
++    )
++  }
++  return {
++    code: source.replace(REFUSED, `${PATCHED} /* ${PATCH_MARKER} */`),
++    applied: ["svg-as-text"],
++  }
++}
+diff --git a/public/icons/icon-180.png b/public/icons/icon-180.png
+index 58040c7f..c5a7d376 100644
+Binary files a/public/icons/icon-180.png and b/public/icons/icon-180.png differ
+diff --git a/public/icons/icon-192.png b/public/icons/icon-192.png
+index e8953509..0d8ca13d 100644
+Binary files a/public/icons/icon-192.png and b/public/icons/icon-192.png differ
+diff --git a/public/icons/icon-512.png b/public/icons/icon-512.png
+index 0287dd68..5f2a1d2d 100644
+Binary files a/public/icons/icon-512.png and b/public/icons/icon-512.png differ
+diff --git a/public/icons/mark.svg b/public/icons/mark.svg
+index d69dfad5..fc0cc48f 100644
+--- a/public/icons/mark.svg
++++ b/public/icons/mark.svg
+@@ -1 +1 @@
+-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96"><rect x="0" y="0" width="96" height="96" rx="22" fill="#070708" /><path d="M25.2 4.800000000000004 H66 L78 16.800000000000004 V83.99999999999999 A7.199999999999999 7.199999999999999 0 0 1 70.8 91.19999999999999 H25.2 A7.199999999999999 7.199999999999999 0 0 1 18 83.99999999999999 V12.000000000000004 A7.199999999999999 7.199999999999999 0 0 1 25.2 4.800000000000004 Z" fill="#F6F4EE"/><path d="M66 4.800000000000004 L78 16.800000000000004 L66 16.800000000000004 Z" fill="#EE5A3C"/><g transform="translate(36 36.5088) scale(0.24)"><path d="M50 8 C46 34 17 47 17 64 c0 11 8 19 18 19 3 0 6-1 8-3 l-5 16 h24 l-5-16 c2 2 5 3 8 3 10 0 18-8 18-19 0-17-29-30-33-56Z" fill="#161618"/></g></svg>
++<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96"><rect x="0" y="0" width="96" height="96" rx="22" fill="#070708" /><path d="M31.11111111111111 16 H61.33333333333334 L70.22222222222223 24.88888888888889 V74.66666666666667 A5.333333333333333 5.333333333333333 0 0 1 64.8888888888889 80.0 H31.11111111111111 A5.333333333333333 5.333333333333333 0 0 1 25.77777777777778 74.66666666666667 V21.333333333333332 A5.333333333333333 5.333333333333333 0 0 1 31.11111111111111 16 Z" fill="#F6F4EE"/><path d="M61.33333333333334 16 L70.22222222222223 24.88888888888889 L61.33333333333334 24.88888888888889 Z" fill="#EE5A3C"/><g transform="translate(39.111111111111114 39.488) scale(0.17777777777777778)"><path d="M50 8 C46 34 17 47 17 64 c0 11 8 19 18 19 3 0 6-1 8-3 l-5 16 h24 l-5-16 c2 2 5 3 8 3 10 0 18-8 18-19 0-17-29-30-33-56Z" fill="#161618"/></g></svg>
+diff --git a/src/screens/Home.tsx b/src/screens/Home.tsx
+index 2293bd62..48bdeb6d 100644
+--- a/src/screens/Home.tsx
++++ b/src/screens/Home.tsx
+@@ -34,21 +34,24 @@ export function Home({
+       {/* The top of the stack. The column is a full-screen scroll area, and the
+           login button reaches below the line it is clipped at. */}
+       <div style={{ position: 'absolute', left: 0, right: 0, top: 0, zIndex: 1 }}>
+-        <div style={{ position: 'absolute', left: 24, top: 40 }}>
+-          <CardMark size={27} />
+-        </div>
++        {/* The mark and the word are one row, and the word is centred in it.
++            Placed at a top of its own, the wordmark had to be measured against
++            the mark's box and drifted; a flex row gives both the same centre. */}
+         <div
+           style={{
+             position: 'absolute',
+-            left: 84,
+-            top: 66,
+-            fontSize: 13,
+-            fontWeight: 700,
+-            lineHeight: 1,
+-            letterSpacing: '0.22em',
++            left: 24,
++            top: 40,
++            height: 27,
++            display: 'flex',
++            alignItems: 'center',
++            gap: 33,
+           }}
+         >
+-          PALM POKER
++          <CardMark size={27} />
++          <div style={{ fontSize: 13, fontWeight: 700, lineHeight: 1, letterSpacing: '0.22em' }}>
++            PALM POKER
++          </div>
+         </div>
+         <button
+           type="button"
+diff --git a/src/screens/Me.tsx b/src/screens/Me.tsx
+index 1cddc92e..0eb07314 100644
+--- a/src/screens/Me.tsx
++++ b/src/screens/Me.tsx
+@@ -42,21 +42,23 @@ export function Me({
+     <div className="screen">
+       {/* The top of the stack: the column is a full-screen scroll area. */}
+       <div style={{ position: 'absolute', left: 0, right: 0, top: 0, zIndex: 1 }}>
+-        <div style={{ position: 'absolute', left: 24, top: 40 }}>
+-          <CardMark size={27} />
+-        </div>
++        {/* The mark and the word are one row, and the word is centred in it —
++            the same header 01 draws. */}
+         <div
+           style={{
+             position: 'absolute',
+-            left: 84,
+-            top: 66,
+-            fontSize: 13,
+-            fontWeight: 700,
+-            lineHeight: 1,
+-            letterSpacing: '0.22em',
++            left: 24,
++            top: 40,
++            height: 27,
++            display: 'flex',
++            alignItems: 'center',
++            gap: 33,
+           }}
+         >
+-          PALM POKER
++          <CardMark size={27} />
++          <div style={{ fontSize: 13, fontWeight: 700, lineHeight: 1, letterSpacing: '0.22em' }}>
++            PALM POKER
++          </div>
+         </div>
+       </div>
+ 
+diff --git a/src/screens/header.test.ts b/src/screens/header.test.ts
+new file mode 100644
+index 00000000..dbb0dc27
+--- /dev/null
++++ b/src/screens/header.test.ts
+@@ -0,0 +1,83 @@
++import { createElement, type ReactNode } from 'react'
++import { renderToStaticMarkup } from 'react-dom/server'
++import { describe, expect, it, vi } from 'vitest'
++import { CardMark } from '../ui/Card'
++import { Home } from './Home'
++import { Me } from './Me'
++
++// The column and the install bar read the browser's own install state through
++// `useSyncExternalStore`, which has no server snapshot and so cannot be rendered
++// here. Neither is part of the header, so both are reduced to what they wrap.
++vi.mock('../ui/HomeColumn', async () => {
++  const { createElement, Fragment } = await import('react')
++  const pass = ({ children }: { children?: ReactNode }) => createElement(Fragment, null, children)
++  return { HomeColumn: pass, CardSlot: pass }
++})
++vi.mock('../ui/Install', () => ({ InstallBar: () => null, INSTALL_BAR_H: 68 }))
++
++const noop = () => {}
++
++/** The opening tag of the element that starts at `index`. */
++function tagAt(markup: string, index: number): string {
++  return markup.slice(index, markup.indexOf('>', index) + 1)
++}
++
++/** An opening tag's inline style, as the declarations React wrote. */
++function styleOf(tag: string): Record<string, string> {
++  const inline = /style="([^"]*)"/.exec(tag)?.[1] ?? ''
++  return Object.fromEntries(
++    inline
++      .split(';')
++      .filter(Boolean)
++      .map((declaration) => declaration.split(':') as [string, string]),
++  )
++}
++
++const MARK = renderToStaticMarkup(createElement(CardMark, { size: 27 }))
++
++/**
++ * Both home screens draw the same header: the mark, the wordmark, and — on 01 —
++ * the way in. The wordmark used to be placed at a `top` of its own, measured
++ * against the mark's box, so the two centres could drift apart without anything
++ * failing. It is now a child of the row the mark fills, and the two centres are
++ * one number by construction; the browser is where that shows (designs/111 was
++ * checked against a 390x844 render), and what is pinned here is what the browser
++ * is given.
++ */
++describe.each([
++  ['01', renderToStaticMarkup(createElement(Home, {
++    busy: false,
++    error: null,
++    onContinue: noop,
++    onJoin: noop,
++  }))],
++  ['01m', renderToStaticMarkup(createElement(Me, {
++    stats: null,
++    onCreate: noop,
++    onJoin: noop,
++    onStats: noop,
++  }))],
++])('the header of %s', (_screen, markup) => {
++  const mark = markup.indexOf(MARK)
++
++  it('puts the mark and the wordmark in one row, 27 tall like the mark', () => {
++    expect(mark).toBeGreaterThan(-1)
++    const row = styleOf(tagAt(markup, markup.lastIndexOf('<div', mark)))
++    expect(row).toMatchObject({
++      position: 'absolute',
++      left: '24px',
++      top: '40px',
++      height: '27px',
++      display: 'flex',
++      'align-items': 'center',
++      // 24 + 27 + 33 = 84, the x design 01 draws the wordmark at.
++      gap: '33px',
++    })
++  })
++
++  it('gives the wordmark no height of its own', () => {
++    expect(markup.slice(mark + MARK.length)).toMatch(
++      /^<div style="font-size:13px;font-weight:700;line-height:1;letter-spacing:0\.22em">PALM POKER<\/div><\/div>/,
++    )
++  })
++})
