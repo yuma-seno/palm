@@ -1,0 +1,12 @@
+
+  VITE v8.4.2  ready in 1300 ms
+
+  ➜  Local:   http://localhost:5199/
+  ➜  Network: use --host to expose
+  ➜  Debug:   http://localhost:5199/__debug
+3:15:01 AM [vite] (client) hmr update /src/ui/HomeColumn.tsx
+3:15:40 AM [vite] (client) hmr update /src/ui/HomeColumn.tsx
+3:16:56 AM [vite] (client) hmr update /src/ui/HomeColumn.tsx
+3:18:20 AM [vite] (client) hmr update /src/ui/HomeColumn.tsx
+3:18:20 AM [vite] (client) hmr update /src/screens/Home.tsx
+3:18:20 AM [vite] (client) hmr update /src/screens/Me.tsx
