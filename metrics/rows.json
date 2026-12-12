@@ -16587,7 +16587,7 @@
   {
     "path": "sessions/issue-231/designer.json",
     "agent": "designer",
-    "messages": 131,
+    "messages": 135,
     "calls": 71,
     "failed": 2,
     "refused": 1,
@@ -16664,6 +16664,17 @@
           }
         },
         "started": "2026-12-12T20:38:35Z"
+      },
+      {
+        "compactions": 0,
+        "ended": "2026-12-12T21:37:27Z",
+        "ended_because": "failed",
+        "iterations": 0,
+        "loop_recoveries": 0,
+        "messages": 135,
+        "seconds": 2,
+        "server_calls": {},
+        "started": "2026-12-12T21:37:25Z"
       }
     ]
   },
