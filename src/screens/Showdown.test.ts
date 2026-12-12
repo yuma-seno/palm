@@ -41,7 +41,6 @@ const ended: TableState = {
   canAway: true,
   moveTo: null,
   nextDeal: null,
-  canAdvance: false,
 }
 
 const render = (state: TableState) =>
@@ -185,7 +184,9 @@ describe('the wait to the next hand the room deals', () => {
 
 describe('the hand a showdown leaves standing', () => {
   it('offers the next hand to the seat that won it', () => {
-    const markup = render({ ...ended, hasDealer: false, canAdvance: true })
+    // The room hands the winning seat the deal the same way it hands it to the
+    // dealer, so this is the field the screens already read.
+    const markup = render({ ...ended, hasDealer: false, dealer: { canDeal: true, canReveal: false } })
     expect(markup).toContain('あなたが次のハンドを配ります')
     expect(markup).toContain('次のハンドを配る')
   })

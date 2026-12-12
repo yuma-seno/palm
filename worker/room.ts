@@ -15,6 +15,7 @@ import {
   revealStreet,
   setAway,
   startHand,
+  startsFirstHand,
   vacateSeat,
   viewFor,
   type ActionType,
@@ -501,36 +502,36 @@ export class Room extends DurableObject<Env> {
 
   /**
    * The dealer's moves: deal a hand, open the street the betting closed, or close
-   * the table.
+   * the table. The socket's identity is checked against the room's own dealer, so
+   * a player who asks is refused and the game is left alone — except for the
+   * deals a seat holds: the first hand of a room that has no dealer
+   * (`startsFirstHand`), and the hand a showdown left standing, which is the
+   * winning seat's (`nextHandSeat`). There is nobody else to start either, and
+   * nothing else of the dealer's is a seat's to make.
    *
-   * Dealing is the one of them a seat may ask for. The room leaves a hand the
-   * showdown decided standing, and that hand is the winner's to start: the seat
-   * `nextHandSeat` names is listened to, and every other seat is refused — the
-   * press of the one person the table is waiting on is what deals the next hand.
-   * The dealer's own account keeps its authority: it deals every other hand a
-   * person has to start, and the room deals the rest itself.
-   *
-   * Opening a street and closing the table stay the dealer's. Asking for a move
-   * that is not due is refused and changes nothing, which is also what keeps a
-   * manual move from landing twice on the one the room has already made.
+   * The room deals and opens for itself, so the moves left to ask for by hand are
+   * the ones it never makes — the first hand of a room, and the one a showdown
+   * leaves standing. Asking for a move that is not due is refused and changes
+   * nothing, which is also what keeps a manual move from landing twice on the one
+   * the room has already made.
    */
   private async dealer(room: Stored, socket: WebSocket, action: unknown): Promise<void> {
+    const attachment = this.attachmentOf(socket)
+    const player = playerById(room.game, attachment.playerId)
+    const starting = action === 'deal' && startsFirstHand(room.game, player)
+    const advancing =
+      action === 'deal' && player !== null && nextHandSeat(room.game) === player.seat
+    if (!starting && !advancing && !this.isDealer(attachment.playerId)) {
+      return this.fail(socket, 'not_dealer')
+    }
     if (typeof action !== 'string' || !DEALER_ACTIONS.includes(action)) {
       return this.fail(socket, 'invalid_message')
     }
-    const attachment = this.attachmentOf(socket)
+    if (action === 'close') return this.closeRoom()
     if (action === 'deal') {
-      const advance = nextHandSeat(room.game)
-      const winner = advance !== null && advance === attachment.seat
-      if (!winner && !this.isDealer(attachment.playerId)) return this.fail(socket, 'not_dealer')
       if (!(await this.deal(room))) return this.fail(socket, 'wrong_phase')
       return
     }
-
-    if (!this.isDealer(attachment.playerId)) return this.fail(socket, 'not_dealer')
-    // The dealer's way out is the table's: it never held a seat, so leaving does
-    // not empty one — the table it opened is what closes.
-    if (action === 'close') return this.closeRoom()
     if (!(await this.open(room))) return this.fail(socket, 'nothing_to_reveal')
   }
 
@@ -598,10 +599,10 @@ export class Room extends DurableObject<Env> {
   }
 
   /**
-   * The wait the room runs to the next hand it deals itself: the change it is
-   * measured from, and the moment its own timer deals. The alarm and the bar on
-   * the showdown screen are both read from this one figure, so the bar ends when
-   * the hand is dealt rather than on a length of its own.
+   * The wait the room runs to the hand it deals itself: the change it is measured
+   * from, and the moment its own timer deals. The alarm and the bar on the
+   * showdown screen are both read from this one figure, so the bar ends when the
+   * hand is dealt rather than on a length of its own.
    */
   private nextDeal(room: Stored): NextDeal | null {
     if (!dealsItself(room.game)) return null

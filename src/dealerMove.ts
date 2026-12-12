@@ -1,13 +1,14 @@
 /**
  * The dealer's two moves, and the words the screens offer them with.
  *
- * One vocabulary for every place a hand is started from: the board
- * (`screens/Dealer.tsx`), the phone that took the dealer's own seat
- * (`screens/SeatWait`, `Showdown` and `Table`), and the wire (`room.ts` sends the
- * same two names). They have to agree — it is the same hand being dealt from a
- * smaller screen — so the choice of move and its label are made here rather than
- * in each of them. The seat that won a showdown deals with `nextHand` too: after
- * a hand the two compared, the deal is that seat's and not the dealer's.
+ * One vocabulary for three places: the board (`screens/Dealer.tsx`), the phones
+ * that may make them (`screens/SeatWait`, `Showdown` and `Table`), and the wire
+ * (`room.ts` sends the same two names). They have to agree — it is the same hand
+ * being dealt from a smaller screen — so the choice of move and its label are
+ * made here rather than in each of them. The screens ask this of whatever moves
+ * the connection holds, which is the dealer's on the board and on its own phone,
+ * a seat's first deal in a room with no dealer, and the deal of the hand a
+ * showdown left standing, which belongs to the seat that won it.
  */
 import type { Phase } from './game'
 import type { DealerAction } from './room'
@@ -20,15 +21,10 @@ export interface DealerMove {
 }
 
 /**
- * Dealing the next hand, in the words every screen offers it with: the dealer's,
- * and the one the seat that won the showdown presses.
- */
-export const nextHand: DealerMove = { move: 'deal', label: '次のハンドを配る' }
-
-/**
  * What the dealer may do next, or null when there is nothing to do. `may` is
  * either the player's own `dealer` field (`ClientState.dealer`, non-null for the
- * one seat holding the room's account) or the board's `canDeal`/`awaitingReveal`,
+ * seats that may make these moves: the room's dealer, and any seat of a room with
+ * no dealer until its first hand is dealt) or the board's `canDeal`/`awaitingReveal`,
  * which say the same two things.
  *
  * Opening a closed street comes before dealing the next hand: the hand in front
@@ -40,6 +36,6 @@ export function dealerMove(
 ): DealerMove | null {
   if (may === null) return null
   if (may.canReveal) return { move: 'reveal', label: '場を開く' }
-  if (may.canDeal) return phase === 'showdown' ? nextHand : { move: 'deal', label: '配る' }
+  if (may.canDeal) return { move: 'deal', label: phase === 'showdown' ? '次のハンドを配る' : '配る' }
   return null
 }

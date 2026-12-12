@@ -25,14 +25,15 @@ export interface WireState {
   canAway: boolean
   /** The seat this player asked to move to, waiting for the next deal; null when nothing is. */
   moveTo: number | null
-  /** The dealer's moves, for the one seat whose account is the room's dealer. */
+  /**
+   * The moves this connection may make by hand: the dealer's, a seat's first
+   * deal, and the deal of the hand a showdown left standing (the winning seat's).
+   */
   dealer: { canDeal: boolean; canReveal: boolean } | null
   /** Whether the room is run by a dealer: false for the table that deals itself. */
   hasDealer: boolean
-  /** The room's own wait to the next hand, or null when a person starts it. */
+  /** The room's own wait to the hand it deals itself, or null when a person starts it. */
   nextDeal: NextDeal | null
-  /** Whether this seat is the one that deals the next hand. */
-  canAdvance: boolean
 }
 
 /**

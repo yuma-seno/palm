@@ -7,7 +7,7 @@ import { LiveEdge } from '../ui/LiveEdge'
 import { Pill } from '../ui/Pill'
 import { x, y } from '../ui/design'
 import { countdownFraction } from '../countdown'
-import { dealerMove, nextHand, type DealerAction, type DealerMove } from '../dealerMove'
+import { dealerMove, type DealerAction, type DealerMove } from '../dealerMove'
 import { formatAmount, formatSigned, MIN_PLAYERS, type NextDeal, type TableState } from '../game'
 
 /**
@@ -116,8 +116,9 @@ export function Showdown({
 }) {
   const delta = state.delta
   // Who starts the next hand. The room waits for a person after a showdown, and
-  // in a room with no dealer that person is the seat that won it.
-  const move = dealerMove(state.dealer, state.phase) ?? (state.canAdvance ? nextHand : null)
+  // in a room with no dealer that person is the seat that won it — the room sends
+  // it the deal the same way it sends the dealer's.
+  const move = dealerMove(state.dealer, state.phase)
   // The board cards this hand was made of. The room names a hand only at the
   // showdown it read, so a pot won by folds — a board and no 役 — has nothing on
   // the board to point at.

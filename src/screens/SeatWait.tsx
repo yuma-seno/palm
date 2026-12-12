@@ -14,8 +14,10 @@ import { MIN_PLAYERS, type TableState } from '../game'
  * screen that says you are in the room is the same picture as the one that put
  * you there.
  *
- * The dealer's own phone deals from here too: a waiting hand is on this screen,
- * so this is where the deal button belongs for the one seat that may start it.
+ * The first hand is dealt from here too: a waiting table is on this screen, so
+ * this is where the deal button belongs — for the dealer's own seat, and for any
+ * seat of a room that has no dealer, which is the room with nobody else to start
+ * it.
  */
 export function SeatWait({
   state,
@@ -90,11 +92,12 @@ export function SeatWait({
       >
         {seated === null ? '' : `${seated + 1}番に着席しました`}
       </div>
-      {/* A room with no dealer has nobody to wait for, so the line names the
-          room's own condition rather than a person who is not there (designs/142
-          §4): it deals itself as soon as two seats hold someone with chips who has
-          not stepped away — `canDeal` in game/engine.ts — and not when every one
-          of the ten is filled. */}
+      {/* The line names this seat's own condition rather than a person who may not
+          be there (designs/142 §4). A room with no dealer has nobody to wait for:
+          its first hand is the table's to start, so the seat holding the deal is
+          told so, and every other seat is told how many make it dealable — two
+          seats with someone in them who has not stepped away, `canDeal` in
+          game/engine.ts, and not every one of the ten. */}
       <div
         style={{
           position: 'absolute',
@@ -110,12 +113,10 @@ export function SeatWait({
           ? // The seat is back and the ring includes it, but nothing is dealt
             // until the big blind reaches it.
             'BBが回ると配られます'
-          : !state.hasDealer
-            ? `${MIN_PLAYERS} 人そろうと自動ではじまります`
-            : state.dealer === null
-            ? 'ディーラーがはじめるのを待っています'
-            : move !== null
-              ? 'あなたが配ります'
+          : move !== null
+            ? 'あなたが配ります'
+            : state.hasDealer && state.dealer === null
+              ? 'ディーラーがはじめるのを待っています'
               : `${MIN_PLAYERS} 人からはじめられます`}
       </div>
       <div

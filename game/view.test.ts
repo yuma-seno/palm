@@ -105,7 +105,6 @@ describe('the state a client is sent', () => {
       'bet',
       'bigBlind',
       'callAmount',
-      'canAdvance',
       'canAway',
       'community',
       'currentBet',
@@ -190,7 +189,6 @@ describe('the state a client is sent', () => {
       canAway: false,
       moveTo: null,
       nextDeal: null,
-      canAdvance: false,
     })
 
     const joined = joinSeat(game, 2, null)
@@ -254,17 +252,25 @@ describe('the state a client is sent', () => {
     expect(body).not.toContain('host')
   })
 
-  it('offers no dealer’s moves at a dealerless table, even to the identity that made it', () => {
-    // The creator of a dealerless room sits down like anybody else, and its
-    // phone is offered nothing: the room has no dealer to be one.
+  it('offers the first deal at a dealerless table, and no dealer’s move after it', () => {
+    // A dealerless room has no dealer to be, so the room's first hand — the one
+    // it does not deal itself — is offered to the seats in it, whoever made the
+    // room. The reveal is never a seat's, and neither is any hand after that one.
     const game = createGame({ roomId: 'room', mode: 'dealerless', dealer: 'host' })
     const host = joinSeat(game, 0, 'host')
     if (!host.ok) throw new Error(host.code)
     const player = joinSeat(host.game, 1, 'player-1')
     if (!player.ok) throw new Error(player.code)
 
-    expect(viewFor(player.game, 0)).toMatchObject({ hasDealer: false, dealer: null })
-    expect(viewFor(player.game, 1).dealer).toBeNull()
+    expect(viewFor(player.game, 0)).toMatchObject({
+      hasDealer: false,
+      dealer: { canDeal: true, canReveal: false },
+    })
+    expect(viewFor(player.game, 1).dealer).toEqual({ canDeal: true, canReveal: false })
+
+    const dealt = startHand(player.game, lowRandom)
+    expect(viewFor(dealt, 0).dealer).toBeNull()
+    expect(viewFor(dealt, 1).dealer).toBeNull()
   })
 
   it('offers the dealer’s moves to the dealer’s own seat and to no other', () => {
@@ -326,11 +332,12 @@ describe('the showdown a client is sent', () => {
   it('hands the next hand to the seat that won it, and to nobody else', () => {
     const game = toShowdown()
     // A seat flushes the board and the other holds a pair: one winner, and the
-    // next hand waits on that seat's press.
-    expect(viewFor(game, 0).canAdvance).toBe(true)
-    expect(viewFor(game, 1).canAdvance).toBe(false)
-    // A spectator holds no seat, so there is nothing for it to advance.
-    expect(viewFor(game, null).canAdvance).toBe(false)
+    // next hand waits on that seat's press — the room sends it the deal the way
+    // it sends the dealer's, and tells no other seat about one.
+    expect(viewFor(game, 0).dealer).toEqual({ canDeal: true, canReveal: false })
+    expect(viewFor(game, 1).dealer).toBeNull()
+    // A spectator holds no seat, so it is offered nothing to press.
+    expect(viewFor(game, null).dealer).toBeNull()
   })
 
   it('has no hand to name when everyone else folded', () => {
