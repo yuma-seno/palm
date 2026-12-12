@@ -67,6 +67,7 @@ const idle: TableState = {
   roomId: '7QF2',
   phase: 'preflop',
   seat: 3,
+  hand: 3,
   seats: 10,
   taken: [false, false, true, true, false, false, false, false, false, false],
   hasDealer: false,
@@ -267,6 +268,7 @@ const screens: Record<string, ReactNode> = {
       state={{ ...idle, phase: 'waiting', post: null, toAct: null }}
       {...dealerMoves}
       onClose={noop}
+      onAway={noop}
       onLeave={noop}
     />
   ),
@@ -279,6 +281,7 @@ const screens: Record<string, ReactNode> = {
       {...dealerMoves}
       sheet
       onClose={noop}
+      onAway={noop}
       onLeave={noop}
     />
   ),
@@ -290,6 +293,7 @@ const screens: Record<string, ReactNode> = {
       state={{ ...idle, phase: 'waiting', post: null, toAct: null, waitingForBigBlind: true }}
       {...dealerMoves}
       onClose={noop}
+      onAway={noop}
       onLeave={noop}
     />
   ),
@@ -299,6 +303,7 @@ const screens: Record<string, ReactNode> = {
       {...dealerMoves}
       armed
       onClose={noop}
+      onAway={noop}
       onLeave={noop}
     />
   ),
@@ -316,6 +321,19 @@ const screens: Record<string, ReactNode> = {
       }}
       {...dealerMoves}
       onClose={noop}
+      onAway={noop}
+      onLeave={noop}
+    />
+  ),
+  // 04g is 04 for a seat that stepped away and is waiting out the hands: the room
+  // has too few players to deal to, so its table is not drawn either, and the line
+  // under the ring is the one press that brings the seat back.
+  '04g': (
+    <SeatWait
+      state={{ ...idle, phase: 'waiting', post: null, toAct: null, away: true }}
+      {...dealerMoves}
+      onClose={noop}
+      onAway={noop}
       onLeave={noop}
     />
   ),
@@ -326,6 +344,7 @@ const screens: Record<string, ReactNode> = {
       armed
       warnLostSeat
       onClose={noop}
+      onAway={noop}
       onLeave={noop}
     />
   ),
@@ -342,6 +361,7 @@ const screens: Record<string, ReactNode> = {
       }}
       {...dealerMoves}
       onClose={noop}
+      onAway={noop}
       onLeave={noop}
     />
   ),
@@ -359,6 +379,7 @@ const screens: Record<string, ReactNode> = {
       }}
       {...dealerMoves}
       onClose={noop}
+      onAway={noop}
       onLeave={noop}
     />
   ),

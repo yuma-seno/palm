@@ -25,6 +25,11 @@ import { MIN_PLAYERS, type TableState } from '../game'
  * it. The way out is here twice: the seat's, and the table's — a room with no
  * board has no other screen to disband from (`waitingForPlayers` in
  * game/engine.ts lets a seat ask it).
+ *
+ * A room falls back to this screen when too few players are left to deal to, and
+ * that is where a seat that stepped away is waiting too: the table and the
+ * showdown are the screens that offer 復席, and neither is drawn on this phase, so
+ * the line under the ring carries it (`onAway`).
  */
 export function SeatWait({
   state,
@@ -32,6 +37,7 @@ export function SeatWait({
   onDealerMove,
   onLeave,
   onClose,
+  onAway,
   warnLostSeat = false,
   armed = false,
   sheet = false,
@@ -43,6 +49,12 @@ export function SeatWait({
   onLeave: () => void
   /** Disband the room: what the dealer's board does instead of leaving a seat. */
   onClose: () => void
+  /**
+   * Step away from the seat, or come back to it. A seat that stepped away waits
+   * the hands out on this screen when the room is short of players, and the table
+   * and the showdown — the two screens that carry 復席 — are not drawn here.
+   */
+  onAway: (away: boolean) => void
   warnLostSeat?: boolean
   /** Dev gallery only: show the way out already asking. */
   armed?: boolean
@@ -120,15 +132,34 @@ export function SeatWait({
           color: 'var(--fg-64)',
         }}
       >
-        {state.waitingForBigBlind
-          ? // The seat is back and the ring includes it, but nothing is dealt
-            // until the big blind reaches it.
-            'BBが回ると配られます'
-          : move !== null
-            ? 'あなたが配ります'
-            : state.hasDealer && state.dealer === null
-              ? 'ディーラーがはじめるのを待っています'
-              : `${MIN_PLAYERS} 人からはじめられます`}
+        {state.away ? (
+          // Away, and this is the only screen the room draws it: the way back is
+          // here or it is nowhere, and without it the seat could not be dealt to
+          // again — the room has no other press that brings it back.
+          <button
+            type="button"
+            onClick={() => onAway(false)}
+            style={{
+              padding: '6px 24px',
+              fontSize: 13,
+              lineHeight: 1,
+              letterSpacing: '0.08em',
+              color: 'var(--fg)',
+            }}
+          >
+            復席
+          </button>
+        ) : state.waitingForBigBlind ? (
+          // The seat is back and the ring includes it, but nothing is dealt
+          // until the big blind reaches it.
+          'BBが回ると配られます'
+        ) : move !== null ? (
+          'あなたが配ります'
+        ) : state.hasDealer && state.dealer === null ? (
+          'ディーラーがはじめるのを待っています'
+        ) : (
+          `${MIN_PLAYERS} 人からはじめられます`
+        )}
       </div>
       <div
         style={{

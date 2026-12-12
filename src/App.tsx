@@ -258,9 +258,11 @@ function RoomRoute({ code, session }: { code: string; session: Session | null })
 
   // Walking out of a room this player dealt into is what the top's account
   // offer is for; walking out of one they never sat down in is the same as
-  // closing the app, and leaves no invitation behind.
+  // closing the app, and leaves no invitation behind. The room's hand count is
+  // what says which, not the phase: a room that has played hands and one that has
+  // not are both waiting for people between them.
   const leave = () => {
-    if (state !== null && state.seat !== null && state.phase !== 'waiting') markAfterGame()
+    if (state !== null && state.seat !== null && state.hand > 0) markAfterGame()
     // The room is told before the socket goes: a socket that merely closes keeps
     // its seat for a reconnect, and a player leaving is not coming back to it.
     leaveRoom()
@@ -324,6 +326,7 @@ function RoomRoute({ code, session }: { code: string; session: Session | null })
         onDealerMove={dealerAction}
         onLeave={leave}
         onClose={closeRoom}
+        onAway={setAway}
         warnLostSeat={seatNotComingBack}
       />
     )

@@ -36,6 +36,7 @@ test('a signed-in player reaches the room with the token in the query string', a
       roomId: 'demo',
       phase: 'waiting',
       seat: null,
+      hand: 0,
       seats: 10,
       taken: [false, false, false, false, false, false, false, false, false, false],
       hasDealer: false,

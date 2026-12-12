@@ -12,6 +12,7 @@ const dealt: TableState = {
   roomId: '7QF2',
   phase: 'preflop',
   seat: 3,
+  hand: 1,
   seats: 10,
   taken: [false, false, false, true, false, false, false, false, false, false],
   hasDealer: false,

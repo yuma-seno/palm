@@ -14,6 +14,7 @@ const waiting: TableState = {
   roomId: '7QF2',
   phase: 'waiting',
   seat: 2,
+  hand: 0,
   seats: 10,
   taken: [false, false, true, false, false, false, false, false, false, false],
   hasDealer: false,
@@ -51,6 +52,7 @@ const html = (state: TableState, sheet = false) =>
       onDealerMove: () => undefined,
       onLeave: () => undefined,
       onClose: () => undefined,
+      onAway: () => undefined,
       sheet,
     }),
   )
@@ -141,6 +143,18 @@ describe('waiting for the deal', () => {
     expect(html({ ...waiting, taken: [true, true, true, ...waiting.taken.slice(3)] })).toContain(
       '3人が着席',
     )
+  })
+
+  it('brings a seat that stepped away back, on the one screen the room draws', () => {
+    // A room that fell back to the wait because too few players are left draws no
+    // table and no showdown, and both of those are where 復席 lives. Without it
+    // here the seat could not be dealt to again, so the line under the ring is the
+    // press that brings it back.
+    expect(html(waiting)).not.toContain('復席')
+    const away = html({ ...waiting, away: true })
+    expect(away).toContain('復席')
+    // The seat's own condition, rather than the room's: what it has to do first.
+    expect(away).not.toContain('人からはじめられます')
   })
 
   it('offers to disband the room beside the way out of the seat', () => {

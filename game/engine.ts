@@ -680,6 +680,12 @@ export interface ClientState {
    */
   phase: Phase
   seat: number | null
+  /**
+   * How many hands this room has dealt: zero until the first one is out. The one
+   * fact a screen cannot read off `phase`, because a room that has played hands
+   * and one that has not are both waiting for people between them.
+   */
+  hand: number
   /** How many seats this room has: the seat numbers this client may ask for. */
   seats: number
   /**
@@ -835,6 +841,7 @@ export function viewFor(
     // for people, and the code and QR the wait shows are what it is waiting with.
     phase: waitingForPlayers(game) ? 'waiting' : game.phase,
     seat: player === null ? null : player.seat,
+    hand: game.hand,
     seats: game.seats,
     taken: Array.from({ length: game.seats }, (_, index) => playerAt(game, index) !== null),
     hasDealer: game.dealer !== null,

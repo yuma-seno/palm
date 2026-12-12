@@ -1246,6 +1246,34 @@ test('a room left with one player shows that seat the waiting screen', async () 
   })
 })
 
+test('a seat that stepped away is brought back from the waiting screen', async () => {
+  const { dealer, table } = await dealerTable(2)
+  await until(dealer, (m) => m.state?.canDeal === true)
+  dealer.send({ type: 'dealer', action: 'deal' })
+  await until(table[0], (m) => m.state?.phase === 'preflop')
+
+  // Heads-up, the button folds and the hand is settled with both seats still
+  // here: the result stands, and the room waits on it for the next deal.
+  await act(table[0], { action: 'fold' })
+  await until(table[1], (m) => m.state?.phase === 'showdown')
+
+  // One seat steps away, and now there is one player to deal to: the room falls
+  // back to the wait. Neither the table nor the showdown is drawn on that phase,
+  // and those are the two screens that carry 復席 — so the way back has to be the
+  // wait's own, or the seat cannot be dealt to again.
+  const awayMark = table[1].log.length
+  table[1].send({ type: 'away', away: true })
+  const stepped = await until(table[1], (m) => m.state?.away === true, awayMark)
+  expect(stepped.state?.phase).toBe('waiting')
+
+  const backMark = table[1].log.length
+  table[1].send({ type: 'away', away: false })
+  const back = await until(table[1], (m) => m.state?.away === false, backMark)
+  // Back in the ring there are two players to deal to again, so the hand the room
+  // settled is the screen it is sent: it is still standing, nothing dealt over it.
+  expect(back.state?.phase).toBe('showdown')
+})
+
 test('a table one player is left at is not dealt to', async () => {
   const host = await register('Host')
   const code = await newRoom(host.body.token, { smallBlind: 5, bigBlind: 10, seats: 3 })
