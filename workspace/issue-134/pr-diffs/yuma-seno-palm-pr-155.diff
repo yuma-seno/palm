@@ -266,10 +266,10 @@ index b9e67617..18074767 100644
          // otherwise start has nothing to reach.
 diff --git a/src/screens/SeatWait.test.ts b/src/screens/SeatWait.test.ts
 new file mode 100644
-index 00000000..62b0c651
+index 00000000..4823ceb9
 --- /dev/null
 +++ b/src/screens/SeatWait.test.ts
-@@ -0,0 +1,78 @@
+@@ -0,0 +1,80 @@
 +import { createElement } from 'react'
 +import { renderToStaticMarkup } from 'react-dom/server'
 +import { describe, expect, it } from 'vitest'
@@ -331,10 +331,12 @@ index 00000000..62b0c651
 +  it('makes an empty seat a way to move, not a way to sit down', () => {
 +    const markup = html(waiting)
 +    // An empty seat is pressable; the seat this device holds is drawn as the
-+    // paper it is sitting on, and pressing it stays where it is.
++    // paper it is sitting on, and stays unpressed — the room refuses a move to
++    // the seat you are in, so offering it here would ask for nothing.
 +    expect(seatTag(markup, 4)).not.toContain('disabled')
 +    expect(seatTag(markup, 5)).not.toContain('disabled')
 +    expect(seatTag(markup, 3)).toContain('background:var(--fg)')
++    expect(seatTag(markup, 3)).toContain('disabled')
 +  })
 +
 +  it('rings the seat a waiting move asked for', () => {
@@ -794,10 +796,10 @@ index 00000000..44e8d332
 +}
 diff --git a/src/table/MoveSheet.tsx b/src/table/MoveSheet.tsx
 new file mode 100644
-index 00000000..76d5227a
+index 00000000..aa5fe902
 --- /dev/null
 +++ b/src/table/MoveSheet.tsx
-@@ -0,0 +1,130 @@
+@@ -0,0 +1,131 @@
 +import { useState } from 'react'
 +import { SeatMap } from './SeatMap'
 +import { moveWords } from './move'
@@ -836,7 +838,7 @@ index 00000000..76d5227a
 +  // Opening on the request that is already waiting says what the next deal will
 +  // do; opening with none says where you are, which is not an action.
 +  const [chosen, setChosen] = useState(moveTo ?? seat)
-+  const words = moveWords({ chosen, seat, taken, isTurn })
++  const words = moveWords({ chosen, seat, taken, isTurn, pending: moveTo })
 +
 +  return (
 +    <>
@@ -880,6 +882,7 @@ index 00000000..76d5227a
 +        chosen={chosen}
 +        onChoose={setChosen}
 +        plate
++        stayPressable
 +      />
 +
 +      <div
@@ -1023,10 +1026,10 @@ index 00000000..66f8c1fd
 +}
 diff --git a/src/table/SeatMap.test.ts b/src/table/SeatMap.test.ts
 new file mode 100644
-index 00000000..61bb05db
+index 00000000..0cbbfc0e
 --- /dev/null
 +++ b/src/table/SeatMap.test.ts
-@@ -0,0 +1,75 @@
+@@ -0,0 +1,83 @@
 +import { createElement } from 'react'
 +import { renderToStaticMarkup } from 'react-dom/server'
 +import { describe, expect, it } from 'vitest'
@@ -1042,7 +1045,7 @@ index 00000000..61bb05db
 +  renderToStaticMarkup(
 +    createElement(SeatMap, {
 +      seats: 6,
-+      taken: [false, true, false, false, false, false],
++      taken: [false, true, true, false, false, false],
 +      mine: 2,
 +      chosen: 4,
 +      ...props,
@@ -1085,12 +1088,20 @@ index 00000000..61bb05db
 +    expect(seatTag(markup(), 1)).toContain('width:44px;height:44px')
 +  })
 +
-+  it('lets this device press its own seat but not somebody else’s', () => {
-+    // On the move sheet the seat you hold is the way to say "stay here", so it
-+    // is pressable; the taken seat beside it is not.
-+    const pressable = markup({ onChoose: () => undefined })
-+    expect(seatTag(pressable, 3)).not.toContain('disabled')
-+    expect(seatTag(pressable, 2)).toContain('disabled')
++  it('lets this device press its own seat only where that means “stay”', () => {
++    // On the move sheet the seat you hold is the way to say "stay here", so it is
++    // pressable there.
++    const sheet = markup({ onChoose: () => undefined, stayPressable: true })
++    expect(seatTag(sheet, 3)).not.toContain('disabled')
++    expect(seatTag(sheet, 2)).toContain('disabled')
++  })
++
++  it('leaves the seat this device holds alone everywhere else', () => {
++    // The room refuses a move to the seat you are sitting in, so a ring that
++    // offered it would answer nothing. The waiting screen draws the same ring.
++    const ring = markup({ onChoose: () => undefined })
++    expect(seatTag(ring, 3)).toContain('disabled')
++    expect(seatTag(ring, 1)).not.toContain('disabled')
 +  })
 +
 +  it('draws the move sheet’s plate on the seat ring and filled', () => {
@@ -1103,7 +1114,7 @@ index 00000000..61bb05db
 +  })
 +})
 diff --git a/src/table/SeatMap.tsx b/src/table/SeatMap.tsx
-index 1c5d101c..04f2e6cd 100644
+index 1c5d101c..34ae28b9 100644
 --- a/src/table/SeatMap.tsx
 +++ b/src/table/SeatMap.tsx
 @@ -1,4 +1,4 @@
@@ -1140,11 +1151,12 @@ index 1c5d101c..04f2e6cd 100644
   */
  export function SeatMap({
    seats,
-@@ -24,35 +32,40 @@ export function SeatMap({
+@@ -24,35 +32,48 @@ export function SeatMap({
    mine,
    chosen,
    onChoose,
 +  plate = false,
++  stayPressable = false,
  }: {
    seats: number
    taken: boolean[]
@@ -1156,6 +1168,13 @@ index 1c5d101c..04f2e6cd 100644
    onChoose?: (seat: number) => void
 +  /** Draw the oval as the move sheet's plate: filled, and on the ring's centre. */
 +  plate?: boolean
++  /**
++   * Whether the seat this device already holds can be chosen, which on the move
++   * sheet is how "stay here" is said. It is off everywhere else: the room refuses
++   * a move to the seat you are sitting in, so pressing it there asks for
++   * something that is dropped without an answer.
++   */
++  stayPressable?: boolean
  }) {
 +  const oval = plate ? PLATE : TABLE
    return (
@@ -1190,13 +1209,13 @@ index 1c5d101c..04f2e6cd 100644
            borderRadius: '50%',
            border: '1px solid rgba(246, 244, 238, 0.05)',
          }}
-@@ -62,11 +75,14 @@ export function SeatMap({
+@@ -62,11 +83,14 @@ export function SeatMap({
          const isMine = mine === seat
          const isChosen = chosen === seat
          const held = taken[seat] === true
-+        // The seat this device already holds is the one way to say "stay where I
-+        // am", so it stays pressable; somebody else's seat is not pressable.
-+        const pressable = onChoose !== undefined && (!held || isMine)
++        // The seat this device already holds is pressable only where pressing it
++        // means "stay": a move to the seat you are in is refused by the room.
++        const pressable = onChoose !== undefined && (!held || (isMine && stayPressable))
          return (
            <button
              key={seat}
@@ -1206,7 +1225,7 @@ index 1c5d101c..04f2e6cd 100644
              aria-label={`${seat + 1}番`}
              aria-pressed={isMine || isChosen}
              onPointerDown={() => onChoose?.(seat)}
-@@ -74,22 +90,40 @@ export function SeatMap({
+@@ -74,22 +98,40 @@ export function SeatMap({
                position: 'absolute',
                left: x(point.x),
                top: y(point.y),
@@ -1261,10 +1280,10 @@ index 1c5d101c..04f2e6cd 100644
              {seat + 1}
 diff --git a/src/table/move.test.ts b/src/table/move.test.ts
 new file mode 100644
-index 00000000..6c0b7d95
+index 00000000..63a90381
 --- /dev/null
 +++ b/src/table/move.test.ts
-@@ -0,0 +1,42 @@
+@@ -0,0 +1,49 @@
 +import { describe, expect, it } from 'vitest'
 +import { moveWords } from './move'
 +
@@ -1306,13 +1325,20 @@ index 00000000..6c0b7d95
 +  it('leaves the plain answer in the ground’s grey', () => {
 +    expect(words(4).noteAccent).toBe(false)
 +  })
++
++  it('does not ask again for the seat a move is already waiting for', () => {
++    // There is no way to take a waiting request back yet, so the pill says what
++    // is waiting rather than offering a press that would change nothing.
++    expect(words(4, { pending: 4 })).toMatchObject({ label: '5番へ移動', enabled: false })
++    expect(words(5, { pending: 4 })).toMatchObject({ label: '6番へ移動', enabled: true })
++  })
 +})
 diff --git a/src/table/move.ts b/src/table/move.ts
 new file mode 100644
-index 00000000..ea0d17ff
+index 00000000..1f21d252
 --- /dev/null
 +++ b/src/table/move.ts
-@@ -0,0 +1,44 @@
+@@ -0,0 +1,51 @@
 +/**
 + * What the move sheet says under its ring (designs/134, palm-seat-move): one pill
 + * and one line.
@@ -1338,6 +1364,7 @@ index 00000000..ea0d17ff
 +  seat,
 +  taken,
 +  isTurn,
++  pending = null,
 +}: {
 +  /** The seat the sheet has under the finger. */
 +  chosen: number
@@ -1347,12 +1374,18 @@ index 00000000..ea0d17ff
 +  taken: boolean[]
 +  /** This seat is the one to act. */
 +  isTurn: boolean
++  /** The seat a move is already waiting for, if one is. */
++  pending?: number | null
 +}): MoveWords {
 +  const staying = chosen === seat
 +  const occupied = !staying && taken[chosen] === true
++  // The room has no way to take a waiting request back, so asking for the same
++  // seat again would change nothing: the pill says what is waiting and stays
++  // where it is until the request can be withdrawn.
++  const asked = !staying && !occupied && chosen === pending
 +  return {
 +    label: staying ? '今の席です' : occupied ? 'その席は埋まっています' : `${chosen + 1}番へ移動`,
-+    enabled: !staying && !occupied,
++    enabled: !staying && !occupied && !asked,
 +    note: isTurn ? 'あなたの番です' : occupied ? 'その席は埋まっています' : '次のハンドから',
 +    noteAccent: isTurn || occupied,
 +  }
