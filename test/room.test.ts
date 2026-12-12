@@ -1134,8 +1134,9 @@ test('a player who leaves gives the seat up at once', async () => {
  */
 async function cleanedOutRoom(): Promise<{
   code: string
-  /** The seat that lost the hand: its connection, its account and its number. */
-  loser: { client: Client; token: string; seat: number }
+  /** The seat that lost the hand: its connection, its account, its number and the
+   * state the room settled it on. */
+  loser: { client: Client; token: string; seat: number; state: WireState }
 }> {
   const host = await register('Host')
   const code = await newRoom(host.body.token, {
@@ -1162,11 +1163,16 @@ async function cleanedOutRoom(): Promise<{
     table.map((client) => until(client, (m) => m.state?.phase === 'preflop')),
   )
   expect(dealt.map((message) => message.state?.isTurn)).toEqual([true, false])
-  await act(table[0], { action: 'call' })
 
   // Both are all-in, so the room deals the board out itself and settles the hand.
+  // One seat is left with chips and the other with none, which is one player to
+  // deal to: the room is on its wait, the screen the cleaned-out seat is asked on.
+  // The mark is taken before the call, because the answer to it can already be the
+  // hand's end.
+  const marks = table.map((client) => client.log.length)
+  await act(table[0], { action: 'call' })
   const settledStates = await Promise.all(
-    table.map((client) => until(client, (m) => m.state?.phase === 'showdown')),
+    table.map((client, seat) => until(client, (m) => m.state?.phase === 'waiting', marks[seat])),
   )
   const cleanedAt = settledStates.findIndex((message) => message.state?.stack === 0)
   expect(cleanedAt).toBeGreaterThanOrEqual(0)
@@ -1176,9 +1182,32 @@ async function cleanedOutRoom(): Promise<{
 
   return {
     code,
-    loser: { client: table[cleanedAt], token: guests[cleanedAt].token, seat },
+    loser: {
+      client: table[cleanedAt],
+      token: guests[cleanedAt].token,
+      seat,
+      state: settledStates[cleanedAt].state as WireState,
+    },
   }
 }
+
+test('a cleaned-out seat is asked on the waiting screen, and buying back in fills the table', async () => {
+  const { loser } = await cleanedOutRoom()
+
+  // The hand that took this seat's chips is the one that took the room down to a
+  // single player to deal to, so the room fell back to the wait — and this seat is
+  // one of the people it is waiting for. The choice it is asked there is the one
+  // the table and the showdown ask; without it the room would wait for a seat
+  // nobody had asked anything.
+  expect(loser.state).toMatchObject({ phase: 'waiting', busted: true, stack: 0 })
+
+  const mark = loser.client.log.length
+  loser.client.send({ type: 'revive' })
+  const back = await until(loser.client, (m) => m.state?.busted === false, mark)
+  // Two players to deal to again, so the room is no longer waiting for people: it
+  // is back on the hand it settled, with this seat's stack bought back in.
+  expect(back.state).toMatchObject({ phase: 'showdown', stack: 2000 })
+})
 
 test('a seat that has been cleaned out buys back in for the room’s own stack', async () => {
   const { loser } = await cleanedOutRoom()
@@ -1265,6 +1294,113 @@ test('the dealer closing the table tells every player and ends the room', async 
 
   const again = await open((await register('Carol')).body.token, code)
   expect(await until(again, (m) => m.type === 'room_closed')).toEqual({ type: 'room_closed' })
+})
+
+test('a waiting room is disbanded from a seat, whoever is dealing it', async () => {
+  const host = await register('Host')
+  const code = await newRoom(host.body.token, { smallBlind: 5, bigBlind: 10, seats: 2 })
+  const dealer = await open<DealerWire>(host.body.token, code, 'dealer')
+  await until(dealer, () => true)
+
+  const table: Client[] = []
+  for (const [seat, player] of [await guest(), await guest()].entries()) {
+    const client = await open(player.token, code)
+    await until(client, (m) => m.type === 'state')
+    client.send({ type: 'join', seat })
+    await until(client, (m) => m.state?.seat === seat)
+    table.push(client)
+  }
+
+  // A connection that holds no seat is not at this table, so ending it is not
+  // its to ask — the button is the waiting screen's, and only a seat sees it.
+  const outsider = await open((await guest()).token, code)
+  await until(outsider, (m) => m.type === 'state')
+  outsider.send({ type: 'dealer', action: 'close' })
+  expect(await until(outsider, (m) => m.type === 'error')).toEqual({
+    type: 'error',
+    code: 'not_dealer',
+  })
+
+  // The room waits for people and the seats are the only people at it: the 解散
+  // on that screen is theirs, and it ends the table for everybody — the board
+  // included, which may have gone to sleep without one.
+  const marks = table.map((client) => client.log.length)
+  const dealerMark = dealer.log.length
+  table[0].send({ type: 'dealer', action: 'close' })
+  for (const [index, client] of table.entries()) {
+    expect(await until(client, (m) => m.type === 'room_closed', marks[index])).toEqual({
+      type: 'room_closed',
+    })
+  }
+  expect(await until(dealer, (m) => m.type === 'room_closed', dealerMark)).toEqual({
+    type: 'room_closed',
+  })
+})
+
+test('a hand in progress is not a waiting room, so a seat cannot close it', async () => {
+  const { dealer, table } = await dealerTable(2)
+  await until(dealer, (m) => m.state?.canDeal === true)
+  dealer.send({ type: 'dealer', action: 'deal' })
+  await until(table[0], (m) => m.state?.phase === 'preflop')
+
+  const mark = table[0].log.length
+  table[0].send({ type: 'dealer', action: 'close' })
+  expect(await until(table[0], (m) => m.type === 'error', mark)).toEqual({
+    type: 'error',
+    code: 'not_dealer',
+  })
+})
+
+test('a room left with one player shows that seat the waiting screen', async () => {
+  const { dealer, table } = await dealerTable(2)
+  await until(dealer, (m) => m.state?.canDeal === true)
+  dealer.send({ type: 'dealer', action: 'deal' })
+  await until(table[0], (m) => m.state?.phase === 'preflop')
+
+  // The big blind goes home mid-hand, which settles it with one seat left. There
+  // is nobody to deal to, so the seat that stayed is sent the wait — the screen
+  // with the code and the QR on it — and not a result nothing can follow.
+  const mark = table[0].log.length
+  table[1].send({ type: 'leave' })
+  const back = await until(table[0], (m) => m.state?.phase === 'waiting', mark)
+  expect(back.state?.nextDeal).toBeNull()
+  expect(back.state?.dealer).toBeNull()
+
+  // And the screen it is sent is the wait, whose 解散 the room takes: this is a
+  // room waiting for people, not the settled hand it fell back from.
+  const closed = table[0].log.length
+  table[0].send({ type: 'dealer', action: 'close' })
+  expect(await until(table[0], (m) => m.type === 'room_closed', closed)).toEqual({
+    type: 'room_closed',
+  })
+})
+
+test('a seat that stepped away is brought back from the waiting screen', async () => {
+  const { dealer, table } = await dealerTable(2)
+  await until(dealer, (m) => m.state?.canDeal === true)
+  dealer.send({ type: 'dealer', action: 'deal' })
+  await until(table[0], (m) => m.state?.phase === 'preflop')
+
+  // Heads-up, the button folds and the hand is settled with both seats still
+  // here: the result stands, and the room waits on it for the next deal.
+  await act(table[0], { action: 'fold' })
+  await until(table[1], (m) => m.state?.phase === 'showdown')
+
+  // One seat steps away, and now there is one player to deal to: the room falls
+  // back to the wait. Neither the table nor the showdown is drawn on that phase,
+  // and those are the two screens that carry 復席 — so the way back has to be the
+  // wait's own, or the seat cannot be dealt to again.
+  const awayMark = table[1].log.length
+  table[1].send({ type: 'away', away: true })
+  const stepped = await until(table[1], (m) => m.state?.away === true, awayMark)
+  expect(stepped.state?.phase).toBe('waiting')
+
+  const backMark = table[1].log.length
+  table[1].send({ type: 'away', away: false })
+  const back = await until(table[1], (m) => m.state?.away === false, backMark)
+  // Back in the ring there are two players to deal to again, so the hand the room
+  // settled is the screen it is sent: it is still standing, nothing dealt over it.
+  expect(back.state?.phase).toBe('showdown')
 })
 
 test('a table one player is left at is not dealt to', async () => {

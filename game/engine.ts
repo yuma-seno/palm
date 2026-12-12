@@ -246,7 +246,29 @@ export function playerById(game: Game, playerId: string): Player | null {
  */
 export function canDeal(game: Game): boolean {
   if (game.phase !== 'waiting' && game.phase !== 'showdown') return false
-  return game.players.filter((player) => player.stack > 0 && !player.away).length >= MIN_PLAYERS
+  return dealtIn(game) >= MIN_PLAYERS
+}
+
+/** The seats a hand could be dealt to: chips on the seat, and a player not away. */
+function dealtIn(game: Game): number {
+  return game.players.filter((player) => player.stack > 0 && !player.away).length
+}
+
+/**
+ * Whether the room is waiting for people rather than for a hand: the phase whose
+ * screen has nothing on it but the room's code and QR (`screens/SeatWait.tsx`).
+ *
+ * A waiting room is one whatever its seats hold — that is what it was made for.
+ * A showdown is a hand that has just been paid, and the room waits on it for the
+ * next deal; but only while the two players that deal needs are there. Down to
+ * one, the result screen offers nothing to press and no hand can follow it, so
+ * the room is waiting for people again. Kept here rather than at each screen so
+ * that `viewFor` and the room's own `close` agree on which room this is.
+ */
+export function waitingForPlayers(game: Game): boolean {
+  if (game.phase === 'waiting') return true
+  if (game.phase !== 'showdown') return false
+  return dealtIn(game) < MIN_PLAYERS
 }
 
 /**
@@ -682,8 +704,19 @@ export function revealStreet(game: Game): Outcome {
 /** What one player is told about the game: their own cards, and the board. */
 export interface ClientState {
   roomId: string
+  /**
+   * The phase the screen is drawn for, which is the game's own except between
+   * hands: a settled hand nobody can be dealt after is the wait, not the result
+   * (`waitingForPlayers`).
+   */
   phase: Phase
   seat: number | null
+  /**
+   * How many hands this room has dealt: zero until the first one is out. The one
+   * fact a screen cannot read off `phase`, because a room that has played hands
+   * and one that has not are both waiting for people between them.
+   */
+  hand: number
   /** How many seats this room has: the seat numbers this client may ask for. */
   seats: number
   /**
@@ -841,8 +874,11 @@ export function viewFor(
   const advancing = player !== null && nextHandSeat(game) === player.seat
   return {
     roomId: game.roomId,
-    phase: game.phase,
+    // A showdown nobody can be dealt after is not a screen: the room is waiting
+    // for people, and the code and QR the wait shows are what it is waiting with.
+    phase: waitingForPlayers(game) ? 'waiting' : game.phase,
     seat: player === null ? null : player.seat,
+    hand: game.hand,
     seats: game.seats,
     taken: Array.from({ length: game.seats }, (_, index) => playerAt(game, index) !== null),
     hasDealer: game.dealer !== null,

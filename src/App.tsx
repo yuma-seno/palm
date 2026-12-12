@@ -232,8 +232,22 @@ function DealerRoute({ code, session }: { code: string; session: Session }) {
 
 function RoomRoute({ code, session }: { code: string; session: Session | null }) {
   const player = usePlayerToken(session)
-  const { state, connection, error, closed, join, act, setAway, revive, move, notice, leave: leaveRoom, deal, reveal } =
-    useRoom(code, player.token)
+  const {
+    state,
+    connection,
+    error,
+    closed,
+    join,
+    act,
+    setAway,
+    revive,
+    move,
+    notice,
+    leave: leaveRoom,
+    deal,
+    reveal,
+    close: closeRoom,
+  } = useRoom(code, player.token)
 
   // The way out of a room is on its screens, not on the browser's back button —
   // for as long as this route is up, whatever the hand is doing.
@@ -245,9 +259,11 @@ function RoomRoute({ code, session }: { code: string; session: Session | null })
 
   // Walking out of a room this player dealt into is what the top's account
   // offer is for; walking out of one they never sat down in is the same as
-  // closing the app, and leaves no invitation behind.
+  // closing the app, and leaves no invitation behind. The room's hand count is
+  // what says which, not the phase: a room that has played hands and one that has
+  // not are both waiting for people between them.
   const leave = () => {
-    if (state !== null && state.seat !== null && state.phase !== 'waiting') markAfterGame()
+    if (state !== null && state.seat !== null && state.hand > 0) markAfterGame()
     // The room is told before the socket goes: a socket that merely closes keeps
     // its seat for a reconnect, and a player leaving is not coming back to it.
     leaveRoom()
@@ -310,6 +326,9 @@ function RoomRoute({ code, session }: { code: string; session: Session | null })
         onMove={move}
         onDealerMove={dealerAction}
         onLeave={leave}
+        onClose={closeRoom}
+        onAway={setAway}
+        onRevive={revive}
         warnLostSeat={seatNotComingBack}
       />
     )

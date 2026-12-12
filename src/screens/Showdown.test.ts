@@ -12,6 +12,7 @@ const ended: TableState = {
   roomId: '7QF2',
   phase: 'showdown',
   seat: 3,
+  hand: 4,
   seats: 10,
   taken: [false, false, true, false, false, false, false, false, false, false],
   hasDealer: true,

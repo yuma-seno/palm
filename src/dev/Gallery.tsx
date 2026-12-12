@@ -49,10 +49,13 @@ import type { PlayerStats } from '../../game/stats'
  * row of actions, and on the turn with the cards lifted — and 05d is that river
  * in a room with a dealer, which draws no band on a player's phone.
  *
- * 04q is the room-code sheet (designs/144) over the wait screen: a dealerless
- * room has no screen that draws its QR, so the four characters at the top open
- * one. 04r is the same sheet where the platform offers to share it — this browser
- * has no `navigator.share`, so 04q is the one with nothing but コピー.
+ * 04q is the room-code sheet (designs/144) over the wait screen: the sheet is the
+ * bigger QR, the address, and the two ways to pass it on. 04r is the same sheet
+ * where the platform offers to share it — this browser has no `navigator.share`,
+ * so 04q is the one with nothing but コピー. 04 is also where a dealerless room's
+ * code and QR live now (`ui/RoomInvite.tsx`), in the same place the dealer's board
+ * puts them while the seats fill; 04f is that screen after the room has been left
+ * by everyone but one seat, which is the wait a settled hand falls back to.
  *
  * `dealer` is the room creator's board — the one screen that is not a phone
  * held upright, so it needs a window wider than it is tall.
@@ -64,6 +67,7 @@ const idle: TableState = {
   roomId: '7QF2',
   phase: 'preflop',
   seat: 3,
+  hand: 3,
   seats: 10,
   taken: [false, false, true, true, false, false, false, false, false, false],
   hasDealer: false,
@@ -271,12 +275,23 @@ const screens: Record<string, ReactNode> = {
       onLeave={noop}
     />
   ),
-  '04': <SeatWait state={{ ...idle, phase: 'waiting', post: null, toAct: null }} {...dealerMoves} onLeave={noop} />,
+  '04': (
+    <SeatWait
+      state={{ ...idle, phase: 'waiting', post: null, toAct: null }}
+      {...dealerMoves}
+      onClose={noop}
+    />
+  ),
   // 04q is 04 with the code pressed: the QR, the code, the address and the way to
   // pass it on (designs/144). The page has no `navigator.share`, so this is the
   // sheet with コピー on the paper; 04r is the one a phone draws.
   '04q': (
-    <SeatWait state={{ ...idle, phase: 'waiting', post: null, toAct: null }} {...dealerMoves} sheet onLeave={noop} />
+    <SeatWait
+      state={{ ...idle, phase: 'waiting', post: null, toAct: null }}
+      {...dealerMoves}
+      sheet
+      onClose={noop}
+    />
   ),
   '04r': <RoomCodeSheet code="7QF2" shareable onClose={noop} />,
   // 04b is the wait for a seat that came back and is waiting for the big blind:
@@ -285,11 +300,42 @@ const screens: Record<string, ReactNode> = {
     <SeatWait
       state={{ ...idle, phase: 'waiting', post: null, toAct: null, waitingForBigBlind: true }}
       {...dealerMoves}
-      onLeave={noop}
+      onClose={noop}
     />
   ),
   '04c': (
-    <SeatWait state={{ ...idle, phase: 'waiting', post: null, toAct: null }} {...dealerMoves} armed onLeave={noop} />
+    <SeatWait
+      state={{ ...idle, phase: 'waiting', post: null, toAct: null }}
+      {...dealerMoves}
+      armed
+      onClose={noop}
+    />
+  ),
+  // 04f is the screen a room falls back to when the last hand's opponents have
+  // gone: one seat holds the table, nothing is dealt after it, and the code and
+  // QR are the only move left — with the same 解散 the dealer's board offers.
+  '04f': (
+    <SeatWait
+      state={{
+        ...idle,
+        phase: 'waiting',
+        post: null,
+        toAct: null,
+        taken: [false, false, false, true, false, false, false, false, false, false],
+      }}
+      {...dealerMoves}
+      onClose={noop}
+    />
+  ),
+  // 04g is 04 for a seat that stepped away and is waiting out the hands: the room
+  // has too few players to deal to, so its table is not drawn either, and the line
+  // under the ring is the one press that brings the seat back.
+  '04g': (
+    <SeatWait
+      state={{ ...idle, phase: 'waiting', post: null, toAct: null, away: true }}
+      {...dealerMoves}
+      onClose={noop}
+    />
   ),
   '04w': (
     <SeatWait
@@ -297,7 +343,7 @@ const screens: Record<string, ReactNode> = {
       {...dealerMoves}
       armed
       warnLostSeat
-      onLeave={noop}
+      onClose={noop}
     />
   ),
   // 04d is 04 on the dealer's own phone: the seat holds the room's account, so
@@ -312,7 +358,7 @@ const screens: Record<string, ReactNode> = {
         dealer: { canDeal: true, canReveal: false },
       }}
       {...dealerMoves}
-      onLeave={noop}
+      onClose={noop}
     />
   ),
   // 04e is 04 in a room with no dealer, once two seats hold someone: the first
@@ -328,7 +374,18 @@ const screens: Record<string, ReactNode> = {
         dealer: { canDeal: true, canReveal: false },
       }}
       {...dealerMoves}
-      onLeave={noop}
+      onClose={noop}
+    />
+  ),
+  // 04x is 04 for a seat that has been cleaned out: the hand that took its chips
+  // is what took the room down to one player to deal to, so the room is on the
+  // wait — and the seat is asked the same question here that the table and the
+  // showdown ask, over the ways out it would otherwise be stranded between.
+  '04x': (
+    <SeatWait
+      state={{ ...idle, phase: 'waiting', post: null, toAct: null, stack: 0, busted: true }}
+      {...dealerMoves}
+      onClose={noop}
     />
   ),
   '05': <Table state={playing} onAction={noop} {...dealerMoves} />,

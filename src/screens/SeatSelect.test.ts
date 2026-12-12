@@ -9,6 +9,7 @@ const choosing: TableState = {
   roomId: '7QF2',
   phase: 'waiting',
   seat: null,
+  hand: 0,
   seats: 10,
   taken: [false, true, false, false, false, false, false, false, true, false],
   hasDealer: false,
