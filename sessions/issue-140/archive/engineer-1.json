@@ -1,0 +1,32 @@
+{
+  "messages": [
+    {
+      "role": "user",
+      "content": "Issue #140: 席の移動と離席・復席のサーバー実装（engine / worker）\n**Labels:** atomaton/sub-issue, atomaton/launched\n**Sub-issue of:** #134\n\nissue #134 のサーバー側。席の移動と、離席・復席のルールを作り直す。デザインは business-docs ブランチ `designs/134/`（確定済み、実装に触れない）。\n\n## スコープ（engine / worker のみ。UI は別 issue）\n\n- **移動（move）**: プレイヤーはいつでも空席への移動を受け付ける。ハンドが動いていなければ即時適用、動いていれば保留にする。適用はディールの直前。スタックは持っていく（`joinSeat` の `startingStack` で埋め直さない、`game/engine.ts:226`）。playerId は変えない。保留は占有として数えない。移動先が埋まっていたら `seat_taken`、範囲外なら `seat_out_of_range`（既存の拒否コード）。保留中に他人がその席に座ったら、境目で適用を取りやめる。適用は `seat` と playerId の対応を原子的に入れ替える。`worker/room.ts` の `record()` はハンド終了時に `seat` と `position` を書くので、ハンド途中で席番号を動かさない。\n- **離席**: ハンドを持っていない人だけ（`!inHand || folded || allIn`）。`setAway` がハンド中の人をフォールドさせる経路（`game/engine.ts:296`）は消す。\n- **復席**: 復席した人はBBが回ってくるまで配られない。`startHand` の `inHand`（`game/engine.ts:354`）から外すだけだとブラインド回転（`game/engine.ts:366`、同じ `inHand` から作る）からも消えてBBが永久に来ない。**回転には入れ、配るのだけ止める**形にする。\n- **2人卓の詰まり**: `canDeal` は `away` しか見ていない（`game/engine.ts:212`）。BB待ちが原因でハンドが始められないときは、その人を配るか両方のブラインドを出すに倒す必要がある。**どちらを選ぶかは実装者に委ねる。選んだ理由を PR 本文に残すこと。**（これはコードを読んだ推論で、実際に詰まるかは未検証。まずテストで再現するところから。）\n\n## インターフェース（後続の UI issue がこれに依存する）\n\nクライアント向けメッセージとして最低限: 移動の受付結果（即時適用 / 保留）、保留中の移動が適用されたこと、取りやめられたこと（理由: 席が埋まった）。既存の broadcast 形式に合わせ、名前は実装者が決めてよいが PR 本文に列挙すること。\n\n## 検証\n\n- `npm run test` / `npm run typecheck` / `npm run build` が通ること。\n- テスト: ハンド中の移動が次のハンドから効くこと、スタックが引き継がれること、保留中に席を取られたら取りやめになること、BB待ちの人が次の回転でBBを受け取ること、2人卓でBB待ちがいてもハンドが進むこと、ハンド中の人の離席が拒否されること。\n\n## 完了条件（close condition）\n\n上の検証を満たす PR がこのブランチにマージされ、PR 本文に新メッセージの一覧と2人卓の倒し方の理由が書いてあること。エンジニアがレビュー承認で close。",
+      "atoma_metadata": {
+        "source": "github",
+        "layer": "github-context",
+        "event_type": "issue_opened",
+        "id": "issue-140",
+        "author": "github-actions[bot]",
+        "created_at": "2026-12-12T05:13:29Z"
+      }
+    },
+    {
+      "role": "user",
+      "content": "The people you may call in your closing message: @yuma-seno. @yuma-seno is the one this work belongs to.\n\nA closing message calls at most one thing: one agent, as a line holding nothing but `/name`; or one of those people, as a single `@login`; or nobody, and the machinery tells the person this work belongs to. A mention of one of them is a call — write one only when you are handing the work to them. Two calls, an agent and a person or two of either, are refused: the message is posted with its mentions left as text, nothing in it is started, and the machinery makes the call itself."
+    },
+    {
+      "role": "user",
+      "content": "This run was started by the `atomaton` agent, which is waiting on your result. When you finish, report back to it: end your response with a line holding nothing but `/atomaton`, followed by what you concluded and what it should do next. Do not end with a plain comment and no such line -- the agent that started you would never be told the work is done."
+    }
+  ],
+  "metadata": {
+    "github_context": {
+      "version": 1,
+      "snapshot_hash": "5cfded067482ff6872a177ac24e4e12b145fad5c12ed0396c27e55d485746d10",
+      "event_count": 1,
+      "agent": "engineer"
+    }
+  }
+}
