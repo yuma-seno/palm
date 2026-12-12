@@ -37,6 +37,9 @@ const ended: TableState = {
   handName: 'フラッシュ',
   delta: 375,
   away: false,
+  waitingForBigBlind: false,
+  canAway: true,
+  moveTo: null,
 }
 
 const render = (state: TableState) =>

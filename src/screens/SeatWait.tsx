@@ -18,12 +18,15 @@ import { MIN_PLAYERS, type TableState } from '../game'
  */
 export function SeatWait({
   state,
+  onMove,
   onDealerMove,
   onLeave,
   warnLostSeat = false,
   armed = false,
 }: {
   state: TableState
+  /** Ask for another seat: here every empty seat on the ring is one press away. */
+  onMove: (seat: number) => void
   onDealerMove: (move: DealerAction) => void
   onLeave: () => void
   warnLostSeat?: boolean
@@ -63,7 +66,13 @@ export function SeatWait({
         </span>
       </div>
 
-      <SeatMap seats={state.seats} taken={state.taken} mine={seated} />
+      <SeatMap
+        seats={state.seats}
+        taken={state.taken}
+        mine={seated}
+        chosen={state.moveTo}
+        onChoose={seated === null ? undefined : onMove}
+      />
 
       <div
         style={{
@@ -93,9 +102,13 @@ export function SeatWait({
           color: 'var(--fg-64)',
         }}
       >
-        {!state.hasDealer
-          ? `${MIN_PLAYERS} 人そろうと自動ではじまります`
-          : state.dealer === null
+        {state.waitingForBigBlind
+          ? // The seat is back and the ring includes it, but nothing is dealt
+            // until the big blind reaches it.
+            'BBが回ると配られます'
+          : !state.hasDealer
+            ? `${MIN_PLAYERS} 人そろうと自動ではじまります`
+            : state.dealer === null
             ? 'ディーラーがはじめるのを待っています'
             : move !== null
               ? 'あなたが配ります'

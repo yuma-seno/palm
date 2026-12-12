@@ -145,9 +145,10 @@ export function extractHandPlayers(
   playedAt: number,
 ): HandPlayerRow[] {
   const dealtIn = game.players.filter((player) => player.inHand)
-  const order = seatsFromButton(dealtIn.map((player) => player.seat), game.button)
-  const positions = new Map<number, Position>()
-  order.forEach((seat, index) => positions.set(seat, positionAt(index, order.length)))
+  const positions = positionsOf(
+    game,
+    dealtIn.map((player) => player.seat),
+  )
 
   const counts = new Map<number, StreetActions>()
   const foldedOn = new Map<number, Street>()
@@ -289,29 +290,37 @@ function emptyActions(): StreetActions {
   }
 }
 
-/** The seats in the order the hand reaches them: clockwise, from the button. */
-function seatsFromButton(seats: readonly number[], button: number | null): number[] {
-  const ordered = [...seats].sort((a, b) => a - b)
-  const at = button === null ? -1 : ordered.indexOf(button)
-  // A button at the lowest seat is no rotation at all; a game with no button in
-  // its dealt-in seats has not dealt a hand, and its seat order is the best it has.
-  if (at <= 0) return ordered
-  return [...ordered.slice(at), ...ordered.slice(0, at)]
-}
-
 /**
- * A seat's name for the hand, counting clockwise from the button. Heads-up the
- * button is the small blind, so it is named `sb` there. `co` is the seat
- * immediately before the button, which three-handed is the big blind and takes
- * that name instead; whatever is left over between the big blind and the cut-off
- * is early position.
+ * What each seat dealt into the hand is called on it. The blind seats are the
+ * engine's own — a hand can be dealt with its button on a seat that is waiting for
+ * the big blind, so counting seats from the button would name the wrong seat the
+ * blind it did not post — and the button is the seat the engine dealt from.
+ *
+ * The rest are read clockwise from the big blind, which is always dealt: the seat
+ * just before the button is the cut-off, the one before that the middle, and the
+ * earlier ones are early position. Heads-up the button is the small blind and is
+ * named that rather than both.
  */
-function positionAt(index: number, players: number): Position {
-  if (players === 2) return index === 0 ? 'sb' : 'bb'
-  if (index === 0) return 'btn'
-  if (index === 1) return 'sb'
-  if (index === 2) return 'bb'
-  if (index === players - 1) return 'co'
-  if (index === players - 2) return 'mp'
-  return 'ep'
+function positionsOf(game: Game, seats: readonly number[]): Map<number, Position> {
+  const positions = new Map<number, Position>()
+  const blinds = game.blinds
+  if (blinds === null) return positions
+  if (seats.includes(blinds.big)) positions.set(blinds.big, 'bb')
+  if (seats.includes(blinds.small)) positions.set(blinds.small, 'sb')
+  if (game.button !== null && game.button !== blinds.small && seats.includes(game.button)) {
+    positions.set(game.button, 'btn')
+  }
+
+  // Everything the walk from the big blind passes before it comes back round, less
+  // the seats the blinds and the button have already named.
+  const between: number[] = []
+  for (let step = 1; step < game.seats; step += 1) {
+    const seat = (blinds.big + step) % game.seats
+    if (seats.includes(seat) && !positions.has(seat)) between.push(seat)
+  }
+  between.forEach((seat, index) => {
+    const beforeButton = between.length - 1 - index
+    positions.set(seat, beforeButton === 0 ? 'co' : beforeButton === 1 ? 'mp' : 'ep')
+  })
+  return positions
 }

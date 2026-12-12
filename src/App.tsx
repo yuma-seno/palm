@@ -232,7 +232,7 @@ function DealerRoute({ code, session }: { code: string; session: Session }) {
 
 function RoomRoute({ code, session }: { code: string; session: Session | null }) {
   const player = usePlayerToken(session)
-  const { state, connection, error, closed, join, act, setAway, leave: leaveRoom, deal, reveal } =
+  const { state, connection, error, closed, join, act, setAway, move, notice, leave: leaveRoom, deal, reveal } =
     useRoom(code, player.token)
 
   // The way out of a room is on its screens, not on the browser's back button —
@@ -307,6 +307,7 @@ function RoomRoute({ code, session }: { code: string; session: Session | null })
     return (
       <SeatWait
         state={state}
+        onMove={move}
         onDealerMove={dealerAction}
         onLeave={leave}
         warnLostSeat={seatNotComingBack}
@@ -328,7 +329,9 @@ function RoomRoute({ code, session }: { code: string; session: Session | null })
       state={state}
       onAction={(action: Action, amount?: number) => act(action, amount)}
       onAway={setAway}
+      onMove={move}
       onDealerMove={dealerAction}
+      notice={notice}
     />
   )
 }

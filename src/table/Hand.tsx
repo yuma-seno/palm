@@ -126,6 +126,10 @@ export function Hand({
       onPointerCancel={up}
       style={{
         position: 'absolute',
+        // The cards' own z-order (left over right) stays inside the hand: without
+        // a stacking context of its own it escapes and paints the pair over the
+        // raise sheet, which is laid down after the hand (issue #175).
+        isolation: 'isolate',
         left: '50%',
         // The pair slides over to make room for the odds while the face turns,
         // in the same 160ms, so the screen moves as one thing.

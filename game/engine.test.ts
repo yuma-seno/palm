@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import {
   act,
+  cancelMove,
   canDeal,
   createGame,
   DEFAULT_BIG_BLIND,
@@ -10,6 +11,7 @@ import {
   leaveSeat,
   MAX_SEATS,
   playerAt,
+  requestMove,
   revealStreet,
   setAway,
   startHand,
@@ -53,6 +55,31 @@ function play(game: Game, seat: number, action: { action: ActionType; amount?: n
 function reveal(game: Game): Game {
   const outcome = revealStreet(game)
   if (!outcome.ok) throw new Error(`reveal: ${outcome.code}`)
+  return outcome.game
+}
+
+/** Step away from the table, or come back to it, and hand back the answer. */
+function stepAway(game: Game, seat: number, away: boolean): Game {
+  const outcome = setAway(game, seat, away)
+  if (!outcome.ok) throw new Error(`seat ${seat} away ${away}: ${outcome.code}`)
+  return outcome.game
+}
+
+/** Ask for another seat: the game as the request leaves it, plus what it became. */
+function moveTo(
+  game: Game,
+  seat: number,
+  target: number,
+): { game: Game; status: 'applied' | 'pending' } {
+  const outcome = requestMove(game, seat, target)
+  if (!outcome.ok) throw new Error(`seat ${seat} → ${target}: ${outcome.code}`)
+  return { game: outcome.game, status: outcome.status }
+}
+
+/** Take back the seat a player asked for, and hand back the game it leaves. */
+function takeBack(game: Game, seat: number): Game {
+  const outcome = cancelMove(game, seat)
+  if (!outcome.ok) throw new Error(`seat ${seat} take back: ${outcome.code}`)
   return outcome.game
 }
 
@@ -555,34 +582,26 @@ describe('leaving the table', () => {
 })
 
 describe('stepping away', () => {
-  function stepAway(game: Game, seat: number, away: boolean): Game {
-    const outcome = setAway(game, seat, away)
-    if (!outcome.ok) throw new Error(`seat ${seat} away: ${outcome.code}`)
-    return outcome.game
-  }
-
-  it('folds the seat out of the hand in progress and moves the turn on', () => {
-    let game = startHand(table([0, 1, 2]), lowRandom)
+  it('refuses a seat that is holding a hand', () => {
+    const game = startHand(table([0, 1, 2]), lowRandom)
     // Three-handed the button acts first before the flop.
     expect(game.toAct).toBe(0)
-
-    game = stepAway(game, 0, true)
-    expect(playerAt(game, 0)).toMatchObject({ away: true, folded: true })
-    // The chips the seat already put in stay in the pot, and the table is not
-    // waiting for a player who is not there.
+    expect(setAway(game, 0, true)).toEqual({ ok: false, code: 'in_hand' })
+    // The refusal is not a fold: the hand is as it was, and the turn stays.
+    expect(playerAt(game, 0)).toMatchObject({ away: false, folded: false })
     expect(game.phase).toBe('preflop')
-    expect(game.toAct).toBe(1)
-    expect(reject(game, 0, { action: 'check' })).toBe('not_your_turn')
+    expect(game.toAct).toBe(0)
   })
 
-  it('ends the hand when the seat that steps away was the last one still in it', () => {
-    let game = startHand(table([0, 1]), lowRandom)
-    // Not this player's turn: going away still takes them out of the hand, and
-    // the hand is over because nobody else is in it.
-    game = stepAway(game, 1, true)
-    expect(game.phase).toBe('showdown')
-    expect(game.wentToShowdown).toBe(false)
-    expect(chipsInStacks(game)).toBe(2 * DEFAULT_STACK)
+  it('lets a seat that has folded step away, and the hand plays on', () => {
+    let game = startHand(table([0, 1, 2]), lowRandom)
+    game = play(game, 0, { action: 'fold' })
+    game = stepAway(game, 0, true)
+    // Nothing of this hand was waiting for the seat: it is out of the betting
+    // already, and its own fold is the one that took it out.
+    expect(playerAt(game, 0)).toMatchObject({ away: true, folded: true })
+    expect(game.phase).toBe('preflop')
+    expect(game.toAct).toBe(1)
   })
 
   it('leaves an all-in seat in the pot it is already in for', () => {
@@ -594,7 +613,16 @@ describe('stepping away', () => {
     expect(playerAt(game, 0)!.inHand).toBe(true)
   })
 
-  it('deals the next hand around a seat that is away, and deals it back in', () => {
+  it('lets a seat step away between hands', () => {
+    expect(playerAt(stepAway(table([0, 1]), 0, true), 0)!.away).toBe(true)
+    // The showdown is the hand that has just been paid: there is nothing left in
+    // it for this seat to hold.
+    const settled = play(startHand(table([0, 1]), lowRandom), 0, { action: 'fold' })
+    expect(settled.phase).toBe('showdown')
+    expect(playerAt(stepAway(settled, 1, true), 1)!.away).toBe(true)
+  })
+
+  it('deals the next hand around a seat that is away', () => {
     let game = stepAway(table([0, 1, 2]), 1, true)
     expect(canDeal(game)).toBe(true)
 
@@ -603,15 +631,6 @@ describe('stepping away', () => {
     expect(game.players.filter((player) => player.inHand).map((player) => player.seat)).toEqual([
       0, 2,
     ])
-
-    // Coming back is the flag and nothing else: the hand they missed stays
-    // missed, and the next deal is theirs again.
-    game = play(game, 0, { action: 'fold' })
-    expect(game.phase).toBe('showdown')
-    game = stepAway(game, 1, false)
-    game = startHand(game, lowRandom)
-    expect(playerAt(game, 1)).toMatchObject({ inHand: true })
-    expect(playerAt(game, 1)!.hole).toHaveLength(2)
   })
 
   it('waits rather than dealing a hand to one seat', () => {
@@ -626,50 +645,188 @@ describe('stepping away', () => {
       code: 'not_seated',
     })
   })
+})
 
-  it('does not move the turn when a seat that is not to act steps away', () => {
-    const game = startHand(table([0, 1, 2]), lowRandom)
-    expect(game.toAct).toBe(0)
-    // Seat 1 sits behind the player to act. Its fold leaves the turn on seat 0
-    // rather than handing seat 2 the move out of order.
-    const after = stepAway(game, 1, true)
-    expect(playerAt(after, 1)!.folded).toBe(true)
-    expect(after.toAct).toBe(0)
-  })
-
-  it('folds a seat that steps away while a street waits to be opened', () => {
-    // A room with a dealer stops at every close, so seat 1 steps away with the
-    // flop still in the deck and no turn held by anyone.
-    let game = startHand(hosted([0, 1, 2]), lowRandom)
-    game = play(game, 0, { action: 'call' })
-    game = play(game, 1, { action: 'call' })
-    game = play(game, 2, { action: 'check' })
-    expect(game.awaitingReveal).toBe(true)
-
-    game = stepAway(game, 1, true)
-    expect(playerAt(game, 1)).toMatchObject({ away: true, folded: true })
-    expect(game.toAct).toBeNull()
-
-    // Opening the street is what moves the hand on, and the turn it lands on is a
-    // seat that is at the table: the away seat is never asked to act.
-    game = reveal(game)
-    expect(game.phase).toBe('flop')
-    expect(game.toAct).toBe(2)
-  })
-
-  it('ends the hand when the fold under a waiting street leaves one seat in it', () => {
-    // The same state with the fold taking the last other player out: the hand is
-    // over even though the street was never opened, and nothing is left waiting
-    // for the room to open it.
-    let game = startHand(hosted([0, 1]), lowRandom)
-    game = play(game, 0, { action: 'call' })
-    game = play(game, 1, { action: 'check' })
-    expect(game.awaitingReveal).toBe(true)
-
-    game = stepAway(game, 1, true)
+describe('coming back to the big blind', () => {
+  /** The table three-handed after seat 1 sat one hand out and came back. */
+  function cameBack(): Game {
+    let game = startHand(stepAway(table([0, 1, 2]), 1, true), lowRandom)
+    game = play(game, 0, { action: 'fold' })
     expect(game.phase).toBe('showdown')
-    expect(game.wentToShowdown).toBe(false)
-    expect(game.awaitingReveal).toBe(false)
+    game = stepAway(game, 1, false)
+    expect(playerAt(game, 1)).toMatchObject({ away: false, waitingForBigBlind: true })
+    return game
+  }
+
+  it('deals nothing to a seat that has come back until the big blind reaches it', () => {
+    const game = startHand(cameBack(), lowRandom)
+    // The seat is in the ring the button walks — that is what brings the big
+    // blind round to it — and it is dealt nothing before then.
+    expect(playerAt(game, 1)).toMatchObject({
+      inHand: false,
+      hole: [],
+      waitingForBigBlind: true,
+    })
+    expect(game.blinds?.big).not.toBe(1)
+  })
+
+  it('deals it back in on the hand it posts the big blind', () => {
+    let game = startHand(cameBack(), lowRandom)
+    // The hand the returning seat sits out plays on without it.
+    game = play(game, 2, { action: 'fold' })
+    expect(game.phase).toBe('showdown')
+
+    game = startHand(game, lowRandom)
+    expect(game.hand).toBe(3)
+    expect(game.blinds).toEqual({ small: 0, big: 1 })
+    expect(playerAt(game, 1)).toMatchObject({ inHand: true, waitingForBigBlind: false })
+    expect(playerAt(game, 1)!.hole).toHaveLength(2)
+  })
+
+  it('deals a heads-up table instead of waiting for a button nothing moves', () => {
+    // One seat away leaves nothing to deal, and the wait cannot end on its own:
+    // the button only moves when a hand is dealt.
+    let game = stepAway(table([0, 1]), 0, true)
+    expect(canDeal(game)).toBe(false)
+
+    game = startHand(stepAway(game, 0, false), lowRandom)
+    // A hand dealt to the one seat that is not waiting is not a hand, so the wait
+    // is cut short here and both seats are dealt.
+    expect(game.phase).toBe('preflop')
+    expect([0, 1].map((seat) => playerAt(game, seat)!.inHand)).toEqual([true, true])
+    expect(playerAt(game, 0)).toMatchObject({ waitingForBigBlind: false })
+    expect(playerAt(game, 0)!.hole).toHaveLength(2)
+  })
+})
+
+describe('moving seats', () => {
+  it('refuses a seat that is taken, out of range, or the one the player is in', () => {
+    const game = table([0, 1])
+    expect(requestMove(game, 0, 1)).toEqual({ ok: false, code: 'seat_taken' })
+    // The seat a player is in is theirs, so asking for it is asking for a taken one.
+    expect(requestMove(game, 0, 0)).toEqual({ ok: false, code: 'seat_taken' })
+    expect(requestMove(game, 0, MAX_SEATS)).toEqual({ ok: false, code: 'seat_out_of_range' })
+    expect(requestMove(game, 0, -1)).toEqual({ ok: false, code: 'seat_out_of_range' })
+    expect(requestMove(game, 0, 2.5)).toEqual({ ok: false, code: 'seat_out_of_range' })
+    expect(requestMove(game, 5, 6)).toEqual({ ok: false, code: 'not_seated' })
+  })
+
+  it('moves a player at once between hands, with the stack they are holding', () => {
+    const asked = moveTo(table([0, 1], [700, DEFAULT_STACK]), 0, 4)
+    expect(asked.status).toBe('applied')
+    expect(playerAt(asked.game, 0)).toBeNull()
+    // The chair changes and nothing else: no stack is filled in for the seat.
+    expect(playerAt(asked.game, 4)).toMatchObject({ seat: 4, stack: 700, moveTo: null })
+    expect(playerAt(asked.game, 4)!.hole).toEqual([])
+  })
+
+  it('leaves the players in seat order, so a table dealt after the move starts where it says', () => {
+    // The new chair is written into the seat order, not appended to the list of
+    // players: the first hand of a table starts at the lowest seat, read off it.
+    const game = moveTo(table([0, 1]), 0, 5).game
+    expect(game.players.map((player) => player.seat)).toEqual([1, 5])
+    expect(startHand(game, lowRandom).button).toBe(1)
+  })
+
+  it('moves the account and not just the seat', () => {
+    const alice = joinSeat(createGame({ roomId: 'room' }), 3, 'alice')
+    if (!alice.ok) throw new Error(alice.code)
+    const asked = moveTo(alice.game, 3, 5)
+    expect(playerAt(asked.game, 3)).toBeNull()
+    expect(playerAt(asked.game, 5)!.playerId).toBe('alice')
+  })
+
+  it('waits for the next deal while a hand is running, and counts as nobody meanwhile', () => {
+    const asked = moveTo(startHand(table([0, 1, 2]), lowRandom), 0, 4)
+    expect(asked.status).toBe('pending')
+    const game = asked.game
+    // The player is in the seat they hold and asking for one nobody has: a request
+    // is not a player at the seat, so the seat is still empty for anybody else.
+    expect(playerAt(game, 0)).toMatchObject({ seat: 0, moveTo: 4 })
+    expect(playerAt(game, 4)).toBeNull()
+    expect(viewFor(game, 0).taken[4]).toBe(false)
+    expect(viewFor(game, 0).moveTo).toBe(4)
+    // The hand in progress is theirs to play until it is over.
+    expect(game.toAct).toBe(0)
+    expect(playerAt(game, 0)!.inHand).toBe(true)
+    expect(playerAt(game, 0)!.hole).toHaveLength(2)
+  })
+
+  it('makes the move at the next deal, with the stack the player was holding', () => {
+    let game = startHand(table([0, 1, 2], [700, DEFAULT_STACK, DEFAULT_STACK]), lowRandom)
+    game = moveTo(game, 0, 4).game
+    // Three-handed the button acts first, and folding round ends the hand.
+    game = play(game, 0, { action: 'fold' })
+    game = play(game, 1, { action: 'fold' })
+    expect(game.phase).toBe('showdown')
+
+    game = startHand(game, lowRandom)
+    expect(playerAt(game, 0)).toBeNull()
+    // The stack comes with the player: the new seat is neither filled in from the
+    // room's starting stack nor asked to pay for the move.
+    expect(playerAt(game, 4)).toMatchObject({ seat: 4, moveTo: null, stackAtStart: 700 })
+    expect(game.players.map((player) => player.seat)).toEqual([1, 2, 4])
+  })
+
+  it('cancels a move when somebody takes the seat before the deal', () => {
+    let game = moveTo(startHand(table([0, 1, 2]), lowRandom), 0, 4).game
+    const taken = joinSeat(game, 4, 'bob')
+    if (!taken.ok) throw new Error(taken.code)
+    game = taken.game
+    game = play(game, 0, { action: 'fold' })
+    game = play(game, 1, { action: 'fold' })
+
+    game = startHand(game, lowRandom)
+    expect(playerAt(game, 0)).toMatchObject({ seat: 0, moveTo: null })
+    expect(playerAt(game, 4)!.playerId).toBe('bob')
+  })
+
+  it('cancels both requests when two players asked for the same seat', () => {
+    let game = moveTo(startHand(table([0, 1, 2]), lowRandom), 0, 4).game
+    game = moveTo(game, 1, 4).game
+    game = play(game, 0, { action: 'fold' })
+    game = play(game, 1, { action: 'fold' })
+
+    game = startHand(game, lowRandom)
+    // Neither of them asked first in anything the table can read, so the seat goes
+    // to nobody rather than to whoever the rules picked.
+    expect(playerAt(game, 4)).toBeNull()
+    expect(playerAt(game, 0)!.moveTo).toBeNull()
+    expect(playerAt(game, 1)!.moveTo).toBeNull()
+  })
+
+  it('takes back a request made during a hand, and the next deal leaves the seat there', () => {
+    let game = moveTo(startHand(table([0, 1, 2]), lowRandom), 0, 4).game
+    game = takeBack(game, 0)
+
+    // The request is the whole of what a cancel undoes: the seat is still the one
+    // the hand is being played in, and nothing about the hand changed.
+    expect(playerAt(game, 0)).toMatchObject({ seat: 0, moveTo: null, inHand: true })
+    expect(viewFor(game, 0).moveTo).toBeNull()
+
+    game = play(game, 0, { action: 'fold' })
+    game = play(game, 1, { action: 'fold' })
+    game = startHand(game, lowRandom)
+    expect(playerAt(game, 0)).toMatchObject({ seat: 0, moveTo: null })
+    expect(playerAt(game, 4)).toBeNull()
+  })
+
+  it('answers a seat with nothing waiting the same way, and refuses one nobody is in', () => {
+    const game = table([0, 1])
+    const nothing = takeBack(game, 0)
+    // Nothing was asked for, which is what a cancel asks for: not an error, so a
+    // screen that pressed twice has nothing to handle.
+    expect(playerAt(nothing, 0)).toMatchObject({ seat: 0, moveTo: null })
+    expect(cancelMove(game, 5)).toEqual({ ok: false, code: 'not_seated' })
+  })
+
+  it('replaces the request when a second seat is asked for', () => {
+    let game = moveTo(startHand(table([0, 1, 2]), lowRandom), 0, 4).game
+    game = moveTo(game, 0, 5).game
+    // One request per player: the seat asked for last is the one the deal reads.
+    expect(playerAt(game, 0)!.moveTo).toBe(5)
+    expect(playerAt(game, 4)).toBeNull()
+    expect(playerAt(game, 5)).toBeNull()
   })
 })
 

@@ -8,6 +8,10 @@ export const CARD_OVERLAP = 33
 /**
  * The two cards side by side, face up: the showdown's only picture, and the
  * shape the table's hand has once it is turned (designs/111).
+ *
+ * The left card is the one on top, as in the hand: the rank and the pip are read
+ * in the bottom-right corner, and the card to the right would cover them (rule
+ * 18).
  */
 export function CardRow({
   cards,
@@ -29,6 +33,10 @@ export function CardRow({
             position: 'absolute',
             left: index * step,
             top: 0,
+            // The first card is the left one, and the left one is on top: the
+            // rank and the pip are read in the bottom-right corner, which is the
+            // edge the next card covers (rule 18).
+            zIndex: cards.length - index,
             filter: 'drop-shadow(0 8px 18px rgba(0, 0, 0, 0.55))',
           }}
         >
