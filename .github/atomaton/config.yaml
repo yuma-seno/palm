@@ -254,6 +254,7 @@ tools:
   # because deleting one breaks a run, and an agent only starts the servers its own
   # `mcp_servers` names.
   servers: {}
+
   # Your own hooks, run after Atomaton's on every call to every server.
   # Added to what Atomaton watches, never replacing it.
   watch: {}
