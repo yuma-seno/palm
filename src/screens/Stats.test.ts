@@ -99,3 +99,17 @@ describe('the column the statistics cards stack in', () => {
     expect(proportional).toEqual(['calc(100% / 844 * 40)', 'calc(100% / 844 * 59)'])
   })
 })
+
+/**
+ * The way back comes first in the tree, and so first in the tab order and the
+ * reading order. It was drawn after the column once, to keep the word above a
+ * card on a screen short enough to scroll — the column's clip-path is what
+ * keeps it clear, and drawing it later cost the one control that leaves the
+ * screen its place at the head of both orders.
+ */
+describe('the title, which is also the way back', () => {
+  it('is the first button in the screen, before the column', () => {
+    const first = /<button\b[^>]*>([\s\S]*?)<\/button>/.exec(markup)
+    expect(first?.[1]).toBe('成績')
+  })
+})

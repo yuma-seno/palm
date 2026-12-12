@@ -267,6 +267,11 @@ export function Stats({
 
   return (
     <div className="screen">
+      {/* Before the column, not after: this is the way back, so it comes first in
+          the tab order and the reading order. The column is clipped above 84 by
+          its clip-path, so drawing it later would put nothing over the word. */}
+      <Title onBack={onBack} hands={stats.hands} />
+
       {/* The three cards laid in flow in one column, the shape both home screens
           took (src/ui/HomeColumn.tsx). Each card used to keep an absolute y — a
           share of a screen 844 tall — while its height stayed px, so on anything
@@ -465,11 +470,6 @@ export function Stats({
           </div>
         </div>
       </div>
-
-      {/* Drawn after the column, so the word and the count stay above it on a
-          screen short enough to scroll: the title is the way back, and it is the
-          one thing here that must not move. */}
-      <Title onBack={onBack} hands={stats.hands} />
 
       {sheet !== undefined && sheet !== null && open !== null && (
         <InfoSheet
