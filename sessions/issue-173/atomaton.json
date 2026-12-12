@@ -313,10 +313,85 @@
     {
       "role": "assistant",
       "content": "`/engineer`\nインストール案内カードを出し続ける形に一本化する:×ボタンとスヌーズの概念を削除する。\n\n仕様\n- カードは「standalone で開いていない間、常に表示」。インストール済み（standalone 起動、または `appinstalled` 直後）なら非表示。それ以外は iOS なら手順シート、iOS 以外で `beforeinstallprompt` 保持中ならネイティブプロンプト、prompt がなければ非表示。\n- Chrome のネイティブプロンプトを拒否（`userChoice: 'dismissed'`）した場合も、カードは出続ける。拒否の記録はしない。\n- ×ボタン（閉じる）を UI から削除。手順シートの「あとで」ボタンも削除し、シートを閉じたらカードに戻る。シートを閉じてもスヌーズを書かない。\n- `src/install.ts` から `SNOOZE_MS`・`DISMISS_KEY`・`dismissInstall`・`dismissedAt`・`InstallSignals.dismissedAt` を削除（`installState()` のスヌーズ分岐も）。既存の localStorage キーは読み捨てでよい（クリーンアップ不要、新コードは参照しない）。\n- 既存の呼び出し側は `src/ui/Install.tsx` のみ。テストは `src/install.test.ts` と `src/screens/header.test.ts`（Install をモック、`INSTALL_BAR_H` は維持）。\n\n受け入れ基準\n- `installState` のテストが新仕様を言い表すこと: standalone→none、iOS→steps、prompt あり→prompt、prompt なし→none、dismissedAt のケースは全削除。\n- 全テスト pass、型チェック pass。\n\n検証\n- `npx vitest run` と型チェックを通す。\n\n<details><summary>背景（issue #173）</summary>\niPadOS でインストール→アンインストールすると、手順シートを閉じたときに書かれた `palm.install.dismissed` が7日間残り、カードが出ないのが不具合の原因だった。スヌーズの二重管理ごと削除する決定をした（拒否の尊重はしない、と本人が決定済み）。\n</details>",
+      "atoma_metadata": {
+        "agent": "atomaton",
+        "github_comment_id": 7648469418
+      },
       "reasoning_content": "Decision made; hand to engineer. Should I create sub-issue? Per dispatch workflow: engineer-ready leaf → hand to /engineer directly. Current issue is the leaf. End with /engineer line and request on following lines, grounds in details.",
+      "finish_reason": "stop"
+    },
+    {
+      "role": "user",
+      "content": "PR #181: インストール案内バーを「インストール済みか」だけで決める（閉じるボタン・スヌーズ削除）\n**Linked Issue:** #173\n\n/reviewer\n\nPart of #173\n## 変更\n\nインストール案内バーを「インストール済みかどうか」だけで決めるようにしました。×ボタンと7日スヌーズを削除しています。\n\n- `src/install.ts` — `SNOOZE_MS`・`DISMISS_KEY`・`dismissInstall`・`dismissedAt`・`InstallSignals.dismissedAt` を削除。`installState()` は standalone→`none` / iOS→`steps` / prompt あり→`prompt` / prompt なし→`none` の4分岐だけになりました。スヌーズのためだけにあった `now` 引数も落としています。既存の `palm.install.dismissed` は新コードが読まないので、消さずに読み捨てです。\n- `src/ui/Install.tsx` — ×ボタンを削除し、「追加」ボタンを右端 14（左のマークと同じインセット）へ移動。手順シートの「あとで」も削除し、シートを閉じても何も書きません。シートは列の外側（上下の余白）をタップすると閉じます。これは `navigator.share` が無いブラウザでも手順から戻れる道を残すためで、`あとで` を消したぶんの代替です。\n- `README.md` / `src/ui/HomeColumn.tsx` — 「閉じたら7日間は出しません」「dismissed で消える」という記述を削除。\n\n## 検証\n\n- `npx vitest run` — 44ファイル / 397テスト pass（`src/install.test.ts` は新仕様の4分岐を言い表す形に更新）\n- `npm run typecheck` — pass（4つの tsconfig）\n- `npm run build` — pass\n\n## 変えていない挙動\n\nChrome のネイティブプロンプトを拒否したとき、カードはその場では消えます。`promptInstall()` がイベントを1回きりで手放すためで、拒否の記録はどこにも書いていません。次に Chrome が `beforeinstallprompt` を出したとき（次の読み込み）にカードが戻ります。イベントは replay できないので出したままにするとボタンが無反応になるため、この経路はそのままにしています。\n\n実機での確認（iPadOS Safari でインストール→アンインストール→カードが出る）はこの環境に実機がないため未実施です。テストとビルドで確認できるのは、案内の出し分けと画面が壊れていないところまでです。\n---\n_Opened by [`engineer`](https://github.com/yuma-seno/palm/actions/runs/48953572217)_\n",
+      "atoma_metadata": {
+        "author": "github-actions[bot]",
+        "created_at": "2026-12-12T08:45:04Z",
+        "event_type": "pr_opened",
+        "id": "pr-181",
+        "layer": "github-context",
+        "source": "github"
+      }
+    },
+    {
+      "role": "user",
+      "content": "\nAtomaton: the pull request for this issue merged. Decide whether what merged satisfies what this issue asked for. Say which acceptance criteria are met and which are not; conclude the issue when they are met, and carry on with the work when they are not.\n",
+      "atoma_metadata": {
+        "author": "github-actions[bot]",
+        "created_at": "2026-12-12T08:49:48Z",
+        "event_type": "issue_comment",
+        "id": 7648635412,
+        "layer": "github-context",
+        "source": "github"
+      }
+    },
+    {
+      "role": "user",
+      "content": "マージしました。レビューで見つかったマージ阻害の欠陥はなく、`atomaton-check` が head で success、`check_merge_readiness` も blocker なしでした。\n\n削除された `SNOOZE_MS`・`DISMISS_KEY`・`dismissInstall`・`dismissedAt`・`InstallSignals.dismissedAt` をツリー全体で検索し、残る参照はありません（`palm.install.dismissed` を読むコードもありません）。`installState` の呼び出しは `src/install.ts:110` の `installSnapshot` とテストだけで、`now` 引数の削除も揃っています。`INSTALL_BAR_H` は `src/ui/HomeColumn.tsx:55` と `src/screens/header.test.ts:16` のモックが引き続き使う形のままです。\n\n<details><summary>確認した範囲と、確かめられなかったこと</summary>\n\ndiff は 5 ファイル（38 追加・147 削除）で、生成物の手編集、workflow、エージェント定義の変更はありません。認証情報、権限チェック、外部入力がシェル・クエリ・テンプレートに届く経路に触れる行もありません。\n\nテストと型チェックはこの run にシェルがないため、`atomaton-check` の結果以上は確かめていません。iPadOS 実機でのインストール→アンインストール→カード表示も、PR 本文のとおり未実施です。\n\n</details>\n\nChrome のプロンプトを拒否した直後にカードが消える件は、イベントが1回きりという API の都合から妥当と判断しました。拒否の記録は残らず、次回の読み込みで戻ります。手順シートの出口が「列の外側をタップ」だけになった点も、`navigator.share` がある iOS Safari では「共有を開く」が残るため行き止まりではありません。\n\n\n---\n_Tokens: 331502 total (320485 prompt + 11017 completion, 293529 of the prompt cached)_\n_run by [reviewer](https://github.com/yuma-seno/palm/actions/runs/48954134031) · [metrics](https://github.com/yuma-seno/palm/blob/atomaton-data/metrics/report.md)_",
+      "atoma_metadata": {
+        "author": "github-actions[bot]",
+        "created_at": "2026-12-12T08:50:07Z",
+        "event_type": "pr_comment",
+        "id": 7648639512,
+        "layer": "github-context",
+        "source": "github"
+      }
+    },
+    {
+      "role": "user",
+      "content": "```diff\ndiff --git a/README.md b/README.md\nindex f0d89f2..0a59f6f 100644\n--- a/README.md\n+++ b/README.md\n@@ -182,7 +182,7 @@ Worker は検証に通ったリクエストへ `X-User-Id` ヘッダを付けて\n \n `public/sw.js` はアプリのシェルだけをキャッシュします。`/api/*` と WebSocket は素通しで、オフラインのあいだは繋がりません（対局はサーバーが持つ状態なので、繋ぎ直すまで動きません）。`public/manifest.webmanifest` でホーム画面に追加できます。\n \n-ホーム画面への追加は `src/install.ts` が受け持ちます。Chrome の `beforeinstallprompt` をモジュールの読み込み時に捕まえておき、トップ画面を開いたところで下端のバーとして出します（インストール済みなら出さず、閉じたら 7 日間は出しません）。iOS にはこのイベントがないので、バーの「追加」から共有シートの手順を出します。どちらも `src/ui/Install.tsx` で、トップ画面以外には置いていません。\n+ホーム画面への追加は `src/install.ts` が受け持ちます。Chrome の `beforeinstallprompt` をモジュールの読み込み時に捕まえておき、トップ画面を開いたところで下端のバーとして出します（インストール済みなら出しません）。閉じるボタンは置いておらず、インストールするまで出続けます。iOS にはこのイベントがないので、バーの「追加」から共有シートの手順を出します。どちらも `src/ui/Install.tsx` で、トップ画面以外には置いていません。\n \n ## デプロイ\n \ndiff --git a/src/install.test.ts b/src/install.test.ts\nindex 6c83300..8a9684d 100644\n--- a/src/install.test.ts\n+++ b/src/install.test.ts\n@@ -1,5 +1,5 @@\n import { describe, expect, it } from 'vitest'\n-import { dismissInstall, dismissedAt, installState, SNOOZE_MS, type InstallSignals } from './install'\n+import { installState, type InstallSignals } from './install'\n \n /** A browser that qualifies on every count, varied by the case under test. */\n function browser(over: Partial<InstallSignals> = {}): InstallSignals {\n@@ -7,68 +7,26 @@ function browser(over: Partial<InstallSignals> = {}): InstallSignals {\n     standalone: false,\n     ios: false,\n     hasPrompt: true,\n-    dismissedAt: null,\n     ...over,\n   }\n }\n \n-function memory(): Pick<Storage, 'getItem' | 'setItem'> {\n-  const values = new Map<string, string>()\n-  return {\n-    getItem: (key) => values.get(key) ?? null,\n-    setItem: (key, value) => {\n-      values.set(key, value)\n-    },\n-  }\n-}\n-\n describe('installState', () => {\n   it('offers the browser prompt on the first visit: the bar is not earned by playing', () => {\n-    expect(installState(browser(), 0)).toBe('prompt')\n+    expect(installState(browser())).toBe('prompt')\n   })\n \n   it('offers the share steps on iOS, which never fires the event', () => {\n-    expect(installState(browser({ ios: true, hasPrompt: false }), 0)).toBe('steps')\n-    expect(installState(browser({ ios: true, hasPrompt: true }), 0)).toBe('steps')\n+    expect(installState(browser({ ios: true, hasPrompt: false }))).toBe('steps')\n+    expect(installState(browser({ ios: true, hasPrompt: true }))).toBe('steps')\n   })\n \n   it('stays away in a browser with no route to offer', () => {\n-    expect(installState(browser({ hasPrompt: false }), 0)).toBe('none')\n+    expect(installState(browser({ hasPrompt: false }))).toBe('none')\n   })\n \n   it('says nothing once the app is installed, whatever else holds', () => {\n-    expect(installState(browser({ standalone: true }), 0)).toBe('none')\n-    expect(\n-      installState(browser({ standalone: true, ios: true, hasPrompt: false }), 0),\n-    ).toBe('none')\n-  })\n-\n-  it('stays quiet for a week after being closed, not a moment less', () => {\n-    const closedAt = 1_700_000_000_000\n-    expect(installState(browser({ dismissedAt: closedAt }), closedAt + SNOOZE_MS - 1)).toBe('none')\n-    expect(installState(browser({ dismissedAt: closedAt }), closedAt + SNOOZE_MS)).toBe('prompt')\n-  })\n-\n-  it('asks the same of iOS: a closed bar stays away', () => {\n-    const closedAt = 1_700_000_000_000\n-    expect(installState(browser({ ios: true, dismissedAt: closedAt }), closedAt + 1000)).toBe('none')\n-  })\n-})\n-\n-describe('what Home remembers', () => {\n-  it('writes the dismissal to the store it is given', () => {\n-    const store = memory()\n-\n-    expect(dismissedAt(store)).toBeNull()\n-    dismissInstall(store, 1_700_000_000_000)\n-    expect(dismissedAt(store)).toBe(1_700_000_000_000)\n-  })\n-\n-  it('reads a refusal to answer as no dismissal at all', () => {\n-    const garbage: Pick<Storage, 'getItem' | 'setItem'> = {\n-      getItem: () => 'not a time',\n-      setItem: () => undefined,\n-    }\n-    expect(dismissedAt(garbage)).toBeNull()\n+    expect(installState(browser({ standalone: true }))).toBe('none')\n+    expect(installState(browser({ standalone: true, ios: true, hasPrompt: false }))).toBe('none')\n   })\n })\ndiff --git a/src/install.ts b/src/install.ts\nindex 4630bda..26b6a82 100644\n--- a/src/install.ts\n+++ b/src/install.ts\n@@ -20,25 +20,13 @@ interface BeforeInstallPromptEvent extends Event {\n  */\n export type InstallState = 'prompt' | 'steps' | 'none'\n \n-/** What Home remembers between visits. */\n+/** What the browser says about installing, read once per render. */\n export interface InstallSignals {\n   standalone: boolean\n   ios: boolean\n   hasPrompt: boolean\n-  dismissedAt: number | null\n }\n \n-/**\n- * A closed bar stays away for a week: long enough not to nag, short enough that\n- * someone who changes their mind meets it again.\n- */\n-export const SNOOZE_MS = 7 * 24 * 60 * 60 * 1000\n-\n-const DISMISS_KEY = 'palm.install.dismissed'\n-\n-/** Just the slice of localStorage the flag needs, so tests can pass a map. */\n-type Store = Pick<Storage, 'getItem' | 'setItem'>\n-\n let held: BeforeInstallPromptEvent | null = null\n let installedNow = false\n const listeners = new Set<() => void>()\n@@ -65,14 +53,15 @@ if (typeof window !== 'undefined') {\n /**\n  * What the bar should do, decided from the signals alone. Pure so the rule can\n  * be read — and tested — without a browser.\n+ *\n+ * The bar is the offer, and installing is the only thing that withdraws it: an\n+ * installed app never asks to be installed. A browser that has not said it can\n+ * install has no route to offer, and the bar waits for it rather than opening a\n+ * dialog that leads nowhere.\n  */\n-export function installState(signals: InstallSignals, now: number): InstallState {\n-  // An installed app never asks to be installed, whatever else is true.\n+export function installState(signals: InstallSignals): InstallState {\n   if (signals.standalone) return 'none'\n-  if (signals.dismissedAt !== null && now - signals.dismissedAt < SNOOZE_MS) return 'none'\n-  // iOS has no prompt to replay, so its route is always the steps. A browser\n-  // that has not said it can install has no route to offer, and the bar waits\n-  // for it rather than opening a dialog that leads nowhere.\n+  // iOS has no prompt to replay, so its route is always the steps.\n   if (signals.ios) return 'steps'\n   return signals.hasPrompt ? 'prompt' : 'none'\n }\n@@ -94,18 +83,6 @@ function isStandalone(): boolean {\n   )\n }\n \n-export function dismissInstall(store: Store = localStorage, now = Date.now()) {\n-  store.setItem(DISMISS_KEY, String(now))\n-  changed()\n-}\n-\n-export function dismissedAt(store: Store = localStorage): number | null {\n-  const raw = store.getItem(DISMISS_KEY)\n-  if (raw === null) return null\n-  const at = Number(raw)\n-  return Number.isFinite(at) ? at : null\n-}\n-\n /** Replays Chrome's prompt. The event is single-use, so it is dropped first. */\n export async function promptInstall(): Promise<void> {\n   const event = held\n@@ -130,13 +107,9 @@ export function subscribeInstall(onChange: () => void): () => void {\n \n /** The one value Home renders from, stable between notifications. */\n export function installSnapshot(): InstallState {\n-  return installState(\n-    {\n-      standalone: isStandalone(),\n-      ios: isIos(),\n-      hasPrompt: held !== null,\n-      dismissedAt: dismissedAt(),\n-    },\n-    Date.now(),\n-  )\n+  return installState({\n+    standalone: isStandalone(),\n+    ios: isIos(),\n+    hasPrompt: held !== null,\n+  })\n }\ndiff --git a/src/ui/HomeColumn.tsx b/src/ui/HomeColumn.tsx\nindex 1d6af04..7b210b7 100644\n--- a/src/ui/HomeColumn.tsx\n+++ b/src/ui/HomeColumn.tsx\n@@ -26,7 +26,7 @@ const GAP = 20\n  * That foot is kept whether or not the bar is on screen: the bar is an offer\n  * that comes and goes, and the air the design gives the block is measured from\n  * where it sits. A row that grew only when the bar was there would move every\n- * card the moment the offer was dismissed or the app installed.\n+ * card the moment the app was installed.\n  *\n  * The air is two growing rows rather than `justify-content: center`, which an\n  * overflow would make unreachable: a row that grows from nothing is nothing\ndiff --git a/src/ui/Install.tsx b/src/ui/Install.tsx\nindex 118cd53..e2bbb24 100644\n--- a/src/ui/Install.tsx\n+++ b/src/ui/Install.tsx\n@@ -1,10 +1,5 @@\n import { useState, useSyncExternalStore } from 'react'\n-import {\n-  dismissInstall,\n-  installSnapshot,\n-  promptInstall,\n-  subscribeInstall,\n-} from '../install'\n+import { installSnapshot, promptInstall, subscribeInstall } from '../install'\n import { CardMark } from './Card'\n import { Pill } from './Pill'\n \n@@ -13,9 +8,9 @@ export const INSTALL_BAR_H = 68\n \n /**\n  * The install offer at the foot of both home screens (palm-home): a bar with the\n- * app's own mark, the words, the one button, and a way to close it. It is\n- * rendered here and nowhere else, so a table cannot show it: the offer belongs\n- * to the moment someone is choosing between the app and the browser tab.\n+ * app's own mark, the words, and the one button. It is rendered here and nowhere\n+ * else, so a table cannot show it: the offer belongs to the moment someone is\n+ * choosing between the app and the browser tab.\n  *\n  * It is pinned to the foot rather than placed at the design's y, which only\n  * holds on an 844 screen: the bar has a height, so a proportional top has it\n@@ -62,16 +57,16 @@ export function InstallBar() {\n         >\n           ホーム画面に追加\n         </div>\n-        {/* Both of these sit against the bar's right edge rather than at the\n-            design's x: the bar itself is inset 24 either side, so a narrow\n-            screen has less room inside it, and a fixed left would push the ×\n-            out through the rounded corner. */}\n+        {/* Against the bar's right edge rather than at the design's x: the bar\n+            itself is inset 24 either side, so a narrow screen has less room\n+            inside it, and a fixed left would push the button out through the\n+            rounded corner. The 14 mirrors the mark's inset on the left. */}\n         <button\n           type=\"button\"\n           onClick={() => (state === 'prompt' ? void promptInstall() : setSteps(true))}\n           style={{\n             position: 'absolute',\n-            right: 56,\n+            right: 14,\n             top: 15,\n             width: 62,\n             height: 38,\n@@ -85,35 +80,8 @@ export function InstallBar() {\n         >\n           追加\n         </button>\n-        <button\n-          type=\"button\"\n-          onClick={() => dismissInstall()}\n-          aria-label=\"閉じる\"\n-          style={{\n-            position: 'absolute',\n-            right: 2,\n-            top: 9,\n-            width: 44,\n-            height: 44,\n-            padding: 10,\n-          }}\n-        >\n-          <svg width={24} height={24} viewBox=\"0 0 24 24\" aria-hidden=\"true\">\n-            <g stroke=\"var(--fg-50)\" strokeWidth={1.5} strokeLinecap=\"round\">\n-              <path d=\"M10 10 L20 20\" />\n-              <path d=\"M20 10 L10 20\" />\n-            </g>\n-          </svg>\n-        </button>\n       </div>\n-      {steps && (\n-        <ShareSheet\n-          onClose={() => {\n-            dismissInstall()\n-            setSteps(false)\n-          }}\n-        />\n-      )}\n+      {steps && <ShareSheet onClose={() => setSteps(false)} />}\n     </>\n   )\n }\n@@ -127,7 +95,7 @@ function ShareSheet({ onClose }: { onClose: () => void }) {\n     navigator\n       .share({ title: 'Palm Poker', url: window.location.origin })\n       .catch(() => undefined)\n-    // What happens in the sheet is the platform's; the offer has been read.\n+    // What happens in the sheet is the platform's; the steps have been read.\n     onClose()\n   }\n \n@@ -136,6 +104,10 @@ function ShareSheet({ onClose }: { onClose: () => void }) {\n       role=\"dialog\"\n       aria-modal=\"true\"\n       aria-label=\"ホーム画面に追加\"\n+      // The steps ask for nothing to be agreed to, so there is no way to refuse\n+      // them: tapping off the column is the way back to the bar, and it is the\n+      // only one a browser without `share` leaves.\n+      onClick={onClose}\n       style={{\n         position: 'absolute',\n         inset: 0,\n@@ -150,6 +122,7 @@ function ShareSheet({ onClose }: { onClose: () => void }) {\n       }}\n     >\n       <div\n+        onClick={(event) => event.stopPropagation()}\n         style={{\n           display: 'flex',\n           flexDirection: 'column',\n@@ -177,19 +150,6 @@ function ShareSheet({ onClose }: { onClose: () => void }) {\n             共有を開く\n           </Pill>\n         )}\n-\n-        <button\n-          type=\"button\"\n-          onClick={onClose}\n-          style={{\n-            marginTop: 20,\n-            fontSize: 13,\n-            letterSpacing: '0.04em',\n-            color: 'var(--fg-50)',\n-          }}\n-        >\n-          あとで\n-        </button>\n       </div>\n     </div>\n   )\n```",
+      "atoma_metadata": {
+        "author": "github",
+        "created_at": "2026-12-12T08:50:47Z",
+        "event_type": "pr_diff",
+        "id": "pr-181-diff",
+        "layer": "github-context",
+        "sha": "b7865dc9",
+        "source": "github"
+      }
+    },
+    {
+      "role": "user",
+      "content": "/atomaton\n今気づいたんだけど、JSから出す共有ダイアログには「ホーム画面に追加」のボタンがない。\nブラウザの共有には「ホーム画面に追加」ボタンはない。\nブラウザの操作をお願いするようにできない？それと、追加するときの設定によってはただのショートカットになっちゃうよね？それも教えてあげたいかも。",
+      "atoma_metadata": {
+        "author": "yuma-seno",
+        "created_at": "2026-12-12T09:16:41Z",
+        "event_type": "issue_comment",
+        "id": 7648997869,
+        "layer": "github-context",
+        "source": "github"
+      }
+    },
+    {
+      "role": "user",
+      "content": "The people you may call in your closing message: @yuma-seno. @yuma-seno is the one this work belongs to.\n\nA closing message calls at most one thing: one agent, as a line holding nothing but `/name`; or one of those people, as a single `@login`; or nobody, and the machinery tells the person this work belongs to. A mention of one of them is a call — write one only when you are handing the work to them. Two calls, an agent and a person or two of either, are refused: the message is posted with its mentions left as text, nothing in it is started, and the machinery makes the call itself."
+    },
+    {
+      "role": "assistant",
+      "content": "指摘はどちらも正しく、現状の手順シートは届きません。\n\n- `navigator.share` で開くシートには「ホーム画面に追加」の行が入っていません。その行が出るのは Safari のツールバーの共有ボタンから開いたシートだけです。つまり今の「共有を開く」は、ボタンを押しても目的の行にたどり着けない誘導になっています（Chrome 系ブラウザでは `navigator.share` 自体がないので、手順図だけが残ります）。\n- 追加時の設定については、iPadOS 17 以降は設定 → アプリ → Safari → 「Webアプリ」をオフにした状態で追加すると、全画面でなくブラウザタブを開くショートカットになります。その場合 standalone にならないので、このアプリの判定でも「インストール済み」として扱われません（設定次第で挙動が変わるのは仕様です）。\n\n直す方向は「JS で共有シートを開かず、Safari の共有ボタンを押してもらう説明に差し替える」です。すでに `ShareDiagram` は描画で共有アイコンを示しているので、「共有を開く」Pill を外し、手順のコピーを「画面下の共有アイコン（□から↑の出たアイコン）をタップ → 下へスクロール → ホーム画面に追加」に変え、ショートカットになる設定の注記を足す形が最小です。\n\n`/engineer`\niOS のインストール手順シートを実挙動に合わせて差し替える。\n\n仕様\n- `src/ui/Install.tsx` の `ShareSheet` から「共有を開く」Pill と `navigator.share` の呼び出し（`canShare`・`share` 関数）を削除。JS から開いた共有シートに「ホーム画面に追加」の行は出ないため、誘導として無効。\n- 手順のコピーを Safari の共有ボタン経路に書き換える: ツールバーの共有アイコンをタップ → シートを下へスクロール → 「ホーム画面に追加」を選ぶ。`ShareDiagram` は共有アイコン→スクロール→シートの図として残し、必要なら文言に合わせて調整。\n- 追加が「ただのショートカット」になる場合があることの注記を一文足す: iPadOS 17 以降、設定 → アプリ → Safari → 「Webアプリ」がオフだと、追加しても全画面でなくブラウザタブを開くショートカットになる。\n- `src/screens/header.test.ts` など既存テストへの影響があれば揃える。\n\n受け入れ基準\n- シート内から `navigator.share` への参照がなく、手順が Safari の共有ボタンを指すこと。\n- テスト・型チェック・ビルドが pass。\n\n<details><summary>背景（issue #173）</summary>\nスヌーズ削除の PR #181 はマージ済み。本人からの指摘2点（navigator.share のシートに追加行がない／設定次第でショートカットになる）を受けての手順差し替え。実機確認はこの環境にはないため、PR ではShape の確認まで、実機確認は人に依頼すること。\n</details>",
+      "reasoning_content": "User: the JS share dialog (navigator.share) on iOS doesn't include \"ホーム画面に追加\" row — correct, navigator.share sheet omits Add to Home Screen. So \"共有を開く\" via navigator.share is useless for the goal. Need to instruct browser's own share button instead. Also warn about shortcut vs full PWA depending on install settings (iOS 17.4+ \"Webアプリ\" setting; iPadOS). This is a design/content change — hand to engineer. This is a leaf.",
       "finish_reason": "stop",
       "atoma_metadata": {
-        "github_comment_id": 7648469418,
+        "github_comment_id": 7649021005,
         "agent": "atomaton"
       }
     }
@@ -324,9 +399,9 @@
   "metadata": {
     "github_context": {
       "agent": "atomaton",
-      "event_count": 4,
+      "event_count": 9,
       "session_number": "173",
-      "snapshot_hash": "a03cdd2b3e42e696b6d768468a6c7df5312cab7a015d20cdf23769db6ccc7d9c",
+      "snapshot_hash": "c25ada232a604808bcb3234962cf8c44f31fc9b4ee8469f067c2c3cbe23de5e2",
       "type": "issue",
       "version": 1
     }
@@ -398,6 +473,17 @@
       "seconds": 14,
       "server_calls": {},
       "started": "2026-12-12T08:40:20Z"
+    },
+    {
+      "compactions": 0,
+      "ended": "2026-12-12T09:18:21Z",
+      "ended_because": "completed",
+      "iterations": 1,
+      "loop_recoveries": 0,
+      "messages": 42,
+      "seconds": 22,
+      "server_calls": {},
+      "started": "2026-12-12T09:17:59Z"
     }
   ]
 }
