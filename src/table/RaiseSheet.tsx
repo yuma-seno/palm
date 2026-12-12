@@ -4,12 +4,11 @@ import { formatAmount, formatMultiple } from '../game'
 import { y } from '../ui/design'
 import { usePrefersReducedMotion } from '../ui/usePrefersReducedMotion'
 import {
+  POT_STEPS,
   raiseAmount,
   raisePosition,
   raiseReference,
-  RAISE_STEPS,
   stepPosition,
-  tickAt,
   type RaiseTrack,
 } from './raise'
 
@@ -27,9 +26,9 @@ const SHEET = 400
  * the button. It covers the table while it is up, because the amount is the only
  * thing being decided and the felt behind it is dimmed like a thing put down.
  *
- * The track counts in multiples of the price to call: 2× is the smallest legal
- * raise, 3× is the reference the thumb starts on, 5× sits six tenths along, and
- * the right end is the whole stack.
+ * The track counts in fractions of the pot: a third of it at the left, half of
+ * it — the reference — where the thumb starts, twice the pot at seven tenths,
+ * and the whole stack at the right end.
  */
 export function RaiseSheet({
   track,
@@ -137,9 +136,9 @@ export function RaiseSheet({
           color: 'var(--muted)',
         }}
       >
-        {`基準 ${formatAmount(reference)}・${
-          track.unit > 0 ? formatMultiple(amount / track.unit) : '0'
-        }倍`}
+        {`基準 ${formatAmount(reference)}・ポット比 ${
+          track.pot > 0 ? formatMultiple(amount / track.pot) : '0'
+        }`}
       </div>
 
       {/* The track. The finger owns the whole row, not the 1px line: the line is
@@ -172,23 +171,20 @@ export function RaiseSheet({
             background: 'rgba(246, 244, 238, 0.18)',
           }}
         />
-        {Array.from({ length: 11 }, (_, index) => index / 10).map((at) => {
-          const labelled = at === 1 || RAISE_STEPS.some((step) => tickAt(stepPosition(step)) === at)
-          return (
-            <div
-              key={at}
-              style={{
-                position: 'absolute',
-                left: `${at * 100}%`,
-                top: '50%',
-                width: 1,
-                height: labelled ? 12 : 6,
-                marginTop: labelled ? -6 : -3,
-                background: 'rgba(246, 244, 238, 0.18)',
-              }}
-            />
-          )
-        })}
+        {POT_STEPS.map(({ fraction }) => (
+          <div
+            key={fraction}
+            style={{
+              position: 'absolute',
+              left: `${stepPosition(fraction) * 100}%`,
+              top: '50%',
+              width: 1,
+              height: 12,
+              marginTop: -6,
+              background: 'rgba(246, 244, 238, 0.18)',
+            }}
+          />
+        ))}
         <div
           style={{
             position: 'absolute',
@@ -204,12 +200,12 @@ export function RaiseSheet({
         />
       </div>
 
-      {RAISE_STEPS.map((step) => (
+      {POT_STEPS.map(({ fraction, label }) => (
         <span
-          key={step}
+          key={label}
           style={{
             position: 'absolute',
-            left: `calc(24px + (100% - 48px) * ${stepPosition(step)})`,
+            left: `calc(24px + (100% - 48px) * ${stepPosition(fraction)})`,
             top: 264,
             transform: 'translateX(-50%)',
             fontSize: 11,
@@ -217,7 +213,7 @@ export function RaiseSheet({
             fontVariantNumeric: 'tabular-nums',
           }}
         >
-          {step}
+          {label}
         </span>
       ))}
       <span style={{ position: 'absolute', right: 24, top: 264, fontSize: 11, color: 'var(--muted)' }}>
