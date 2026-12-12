@@ -1,5 +1,5 @@
 diff --git a/README.md b/README.md
-index dd97dfd1..d27c768b 100644
+index dd97dfd..b3ef4e4 100644
 --- a/README.md
 +++ b/README.md
 @@ -79,13 +79,25 @@ npm run dev        # http://localhost:5173/
@@ -48,8 +48,17 @@ index dd97dfd1..d27c768b 100644
  
  ```js
  // ブラウザのコンソールで（token は /api/auth/*/verify が返したもの）
+@@ -156,7 +170,7 @@ Worker は検証に通ったリクエストへ `X-User-Id` ヘッダを付けて
+ 
+ ### 開発用ギャラリー
+ 
+-`npm run dev` のあと `/dev/?s=05` を開くと、固定のデータで 1 画面ずつ出せます。使えるのは `01`・`01m`・`03`〜`09e`・`11`・`12`〜`12f`・`dealer`・`dealer-wait`・`dealer-reveal` で、`01m` はログイン後のトップ、`12` は成績（ハンドあり）、`12i` は i で開くシート、`12e` はその 0 ハンドの表示、`12f` は成績の読み込みに失敗した表示、`11` は対局後のアカウント誘導、`04a` は席を選ぶ画面、`05` は対局画面（`06` は自分の番、`06n` はコール額 0 でチェックできる状態、`05a` は離席中の表示、`05f` はフォールドしたあと）、`07` は手札をめくったところ（`07s` はリバーでストレートフラッシュ）、`08` はレイズシート、`09a` は離席したままハンドが終わったショーダウン、`09c` はショーダウンの退出確認中、`09d` はディーラー付きの部屋のショーダウン（次のハンドを待つバーが出ない）です。`04c`・`04w` は退出の確認中（`04w` はゲストが対局中に出るときの一文つき）、`04d`・`05r`・`09e` はディーラーのアカウントが席に着いている画面（着席待ちの「配る」、場を開くの待ち、ショーダウンの「次のハンドを配る」）、`dealer`・`dealer-wait`・`dealer-reveal` はディーラー画面の 3 状態（配ったあと、参加コードを出しているところ、場を開くの待ち）で、こちらは窓を横向きにすると出ます。開発ビルドにだけ入り、`vite build` の成果物には入りません。デザインのモックと同じセーフエリア（上 59px / 下 34px）を当ててあるので、スクリーンショットの比較に使えます。
++`npm run dev` のあと `/dev/?s=05` を開くと、固定のデータで 1 画面ずつ出せます。使えるのは `01`・`01m`・`03`〜`09e`・`11`・`12`〜`12f`・`dealer`・`dealer-wait`・`dealer-reveal` で、`01m` はログイン後のトップ、`12` は成績（ハンドあり）、`12i` は i で開くシート、`12e` はその 0 ハンドの表示、`12f` は成績の読み込みに失敗した表示、`11` は対局後のアカウント誘導、`04a` は席を選ぶ画面、`04b` はBB待ちの着席待ち、`05` は対局画面（`06` は自分の番、`06n` はコール額 0 でチェックできる状態、`05a` は離席中の表示、`05f` はフォールドしたあと、`05m` は席の移動のシート、`05p` は移動を保留している対局画面、`05k` は離席を押せる対局画面）、`07` は手札をめくったところ（`07s` はリバーでストレートフラッシュ）、`08` はレイズシート、`09a` は離席したままハンドが終わったショーダウン、`09c` はショーダウンの退出確認中、`09d` はディーラー付きの部屋のショーダウン（次のハンドを待つバーが出ない）です。`04c`・`04w` は退出の確認中（`04w` はゲストが対局中に出るときの一文つき）、`04d`・`05r`・`09e` はディーラーのアカウントが席に着いている画面（着席待ちの「配る」、場を開くの待ち、ショーダウンの「次のハンドを配る」）、`dealer`・`dealer-wait`・`dealer-reveal` はディーラー画面の 3 状態（配ったあと、参加コードを出しているところ、場を開くの待ち）で、こちらは窓を横向きにすると出ます。開発ビルドにだけ入り、`vite build` の成果物には入りません。デザインのモックと同じセーフエリア（上 59px / 下 34px）を当ててあるので、スクリーンショットの比較に使えます。
+ 
+ ### オフライン
+ 
 diff --git a/game/engine.test.ts b/game/engine.test.ts
-index 37692b40..728f8b33 100644
+index 37692b4..728f8b3 100644
 --- a/game/engine.test.ts
 +++ b/game/engine.test.ts
 @@ -1,6 +1,7 @@
@@ -407,7 +416,7 @@ index 37692b40..728f8b33 100644
  })
  
 diff --git a/game/engine.ts b/game/engine.ts
-index 99f3f095..0b42adec 100644
+index 99f3f09..f7182cf 100644
 --- a/game/engine.ts
 +++ b/game/engine.ts
 @@ -23,6 +23,7 @@ export type ErrorCode =
@@ -671,7 +680,21 @@ index 99f3f095..0b42adec 100644
    // The ante comes out of the big blind's stack before the blinds do, and it is
    // not a bet: it is in the pot, and the price to call is still the big blind.
    postAnte(next, bigBlindSeat, next.ante)
-@@ -570,10 +651,22 @@ export interface ClientState {
+@@ -406,9 +487,10 @@ export function act(
+   }
+   if (game.toAct !== seat) return { ok: false, code: 'not_your_turn' }
+   const acting = playerAt(game, seat)
+-  // An away seat has no move to make: stepping away folds it out of the hand, so
+-  // the turn never comes to it — this is the guard that says so rather than
+-  // leaving the promise to the callers that set the flag.
++  // No seat in a running hand may be away any more (issue 134: stepping away is
++  // refused while the seat holds a hand), so the `acting.away` half of this
++  // guard is unreachable in practice. It stays because the engine must not
++  // trust the caller to have kept the room's rule.
+   if (acting === null || !acting.inHand || acting.folded || acting.allIn || acting.away) {
+     return { ok: false, code: 'not_your_turn' }
+   }
+@@ -570,10 +652,22 @@ export interface ClientState {
    delta: number
    /**
     * Whether this player has stepped away. The seat is held and the chips on it
@@ -696,7 +719,7 @@ index 99f3f095..0b42adec 100644
  }
  
  /**
-@@ -636,6 +729,9 @@ export function viewFor(game: Game, seat: number | null): ClientState {
+@@ -636,6 +730,9 @@ export function viewFor(game: Game, seat: number | null): ClientState {
      handName: player === null ? null : player.handName,
      delta: player === null ? 0 : player.stack - player.stackAtStart,
      away: player === null ? false : player.away,
@@ -706,7 +729,7 @@ index 99f3f095..0b42adec 100644
    }
  }
  
-@@ -729,9 +825,54 @@ function clone(game: Game): Game {
+@@ -729,9 +826,54 @@ function clone(game: Game): Game {
    return structuredClone(game)
  }
  
@@ -762,7 +785,7 @@ index 99f3f095..0b42adec 100644
    commit(player, Math.min(blind, player.stack))
  }
  
-@@ -742,7 +883,7 @@ function postBlind(game: Game, seat: number, blind: number): void {
+@@ -742,7 +884,7 @@ function postBlind(game: Game, seat: number, blind: number): void {
   */
  function postAnte(game: Game, seat: number, ante: number): void {
    const player = playerAt(game, seat)
@@ -772,7 +795,7 @@ index 99f3f095..0b42adec 100644
    player.stack -= paid
    // Into the pot, not into `totalBet`: see `Game.antePaid` for what putting it
 diff --git a/game/stats.test.ts b/game/stats.test.ts
-index 18f9cf8d..f55dbd7e 100644
+index 18f9cf8..f55dbd7 100644
 --- a/game/stats.test.ts
 +++ b/game/stats.test.ts
 @@ -4,6 +4,7 @@ import {
@@ -849,7 +872,7 @@ index 18f9cf8d..f55dbd7e 100644
 +  })
 +})
 diff --git a/game/stats.ts b/game/stats.ts
-index 71197715..ff37f333 100644
+index 7119771..ff37f33 100644
 --- a/game/stats.ts
 +++ b/game/stats.ts
 @@ -145,9 +145,10 @@ export function extractHandPlayers(
@@ -928,7 +951,7 @@ index 71197715..ff37f333 100644
 +  return positions
  }
 diff --git a/game/view.test.ts b/game/view.test.ts
-index d2b2c52a..98a6e9f4 100644
+index d2b2c52..98a6e9f 100644
 --- a/game/view.test.ts
 +++ b/game/view.test.ts
 @@ -5,7 +5,9 @@ import {
@@ -1021,7 +1044,7 @@ index d2b2c52a..98a6e9f4 100644
      const game = createGame({ roomId: 'room', seats: 4 })
      expect(viewFor(game, null).seats).toBe(4)
 diff --git a/src/App.tsx b/src/App.tsx
-index fb26dbc0..dc03b9c9 100644
+index fb26dbc..dc03b9c 100644
 --- a/src/App.tsx
 +++ b/src/App.tsx
 @@ -257,7 +257,7 @@ function DealerRoute({ code, session }: { code: string; session: Session }) {
@@ -1052,7 +1075,7 @@ index fb26dbc0..dc03b9c9 100644
    )
  }
 diff --git a/src/app.css b/src/app.css
-index 3485e11a..e2bf0ad4 100644
+index 7437ea1..51c8c17 100644
 --- a/src/app.css
 +++ b/src/app.css
 @@ -1,15 +1,21 @@
@@ -1083,7 +1106,7 @@ index 3485e11a..e2bf0ad4 100644
    --fg: #f6f4ee;
    --fg-64: rgba(246, 244, 238, 0.64);
 diff --git a/src/dev/Gallery.tsx b/src/dev/Gallery.tsx
-index 5c4c9429..c612a00c 100644
+index 3187623..991e873 100644
 --- a/src/dev/Gallery.tsx
 +++ b/src/dev/Gallery.tsx
 @@ -75,6 +75,10 @@ const idle: TableState = {
@@ -1104,9 +1127,9 @@ index 5c4c9429..c612a00c 100644
 -const dealerMoves = { onDealerMove: noop, onAway: noop }
 +const dealerMoves = { onDealerMove: noop, onAway: noop, onMove: noop }
  
- /** 128 hands as a player's statistics read once they add up. */
- const played: PlayerStats = {
-@@ -179,6 +183,15 @@ const screens: Record<string, ReactNode> = {
+ /**
+  * The table the play screens are drawn on, carrying the design's own chips: the
+@@ -187,6 +191,15 @@ const screens: Record<string, ReactNode> = {
      />
    ),
    '04': <SeatWait state={{ ...idle, phase: 'waiting', post: null, toAct: null }} {...dealerMoves} onLeave={noop} />,
@@ -1122,10 +1145,10 @@ index 5c4c9429..c612a00c 100644
    '04c': (
      <SeatWait state={{ ...idle, phase: 'waiting', post: null, toAct: null }} {...dealerMoves} armed onLeave={noop} />
    ),
-@@ -207,6 +220,17 @@ const screens: Record<string, ReactNode> = {
+@@ -215,6 +228,17 @@ const screens: Record<string, ReactNode> = {
      />
    ),
-   '05': <Table state={idle} onAction={noop} {...dealerMoves} />,
+   '05': <Table state={playing} onAction={noop} {...dealerMoves} />,
 +  // 05m is the sheet a seat is moved from (designs/134, palm-seat-move): the
 +  // ring with the seat held as paper, the one asked for in 朱, and the one pill
 +  // under them. It opens on the request when one is waiting, which is what the
@@ -1139,8 +1162,8 @@ index 5c4c9429..c612a00c 100644
 +  '05k': <Table state={{ ...idle, canAway: true }} onAction={noop} {...dealerMoves} />,
    // 05a is the seat that has stepped away: the far side says so and the one
    // control it offers is the way back. The room keeps the seat and the chips.
-   '05a': <Table state={{ ...idle, away: true }} onAction={noop} {...dealerMoves} />,
-@@ -218,6 +242,7 @@ const screens: Record<string, ReactNode> = {
+   '05a': <Table state={{ ...playing, away: true }} onAction={noop} {...dealerMoves} />,
+@@ -226,6 +250,7 @@ const screens: Record<string, ReactNode> = {
        onAction={noop}
        onDealerMove={noop}
        onAway={noop}
@@ -1150,7 +1173,7 @@ index 5c4c9429..c612a00c 100644
    // 05f is the hand already folded: the cards are gone and the word is what the
 diff --git a/src/room.test.ts b/src/room.test.ts
 new file mode 100644
-index 00000000..4dcf2156
+index 0000000..4dcf215
 --- /dev/null
 +++ b/src/room.test.ts
 @@ -0,0 +1,39 @@
@@ -1194,7 +1217,7 @@ index 00000000..4dcf2156
 +  })
 +})
 diff --git a/src/room.ts b/src/room.ts
-index b9e67617..57169979 100644
+index b9e6761..5716997 100644
 --- a/src/room.ts
 +++ b/src/room.ts
 @@ -1,10 +1,11 @@
@@ -1297,7 +1320,7 @@ index b9e67617..57169979 100644
          // otherwise start has nothing to reach.
 diff --git a/src/screens/SeatWait.test.ts b/src/screens/SeatWait.test.ts
 new file mode 100644
-index 00000000..4823ceb9
+index 0000000..4823ceb
 --- /dev/null
 +++ b/src/screens/SeatWait.test.ts
 @@ -0,0 +1,80 @@
@@ -1382,7 +1405,7 @@ index 00000000..4823ceb9
 +  })
 +})
 diff --git a/src/screens/SeatWait.tsx b/src/screens/SeatWait.tsx
-index 3f368363..503bf216 100644
+index 3f36836..503bf21 100644
 --- a/src/screens/SeatWait.tsx
 +++ b/src/screens/SeatWait.tsx
 @@ -18,12 +18,15 @@ import { MIN_PLAYERS, type TableState } from '../game'
@@ -1438,7 +1461,7 @@ index 3f368363..503bf216 100644
        <div
          style={{
 diff --git a/src/screens/Showdown.test.ts b/src/screens/Showdown.test.ts
-index 740d2f02..ef8a6a6e 100644
+index 740d2f0..ef8a6a6 100644
 --- a/src/screens/Showdown.test.ts
 +++ b/src/screens/Showdown.test.ts
 @@ -37,6 +37,9 @@ const ended: TableState = {
@@ -1452,10 +1475,10 @@ index 740d2f02..ef8a6a6e 100644
  
  const render = (state: TableState) =>
 diff --git a/src/screens/Table.test.ts b/src/screens/Table.test.ts
-index b55da1cd..e5f7eb08 100644
+index 7d05972..20124ba 100644
 --- a/src/screens/Table.test.ts
 +++ b/src/screens/Table.test.ts
-@@ -38,20 +38,37 @@ const dealt: TableState = {
+@@ -38,20 +38,31 @@ const dealt: TableState = {
    handName: null,
    delta: 0,
    away: false,
@@ -1485,20 +1508,13 @@ index b55da1cd..e5f7eb08 100644
 +  return markup.slice(markup.lastIndexOf('<', at), markup.indexOf('>', at) + 1)
 +}
 +
-+/** The opening tag of the element whose text is exactly `label`. */
-+function buttonFor(markup: string, label: string): string {
-+  const at = markup.indexOf(`>${label}<`)
-+  return markup.slice(markup.lastIndexOf('<', at), at + 1)
-+}
-+
  describe('the hand being dealt on the table', () => {
    it('shows the blind this seat posted, with the ante kept out of it', () => {
      // palm-motion, strip A: アンティ 5 は BB の数字に足さずポットへ. The number
-@@ -95,3 +112,107 @@ describe('the hand being dealt on the table', () => {
-     expect(times(markup, 'transition:transform 80ms var(--ease-out) 80ms')).toBe(2)
+@@ -96,6 +107,95 @@ describe('the hand being dealt on the table', () => {
    })
  })
-+
+ 
 +/**
 + * The two controls designs/134 moves and adds: the seat number becomes the way
 + * into the move sheet, and 離席 sits at the right end of the badge row with four
@@ -1573,21 +1589,6 @@ index b55da1cd..e5f7eb08 100644
 +  })
 +})
 +
-+describe('the action row', () => {
-+  it('drops every button this seat cannot press to 40%', () => {
-+    // The row used to hold three pills at full strength through the other seats'
-+    // turns, which read as three things to press.
-+    const waiting = html({ ...dealt, isTurn: false, canAway: true })
-+    for (const label of ['フォールド', 'チェック', 'レイズ']) {
-+      expect(buttonFor(waiting, label)).toContain('opacity:0.4')
-+    }
-+    const mine = html({ ...dealt, isTurn: true })
-+    for (const label of ['フォールド', 'チェック', 'レイズ']) {
-+      expect(buttonFor(mine, label)).toContain('opacity:1')
-+    }
-+  })
-+})
-+
 +describe('the word for whose turn it is', () => {
 +  it('says BB待ち for a seat that is back and waiting for the big blind', () => {
 +    expect(html({ ...dealt, waitingForBigBlind: true, toAct: 5 })).toContain('>BB待ち<')
@@ -1602,8 +1603,12 @@ index b55da1cd..e5f7eb08 100644
 +    expect(html(dealt)).not.toContain('埋まりました')
 +  })
 +})
++
+ describe('a seat that is not to act', () => {
+   const waiting = { ...dealt, isTurn: false, toAct: 3 }
+ 
 diff --git a/src/screens/Table.tsx b/src/screens/Table.tsx
-index 62884832..f71313fb 100644
+index 625433d..ea54045 100644
 --- a/src/screens/Table.tsx
 +++ b/src/screens/Table.tsx
 @@ -4,6 +4,9 @@ import { Hand } from '../table/Hand'
@@ -1616,7 +1621,7 @@ index 62884832..f71313fb 100644
  import { blindStyle, timings } from '../table/motion'
  import { LiveEdge } from '../ui/LiveEdge'
  import { Pill } from '../ui/Pill'
-@@ -36,21 +39,33 @@ export function Table({
+@@ -39,21 +42,33 @@ export function Table({
    state,
    onAction,
    onAway,
@@ -1651,8 +1656,8 @@ index 62884832..f71313fb 100644
    const peeking = peek === true || held
    const [odds, setOdds] = useState<{ category: number; probability: number }[]>(() =>
      peek === true ? atLeastOdds(handOdds(state.holeCards, state.community)) : [],
-@@ -97,7 +112,8 @@ export function Table({
-       <LiveEdge on={state.isTurn || move !== null} />
+@@ -106,7 +121,8 @@ export function Table({
+       {(state.isTurn || move !== null) && <LiveEdge on />}
  
        {/* The top line is the room's own: which table this is, what it costs to
 -          sit in it, and which seat you took. */}
@@ -1661,7 +1666,7 @@ index 62884832..f71313fb 100644
        <div
          style={{
            position: 'absolute',
-@@ -116,11 +132,15 @@ export function Table({
+@@ -125,11 +141,15 @@ export function Table({
            {state.smallBlind}/{state.bigBlind}
            {state.ante > 0 ? ` ・ アンティ ${formatAmount(state.ante)}` : ''}
          </span>
@@ -1679,25 +1684,24 @@ index 62884832..f71313fb 100644
 +
        {/* The far side: the badge this seat wears, and the word for whose turn it
            is. Both are read from across the table, so both are the size of text
-           rather than the size of a caption. */}
-@@ -149,32 +169,47 @@ export function Table({
-             ? '離席中'
-             : state.isTurn
-               ? 'あなたの番'
--              : state.toAct === null
--                ? ''
--                : `${state.toAct + 1}番の番`}
-+              : state.waitingForBigBlind
-+                ? // Back at the table, but the big blind has not come round yet:
-+                  // the seat is in the ring and is dealt nothing until it does.
-+                  'BB待ち'
-+                : state.toAct === null
-+                  ? ''
-+                  : `${state.toAct + 1}番の番`}
-         </span>
-       </div>
+           rather than the size of a caption. The word is where 「あなたの番」 is
+@@ -169,31 +189,46 @@ export function Table({
+           ? '離席中'
+           : state.isTurn
+             ? 'あなたの番'
+-            : state.toAct === null
+-              ? ''
+-              : `${state.toAct + 1}番の番`}
++            : state.waitingForBigBlind
++              ? // Back at the table, but the big blind has not come round yet:
++                // the seat is in the ring and is dealt nothing until it does.
++                'BB待ち'
++              : state.toAct === null
++                ? ''
++                : `${state.toAct + 1}番の番`}
+       </span>
  
-       <Numbers bet={state.bet} stack={state.stack} dim={!state.isTurn} arrive={arrive} />
+       <Numbers bet={state.bet} stack={state.stack} arrive={arrive} />
  
 -      {/* Stepping away sits under the seat's own number, out of the lane the bet
 -          and the stack own: it is what a player reaches for when putting the
@@ -1749,7 +1753,7 @@ index 62884832..f71313fb 100644
  
        {/* The middle of the screen is the row of actions, or the dealer's one
            button where a street is waiting to be opened. It cannot be both: a
-@@ -247,6 +282,22 @@ export function Table({
+@@ -265,6 +300,22 @@ export function Table({
            onClose={() => setRaising(false)}
          />
        )}
@@ -1772,19 +1776,18 @@ index 62884832..f71313fb 100644
      </div>
    )
  }
-@@ -314,6 +365,9 @@ function ActionButton({
-         background: tone === 'fill' ? 'var(--fg)' : 'transparent',
+@@ -328,8 +379,6 @@ function ActionButton({
+         whiteSpace: 'nowrap',
+         background: tone === 'fill' ? 'var(--fg)' : 'var(--bg-800)',
          color: tone === 'fill' ? 'var(--bg-950)' : 'var(--fg)',
-         border: tone === 'fill' ? 'none' : '1px solid rgba(246, 244, 238, 0.18)',
-+        // A button this seat cannot press says so before it is pressed: the row
-+        // is one shape at full strength all through the other seats' turns.
-+        opacity: disabled ? 0.4 : 1,
-         cursor: disabled ? 'default' : 'pointer',
+-        // Every pill carries an edge, transparent where it is not drawn: the row
+-        // is a row of equals, and a fill without one would be 2px the thinner.
+         border: `1px solid ${tone === 'fill' ? 'transparent' : 'rgba(246, 244, 238, 0.14)'}`,
+         cursor: 'pointer',
        }}
-     >
 diff --git a/src/table/AwayButton.tsx b/src/table/AwayButton.tsx
 new file mode 100644
-index 00000000..44e8d332
+index 0000000..44e8d33
 --- /dev/null
 +++ b/src/table/AwayButton.tsx
 @@ -0,0 +1,59 @@
@@ -1849,7 +1852,7 @@ index 00000000..44e8d332
 +}
 diff --git a/src/table/MoveSheet.tsx b/src/table/MoveSheet.tsx
 new file mode 100644
-index 00000000..d9880f36
+index 0000000..d9880f3
 --- /dev/null
 +++ b/src/table/MoveSheet.tsx
 @@ -0,0 +1,132 @@
@@ -1987,7 +1990,7 @@ index 00000000..d9880f36
 +}
 diff --git a/src/table/SeatChip.tsx b/src/table/SeatChip.tsx
 new file mode 100644
-index 00000000..66f8c1fd
+index 0000000..66f8c1f
 --- /dev/null
 +++ b/src/table/SeatChip.tsx
 @@ -0,0 +1,87 @@
@@ -2080,7 +2083,7 @@ index 00000000..66f8c1fd
 +}
 diff --git a/src/table/SeatMap.test.ts b/src/table/SeatMap.test.ts
 new file mode 100644
-index 00000000..0cbbfc0e
+index 0000000..0cbbfc0
 --- /dev/null
 +++ b/src/table/SeatMap.test.ts
 @@ -0,0 +1,83 @@
@@ -2168,7 +2171,7 @@ index 00000000..0cbbfc0e
 +  })
 +})
 diff --git a/src/table/SeatMap.tsx b/src/table/SeatMap.tsx
-index 1c5d101c..34ae28b9 100644
+index 1c5d101..34ae28b 100644
 --- a/src/table/SeatMap.tsx
 +++ b/src/table/SeatMap.tsx
 @@ -1,4 +1,4 @@
@@ -2334,7 +2337,7 @@ index 1c5d101c..34ae28b9 100644
              {seat + 1}
 diff --git a/src/table/move.test.ts b/src/table/move.test.ts
 new file mode 100644
-index 00000000..9ebb883c
+index 0000000..9ebb883
 --- /dev/null
 +++ b/src/table/move.test.ts
 @@ -0,0 +1,61 @@
@@ -2401,7 +2404,7 @@ index 00000000..9ebb883c
 +})
 diff --git a/src/table/move.ts b/src/table/move.ts
 new file mode 100644
-index 00000000..c57ebba9
+index 0000000..c57ebba
 --- /dev/null
 +++ b/src/table/move.ts
 @@ -0,0 +1,63 @@
@@ -2469,7 +2472,7 @@ index 00000000..c57ebba9
 +  }
 +}
 diff --git a/src/useRoom.ts b/src/useRoom.ts
-index 3d05e809..6c12829c 100644
+index 3d05e80..6c12829 100644
 --- a/src/useRoom.ts
 +++ b/src/useRoom.ts
 @@ -13,14 +13,29 @@ export function rememberedSeat(code: string, seats: number): number {
@@ -2529,7 +2532,7 @@ index 3d05e809..6c12829c 100644
  
  /** The widest table a room may be made with, which the chooser also assumes. */
 diff --git a/test/hand-players.test.ts b/test/hand-players.test.ts
-index 4227b801..bc13a864 100644
+index 4227b80..bc13a86 100644
 --- a/test/hand-players.test.ts
 +++ b/test/hand-players.test.ts
 @@ -267,7 +267,7 @@ test(
@@ -2609,7 +2612,7 @@ index 4227b801..bc13a864 100644
    30_000,
  )
 diff --git a/test/room.test.ts b/test/room.test.ts
-index 905028be..3c0add25 100644
+index 905028b..3c0add2 100644
 --- a/test/room.test.ts
 +++ b/test/room.test.ts
 @@ -221,13 +221,16 @@ test(
@@ -2878,7 +2881,7 @@ index 905028be..3c0add25 100644
    const host = await register('Host')
    const code = await newRoom(host.body.token, { smallBlind: 5, bigBlind: 10, seats: 2 })
 diff --git a/test/table.ts b/test/table.ts
-index 4ca39510..617017d1 100644
+index 4ca3951..617017d 100644
 --- a/test/table.ts
 +++ b/test/table.ts
 @@ -18,15 +18,30 @@ export interface WireState {
@@ -2915,7 +2918,7 @@ index 4ca39510..617017d1 100644
  
  /**
 diff --git a/test/ws.test.ts b/test/ws.test.ts
-index 3bc28478..8a28cc77 100644
+index 3bc2847..8a28cc7 100644
 --- a/test/ws.test.ts
 +++ b/test/ws.test.ts
 @@ -58,6 +58,9 @@ test('a signed-in player reaches the room with the token in the query string', a
@@ -2929,7 +2932,7 @@ index 3bc28478..8a28cc77 100644
    })
  })
 diff --git a/worker/room.ts b/worker/room.ts
-index 1db53306..308f3b99 100644
+index 1db5330..308f3b9 100644
 --- a/worker/room.ts
 +++ b/worker/room.ts
 @@ -1,6 +1,7 @@
