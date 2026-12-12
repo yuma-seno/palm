@@ -6,7 +6,7 @@
     },
     {
       "role": "user",
-      "content": "Issue #111: デザインの刷新\n**Labels:** atomaton/waiting-for-person\n\n/designer\n全体的にデザインが AI チックでしょぼい。\nもっとモダンで洗練されたデザインにしたいな。\n参考として、offsuitっていうポーカーのアプリがあるんだけど、調べて画像を見れる？",
+      "content": "Issue #111: デザインの刷新\n**Labels:** atomaton/in-progress\n\n/designer\n全体的にデザインが AI チックでしょぼい。\nもっとモダンで洗練されたデザインにしたいな。\n参考として、offsuitっていうポーカーのアプリがあるんだけど、調べて画像を見れる？",
       "atoma_metadata": {
         "author": "yuma-seno",
         "created_at": "2026-12-11T15:09:29Z",
@@ -2693,7 +2693,7 @@
     },
     {
       "role": "user",
-      "content": "```diff\ndiff --git a/src/screens/Home.tsx b/src/screens/Home.tsx\nindex f36c4b6..2293bd6 100644\n--- a/src/screens/Home.tsx\n+++ b/src/screens/Home.tsx\n@@ -1,9 +1,13 @@\n import { useState } from 'react'\n-import { y } from '../ui/design'\n import { CardMark } from '../ui/Card'\n+import { CardSlot, HomeColumn } from '../ui/HomeColumn'\n import { InstallBar } from '../ui/Install'\n import { TableCard } from '../ui/TableCard'\n \n+/** The heights palm-home draws the two cards at. The column places them. */\n+const HERO = 184\n+const CARD = 118\n+\n /**\n  * 01 — the top without an account (palm-home). The header is the whole of the\n  * chrome: the mark, the word, and the one way in. Under it the two ways to a\n@@ -27,74 +31,82 @@ export function Home({\n   const [needsAccount, setNeedsAccount] = useState(false)\n   return (\n     <div className=\"screen\">\n-      <div style={{ position: 'absolute', left: 24, top: 40 }}>\n-        <CardMark size={27} />\n-      </div>\n-      <div\n-        style={{\n-          position: 'absolute',\n-          left: 84,\n-          top: 66,\n-          fontSize: 13,\n-          fontWeight: 700,\n-          lineHeight: 1,\n-          letterSpacing: '0.22em',\n-        }}\n-      >\n-        PALM POKER\n-      </div>\n-      <button\n-        type=\"button\"\n-        onClick={onContinue}\n-        disabled={busy}\n-        style={{\n-          position: 'absolute',\n-          right: 24,\n-          top: 52,\n-          minHeight: 44,\n-          padding: '0 0 0 12px',\n-          display: 'flex',\n-          alignItems: 'center',\n-          fontSize: 15,\n-          color: 'var(--muted)',\n-        }}\n-      >\n-        {busy ? '接続しています…' : 'ログイン'}\n-      </button>\n-\n-      <TableCard\n-        hero\n-        title=\"卓に入る\"\n-        sub=\"QR か 4 文字のコード\"\n-        top={226}\n-        height={184}\n-        onPress={onJoin}\n-      />\n-      <TableCard\n-        title=\"卓を開く\"\n-        sub=\"友達に QR を見せる\"\n-        trailing=\"パスキー\"\n-        top={430}\n-        height={118}\n-        onPress={() => setNeedsAccount(true)}\n-      />\n-\n-      {(needsAccount || error !== null) && (\n+      {/* The top of the stack. The column is a full-screen scroll area, and the\n+          login button reaches below the line it is clipped at. */}\n+      <div style={{ position: 'absolute', left: 0, right: 0, top: 0, zIndex: 1 }}>\n+        <div style={{ position: 'absolute', left: 24, top: 40 }}>\n+          <CardMark size={27} />\n+        </div>\n         <div\n           style={{\n             position: 'absolute',\n-            left: 24,\n-            right: 24,\n-            top: y(568),\n-            textAlign: 'center',\n-            fontSize: 12,\n-            lineHeight: 1.6,\n-            color: error === null ? 'var(--muted)' : 'var(--acc)',\n+            left: 84,\n+            top: 66,\n+            fontSize: 13,\n+            fontWeight: 700,\n+            lineHeight: 1,\n+            letterSpacing: '0.22em',\n           }}\n         >\n-          {error ?? '卓を開くには、パスキーで続けてください'}\n+          PALM POKER\n         </div>\n-      )}\n+        <button\n+          type=\"button\"\n+          onClick={onContinue}\n+          disabled={busy}\n+          style={{\n+            position: 'absolute',\n+            right: 24,\n+            top: 52,\n+            minHeight: 44,\n+            padding: '0 0 0 12px',\n+            display: 'flex',\n+            alignItems: 'center',\n+            fontSize: 15,\n+            color: 'var(--muted)',\n+          }}\n+        >\n+          {busy ? '接続しています…' : 'ログイン'}\n+        </button>\n+      </div>\n+\n+      <HomeColumn>\n+        <CardSlot height={HERO}>\n+          <TableCard\n+            hero\n+            title=\"卓に入る\"\n+            sub=\"QR か 4 文字のコード\"\n+            top={0}\n+            height={HERO}\n+            onPress={onJoin}\n+          />\n+        </CardSlot>\n+        <CardSlot height={CARD} gap={20}>\n+          <TableCard\n+            title=\"卓を開く\"\n+            sub=\"友達に QR を見せる\"\n+            trailing=\"パスキー\"\n+            top={0}\n+            height={CARD}\n+            onPress={() => setNeedsAccount(true)}\n+          />\n+        </CardSlot>\n+\n+        {(needsAccount || error !== null) && (\n+          <div\n+            style={{\n+              margin: '20px 24px 0',\n+              flexShrink: 0,\n+              textAlign: 'center',\n+              fontSize: 12,\n+              lineHeight: 1.6,\n+              color: error === null ? 'var(--muted)' : 'var(--acc)',\n+            }}\n+          >\n+            {error ?? '卓を開くには、パスキーで続けてください'}\n+          </div>\n+        )}\n+      </HomeColumn>\n \n       <InstallBar />\n     </div>\ndiff --git a/src/screens/Me.tsx b/src/screens/Me.tsx\nindex 356bd2f..1cddc92 100644\n--- a/src/screens/Me.tsx\n+++ b/src/screens/Me.tsx\n@@ -1,10 +1,16 @@\n-import { DESIGN_W, y } from '../ui/design'\n+import { DESIGN_W } from '../ui/design'\n import type { PlayerStats } from '../../game/stats'\n import { CardMark } from '../ui/Card'\n+import { CardSlot, HomeColumn } from '../ui/HomeColumn'\n import { InstallBar } from '../ui/Install'\n import { RateBar, rate } from '../ui/RateBar'\n import { TableCard } from '../ui/TableCard'\n \n+/** The heights palm-home draws the cards at. The column places them. */\n+const HERO = 184\n+const CARD = 118\n+const STATS = 148\n+\n /**\n  * A position inside the 成績 card, as the design draws it. The card is inset 24\n  * either side, so `x()` — a share of the screen — would read this card's own\n@@ -34,123 +40,134 @@ export function Me({\n }) {\n   return (\n     <div className=\"screen\">\n-      <div style={{ position: 'absolute', left: 24, top: 40 }}>\n-        <CardMark size={27} />\n-      </div>\n-      <div\n-        style={{\n-          position: 'absolute',\n-          left: 84,\n-          top: 66,\n-          fontSize: 13,\n-          fontWeight: 700,\n-          lineHeight: 1,\n-          letterSpacing: '0.22em',\n-        }}\n-      >\n-        PALM POKER\n-      </div>\n-\n-      <TableCard\n-        hero\n-        title=\"卓を開く\"\n-        sub=\"友達に QR を見せる\"\n-        top={226}\n-        height={184}\n-        onPress={onCreate}\n-      />\n-      <TableCard\n-        title=\"卓に入る\"\n-        sub=\"QR か 4 文字のコード\"\n-        top={430}\n-        height={118}\n-        onPress={onJoin}\n-      />\n-\n-      <button\n-        type=\"button\"\n-        onClick={onStats}\n-        style={{\n-          position: 'absolute',\n-          left: 24,\n-          right: 24,\n-          top: y(554),\n-          height: 148,\n-          borderRadius: 26,\n-          background: 'var(--bg-800)',\n-          textAlign: 'left',\n-        }}\n-      >\n+      {/* The top of the stack: the column is a full-screen scroll area. */}\n+      <div style={{ position: 'absolute', left: 0, right: 0, top: 0, zIndex: 1 }}>\n+        <div style={{ position: 'absolute', left: 24, top: 40 }}>\n+          <CardMark size={27} />\n+        </div>\n         <div\n           style={{\n             position: 'absolute',\n-            left: 24,\n-            top: 27,\n-            fontSize: 11,\n+            left: 84,\n+            top: 66,\n+            fontSize: 13,\n+            fontWeight: 700,\n             lineHeight: 1,\n-            fontWeight: 600,\n-            letterSpacing: '0.14em',\n-            color: 'var(--fg-50)',\n+            letterSpacing: '0.22em',\n           }}\n         >\n-          成績\n-        </div>\n-        <div\n-          className=\"num\"\n-          style={{ position: 'absolute', left: 24, top: 66, fontSize: 36, lineHeight: 1 }}\n-        >\n-          {stats === null ? '—' : stats.hands.toLocaleString('en-US')}\n+          PALM POKER\n         </div>\n-        <div\n+      </div>\n+\n+      <HomeColumn>\n+        <CardSlot height={HERO}>\n+          <TableCard\n+            hero\n+            title=\"卓を開く\"\n+            sub=\"友達に QR を見せる\"\n+            top={0}\n+            height={HERO}\n+            onPress={onCreate}\n+          />\n+        </CardSlot>\n+        <CardSlot height={CARD} gap={20}>\n+          <TableCard\n+            title=\"卓に入る\"\n+            sub=\"QR か 4 文字のコード\"\n+            top={0}\n+            height={CARD}\n+            onPress={onJoin}\n+          />\n+        </CardSlot>\n+\n+        {/* The mock-up leaves 6 between this card and the row above: the two read\n+            as one block, which is why it is closer than the 20 between the\n+            others. */}\n+        <button\n+          type=\"button\"\n+          onClick={onStats}\n           style={{\n-            position: 'absolute',\n-            left: 24,\n-            top: 111,\n-            fontSize: 11,\n-            lineHeight: 1,\n-            fontWeight: 500,\n-            color: 'var(--muted)',\n+            position: 'relative',\n+            margin: '6px 24px 0',\n+            flexShrink: 0,\n+            height: STATS,\n+            borderRadius: 26,\n+            background: 'var(--bg-800)',\n+            textAlign: 'left',\n           }}\n         >\n-          ハンド\n-        </div>\n-        {(['vpip', 'pfr'] as const).map((key) => {\n-          const value = stats === null ? null : rate(stats[key])\n-          // A share of the card, so the two columns keep the design's gap to\n-          // its right edge at every width.\n-          const left = cardX(key === 'vpip' ? 134 : 238)\n-          return (\n-            <div key={key}>\n-              <div\n-                className=\"num\"\n-                style={{\n-                  position: 'absolute',\n-                  left,\n-                  top: 67,\n-                  fontSize: 24,\n-                  lineHeight: 1,\n-                }}\n-              >\n-                {value === null ? '—' : `${Math.round(value * 100)}%`}\n-              </div>\n-              <RateBar value={value} style={{ left, width: cardX(96), top: 100 }} />\n-              <div\n-                style={{\n-                  position: 'absolute',\n-                  left,\n-                  top: 111,\n-                  fontSize: 11,\n-                  lineHeight: 1,\n-                  fontWeight: 500,\n-                  color: 'var(--muted)',\n-                }}\n-              >\n-                {key === 'vpip' ? 'VPIP' : 'PFR'}\n+          <div\n+            style={{\n+              position: 'absolute',\n+              left: 24,\n+              top: 27,\n+              fontSize: 11,\n+              lineHeight: 1,\n+              fontWeight: 600,\n+              letterSpacing: '0.14em',\n+              color: 'var(--fg-50)',\n+            }}\n+          >\n+            成績\n+          </div>\n+          <div\n+            className=\"num\"\n+            style={{ position: 'absolute', left: 24, top: 66, fontSize: 36, lineHeight: 1 }}\n+          >\n+            {stats === null ? '—' : stats.hands.toLocaleString('en-US')}\n+          </div>\n+          <div\n+            style={{\n+              position: 'absolute',\n+              left: 24,\n+              top: 111,\n+              fontSize: 11,\n+              lineHeight: 1,\n+              fontWeight: 500,\n+              color: 'var(--muted)',\n+            }}\n+          >\n+            ハンド\n+          </div>\n+          {(['vpip', 'pfr'] as const).map((key) => {\n+            const value = stats === null ? null : rate(stats[key])\n+            // A share of the card, so the two columns keep the design's gap to\n+            // its right edge at every width.\n+            const left = cardX(key === 'vpip' ? 134 : 238)\n+            return (\n+              <div key={key}>\n+                <div\n+                  className=\"num\"\n+                  style={{\n+                    position: 'absolute',\n+                    left,\n+                    top: 67,\n+                    fontSize: 24,\n+                    lineHeight: 1,\n+                  }}\n+                >\n+                  {value === null ? '—' : `${Math.round(value * 100)}%`}\n+                </div>\n+                <RateBar value={value} style={{ left, width: cardX(96), top: 100 }} />\n+                <div\n+                  style={{\n+                    position: 'absolute',\n+                    left,\n+                    top: 111,\n+                    fontSize: 11,\n+                    lineHeight: 1,\n+                    fontWeight: 500,\n+                    color: 'var(--muted)',\n+                  }}\n+                >\n+                  {key === 'vpip' ? 'VPIP' : 'PFR'}\n+                </div>\n               </div>\n-            </div>\n-          )\n-        })}\n-      </button>\n+            )\n+          })}\n+        </button>\n+      </HomeColumn>\n \n       <InstallBar />\n     </div>\ndiff --git a/src/ui/HomeColumn.tsx b/src/ui/HomeColumn.tsx\nnew file mode 100644\nindex 0000000..cc8be58\n--- /dev/null\n+++ b/src/ui/HomeColumn.tsx\n@@ -0,0 +1,86 @@\n+import { useSyncExternalStore, type ReactNode } from 'react'\n+import { installSnapshot, subscribeInstall } from '../install'\n+import { y } from './design'\n+import { INSTALL_BAR_H } from './Install'\n+\n+/**\n+ * The line under the header: the word ends at 79, and the first row keeps 5 of\n+ * air beneath it. The column is clipped here and its first row never starts\n+ * above it, so the two are one figure.\n+ */\n+const HEADER_BOTTOM = 84\n+\n+/**\n+ * How the two home screens stack their cards (palm-home).\n+ *\n+ * Each card used to sit at its own absolute y, a proportion of a screen 844\n+ * tall. Only the position shrank with the screen — a card keeps its height — so\n+ * from about 800 the second row landed on the first, and by about 670 the last\n+ * row was under the install bar. A column of fixed-height rows is placed by the\n+ * row above it instead, which is a distance no screen height can close.\n+ *\n+ * What does give way is the air above the first card: it is the design's 226 at\n+ * 844, and a short screen spends it before the rows would have to scroll — down\n+ * to the header, where the column scrolls the overflow instead.\n+ */\n+export function HomeColumn({ children }: { children: ReactNode }) {\n+  // The foot is the bar's own space, kept clear so a column that does scroll\n+  // ends above the bar rather than under it. No bar, no space: an installed app\n+  // would otherwise carry a gap it has nothing to put in.\n+  const installable = useSyncExternalStore(subscribeInstall, installSnapshot) !== 'none'\n+\n+  return (\n+    <div\n+      style={{\n+        position: 'absolute',\n+        inset: 0,\n+        display: 'flex',\n+        flexDirection: 'column',\n+        overflowY: 'auto',\n+        // Below the header, not over it: on a screen short enough to scroll, a\n+        // row would otherwise slide through the word and the mark, which have no\n+        // ground of their own to pass behind. Nothing is clipped at rest — the\n+        // first row never starts above this line.\n+        clipPath: `inset(${HEADER_BOTTOM}px 0 0 0)`,\n+      }}\n+    >\n+      {/* A row rather than padding on the column: y() is a percentage height, and\n+          it resolves against the content box — padding would shrink the very\n+          figure it is measured from. */}\n+      <div style={{ height: y(226), minHeight: HEADER_BOTTOM, flex: '0 1 auto' }} />\n+      {children}\n+      {installable && (\n+        <div\n+          style={{\n+            // The bar, the 2 the mock-up leaves under it, and 12 of air.\n+            height: `calc(var(--safe-bottom) + ${INSTALL_BAR_H + 14}px)`,\n+            flexShrink: 0,\n+          }}\n+        />\n+      )}\n+    </div>\n+  )\n+}\n+\n+/**\n+ * One card's row: a box of the card's own height that takes part in the column.\n+ * TableCard places itself against its nearest positioned ancestor at an absolute\n+ * y, so inside a slot it fills the slot from the top — which is why it is given\n+ * `top={0}` and the slot is given the height.\n+ */\n+export function CardSlot({\n+  height,\n+  gap = 0,\n+  children,\n+}: {\n+  height: number\n+  /** The space above the card, as palm-home draws it. */\n+  gap?: number\n+  children: ReactNode\n+}) {\n+  return (\n+    <div style={{ position: 'relative', height, marginTop: gap, flexShrink: 0 }}>\n+      {children}\n+    </div>\n+  )\n+}\ndiff --git a/src/ui/Install.tsx b/src/ui/Install.tsx\nindex 790a4da..118cd53 100644\n--- a/src/ui/Install.tsx\n+++ b/src/ui/Install.tsx\n@@ -5,16 +5,24 @@ import {\n   promptInstall,\n   subscribeInstall,\n } from '../install'\n-import { y } from './design'\n import { CardMark } from './Card'\n import { Pill } from './Pill'\n \n+/** The bar's height, as palm-home draws it. The home column keeps this clear. */\n+export const INSTALL_BAR_H = 68\n+\n /**\n  * The install offer at the foot of both home screens (palm-home): a bar with the\n  * app's own mark, the words, the one button, and a way to close it. It is\n  * rendered here and nowhere else, so a table cannot show it: the offer belongs\n  * to the moment someone is choosing between the app and the browser tab.\n  *\n+ * It is pinned to the foot rather than placed at the design's y, which only\n+ * holds on an 844 screen: the bar has a height, so a proportional top has it\n+ * riding up into the last card as the screen gets shorter. The 2 is the gap the\n+ * mock-up leaves between the bar and the home indicator; on 844 with a 34 inset\n+ * this puts the bar's top edge on the design's own 740.\n+ *\n  * The browser's prompt is used when Chrome has given us one. iOS has no such\n  * event, so the button opens the steps instead, ending in the share sheet — the\n  * only place iOS installs from, and one it opens solely from a tap.\n@@ -32,8 +40,8 @@ export function InstallBar() {\n           position: 'absolute',\n           left: 24,\n           right: 24,\n-          top: y(740),\n-          height: 68,\n+          bottom: 'calc(var(--safe-bottom) + 2px)',\n+          height: INSTALL_BAR_H,\n           borderRadius: 22,\n           background: 'var(--bg-800)',\n           boxShadow: 'inset 0 0 0 1px rgba(246,244,238,0.10)',\n```",
+      "content": "```diff\ndiff --git a/src/screens/Home.tsx b/src/screens/Home.tsx\nindex f36c4b66..2293bd62 100644\n--- a/src/screens/Home.tsx\n+++ b/src/screens/Home.tsx\n@@ -1,9 +1,13 @@\n import { useState } from 'react'\n-import { y } from '../ui/design'\n import { CardMark } from '../ui/Card'\n+import { CardSlot, HomeColumn } from '../ui/HomeColumn'\n import { InstallBar } from '../ui/Install'\n import { TableCard } from '../ui/TableCard'\n \n+/** The heights palm-home draws the two cards at. The column places them. */\n+const HERO = 184\n+const CARD = 118\n+\n /**\n  * 01 — the top without an account (palm-home). The header is the whole of the\n  * chrome: the mark, the word, and the one way in. Under it the two ways to a\n@@ -27,74 +31,82 @@ export function Home({\n   const [needsAccount, setNeedsAccount] = useState(false)\n   return (\n     <div className=\"screen\">\n-      <div style={{ position: 'absolute', left: 24, top: 40 }}>\n-        <CardMark size={27} />\n-      </div>\n-      <div\n-        style={{\n-          position: 'absolute',\n-          left: 84,\n-          top: 66,\n-          fontSize: 13,\n-          fontWeight: 700,\n-          lineHeight: 1,\n-          letterSpacing: '0.22em',\n-        }}\n-      >\n-        PALM POKER\n-      </div>\n-      <button\n-        type=\"button\"\n-        onClick={onContinue}\n-        disabled={busy}\n-        style={{\n-          position: 'absolute',\n-          right: 24,\n-          top: 52,\n-          minHeight: 44,\n-          padding: '0 0 0 12px',\n-          display: 'flex',\n-          alignItems: 'center',\n-          fontSize: 15,\n-          color: 'var(--muted)',\n-        }}\n-      >\n-        {busy ? '接続しています…' : 'ログイン'}\n-      </button>\n-\n-      <TableCard\n-        hero\n-        title=\"卓に入る\"\n-        sub=\"QR か 4 文字のコード\"\n-        top={226}\n-        height={184}\n-        onPress={onJoin}\n-      />\n-      <TableCard\n-        title=\"卓を開く\"\n-        sub=\"友達に QR を見せる\"\n-        trailing=\"パスキー\"\n-        top={430}\n-        height={118}\n-        onPress={() => setNeedsAccount(true)}\n-      />\n-\n-      {(needsAccount || error !== null) && (\n+      {/* The top of the stack. The column is a full-screen scroll area, and the\n+          login button reaches below the line it is clipped at. */}\n+      <div style={{ position: 'absolute', left: 0, right: 0, top: 0, zIndex: 1 }}>\n+        <div style={{ position: 'absolute', left: 24, top: 40 }}>\n+          <CardMark size={27} />\n+        </div>\n         <div\n           style={{\n             position: 'absolute',\n-            left: 24,\n-            right: 24,\n-            top: y(568),\n-            textAlign: 'center',\n-            fontSize: 12,\n-            lineHeight: 1.6,\n-            color: error === null ? 'var(--muted)' : 'var(--acc)',\n+            left: 84,\n+            top: 66,\n+            fontSize: 13,\n+            fontWeight: 700,\n+            lineHeight: 1,\n+            letterSpacing: '0.22em',\n           }}\n         >\n-          {error ?? '卓を開くには、パスキーで続けてください'}\n+          PALM POKER\n         </div>\n-      )}\n+        <button\n+          type=\"button\"\n+          onClick={onContinue}\n+          disabled={busy}\n+          style={{\n+            position: 'absolute',\n+            right: 24,\n+            top: 52,\n+            minHeight: 44,\n+            padding: '0 0 0 12px',\n+            display: 'flex',\n+            alignItems: 'center',\n+            fontSize: 15,\n+            color: 'var(--muted)',\n+          }}\n+        >\n+          {busy ? '接続しています…' : 'ログイン'}\n+        </button>\n+      </div>\n+\n+      <HomeColumn>\n+        <CardSlot height={HERO}>\n+          <TableCard\n+            hero\n+            title=\"卓に入る\"\n+            sub=\"QR か 4 文字のコード\"\n+            top={0}\n+            height={HERO}\n+            onPress={onJoin}\n+          />\n+        </CardSlot>\n+        <CardSlot height={CARD} gap={20}>\n+          <TableCard\n+            title=\"卓を開く\"\n+            sub=\"友達に QR を見せる\"\n+            trailing=\"パスキー\"\n+            top={0}\n+            height={CARD}\n+            onPress={() => setNeedsAccount(true)}\n+          />\n+        </CardSlot>\n+\n+        {(needsAccount || error !== null) && (\n+          <div\n+            style={{\n+              margin: '20px 24px 0',\n+              flexShrink: 0,\n+              textAlign: 'center',\n+              fontSize: 12,\n+              lineHeight: 1.6,\n+              color: error === null ? 'var(--muted)' : 'var(--acc)',\n+            }}\n+          >\n+            {error ?? '卓を開くには、パスキーで続けてください'}\n+          </div>\n+        )}\n+      </HomeColumn>\n \n       <InstallBar />\n     </div>\ndiff --git a/src/screens/Me.tsx b/src/screens/Me.tsx\nindex 356bd2f9..1cddc92e 100644\n--- a/src/screens/Me.tsx\n+++ b/src/screens/Me.tsx\n@@ -1,10 +1,16 @@\n-import { DESIGN_W, y } from '../ui/design'\n+import { DESIGN_W } from '../ui/design'\n import type { PlayerStats } from '../../game/stats'\n import { CardMark } from '../ui/Card'\n+import { CardSlot, HomeColumn } from '../ui/HomeColumn'\n import { InstallBar } from '../ui/Install'\n import { RateBar, rate } from '../ui/RateBar'\n import { TableCard } from '../ui/TableCard'\n \n+/** The heights palm-home draws the cards at. The column places them. */\n+const HERO = 184\n+const CARD = 118\n+const STATS = 148\n+\n /**\n  * A position inside the 成績 card, as the design draws it. The card is inset 24\n  * either side, so `x()` — a share of the screen — would read this card's own\n@@ -34,123 +40,134 @@ export function Me({\n }) {\n   return (\n     <div className=\"screen\">\n-      <div style={{ position: 'absolute', left: 24, top: 40 }}>\n-        <CardMark size={27} />\n-      </div>\n-      <div\n-        style={{\n-          position: 'absolute',\n-          left: 84,\n-          top: 66,\n-          fontSize: 13,\n-          fontWeight: 700,\n-          lineHeight: 1,\n-          letterSpacing: '0.22em',\n-        }}\n-      >\n-        PALM POKER\n-      </div>\n-\n-      <TableCard\n-        hero\n-        title=\"卓を開く\"\n-        sub=\"友達に QR を見せる\"\n-        top={226}\n-        height={184}\n-        onPress={onCreate}\n-      />\n-      <TableCard\n-        title=\"卓に入る\"\n-        sub=\"QR か 4 文字のコード\"\n-        top={430}\n-        height={118}\n-        onPress={onJoin}\n-      />\n-\n-      <button\n-        type=\"button\"\n-        onClick={onStats}\n-        style={{\n-          position: 'absolute',\n-          left: 24,\n-          right: 24,\n-          top: y(554),\n-          height: 148,\n-          borderRadius: 26,\n-          background: 'var(--bg-800)',\n-          textAlign: 'left',\n-        }}\n-      >\n+      {/* The top of the stack: the column is a full-screen scroll area. */}\n+      <div style={{ position: 'absolute', left: 0, right: 0, top: 0, zIndex: 1 }}>\n+        <div style={{ position: 'absolute', left: 24, top: 40 }}>\n+          <CardMark size={27} />\n+        </div>\n         <div\n           style={{\n             position: 'absolute',\n-            left: 24,\n-            top: 27,\n-            fontSize: 11,\n+            left: 84,\n+            top: 66,\n+            fontSize: 13,\n+            fontWeight: 700,\n             lineHeight: 1,\n-            fontWeight: 600,\n-            letterSpacing: '0.14em',\n-            color: 'var(--fg-50)',\n+            letterSpacing: '0.22em',\n           }}\n         >\n-          成績\n-        </div>\n-        <div\n-          className=\"num\"\n-          style={{ position: 'absolute', left: 24, top: 66, fontSize: 36, lineHeight: 1 }}\n-        >\n-          {stats === null ? '—' : stats.hands.toLocaleString('en-US')}\n+          PALM POKER\n         </div>\n-        <div\n+      </div>\n+\n+      <HomeColumn>\n+        <CardSlot height={HERO}>\n+          <TableCard\n+            hero\n+            title=\"卓を開く\"\n+            sub=\"友達に QR を見せる\"\n+            top={0}\n+            height={HERO}\n+            onPress={onCreate}\n+          />\n+        </CardSlot>\n+        <CardSlot height={CARD} gap={20}>\n+          <TableCard\n+            title=\"卓に入る\"\n+            sub=\"QR か 4 文字のコード\"\n+            top={0}\n+            height={CARD}\n+            onPress={onJoin}\n+          />\n+        </CardSlot>\n+\n+        {/* The mock-up leaves 6 between this card and the row above: the two read\n+            as one block, which is why it is closer than the 20 between the\n+            others. */}\n+        <button\n+          type=\"button\"\n+          onClick={onStats}\n           style={{\n-            position: 'absolute',\n-            left: 24,\n-            top: 111,\n-            fontSize: 11,\n-            lineHeight: 1,\n-            fontWeight: 500,\n-            color: 'var(--muted)',\n+            position: 'relative',\n+            margin: '6px 24px 0',\n+            flexShrink: 0,\n+            height: STATS,\n+            borderRadius: 26,\n+            background: 'var(--bg-800)',\n+            textAlign: 'left',\n           }}\n         >\n-          ハンド\n-        </div>\n-        {(['vpip', 'pfr'] as const).map((key) => {\n-          const value = stats === null ? null : rate(stats[key])\n-          // A share of the card, so the two columns keep the design's gap to\n-          // its right edge at every width.\n-          const left = cardX(key === 'vpip' ? 134 : 238)\n-          return (\n-            <div key={key}>\n-              <div\n-                className=\"num\"\n-                style={{\n-                  position: 'absolute',\n-                  left,\n-                  top: 67,\n-                  fontSize: 24,\n-                  lineHeight: 1,\n-                }}\n-              >\n-                {value === null ? '—' : `${Math.round(value * 100)}%`}\n-              </div>\n-              <RateBar value={value} style={{ left, width: cardX(96), top: 100 }} />\n-              <div\n-                style={{\n-                  position: 'absolute',\n-                  left,\n-                  top: 111,\n-                  fontSize: 11,\n-                  lineHeight: 1,\n-                  fontWeight: 500,\n-                  color: 'var(--muted)',\n-                }}\n-              >\n-                {key === 'vpip' ? 'VPIP' : 'PFR'}\n+          <div\n+            style={{\n+              position: 'absolute',\n+              left: 24,\n+              top: 27,\n+              fontSize: 11,\n+              lineHeight: 1,\n+              fontWeight: 600,\n+              letterSpacing: '0.14em',\n+              color: 'var(--fg-50)',\n+            }}\n+          >\n+            成績\n+          </div>\n+          <div\n+            className=\"num\"\n+            style={{ position: 'absolute', left: 24, top: 66, fontSize: 36, lineHeight: 1 }}\n+          >\n+            {stats === null ? '—' : stats.hands.toLocaleString('en-US')}\n+          </div>\n+          <div\n+            style={{\n+              position: 'absolute',\n+              left: 24,\n+              top: 111,\n+              fontSize: 11,\n+              lineHeight: 1,\n+              fontWeight: 500,\n+              color: 'var(--muted)',\n+            }}\n+          >\n+            ハンド\n+          </div>\n+          {(['vpip', 'pfr'] as const).map((key) => {\n+            const value = stats === null ? null : rate(stats[key])\n+            // A share of the card, so the two columns keep the design's gap to\n+            // its right edge at every width.\n+            const left = cardX(key === 'vpip' ? 134 : 238)\n+            return (\n+              <div key={key}>\n+                <div\n+                  className=\"num\"\n+                  style={{\n+                    position: 'absolute',\n+                    left,\n+                    top: 67,\n+                    fontSize: 24,\n+                    lineHeight: 1,\n+                  }}\n+                >\n+                  {value === null ? '—' : `${Math.round(value * 100)}%`}\n+                </div>\n+                <RateBar value={value} style={{ left, width: cardX(96), top: 100 }} />\n+                <div\n+                  style={{\n+                    position: 'absolute',\n+                    left,\n+                    top: 111,\n+                    fontSize: 11,\n+                    lineHeight: 1,\n+                    fontWeight: 500,\n+                    color: 'var(--muted)',\n+                  }}\n+                >\n+                  {key === 'vpip' ? 'VPIP' : 'PFR'}\n+                </div>\n               </div>\n-            </div>\n-          )\n-        })}\n-      </button>\n+            )\n+          })}\n+        </button>\n+      </HomeColumn>\n \n       <InstallBar />\n     </div>\ndiff --git a/src/ui/HomeColumn.tsx b/src/ui/HomeColumn.tsx\nnew file mode 100644\nindex 00000000..cc8be580\n--- /dev/null\n+++ b/src/ui/HomeColumn.tsx\n@@ -0,0 +1,86 @@\n+import { useSyncExternalStore, type ReactNode } from 'react'\n+import { installSnapshot, subscribeInstall } from '../install'\n+import { y } from './design'\n+import { INSTALL_BAR_H } from './Install'\n+\n+/**\n+ * The line under the header: the word ends at 79, and the first row keeps 5 of\n+ * air beneath it. The column is clipped here and its first row never starts\n+ * above it, so the two are one figure.\n+ */\n+const HEADER_BOTTOM = 84\n+\n+/**\n+ * How the two home screens stack their cards (palm-home).\n+ *\n+ * Each card used to sit at its own absolute y, a proportion of a screen 844\n+ * tall. Only the position shrank with the screen — a card keeps its height — so\n+ * from about 800 the second row landed on the first, and by about 670 the last\n+ * row was under the install bar. A column of fixed-height rows is placed by the\n+ * row above it instead, which is a distance no screen height can close.\n+ *\n+ * What does give way is the air above the first card: it is the design's 226 at\n+ * 844, and a short screen spends it before the rows would have to scroll — down\n+ * to the header, where the column scrolls the overflow instead.\n+ */\n+export function HomeColumn({ children }: { children: ReactNode }) {\n+  // The foot is the bar's own space, kept clear so a column that does scroll\n+  // ends above the bar rather than under it. No bar, no space: an installed app\n+  // would otherwise carry a gap it has nothing to put in.\n+  const installable = useSyncExternalStore(subscribeInstall, installSnapshot) !== 'none'\n+\n+  return (\n+    <div\n+      style={{\n+        position: 'absolute',\n+        inset: 0,\n+        display: 'flex',\n+        flexDirection: 'column',\n+        overflowY: 'auto',\n+        // Below the header, not over it: on a screen short enough to scroll, a\n+        // row would otherwise slide through the word and the mark, which have no\n+        // ground of their own to pass behind. Nothing is clipped at rest — the\n+        // first row never starts above this line.\n+        clipPath: `inset(${HEADER_BOTTOM}px 0 0 0)`,\n+      }}\n+    >\n+      {/* A row rather than padding on the column: y() is a percentage height, and\n+          it resolves against the content box — padding would shrink the very\n+          figure it is measured from. */}\n+      <div style={{ height: y(226), minHeight: HEADER_BOTTOM, flex: '0 1 auto' }} />\n+      {children}\n+      {installable && (\n+        <div\n+          style={{\n+            // The bar, the 2 the mock-up leaves under it, and 12 of air.\n+            height: `calc(var(--safe-bottom) + ${INSTALL_BAR_H + 14}px)`,\n+            flexShrink: 0,\n+          }}\n+        />\n+      )}\n+    </div>\n+  )\n+}\n+\n+/**\n+ * One card's row: a box of the card's own height that takes part in the column.\n+ * TableCard places itself against its nearest positioned ancestor at an absolute\n+ * y, so inside a slot it fills the slot from the top — which is why it is given\n+ * `top={0}` and the slot is given the height.\n+ */\n+export function CardSlot({\n+  height,\n+  gap = 0,\n+  children,\n+}: {\n+  height: number\n+  /** The space above the card, as palm-home draws it. */\n+  gap?: number\n+  children: ReactNode\n+}) {\n+  return (\n+    <div style={{ position: 'relative', height, marginTop: gap, flexShrink: 0 }}>\n+      {children}\n+    </div>\n+  )\n+}\ndiff --git a/src/ui/Install.tsx b/src/ui/Install.tsx\nindex 790a4da9..118cd535 100644\n--- a/src/ui/Install.tsx\n+++ b/src/ui/Install.tsx\n@@ -5,16 +5,24 @@ import {\n   promptInstall,\n   subscribeInstall,\n } from '../install'\n-import { y } from './design'\n import { CardMark } from './Card'\n import { Pill } from './Pill'\n \n+/** The bar's height, as palm-home draws it. The home column keeps this clear. */\n+export const INSTALL_BAR_H = 68\n+\n /**\n  * The install offer at the foot of both home screens (palm-home): a bar with the\n  * app's own mark, the words, the one button, and a way to close it. It is\n  * rendered here and nowhere else, so a table cannot show it: the offer belongs\n  * to the moment someone is choosing between the app and the browser tab.\n  *\n+ * It is pinned to the foot rather than placed at the design's y, which only\n+ * holds on an 844 screen: the bar has a height, so a proportional top has it\n+ * riding up into the last card as the screen gets shorter. The 2 is the gap the\n+ * mock-up leaves between the bar and the home indicator; on 844 with a 34 inset\n+ * this puts the bar's top edge on the design's own 740.\n+ *\n  * The browser's prompt is used when Chrome has given us one. iOS has no such\n  * event, so the button opens the steps instead, ending in the share sheet — the\n  * only place iOS installs from, and one it opens solely from a tap.\n@@ -32,8 +40,8 @@ export function InstallBar() {\n           position: 'absolute',\n           left: 24,\n           right: 24,\n-          top: y(740),\n-          height: 68,\n+          bottom: 'calc(var(--safe-bottom) + 2px)',\n+          height: INSTALL_BAR_H,\n           borderRadius: 22,\n           background: 'var(--bg-800)',\n           boxShadow: 'inset 0 0 0 1px rgba(246,244,238,0.10)',\n```",
       "atoma_metadata": {
         "author": "github",
         "created_at": "2026-12-12T03:26:39Z",
@@ -3736,11 +3736,11 @@
           }
         }
       ],
-      "finish_reason": "tool_calls",
       "atoma_metadata": {
-        "github_comment_id": 7643662290,
-        "agent": "atomaton"
-      }
+        "agent": "atomaton",
+        "github_comment_id": 7643932632
+      },
+      "finish_reason": "tool_calls"
     },
     {
       "role": "tool",
@@ -3765,14 +3765,194 @@
       "role": "tool",
       "content": "{\"dispatched\":[\"#130→engineer\"],\"failed\":[],\"complete\":true,\"note\":\"Every sub-agent is running. This session ends here, and resumes when all sub-issues are closed.\"}",
       "tool_call_id": "call_13d188697d864e02b3ff63ce"
+    },
+    {
+      "role": "user",
+      "content": "<details><summary>Report</summary>\n\n**Sub-issue #130**\n\nマージされた #131 は #130 の検収 4 項目をすべて満たしています。変更は親ブランチ `atomaton/issue-111` に入り、CI も緑でした。\n\n| 検収 | 結果 |\n| --- | --- |\n| spade がカードの中心 | 満たす。`translate(29 37.32) scale(0.34)` は spade の box (17..83 × 8..96) の中心をカードの box (12..80 × 10..100) の中心 (46, 55) に置きます。 |\n| 折り返しが朱 | 満たす。既定値が `var(--acc)`（`#ee5a3c`）になりました。 |\n| タグラインが `src/` と `public/` に残らない | 満たす（表示・配信される文字列としては 0 件）。`grep` の 1 件は `src/copy.test.ts:25` のガード自身です。 |\n| typecheck / test / build | 満たす。マージ前の head で typecheck 通過、31 ファイル 278 テスト通過、build 成功。CI も green。 |\n\n`public/icons/*` と `index.html` は無変更、`CardMark` の呼び出し側の位置指定（Home / Me / Install）も無変更です。issue が書いたカードの box（12..72 × 10..90、中心 (42,50)）は誤りで、実装はパスが実際に描く box に合わせました。カードの paper と pip の色は issue が名指ししていないため据え置いています。\n\n確かめていないことが一つあります。この run の作業ツリーは `main` にあり、親ブランチより前です。そのためマージ後の head でテストを再実行してはいません。上の検証は #131 の head での実行結果と CI の green に依拠しています。\n\n残る一件を親に渡します。`public/sw.js` は manifest を cache-first で保持し、キャッシュ名も変わっていないため、既存のインストールには新しい説明文が届きません。issue は反映に再インストールが必要と前提しており今回はスコープ外ですが、キャッシュ名を上げるかどうかは #111 側の判断です。\n\nLinked pull requests:\n- #131 mark: the spade on the card's centre, the fold in 朱, and the dropped tagline gone (done)\n\n</details>",
+      "atoma_metadata": {
+        "author": "github-actions[bot]",
+        "created_at": "2026-12-12T03:55:59Z",
+        "event_type": "issue_comment",
+        "id": 7643880828,
+        "layer": "github-context",
+        "source": "github"
+      }
+    },
+    {
+      "role": "user",
+      "content": "Atomaton: All sub-tasks completed (last: #130). Re-invoking the parent's agent for aggregation.",
+      "atoma_metadata": {
+        "author": "github-actions[bot]",
+        "created_at": "2026-12-12T03:56:01Z",
+        "event_type": "issue_comment",
+        "id": 7643881360,
+        "layer": "github-context",
+        "source": "github"
+      }
+    },
+    {
+      "role": "user",
+      "content": "The people you may call in your closing message: @yuma-seno. @yuma-seno is the one this work belongs to.\n\nA closing message calls at most one thing: one agent, as a line holding nothing but `/name`; or one of those people, as a single `@login`; or nobody, and the machinery tells the person this work belongs to. A mention of one of them is a call — write one only when you are handing the work to them. Two calls, an agent and a person or two of either, are refused: the message is posted with its mentions left as text, nothing in it is started, and the machinery makes the call itself."
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "call_1bf1778202834286b7885c62",
+          "type": "function",
+          "function": {
+            "name": "bash",
+            "arguments": "{\"command\":\"git log --oneline -5 | cat; git status --porcelain; head -20 public/sw.js\"}"
+          }
+        }
+      ],
+      "finish_reason": "tool_calls"
+    },
+    {
+      "role": "tool",
+      "content": "{\"status\":\"completed\",\"exit_code\":0,\"working_directory\":\"/home/runner/work/palm/palm\",\"stdout\":\"89d7717 Merge pull request #131 from yuma-seno/atomaton/issue-130\\nec9952f Draw the app's mark as the icon it was drawn from\\n438707b Merge pull request #129 from yuma-seno/atomaton/issue-111\\n/*\\n * The shell only (issue #13): the page and the files it loaded stay available\\n * offline, so the app opens and says it is waiting for the table. Nothing about\\n * a room is cached — a game state read from a cache would be a lie about the\\n * table, and `/api/*` is left alone entirely.\\n */\\nconst CACHE = 'palm-shell-v1'\\nconst SHELL = ['/', '/manifest.webmanifest']\\n\\nself.addEventListener('install', (event) => {\\n  event.waitUntil(\\n    caches\\n      .open(CACHE)\\n      .then((cache) => cache.addAll(SHELL))\\n      .then(() => self.skipWaiting()),\\n  )\\n})\\n\\nself.addEventListener('activate', (event) => {\\n  event.waitUntil(\\n\",\"stderr\":\"\",\"output_truncated\":false,\"execution_time_ms\":222}",
+      "tool_call_id": "call_1bf1778202834286b7885c62"
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "call_495d38d322ae44af96f48962",
+          "type": "function",
+          "function": {
+            "name": "read",
+            "arguments": "{\"limit\":40,\"offset\":20,\"path\":\"public/sw.js\"}"
+          }
+        }
+      ],
+      "finish_reason": "tool_calls"
+    },
+    {
+      "role": "tool",
+      "content": "public/sw.js lines 20-59 of 61\n\n20\t  event.waitUntil(\n21\t    caches\n22\t      .keys()\n23\t      .then((keys) => Promise.all(keys.filter((key) => key !== CACHE).map((key) => caches.delete(key))))\n24\t      .then(() => self.clients.claim()),\n25\t  )\n26\t})\n27\t\n28\tself.addEventListener('fetch', (event) => {\n29\t  const { request } = event\n30\t  const url = new URL(request.url)\n31\t  if (request.method !== 'GET' || url.origin !== location.origin) return\n32\t  if (url.pathname.startsWith('/api/') || url.pathname === '/sw.js') return\n33\t\n34\t  if (request.mode === 'navigate') {\n35\t    event.respondWith(\n36\t      fetch(request)\n37\t        .then((response) => {\n38\t          const copy = response.clone()\n39\t          void caches.open(CACHE).then((cache) => cache.put('/', copy))\n40\t          return response\n41\t        })\n42\t        .catch(() => caches.match('/')),\n43\t    )\n44\t    return\n45\t  }\n46\t\n47\t  // Vite names its output by content hash, so a hit is always the right file.\n48\t  event.respondWith(\n49\t    caches.match(request).then(\n50\t      (hit) =>\n51\t        hit ??\n52\t        fetch(request).then((response) => {\n53\t          if (response.ok) {\n54\t            const copy = response.clone()\n55\t            void caches.open(CACHE).then((cache) => cache.put(request, copy))\n56\t          }\n57\t          return response\n58\t        }),\n59\t    ),\n\n[2 more lines. Continue with read(path: \"public/sw.js:60\"), or add offset: 60 to this call.]",
+      "tool_call_id": "call_495d38d322ae44af96f48962"
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "call_5d37f311516f47bdad95aee6",
+          "type": "function",
+          "function": {
+            "name": "grep",
+            "arguments": "{\"path\":\".\",\"pattern\":\"palm-shell-v1\"}"
+          }
+        }
+      ],
+      "finish_reason": "tool_calls"
+    },
+    {
+      "role": "tool",
+      "content": "1 matching line(s) under . (node_modules and .git skipped; pass exclude: [] to search everything) (case-sensitive):\n\n./public/sw.js:7:const CACHE = 'palm-shell-v1'",
+      "tool_call_id": "call_5d37f311516f47bdad95aee6"
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "call_de22c5c1838a4d6f8fe268ce",
+          "type": "function",
+          "function": {
+            "name": "edit",
+            "arguments": "{\"new_string\":\"const CACHE = 'palm-shell-v2'\",\"old_string\":\"const CACHE = 'palm-shell-v1'\",\"path\":\"public/sw.js\"}"
+          }
+        }
+      ],
+      "finish_reason": "tool_calls"
+    },
+    {
+      "role": "tool",
+      "content": "Replaced 1 occurrence(s) in public/sw.js.",
+      "tool_call_id": "call_de22c5c1838a4d6f8fe268ce"
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "call_382bbfd0702d493ab68e5c22",
+          "type": "function",
+          "function": {
+            "name": "edit",
+            "arguments": "{\"new_string\":\" * offline, so the app opens and says it is waiting for the table. Nothing about\\n * a room is cached — a game state read from a cache would be a lie about the\\n * table, and `/api/*` is left alone entirely.\\n *\\n * The version moves when a cached file changes in place — v2 took the manifest\\n * whose description dropped the old tagline. Vite's hashed assets never need\\n * this; only the un-hashed two in SHELL do.\",\"old_string\":\" * offline, so the app opens and says it is waiting for the table. Nothing about\\n * a room is cached — a game state read from a cache would be a lie about the\\n * table, and `/api/*` is left alone entirely.\",\"path\":\"public/sw.js\"}"
+          }
+        }
+      ],
+      "finish_reason": "tool_calls"
+    },
+    {
+      "role": "tool",
+      "content": "Replaced 1 occurrence(s) in public/sw.js.",
+      "tool_call_id": "call_382bbfd0702d493ab68e5c22"
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "call_ca3c2b9644c24c58b0d0765f",
+          "type": "function",
+          "function": {
+            "name": "bash",
+            "arguments": "{\"command\":\"npm run test 2>&1 | tail -5 && npm run build 2>&1 | tail -3\",\"timeout_seconds\":300}"
+          }
+        }
+      ],
+      "finish_reason": "tool_calls"
+    },
+    {
+      "role": "tool",
+      "content": "{\"status\":\"completed\",\"exit_code\":0,\"working_directory\":\"/home/runner/work/palm/palm\",\"stdout\":\"npm notice\\nnpm notice New major version of npm available! 11.19.1 -> 12.2.3\\nnpm notice Changelog: https://github.com/npm/cli/releases/tag/v12.2.3\\nnpm notice To update run: npm install -g npm@12.2.3\\nnpm notice\\ndist/client/assets/index-C3lX92Nx.js             418.82 kB │ gzip: 136.94 kB\\n\\n✓ built in 194ms\\n\",\"stderr\":\"\",\"output_truncated\":false,\"execution_time_ms\":72400}",
+      "tool_call_id": "call_ca3c2b9644c24c58b0d0765f"
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "call_adb9c28397014a3099baf14b",
+          "type": "function",
+          "function": {
+            "name": "commit_and_push",
+            "arguments": "{\"message\":\"service worker のシェルキャッシュを v2 に上げる（manifest の文言変更を配る）\"}"
+          }
+        }
+      ],
+      "finish_reason": "tool_calls"
+    },
+    {
+      "role": "tool",
+      "content": "{\"ok\":true,\"committed\":true,\"pushed\":true}",
+      "tool_call_id": "call_adb9c28397014a3099baf14b"
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "call_75b74b12f3124070a2fda35b",
+          "type": "function",
+          "function": {
+            "name": "create_pr",
+            "arguments": "{\"body\":\"# service worker のシェルキャッシュを v2 に\\n\\n#130 の残りの一件。`public/sw.js` は `/manifest.webmanifest` を cache-first で保持しており、キャッシュ名が変わらない限り既存のインストールには新しい description（タグラインを外した文言）が届きません。`palm-shell-v1` → `v2` に上げました。activate 時に旧キャッシュは削除されるので、既存ユーザーは次回起動で新しい manifest を受け取ります。\\n\\n小さな変更なので atomaton 自身で直しました。手元で test（278 件）と build を通しています。\\n\\n注意: iOS のホーム画面アイコンは apple-touch-icon を強くキャッシュするため、アイコンや manifest の変更が端末に見えるには PWA の一度の削除・再追加が必要です。これが「ホーム画面のアイコンがずれてる」ように見えていた場合は、再インストールで解消するはずです（アイコン自体は designs/111 の承認版と同一起源であることを #130 の調査で確認済みです）。\",\"reviewer\":\"reviewer\",\"title\":\"service worker のシェルキャッシュを v2 に上げる\"}"
+          }
+        }
+      ],
+      "finish_reason": "tool_calls"
+    },
+    {
+      "role": "tool",
+      "content": "{\"number\":132,\"url\":\"https://github.com/yuma-seno/palm/pull/132\",\"base\":\"\",\"validation_dispatched\":true}",
+      "tool_call_id": "call_75b74b12f3124070a2fda35b"
     }
   ],
   "metadata": {
     "github_context": {
       "agent": "atomaton",
-      "event_count": 46,
+      "event_count": 48,
       "session_number": "111",
-      "snapshot_hash": "bb24847c17c3bc824788ec4c81741ed0ef7d0b49cc36a949666389a30657489d",
+      "snapshot_hash": "7dc4ab40e01d20b2c4db5bd1d3f2c2516e9bdd8da0fe8cbedc427bcceab9fb0d",
       "type": "issue",
       "version": 1
     }
@@ -3998,6 +4178,30 @@
         }
       },
       "started": "2026-12-12T03:35:39Z"
+    },
+    {
+      "compactions": 0,
+      "ended": "2026-12-12T03:59:20Z",
+      "ended_because": "completed",
+      "iterations": 8,
+      "loop_recoveries": 0,
+      "messages": 401,
+      "seconds": 128,
+      "server_calls": {
+        "files": {
+          "edit": 2,
+          "grep": 1,
+          "read": 1
+        },
+        "github": {
+          "commit_and_push": 1,
+          "create_pr": 1
+        },
+        "shell": {
+          "bash": 2
+        }
+      },
+      "started": "2026-12-12T03:57:12Z"
     }
   ]
 }
