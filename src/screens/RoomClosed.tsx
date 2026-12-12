@@ -1,3 +1,4 @@
+import { u, t } from '../ui/design'
 import { LiveEdge } from '../ui/LiveEdge'
 import { Pill } from '../ui/Pill'
 
@@ -18,13 +19,13 @@ export function RoomClosed({ onHome }: { onHome: () => void }) {
           top: '50%',
           transform: 'translateY(-50%)',
           textAlign: 'center',
-          fontSize: 17,
+          fontSize: t(17),
           letterSpacing: '0.04em',
         }}
       >
         卓がお開きになりました
       </div>
-      <Pill onPress={onHome} style={{ bottom: 'calc(var(--safe-bottom) + 16px)' }}>
+      <Pill onPress={onHome} style={{ bottom: `calc(var(--safe-bottom) + ${u(16)})` }}>
         ホームへ
       </Pill>
     </div>

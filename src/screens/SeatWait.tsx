@@ -4,7 +4,7 @@ import { LeaveConfirm } from '../ui/LeaveConfirm'
 import { LiveEdge } from '../ui/LiveEdge'
 import { Pill } from '../ui/Pill'
 import { RoomInvite } from '../ui/RoomInvite'
-import { u, x, y } from '../ui/design'
+import { t, u, x, y } from '../ui/design'
 import { dealerMove, type DealerAction } from '../dealerMove'
 import { MIN_PLAYERS, type TableState } from '../game'
 
@@ -86,7 +86,7 @@ export function SeatWait({
           display: 'flex',
           justifyContent: 'space-between',
           alignItems: 'baseline',
-          fontSize: u(13),
+          fontSize: t(13),
           color: 'var(--muted)',
         }}
       >
@@ -116,7 +116,7 @@ export function SeatWait({
           right: u(0),
           top: y(556),
           textAlign: 'center',
-          fontSize: u(17),
+          fontSize: t(17),
         }}
       >
         {seated === null ? '' : `${seated + 1}番に着席しました`}
@@ -134,7 +134,7 @@ export function SeatWait({
           right: u(0),
           top: y(590),
           textAlign: 'center',
-          fontSize: u(13),
+          fontSize: t(13),
           color: 'var(--fg-64)',
         }}
       >
@@ -147,7 +147,7 @@ export function SeatWait({
             onClick={() => onAway(false)}
             style={{
               padding: `${u(6)} ${u(24)}`,
-              fontSize: u(13),
+              fontSize: t(13),
               lineHeight: 1,
               letterSpacing: '0.08em',
               color: 'var(--fg)',
@@ -174,7 +174,7 @@ export function SeatWait({
           right: u(0),
           top: y(624),
           textAlign: 'center',
-          fontSize: u(12),
+          fontSize: t(12),
           color: 'var(--muted)',
         }}
       >

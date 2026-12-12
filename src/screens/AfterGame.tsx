@@ -1,4 +1,4 @@
-import { y } from '../ui/design'
+import { y, u, t } from '../ui/design'
 import { Pill } from '../ui/Pill'
 import { Brand } from './Brand'
 
@@ -26,11 +26,11 @@ export function AfterGame({
       <div
         style={{
           position: 'absolute',
-          left: 24,
-          right: 24,
+          left: u(24),
+          right: u(24),
           top: y(520),
           textAlign: 'center',
-          fontSize: 17,
+          fontSize: t(17),
           letterSpacing: '0.04em',
         }}
       >
@@ -39,11 +39,11 @@ export function AfterGame({
       <div
         style={{
           position: 'absolute',
-          left: 40,
-          right: 40,
+          left: u(40),
+          right: u(40),
           top: y(562),
           textAlign: 'center',
-          fontSize: 13,
+          fontSize: t(13),
           lineHeight: 1.7,
           color: 'var(--fg-64)',
         }}
@@ -61,7 +61,7 @@ export function AfterGame({
           right: 0,
           top: y(712),
           textAlign: 'center',
-          fontSize: 11,
+          fontSize: t(11),
           letterSpacing: '0.02em',
           color: 'var(--fg-50)',
         }}
@@ -78,7 +78,7 @@ export function AfterGame({
           right: 0,
           top: y(780),
           textAlign: 'center',
-          fontSize: 13,
+          fontSize: t(13),
           letterSpacing: '0.04em',
           color: 'var(--fg-50)',
         }}

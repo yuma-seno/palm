@@ -1,3 +1,5 @@
+import { useUnit } from '../ui/Stage'
+import { u, t } from '../ui/design'
 import { useState } from 'react'
 import { CardMark } from '../ui/Card'
 import { CardSlot, HomeColumn } from '../ui/HomeColumn'
@@ -46,6 +48,7 @@ export function Home({
   onContinue: () => void
   onJoin: () => void
 }) {
+  const unit = useUnit()
   const [needsAccount, setNeedsAccount] = useState(false)
   return (
     <div className="screen">
@@ -58,10 +61,10 @@ export function Home({
         <div
           style={{
             position: 'absolute',
-            left: 24,
-            right: 24,
-            top: HEADER_TOP,
-            height: TAP,
+            left: u(24),
+            right: u(24),
+            top: u(HEADER_TOP),
+            height: u(TAP),
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'space-between',
@@ -71,9 +74,9 @@ export function Home({
               mark. Placed at a top of its own, the wordmark had to be measured
               against the mark's box and drifted; a flex row gives both the same
               centre. */}
-          <div style={{ display: 'flex', alignItems: 'center', gap: 33 }}>
-            <CardMark size={27} />
-            <div style={{ fontSize: 13, fontWeight: 700, lineHeight: 1, letterSpacing: '0.22em' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: u(33) }}>
+            <CardMark size={27 * unit} />
+            <div style={{ fontSize: t(13), fontWeight: 700, lineHeight: 1, letterSpacing: '0.22em' }}>
               PALM POKER
             </div>
           </div>
@@ -82,11 +85,11 @@ export function Home({
             onClick={onContinue}
             disabled={busy}
             style={{
-              minHeight: TAP,
-              padding: '0 0 0 12px',
+              minHeight: u(TAP),
+              padding: `0 0 0 ${u(12)}`,
               display: 'flex',
               alignItems: 'center',
-              fontSize: 15,
+              fontSize: t(15),
               color: 'var(--muted)',
             }}
           >
@@ -120,10 +123,10 @@ export function Home({
         {error !== null && (
           <div
             style={{
-              margin: '0 24px',
+              margin: `0 ${u(24)}`,
               flexShrink: 0,
               textAlign: 'center',
-              fontSize: 12,
+              fontSize: t(12),
               lineHeight: 1.6,
               color: 'var(--acc)',
             }}

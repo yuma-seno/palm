@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { RoomCodeSheet } from './RoomCodeSheet'
+import { u } from './design'
 
 /**
  * The room's four characters on the seat chooser (designs/144 §2,
@@ -34,7 +35,7 @@ export function RoomCode({
         style={{ position: 'relative', letterSpacing: '0.06em' }}
       >
         {code}
-        <span aria-hidden="true" style={{ position: 'absolute', inset: '-13px -8px' }} />
+        <span aria-hidden="true" style={{ position: 'absolute', inset: `${u(-13)} ${u(-8)}` }} />
       </button>
       {asked && <RoomCodeSheet code={code} onClose={() => setAsked(false)} />}
     </>

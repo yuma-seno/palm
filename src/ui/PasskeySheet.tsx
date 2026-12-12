@@ -1,3 +1,4 @@
+import { u, t } from './design'
 import { useId } from 'react'
 import { motion } from 'motion/react'
 import { useSheetDismiss } from './useSheetDismiss'
@@ -74,9 +75,9 @@ export function PasskeySheet({
           left: 0,
           right: 0,
           bottom: 0,
-          padding: '16px 28px calc(var(--safe-bottom) + 8px)',
+          padding: `${u(16)} ${u(28)} calc(var(--safe-bottom) + ${u(8)})`,
           background: 'var(--bg-800)',
-          borderRadius: '28px 28px 0 0',
+          borderRadius: `${u(28)} ${u(28)} 0 0`,
           boxShadow: '0 -1px 0 rgba(246, 244, 238, 0.06)',
         }}
       >
@@ -86,23 +87,23 @@ export function PasskeySheet({
         <div {...handle} />
         <div
           style={{
-            width: 40,
-            height: 4,
+            width: u(40),
+            height: u(4),
             margin: '0 auto',
-            borderRadius: 2,
+            borderRadius: u(2),
             background: 'var(--fg)',
             opacity: 0.16,
             pointerEvents: 'none',
           }}
         />
-        <div style={{ marginTop: 38, fontSize: 22, fontWeight: 600, lineHeight: 1.32 }}>
+        <div style={{ marginTop: u(38), fontSize: t(22), fontWeight: 600, lineHeight: 1.32 }}>
           卓を開くには
         </div>
         <div
           style={{
-            marginTop: 16,
-            fontSize: 14,
-            lineHeight: '28px',
+            marginTop: u(16),
+            fontSize: t(14),
+            lineHeight: t(28),
             color: 'rgba(246, 244, 238, 0.8)',
           }}
         >
@@ -115,16 +116,16 @@ export function PasskeySheet({
           onClick={openPasskeyHelp}
           aria-describedby={help}
           style={{
-            marginTop: 24,
+            marginTop: u(24),
             width: '100%',
-            height: 56,
-            padding: '0 16px 0 18px',
+            height: u(56),
+            padding: `0 ${u(16)} 0 ${u(18)}`,
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'space-between',
-            borderRadius: 28,
+            borderRadius: u(28),
             background: 'var(--bg-700)',
-            fontSize: 14,
+            fontSize: t(14),
             fontWeight: 500,
             color: 'var(--muted)',
           }}
@@ -132,24 +133,24 @@ export function PasskeySheet({
           パスキーとは
           {/* The design's own mark. It says nothing a reader needs read out: the
               row is a button, and the caption under it says where it goes. */}
-          <span aria-hidden="true" style={{ fontSize: 18, lineHeight: 1 }}>
+          <span aria-hidden="true" style={{ fontSize: t(18), lineHeight: 1 }}>
             ›
           </span>
         </button>
-        <div id={help} style={{ marginTop: 8, fontSize: 12, lineHeight: 1.5, color: 'var(--muted)' }}>
+        <div id={help} style={{ marginTop: u(8), fontSize: t(12), lineHeight: 1.5, color: 'var(--muted)' }}>
           ブラウザで Google 安全センターを開きます
         </div>
         <button
           type="button"
           onClick={onContinue}
           style={{
-            marginTop: 24,
+            marginTop: u(24),
             width: '100%',
-            height: 56,
-            borderRadius: 28,
+            height: u(56),
+            borderRadius: u(28),
             background: 'var(--fg)',
             color: 'var(--ink-on-paper)',
-            fontSize: 17,
+            fontSize: t(17),
             fontWeight: 600,
           }}
         >
@@ -158,7 +159,7 @@ export function PasskeySheet({
         <button
           type="button"
           onClick={onClose}
-          style={{ marginTop: 8, width: '100%', height: 44, fontSize: 14, color: 'var(--muted)' }}
+          style={{ marginTop: u(8), width: '100%', height: u(44), fontSize: t(14), color: 'var(--muted)' }}
         >
           あとで
         </button>

@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
-import { x, y } from '../ui/design'
+import { useUnit } from '../ui/Stage'
+import { x, y, u, t } from '../ui/design'
 import { roomCodeFrom, roomCodeInput } from '../routes'
 
 interface Detection {
@@ -22,6 +23,7 @@ export function JoinScan({
   onJoin: (code: string) => void
   onClose: () => void
 }) {
+  const unit = useUnit()
   const video = useRef<HTMLVideoElement>(null)
   const [typing, setTyping] = useState(false)
   const [code, setCode] = useState('')
@@ -91,25 +93,25 @@ export function JoinScan({
           top: y(224),
           width: x(242),
           aspectRatio: '1',
-          borderRadius: 20,
+          borderRadius: u(20),
           boxShadow: '0 0 0 200vmax rgba(7,7,8,0.62)',
           border: '1px solid rgba(241,241,239,0.08)',
         }}
       >
         {(
           [
-            { left: -2, top: -2, edges: { borderLeft: '3px solid var(--acc)', borderTop: '3px solid var(--acc)' }, radius: '10px 0 0 0' },
-            { right: -2, top: -2, edges: { borderRight: '3px solid var(--acc)', borderTop: '3px solid var(--acc)' }, radius: '0 10px 0 0' },
-            { left: -2, bottom: -2, edges: { borderLeft: '3px solid var(--acc)', borderBottom: '3px solid var(--acc)' }, radius: '0 0 0 10px' },
-            { right: -2, bottom: -2, edges: { borderRight: '3px solid var(--acc)', borderBottom: '3px solid var(--acc)' }, radius: '0 0 10px 0' },
+            { left: u(-2), top: u(-2), edges: { borderLeft: '3px solid var(--acc)', borderTop: '3px solid var(--acc)' }, radius: `${u(10)} 0 0 0` },
+            { right: u(-2), top: u(-2), edges: { borderRight: '3px solid var(--acc)', borderTop: '3px solid var(--acc)' }, radius: `0 ${u(10)} 0 0` },
+            { left: u(-2), bottom: u(-2), edges: { borderLeft: '3px solid var(--acc)', borderBottom: '3px solid var(--acc)' }, radius: `0 0 0 ${u(10)}` },
+            { right: u(-2), bottom: u(-2), edges: { borderRight: '3px solid var(--acc)', borderBottom: '3px solid var(--acc)' }, radius: `0 0 ${u(10)} 0` },
           ] as const
         ).map((corner, index) => (
           <div
             key={index}
             style={{
               position: 'absolute',
-              width: 34,
-              height: 34,
+              width: u(34),
+              height: u(34),
               borderRadius: corner.radius,
               ...corner.edges,
               ...('left' in corner ? { left: corner.left } : { right: corner.right }),
@@ -125,7 +127,7 @@ export function JoinScan({
           left: x(86),
           top: y(343),
           width: x(218),
-          height: 1.5,
+          height: u(1.5),
           background: 'rgba(241,241,239,0.8)',
           boxShadow: '0 0 18px 4px rgba(241,241,239,0.16)',
         }}
@@ -135,23 +137,24 @@ export function JoinScan({
         type="button"
         onClick={onClose}
         aria-label="閉じる"
-        // The × stays 32px; the box around it is 44, so the target is a thumb's
-        // width without the glyph growing. The negative margins pull the box
-        // back over the mark it was drawn around.
+        // The × and the box round it take the frame's share together — 32 in a
+        // 44 box, a thumb's width with the glyph inside it — so a small frame
+        // shrinks the target rather than the mark. The negative margins pull the
+        // box back over the mark it was drawn around.
         style={{
           position: 'absolute',
           right: x(32),
-          top: 84,
-          width: 44,
-          height: 44,
-          marginRight: -6,
-          marginTop: -6,
+          top: u(84),
+          width: u(44),
+          height: u(44),
+          marginRight: u(-6),
+          marginTop: u(-6),
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'center',
         }}
       >
-        <svg width={32} height={32} viewBox="0 0 32 32">
+        <svg width={32 * unit} height={32 * unit} viewBox="0 0 32 32">
           <g stroke="rgba(241,241,239,0.65)" strokeWidth={2} strokeLinecap="round">
             <path d="M8 8 l16 16" />
             <path d="M24 8 l-16 16" />
@@ -166,7 +169,7 @@ export function JoinScan({
           right: 0,
           top: y(128),
           textAlign: 'center',
-          fontSize: 13,
+          fontSize: t(13),
           letterSpacing: '0.03em',
           opacity: 0.8,
         }}
@@ -181,7 +184,7 @@ export function JoinScan({
           right: 0,
           top: y(544),
           textAlign: 'center',
-          fontSize: 11,
+          fontSize: t(11),
           color: 'var(--fg-50)',
         }}
       >
@@ -199,7 +202,7 @@ export function JoinScan({
           right: 0,
           top: y(692),
           textAlign: 'center',
-          fontSize: 15,
+          fontSize: t(15),
           letterSpacing: '0.04em',
         }}
       >
@@ -221,10 +224,10 @@ export function JoinScan({
             flexDirection: 'column',
             alignItems: 'center',
             justifyContent: 'center',
-            gap: 20,
+            gap: u(20),
           }}
         >
-          <label style={{ fontSize: 13, color: 'var(--fg-64)' }}>卓のコード</label>
+          <label style={{ fontSize: t(13), color: 'var(--fg-64)' }}>卓のコード</label>
           <input
             autoFocus
             value={code}
@@ -238,18 +241,18 @@ export function JoinScan({
             spellCheck={false}
             className="mat"
             style={{
-              width: 180,
-              padding: '12px 16px',
-              fontSize: 24,
+              width: u(180),
+              padding: `${u(12)} ${u(16)}`,
+              fontSize: t(24),
               letterSpacing: '0.3em',
               textAlign: 'center',
               color: 'var(--fg)',
               border: '1px solid rgba(241,241,239,0.45)',
-              borderRadius: 14,
+              borderRadius: u(14),
               outline: 'none',
             }}
           />
-          <button type="submit" style={{ fontSize: 15, color: 'var(--acc)' }}>
+          <button type="submit" style={{ fontSize: t(15), color: 'var(--acc)' }}>
             入る
           </button>
         </form>

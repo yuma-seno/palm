@@ -39,6 +39,9 @@ const state: DealerState = {
 
 const noop = () => undefined
 
+/** One design px of the board this screen draws, on the frame it is given. */
+const boardUnit = (frame: Frame) => boardBox(frame.width, frame.height).width / BOARD_W
+
 /** The screen as it is drawn in a frame: the box `Stage` would have given it. */
 const render = (dealer: DealerState | null, frame: Frame = DESIGN_FRAME) =>
   renderToStaticMarkup(
@@ -179,15 +182,20 @@ describe('the room the cards have', () => {
   })
 
   it('draws a card and its slot in the same design px, on any frame', () => {
-    // The board's box keeps the design's 844 x 390, so the frame's unit is the
-    // board's own design px: a card is CARD_W of them wide and its slot is placed
-    // CARD_W + CARD_GAP from the last in the same measure. A box stretched to the
-    // frame would put the two on different scales — 152 apart with cards 118.8
-    // wide on a 331x844 frame, gaps of 33 where the design has 12.
+    // The board's box keeps the design's 844 x 390, so it has a measure of its
+    // own — one design px of the board, which the screen writes as `--u`: a card
+    // is CARD_W of them wide and its slot is placed CARD_W + CARD_GAP from the
+    // last in the same measure. The frame's own unit is a different size on a
+    // frame that is not the design's shape (320x568 is 1.78, not 2.16), and a
+    // board drawn at that unit would put a card's width and its slot on two
+    // scales: 152 apart with cards 118.8 wide, gaps of 33 where the design has
+    // 12.
     const small = appFrame(320, 568)
     const box = boardBox(small.width, small.height)
-    expect(box.width / BOARD_W).toBeCloseTo(frameUnit(small))
-    expect(render(state, small)).toContain(`<svg width="${CARD_W * frameUnit(small)}"`)
+    const unit = box.width / BOARD_W
+    expect(unit).not.toBeCloseTo(frameUnit(small))
+    expect(render(state, small)).toContain(`--u:${unit}px`)
+    expect(render(state, small)).toContain(`<svg width="${CARD_W * unit}"`)
   })
 })
 
@@ -286,9 +294,9 @@ describe('the card the code is drawn on', () => {
 
   it('scales the card and the code on it together, on any frame', () => {
     // The smallest glass the screen has to hold: 320x568 is squarer than the
-    // design, so its frame gives up width (see `appFrame`) and every design px
-    // of it is worth 0.67 of the glass's.
-    const unit = frameUnit(appFrame(320, 568))
+    // design, so the frame is the whole of it (see `appFrame`) and the board laid
+    // in that frame is worth 0.67 of the glass's per design px.
+    const unit = boardUnit(appFrame(320, 568))
     const qrCard = 122 + 14 * 2
     const markup = render(waiting, appFrame(320, 568))
     expect(markup).toContain(`width:${qrCard * unit}px;height:${qrCard * unit}px`)

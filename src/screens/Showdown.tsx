@@ -7,7 +7,9 @@ import { Board, useBoardRow } from '../ui/Board'
 import { LeaveConfirm } from '../ui/LeaveConfirm'
 import { LiveEdge } from '../ui/LiveEdge'
 import { Pill } from '../ui/Pill'
-import { x, y } from '../ui/design'
+import { DESIGN_H, fitText, x, y, u, t } from '../ui/design'
+import { useFrame } from '../ui/Stage'
+import { frameUnit, type Frame } from '../ui/frame'
 import { countdownFraction } from '../countdown'
 import { dealerMove, type DealerAction, type DealerMove } from '../dealerMove'
 import { useCountUp } from '../ui/countUp'
@@ -27,12 +29,50 @@ const BOARD = { left: 24, width: 62, gap: 8, top: 306 }
 /** Where the seat's own two cards are drawn, and the width the drawing gives them. */
 const PAIR_W = 148
 
+/** How tall a card is for its width, as `CardRow` draws it. */
+const CARD_SHAPE = 1.44
+
+/** The air above the hand and below the board, and the line it has to clear. */
+const GAP = 8
+const WAIT_TOP = 648
+
 /**
- * Where 「スタック」 is written. The cards the hand used stand out of the band by
- * eight, so the line above it moved up to keep clear of them; the number above
- * that line has the room to spare.
+ * Where the near side hangs from and how wide a card of it may be, on a frame of
+ * any shape. The board's cards are as wide as the frame's band makes them and its
+ * top is a share of the frame's height, so how much room is left under it depends
+ * on the frame's shape: a hand at the design's 148 on a frame squarer than the
+ * design's ran into the board above it and into the line under it. So the row
+ * hangs from the board's bottom edge and is as wide as the room down to the line
+ * allows — the design's 148 on the design's own frame, and smaller on a frame
+ * with less column to give.
+ *
+ * `from` is the place to hang from instead, in design px, for the screens that
+ * draw no board: a room with a dealer keeps its board on the dealer's screen, so
+ * the hand there hangs from the place the drawing gives it. That place is fitted
+ * to the line under it the same way, so a screen with no board cannot run the
+ * hand into it either.
  */
+export function nearSide(frame: Frame, boardCard: number, from?: number): { top: number; width: number } {
+  const unit = frameUnit(frame)
+  const gap = GAP * unit
+  const top = from === undefined ? (frame.height * BOARD.top) / DESIGN_H + boardCard * CARD_SHAPE + gap : (frame.height * from) / DESIGN_H
+  const waitTop = (frame.height * WAIT_TOP) / DESIGN_H
+  const width = Math.max(0, Math.min(PAIR_W * unit, (waitTop - top - gap) / CARD_SHAPE))
+  return { top, width }
+}
+
+/**
+ * Where the drawing puts the near side when there is no board on this screen to
+ * hang it under: a room with a dealer keeps its board where the dealer is.
+ */
+export const PAIR_TOP = 400
+
+/** Where the result is written, and where the stack it is told over. */
+const RESULT_TOP = 178
 const STACK_TOP = 280
+/** The line the result is written on, and the air kept above the stack under it. */
+const RESULT_LINE = 1.05
+const RESULT_AIR = 10
 
 /**
  * The room's own wait to the next hand, drawn between the two ends it sent: the
@@ -46,11 +86,11 @@ function NextHandBar({ since, at }: NextDeal) {
     <div
       style={{
         position: 'absolute',
-        left: 24,
-        right: 24,
+        left: u(24),
+        right: u(24),
         top: y(700),
-        height: 2,
-        borderRadius: 1,
+        height: u(2),
+        borderRadius: u(1),
         background: 'var(--bg-700)',
         overflow: 'hidden',
       }}
@@ -59,7 +99,7 @@ function NextHandBar({ since, at }: NextDeal) {
         initial={{ width: `${countdownFraction(since, at, now) * 100}%` }}
         animate={{ width: '100%' }}
         transition={{ duration: Math.max(at - now, 0) / 1000, ease: 'linear' }}
-        style={{ height: 2, background: 'var(--fg-64)' }}
+        style={{ height: u(2), background: 'var(--fg-64)' }}
       />
     </div>
   )
@@ -143,6 +183,15 @@ export function Showdown({
   // the board to point at.
   const used = showBoard && state.handName !== null ? usedOnBoard(state.holeCards, state.community) : []
   const { band, row } = useBoardRow(BOARD)
+  // The near side hangs from the board's bottom edge rather than from a place on
+  // the screen: see `nearSide` for why, and for the width it may take. The result
+  // is fitted to the column it is written in the same way.
+  const frame = useFrame()
+  const unit = frameUnit(frame)
+  // A room with a dealer draws no board here, so the hand hangs from the place
+  // the drawing gives it rather than from a bottom edge that is not drawn.
+  const near = showBoard ? nearSide(frame, row.card) : nearSide(frame, 0, PAIR_TOP)
+  const resultRoom = (frame.height * (STACK_TOP - RESULT_TOP)) / DESIGN_H - RESULT_AIR * unit
   return (
     <div className="screen">
       <LiveEdge on={move !== null} />
@@ -156,7 +205,7 @@ export function Showdown({
           display: 'flex',
           justifyContent: 'space-between',
           alignItems: 'baseline',
-          fontSize: 13,
+          fontSize: t(13),
           color: 'var(--muted)',
         }}
       >
@@ -180,8 +229,8 @@ export function Showdown({
             position: 'absolute',
             right: x(24),
             top: y(96),
-            padding: '8px 0 8px 12px',
-            fontSize: 11,
+            padding: `${u(8)} 0 ${u(8)} ${u(12)}`,
+            fontSize: t(11),
             letterSpacing: '0.08em',
             color: 'var(--fg)',
           }}
@@ -197,7 +246,7 @@ export function Showdown({
           right: 0,
           top: y(132),
           textAlign: 'center',
-          fontSize: 17,
+          fontSize: t(17),
           letterSpacing: '0.04em',
           color: 'var(--fg-64)',
         }}
@@ -207,17 +256,20 @@ export function Showdown({
 
       {/* The result is the number the hand turns on, so it is the biggest thing
           on the screen — and the sign carries win or lose, with the colour only
-          backing it up. */}
+          backing it up. Its size is capped by the room between its own place and
+          the line under it: a number is sized from the frame's width and its
+          place from the frame's height, so on a frame squarer than the design's
+          the design's 76 runs into the stack it is told over. */}
       <div
         className="num"
         style={{
           position: 'absolute',
           left: 0,
           right: 0,
-          top: y(178),
+          top: y(RESULT_TOP),
           textAlign: 'center',
-          fontSize: resultSize(delta),
-          lineHeight: 1.05,
+          fontSize: fitText(resultSize(delta), resultRoom),
+          lineHeight: RESULT_LINE,
           color: delta >= 0 ? 'var(--acc)' : 'var(--fg-64)',
         }}
       >
@@ -231,7 +283,7 @@ export function Showdown({
           right: 0,
           top: y(STACK_TOP),
           textAlign: 'center',
-          fontSize: 13,
+          fontSize: t(13),
           color: 'var(--muted)',
         }}
       >
@@ -269,7 +321,7 @@ export function Showdown({
           position: 'absolute',
           left: 0,
           right: 0,
-          top: y(400),
+          top: near.top,
           display: 'flex',
           justifyContent: 'center',
         }}
@@ -277,7 +329,7 @@ export function Showdown({
         {/* A hand is turned up here only when it reached the showdown. A pot
             won by folds was settled with nothing shown, and the screen that says
             the hand is over does not show it after the fact. */}
-        {state.wentToShowdown && <CardRow cards={state.holeCards} width={PAIR_W} />}
+        {state.wentToShowdown && <CardRow cards={state.holeCards} width={near.width} />}
       </div>
 
       <div
@@ -285,9 +337,9 @@ export function Showdown({
           position: 'absolute',
           left: 0,
           right: 0,
-          top: y(648),
+          top: y(WAIT_TOP),
           textAlign: 'center',
-          fontSize: 11,
+          fontSize: t(11),
           letterSpacing: '0.06em',
           color: 'var(--fg-50)',
         }}

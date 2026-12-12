@@ -40,12 +40,14 @@ describe('the column both home screens stack their cards in', () => {
     const air = parts.filter((part) => part.flex === '1 1 0')
     expect(air).toHaveLength(2)
     // One above the block and one below it, not both on the same side.
-    expect(markup.indexOf('flex:1 1 0')).toBeLessThan(markup.indexOf('flex-direction:column;gap:20px'))
-    expect(markup.lastIndexOf('flex:1 1 0')).toBeGreaterThan(markup.indexOf('flex-direction:column;gap:20px'))
+    expect(markup.indexOf('flex:1 1 0')).toBeLessThan(markup.indexOf('flex-direction:column;gap:calc(var(--u) * 20)'))
+    expect(markup.lastIndexOf('flex:1 1 0')).toBeGreaterThan(
+      markup.indexOf('flex-direction:column;gap:calc(var(--u) * 20)'),
+    )
   })
 
   it('keeps every pair of cards the same 20 apart', () => {
-    expect(find((part) => part.gap !== undefined)?.gap).toBe('20px')
+    expect(find((part) => part.gap !== undefined)?.gap).toBe('calc(var(--u) * 20)')
     // No slot carries a distance of its own: the gaps are the block's.
     for (const slot of parts.filter((part) => part.position === 'relative')) {
       expect(slot['margin-top']).toBeUndefined()
@@ -56,10 +58,10 @@ describe('the column both home screens stack their cards in', () => {
     const column = find((part) => part['overflow-y'] === 'auto')
     expect(column).toMatchObject({
       // The line under the header, which is also where the column is clipped.
-      'padding-top': '84px',
+      'padding-top': 'calc(var(--u) * 84)',
       // The bar's 68, the 2 the mock-up leaves under it, and the safe area.
-      'padding-bottom': 'calc(var(--safe-bottom) + 70px)',
-      'clip-path': 'inset(84px 0 0 0)',
+      'padding-bottom': 'calc(var(--safe-bottom) + calc(var(--u) * 70))',
+      'clip-path': 'inset(calc(var(--u) * 84) 0 0 0)',
     })
   })
 })

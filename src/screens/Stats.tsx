@@ -2,7 +2,8 @@ import type { CSSProperties } from 'react'
 import { useState } from 'react'
 import { motion } from 'motion/react'
 import type { PlayerStats, Ratio } from '../../game/stats'
-import { x, y } from '../ui/design'
+import { useUnit } from '../ui/Stage'
+import { x, y, u, t } from '../ui/design'
 import { RateBar, rate } from '../ui/RateBar'
 import { useSheetDismiss } from '../ui/useSheetDismiss'
 
@@ -136,17 +137,20 @@ const INFO: CSSProperties = {
   display: 'flex',
   alignItems: 'center',
   justifyContent: 'center',
-  width: 44,
-  height: 44,
-  marginLeft: -5,
-  marginRight: -13,
+  width: u(44),
+  height: u(44),
+  marginLeft: u(-5),
+  marginRight: u(-13),
 }
 
 /** The i beside a name; pressing it opens the definition. */
 function InfoButton({ onPress, label }: { onPress: () => void; label: string }) {
+  // A drawing is a length like a box: it takes the frame's share, while the
+  // viewBox inside it is left in the mark's own units.
+  const unit = useUnit()
   return (
     <button type="button" onClick={onPress} aria-label={`${label} の説明`} style={INFO}>
-      <svg width={14} height={14} viewBox="0 0 14 14" aria-hidden="true">
+      <svg width={14 * unit} height={14 * unit} viewBox="0 0 14 14" aria-hidden="true">
         <circle cx={7} cy={7} r={6.5} fill="none" stroke="var(--fg)" strokeOpacity={0.34} />
         <text x={7} y={10.2} fontSize={9.5} fontWeight={600} fill="var(--muted)" textAnchor="middle">
           i
@@ -176,8 +180,9 @@ function Ring({ value }: { value: number | null }) {
           const a = -Math.PI / 2 + share * 2 * Math.PI
           return [c + RING_R * Math.cos(a), c + RING_R * Math.sin(a)]
         })()
+  const unit = useUnit()
   return (
-    <svg width={RING} height={RING} viewBox={`0 0 ${RING} ${RING}`} aria-hidden="true">
+    <svg width={RING * unit} height={RING * unit} viewBox={`0 0 ${RING} ${RING}`} aria-hidden="true">
       <circle
         cx={c}
         cy={c}
@@ -215,6 +220,7 @@ export function Stats({
   /** Dev gallery only: the sheet already open, without a tap. */
   defaultOpen?: string
 }) {
+  const unit = useUnit()
   const [open, setOpen] = useState<string | null>(defaultOpen ?? null)
 
   if (stats === null || stats.hands === 0) {
@@ -224,11 +230,11 @@ export function Stats({
         <div
           style={{
             position: 'absolute',
-            left: 32,
-            right: 32,
+            left: u(32),
+            right: u(32),
             top: y(340),
             textAlign: 'center',
-            fontSize: 13,
+            fontSize: t(13),
             lineHeight: 1.9,
             color: 'var(--fg-64)',
           }}
@@ -243,11 +249,11 @@ export function Stats({
               type="button"
               onClick={onRetry}
               style={{
-                minWidth: 44,
-                minHeight: 44,
-                marginTop: 6,
-                padding: '0 20px',
-                fontSize: 13,
+                minWidth: u(44),
+                minHeight: u(44),
+                marginTop: u(6),
+                padding: `0 ${u(20)}`,
+                fontSize: t(13),
                 letterSpacing: '0.03em',
                 color: 'var(--fg-64)',
               }}
@@ -256,7 +262,7 @@ export function Stats({
             </button>
           )}
           {!failed && stats !== null && (
-            <div style={{ paddingTop: 10, fontSize: 11, color: 'var(--fg-50)' }}>
+            <div style={{ paddingTop: u(10), fontSize: t(11), color: 'var(--fg-50)' }}>
               ログインしてから打ったハンドが、ここに貯まります
             </div>
           )}
@@ -288,13 +294,13 @@ export function Stats({
           inset: 0,
           display: 'flex',
           flexDirection: 'column',
-          gap: CARD_GAP,
+          gap: u(CARD_GAP),
           overflowY: 'auto',
-          clipPath: `inset(${HEADER_BOTTOM}px 0 0 0)`,
-          paddingTop: CARD_TOP,
+          clipPath: `inset(${u(HEADER_BOTTOM)} 0 0 0)`,
+          paddingTop: u(CARD_TOP),
           // The design's 72 under the fold card is also what keeps the last card
           // clear of the home indicator once the column scrolls.
-          paddingBottom: FOOT,
+          paddingBottom: u(FOOT),
           // Both cards are inset 24 by the design, and the rings' row with them.
           paddingLeft: x(24),
           paddingRight: x(24),
@@ -310,13 +316,13 @@ export function Stats({
                 key={ring.key}
                 style={{
                   position: 'relative',
-                  width: 106,
-                  height: 144,
-                  borderRadius: 22,
+                  width: u(106),
+                  height: u(144),
+                  borderRadius: u(22),
                   ...FACE,
                 }}
               >
-                <div style={{ position: 'absolute', left: 17, top: 20, width: RING, height: RING }}>
+                <div style={{ position: 'absolute', left: u(17), top: u(20), width: RING * unit, height: RING * unit }}>
                   <Ring value={rate(ratio)} />
                   <div
                     className="num"
@@ -326,7 +332,7 @@ export function Stats({
                       display: 'flex',
                       alignItems: 'center',
                       justifyContent: 'center',
-                      fontSize: 18,
+                      fontSize: t(18),
                       fontWeight: 600,
                       pointerEvents: 'none',
                     }}
@@ -337,13 +343,13 @@ export function Stats({
                 <div
                   style={{
                     position: 'absolute',
-                    left: 14,
-                    top: 95,
-                    height: 20,
+                    left: u(14),
+                    top: u(95),
+                    height: u(20),
                     display: 'flex',
                     alignItems: 'center',
                     whiteSpace: 'nowrap',
-                    fontSize: 12,
+                    fontSize: t(12),
                     lineHeight: 1,
                     fontWeight: 500,
                   }}
@@ -354,10 +360,10 @@ export function Stats({
                 <div
                   style={{
                     position: 'absolute',
-                    left: 14,
-                    top: 121,
+                    left: u(14),
+                    top: u(121),
                     whiteSpace: 'nowrap',
-                    fontSize: 10,
+                    fontSize: t(10),
                     lineHeight: 1,
                     color: 'var(--fg-50)',
                   }}
@@ -376,8 +382,8 @@ export function Stats({
         <div
           style={{
             position: 'relative',
-            height: ROWS_H,
-            borderRadius: 24,
+            height: u(ROWS_H),
+            borderRadius: u(24),
             flexShrink: 0,
             ...FACE,
           }}
@@ -385,24 +391,24 @@ export function Stats({
           {ROWED.map((row, index) => {
             const ratio = stats[row.key]
             return (
-              <div key={row.key} style={{ position: 'absolute', left: 20, right: 20, top: 2 + index * 56 }}>
+              <div key={row.key} style={{ position: 'absolute', left: u(20), right: u(20), top: u(2 + index * 56) }}>
                 <div
                   style={{
-                    height: 44,
+                    height: u(44),
                     display: 'flex',
                     alignItems: 'center',
-                    fontSize: 13,
+                    fontSize: t(13),
                     lineHeight: 1,
                     fontWeight: 500,
                   }}
                 >
                   {row.name}
                   <InfoButton onPress={() => setOpen(row.name)} label={row.name} />
-                  <span className="num" style={{ marginLeft: 'auto', fontSize: 15, fontWeight: 600 }}>
+                  <span className="num" style={{ marginLeft: 'auto', fontSize: t(15), fontWeight: 600 }}>
                     {percent(ratio)}
                   </span>
                 </div>
-                <RateBar value={rate(ratio)} band={BAND[row.key]} height={4} style={{ left: 0, right: 0, top: 38 }} />
+                <RateBar value={rate(ratio)} band={BAND[row.key]} height={4} style={{ left: 0, right: 0, top: u(38) }} />
               </div>
             )
           })}
@@ -413,8 +419,8 @@ export function Stats({
         <div
           style={{
             position: 'relative',
-            height: FOLDS_H,
-            borderRadius: 24,
+            height: u(FOLDS_H),
+            borderRadius: u(24),
             flexShrink: 0,
             ...FACE,
           }}
@@ -422,12 +428,12 @@ export function Stats({
           <div
             style={{
               position: 'absolute',
-              left: 20,
-              top: 5,
-              height: 44,
+              left: u(20),
+              top: u(5),
+              height: u(44),
               display: 'flex',
               alignItems: 'center',
-              fontSize: 13,
+              fontSize: t(13),
               lineHeight: 1,
               fontWeight: 500,
               color: 'var(--muted)',
@@ -439,10 +445,10 @@ export function Stats({
           <div
             style={{
               position: 'absolute',
-              left: 36,
-              right: 36,
+              left: u(36),
+              right: u(36),
               top: 0,
-              bottom: 17,
+              bottom: u(17),
               display: 'flex',
               alignItems: 'flex-end',
               justifyContent: 'space-between',
@@ -457,13 +463,13 @@ export function Stats({
               return (
                 <div
                   key={street.key}
-                  style={{ width: 64, display: 'flex', flexDirection: 'column', alignItems: 'center' }}
+                  style={{ width: u(64), display: 'flex', flexDirection: 'column', alignItems: 'center' }}
                 >
-                  <div style={{ fontSize: 12, lineHeight: 1, fontWeight: 600, marginBottom: 8 }}>
+                  <div style={{ fontSize: t(12), lineHeight: 1, fontWeight: 600, marginBottom: u(8) }}>
                     {percent(ratio)}
                   </div>
-                  <div style={{ width: 64, height, borderRadius: 4, background: 'var(--fg)', opacity: 0.72 }} />
-                  <div style={{ fontSize: 11, lineHeight: 1, fontWeight: 500, color: 'var(--fg-50)', marginTop: 14 }}>
+                  <div style={{ width: u(64), height: u(height), borderRadius: u(4), background: 'var(--fg)', opacity: 0.72 }} />
+                  <div style={{ fontSize: t(11), lineHeight: 1, fontWeight: 500, color: 'var(--fg-50)', marginTop: u(14) }}>
                     {street.name}
                   </div>
                 </div>
@@ -497,11 +503,11 @@ function Title({ onBack, hands }: { onBack: () => void; hands?: number }) {
           position: 'absolute',
           left: 0,
           top: y(40),
-          minHeight: 44,
-          padding: '0 24px',
+          minHeight: u(44),
+          padding: `0 ${u(24)}`,
           display: 'flex',
           alignItems: 'center',
-          fontSize: 30,
+          fontSize: t(30),
           fontWeight: 500,
           letterSpacing: '-0.01em',
         }}
@@ -513,9 +519,9 @@ function Title({ onBack, hands }: { onBack: () => void; hands?: number }) {
           className="num"
           style={{
             position: 'absolute',
-            right: 24,
+            right: u(24),
             top: y(59),
-            fontSize: 13,
+            fontSize: t(13),
             fontWeight: 500,
             color: 'var(--fg-50)',
           }}
@@ -587,7 +593,7 @@ function InfoSheet({
           bottom: 0,
           display: 'flex',
           flexDirection: 'column',
-          padding: '16px 24px 48px',
+          padding: `${u(16)} ${u(24)} ${u(48)}`,
           borderTopLeftRadius: 28,
           borderTopRightRadius: 28,
           ...FACE,
@@ -599,9 +605,9 @@ function InfoSheet({
         <div {...handle} />
         <div
           style={{
-            width: 40,
-            height: 4,
-            borderRadius: 2,
+            width: u(40),
+            height: u(4),
+            borderRadius: u(2),
             background: 'var(--fg)',
             opacity: 0.16,
             margin: '0 auto',
@@ -610,30 +616,30 @@ function InfoSheet({
         />
         <div
           style={{
-            marginTop: 32,
+            marginTop: u(32),
             display: 'flex',
             alignItems: 'baseline',
             justifyContent: 'space-between',
-            lineHeight: '30px',
+            lineHeight: t(30),
           }}
         >
-          <div style={{ fontSize: 24, fontWeight: 600 }}>{name}</div>
-          <div className="num" style={{ fontSize: 26 }}>
+          <div style={{ fontSize: t(24), fontWeight: 600 }}>{name}</div>
+          <div className="num" style={{ fontSize: t(26) }}>
             {value}
           </div>
         </div>
-        <div style={{ marginTop: 20, fontSize: 15, lineHeight: '30px' }}>{definition}</div>
-        <div style={{ marginTop: 22, fontSize: 13, lineHeight: 1, color: 'var(--muted)' }}>{ideal}</div>
+        <div style={{ marginTop: u(20), fontSize: t(15), lineHeight: t(30) }}>{definition}</div>
+        <div style={{ marginTop: u(22), fontSize: t(13), lineHeight: 1, color: 'var(--muted)' }}>{ideal}</div>
         <button
           type="button"
           onClick={onClose}
           style={{
-            marginTop: 36,
-            height: 56,
-            borderRadius: 28,
+            marginTop: u(36),
+            height: u(56),
+            borderRadius: u(28),
             background: 'var(--fg)',
             color: 'var(--ink-on-paper)',
-            fontSize: 17,
+            fontSize: t(17),
             fontWeight: 600,
           }}
         >

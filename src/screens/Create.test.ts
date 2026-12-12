@@ -82,3 +82,23 @@ describe('the screen a room is made on', () => {
     expect(card(markup, '卓を作っています…')).toContain('disabled')
   })
 })
+
+describe('the cards the way a room is run is chosen on', () => {
+  it('are rows of one column, with the lines under them, whatever shape the frame is', () => {
+    // A card is sized from the frame's width and a place on a screen is a share of
+    // its height, so cards placed by a share of the height grew into each other —
+    // and into the lines under them — on a frame squarer than the design's (issue
+    // #241). The two cards and the lines are one column of the frame now, so the
+    // air between them is the design's at any shape.
+    const markup = html()
+    const column = markup.lastIndexOf('<div', markup.indexOf('ディーラーなしで遊ぶ'))
+    const opened = markup.slice(column, markup.indexOf('>', column))
+    expect(opened).toContain('flex-direction:column')
+    expect(opened).toContain('gap:calc(var(--u) * 12)')
+    const note = markup.indexOf('ディーラー画面はありません。')
+    expect(markup.slice(column, note)).toContain('ディーラー端末を使う')
+    // Each card is a row of that column rather than a place on the screen.
+    expect(card(markup, 'ディーラーなしで遊ぶ')).toContain('position:relative')
+    expect(card(markup, 'ディーラー端末を使う')).toContain('position:relative')
+  })
+})

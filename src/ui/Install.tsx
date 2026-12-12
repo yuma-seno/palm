@@ -1,3 +1,5 @@
+import { useUnit } from './Stage'
+import { u, t } from './design'
 import { useState, useSyncExternalStore } from 'react'
 import { installSnapshot, promptInstall, subscribeInstall } from '../install'
 import { CardMark } from './Card'
@@ -22,7 +24,10 @@ export const INSTALL_BAR_H = 68
  * sheet — the only place iOS installs from.
  */
 export function InstallBar() {
-  const state = useSyncExternalStore(subscribeInstall, installSnapshot)
+  const unit = useUnit()
+  // The same snapshot where there is no browser: the bar is drawn in a test's
+  // markup as it is in the app, rather than skipped for having no store.
+  const state = useSyncExternalStore(subscribeInstall, installSnapshot, installSnapshot)
   const [steps, setSteps] = useState(false)
 
   if (state === 'none') return null
@@ -32,24 +37,24 @@ export function InstallBar() {
       <div
         style={{
           position: 'absolute',
-          left: 24,
-          right: 24,
-          bottom: 'calc(var(--safe-bottom) + 2px)',
-          height: INSTALL_BAR_H,
-          borderRadius: 22,
+          left: u(24),
+          right: u(24),
+          bottom: `calc(var(--safe-bottom) + ${u(2)})`,
+          height: u(INSTALL_BAR_H),
+          borderRadius: u(22),
           background: 'var(--bg-800)',
           boxShadow: 'inset 0 0 0 1px rgba(246,244,238,0.10)',
         }}
       >
-        <div style={{ position: 'absolute', left: 14, top: 20 }}>
-          <CardMark size={26} />
+        <div style={{ position: 'absolute', left: u(14), top: u(20) }}>
+          <CardMark size={26 * unit} />
         </div>
         <div
           style={{
             position: 'absolute',
-            left: 54,
-            top: 29,
-            fontSize: 14,
+            left: u(54),
+            top: u(29),
+            fontSize: t(14),
             fontWeight: 500,
             lineHeight: 1,
           }}
@@ -65,14 +70,14 @@ export function InstallBar() {
           onClick={() => (state === 'prompt' ? void promptInstall() : setSteps(true))}
           style={{
             position: 'absolute',
-            right: 14,
-            top: 15,
-            width: 62,
-            height: 38,
-            borderRadius: 19,
+            right: u(14),
+            top: u(15),
+            width: u(62),
+            height: u(38),
+            borderRadius: u(19),
             background: 'var(--fg)',
             color: 'var(--ink-on-paper)',
-            fontSize: 14,
+            fontSize: t(14),
             fontWeight: 600,
             letterSpacing: '0.02em',
           }}
@@ -109,7 +114,7 @@ export function ShareSheet({ onClose }: { onClose: () => void }) {
         flexDirection: 'column',
         alignItems: 'center',
         justifyContent: 'center',
-        padding: '0 28px',
+        padding: `0 ${u(28)}`,
         textAlign: 'center',
       }}
     >
@@ -122,19 +127,19 @@ export function ShareSheet({ onClose }: { onClose: () => void }) {
           width: '100%',
         }}
       >
-        <div style={{ fontSize: 17, letterSpacing: '0.04em' }}>ホーム画面に追加</div>
+        <div style={{ fontSize: t(17), letterSpacing: '0.04em' }}>ホーム画面に追加</div>
 
-        <div style={{ marginTop: 22 }}>
+        <div style={{ marginTop: u(22) }}>
           <ShareDiagram />
         </div>
 
-        <div style={{ marginTop: 24, fontSize: 13, lineHeight: 1.9, color: 'var(--fg-64)' }}>
+        <div style={{ marginTop: u(24), fontSize: t(13), lineHeight: 1.9, color: 'var(--fg-64)' }}>
           ツールバーの共有をタップ。
           <br />
           下へスクロールして「ホーム画面に追加」。
         </div>
 
-        <div style={{ marginTop: 18, fontSize: 12, lineHeight: 1.8, color: 'var(--fg-50)' }}>
+        <div style={{ marginTop: u(18), fontSize: t(12), lineHeight: 1.8, color: 'var(--fg-50)' }}>
           「ウェブアプリとして開く」をオンにすると全画面のアプリ、オフだとタブを開くショートカットになります。
         </div>
       </div>
@@ -149,7 +154,7 @@ export function ShareSheet({ onClose }: { onClose: () => void }) {
  */
 function ShareDiagram() {
   return (
-    <svg width="100%" viewBox="0 0 300 272" style={{ display: 'block', maxWidth: 300 }} aria-hidden="true">
+    <svg width="100%" viewBox="0 0 300 272" style={{ display: 'block', maxWidth: u(300) }} aria-hidden="true">
       <circle cx={150} cy={40} r={32} fill="rgba(246,244,238,0.07)" />
       <g stroke="var(--fg)" strokeWidth={2.2} fill="none" strokeLinecap="round" strokeLinejoin="round">
         <path d="M150 54 V20" />

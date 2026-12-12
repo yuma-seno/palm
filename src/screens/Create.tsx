@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Pill } from '../ui/Pill'
-import { x, y } from '../ui/design'
+import { x, y, u, t } from '../ui/design'
 import type { RoomMode } from '../game'
 
 /**
@@ -27,8 +27,21 @@ const MODES: { mode: RoomMode; title: string; sub: string; says: [string, string
   },
 ]
 
-/** The choice, in design px: the two cards, the step between them, their radius. */
-const OPTION = { left: 24, width: 342, height: 104, step: 116, radius: 22 }
+/**
+ * The choice, in design px: the two cards, the air between them and the lines
+ * under them, their radius. The three are one column of the frame's own height
+ * rather than three places on it, because a card is sized from the frame's width
+ * and a place on the screen is a share of its height: on a frame squarer than the
+ * design's the cards grew into each other and into the words under them.
+ */
+const OPTION = {
+  left: 24,
+  width: 342,
+  height: 104,
+  gap: 12,
+  note: 26,
+  radius: 22,
+}
 
 /**
  * The mark on the chosen card, from the card's own edges: its centre is 52 down
@@ -86,11 +99,11 @@ export function Create({
           top: y(57),
           // A thumb's height, hung from the top: a button centres its content in
           // its box, and the heading's cap has to stay on the design's 57.
-          minHeight: 44,
+          minHeight: u(44),
           display: 'flex',
           alignItems: 'flex-start',
           textAlign: 'left',
-          fontSize: 26,
+          fontSize: t(26),
           fontWeight: 600,
           letterSpacing: '-0.01em',
         }}
@@ -105,7 +118,7 @@ export function Create({
           position: 'absolute',
           left: x(24),
           top: y(110),
-          fontSize: 11,
+          fontSize: t(11),
           fontWeight: 500,
           letterSpacing: '0.12em',
           color: 'var(--muted)',
@@ -114,93 +127,102 @@ export function Create({
         卓のかたち
       </span>
 
-      {MODES.map((option, index) => {
-        const on = option.mode === mode
-        return (
-          <button
-            key={option.mode}
-            type="button"
-            onClick={() => setMode(option.mode)}
-            aria-pressed={on}
-            style={{
-              position: 'absolute',
-              left: x(OPTION.left),
-              top: y(134 + index * OPTION.step),
-              width: OPTION.width,
-              height: OPTION.height,
-              // The two lines hang from the top of the card rather than sitting
-              // in its middle: designs/142 draws the title's ink 22 down and the
-              // subtitle's 52, which is eleven clear of a centred block.
-              padding: '16px 58px 0 24px',
-              display: 'flex',
-              flexDirection: 'column',
-              alignItems: 'flex-start',
-              justifyContent: 'flex-start',
-              gap: 4,
-              textAlign: 'left',
-              borderRadius: OPTION.radius,
-              background: 'var(--bg-800)',
-              // The chosen card is the paper's edge and nothing else, so picking
-              // one is the same weight of change as an answer, not a fill.
-              border: `1.5px solid ${on ? 'var(--fg)' : 'transparent'}`,
-            }}
-          >
-            <span
-              style={{
-                fontSize: 19,
-                fontWeight: 600,
-                letterSpacing: '-0.01em',
-                color: on ? 'var(--fg)' : 'var(--muted)',
-              }}
-            >
-              {option.title}
-            </span>
-            <span style={{ fontSize: 12, color: 'var(--muted)' }}>{option.sub}</span>
-            <span
-              aria-hidden="true"
-              style={{
-                position: 'absolute',
-                right: MARK.right,
-                top: MARK.top,
-                width: MARK.size,
-                height: MARK.size,
-                borderRadius: MARK.size / 2,
-                border: `1.5px solid ${on ? 'var(--fg)' : 'var(--fg-50)'}`,
-                display: 'grid',
-                placeItems: 'center',
-              }}
-            >
-              {on && (
-                <span
-                  style={{
-                    width: MARK.size / 2,
-                    height: MARK.size / 2,
-                    borderRadius: MARK.size / 4,
-                    background: 'var(--fg)',
-                  }}
-                />
-              )}
-            </span>
-          </button>
-        )
-      })}
-
-      {/* What follows from the choice, in two lines: the design keeps the screen
-          below the cards empty for exactly this, so the words change in place
-          rather than the screen growing a paragraph when one is picked. */}
       <div
         style={{
           position: 'absolute',
-          left: x(24),
-          top: y(380),
-          fontSize: 13,
-          lineHeight: '22px',
-          color: 'var(--muted)',
+          left: x(OPTION.left),
+          top: y(134),
+          width: u(OPTION.width),
+          display: 'flex',
+          flexDirection: 'column',
+          alignItems: 'stretch',
+          gap: u(OPTION.gap),
         }}
       >
-        {chosen.says.map((line) => (
-          <div key={line}>{line}</div>
-        ))}
+        {MODES.map((option) => {
+          const on = option.mode === mode
+          return (
+            <button
+              key={option.mode}
+              type="button"
+              onClick={() => setMode(option.mode)}
+              aria-pressed={on}
+              style={{
+                position: 'relative',
+                width: '100%',
+                height: u(OPTION.height),
+                // The two lines hang from the top of the card rather than sitting
+                // in its middle: designs/142 draws the title's ink 22 down and the
+                // subtitle's 52, which is eleven clear of a centred block.
+                padding: `${u(16)} ${u(58)} 0 ${u(24)}`,
+                display: 'flex',
+                flexDirection: 'column',
+                alignItems: 'flex-start',
+                justifyContent: 'flex-start',
+                gap: u(4),
+                textAlign: 'left',
+                borderRadius: u(OPTION.radius),
+                background: 'var(--bg-800)',
+                // The chosen card is the paper's edge and nothing else, so picking
+                // one is the same weight of change as an answer, not a fill.
+                border: `1.5px solid ${on ? 'var(--fg)' : 'transparent'}`,
+              }}
+            >
+              <span
+                style={{
+                  fontSize: t(19),
+                  fontWeight: 600,
+                  letterSpacing: '-0.01em',
+                  color: on ? 'var(--fg)' : 'var(--muted)',
+                }}
+              >
+                {option.title}
+              </span>
+              <span style={{ fontSize: t(12), color: 'var(--muted)' }}>{option.sub}</span>
+              <span
+                aria-hidden="true"
+                style={{
+                  position: 'absolute',
+                  right: u(MARK.right),
+                  top: u(MARK.top),
+                  width: u(MARK.size),
+                  height: u(MARK.size),
+                  borderRadius: u(MARK.size / 2),
+                  border: `1.5px solid ${on ? 'var(--fg)' : 'var(--fg-50)'}`,
+                  display: 'grid',
+                  placeItems: 'center',
+                }}
+              >
+                {on && (
+                  <span
+                    style={{
+                      width: u(MARK.size / 2),
+                      height: u(MARK.size / 2),
+                      borderRadius: u(MARK.size / 4),
+                      background: 'var(--fg)',
+                    }}
+                  />
+                )}
+              </span>
+            </button>
+          )
+        })}
+
+        {/* What follows from the choice, in two lines: the design keeps the screen
+          below the cards empty for exactly this, so the words change in place
+          rather than the screen growing a paragraph when one is picked. */}
+        <div
+          style={{
+            marginTop: u(OPTION.note),
+            fontSize: t(13),
+            lineHeight: t(22),
+            color: 'var(--muted)',
+          }}
+        >
+          {chosen.says.map((line) => (
+            <div key={line}>{line}</div>
+          ))}
+        </div>
       </div>
 
       {error !== null && (
@@ -209,7 +231,7 @@ export function Create({
             position: 'absolute',
             left: x(24),
             top: y(650),
-            fontSize: 13,
+            fontSize: t(13),
             color: 'var(--acc)',
           }}
         >
@@ -221,7 +243,7 @@ export function Create({
         primary
         disabled={busy}
         onPress={() => onCreate(mode)}
-        style={{ top: y(700), height: 60, borderRadius: 30, fontWeight: 600 }}
+        style={{ top: y(700), height: u(60), borderRadius: u(30), fontWeight: 600 }}
       >
         {busy ? '卓を作っています…' : '卓を作る'}
       </Pill>

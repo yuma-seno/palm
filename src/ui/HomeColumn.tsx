@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
 import { INSTALL_BAR_H } from './Install'
+import { u } from './design'
 
 /**
  * The line under the header: the word ends at 79, and the first row keeps 5 of
@@ -46,17 +47,17 @@ export function HomeColumn({ children }: { children: ReactNode }) {
         // row would otherwise slide through the word and the mark, which have no
         // ground of their own to pass behind. Nothing is clipped at rest — the
         // first row never starts above this line.
-        clipPath: `inset(${HEADER_BOTTOM}px 0 0 0)`,
+        clipPath: `inset(${u(HEADER_BOTTOM)} 0 0 0)`,
         // The two lines the block is centred between are padding rather than
         // rows, so the content box is the room the block has and the two
         // growing rows below split what of it is left. The bar's 2 is the gap
         // the mock-up leaves between it and the home indicator.
-        paddingTop: HEADER_BOTTOM,
-        paddingBottom: `calc(var(--safe-bottom) + ${INSTALL_BAR_H + 2}px)`,
+        paddingTop: u(HEADER_BOTTOM),
+        paddingBottom: `calc(var(--safe-bottom) + ${u(INSTALL_BAR_H + 2)})`,
       }}
     >
       <div style={{ flex: '1 1 0' }} />
-      <div style={{ display: 'flex', flexDirection: 'column', gap: GAP, flexShrink: 0 }}>
+      <div style={{ display: 'flex', flexDirection: 'column', gap: u(GAP), flexShrink: 0 }}>
         {children}
       </div>
       <div style={{ flex: '1 1 0' }} />
@@ -71,5 +72,5 @@ export function HomeColumn({ children }: { children: ReactNode }) {
  * `top={0}` and the slot is given the height.
  */
 export function CardSlot({ height, children }: { height: number; children: ReactNode }) {
-  return <div style={{ position: 'relative', height, flexShrink: 0 }}>{children}</div>
+  return <div style={{ position: 'relative', height: u(height), flexShrink: 0 }}>{children}</div>
 }

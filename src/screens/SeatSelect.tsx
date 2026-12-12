@@ -3,7 +3,7 @@ import { SeatMap } from '../table/SeatMap'
 import { LeaveConfirm } from '../ui/LeaveConfirm'
 import { LiveEdge } from '../ui/LiveEdge'
 import { RoomCode } from '../ui/RoomCode'
-import { x, y } from '../ui/design'
+import { x, y, u, t } from '../ui/design'
 import { formatAmount, type TableState } from '../game'
 
 /**
@@ -54,7 +54,7 @@ export function SeatSelect({
           display: 'flex',
           justifyContent: 'space-between',
           alignItems: 'baseline',
-          fontSize: 13,
+          fontSize: t(13),
           color: 'var(--muted)',
         }}
       >
@@ -63,7 +63,7 @@ export function SeatSelect({
           {state.smallBlind}/{state.bigBlind}
           {state.ante > 0 ? ` ・ アンティ ${formatAmount(state.ante)}` : ''}
         </span>
-        <span style={{ width: 40 }} />
+        <span style={{ width: u(40) }} />
       </div>
 
       <div
@@ -73,7 +73,7 @@ export function SeatSelect({
           right: 0,
           top: y(134),
           textAlign: 'center',
-          fontSize: 17,
+          fontSize: t(17),
           letterSpacing: '0.02em',
           color: 'var(--fg-64)',
         }}
@@ -91,7 +91,7 @@ export function SeatSelect({
             right: 0,
             top: y(650),
             textAlign: 'center',
-            fontSize: 13,
+            fontSize: t(13),
             color: 'var(--acc)',
           }}
         >
@@ -105,14 +105,14 @@ export function SeatSelect({
         onClick={() => onSit(chosen)}
         style={{
           position: 'absolute',
-          left: 24,
-          right: 24,
+          left: u(24),
+          right: u(24),
           top: y(675),
-          height: 57,
-          borderRadius: 29,
+          height: u(57),
+          borderRadius: u(29),
           background: held || full ? 'var(--bg-700)' : 'var(--fg)',
           color: held || full ? 'var(--fg-50)' : 'var(--bg-950)',
-          fontSize: 17,
+          fontSize: t(17),
           letterSpacing: '0.02em',
         }}
       >
