@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="780" height="300" viewBox="0 0 780 300" font-family="Noto Sans JP">
+  <rect x="0" y="0" width="780" height="300" fill="#070708"/>
+  <rect x="0" y="0" width="390" height="59" fill="rgba(246,244,238,0.09)"/>
+  <rect x="0" y="59" width="390" height="2" fill="rgba(238,90,60,0.3)"/>
+  <text x="12" y="20.76" font-size="11" fill="rgba(246,244,238,0.45)">ノッチ／ステータスバー 0–59</text>
+  <rect x="390" y="0" width="390" height="59" fill="rgba(246,244,238,0.09)"/>
+  <rect x="390" y="59" width="390" height="2" fill="rgba(238,90,60,0.3)"/>
+  <text x="402" y="20.76" font-size="11" fill="rgba(246,244,238,0.45)">ノッチ／ステータスバー 0–59</text>
+  <text x="24" y="45.08" font-size="13" fill="#9a999e" letter-spacing="0.06em">7QF2</text>
+  <text x="195" y="45.08" font-size="13" fill="#9a999e" text-anchor="middle">2/5 ・ アンティ 5</text>
+  <text x="366" y="45.08" font-size="13" fill="#9a999e" text-anchor="end">3番</text>
+  <g transform="translate(390,0)">
+  <text x="24" y="101.98" font-size="13" fill="#9a999e" letter-spacing="0.06em">7QF2</text>
+  <text x="195" y="101.98" font-size="13" fill="#9a999e" text-anchor="middle">2/5 ・ アンティ 5</text>
+  <text x="366" y="101.98" font-size="13" fill="#9a999e" text-anchor="end">3番</text>
+  </g>
+  <rect x="389" y="0" width="1" height="200" fill="rgba(246,244,238,0.12)"/>
+  <text x="24" y="223.92" font-size="12" fill="rgba(246,244,238,0.85)">いま</text>
+  <text x="24" y="242.76" font-size="11" fill="#9a999e">上段 y30 がノッチの帯 0–59 にかかる</text>
+  <text x="414" y="223.92" font-size="12" fill="rgba(246,244,238,0.85)">案</text>
+  <text x="414" y="242.76" font-size="11" fill="#9a999e">上段 y86.9 — 帯 59 の 30 下</text>
+  <text x="390" y="280.76" font-size="11" fill="rgba(246,244,238,0.45)" text-anchor="middle">--safe-top = env(safe-area-inset-top, 0px) ／ ノッチのない端末は 0 で、いまと同じ</text>
+</svg>

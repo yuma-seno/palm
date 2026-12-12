@@ -128,29 +128,6 @@ function qr(x, y, size, text) {
   return { modules: modules.size, svg: [rect(x, y, size, size, { fill: C.fg }), ...runs].join('\n  ') }
 }
 
-/** QrGlyph: the 21-module grid, its three finders and its scattered modules. */
-const GLYPH_MODULES = [
-  [9, 2], [11, 4], [9, 6], [2, 9], [4, 11], [6, 9], [9, 9], [11, 11],
-  [13, 9], [15, 11], [17, 13], [13, 13], [17, 17], [11, 15], [15, 15],
-  [9, 17], [19, 3], [12, 18], [18, 9], [7, 13], [13, 6],
-]
-
-function qrGlyph(x, y, size, colour, hole) {
-  const u = size / 21
-  const finder = (col, row) =>
-    [
-      rect(x + col * u, y + row * u, u * 7, u * 7, { r: u * 0.8, fill: colour }),
-      rect(x + (col + 1) * u, y + (row + 1) * u, u * 5, u * 5, { fill: hole }),
-      rect(x + (col + 2) * u, y + (row + 2) * u, u * 3, u * 3, { fill: colour }),
-    ].join('')
-  return [
-    finder(1, 1),
-    finder(13, 1),
-    finder(1, 13),
-    ...GLYPH_MODULES.map(([col, row]) => rect(x + col * u, y + row * u, u, u, { fill: colour })),
-  ].join('\n  ')
-}
-
 /* ── the two screens (designs/111, palm-seat) ───────────────────────────── */
 
 const SAFE_TOP = 59
@@ -161,13 +138,17 @@ const RING = { cx: 195, cy: 412, rx: 148, ry: 105 }
 
 const seatPoint = (index, seats) => {
   const turn = -((index - 2) / seats) * Math.PI * 2
-  return { x: RING.cx + RING.rx * Math.sin(turn), y: RING.cy + RING.ry * Math.cos(turn) }
+  return {
+    x: RING.cx + RING.rx * Math.sin(turn),
+    y: SAFE_TOP + ((RING.cy + RING.ry * Math.cos(turn)) * (H - SAFE_TOP)) / H,
+  }
 }
 
-function tableOval() {
+/** TABLE: a fixed ellipse inside a box the screen places with y(). */
+function tableOval({ cy = TABLE.cy } = {}) {
   return [
-    `<ellipse cx="${TABLE.cx}" cy="${TABLE.cy}" rx="${TABLE.rx}" ry="${TABLE.ry}" fill="none" stroke="rgba(246,244,238,0.12)" stroke-width="1"/>`,
-    `<ellipse cx="${TABLE.cx}" cy="${TABLE.cy}" rx="${TABLE.rx - 8}" ry="${TABLE.ry - 6}" fill="none" stroke="rgba(246,244,238,0.05)" stroke-width="1"/>`,
+    `<ellipse cx="${TABLE.cx}" cy="${round(cy)}" rx="${TABLE.rx}" ry="${TABLE.ry}" fill="none" stroke="rgba(246,244,238,0.12)" stroke-width="1"/>`,
+    `<ellipse cx="${TABLE.cx}" cy="${round(cy)}" rx="${TABLE.rx - 8}" ry="${TABLE.ry - 6}" fill="none" stroke="rgba(246,244,238,0.05)" stroke-width="1"/>`,
   ].join('\n  ')
 }
 
@@ -205,30 +186,21 @@ function seat(index, seats, state) {
   ].join('\n  ')
 }
 
-/* The code, and the mark beside it: a 26px paper chip holding QrGlyph at 18.
-   The chip is not decoration. QrGlyph paints its finder holes in var(--fg), which
-   is what makes it right on Home's paper cassette and wrong on the dark ground:
-   on --bg-950 the dark rings vanish into the page and only two light blocks are
-   left (looked at, and it is what the first build of this did). On paper the mark
-   reads as a QR sticker, which is the whole job of the cue. */
-const GLYPH = 18
-const CHIP = 26
+/* The code, and nothing beside it: v3 took the mark off every screen. What
+   "pressable" rests on is the code's own hit area — 44 or more, grown with an
+   absolutely-positioned child rather than minHeight, because the top bar is a
+   flex on `alignItems: 'baseline'` and a tall button would drop the baseline of
+   the two labels beside it. palm-code-cue draws the box that is not visible. */
 const CODE_W = 32 // "7QF2" at 13px, 0.06em — measured off the running screen
 const BAR_TOP = 30
-const CUE_X = 24 + CODE_W + 6
-const CAP_MID = BAR_TOP + 13 * 1.16 - (13 * 1.16 - 13 * 0.81) / 2
+const HIT_X = 8
+const HIT_Y = 13
 
-function topBar(kind) {
+function topBar(kind, w = W, top = BAR_TOP) {
   return [
-    txt(24, BAR_TOP, '7QF2', { size: 13, fill: C.muted, tracking: '0.06em' }),
-    ...(kind === 'wait'
-      ? [
-          rect(CUE_X, round(CAP_MID - CHIP / 2), CHIP, CHIP, { r: 6, fill: C.fg }),
-          qrGlyph(CUE_X + (CHIP - GLYPH) / 2, round(CAP_MID - GLYPH / 2), GLYPH, C.ink, C.fg),
-        ]
-      : []),
-    txt(195, BAR_TOP, '2/5 ・ アンティ 5', { size: 13, fill: C.muted, anchor: 'middle' }),
-    kind === 'wait' ? txt(366, BAR_TOP, '3番', { size: 13, fill: C.muted, anchor: 'end' }) : '',
+    txt(24, top, '7QF2', { size: 13, fill: C.muted, tracking: '0.06em' }),
+    txt(w / 2, top, '2/5 ・ アンティ 5', { size: 13, fill: C.muted, anchor: 'middle' }),
+    kind === 'wait' ? txt(w - 24, top, '3番', { size: 13, fill: C.muted, anchor: 'end' }) : '',
   ]
     .filter(Boolean)
     .join('\n  ')
@@ -242,46 +214,59 @@ function leave() {
   })
 }
 
+/** A screen on a frame whose safe area is 59 tall. y() is a share of the height
+ * the screen has, so the implementation compresses the same numbers into the
+ * remaining 785 and then shifts them down by the inset; `sy` does that to the
+ * drawing, so the mock and the screen agree. Sizes do not compress: seat discs
+ * stay 44, text stays its size.
+ */
+const SAFE_H = H - SAFE_TOP
+const sy = (n) => SAFE_TOP + (n * SAFE_H) / H
+
 const SEATS = 6
 /** Seat 3 is this device's; 1 and 2 are already taken. */
 const SEAT_STATE = ['taken', 'taken', 'mine', 'empty', 'empty', 'empty']
 
 function screen(kind) {
-  const parts = [
-    rect(0, 0, W, H, { fill: C.ink }),
-    liveEdge(false),
-    tableOval(),
+  const inner = [
+    // The oval keeps its radii — the component draws a fixed ellipse inside a
+    // box that is placed by y() — and its centre moves with the share of height.
+    tableOval({ cy: sy(TABLE.cy) }),
     ...SEAT_STATE.map((s, i) => seat(i, SEATS, kind === 'select' && i === 2 ? 'chosen' : s)),
-    topBar(kind),
-    leave(),
+    topBar(kind, W, sy(BAR_TOP)),
   ]
   if (kind === 'wait') {
-    parts.push(
-      txt(195, 556, '3番に着席しました', { size: 17, anchor: 'middle' }),
-      txt(195, 590, '全員そろうと自動ではじまります', {
+    inner.push(
+      txt(195, sy(556), '3番に着席しました', { size: 17, anchor: 'middle' }),
+      txt(195, sy(590), '全員そろうと自動ではじまります', {
         size: 13,
         fill: 'rgba(246,244,238,0.64)',
         anchor: 'middle',
       }),
-      txt(195, 624, '3人が着席', { size: 12, fill: C.muted, anchor: 'middle' }),
+      txt(195, sy(624), '3人が着席', { size: 12, fill: C.muted, anchor: 'middle' }),
     )
   } else {
-    parts.push(
-      txt(195, 134, '席を選ぶ', {
+    inner.push(
+      txt(195, sy(134), '席を選ぶ', {
         size: 17,
         fill: 'rgba(246,244,238,0.64)',
         anchor: 'middle',
         tracking: '0.02em',
       }),
-      rect(24, 675, 342, 57, { r: 29, fill: C.fg }),
-      txtCentred(195, 675, 57, '3番に座る', {
+      rect(24, sy(675), 342, 57, { r: 29, fill: C.fg }),
+      txtCentred(195, sy(675), 57, '3番に座る', {
         size: 17,
         fill: C.inkPaper,
         tracking: '0.02em',
       }),
     )
   }
-  return parts.join('\n  ')
+  return [
+    rect(0, 0, W, H, { fill: C.ink }),
+    liveEdge(false),
+    ...inner,
+    leave(),
+  ].join('\n  ')
 }
 
 /* ── the sheet ───────────────────────────────────────────────────────────── */
@@ -290,48 +275,63 @@ const HOST = 'palm-poker.workers.dev'
 const CODE = '7QF2'
 const URL = `https://${HOST}/r/${CODE}`
 
-const PAD = 24
-const CONTENT = W - PAD * 2 // 342
-const PLATE = 216
-const QR_SIZE = 168 // 24px of paper on every side: the quiet zone src/ui/Qr.tsx has none of
 const PILL_H = 56
 const CANCEL_H = 44
 
-const STEP = {
-  top: 16, // the sheet's own top padding
-  grabber: 4,
-  gapHead: 38, // grabber -> title (PasskeySheet)
-  title: 22 * 1.32,
-  gapPlate: 22,
-  plate: PLATE,
-  gapCode: 18,
-  code: 34 * 1.2,
-  gapUrl: 10,
-  url: 12 * 1.5,
-  gapPill: 24,
-  pill: PILL_H,
-  gapCopy: 8,
-  copy: PILL_H,
-  gapCancel: 8,
-  cancel: CANCEL_H,
-  bottom: 8 + SAFE_BOTTOM, // calc(var(--safe-bottom) + 8px), as PasskeySheet pads it
-}
+/**
+ * The sheet, on a frame of `w` x `h` whose bottom inset is `safeBottom`.
+ *
+ * `plate` and `qrSize` are one decision, not two: the plate is paper and
+ * src/ui/Qr.tsx draws no quiet zone, so the margin (plate-qrSize)/2 *is* the
+ * quiet zone. 216/168 leaves 24 a side — 4.1 modules at 29 modules. 184/144
+ * leaves 20 — 4.03 modules — and is what lets the three rows fit 360x640.
+ *
+ * What should not shrink with the screen stays px: the pills, the title, the
+ * code, the URL line.
+ */
+function sheet({
+  w = W,
+  h = H,
+  plate = 216,
+  qrSize = 168,
+  copied = false,
+  safeBottom = SAFE_BOTTOM,
+} = {}) {
+  const pad = 24
+  const content = w - pad * 2
+  const STEP = {
+    top: 16,
+    grabber: 4,
+    gapHead: 38,
+    title: 22 * 1.32,
+    gapPlate: 22,
+    plate,
+    gapCode: 18,
+    code: 34 * 1.2,
+    gapUrl: 10,
+    url: 12 * 1.5,
+    gapPill: 24,
+    pill: PILL_H,
+    gapCopy: 8,
+    copy: PILL_H,
+    gapCancel: 8,
+    cancel: CANCEL_H,
+    bottom: 8 + safeBottom, // calc(var(--safe-bottom) + 8px), as PasskeySheet pads it
+  }
+  const height = Object.values(STEP).reduce((a, b) => a + b, 0)
+  const S = h - height
 
-const SHEET_H = Object.values(STEP).reduce((a, b) => a + b, 0)
-const S = H - SHEET_H
-
-function sheet({ copied = false } = {}) {
   let t = S + STEP.top
-  const grabber = rect(W / 2 - 20, t, 40, 4, { r: 2, fill: C.fg, opacity: 0.16 })
+  const grabber = rect(w / 2 - 20, t, 40, 4, { r: 2, fill: C.fg, opacity: 0.16 })
   t += STEP.grabber + STEP.gapHead
-  const title = txt(PAD, t, '友達を呼ぶ', { size: 22, weight: 600, lineHeight: 1.32 })
+  const title = txt(pad, t, '友達を呼ぶ', { size: 22, weight: 600, lineHeight: 1.32 })
   t += STEP.title + STEP.gapPlate
-  const plate = [
-    rect((W - PLATE) / 2, t, PLATE, PLATE, { r: 20, fill: C.fg }),
-    qr((W - QR_SIZE) / 2, t + (PLATE - QR_SIZE) / 2, QR_SIZE, URL).svg,
+  const plateEl = [
+    rect((w - plate) / 2, t, plate, plate, { r: 20, fill: C.fg }),
+    qr((w - qrSize) / 2, t + (plate - qrSize) / 2, qrSize, URL).svg,
   ].join('\n  ')
   t += STEP.plate + STEP.gapCode
-  const code = txt(W / 2, t, CODE, {
+  const code = txt(w / 2, t, CODE, {
     size: 34,
     weight: 300,
     anchor: 'middle',
@@ -339,25 +339,26 @@ function sheet({ copied = false } = {}) {
     lineHeight: 1.2,
   })
   t += STEP.code + STEP.gapUrl
-  const url = txt(W / 2, t, URL.replace('https://', ''), {
+  const url = txt(w / 2, t, URL.replace('https://', ''), {
     size: 12,
     fill: C.muted,
     anchor: 'middle',
     lineHeight: 1.5,
   })
   t += STEP.url + STEP.gapPill
+
   const shareTop = t
   const share = [
-    rect(PAD, shareTop, CONTENT, PILL_H, { r: PILL_H / 2, fill: C.fg }),
-    txtCentred(W / 2, shareTop, PILL_H, 'リンクを共有', { size: 17, weight: 600, fill: C.inkPaper }),
+    rect(pad, shareTop, content, PILL_H, { r: PILL_H / 2, fill: C.fg }),
+    txtCentred(w / 2, shareTop, PILL_H, 'リンクを共有', { size: 17, weight: 600, fill: C.inkPaper }),
   ].join('\n  ')
 
-  // The copy stays available under the share, in the app's secondary pill: the
-  // share sheet is the phone's own and may not exist (a desktop browser), and a
-  // link that cannot be copied at all is worse than one that is shared by hand.
+  // The copy stays under the share: the share sheet is the phone's own and may
+  // not exist (a desktop browser), and a link that cannot be copied at all is
+  // worse than one that has to be shared by hand.
   t += STEP.pill + STEP.gapCopy
   const copyTop = t
-  const copy = rect(PAD, copyTop, CONTENT, PILL_H, {
+  const copy = rect(pad, copyTop, content, PILL_H, {
     r: PILL_H / 2,
     fill: C.raised,
     stroke: 'rgba(246,244,238,0.45)',
@@ -366,12 +367,12 @@ function sheet({ copied = false } = {}) {
   // 朱 is a bet, a turn and the dealer button, so "copied" says so in words and a
   // paper tick rather than in colour, and it stays until the sheet is closed.
   const label = copied ? 'コピーしました' : 'リンクをコピー'
-  const labelW = copied ? 7 * 17 : 8 * 17
+  const labelW = 17 * (copied ? 7 : 8)
   const tickW = 15
   const groupW = copied ? tickW + 8 + labelW : labelW
-  const gx = W / 2 - groupW / 2
-  const copyText = txt(copied ? gx + tickW + 8 : W / 2, copyTop + (PILL_H - 17 * 1.448) / 2, label, {
-    size: copied ? 17 : 17,
+  const gx = w / 2 - groupW / 2
+  const copyText = txt(copied ? gx + tickW + 8 : w / 2, copyTop + (PILL_H - 17 * 1.448) / 2, label, {
+    size: 17,
     weight: copied ? 600 : 400,
     fill: C.fg,
     anchor: copied ? 'start' : 'middle',
@@ -380,28 +381,32 @@ function sheet({ copied = false } = {}) {
     ? `<path d="M${round(gx + 1)} ${round(copyTop + (PILL_H - 15) / 2 + 8)} l4 4 l9 -10" fill="none" stroke="${C.fg}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>`
     : ''
   t += STEP.copy + STEP.gapCancel
-  const cancel = txtCentred(W / 2, t, CANCEL_H, '閉じる', { size: 14, fill: C.muted })
+  const cancel = txtCentred(w / 2, t, CANCEL_H, '閉じる', { size: 14, fill: C.muted })
 
-  return [
-    `<path d="M0 ${round(S + 28)} A28 28 0 0 1 28 ${round(S)} H${W - 28} A28 28 0 0 1 ${W} ${round(S + 28)} Z" fill="${C.face}"/>`,
-    `<path d="M0 ${round(S + 28)} A28 28 0 0 1 28 ${round(S)} H${W - 28} A28 28 0 0 1 ${W} ${round(S + 28)}" fill="none" stroke="rgba(246,244,238,0.06)" stroke-width="1"/>`,
-    rect(0, S + 28, W, H - S - 28, { fill: C.face }),
-    grabber,
-    title,
-    plate,
-    code,
-    url,
-    share,
-    copy,
-    copyText,
-    tick,
-    cancel,
-  ]
-    .filter(Boolean)
-    .join('\n  ')
+  return {
+    top: S,
+    height,
+    svg: [
+      `<path d="M0 ${round(S + 28)} A28 28 0 0 1 28 ${round(S)} H${w - 28} A28 28 0 0 1 ${w} ${round(S + 28)} Z" fill="${C.face}"/>`,
+      `<path d="M0 ${round(S + 28)} A28 28 0 0 1 28 ${round(S)} H${w - 28} A28 28 0 0 1 ${w} ${round(S + 28)}" fill="none" stroke="rgba(246,244,238,0.06)" stroke-width="1"/>`,
+      rect(0, S + 28, w, h - S - 28, { fill: C.face }),
+      grabber,
+      title,
+      plateEl,
+      code,
+      url,
+      share,
+      copy,
+      copyText,
+      tick,
+      cancel,
+    ]
+      .filter(Boolean)
+      .join('\n  '),
+  }
 }
 
-/* ── the five mocks ──────────────────────────────────────────────────────── */
+/* ── the mocks ───────────────────────────────────────────────────────────── */
 
 function doc(parts, w = W, h = H) {
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" font-family="Noto Sans JP">
@@ -410,34 +415,105 @@ function doc(parts, w = W, h = H) {
 `
 }
 
+const dim = (w = W, h = H) => rect(0, 0, w, h, { fill: C.ink, opacity: 0.62 })
+
+/** The band the notch and the status bar take, and the hairline just under it. */
+function notchBand(x0, w) {
+  return [
+    rect(x0, 0, w, SAFE_TOP, { fill: 'rgba(246,244,238,0.09)' }),
+    rect(x0, SAFE_TOP, w, 2, { fill: 'rgba(238,90,60,0.3)' }),
+    txt(x0 + 12, 8, 'ノッチ／ステータスバー 0–59', {
+      size: 11,
+      fill: 'rgba(246,244,238,0.45)',
+    }),
+  ].join('\n  ')
+}
+
 function build() {
   mkdirSync(OUT, { recursive: true })
   const files = {}
 
-  // The top bar alone, to be looked at 4x: is the mark beside the code readable?
-  files['palm-code-cue'] = doc(
-    [rect(0, 0, W, 90, { fill: C.ink }), liveEdge(false), topBar('wait')],
-    W,
-    90,
-  )
+  const big = sheet()
+  files['palm-room-code-sheet'] = doc([screen('wait'), dim(), big.svg])
+  files['palm-room-code-copied'] = doc([screen('wait'), dim(), sheet({ copied: true }).svg])
   files['palm-room-code-wait'] = doc([screen('wait')])
-  // The same code on the screen a newcomer lands on, with the mark in place.
   files['palm-room-code-select'] = doc([screen('select')])
-  files['palm-room-code-sheet'] = doc([
-    screen('wait'),
-    rect(0, 0, W, H, { fill: C.ink, opacity: 0.62 }),
-    sheet(),
-  ])
-  files['palm-room-code-copied'] = doc([
-    screen('wait'),
-    rect(0, 0, W, H, { fill: C.ink, opacity: 0.62 }),
-    sheet({ copied: true }),
-  ])
+
+  // 360x640: a step down in the plate and the QR, and no bottom inset (this is
+  // the small-Android frame, not the notched one).
+  const small = sheet({ w: 360, h: 640, plate: 184, qrSize: 144, safeBottom: 0 })
+  files['palm-room-code-sheet-360'] = doc(
+    [
+      rect(0, 0, 360, 640, { fill: C.ink }),
+      topBar('wait', 360),
+      dim(360, 640),
+      small.svg,
+    ],
+    360,
+    640,
+  )
+
+  // The one thing about the code that cannot be seen: its hit area, at 4x.
+  files['palm-code-cue'] = doc(
+    [
+      rect(0, 0, W, 170, { fill: C.ink }),
+      `<g transform="translate(0,${SAFE_TOP})">`,
+      topBar('wait'),
+      rect(24 - HIT_X, BAR_TOP - HIT_Y, CODE_W + HIT_X * 2, 13 * 1.448 + HIT_Y * 2, {
+        r: 4,
+        fill: 'none',
+        stroke: 'rgba(238,90,60,0.55)',
+        width: 1,
+        dash: '3 3',
+      }),
+      '</g>',
+      txt(24, SAFE_TOP + BAR_TOP + 26 + 13 * 1.448 + 8, 'タップ領域 48×44（見えない）', {
+        size: 11,
+        fill: 'rgba(246,244,238,0.5)',
+      }),
+    ],
+    W,
+    170,
+  )
+
+  // The notch: what the top of every screen does today, and what it should do.
+  files['palm-safe-top'] = doc(
+    [
+      rect(0, 0, 780, 300, { fill: C.ink }),
+      notchBand(0, 390),
+      notchBand(390, 390),
+      topBar('wait'),
+      `<g transform="translate(390,0)">`,
+      topBar('wait', 390, sy(BAR_TOP)),
+      '</g>',
+      rect(389, 0, 1, 200, { fill: 'rgba(246,244,238,0.12)' }),
+      txt(24, 210, 'いま', { size: 12, fill: 'rgba(246,244,238,0.85)' }),
+      txt(24, 230, '上段 y30 がノッチの帯 0–59 にかかる', { size: 11, fill: C.muted }),
+      txt(414, 210, '案', { size: 12, fill: 'rgba(246,244,238,0.85)' }),
+      txt(414, 230, `上段 y${round(sy(BAR_TOP))} — 帯 59 の 30 下`, { size: 11, fill: C.muted }),
+      txt(390, 268, '--safe-top = env(safe-area-inset-top, 0px) ／ ノッチのない端末は 0 で、いまと同じ', {
+        size: 11,
+        fill: 'rgba(246,244,238,0.45)',
+        anchor: 'middle',
+      }),
+    ],
+    780,
+    300,
+  )
 
   for (const [name, svg] of Object.entries(files)) writeFileSync(`${OUT}/${name}.svg`, svg)
   const modules = QRCode.create(URL, { errorCorrectionLevel: 'M' }).modules.size
   console.log(Object.keys(files).join(' '))
-  console.log(`sheet: top ${round(S)} / height ${round(SHEET_H)}; QR ${URL} = ${modules} modules, ${round(QR_SIZE / modules, 2)}px each, quiet zone ${round((PLATE - QR_SIZE) / 2 / (QR_SIZE / modules), 1)} modules`)
+  for (const [name, s] of [
+    ['390x844', big],
+    ['360x640', small],
+  ]) {
+    const q = name === '360x640' ? 144 : 168
+    const p = name === '360x640' ? 184 : 216
+    console.log(
+      `${name}: sheet top ${round(s.top)} / height ${round(s.height)}; quiet zone ${round((p - q) / 2 / (q / modules), 2)} modules (${round(q / modules, 2)}px each)`,
+    )
+  }
 }
 
 build()
