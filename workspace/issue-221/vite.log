@@ -1,9 +1,0 @@
-
-  VITE v8.4.2  ready in 1739 ms
-
-  ➜  Local:   http://127.0.0.1:5199/
-  ➜  Debug:   http://127.0.0.1:5199/__debug
-7:32:05 PM [vite] (client) hmr update /src/ui/HomeColumn.tsx
-7:34:00 PM [vite] (client) hmr update /src/ui/HomeColumn.tsx
-7:34:03 PM [vite] (client) hmr update /src/screens/Home.tsx
-7:34:03 PM [vite] (client) hmr update /src/screens/Me.tsx
