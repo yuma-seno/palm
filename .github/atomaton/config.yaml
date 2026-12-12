@@ -253,21 +253,7 @@ tools:
   # listed in .github/atomaton/README.md and in docs/tools/reference.md; it is not here
   # because deleting one breaks a run, and an agent only starts the servers its own
   # `mcp_servers` names.
-  servers:
-    # `web` is the shipped fetch server, entered through a wrapper: an SVG response
-    # used to be refused outright — the shipped server's image branch sniffs only
-    # bitmap magic bytes, so content-type `image/svg+xml` always threw and
-    # `raw: true` never reached the body (#136). The shipped web.ts takes no argv
-    # of its own, so pointing config at it with arguments does nothing; the entry
-    # here reads the shipped module as text, applies web-fetch-svg/patch.ts, and
-    # imports the patched copy. Bitmap images are untouched. Patch rather than
-    # fork: the shipped server is replaced wholesale on upgrade, and the entry
-    # re-patches whatever the upgrade ships on the next start.
-    web:
-      args:
-        - run
-        - "${ATOMATON_MACHINERY_ROOT:-.}/.github/atomaton/tools/web-fetch-svg/entry.ts"
-
+  servers: {}
   # Your own hooks, run after Atomaton's on every call to every server.
   # Added to what Atomaton watches, never replacing it.
   watch: {}
