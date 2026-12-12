@@ -249,7 +249,6 @@ export function canDeal(game: Game): boolean {
 }
 
 /**
-/**
  * Whether the room deals the hand in front of it itself, without anybody asking.
  *
  * The first hand is never one of them: a room is made for people to gather at,

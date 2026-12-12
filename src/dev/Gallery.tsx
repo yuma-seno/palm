@@ -188,6 +188,9 @@ const shown: TableState = {
   stack: 1875,
   handName: 'フラッシュ',
   delta: 375,
+  // The seat that won it: the next hand waits on this phone's button, and the
+  // room's own timer stays out of the way (no bar under the result).
+  dealer: { canDeal: true, canReveal: false },
 }
 
 /** 128 hands as a player's statistics read once they add up. */
