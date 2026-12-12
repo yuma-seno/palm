@@ -221,8 +221,12 @@ const CAP_MID = BAR_TOP + 13 * 1.16 - (13 * 1.16 - 13 * 0.81) / 2
 function topBar(kind) {
   return [
     txt(24, BAR_TOP, '7QF2', { size: 13, fill: C.muted, tracking: '0.06em' }),
-    rect(CUE_X, round(CAP_MID - CHIP / 2), CHIP, CHIP, { r: 6, fill: C.fg }),
-    qrGlyph(CUE_X + (CHIP - GLYPH) / 2, round(CAP_MID - GLYPH / 2), GLYPH, C.ink, C.fg),
+    ...(kind === 'wait'
+      ? [
+          rect(CUE_X, round(CAP_MID - CHIP / 2), CHIP, CHIP, { r: 6, fill: C.fg }),
+          qrGlyph(CUE_X + (CHIP - GLYPH) / 2, round(CAP_MID - GLYPH / 2), GLYPH, C.ink, C.fg),
+        ]
+      : []),
     txt(195, BAR_TOP, '2/5 ・ アンティ 5', { size: 13, fill: C.muted, anchor: 'middle' }),
     kind === 'wait' ? txt(366, BAR_TOP, '3番', { size: 13, fill: C.muted, anchor: 'end' }) : '',
   ]
@@ -306,6 +310,8 @@ const STEP = {
   url: 12 * 1.5,
   gapPill: 24,
   pill: PILL_H,
+  gapCopy: 8,
+  copy: PILL_H,
   gapCancel: 8,
   cancel: CANCEL_H,
   bottom: 8 + SAFE_BOTTOM, // calc(var(--safe-bottom) + 8px), as PasskeySheet pads it
@@ -340,25 +346,40 @@ function sheet({ copied = false } = {}) {
     lineHeight: 1.5,
   })
   t += STEP.url + STEP.gapPill
-  const pillTop = t
-  const pill = rect(PAD, pillTop, CONTENT, PILL_H, { r: PILL_H / 2, fill: C.fg })
-  // The one button, and its answer. 朱 is a bet, a turn and the dealer button, so a
-  // copy that worked says so in words and a paper tick rather than in colour.
+  const shareTop = t
+  const share = [
+    rect(PAD, shareTop, CONTENT, PILL_H, { r: PILL_H / 2, fill: C.fg }),
+    txtCentred(W / 2, shareTop, PILL_H, 'リンクを共有', { size: 17, weight: 600, fill: C.inkPaper }),
+  ].join('\n  ')
+
+  // The copy stays available under the share, in the app's secondary pill: the
+  // share sheet is the phone's own and may not exist (a desktop browser), and a
+  // link that cannot be copied at all is worse than one that is shared by hand.
+  t += STEP.pill + STEP.gapCopy
+  const copyTop = t
+  const copy = rect(PAD, copyTop, CONTENT, PILL_H, {
+    r: PILL_H / 2,
+    fill: C.raised,
+    stroke: 'rgba(246,244,238,0.45)',
+    width: 1,
+  })
+  // 朱 is a bet, a turn and the dealer button, so "copied" says so in words and a
+  // paper tick rather than in colour, and it stays until the sheet is closed.
   const label = copied ? 'コピーしました' : 'リンクをコピー'
   const labelW = copied ? 7 * 17 : 8 * 17
   const tickW = 15
   const groupW = copied ? tickW + 8 + labelW : labelW
   const gx = W / 2 - groupW / 2
-  const pillText = txt(copied ? gx + tickW + 8 : W / 2, pillTop + (PILL_H - 17 * 1.448) / 2, label, {
-    size: 17,
-    weight: 600,
-    fill: C.inkPaper,
+  const copyText = txt(copied ? gx + tickW + 8 : W / 2, copyTop + (PILL_H - 17 * 1.448) / 2, label, {
+    size: copied ? 17 : 17,
+    weight: copied ? 600 : 400,
+    fill: C.fg,
     anchor: copied ? 'start' : 'middle',
   })
   const tick = copied
-    ? `<path d="M${round(gx + 1)} ${round(pillTop + (PILL_H - 15) / 2 + 8)} l4 4 l9 -10" fill="none" stroke="${C.inkPaper}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>`
+    ? `<path d="M${round(gx + 1)} ${round(copyTop + (PILL_H - 15) / 2 + 8)} l4 4 l9 -10" fill="none" stroke="${C.fg}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>`
     : ''
-  t += STEP.pill + STEP.gapCancel
+  t += STEP.copy + STEP.gapCancel
   const cancel = txtCentred(W / 2, t, CANCEL_H, '閉じる', { size: 14, fill: C.muted })
 
   return [
@@ -370,8 +391,9 @@ function sheet({ copied = false } = {}) {
     plate,
     code,
     url,
-    pill,
-    pillText,
+    share,
+    copy,
+    copyText,
     tick,
     cancel,
   ]
