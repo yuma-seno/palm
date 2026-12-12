@@ -259,7 +259,7 @@ export function Dealer({
           {move !== null && (
             <Pill
               primary
-              onPress={move.move === 'deal' ? onDeal : onReveal}
+              onPress={onReveal}
               style={{
                 left: '50%',
                 right: 'auto',

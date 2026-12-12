@@ -518,8 +518,8 @@ describe('the state the dealer is sent', () => {
     expect(view.phase).toBe('showdown')
     expect(view.community).toEqual(parseCards('2c 7d 9s 3h 4c'))
     expect(view.players.map((player) => player.handName)).toEqual(['ワンペア', 'ワンペア'])
-    // Both hands were read, which is the showdown the dealer deals the next hand
-    // after rather than the one the room deals itself.
+    // Both hands were read, so this is the showdown the room leaves standing for
+    // the seat that won it rather than one it deals over itself.
     expect(view.wentToShowdown).toBe(true)
     expect(view.pots.map((pot) => pot.amount)).toEqual([2 * 2000])
     expect(view.pots.flatMap((pot) => pot.winners)).toEqual([1])

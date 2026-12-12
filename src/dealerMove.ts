@@ -1,14 +1,15 @@
 /**
  * The dealer's two moves, and the words the screens offer them with.
  *
- * One vocabulary for three places: the board (`screens/Dealer.tsx`), the phones
- * that may make them (`screens/SeatWait`, `Showdown` and `Table`), and the wire
- * (`room.ts` sends the same two names). They have to agree — it is the same hand
- * being dealt from a smaller screen — so the choice of move and its label are
- * made here rather than in each of them. The screens ask this of whatever moves
- * the connection holds, which is the dealer's on the board and on its own phone,
- * a seat's first deal in a room with no dealer, and the deal of the hand a
- * showdown left standing, which belongs to the seat that won it.
+ * One vocabulary for the screens that offer them and the wire (`room.ts` sends
+ * the same two names). They have to agree — it is the same hand being dealt from
+ * a smaller screen — so the choice of move and its label are made here rather
+ * than in each of them. The phones ask this of whatever moves the connection
+ * holds: the dealer's own seat, which opens a street and starts the room's first
+ * hand, a seat's first deal in a room with no dealer, and the deal of the hand a
+ * showdown left standing, which belongs to the seat that won it. The board
+ * (`screens/Dealer.tsx`) always asks with `canDeal: false`: it opens the street,
+ * and deals nothing.
  */
 import type { Phase } from './game'
 import type { DealerAction } from './room'

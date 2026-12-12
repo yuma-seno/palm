@@ -92,9 +92,10 @@ function resultSize(delta: number): number {
  * and another one comes, so a player who is done has to be able to say so from
  * the screen that says the hand is over.
  *
- * The dealer's own phone deals the next hand from here, and so does the seat
- * that won the hand: it is the one the table waits on, so the room leaves a
- * showdown standing rather than dealing over the result. See `waitLine`.
+ * The seat that won the hand deals the next one from here — in a room with a
+ * dealer and in one without alike — so the room leaves a showdown standing
+ * rather than dealing over the result. The dealer's phone is told whose press
+ * the table waits on. See `waitLine`.
  */
 export function Showdown({
   state,
@@ -106,7 +107,7 @@ export function Showdown({
   armed = false,
 }: {
   state: TableState
-  /** Deal the next hand from the dealer's own seat. */
+  /** Deal the next hand from this seat, when it is the one that won the hand. */
   onDealerMove: (move: DealerAction) => void
   onLeave: () => void
   /** Step back in from the seat this screen was reached on. */
@@ -118,9 +119,9 @@ export function Showdown({
   armed?: boolean
 }) {
   const delta = state.delta
-  // Who starts the next hand. The room waits for a person after a showdown, and
-  // in a room with no dealer that person is the seat that won it — the room sends
-  // it the deal the same way it sends the dealer's.
+  // Who starts the next hand: the seat that won it, in a room with a dealer and
+  // in one without alike. The room hands that seat the deal the way it hands the
+  // dealer the street it opens.
   const move = dealerMove(state.dealer, state.phase)
   // The board cards this hand was made of. The room names a hand only at the
   // showdown it read, so a pot won by folds — a board and no 役 — has nothing on
