@@ -29,7 +29,7 @@ index 288ae4b8..5eda27d7 100644
    const [session, setSession] = useState<Session | null>(loadSession)
  
 diff --git a/src/app.css b/src/app.css
-index f629a5b7..69f8a12c 100644
+index b446906e..29d3eece 100644
 --- a/src/app.css
 +++ b/src/app.css
 @@ -101,29 +101,53 @@ button {
@@ -99,6 +99,15 @@ index f629a5b7..69f8a12c 100644
    margin-top: 0;
  }
  
+@@ -230,7 +254,7 @@ button {
+ @keyframes board-deal {
+   from {
+     opacity: 0;
+-    transform: translateY(calc(-100% - 24px)) scale(0.94);
++    transform: translateY(calc(-100% - var(--u) * 24)) scale(0.94);
+   }
+   55% {
+     opacity: 1;
 diff --git a/src/dealerBoard.test.ts b/src/dealerBoard.test.ts
 index eb5d9b62..b5746541 100644
 --- a/src/dealerBoard.test.ts
@@ -177,7 +186,7 @@ index 78f81839..adfbb36f 100644
  
  /**
 diff --git a/src/dev/Gallery.tsx b/src/dev/Gallery.tsx
-index 7b85ffc9..23970b8e 100644
+index 26697e51..9ec868c5 100644
 --- a/src/dev/Gallery.tsx
 +++ b/src/dev/Gallery.tsx
 @@ -11,6 +11,7 @@ import { Stats } from '../screens/Stats'
@@ -188,7 +197,7 @@ index 7b85ffc9..23970b8e 100644
  import type { DealerState, TableState } from '../game'
  import type { PlayerStats } from '../../game/stats'
  
-@@ -573,5 +574,8 @@ export function Gallery() {
+@@ -674,5 +675,8 @@ export function Gallery() {
      style.setProperty('--safe-bottom', '34px')
    }, [])
  
@@ -440,7 +449,7 @@ index 51ade24d..f28f8802 100644
    })
  })
 diff --git a/src/screens/Dealer.tsx b/src/screens/Dealer.tsx
-index f12d1b46..902d2753 100644
+index 2a65efad..b3066c66 100644
 --- a/src/screens/Dealer.tsx
 +++ b/src/screens/Dealer.tsx
 @@ -1,6 +1,5 @@
@@ -449,17 +458,17 @@ index f12d1b46..902d2753 100644
 -import { boardBox, type BoardBox } from '../dealerBoard'
 +import { BOARD_H, BOARD_W, boardBox, type BoardBox } from '../dealerBoard'
  import { dealerMove } from '../dealerMove'
- import { enterFullscreenOnce } from '../fullscreenOnce'
  import { formatAmount, type DealerState } from '../game'
-@@ -9,6 +8,8 @@ import { Board } from '../ui/Board'
+ import { path } from '../routes'
+@@ -8,6 +7,8 @@ import { Board } from '../ui/Board'
  import { LeaveConfirm } from '../ui/LeaveConfirm'
  import { Pill } from '../ui/Pill'
  import { Qr } from '../ui/Qr'
 +import { useFrame, useUnit } from '../ui/Stage'
 +import { u } from '../ui/design'
+ import { useCountUp } from '../ui/countUp'
  import type { Connection } from '../room'
  
- /**
 @@ -22,14 +23,16 @@ import type { Connection } from '../room'
   * the first hand and the hand itself are two states of one screen: the code and
   * the QR while the seats fill, the board once they have.
@@ -523,16 +532,16 @@ index f12d1b46..902d2753 100644
    const waiting = state === null || state.phase === 'waiting'
    const roomId = state?.roomId ?? code
    // The engine's figure, the same one a player is sent: the seats carry bets,
-@@ -110,7 +116,7 @@ export function Dealer({
+@@ -109,7 +115,7 @@ export function Dealer({
+         )
+ 
    return (
-     <div
-       className="screen glass gesture"
--      style={boardStyle(board)}
-+      style={boardStyle(board, frame.turned)}
-       onPointerDown={enterFullscreenOnce}
-     >
+-    <div className="screen glass gesture" style={boardStyle(board)}>
++    <div className="screen glass gesture" style={boardStyle(board, frame.turned)}>
        {waiting ? (
-@@ -120,7 +126,7 @@ export function Dealer({
+         <>
+           <div
+@@ -117,7 +123,7 @@ export function Dealer({
                position: 'absolute',
                left: bx(120),
                top: by(70),
@@ -541,7 +550,7 @@ index f12d1b46..902d2753 100644
                fontWeight: 600,
                lineHeight: 1,
                letterSpacing: '0.2em',
-@@ -135,7 +141,7 @@ export function Dealer({
+@@ -132,7 +138,7 @@ export function Dealer({
                position: 'absolute',
                left: bx(118),
                top: by(110),
@@ -550,7 +559,7 @@ index f12d1b46..902d2753 100644
                lineHeight: 1,
                letterSpacing: '0.18em',
              }}
-@@ -147,7 +153,7 @@ export function Dealer({
+@@ -144,7 +150,7 @@ export function Dealer({
                position: 'absolute',
                left: bx(120),
                top: by(196),
@@ -559,7 +568,7 @@ index f12d1b46..902d2753 100644
                lineHeight: 1,
                color: 'var(--muted)',
              }}
-@@ -159,25 +165,25 @@ export function Dealer({
+@@ -156,25 +162,25 @@ export function Dealer({
                position: 'absolute',
                left: bx(574),
                top: by(112),
@@ -591,7 +600,7 @@ index f12d1b46..902d2753 100644
            </Pill>
            <LeaveConfirm closing onLeave={onLeave} style={TOP_CORNER} />
          </>
-@@ -188,7 +194,7 @@ export function Dealer({
+@@ -185,7 +191,7 @@ export function Dealer({
                position: 'absolute',
                left: bx(24),
                top: by(36),
@@ -600,7 +609,7 @@ index f12d1b46..902d2753 100644
                fontWeight: 600,
                lineHeight: 1,
                letterSpacing: '0.18em',
-@@ -201,16 +207,16 @@ export function Dealer({
+@@ -198,29 +204,31 @@ export function Dealer({
                position: 'absolute',
                left: bx(756),
                top: by(24),
@@ -620,8 +629,28 @@ index f12d1b46..902d2753 100644
 +            <Qr text={url} size={CORNER_CODE * unit} />
            </div>
  
-           {/* The pot is at the top of the box rather than a third of the way
-@@ -222,7 +228,7 @@ export function Dealer({
+           {/* The row is drawn before the pot, so a card on its way down to it
+               passes behind the number rather than across it: the pot is what the
+               chips are counted in, and it is never the thing obscured. The
+               measure is this screen's own — a share of the box the board lies in
+-              rather than of a phone held upright. Nothing stands out of the row
+-              here: the room tells this screen the board and no cards
+-              (`DealerState`), so there is no hand for a card of it to belong
+-              to. */}
++              rather than of a phone held upright. The box keeps the design's
++              844 x 390 (`boardBox`), so the frame's unit is the board's own
++              design px and a card is the same width as the slot it is placed in.
++              Nothing stands out of the row here: the room tells this screen the
++              board and no cards (`DealerState`), so there is no hand for a card
++              of it to belong to. */}
+           <Board
+             cards={state.community}
+-            width={CARD_W}
++            width={CARD_W * unit}
+             top={by(CARD_Y)}
+             place={(index) => bx(BOARD_X + index * (CARD_W + CARD_GAP))}
+           />
+@@ -234,7 +242,7 @@ export function Dealer({
                left: '50%',
                top: by(40),
                transform: 'translateX(-50%)',
@@ -630,7 +659,7 @@ index f12d1b46..902d2753 100644
                fontWeight: 600,
                lineHeight: 1,
                letterSpacing: '0.18em',
-@@ -238,7 +244,7 @@ export function Dealer({
+@@ -250,7 +258,7 @@ export function Dealer({
                left: '50%',
                top: by(56),
                transform: 'translateX(-50%)',
@@ -639,27 +668,7 @@ index f12d1b46..902d2753 100644
                lineHeight: 1,
                color: 'var(--acc)',
              }}
-@@ -248,12 +254,15 @@ export function Dealer({
- 
-           {/* The same board row a player's phone draws, in this screen's own
-               measure: a share of the box it lies in rather than of a phone held
--              upright. Nothing stands out of the row here: the room tells this
--              screen the board and no cards (`DealerState`), so there is no hand
--              on this screen for a card of the board to be part of. */}
-+              upright. The box keeps the design's 844 x 390 (`boardBox`), so the
-+              frame's unit is the board's own design px and a card is the same
-+              width as the slot it is placed in. Nothing stands out of the row
-+              here: the room tells this screen the board and no cards
-+              (`DealerState`), so there is no hand on this screen for a card of the
-+              board to be part of. */}
-           <Board
-             cards={state.community}
--            width={CARD_W}
-+            width={CARD_W * unit}
-             top={by(CARD_Y)}
-             place={(index) => bx(BOARD_X + index * (CARD_W + CARD_GAP))}
-           />
-@@ -265,16 +274,16 @@ export function Dealer({
+@@ -265,16 +273,16 @@ export function Dealer({
                style={{
                  left: '50%',
                  right: 'auto',
@@ -682,7 +691,7 @@ index f12d1b46..902d2753 100644
              </Pill>
            )}
            <LeaveConfirm closing onLeave={onLeave} style={CORNER} />
-@@ -287,7 +296,7 @@ export function Dealer({
+@@ -287,7 +295,7 @@ export function Dealer({
              position: 'absolute',
              left: bx(24),
              bottom: by(18),
@@ -691,7 +700,7 @@ index f12d1b46..902d2753 100644
              lineHeight: 1,
              color: 'var(--fg-50)',
            }}
-@@ -300,16 +309,18 @@ export function Dealer({
+@@ -300,16 +308,18 @@ export function Dealer({
  }
  
  /**
@@ -716,7 +725,7 @@ index f12d1b46..902d2753 100644
    if (!board.turned) return undefined
    return {
      position: 'fixed',
-@@ -317,25 +328,6 @@ function boardStyle(board: BoardBox): CSSProperties | undefined {
+@@ -317,25 +327,6 @@ function boardStyle(board: BoardBox): CSSProperties | undefined {
      top: '50%',
      width: board.width,
      height: board.height,
@@ -822,10 +831,10 @@ index 549fbf33..6174a247 100644
 +  })
 +})
 diff --git a/src/screens/SeatWait.tsx b/src/screens/SeatWait.tsx
-index f9811b01..6448db9e 100644
+index b5f48583..0eab3d2b 100644
 --- a/src/screens/SeatWait.tsx
 +++ b/src/screens/SeatWait.tsx
-@@ -5,7 +5,7 @@ import { LeaveConfirm } from '../ui/LeaveConfirm'
+@@ -4,7 +4,7 @@ import { LeaveConfirm } from '../ui/LeaveConfirm'
  import { LiveEdge } from '../ui/LiveEdge'
  import { Pill } from '../ui/Pill'
  import { RoomInvite } from '../ui/RoomInvite'
@@ -834,7 +843,7 @@ index f9811b01..6448db9e 100644
  import { dealerMove, type DealerAction } from '../dealerMove'
  import { MIN_PLAYERS, type TableState } from '../game'
  
-@@ -90,7 +90,7 @@ export function SeatWait({
+@@ -86,7 +86,7 @@ export function SeatWait({
            display: 'flex',
            justifyContent: 'space-between',
            alignItems: 'baseline',
@@ -843,7 +852,7 @@ index f9811b01..6448db9e 100644
            color: 'var(--muted)',
          }}
        >
-@@ -116,11 +116,11 @@ export function SeatWait({
+@@ -112,11 +112,11 @@ export function SeatWait({
        <div
          style={{
            position: 'absolute',
@@ -858,7 +867,7 @@ index f9811b01..6448db9e 100644
          }}
        >
          {seated === null ? '' : `${seated + 1}番に着席しました`}
-@@ -134,11 +134,11 @@ export function SeatWait({
+@@ -130,11 +130,11 @@ export function SeatWait({
        <div
          style={{
            position: 'absolute',
@@ -873,7 +882,7 @@ index f9811b01..6448db9e 100644
            color: 'var(--fg-64)',
          }}
        >
-@@ -150,8 +150,8 @@ export function SeatWait({
+@@ -146,8 +146,8 @@ export function SeatWait({
              type="button"
              onClick={() => onAway(false)}
              style={{
@@ -884,7 +893,7 @@ index f9811b01..6448db9e 100644
                lineHeight: 1,
                letterSpacing: '0.08em',
                color: 'var(--fg)',
-@@ -174,11 +174,11 @@ export function SeatWait({
+@@ -170,11 +170,11 @@ export function SeatWait({
        <div
          style={{
            position: 'absolute',
@@ -913,7 +922,7 @@ index 8ab09f37..4fa391a7 100644
  /** How many board cards the screen draws standing out of the row. */
  const lifted = (markup: string) => markup.split(LIFT).length - 1
 diff --git a/src/screens/Table.test.ts b/src/screens/Table.test.ts
-index 9140313b..6290283b 100644
+index 0e190d73..6c710caf 100644
 --- a/src/screens/Table.test.ts
 +++ b/src/screens/Table.test.ts
 @@ -96,7 +96,7 @@ describe('the hand being dealt on the table', () => {
@@ -958,7 +967,7 @@ index 9140313b..6290283b 100644
    })
  
    it('keeps the bet and the stack where the turn found them', () => {
-@@ -261,9 +261,9 @@ describe('the row of actions', () => {
+@@ -262,9 +262,9 @@ describe('the row of actions', () => {
    it('lays the two choices out in the design’s 165, and the three in its 108', () => {
      // Both rows span the 342 between the margins: 165 + 12 + 165, and
      // 108 + 9 + 108 + 9 + 108. The buttons are 58 tall either way.
@@ -971,16 +980,16 @@ index 9140313b..6290283b 100644
    })
  })
  
-@@ -342,7 +342,7 @@ describe('the board a dealerless room deals to every phone', () => {
-     // that name it and over the cards that were dealt into it.
+@@ -364,7 +364,7 @@ describe('the board a dealerless room deals to every phone', () => {
+     // it (issue #226): the row is what is being dealt, the pot is what is read.
      const markup = html({ ...flop, pot: 1250 })
      expect(markup).toContain(potValue)
 -    expect(markup).toContain('font-size:28px')
 +    expect(markup).toContain('font-size:calc(var(--u) * 28)')
      expect(markup).toContain('1,250')
      expect(markup.indexOf('ポット')).toBeLessThan(markup.indexOf('1,250'))
-     expect(markup.indexOf('1,250')).toBeLessThan(markup.indexOf(slot))
-@@ -420,7 +420,7 @@ describe('the seat that has been cleaned out', () => {
+     expect(markup.indexOf(slot)).toBeLessThan(markup.indexOf('1,250'))
+@@ -442,7 +442,7 @@ describe('the seat that has been cleaned out', () => {
      // table this seat is not in is left for it to press.
      const sheet = tagFor(html(cleaned), 'top:calc(100% / 844 * 646)')
      expect(sheet).toContain('background:var(--bg-950)')
@@ -989,7 +998,7 @@ index 9140313b..6290283b 100644
    })
  })
  
-@@ -429,3 +429,46 @@ function awayButton(markup: string): string {
+@@ -451,3 +451,46 @@ function awayButton(markup: string): string {
    const end = markup.indexOf('離席')
    return markup.slice(markup.lastIndexOf('<button', end), end)
  }
@@ -1037,7 +1046,7 @@ index 9140313b..6290283b 100644
 +  })
 +})
 diff --git a/src/screens/Table.tsx b/src/screens/Table.tsx
-index 1912d911..62b95861 100644
+index 20d76c18..04db6604 100644
 --- a/src/screens/Table.tsx
 +++ b/src/screens/Table.tsx
 @@ -13,7 +13,8 @@ import { blindStyle, timings } from '../table/motion'
@@ -1048,8 +1057,8 @@ index 1912d911..62b95861 100644
 +import { u, x, y } from '../ui/design'
 +import { useUnit } from '../ui/Stage'
  import { usePrefersReducedMotion } from '../ui/usePrefersReducedMotion'
+ import { useCountUp } from '../ui/countUp'
  import { dealerMove, type DealerAction } from '../dealerMove'
- import { enterFullscreenOnce } from '../fullscreenOnce'
 @@ -107,7 +108,8 @@ export function Table({
    // The five cards share the room between the margins rather than each keeping
    // the design's 62 (designs/142 §1), and the band is watched rather than read
@@ -1060,7 +1069,7 @@ index 1912d911..62b95861 100644
    // The blind this seat posted comes forward in the design's 240ms beat, and the
    // ante is not part of it: the number is the bet the room sent (palm-motion).
    const still = usePrefersReducedMotion()
-@@ -165,7 +167,7 @@ export function Table({
+@@ -166,7 +168,7 @@ export function Table({
            display: 'flex',
            justifyContent: 'space-between',
            alignItems: 'baseline',
@@ -1069,7 +1078,7 @@ index 1912d911..62b95861 100644
            color: 'var(--muted)',
          }}
        >
-@@ -176,7 +178,7 @@ export function Table({
+@@ -177,7 +179,7 @@ export function Table({
          </span>
          {/* The seat chip's lane: it is placed on its own so its 30px height sits
              where the design draws it, and this keeps the blinds in the middle. */}
@@ -1078,7 +1087,7 @@ index 1912d911..62b95861 100644
        </div>
  
        {state.seat !== null && (
-@@ -196,7 +198,7 @@ export function Table({
+@@ -197,7 +199,7 @@ export function Table({
            left: x(24),
            right: x(24),
            top: y(68),
@@ -1087,7 +1096,7 @@ index 1912d911..62b95861 100644
            display: 'flex',
            alignItems: 'center',
          }}
-@@ -211,7 +213,7 @@ export function Table({
+@@ -212,7 +214,7 @@ export function Table({
            right: 0,
            top: y(TURN.top),
            textAlign: 'center',
@@ -1096,7 +1105,7 @@ index 1912d911..62b95861 100644
            fontWeight: 600,
            letterSpacing: '0.14em',
            color: state.isTurn ? 'var(--acc)' : 'var(--muted)',
-@@ -255,7 +257,7 @@ export function Table({
+@@ -256,7 +258,7 @@ export function Table({
              right: x(24),
              top: y(126),
              textAlign: 'center',
@@ -1105,7 +1114,7 @@ index 1912d911..62b95861 100644
              color: 'var(--acc)',
            }}
          >
-@@ -282,7 +284,7 @@ export function Table({
+@@ -283,7 +285,7 @@ export function Table({
                right: x(ACTIONS.left),
                top: y(ACTIONS.top),
                display: 'flex',
@@ -1114,7 +1123,7 @@ index 1912d911..62b95861 100644
              }}
            >
              {!canCheck && (
-@@ -336,7 +338,7 @@ export function Table({
+@@ -346,7 +348,7 @@ export function Table({
                right: 0,
                top: y(BOARD.potLabel),
                textAlign: 'center',
@@ -1123,7 +1132,7 @@ index 1912d911..62b95861 100644
                fontWeight: 500,
                letterSpacing: '0.12em',
                color: 'var(--muted)',
-@@ -355,7 +357,7 @@ export function Table({
+@@ -365,7 +367,7 @@ export function Table({
                right: 0,
                top: y(BOARD.potValue),
                textAlign: 'center',
@@ -1132,7 +1141,7 @@ index 1912d911..62b95861 100644
                lineHeight: 1,
                color: 'var(--acc)',
              }}
-@@ -436,10 +438,10 @@ function Badge({
+@@ -444,10 +446,10 @@ function Badge({
        style={{
          display: 'grid',
          placeItems: 'center',
@@ -1230,7 +1239,7 @@ index 6df5dc25..7840dda8 100644
        >
          <RowButton label="リバイする" fontSize={15} tone="fill" onPress={onRevive} />
 diff --git a/src/table/Hand.tsx b/src/table/Hand.tsx
-index 44f7202f..d87328a9 100644
+index 335bd680..84c62e4c 100644
 --- a/src/table/Hand.tsx
 +++ b/src/table/Hand.tsx
 @@ -1,6 +1,7 @@
@@ -1408,19 +1417,20 @@ index d9880f36..d5cc1012 100644
            color: 'var(--fg-50)',
          }}
 diff --git a/src/table/Numbers.tsx b/src/table/Numbers.tsx
-index adcb770f..0412ec6e 100644
+index 0af42583..1e131d42 100644
 --- a/src/table/Numbers.tsx
 +++ b/src/table/Numbers.tsx
-@@ -1,6 +1,7 @@
+@@ -1,7 +1,8 @@
  import { useLayoutEffect, useRef, useState } from 'react'
  import type { CSSProperties } from 'react'
--import { x, y } from '../ui/design'
 +import { useUnit } from '../ui/Stage'
 +import { u, x, y } from '../ui/design'
+ import { useCountUp } from '../ui/countUp'
+-import { x, y } from '../ui/design'
  import { BAND, fitTier, formatCompact, TIERS } from './numbers'
  
  /**
-@@ -36,12 +37,17 @@ export function Numbers({
+@@ -45,12 +46,17 @@ export function Numbers({
    const betText = formatCompact(bet)
    const stackText = formatCompact(stack)
    const band = useRef<HTMLDivElement>(null)
@@ -1441,7 +1451,7 @@ index adcb770f..0412ec6e 100644
  
    const tier = fitTier(betText, stackText, room)
    const size = TIERS[tier]
-@@ -67,13 +73,13 @@ export function Numbers({
+@@ -76,13 +82,13 @@ export function Numbers({
            display: 'flex',
            alignItems: 'flex-start',
            justifyContent: 'space-between',
@@ -1457,16 +1467,16 @@ index adcb770f..0412ec6e 100644
              lineHeight: 1,
              // 朱 is a bet: a bet of nothing is paper, and a dim one at that.
              color: nothing ? 'var(--fg)' : 'var(--acc)',
-@@ -83,7 +89,7 @@ export function Numbers({
+@@ -92,7 +98,7 @@ export function Numbers({
          >
-           {betText}
+           {formatCompact(shownBet)}
          </span>
 -        <span className="num cap" style={{ fontSize: size.stack, lineHeight: 1 }}>
 +        <span className="num cap" style={{ fontSize: u(size.stack), lineHeight: 1 }}>
-           {stackText}
+           {formatCompact(shownStack)}
          </span>
        </div>
-@@ -92,7 +98,7 @@ export function Numbers({
+@@ -101,7 +107,7 @@ export function Numbers({
  }
  
  const label = {
@@ -1548,7 +1558,7 @@ index ed5d340f..a4eb5aea 100644
  } as const
  /** A whole percentage as a whole number, and anything smaller with one decimal. */
 diff --git a/src/table/RaiseSheet.tsx b/src/table/RaiseSheet.tsx
-index c910b133..ce37ca08 100644
+index bbacc3cc..a0dd1c8c 100644
 --- a/src/table/RaiseSheet.tsx
 +++ b/src/table/RaiseSheet.tsx
 @@ -1,7 +1,8 @@
@@ -1560,8 +1570,8 @@ index c910b133..ce37ca08 100644
 +import { u, y } from '../ui/design'
  import { usePrefersReducedMotion } from '../ui/usePrefersReducedMotion'
  import {
-   POT_STEPS,
-@@ -42,22 +43,32 @@ export function RaiseSheet({
+   TRACKS,
+@@ -45,6 +46,8 @@ export function RaiseSheet({
    const [amount, setAmount] = useState(() => raiseReference(track))
    const bar = useRef<HTMLDivElement>(null)
    const held = useRef(false)
@@ -1570,7 +1580,9 @@ index c910b133..ce37ca08 100644
    const still = usePrefersReducedMotion()
    const reference = raiseReference(track)
    const allIn = amount >= track.max
-   const position = raisePosition(amount, track)
+@@ -52,17 +55,25 @@ export function RaiseSheet({
+   const scale = TRACKS[track.kind]
+   const isBet = track.kind === 'bet'
  
 +  // The track runs left to right along the frame, and the frame is turned when
 +  // the glass is landscape: the thumb's own movement is along the glass's other
@@ -1597,7 +1609,7 @@ index c910b133..ce37ca08 100644
        animate={{ y: 0 }}
        transition={{ duration: still ? 0 : 0.24, ease: [0.2, 0, 0, 1] }}
        className="gesture"
-@@ -67,10 +78,10 @@ export function RaiseSheet({
+@@ -72,10 +83,10 @@ export function RaiseSheet({
          right: 0,
          // The design starts the sheet at 444 of 844; the min() keeps it deep
          // enough to hold its rows on a shorter phone rather than crowding them.
@@ -1610,7 +1622,7 @@ index c910b133..ce37ca08 100644
          boxShadow: '0 -1px 0 rgba(246, 244, 238, 0.06)',
        }}
      >
-@@ -78,11 +89,11 @@ export function RaiseSheet({
+@@ -83,11 +94,11 @@ export function RaiseSheet({
          style={{
            position: 'absolute',
            left: '50%',
@@ -1627,7 +1639,7 @@ index c910b133..ce37ca08 100644
            background: 'var(--bg-700)',
          }}
        />
-@@ -95,13 +106,13 @@ export function RaiseSheet({
+@@ -100,13 +111,13 @@ export function RaiseSheet({
            aria-label={chips > 0 ? `${chips} 増やす` : `${-chips} 減らす`}
            style={{
              position: 'absolute',
@@ -1646,7 +1658,7 @@ index c910b133..ce37ca08 100644
              fontVariantNumeric: 'tabular-nums',
            }}
          >
-@@ -115,9 +126,9 @@ export function RaiseSheet({
+@@ -120,9 +131,9 @@ export function RaiseSheet({
            position: 'absolute',
            left: 0,
            right: 0,
@@ -1658,7 +1670,7 @@ index c910b133..ce37ca08 100644
            lineHeight: 1.1,
          }}
        >
-@@ -129,9 +140,9 @@ export function RaiseSheet({
+@@ -134,9 +145,9 @@ export function RaiseSheet({
            position: 'absolute',
            left: 0,
            right: 0,
@@ -1670,7 +1682,7 @@ index c910b133..ce37ca08 100644
            letterSpacing: '0.04em',
            color: 'var(--muted)',
          }}
-@@ -159,7 +170,7 @@ export function RaiseSheet({
+@@ -164,7 +175,7 @@ export function RaiseSheet({
          onPointerCancel={() => {
            held.current = false
          }}
@@ -1679,7 +1691,7 @@ index c910b133..ce37ca08 100644
        >
          <div
            style={{
-@@ -167,6 +178,8 @@ export function RaiseSheet({
+@@ -172,6 +183,8 @@ export function RaiseSheet({
              left: 0,
              right: 0,
              top: '50%',
@@ -1688,8 +1700,8 @@ index c910b133..ce37ca08 100644
              height: 1,
              background: 'rgba(246, 244, 238, 0.18)',
            }}
-@@ -179,8 +192,8 @@ export function RaiseSheet({
-               left: `${stepPosition(fraction) * 100}%`,
+@@ -184,8 +197,8 @@ export function RaiseSheet({
+               left: `${stepPosition(track.kind, multiple) * 100}%`,
                top: '50%',
                width: 1,
 -              height: 12,
@@ -1699,7 +1711,7 @@ index c910b133..ce37ca08 100644
                background: 'rgba(246, 244, 238, 0.18)',
              }}
            />
-@@ -190,10 +203,10 @@ export function RaiseSheet({
+@@ -195,10 +208,10 @@ export function RaiseSheet({
              position: 'absolute',
              left: `${position * 100}%`,
              top: '50%',
@@ -1714,13 +1726,13 @@ index c910b133..ce37ca08 100644
              borderRadius: '50%',
              background: 'var(--acc)',
            }}
-@@ -205,10 +218,10 @@ export function RaiseSheet({
+@@ -210,10 +223,10 @@ export function RaiseSheet({
            key={label}
            style={{
              position: 'absolute',
--            left: `calc(24px + (100% - 48px) * ${stepPosition(fraction)})`,
+-            left: `calc(24px + (100% - 48px) * ${stepPosition(track.kind, multiple)})`,
 -            top: 264,
-+            left: `calc(${u(24)} + (100% - ${u(48)}) * ${stepPosition(fraction)})`,
++            left: `calc(${u(24)} + (100% - ${u(48)}) * ${stepPosition(track.kind, multiple)})`,
 +            top: u(264),
              transform: 'translateX(-50%)',
 -            fontSize: 11,
@@ -1728,10 +1740,23 @@ index c910b133..ce37ca08 100644
              color: 'var(--muted)',
              fontVariantNumeric: 'tabular-nums',
            }}
-@@ -216,18 +229,20 @@ export function RaiseSheet({
-           {label}
+@@ -227,28 +240,30 @@ export function RaiseSheet({
+         <span
+           style={{
+             position: 'absolute',
+-            left: 24,
+-            top: 264,
++            left: u(24),
++            top: u(264),
+             transform: 'translateX(-50%)',
+-            fontSize: 11,
++            fontSize: u(11),
+             color: 'var(--muted)',
+           }}
+         >
+           min
          </span>
-       ))}
+       )}
 -      <span style={{ position: 'absolute', right: 24, top: 264, fontSize: 11, color: 'var(--muted)' }}>
 +      <span style={{ position: 'absolute', right: u(24), top: u(264), fontSize: u(11), color: 'var(--muted)' }}>
          オールイン
@@ -1754,7 +1779,7 @@ index c910b133..ce37ca08 100644
          }}
        >
          <button
-@@ -235,11 +250,11 @@ export function RaiseSheet({
+@@ -256,11 +271,11 @@ export function RaiseSheet({
            onClick={() => onConfirm(amount)}
            style={{
              flex: 1,
@@ -1768,8 +1793,8 @@ index c910b133..ce37ca08 100644
 +            fontSize: u(17),
            }}
          >
-           {allIn ? 'オールイン' : 'レイズ'}
-@@ -248,11 +263,11 @@ export function RaiseSheet({
+           {allIn ? 'オールイン' : isBet ? 'ベット' : 'レイズ'}
+@@ -269,11 +284,11 @@ export function RaiseSheet({
            type="button"
            onClick={onClose}
            style={{
@@ -1938,10 +1963,10 @@ index 34ae28b9..499cbba6 100644
                          border: '1px solid rgba(246, 244, 238, 0.22)',
                        }),
 diff --git a/src/table/motion.test.ts b/src/table/motion.test.ts
-index 4c66eccc..48b12133 100644
+index da2ad522..a775a0cd 100644
 --- a/src/table/motion.test.ts
 +++ b/src/table/motion.test.ts
-@@ -44,7 +44,7 @@ describe('the motions of the design refresh', () => {
+@@ -83,7 +83,7 @@ describe('the motions of the design refresh', () => {
      const fall = HAND_CY - DECK_CY
      expect(fall).toBe(290)
      const style = dealStyle(0, play, fall) as Record<string, unknown>
@@ -1951,7 +1976,7 @@ index 4c66eccc..48b12133 100644
      // of its own beyond where the card starts.
      expect(style.animationName).toBe('deal')
 diff --git a/src/table/motion.ts b/src/table/motion.ts
-index 9800b0c7..97e9279b 100644
+index 51abe565..4fd1b948 100644
 --- a/src/table/motion.ts
 +++ b/src/table/motion.ts
 @@ -1,5 +1,5 @@
@@ -1961,7 +1986,7 @@ index 9800b0c7..97e9279b 100644
  
  /**
   * The three motions of the design refresh (designs/111, palm-motion), in the ms
-@@ -58,7 +58,8 @@ export function timings(still: boolean): Timings {
+@@ -125,7 +125,8 @@ export function boardPlaceStyle(order: number, m: Timings): CSSProperties | unde
   * A dealt card: it falls from the middle of the table to the hand, straight down,
   * and neither turns nor bounces on the way (palm-motion, strip B). `fall` is the
   * distance in design px, which the hand measures — this module knows only where
@@ -1971,7 +1996,7 @@ index 9800b0c7..97e9279b 100644
   *
   * The delay is the card waiting in the deck, which is the state strip B draws at
   * 0ms: a card is on its way from the first frame rather than appearing at the
-@@ -67,7 +68,7 @@ export function timings(still: boolean): Timings {
+@@ -134,7 +135,7 @@ export function boardPlaceStyle(order: number, m: Timings): CSSProperties | unde
  export function dealStyle(index: number, m: Timings, fall: number): CSSProperties | undefined {
    if (m.deal.card === 0) return undefined
    return {
@@ -1994,18 +2019,18 @@ index 933cc87e..c2fbe399 100644
  /** A board drawn on a 390px phone, with the measure readable in the markup. */
  const board = (cards: string, used: number[] = []) =>
 diff --git a/src/ui/Board.tsx b/src/ui/Board.tsx
-index f4abdcee..c8dfcd0d 100644
+index eb2babb3..df798526 100644
 --- a/src/ui/Board.tsx
 +++ b/src/ui/Board.tsx
-@@ -3,6 +3,7 @@ import type { CSSProperties, RefObject } from 'react'
- import { CARD_RATIO, SLOTS, USED_LIFT } from '../dealerBoard'
- import type { Card } from '../game'
- import { CardFace } from './Card'
+@@ -6,6 +6,7 @@ import { boardPlaceStyle, boardTurnAt, flipStyle, timings, type Timings } from '
+ import { CardBack, CardFace } from './Card'
+ import { useBeforePaint } from './useBeforePaint'
+ import { usePrefersReducedMotion } from './usePrefersReducedMotion'
 +import { u } from './design'
  
  /**
   * The row of five in the room it is given: the card's width, and the distance
-@@ -20,9 +21,12 @@ export function rowOf(room: number, gap: number): { card: number; step: number }
+@@ -23,9 +24,12 @@ export function rowOf(room: number, gap: number): { card: number; step: number }
   * band on: the screen between its two margins, at the top, with no height of its
   * own.
   *
@@ -2021,7 +2046,7 @@ index f4abdcee..c8dfcd0d 100644
   *
   * The five cards share the room between the margins rather than each keeping
   * the design's 62: that is what a 390 phone gives them, and a 360 one has 56.7
-@@ -40,7 +44,7 @@ export function useBoardRow(design: { width: number; gap: number }): {
+@@ -43,7 +47,7 @@ export function useBoardRow(design: { width: number; gap: number }): {
    useLayoutEffect(() => {
      const element = band.current
      if (element === null) return
@@ -2030,15 +2055,28 @@ index f4abdcee..c8dfcd0d 100644
      read()
      const watcher = new ResizeObserver(read)
      watcher.observe(element)
-@@ -105,7 +109,7 @@ export function Board({
-             key={index}
-             style={{
-               ...at,
--              transform: used.includes(index) ? `translateY(-${USED_LIFT}px)` : undefined,
+@@ -197,7 +201,7 @@ export function Board({
+               key={index}
+               style={{
+                 ...at,
+-                transform: used.includes(index) ? `translateY(-${USED_LIFT}px)` : undefined,
++                transform: used.includes(index) ? `translateY(${u(-USED_LIFT)})` : undefined,
+               }}
+             >
+               <CardFace rank={card.rank} suit={card.suit} width={width} />
+@@ -216,8 +220,11 @@ export function Board({
+               width,
+               height: width * CARD_RATIO,
+               // It stands up as the back goes rather than shrinking flat.
+-              perspective: 900,
++              perspective: u(900),
+               ...(turn.at === 'down' ? boardPlaceStyle(turn.order, m) : undefined),
++              // A used card stands out of the row (dealerBoard's `USED_LIFT`), in
++              // design px of the frame rather than glass px.
 +              transform: used.includes(index) ? `translateY(${u(-USED_LIFT)})` : undefined,
              }}
            >
-             <CardFace rank={card.rank} suit={card.suit} width={width} />
+             <div style={flip.back}>
 diff --git a/src/ui/LeaveConfirm.tsx b/src/ui/LeaveConfirm.tsx
 index 5446bf20..b95ce92c 100644
 --- a/src/ui/LeaveConfirm.tsx
