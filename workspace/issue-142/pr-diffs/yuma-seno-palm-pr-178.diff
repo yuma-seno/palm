@@ -1,0 +1,1979 @@
+diff --git a/README.md b/README.md
+index b3ef4e4a..f0d89f2d 100644
+--- a/README.md
++++ b/README.md
+@@ -43,7 +43,7 @@ npm run dev        # http://localhost:5173/
+ | 04 着席待ち | `src/screens/SeatWait.tsx` | 席に着くまでの待ち。同じ卓の形で、自分の席が朱 |
+ | 05〜08 対局 | `src/screens/Table.tsx` | ベット・スタック・バッジ・手札・アクションを 1 枚で兼ねる。離席は自分の数字の下 |
+ | ディーラー（ボード） | `src/screens/Dealer.tsx` | 参加コードと QR、場のカードとポット。卓を立てるとここが開く。横向きに置いて使う |
+-| 09 ショーダウン | `src/screens/Showdown.tsx` | 役・収支・スタック・手札、退室する（ディーラーは「次のハンドを配る」） |
++| 09 ショーダウン | `src/screens/Showdown.tsx` | 役・収支・スタック・ボード・手札、退室する（ディーラーは「次のハンドを配る」） |
+ | 11 アカウントの誘導 | `src/screens/AfterGame.tsx` | 対局のあとに出すパスキー登録の案内 |
+ 
+ ### トップ
+@@ -99,6 +99,12 @@ npm run dev        # http://localhost:5173/
+ 
+ 離席は自分の `state` にだけ載ります。プレイヤー画面は自分の情報だけを描いて他人の席を並べないので、他の席に「離席中」は出ません。ディーラー画面も同じで、離席は見えません（その席は次のハンドに配られず、`dealer_state` では `inHand` が false の席として見えます）。
+ 
++### ボード
++
++コミュニティカードは、ディーラー画面とショーダウン画面で同じ並びにします（`src/ui/Board.tsx`）: 5 枠を等間隔で、重ねず、配られる前から破線で置くので、ストリートが進んでも帯の高さもカードの位置も動きません。
++
++ショーダウン画面では、自分の役に使われたボードのカードが 8px 浮きます。2 枚の手札と合わせて 5 枚になる札を `game/hand.ts` の `bestFive` が選び、ボードの何枚目かを `src/dealerBoard.ts` の `usedOnBoard` が返します。フォールドで終わったハンドは役を読んでいないので、ボードは浮きません。ディーラー画面は各席の手札を受け取らない（`DealerState`）ので、ボードのどのカードが役に使われたかは分からず、浮くカードはありません。
++
+ ### 認証
+ 
+ 認証はパスキーだけで、パスワードもメールアドレスも持ちません。資格情報は D1 の `users` と `passkey_credentials` に保存します（`migrations/0001_auth.sql`）。確認が通ったあとは HMAC で署名したトークンを返し、サーバー側にセッションは保存しません。
+diff --git a/game/engine.test.ts b/game/engine.test.ts
+index 728f8b33..6ed1e975 100644
+--- a/game/engine.test.ts
++++ b/game/engine.test.ts
+@@ -468,6 +468,35 @@ describe('the dealer', () => {
+     expect(game.community).toHaveLength(3)
+     expect(game.awaitingReveal).toBe(false)
+   })
++
++  it('makes a dealerless table one with no dealer to be, whoever created it', () => {
++    // The account that asked for the room is named beside the mode, and is not
++    // its dealer: the mode decides that, and `dealer` is the one fact the deal
++    // and the streets branch on.
++    const game = createGame({ roomId: 'room', mode: 'dealerless', dealer: 'host' })
++    expect(game.dealer).toBeNull()
++
++    // The creator still sits at its own table like anybody else.
++    const host = joinSeat(game, 0, 'host')
++    if (!host.ok) throw new Error(host.code)
++    const player = joinSeat(host.game, 1, 'player-1')
++    if (!player.ok) throw new Error(player.code)
++
++    // With no dealer, nobody has to ask for the deal or for the next street: the
++    // hand runs to its showdown on the players' own actions.
++    let played = startHand(player.game, lowRandom)
++    played = play(played, 0, { action: 'call' })
++    played = play(played, 1, { action: 'check' })
++    expect(played).toMatchObject({ phase: 'flop', awaitingReveal: false })
++    for (const street of ['turn', 'river', 'showdown'] as const) {
++      played = play(played, 1, { action: 'check' })
++      played = play(played, 0, { action: 'check' })
++      expect(played.phase).toBe(street)
++    }
++    // A dealer's table leaves the hand a showdown decided standing; this one has
++    // nobody to wait for, so it is ready to deal again.
++    expect(canDeal(played)).toBe(true)
++  })
+ })
+ 
+ describe('leaving the table', () => {
+diff --git a/game/engine.ts b/game/engine.ts
+index f7182cf4..4b2fe470 100644
+--- a/game/engine.ts
++++ b/game/engine.ts
+@@ -90,6 +90,18 @@ export interface Pot {
+   winners: number[]
+ }
+ 
++/**
++ * How a table is run. A dealer's screen makes the two moves that wait for a
++ * person — dealing a hand, and opening a street — and a dealerless table, which
++ * is what a phone-only room is, makes them itself.
++ *
++ * The mode is the word the table is created with, and it lands in `Game.dealer`:
++ * a dealerless room has no dealer to be, and every branch that would wait for
++ * one — `advance`, the room's own alarm, the board's connection — already reads
++ * that one fact. A field of its own would be a second copy of it to keep in step.
++ */
++export type RoomMode = 'dealer' | 'dealerless'
++
+ export interface Game {
+   roomId: string
+   /** How many seats this room has. Never more than `MAX_SEATS`. */
+@@ -97,8 +109,9 @@ export interface Game {
+   /**
+    * The verified identity that opened the room. It deals each hand and opens
+    * each street, from its own screen or from a seat it took itself, and the
+-   * button is `button`, not this. Null for a room nobody owns, which deals and
+-   * opens itself.
++   * button is `button`, not this. Null for a dealerless room, which deals and
++   * opens itself — and for a room nobody created through the API, which has no
++   * dealer for the same reason: nobody was named.
+    */
+   dealer: string | null
+   /** Betting has closed and the next street waits for the dealer to open it. */
+@@ -159,6 +172,13 @@ export interface RoomConfig {
+   roomId: string
+   /** The table's size, decided when the room is created. Defaults to every seat. */
+   seats?: number
++  /**
++   * How the table is run. Omitted: a dealer runs it, which is the one mode a room
++   * could be created in before this key existed. A dealerless room keeps no
++   * dealer, whatever identity the caller names beside it, so nothing waits for a
++   * screen that is not there.
++   */
++  mode?: RoomMode
+   /** The created room's owner, who deals and opens the board. Omitted: the room runs itself. */
+   dealer?: string
+   smallBlind?: number
+@@ -176,7 +196,7 @@ export function createGame(config: RoomConfig): Game {
+   return {
+     roomId: config.roomId,
+     seats: config.seats ?? MAX_SEATS,
+-    dealer: config.dealer ?? null,
++    dealer: config.mode === 'dealerless' ? null : config.dealer ?? null,
+     awaitingReveal: false,
+     wentToShowdown: false,
+     smallBlind,
+diff --git a/game/hand.test.ts b/game/hand.test.ts
+index 515f0aa1..62532b16 100644
+--- a/game/hand.test.ts
++++ b/game/hand.test.ts
+@@ -1,5 +1,6 @@
+ import { describe, expect, it } from 'vitest'
+ import {
++  bestFive,
+   compare,
+   evaluate,
+   FLUSH,
+@@ -15,6 +16,7 @@ import {
+ import { parseCards } from './testing'
+ 
+ const value = (text: string) => evaluate(parseCards(text))
++const five = (text: string) => bestFive(parseCards(text))
+ 
+ describe('evaluate', () => {
+   it('names every category from seven cards', () => {
+@@ -61,3 +63,24 @@ describe('evaluate', () => {
+     expect(compare(value('9h 8h 7h 6h 5h'), value('Ah Ad Ac As 2h'))).toBeGreaterThan(0)
+   })
+ })
++
++describe('bestFive', () => {
++  it('names the five cards of the hand, not the first five dealt', () => {
++    // The ace-high flush: the two hearts held and three of the board's.
++    expect(five('Ah Kh Qh 9h 2c 3d 4h')).toEqual([0, 1, 2, 3, 6])
++  })
++
++  it('leaves out a card that would only make a smaller hand of the same kind', () => {
++    // Six hearts: the best five are the top five, so the 3 is not one of them.
++    expect(five('Ah Kh Qh 9h 4h 3h 2c')).toEqual([0, 1, 2, 3, 4])
++  })
++
++  it('takes the board alone when the cards held do not improve it', () => {
++    // A royal flush out: the two held make nothing better and take no part.
++    expect(five('2c 3d As Ks Qs Js Ts')).toEqual([2, 3, 4, 5, 6])
++  })
++
++  it('refuses fewer than five cards, the same as evaluate', () => {
++    expect(() => five('Ah Kh')).toThrow('a hand needs at least five cards')
++  })
++})
+diff --git a/game/hand.ts b/game/hand.ts
+index 6a217930..d9689756 100644
+--- a/game/hand.ts
++++ b/game/hand.ts
+@@ -42,13 +42,32 @@ export function categoryName(category: number): string {
+ 
+ /** The best five-card hand in `cards` (5, 6 or 7 of them — seven at a showdown). */
+ export function evaluate(cards: readonly Card[]): HandValue {
++  return bestOf(cards).value
++}
++
++/**
++ * Which of `cards` make the hand, as the five indices it used — `evaluate` is the
++ * same search without them. A player's hand is five of the seven cards they can
++ * see, so a board can stand out the cards of itself the hand took and leave the
++ * rest.
++ *
++ * Where two fives are equally good — four to a flush on the board and the fifth
++ * in hand, say — the first found wins, and the walk starts from the cards as they
++ * were given, so the held cards are preferred to the board's: the hand is read as
++ * the player's, not as the table's.
++ */
++export function bestFive(cards: readonly Card[]): number[] {
++  return bestOf(cards).indices
++}
++
++function bestOf(cards: readonly Card[]): { value: HandValue; indices: number[] } {
+   if (cards.length < 5) throw new Error('a hand needs at least five cards')
+-  let best: HandValue | null = null
+-  for (const five of combinations(cards, 5)) {
+-    const value = evaluateFive(five)
+-    if (best === null || compare(value, best) > 0) best = value
++  let best: { value: HandValue; indices: number[] } | null = null
++  for (const indices of combinations(cards.length, 5)) {
++    const value = evaluateFive(indices.map((index) => cards[index]))
++    if (best === null || compare(value, best.value) > 0) best = { value, indices }
+   }
+-  return best as HandValue
++  return best as { value: HandValue; indices: number[] }
+ }
+ 
+ /** Negative when `a` loses to `b`, zero when they are the same hand. */
+@@ -99,16 +118,17 @@ function straightHighCard(ranks: readonly number[]): number | null {
+   return null
+ }
+ 
+-function combinations(cards: readonly Card[], size: number): Card[][] {
+-  const result: Card[][] = []
+-  const chosen: Card[] = []
++/** Every `size`-long increasing run of card indices, from `count` cards. */
++function combinations(count: number, size: number): number[][] {
++  const result: number[][] = []
++  const chosen: number[] = []
+   const walk = (start: number): void => {
+     if (chosen.length === size) {
+       result.push([...chosen])
+       return
+     }
+-    for (let i = start; i < cards.length; i += 1) {
+-      chosen.push(cards[i])
++    for (let i = start; i < count; i += 1) {
++      chosen.push(i)
+       walk(i + 1)
+       chosen.pop()
+     }
+diff --git a/game/view.test.ts b/game/view.test.ts
+index 98a6e9f4..586e8364 100644
+--- a/game/view.test.ts
++++ b/game/view.test.ts
+@@ -250,6 +250,19 @@ describe('the state a client is sent', () => {
+     expect(body).not.toContain('host')
+   })
+ 
++  it('offers no dealer’s moves at a dealerless table, even to the identity that made it', () => {
++    // The creator of a dealerless room sits down like anybody else, and its
++    // phone is offered nothing: the room has no dealer to be one.
++    const game = createGame({ roomId: 'room', mode: 'dealerless', dealer: 'host' })
++    const host = joinSeat(game, 0, 'host')
++    if (!host.ok) throw new Error(host.code)
++    const player = joinSeat(host.game, 1, 'player-1')
++    if (!player.ok) throw new Error(player.code)
++
++    expect(viewFor(player.game, 0)).toMatchObject({ hasDealer: false, dealer: null })
++    expect(viewFor(player.game, 1).dealer).toBeNull()
++  })
++
+   it('offers the dealer’s moves to the dealer’s own seat and to no other', () => {
+     const seated = dealerSeated()
+     // Nothing is dealt and two players are seated, so the hand can start; the
+diff --git a/src/App.tsx b/src/App.tsx
+index dc03b9c9..f2bac422 100644
+--- a/src/App.tsx
++++ b/src/App.tsx
+@@ -3,13 +3,14 @@ import { createRoom, fetchStats, ApiError } from './api'
+ import { afterGamePending, clearAfterGame, markAfterGame } from './afterGame'
+ import { usePlayerToken } from './player'
+ import { go, useRoomBackGuard, useRoute } from './router'
+-import { path } from './routes'
++import { afterCreate, path } from './routes'
+ import { clearSession, loadSession, type Session } from './session'
+ import { useSignIn } from './useSignIn'
+ import { useDealer } from './useDealer'
+ import { rememberedSeat, useRoom } from './useRoom'
+ import type { PlayerStats } from '../game/stats'
+ import { AfterGame } from './screens/AfterGame'
++import { Create } from './screens/Create'
+ import { Dealer } from './screens/Dealer'
+ import { Home } from './screens/Home'
+ import { JoinScan } from './screens/JoinScan'
+@@ -22,7 +23,7 @@ import { Stats } from './screens/Stats'
+ import { Table } from './screens/Table'
+ import { LeaveConfirm } from './ui/LeaveConfirm'
+ import { LiveEdge } from './ui/LiveEdge'
+-import { SEATS, type Action } from './game'
++import { SEATS, type Action, type RoomMode } from './game'
+ import type { DealerAction } from './dealerMove'
+ 
+ export default function App() {
+@@ -32,8 +33,9 @@ export default function App() {
+   // The one failure a passkey tap repairs, and what dropping the session means:
+   // every route below shows the sign-in top whenever there is none, and signing
+   // in there is the tap that replaces a token the Worker will not take. Keeping
+-  // the URL is deliberate — `/new` falls back to the sign-in top, so the room is
+-  // made as soon as the token is renewed instead of the player starting over.
++  // the URL is deliberate — `/new` falls back to the sign-in top and comes back
++  // with its choice still unanswered, so the room is made after that tap rather
++  // than half-made before it.
+   const signOut = useCallback(() => {
+     clearSession()
+     setSession(null)
+@@ -170,20 +172,27 @@ function TopRoute({ onSession }: { onSession: (session: Session) => void }) {
+ }
+ 
+ /**
+- * 02 — opening a table. The room's own screen is the dealer's board, so this
+- * route has none of its own: it makes the room and lands on it. What it shows
+- * while the Worker answers is the wait, and what it shows if the answer is no is
+- * the refusal — the board is not a place to explain either.
++ * 02 — opening a table (designs/142 §4). One thing about a room cannot be
++ * changed once it is made — whether a dealer's screen runs it or the phones do —
++ * so the route asks before it makes one, and the answer travels in the request.
++ * What follows differs only on the way out: a room with a dealer lands on that
++ * screen, because this device is the board; a dealerless room lands the maker on
++ * the seat they are about to take.
+  */
+ function CreateRoute({ session, onSignOut }: { session: Session; onSignOut: () => void }) {
+   const [error, setError] = useState<string | null>(null)
++  const [busy, setBusy] = useState(false)
+ 
+-  useEffect(() => {
++  const make = (mode: RoomMode) => {
++    if (busy) return
++    setBusy(true)
++    setError(null)
+     // The table the design draws: 2/5 with the big blind's ante of 5, and the
+     // ten seats the seat ring is sized for.
+-    createRoom({ smallBlind: 2, bigBlind: 5, ante: 5, seats: SEATS }, session.token)
+-      .then((room) => go(path.dealer(room.code)))
++    createRoom({ smallBlind: 2, bigBlind: 5, ante: 5, seats: SEATS, mode }, session.token)
++      .then((room) => go(afterCreate(mode, room.code)))
+       .catch((failure: unknown) => {
++        setBusy(false)
+         // 401 is the token being refused, not the room: it expired, or it was
+         // signed with a secret this deployment no longer has. The tap that
+         // replaces it is on the sign-in top, so this screen steps aside for it.
+@@ -192,43 +201,9 @@ function CreateRoute({ session, onSignOut }: { session: Session; onSignOut: () =
+         if (failure instanceof ApiError && failure.status === 401) onSignOut()
+         else setError('卓を開けませんでした')
+       })
+-  }, [session.token, onSignOut])
++  }
+ 
+-  return (
+-    <div className="screen">
+-      <div
+-        style={{
+-          position: 'absolute',
+-          left: 0,
+-          right: 0,
+-          top: '50%',
+-          transform: 'translateY(-50%)',
+-          textAlign: 'center',
+-          fontSize: 13,
+-          color: 'var(--fg-50)',
+-        }}
+-      >
+-        {error ?? '卓を作っています…'}
+-      </div>
+-      {error !== null && (
+-        <button
+-          type="button"
+-          onClick={() => go(path.home)}
+-          style={{
+-            position: 'absolute',
+-            left: 0,
+-            right: 0,
+-            bottom: 'calc(var(--safe-bottom) + 24px)',
+-            textAlign: 'center',
+-            fontSize: 13,
+-            color: 'var(--fg-64)',
+-          }}
+-        >
+-          トップへ
+-        </button>
+-      )}
+-    </div>
+-  )
++  return <Create busy={busy} error={error} onCreate={make} onHome={() => go(path.home)} />
+ }
+ 
+ /** The board on the creator's device: the same room, seen as the whole table. */
+diff --git a/src/api.ts b/src/api.ts
+index a9594f09..a885d773 100644
+--- a/src/api.ts
++++ b/src/api.ts
+@@ -7,6 +7,7 @@
+  * is then the room's own state, not a second copy kept on this side.
+  */
+ import { startAuthentication, startRegistration } from '@simplewebauthn/browser'
++import type { RoomMode } from '../game/engine'
+ import type { PlayerStats } from '../game/stats'
+ import type { GuestToken, Session } from './session'
+ 
+@@ -103,7 +104,18 @@ export interface Room {
+ }
+ 
+ export async function createRoom(
+-  settings: { smallBlind: number; bigBlind: number; seats: number; ante?: number },
++  settings: {
++    smallBlind: number
++    bigBlind: number
++    seats: number
++    ante?: number
++    /**
++     * Who runs the table. Omitted: this account does, and it is handed the
++     * dealer's board. `dealerless` is the phone-only room, which deals itself and
++     * has no board to open.
++     */
++    mode?: RoomMode
++  },
+   token: string,
+ ): Promise<Room> {
+   const response = await post('/api/rooms', settings, token)
+diff --git a/src/dealerBoard.test.ts b/src/dealerBoard.test.ts
+index 1784f5da..eb5d9b62 100644
+--- a/src/dealerBoard.test.ts
++++ b/src/dealerBoard.test.ts
+@@ -1,5 +1,6 @@
+ import { describe, expect, it } from 'vitest'
+-import { boardBox } from './dealerBoard'
++import { parseCards } from '../game/testing'
++import { boardBox, usedOnBoard } from './dealerBoard'
+ 
+ describe('boardBox', () => {
+   it('turns the board on the spot for a phone held upright', () => {
+@@ -14,3 +15,25 @@ describe('boardBox', () => {
+     expect(boardBox(500, 500)).toEqual({ turned: false, width: 500, height: 500 })
+   })
+ })
++
++describe('usedOnBoard', () => {
++  it('names the board cards of the hand the two cards held made', () => {
++    // A♠ K♠ held, Q♠ J♠ 2♥ 9♠ 3♦ out: the flush is A K Q J 9, so the heart and
++    // the 3 are not part of it.
++    expect(usedOnBoard(parseCards('As Ks'), parseCards('Qs Js 2h 9s 3d'))).toEqual([0, 1, 3])
++  })
++
++  it('uses the whole board when the board is the hand', () => {
++    expect(usedOnBoard(parseCards('2c 3d'), parseCards('As Ks Qs Js Ts'))).toEqual([0, 1, 2, 3, 4])
++  })
++
++  it('uses every card out when five are all there is', () => {
++    expect(usedOnBoard(parseCards('As Ks'), parseCards('Qs Js 2h'))).toEqual([0, 1, 2])
++  })
++
++  it('uses nothing before there is a board to read', () => {
++    expect(usedOnBoard(parseCards('As Ks'), [])).toEqual([])
++    expect(usedOnBoard(parseCards('As Ks'), parseCards('Qs Js'))).toEqual([])
++    expect(usedOnBoard(parseCards('As'), parseCards('Qs Js 2h'))).toEqual([])
++  })
++})
+diff --git a/src/dealerBoard.ts b/src/dealerBoard.ts
+index 8de8ab16..78f81839 100644
+--- a/src/dealerBoard.ts
++++ b/src/dealerBoard.ts
+@@ -1,3 +1,6 @@
++import { bestFive } from '../game/hand'
++import type { Card } from './game'
++
+ /**
+  * The dealer's board lies landscape, while the phone in the dealer's hand is
+  * usually upright. Rather than ask for the phone to be turned, the board is
+@@ -15,3 +18,38 @@ export type BoardBox = { turned: boolean; width: number; height: number }
+ export function boardBox(width: number, height: number): BoardBox {
+   return width < height ? { turned: true, width: height, height: width } : { turned: false, width, height }
+ }
++
++/**
++ * The board is five slots wherever it is drawn: empty ones are dashed from the
++ * first street, so a card opening never moves the row. Both boards — the
++ * player's phone and the dealer's landscape screen — take these from here, and
++ * differ only in how many of their own pixels one design px is.
++ */
++export const SLOTS = 5
++
++/** A card's height as a share of its width: the face's own ratio (`CardFace`). */
++export const CARD_RATIO = 1.44
++
++/**
++ * How far out of the row a card the hand used sits. The board lies flat on the
++ * felt, so the cards of a hand stand up out of it and nothing else on the board
++ * does — the same rule that lifts the two cards in hand (designs/111, rule 3).
++ */
++export const USED_LIFT = 8
++
++/**
++ * Which of the board's cards the hand used, as indices into `community`. A hand
++ * is five of the seven cards a player can see, so between two and five of them
++ * are the board's: the ones named here are the ones to stand out of the row.
++ *
++ * Nothing is used while the hand cannot be read yet — a board of fewer than
++ * three cards with two in hand is not five cards, and neither is an empty one.
++ * A board the showdown filled is read like any other: when the five cards out
++ * are the hand themselves, all five come back.
++ */
++export function usedOnBoard(hole: readonly Card[], community: readonly Card[]): number[] {
++  if (hole.length !== 2 || community.length < 3) return []
++  return bestFive([...hole, ...community])
++    .filter((index) => index >= hole.length)
++    .map((index) => index - hole.length)
++}
+diff --git a/src/dev/Gallery.tsx b/src/dev/Gallery.tsx
+index 991e873f..0fcdcaf6 100644
+--- a/src/dev/Gallery.tsx
++++ b/src/dev/Gallery.tsx
+@@ -1,5 +1,6 @@
+ import { useEffect, type ReactNode } from 'react'
+ import { AfterGame } from '../screens/AfterGame'
++import { Create } from '../screens/Create'
+ import { Home } from '../screens/Home'
+ import { Me } from '../screens/Me'
+ import { JoinScan } from '../screens/JoinScan'
+@@ -40,6 +41,12 @@ import type { PlayerStats } from '../../game/stats'
+  * account in the seat, which is the one case the deal and the reveal are shown
+  * in at all.
+  *
++ * 02 and 02b are making a room (designs/142 §4): the two ways a table is run,
++ * once with the phone-only room chosen and once with the dealer's screen. 05b and
++ * 07b are a dealerless room's board — on the river between the numbers and the
++ * row of actions, and on the turn with the cards lifted — and 05d is that river
++ * in a room with a dealer, which draws no band on a player's phone.
++ *
+  * `dealer` is the room creator's board — the one screen that is not a phone
+  * held upright, so it needs a window wider than it is tall.
+  *
+@@ -132,6 +139,48 @@ const dealerMoves = { onDealerMove: noop, onAway: noop, onMove: noop }
+  */
+ const playing: TableState = { ...idle, bet: 5, currentBet: 5, callAmount: 5 }
+ 
++/**
++ * The river of a dealerless room (designs/142): five cards of the board, on the
++ * phone of a seat that is to act. The board is the design's own, and the room
++ * has no dealer, so the band is the one place the cards are read from.
++ */
++const river: TableState = {
++  ...playing,
++  phase: 'river',
++  community: [
++    { rank: 12, suit: 's' },
++    { rank: 9, suit: 'h' },
++    { rank: 3, suit: 'h' },
++    { rank: 7, suit: 's' },
++    { rank: 10, suit: 'd' },
++  ],
++  isTurn: true,
++}
++
++/**
++ * The showdown the 09 frames are drawn on: A♠ K♠ in the seat and the board the
++ * flush was read on. Three of the five cards made it — the queen, the jack and
++ * the 9 — so those are the three that stand out of the row.
++ */
++const shown: TableState = {
++  ...idle,
++  phase: 'showdown',
++  holeCards: [
++    { rank: 14, suit: 's' },
++    { rank: 13, suit: 's' },
++  ],
++  community: [
++    { rank: 12, suit: 's' },
++    { rank: 11, suit: 's' },
++    { rank: 2, suit: 'h' },
++    { rank: 9, suit: 's' },
++    { rank: 3, suit: 'd' },
++  ],
++  stack: 1875,
++  handName: 'フラッシュ',
++  delta: 375,
++}
++
+ /** 128 hands as a player's statistics read once they add up. */
+ const played: PlayerStats = {
+   hands: 128,
+@@ -172,6 +221,12 @@ const none: PlayerStats = {
+ const screens: Record<string, ReactNode> = {
+   '01': <Home busy={false} error={null} onContinue={noop} onJoin={noop} />,
+   '01m': <Me stats={played} onCreate={noop} onJoin={noop} onStats={noop} />,
++  // 02 is making a room (designs/142 §4): the two ways a table is run, with the
++  // phone-only one chosen — the design's recommendation — and 02b is the same
++  // screen with the dealer's card chosen, where the second line changes and the
++  // grey card in front goes back to being a choice.
++  '02': <Create onCreate={noop} onHome={noop} />,
++  '02b': <Create onCreate={noop} onHome={noop} initial="dealer" />,
+   '03': <JoinScan onJoin={noop} onClose={noop} />,
+   // 04a is the chooser: the ring the room sends before anybody sits down, with
+   // this device's remembered seat already under the finger.
+@@ -262,6 +317,12 @@ const screens: Record<string, ReactNode> = {
+       {...dealerMoves}
+     />
+   ),
++  // 05b is 05 on a river of a dealerless room: the board sits between the
++  // numbers and the row of actions, in the room the design leaves empty.
++  '05b': <Table state={river} onAction={noop} {...dealerMoves} />,
++  // 05d is the same river in a room with a dealer: that screen carries the
++  // board, so this one draws no band and the middle stays as it was.
++  '05d': <Table state={{ ...river, hasDealer: true }} onAction={noop} {...dealerMoves} />,
+   '06': <Table state={{ ...playing, isTurn: true }} onAction={noop} {...dealerMoves} />,
+   // 06n is the street nobody has bet on: nothing to call, nothing to fold to,
+   // and a bet of 0 drawn as the no-bet it is (rule 16).
+@@ -275,6 +336,18 @@ const screens: Record<string, ReactNode> = {
+   // 07 is the hand lifted: the cards turn over and slide right, and the odds
+   // take the room that opens on the left.
+   '07': <Table state={{ ...playing, isTurn: true }} peek onAction={noop} {...dealerMoves} />,
++  // 07b is 07 on a turn of a dealerless room: the board stays opaque over the
++  // veil, because the odds beside the lifted cards are counted on it, and the way
++  // out is gone. The turn rather than the river because the odds of a board that
++  // is already complete are none at all.
++  '07b': (
++    <Table
++      state={{ ...river, phase: 'turn', community: river.community.slice(0, 4) }}
++      peek
++      onAction={noop}
++      {...dealerMoves}
++    />
++  ),
+   // 07s is 07 on a river that made a straight flush: the strongest row the odds
+   // panel ever draws, beside the cards it must not touch.
+   '07s': (
+@@ -303,64 +376,20 @@ const screens: Record<string, ReactNode> = {
+   // 08 is the raise sheet: the one drag the design keeps, at the reference the
+   // thumb starts on.
+   '08': <Table state={{ ...idle, isTurn: true }} raise onAction={noop} {...dealerMoves} />,
+-  '09': (
+-    <Showdown
+-      onLeave={noop}
+-      {...dealerMoves}
+-      state={{
+-        ...idle,
+-        phase: 'showdown',
+-        stack: 1875,
+-        handName: 'フラッシュ',
+-        delta: 375,
+-      }}
+-    />
+-  ),
++  '09': <Showdown onLeave={noop} {...dealerMoves} state={shown} />,
+   // 09a is 09 for a seat that is still away: the hand ended while it was gone,
+   // and the way back is here rather than only on the table the next hand starts on.
+   '09a': (
+-    <Showdown
+-      onLeave={noop}
+-      {...dealerMoves}
+-      state={{
+-        ...idle,
+-        phase: 'showdown',
+-        away: true,
+-        stack: 1875,
+-        handName: 'フラッシュ',
+-        delta: 375,
+-      }}
+-    />
+-  ),
+-  '09c': (
+-    <Showdown
+-      onLeave={noop}
+-      armed
+-      {...dealerMoves}
+-      state={{
+-        ...idle,
+-        phase: 'showdown',
+-        stack: 1875,
+-        handName: 'フラッシュ',
+-        delta: 375,
+-      }}
+-    />
++    <Showdown onLeave={noop} {...dealerMoves} state={{ ...shown, away: true }} />
+   ),
++  '09c': <Showdown onLeave={noop} armed {...dealerMoves} state={shown} />,
+   // 09d is 09 in a room with a dealer: the next hand begins when that person
+   // deals it, so the line says so and no countdown bar runs under it.
+   '09d': (
+     <Showdown
+       onLeave={noop}
+       {...dealerMoves}
+-      state={{
+-        ...idle,
+-        phase: 'showdown',
+-        hasDealer: true,
+-        dealer: null,
+-        stack: 1875,
+-        handName: 'フラッシュ',
+-        delta: 375,
+-      }}
++      state={{ ...shown, hasDealer: true, dealer: null }}
+     />
+   ),
+   // 09e is the same showdown on the dealer's own phone: the line hands the deal
+@@ -369,15 +398,7 @@ const screens: Record<string, ReactNode> = {
+     <Showdown
+       onLeave={noop}
+       {...dealerMoves}
+-      state={{
+-        ...idle,
+-        phase: 'showdown',
+-        hasDealer: true,
+-        dealer: { canDeal: true, canReveal: false },
+-        stack: 1875,
+-        handName: 'フラッシュ',
+-        delta: 375,
+-      }}
++      state={{ ...shown, hasDealer: true, dealer: { canDeal: true, canReveal: false } }}
+     />
+   ),
+   '11': <AfterGame busy={false} error={null} onContinue={noop} onLater={noop} />,
+diff --git a/src/game.ts b/src/game.ts
+index 6072edcd..812f4a2a 100644
+--- a/src/game.ts
++++ b/src/game.ts
+@@ -21,6 +21,7 @@ export type {
+   DealerSeat,
+   DealerState,
+   Phase,
++  RoomMode,
+ } from '../game/engine'
+ export type { Card, Suit } from '../game/cards'
+ 
+diff --git a/src/routes.ts b/src/routes.ts
+index e4b67ddb..3b343db3 100644
+--- a/src/routes.ts
++++ b/src/routes.ts
+@@ -1,8 +1,10 @@
+ /**
+- * The URL grammar, kept apart from the browser: which path is which screen, and
+- * how a QR's payload becomes a room code. Nothing here touches `window`, so the
+- * rules can be tested where the poker rules are.
++ * The URL grammar, kept apart from the browser: which path is which screen, how
++ * a QR's payload becomes a room code, and which screen a made room opens. Nothing
++ * here touches `window`, so the rules can be tested where the poker rules are.
+  */
++import type { RoomMode } from '../game/engine'
++
+ export type Route =
+   | { name: 'home' }
+   | { name: 'me' }
+@@ -23,6 +25,17 @@ export const path = {
+   dealer: (code: string) => `/r/${code}/dealer`,
+ }
+ 
++/**
++ * Where the maker of a room lands once it exists: on the board if this device is
++ * the dealer's screen, and on the room's own link otherwise. A room with no
++ * dealer has no board screen to open, so nothing may send its maker to one — the
++ * two answers are the two kinds of room, and picking the wrong one lands a player
++ * in front of a screen that is not there.
++ */
++export function afterCreate(mode: RoomMode, code: string): string {
++  return mode === 'dealer' ? path.dealer(code) : path.room(code)
++}
++
+ /** Everything the app serves is a route here; an unknown path is the home. */
+ export function parseRoute(pathname: string): Route {
+   const parts = pathname.split('/').filter(Boolean)
+diff --git a/src/screens/Create.test.ts b/src/screens/Create.test.ts
+new file mode 100644
+index 00000000..7e60cd49
+--- /dev/null
++++ b/src/screens/Create.test.ts
+@@ -0,0 +1,84 @@
++import { createElement } from 'react'
++import { renderToStaticMarkup } from 'react-dom/server'
++import { describe, expect, it } from 'vitest'
++import { Create } from './Create'
++import type { RoomMode } from '../game'
++
++const html = (initial?: RoomMode, busy = false, error: string | null = null) =>
++  renderToStaticMarkup(
++    createElement(Create, {
++      onCreate: () => undefined,
++      onHome: () => undefined,
++      initial,
++      busy,
++      error,
++    }),
++  )
++
++/** The card a word is written on: the button it sits inside, as markup. */
++const card = (markup: string, title: string) => {
++  const end = markup.indexOf(title)
++  return markup.slice(markup.lastIndexOf('<button', end), end)
++}
++
++describe('the screen a room is made on', () => {
++  it('asks how the room is run, and offers to make it, before there is a room', () => {
++    // designs/142 §4: the one thing about a room that cannot be changed later is
++    // asked before the room exists.
++    const markup = html()
++    // The design heads this screen with ルーム; the app has called a room a 卓
++    // since the wording refresh, and `copy.test.ts` holds that line.
++    expect(markup).toContain('卓を開く')
++    expect(markup).toContain('卓のかたち')
++    expect(markup).toContain('ディーラーなしで遊ぶ')
++    expect(markup).toContain('ディーラー端末を使う')
++    expect(markup).toContain('卓を作る')
++  })
++
++  it('opens on the room that needs nothing but the phones', () => {
++    // The design recommends the phone-only room by putting it first; it is also
++    // the one that works with a phone and nothing else in the room.
++    const markup = html()
++    expect(card(markup, 'ディーラーなしで遊ぶ')).toContain('aria-pressed="true"')
++    expect(card(markup, 'ディーラー端末を使う')).toContain('aria-pressed="false"')
++  })
++
++  it('says nothing about a dealer screen when the room has none', () => {
++    // designs/142 §4, the acceptance criterion: a dealerless room has no board
++    // screen, so a maker who picks it is never told to open one.
++    const markup = html()
++    expect(markup).toContain('ディーラー画面はありません。')
++    expect(markup).toContain('配る・めくるは自動で進みます。')
++    expect(markup).not.toContain('ディーラー画面になります')
++  })
++
++  it('names the screen this device will be when that one is chosen', () => {
++    const markup = html('dealer')
++    expect(card(markup, 'ディーラー端末を使う')).toContain('aria-pressed="true"')
++    expect(markup).toContain('この端末がディーラー画面になります。')
++    expect(markup).toContain('作ったあと、この端末で開きます。')
++    expect(markup).not.toContain('ディーラー画面はありません')
++  })
++
++  it('carries the way out to the top, whether or not a room came of it', () => {
++    // The route this screen replaced offered a way out only once it had failed.
++    // An app opened from the home screen has no browser back, so a person who
++    // changes their mind has the same need as one whose room was refused.
++    expect(html()).toContain('aria-label="トップへ戻る"')
++    expect(html(undefined, false, '卓を開けませんでした')).toContain('aria-label="トップへ戻る"')
++  })
++
++  it('says a room could not be made, and leaves the choice as it was', () => {
++    const markup = html('dealer', false, '卓を開けませんでした')
++    expect(markup).toContain('卓を開けませんでした')
++    expect(card(markup, 'ディーラー端末を使う')).toContain('aria-pressed="true"')
++    expect(card(markup, '卓を作る')).not.toContain('disabled')
++  })
++
++  it('says the room is being made rather than letting it be asked for twice', () => {
++    const markup = html(undefined, true)
++    expect(markup).toContain('卓を作っています…')
++    expect(markup).not.toContain('>卓を作る<')
++    expect(card(markup, '卓を作っています…')).toContain('disabled')
++  })
++})
+diff --git a/src/screens/Create.tsx b/src/screens/Create.tsx
+new file mode 100644
+index 00000000..dbb9f6a1
+--- /dev/null
++++ b/src/screens/Create.tsx
+@@ -0,0 +1,230 @@
++import { useState } from 'react'
++import { Pill } from '../ui/Pill'
++import { x, y } from '../ui/design'
++import type { RoomMode } from '../game'
++
++/**
++ * The two ways a table is run, in the order designs/142 §4 puts them: the phone
++ * -only room first, because it is the one that needs nothing but the phones in
++ * everyone's hands, and the room with a dealer's screen under it.
++ *
++ * The two lines under the choices are the whole of the difference, and the
++ * dealerless one says nothing about a screen that room does not have: a player
++ * who picks it is never told to open one.
++ */
++const MODES: { mode: RoomMode; title: string; sub: string; says: [string, string] }[] = [
++  {
++    mode: 'dealerless',
++    title: 'ディーラーなしで遊ぶ',
++    sub: 'ボードは全員のスマホに出ます',
++    says: ['ディーラー画面はありません。', '配る・めくるは自動で進みます。'],
++  },
++  {
++    mode: 'dealer',
++    title: 'ディーラー端末を使う',
++    sub: 'この端末がボードになります',
++    says: ['この端末がディーラー画面になります。', '作ったあと、この端末で開きます。'],
++  },
++]
++
++/** The choice, in design px: the two cards, the step between them, their radius. */
++const OPTION = { left: 24, width: 342, height: 104, step: 116, radius: 22 }
++
++/**
++ * The mark on the chosen card, from the card's own edges: its centre is 52 down
++ * (the card's middle) and 34 in from the right.
++ */
++const MARK = { top: 43, right: 25, size: 18 }
++
++/**
++ * 02 — making a room (designs/142 §4). The room is what its players play in, and
++ * one thing about it cannot be changed after it is made: whether it is run from
++ * a dealer's screen or by the phones themselves. So it is asked before the room
++ * exists rather than after — by the time there is a code to land on, the answer
++ * has to be in the room.
++ *
++ * The heading, the two cards and the one button are the whole screen: nothing
++ * here is a setting a player comes back to, and the table's blinds and seats are
++ * the design's own rather than a form.
++ *
++ * designs/142 §4 heads the screen with the word ルーム. This app has called a room
++ * a 卓 since the wording refresh (issue #122), and `copy.test.ts` holds that line,
++ * so the heading and the label say 卓 and the button keeps the verb that makes
++ * one.
++ */
++export function Create({
++  onCreate,
++  onHome,
++  busy = false,
++  error = null,
++  initial = 'dealerless',
++}: {
++  onCreate: (mode: RoomMode) => void
++  /** The way out to the top, carried by the title as it is on the 成績 screen. */
++  onHome: () => void
++  /** The room is being made: the choice is answered and the button says so. */
++  busy?: boolean
++  error?: string | null
++  /** Dev gallery only: open on the dealer's card instead of the recommended one. */
++  initial?: RoomMode
++}) {
++  const [mode, setMode] = useState<RoomMode>(initial)
++  const chosen = MODES.find((option) => option.mode === mode) ?? MODES[0]
++
++  return (
++    <div className="screen">
++      {/* The title is the way back, the way the 成績 screen's is: designs/142 §4
++          draws no button for it, and a person is not left with the one button
++          that failed — an installed app has no browser back at all. */}
++      <button
++        type="button"
++        onClick={onHome}
++        aria-label="トップへ戻る"
++        style={{
++          position: 'absolute',
++          left: x(24),
++          top: y(57),
++          // A thumb's height, hung from the top: a button centres its content in
++          // its box, and the heading's cap has to stay on the design's 57.
++          minHeight: 44,
++          display: 'flex',
++          alignItems: 'flex-start',
++          textAlign: 'left',
++          fontSize: 26,
++          fontWeight: 600,
++          letterSpacing: '-0.01em',
++        }}
++      >
++        <span className="cap" style={{ display: 'block' }}>
++          卓を開く
++        </span>
++      </button>
++      <span
++        className="cap"
++        style={{
++          position: 'absolute',
++          left: x(24),
++          top: y(110),
++          fontSize: 11,
++          fontWeight: 500,
++          letterSpacing: '0.12em',
++          color: 'var(--muted)',
++        }}
++      >
++        卓のかたち
++      </span>
++
++      {MODES.map((option, index) => {
++        const on = option.mode === mode
++        return (
++          <button
++            key={option.mode}
++            type="button"
++            onClick={() => setMode(option.mode)}
++            aria-pressed={on}
++            style={{
++              position: 'absolute',
++              left: x(OPTION.left),
++              top: y(134 + index * OPTION.step),
++              width: OPTION.width,
++              height: OPTION.height,
++              // The two lines hang from the top of the card rather than sitting
++              // in its middle: designs/142 draws the title's ink 22 down and the
++              // subtitle's 52, which is eleven clear of a centred block.
++              padding: '16px 58px 0 24px',
++              display: 'flex',
++              flexDirection: 'column',
++              alignItems: 'flex-start',
++              justifyContent: 'flex-start',
++              gap: 4,
++              textAlign: 'left',
++              borderRadius: OPTION.radius,
++              background: 'var(--bg-800)',
++              // The chosen card is the paper's edge and nothing else, so picking
++              // one is the same weight of change as an answer, not a fill.
++              border: `1.5px solid ${on ? 'var(--fg)' : 'transparent'}`,
++            }}
++          >
++            <span
++              style={{
++                fontSize: 19,
++                fontWeight: 600,
++                letterSpacing: '-0.01em',
++                color: on ? 'var(--fg)' : 'var(--muted)',
++              }}
++            >
++              {option.title}
++            </span>
++            <span style={{ fontSize: 12, color: 'var(--muted)' }}>{option.sub}</span>
++            <span
++              aria-hidden="true"
++              style={{
++                position: 'absolute',
++                right: MARK.right,
++                top: MARK.top,
++                width: MARK.size,
++                height: MARK.size,
++                borderRadius: MARK.size / 2,
++                border: `1.5px solid ${on ? 'var(--fg)' : 'var(--fg-50)'}`,
++                display: 'grid',
++                placeItems: 'center',
++              }}
++            >
++              {on && (
++                <span
++                  style={{
++                    width: MARK.size / 2,
++                    height: MARK.size / 2,
++                    borderRadius: MARK.size / 4,
++                    background: 'var(--fg)',
++                  }}
++                />
++              )}
++            </span>
++          </button>
++        )
++      })}
++
++      {/* What follows from the choice, in two lines: the design keeps the screen
++          below the cards empty for exactly this, so the words change in place
++          rather than the screen growing a paragraph when one is picked. */}
++      <div
++        style={{
++          position: 'absolute',
++          left: x(24),
++          top: y(380),
++          fontSize: 13,
++          lineHeight: '22px',
++          color: 'var(--muted)',
++        }}
++      >
++        {chosen.says.map((line) => (
++          <div key={line}>{line}</div>
++        ))}
++      </div>
++
++      {error !== null && (
++        <div
++          style={{
++            position: 'absolute',
++            left: x(24),
++            top: y(650),
++            fontSize: 13,
++            color: 'var(--acc)',
++          }}
++        >
++          {error}
++        </div>
++      )}
++
++      <Pill
++        primary
++        disabled={busy}
++        onPress={() => onCreate(mode)}
++        style={{ top: y(700), height: 60, borderRadius: 30, fontWeight: 600 }}
++      >
++        {busy ? '卓を作っています…' : '卓を作る'}
++      </Pill>
++    </div>
++  )
++}
+diff --git a/src/screens/Dealer.test.ts b/src/screens/Dealer.test.ts
+new file mode 100644
+index 00000000..daef2c52
+--- /dev/null
++++ b/src/screens/Dealer.test.ts
+@@ -0,0 +1,82 @@
++import { createElement } from 'react'
++import { renderToStaticMarkup } from 'react-dom/server'
++import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
++import { Dealer } from './Dealer'
++import type { DealerState } from '../game'
++
++/**
++ * A board read from across the table, in the box the dealer's screen lies in.
++ * The state is the one the dev gallery draws: a turn opened, four cards out.
++ */
++const state: DealerState = {
++  roomId: '7QF2',
++  phase: 'turn',
++  seats: 6,
++  hand: 12,
++  button: 2,
++  community: [
++    { rank: 10, suit: 's' },
++    { rank: 11, suit: 'h' },
++    { rank: 2, suit: 'd' },
++    { rank: 14, suit: 'c' },
++  ],
++  awaitingReveal: true,
++  currentBet: 250,
++  lastRaise: 250,
++  pot: 4300,
++  pots: [],
++  smallBlind: 25,
++  bigBlind: 50,
++  canDeal: false,
++  wentToShowdown: false,
++  players: [],
++}
++
++const noop = () => undefined
++
++const render = (dealer: DealerState) =>
++  renderToStaticMarkup(
++    createElement(Dealer, {
++      code: '7QF2',
++      state: dealer,
++      connection: 'open',
++      error: null,
++      onDeal: noop,
++      onReveal: noop,
++      onLeave: noop,
++    }),
++  )
++
++// The board's box is measured from the viewport, and a screen drawn on the
++// server has none: these are the two numbers a phone lying on the table has.
++beforeAll(() => {
++  vi.stubGlobal('window', {
++    innerWidth: 844,
++    innerHeight: 390,
++    location: { origin: 'https://palm.test' },
++    addEventListener: noop,
++    removeEventListener: noop,
++  })
++})
++afterAll(() => vi.unstubAllGlobals())
++
++/**
++ * The dealer's board is the row a player's phone draws — five slots, the cards
++ * out, the rest dashed — on the box this screen lies in. Nothing stands out of
++ * it, because the room tells this screen the board and no hand.
++ */
++describe('the dealer’s board', () => {
++  it('draws the five slots, with the cards out and the rest dashed', () => {
++    const markup = render(state)
++    expect(markup.match(/<svg width="118"/g)).toHaveLength(4)
++    expect(markup.match(/border:1px dashed/g)).toHaveLength(1)
++  })
++
++  it('keeps the slots before the cards come', () => {
++    expect(render({ ...state, community: [] }).match(/border:1px dashed/g)).toHaveLength(5)
++  })
++
++  it('stands nothing out of the row: this screen is told no hand', () => {
++    expect(render(state)).not.toContain('translateY')
++  })
++})
+diff --git a/src/screens/Dealer.tsx b/src/screens/Dealer.tsx
+index c5c4c8d7..9ee8ca01 100644
+--- a/src/screens/Dealer.tsx
++++ b/src/screens/Dealer.tsx
+@@ -5,7 +5,7 @@ import { dealerMove } from '../dealerMove'
+ import { enterFullscreenOnce } from '../fullscreenOnce'
+ import { formatAmount, type DealerState } from '../game'
+ import { path } from '../routes'
+-import { CardFace } from '../ui/Card'
++import { Board } from '../ui/Board'
+ import { LeaveConfirm } from '../ui/LeaveConfirm'
+ import { Pill } from '../ui/Pill'
+ import { Qr } from '../ui/Qr'
+@@ -214,28 +214,19 @@ export function Dealer({
+             {formatAmount(pot)}
+           </div>
+ 
+-          {Array.from({ length: 5 }, (_, index) => {
+-            const card = state.community[index]
+-            const left = bx(BOARD_X + index * (CARD_W + CARD_GAP))
+-            return card === undefined ? (
+-              <div
+-                key={index}
+-                style={{
+-                  position: 'absolute',
+-                  left,
+-                  top: by(CARD_Y),
+-                  width: CARD_W,
+-                  height: CARD_W * 1.44,
+-                  borderRadius: 8,
+-                  border: '1px dashed rgba(246,244,238,0.16)',
+-                }}
+-              />
+-            ) : (
+-              <div key={index} style={{ position: 'absolute', left, top: by(CARD_Y) }}>
+-                <CardFace rank={card.rank} suit={card.suit} width={CARD_W} />
+-              </div>
+-            )
+-          })}
++          {/* The same board row a player's phone draws, in this screen's own
++              measure: a share of the box it lies in rather than of a phone held
++              upright. Nothing stands out of the row here: the room tells this
++              screen the board and no cards (`DealerState`), so there is no hand
++              on this screen for a card of the board to be part of. */}
++          <Board
++            cards={state.community}
++            width={CARD_W}
++            gap={CARD_GAP}
++            left={BOARD_X}
++            top={by(CARD_Y)}
++            unit={bx}
++          />
+ 
+           {move !== null && (
+             <Pill
+diff --git a/src/screens/SeatWait.test.ts b/src/screens/SeatWait.test.ts
+index 4823ceb9..3cd242cb 100644
+--- a/src/screens/SeatWait.test.ts
++++ b/src/screens/SeatWait.test.ts
+@@ -7,7 +7,8 @@ import type { TableState } from '../game'
+ /**
+  * 04 — the seat that is waiting for the first hand (designs/111, palm-wait, and
+  * designs/134 for the seat that changed): the ring is now the way to another
+- * seat, and a seat that came back waits for the big blind.
++ * seat, and a seat that came back waits for the big blind. A dealerless room
++ * (designs/142 §4) starts itself instead.
+  */
+ const waiting: TableState = {
+   roomId: '7QF2',
+@@ -77,4 +78,25 @@ describe('waiting for the deal', () => {
+     expect(html({ ...waiting, waitingForBigBlind: true })).toContain('BBが回ると配られます')
+     expect(html(waiting)).not.toContain('BBが回ると配られます')
+   })
++
++  it('says when the room starts itself, and it is not when every seat is filled', () => {
++    // designs/142 §4: a dealerless room has nobody to wait on, so naming one
++    // would be a promise the room does not keep. The promise it does keep is the
++    // engine's own — two seats with someone in them — and this room has ten, so a
++    // line that waited for all ten would never come true.
++    const markup = html(waiting)
++    expect(markup).toContain('2 人そろうと自動ではじまります')
++    expect(markup).not.toContain('全員そろうと')
++    expect(markup).not.toContain('ディーラーがはじめるのを待っています')
++  })
++
++  it('still waits for the person who holds the dealer', () => {
++    expect(html({ ...waiting, hasDealer: true })).toContain('ディーラーがはじめるのを待っています')
++  })
++
++  it('offers the deal to the seat that holds the room’s account', () => {
++    expect(html({ ...waiting, hasDealer: true, dealer: { canDeal: true, canReveal: false } })).toContain(
++      'あなたが配ります',
++    )
++  })
+ })
+diff --git a/src/screens/SeatWait.tsx b/src/screens/SeatWait.tsx
+index 503bf216..5a3ac796 100644
+--- a/src/screens/SeatWait.tsx
++++ b/src/screens/SeatWait.tsx
+@@ -86,6 +86,11 @@ export function SeatWait({
+       >
+         {seated === null ? '' : `${seated + 1}番に着席しました`}
+       </div>
++      {/* A room with no dealer has nobody to wait for, so the line names the
++          room's own condition rather than a person who is not there (designs/142
++          §4): it deals itself as soon as two seats hold someone with chips who has
++          not stepped away — `canDeal` in game/engine.ts — and not when every one
++          of the ten is filled. */}
+       <div
+         style={{
+           position: 'absolute',
+@@ -101,7 +106,9 @@ export function SeatWait({
+           ? // The seat is back and the ring includes it, but nothing is dealt
+             // until the big blind reaches it.
+             'BBが回ると配られます'
+-          : state.dealer === null
++          : !state.hasDealer
++            ? `${MIN_PLAYERS} 人そろうと自動ではじまります`
++            : state.dealer === null
+             ? 'ディーラーがはじめるのを待っています'
+             : move !== null
+               ? 'あなたが配ります'
+diff --git a/src/screens/Showdown.test.ts b/src/screens/Showdown.test.ts
+index ef8a6a6e..b01d2915 100644
+--- a/src/screens/Showdown.test.ts
++++ b/src/screens/Showdown.test.ts
+@@ -62,3 +62,38 @@ describe('the showdown of a seat that is away', () => {
+     expect(render(ended)).not.toContain('復席')
+   })
+ })
++
++/**
++ * The same hand read on a board: A♠ K♠ in the seat, Q♠ J♠ 2♥ 9♠ 3♦ out. The
++ * flush is A K Q J 9, so three of the five board cards made it and the heart and
++ * the 3 did not.
++ */
++const read: TableState = {
++  ...ended,
++  holeCards: [
++    { rank: 14, suit: 's' },
++    { rank: 13, suit: 's' },
++  ],
++  community: [
++    { rank: 12, suit: 's' },
++    { rank: 11, suit: 's' },
++    { rank: 2, suit: 'h' },
++    { rank: 9, suit: 's' },
++    { rank: 3, suit: 'd' },
++  ],
++}
++
++const LIFT = 'translateY(-8px)'
++
++/** How many board cards the screen draws standing out of the row. */
++const lifted = (markup: string) => markup.split(LIFT).length - 1
++
++describe('the showdown board', () => {
++  it('stands out the board cards the hand was made of', () => {
++    expect(lifted(render(read))).toBe(3)
++  })
++
++  it('points at nothing when the pot was won without a hand being read', () => {
++    expect(lifted(render({ ...read, handName: null }))).toBe(0)
++  })
++})
+diff --git a/src/screens/Showdown.tsx b/src/screens/Showdown.tsx
+index 75d5a2c4..31ace63d 100644
+--- a/src/screens/Showdown.tsx
++++ b/src/screens/Showdown.tsx
+@@ -1,5 +1,7 @@
+ import { motion } from 'motion/react'
++import { usedOnBoard } from '../dealerBoard'
+ import { CardRow } from '../table/Cards'
++import { Board } from '../ui/Board'
+ import { LeaveConfirm } from '../ui/LeaveConfirm'
+ import { LiveEdge } from '../ui/LiveEdge'
+ import { Pill } from '../ui/Pill'
+@@ -7,6 +9,20 @@ import { x, y } from '../ui/design'
+ import { dealerMove, type DealerAction } from '../dealerMove'
+ import { formatAmount, formatSigned, MIN_PLAYERS, type TableState } from '../game'
+ 
++/**
++ * The board band (designs/142): five 62px cards, 8 apart, from the 24 margin —
++ * the whole width of the screen between the same margins, and no label, since
++ * there is one board on this screen and nothing to tell it from.
++ */
++const BOARD = { left: 24, width: 62, gap: 8, top: 306 }
++
++/**
++ * Where 「スタック」 is written. The cards the hand used stand out of the band by
++ * eight, so the line above it moved up to keep clear of them; the number above
++ * that line has the room to spare.
++ */
++const STACK_TOP = 280
++
+ /**
+  * The result is drawn as big as its sign allows: four digits and a sign still
+  * have to fit between the margins, and a number that runs off the screen is a
+@@ -51,6 +67,10 @@ export function Showdown({
+ }) {
+   const delta = state.delta
+   const move = dealerMove(state.dealer, state.phase)
++  // The board cards this hand was made of. The room names a hand only at the
++  // showdown it read, so a pot won by folds — a board and no 役 — has nothing on
++  // the board to point at.
++  const used = state.handName === null ? [] : usedOnBoard(state.holeCards, state.community)
+   return (
+     <div className="screen">
+       <LiveEdge on={move !== null} />
+@@ -137,7 +157,7 @@ export function Showdown({
+           position: 'absolute',
+           left: 0,
+           right: 0,
+-          top: y(292),
++          top: y(STACK_TOP),
+           textAlign: 'center',
+           fontSize: 13,
+           color: 'var(--muted)',
+@@ -146,6 +166,18 @@ export function Showdown({
+         スタック {formatAmount(state.stack)}
+       </div>
+ 
++      {/* The board the hand was read on: the same row a player's phone draws on
++          the table, and the cards of it this hand took standing out of it. */}
++      <Board
++        cards={state.community}
++        used={used}
++        width={BOARD.width}
++        gap={BOARD.gap}
++        left={BOARD.left}
++        top={y(BOARD.top)}
++        unit={x}
++      />
++
+       <div
+         style={{
+           position: 'absolute',
+diff --git a/src/screens/Table.test.ts b/src/screens/Table.test.ts
+index 72b114cd..0d231eee 100644
+--- a/src/screens/Table.test.ts
++++ b/src/screens/Table.test.ts
+@@ -47,6 +47,7 @@ const html = (state: TableState, props: Record<string, unknown> = {}) =>
+   renderToStaticMarkup(
+     createElement(Table, {
+       state,
++      ...props,
+       onAction: () => undefined,
+       onAway: () => undefined,
+       onMove: () => undefined,
+@@ -280,3 +281,84 @@ describe('the pair of cards', () => {
+     expect(html(dealt)).toContain('isolation:isolate')
+   })
+ })
++
++describe('the board a dealerless room deals to every phone', () => {
++  const flop: TableState = {
++    ...dealt,
++    phase: 'flop',
++    community: [
++      { rank: 12, suit: 's' },
++      { rank: 9, suit: 'h' },
++      { rank: 3, suit: 'h' },
++    ],
++    isTurn: true,
++  }
++  /** One slot of the band, card or dashed: five of these are the row. */
++  const slot = 'calc(100% / 844 * 330)'
++
++  it('takes the five slots before the flop, so the row never moves as the streets come', () => {
++    // designs/142 §2: an empty board is five dashed slots, not nothing — the
++    // cards are dealt into the boxes they will be read in.
++    const markup = html(dealt)
++    expect(times(markup, slot)).toBe(5)
++    expect(times(markup, '1px dashed')).toBe(5)
++    expect(markup).toContain('ボード')
++  })
++
++  it('shows the cards that have been opened, in the design’s band', () => {
++    // Flop: three faces at y330 and the two slots still to come, dashed. The
++    // band is the room between the numbers and the row of actions, and the label
++    // above it is the design's 322 baseline trimmed to its cap (11px).
++    const markup = html(flop)
++    expect(times(markup, slot)).toBe(5)
++    expect(times(markup, '1px dashed')).toBe(2)
++    expect(markup).toContain('calc(100% / 844 * 314)')
++    // The row is 62-wide cards eight apart from the 24 margin: the second slot
++    // starts at 94 and the last ends flush with the right margin at 366.
++    expect(markup).toContain('left:calc(100% / 390 * 94)')
++    // Three faces 62 wide and two empty boxes the same size.
++    expect(times(markup, '<svg width="62" height="89.28"')).toBe(3)
++    expect(times(markup, 'width:62px')).toBe(2)
++  })
++
++  it('draws no band at all in a room with a dealer', () => {
++    // The dealer's screen is the board in that room (designs/142 §1): a second
++    // copy on every player's phone would be the same cards twice.
++    const markup = html({ ...flop, hasDealer: true })
++    expect(times(markup, slot)).toBe(0)
++    expect(markup).not.toContain('ボード')
++  })
++
++  it('stays lit while the cards are lifted, because the odds are counted on it', () => {
++    // designs/142 §3: the veil goes back over the felt and takes the numbers,
++    // the buttons and the badge with it, but the board is what the two cards in
++    // hand are read against. In a screen of absolutely placed parts it is the
++    // document order that decides which of them the veil covers.
++    const markup = html(flop, { peek: true })
++    expect(markup.indexOf('ボード')).toBeGreaterThan(markup.indexOf('class="layer"'))
++  })
++
++  it('takes the way out with it, in the design’s 120ms', () => {
++    const lifted = awayButton(html(flop, { peek: true }))
++    expect(lifted).toContain('opacity:0')
++    expect(lifted).toContain('pointer-events:none')
++    expect(lifted).toContain('transition:opacity 120ms var(--ease-out)')
++
++    const resting = awayButton(html(flop))
++    expect(resting).toContain('opacity:1')
++    expect(resting).toContain('transition:opacity 120ms var(--ease-out)')
++  })
++
++  it('keeps the way out off the band the board takes', () => {
++    // designs/142 draws it under the seat's number at the top right (#141's
++    // placement), which is the strip the board's five cards need.
++    const away = awayButton(html(flop))
++    expect(away).toContain('top:calc(100% / 844 * 74)')
++  })
++})
++
++/** The way-out button's own tag, from where it is written on the screen. */
++function awayButton(markup: string): string {
++  const end = markup.indexOf('離席')
++  return markup.slice(markup.lastIndexOf('<button', end), end)
++}
+diff --git a/src/screens/Table.tsx b/src/screens/Table.tsx
+index ea54045e..ee35513d 100644
+--- a/src/screens/Table.tsx
++++ b/src/screens/Table.tsx
+@@ -8,6 +8,7 @@ import { AwayButton } from '../table/AwayButton'
+ import { MoveSheet } from '../table/MoveSheet'
+ import { SeatChip } from '../table/SeatChip'
+ import { blindStyle, timings } from '../table/motion'
++import { Board } from '../ui/Board'
+ import { LiveEdge } from '../ui/LiveEdge'
+ import { Pill } from '../ui/Pill'
+ import { x, y } from '../ui/design'
+@@ -25,6 +26,15 @@ const ACTIONS = { left: 24, top: 470, gap: { three: 9, two: 12 } }
+ /** Where 「あなたの番」 is written: the design's 100 baseline at 20px, trimmed to its cap. */
+ const TURN = { top: 85.5 }
+ 
++/**
++ * The board band of a room with no dealer (designs/142): five 62-wide slots,
++ * eight apart from the 24 margin, in the room between the numbers and the row of
++ * actions. The design gives the label's baseline at 322 and the cards at 330; a
++ * cap is trimmed to its baseline rather than to its box, so the label is placed
++ * at 322 less the 11px cap that ends on it.
++ */
++const BOARD = { left: 24, width: 62, gap: 8, top: 330, label: 314 }
++
+ /**
+  * 05, 06 and 08 — the table (designs/111, palm-table).
+  *
+@@ -277,6 +287,42 @@ export function Table({
+           buttons, the badge. Only the hand and its odds stay lit. */}
+       {peeking && <div className="layer" style={{ background: 'rgba(7, 7, 8, 0.55)' }} />}
+ 
++      {/* A room with no dealer deals the board to every phone in it (designs/142):
++          the same five slots the dealer's screen draws, between the numbers above
++          and the row of actions below. A room with a dealer keeps its board on
++          that screen, so this one draws no band at all rather than a second copy
++          of the cards the table already has in front of it.
++
++          It comes after the veil on purpose: the lifted cards are read against
++          these, and the odds beside them are counted on these, so a board left
++          under the veil would leave the numbers without their grounds. */}
++      {!state.hasDealer && (
++        <>
++          <span
++            className="cap"
++            style={{
++              position: 'absolute',
++              left: x(BOARD.left),
++              top: y(BOARD.label),
++              fontSize: 11,
++              fontWeight: 500,
++              letterSpacing: '0.12em',
++              color: 'var(--muted)',
++            }}
++          >
++            ボード
++          </span>
++          <Board
++            cards={state.community}
++            width={BOARD.width}
++            gap={BOARD.gap}
++            left={BOARD.left}
++            top={y(BOARD.top)}
++            unit={x}
++          />
++        </>
++      )}
++
+       {state.holeCards.length > 0 && (
+         <Hand
+           cards={state.holeCards}
+diff --git a/src/ui/Board.test.ts b/src/ui/Board.test.ts
+new file mode 100644
+index 00000000..4a82a014
+--- /dev/null
++++ b/src/ui/Board.test.ts
+@@ -0,0 +1,42 @@
++import { createElement } from 'react'
++import { renderToStaticMarkup } from 'react-dom/server'
++import { describe, expect, it } from 'vitest'
++import { parseCards } from '../../game/testing'
++import { Board } from './Board'
++
++const LIFT = 'translateY(-8px)'
++
++/** A board drawn on a 390px phone, with the measure readable in the markup. */
++const board = (cards: string, used: number[] = []) =>
++  renderToStaticMarkup(
++    createElement(Board, {
++      cards: parseCards(cards),
++      used,
++      width: 62,
++      gap: 8,
++      left: 24,
++      top: 'top',
++      unit: (px: number) => `x${px}`,
++    }),
++  )
++
++describe('the board', () => {
++  it('keeps five slots before the cards come, so the row never moves', () => {
++    const markup = board('As Ks')
++    expect(markup.match(/border:1px dashed/g)).toHaveLength(3)
++    // The five slots are one step apart: 62 of card and 8 of air.
++    for (const slot of [24, 94, 164, 234, 304]) expect(markup).toContain(`left:x${slot}`)
++  })
++
++  it('stands the cards a hand used out of the row, and only those', () => {
++    const markup = board('As Ks Qs', [1])
++    expect(markup.split(LIFT)).toHaveLength(2)
++    // The one standing out is the second slot.
++    const lifted = markup.split('<div').find((tag) => tag.includes(LIFT)) as string
++    expect(lifted).toContain('left:x94')
++  })
++
++  it('draws a board nobody has read flat', () => {
++    expect(board('As Ks Qs')).not.toContain(LIFT)
++  })
++})
+diff --git a/src/ui/Board.tsx b/src/ui/Board.tsx
+new file mode 100644
+index 00000000..59eef3e0
+--- /dev/null
++++ b/src/ui/Board.tsx
+@@ -0,0 +1,77 @@
++import type { CSSProperties } from 'react'
++import { CARD_RATIO, SLOTS, USED_LIFT } from '../dealerBoard'
++import type { Card } from '../game'
++import { CardFace } from './Card'
++
++/**
++ * The board, drawn one way everywhere it appears: five slots from the first
++ * street, so the row never moves as the cards come, and the cards a hand used
++ * standing out of it. The dealer's landscape screen and a player's phone place
++ * the same row on different boxes — a design px is a share of one and of the
++ * other — so each hands in its own measure and nothing else differs.
++ *
++ * The row is placed by its first slot: the width and the gap belong to the
++ * board, not to the screen, so a board on either box is spaced the same.
++ */
++export function Board({
++  cards,
++  used = [],
++  width,
++  gap,
++  left,
++  top,
++  unit,
++}: {
++  /** The board as far as it has been opened; the slots after it are dashed. */
++  cards: readonly Card[]
++  /** The slots a hand used, as indices into `cards`; those stand out of the row. */
++  used?: readonly number[]
++  width: number
++  /** The clear space between two cards. */
++  gap: number
++  /** The first slot's inset from the left edge, in the screen's own design px. */
++  left: number
++  top: string
++  /** How this screen measures a horizontal design px: `x` on a phone, the dealer's `bx`. */
++  unit: (px: number) => string
++}) {
++  return (
++    <>
++      {Array.from({ length: SLOTS }, (_, index) => {
++        const card = cards[index]
++        const place: CSSProperties = {
++          position: 'absolute',
++          left: unit(left + index * (width + gap)),
++          top,
++        }
++        if (card === undefined) {
++          // The slot a card will take: the card's own box, dashed, so the row is
++          // the same height before the flop as after the river.
++          return (
++            <div
++              key={index}
++              style={{
++                ...place,
++                width,
++                height: width * CARD_RATIO,
++                borderRadius: width * 0.11,
++                border: '1px dashed rgba(246, 244, 238, 0.16)',
++              }}
++            />
++          )
++        }
++        return (
++          <div
++            key={index}
++            style={{
++              ...place,
++              transform: used.includes(index) ? `translateY(-${USED_LIFT}px)` : undefined,
++            }}
++          >
++            <CardFace rank={card.rank} suit={card.suit} width={width} />
++          </div>
++        )
++      })}
++    </>
++  )
++}
+diff --git a/test/room.test.ts b/test/room.test.ts
+index 3c0add25..d994e1d4 100644
+--- a/test/room.test.ts
++++ b/test/room.test.ts
+@@ -115,6 +115,116 @@ test(
+   30000,
+ )
+ 
++test(
++  'a dealerless room is dealt, opened and dealt again with nobody holding the board',
++  async () => {
++    const host = await register('Host')
++    const code = await newRoom(host.body.token, {
++      smallBlind: 5,
++      bigBlind: 10,
++      seats: 2,
++      mode: 'dealerless',
++    })
++
++    // Two phones and no board: the room is the table that runs itself, and every
++    // seat is told so — no phone is offered the dealer's moves.
++    const table: Client[] = []
++    for (const [seat, player] of [await guest(), await guest()].entries()) {
++      const client = await open(player.token, code)
++      expect((await until(client, (m) => m.type === 'state')).state).toMatchObject({
++        hasDealer: false,
++        dealer: null,
++      })
++      client.send({ type: 'join', seat })
++      await until(client, (m) => m.state?.seat === seat)
++      table.push(client)
++    }
++
++    // Nobody presses deal: the room deals once the table has been quiet a moment.
++    const dealt = await until(table[0], (m) => m.state?.phase === 'preflop')
++    expect(dealt.state?.isTurn).toBe(true)
++    // Heads-up the button is the small blind, so it owes the other 5 to call.
++    expect(dealt.state?.callAmount).toBe(5)
++    for (const client of table) {
++      const state = await until(client, (m) => m.state?.phase === 'preflop')
++      expect(state.state?.holeCards).toHaveLength(2)
++    }
++
++    // Preflop closes on the players' own actions, and the flop is on the felt by
++    // the time the check is answered: there is no screen to open it for them.
++    expect(await act(table[0], { action: 'call' })).toMatchObject({ phase: 'preflop' })
++    const flop = await act(table[1], { action: 'check' })
++    expect(flop.phase).toBe('flop')
++    expect(flop.community).toHaveLength(3)
++
++    // The board is the table's, so every phone is sent the same three cards.
++    for (const client of table) {
++      expect((await until(client, (m) => m.state?.phase === 'flop')).state?.community).toEqual(
++        flop.community,
++      )
++    }
++
++    // The rest of the hand runs on the players' checks and settles: left of the
++    // button is first on every street after the flop.
++    for (const closed of ['turn', 'river', 'showdown'] as const) {
++      await act(table[1], { action: 'check' })
++      expect((await act(table[0], { action: 'check' })).phase).toBe(closed)
++    }
++    const settled = await until(table[0], (m) => m.state?.phase === 'showdown')
++    expect(settled.state?.community).toHaveLength(5)
++
++    // This is the hand a dealer's table leaves standing until its button deals
++    // it. Nobody presses anything here, and the next hand is dealt anyway.
++    const settledMark = table[0].log.length
++    const next = await until(
++      table[0],
++      (m) => m.state?.phase === 'preflop' && m.state.community.length === 0,
++      settledMark,
++    )
++    expect(next.state?.holeCards).toHaveLength(2)
++
++    // The board's snapshot never reached them: they were players the whole time.
++    for (const client of table) {
++      expect(JSON.stringify(client.log)).not.toContain('dealer_state')
++    }
++  },
++  30000,
++)
++
++test('a dealerless room has no board to ask for', async () => {
++  const host = await register('Host')
++  const alice = await register('Alice')
++  const code = await newRoom(host.body.token, {
++    smallBlind: 5,
++    bigBlind: 10,
++    seats: 2,
++    mode: 'dealerless',
++  })
++
++  // The account that made the room asks for the dealer's view and is answered as
++  // the player it is: there is no dealer for the board to belong to.
++  const board = await open(host.body.token, code, 'dealer')
++  const first = await until(board, () => true)
++  expect(first.type).toBe('state')
++  expect(first.state).toMatchObject({ hasDealer: false, dealer: null, seat: null })
++
++  // Nothing may be asked of a dealer that does not exist.
++  board.send({ type: 'dealer', action: 'deal' })
++  expect(await until(board, (m) => m.type === 'error')).toEqual({
++    type: 'error',
++    code: 'not_dealer',
++  })
++
++  // And a seat at this table is never offered the dealer's moves.
++  const player = await open(alice.body.token, code)
++  await until(player, (m) => m.type === 'state')
++  player.send({ type: 'join', seat: 0 })
++  expect((await until(player, (m) => m.state?.seat === 0)).state).toMatchObject({
++    dealer: null,
++    hasDealer: false,
++  })
++})
++
+ test('a taken seat is refused, and the next one round the table is taken instead', async () => {
+   const alice = await register('Alice')
+   const bob = await register('Bob')
+diff --git a/test/rooms.test.ts b/test/rooms.test.ts
+index cb8397ab..c787e4c3 100644
+--- a/test/rooms.test.ts
++++ b/test/rooms.test.ts
+@@ -81,3 +81,20 @@ test('a table that cannot be played is refused', async () => {
+     expect((await create(session.token, body)).status).toBe(400)
+   }
+ })
++
++test('a room is created in one of the two modes, and in no other', async () => {
++  const { body: session } = await register('Dean')
++  const table = { smallBlind: 25, bigBlind: 50, seats: 6 }
++
++  // A room without a mode is a dealer's, which is what every room made before
++  // the mode existed is; the other mode is asked for by name.
++  for (const mode of [undefined, 'dealer', 'dealerless']) {
++    const response = await create(session.token, { ...table, mode })
++    expect(response.status).toBe(201)
++  }
++
++  // A third word names no table this server knows how to run.
++  for (const mode of ['host', 'Dealerless', 3, true]) {
++    expect((await create(session.token, { ...table, mode })).status).toBe(400)
++  }
++})
+diff --git a/test/routes.test.ts b/test/routes.test.ts
+index ee27264e..15323e1d 100644
+--- a/test/routes.test.ts
++++ b/test/routes.test.ts
+@@ -1,5 +1,5 @@
+ import { expect, test } from 'vitest'
+-import { parseRoute, path, roomCodeFrom, roomCodeInput } from '../src/routes'
++import { afterCreate, parseRoute, path, roomCodeFrom, roomCodeInput } from '../src/routes'
+ 
+ test('the two tops are two routes', () => {
+   expect(parseRoute('/')).toEqual({ name: 'home' })
+@@ -57,3 +57,11 @@ test('the code field stops at the longest code after folding', () => {
+ test('what the field holds is what joining parses', () => {
+   expect(roomCodeFrom(roomCodeInput('７ｑｆ２'))).toBe('7QF2')
+ })
++
++test('a made room opens on the screen its kind of room has', () => {
++  // The maker's own device is the board in a room with a dealer, and one of the
++  // seats in a room without: a dealerless room has no such screen, so it may
++  // never be opened on one.
++  expect(afterCreate('dealer', '7QF2')).toBe('/r/7QF2/dealer')
++  expect(afterCreate('dealerless', '7QF2')).toBe('/r/7QF2')
++})
+diff --git a/test/table.ts b/test/table.ts
+index 617017d1..f0c83561 100644
+--- a/test/table.ts
++++ b/test/table.ts
+@@ -1,5 +1,6 @@
+ import { SELF } from 'cloudflare:test'
+ import { expect } from 'vitest'
++import type { RoomMode } from '../game/engine'
+ import { ORIGIN } from './account'
+ 
+ /** The snapshot a room sends a player. Only the fields a test reads back are named. */
+@@ -26,6 +27,8 @@ export interface WireState {
+   moveTo: number | null
+   /** The dealer's moves, for the one seat whose account is the room's dealer. */
+   dealer: { canDeal: boolean; canReveal: boolean } | null
++  /** Whether the room is run by a dealer: false for the table that deals itself. */
++  hasDealer: boolean
+ }
+ 
+ /**
+@@ -87,7 +90,7 @@ export interface DealerWire {
+ /** A room made the way the screen makes one: through the API, with its settings. */
+ export async function newRoom(
+   token: string,
+-  settings: { smallBlind: number; bigBlind: number; seats: number },
++  settings: { smallBlind: number; bigBlind: number; seats: number; mode?: RoomMode },
+ ): Promise<string> {
+   const response = await SELF.fetch(`${ORIGIN}/api/rooms`, {
+     method: 'POST',
+diff --git a/worker/room.ts b/worker/room.ts
+index 308f3b99..83c3e344 100644
+--- a/worker/room.ts
++++ b/worker/room.ts
+@@ -20,6 +20,7 @@ import {
+   type DealerState,
+   type ErrorCode,
+   type Game,
++  type RoomMode,
+ } from '../game/engine'
+ import { extractHandPlayers, loggedAction, type LoggedAction } from '../game/stats'
+ import { authenticatedUserId } from './auth/identity'
+@@ -90,6 +91,11 @@ export interface RoomSettings {
+   seats: number
+   /** The big blind's ante, in chips. Omitted: the table plays without one. */
+   ante?: number
++  /**
++   * How the table is run. Omitted: the creator deals it, which is what every room
++   * made before the room could be dealerless asked for.
++   */
++  mode?: RoomMode
+   /** The verified identity that created the room: it deals and opens the board. */
+   dealer?: string
+ }
+@@ -305,11 +311,12 @@ export class Room extends DurableObject<Env> {
+   /**
+    * The game, created on the room's first connection. A room that was never
+    * created through the API is still playable, with the default blinds and every
+-   * seat — a socket is not the place to refuse one.
++   * seat — a socket is not the place to refuse one. Nobody created it, so nobody
++   * deals it: it is the dealerless table, and it runs itself.
+    */
+   private async openRoom(): Promise<Game> {
+     if (this.room !== null) return this.room.game
+-    const game = this.newGame({})
++    const game = this.newGame({ mode: 'dealerless' })
+     this.room = { game, lastActivity: Date.now(), emptyAt: null, actions: [] }
+     await this.persist()
+     return game
+@@ -319,6 +326,7 @@ export class Room extends DurableObject<Env> {
+     return createGame({
+       roomId: this.ctx.id.name ?? '',
+       seats: settings.seats,
++      mode: settings.mode,
+       dealer: settings.dealer,
+       smallBlind: settings.smallBlind,
+       bigBlind: settings.bigBlind,
+diff --git a/worker/rooms.ts b/worker/rooms.ts
+index 2f7e11ec..de940bba 100644
+--- a/worker/rooms.ts
++++ b/worker/rooms.ts
+@@ -34,7 +34,9 @@ export function newRoomCode(): string {
+  * instead of a live table's blinds being overwritten under its players.
+  *
+  * `dealer` is the verified creator, taken from the request's session rather than
+- * from its body: the one who made the room is the one who deals at it.
++ * from its body: the one who made the room is the one who deals at it. A request
++ * that asks for a dealerless table names the creator all the same — `createGame`
++ * keeps no dealer for that mode — because making the room is still the account's.
+  */
+ export async function createRoom(
+   request: Request,
+@@ -70,12 +72,16 @@ function readSettings(body: Record<string, unknown> | null): RoomSettings | null
+   const bigBlind = body.bigBlind ?? DEFAULT_BIG_BLIND
+   const seats = body.seats ?? MAX_SEATS
+   const ante = body.ante ?? 0
++  const mode = body.mode ?? 'dealer'
+   if (!positiveInteger(smallBlind) || !positiveInteger(bigBlind)) return null
+   if (bigBlind < smallBlind) return null
+   if (!positiveInteger(seats) || seats < MIN_PLAYERS || seats > MAX_SEATS) return null
+   // An ante is chips like any other: a whole positive number, or none at all.
+   if (ante !== 0 && !positiveInteger(ante)) return null
+-  return { smallBlind, bigBlind, seats, ante }
++  // The two ways a table is run are the ones the room knows how to be: it has no
++  // meaning for a third, and guessing one would create a table nobody asked for.
++  if (mode !== 'dealer' && mode !== 'dealerless') return null
++  return { smallBlind, bigBlind, seats, ante, mode }
+ }
+ 
+ function positiveInteger(value: unknown): value is number {

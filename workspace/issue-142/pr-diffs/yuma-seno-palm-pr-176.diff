@@ -1,5 +1,5 @@
 diff --git a/src/App.tsx b/src/App.tsx
-index fb26dbc0..282d0fc6 100644
+index fb26dbc..282d0fc 100644
 --- a/src/App.tsx
 +++ b/src/App.tsx
 @@ -3,13 +3,14 @@ import { createRoom, fetchStats, ApiError } from './api'
@@ -121,7 +121,7 @@ index fb26dbc0..282d0fc6 100644
  
  /** The board on the creator's device: the same room, seen as the whole table. */
 diff --git a/src/dev/Gallery.tsx b/src/dev/Gallery.tsx
-index c4dab22a..b63891d6 100644
+index c4dab22..b63891d 100644
 --- a/src/dev/Gallery.tsx
 +++ b/src/dev/Gallery.tsx
 @@ -1,5 +1,6 @@
@@ -215,7 +215,7 @@ index c4dab22a..b63891d6 100644
    // panel ever draws, beside the cards it must not touch.
    '07s': (
 diff --git a/src/game.ts b/src/game.ts
-index 6072edcd..812f4a2a 100644
+index 6072edc..812f4a2 100644
 --- a/src/game.ts
 +++ b/src/game.ts
 @@ -21,6 +21,7 @@ export type {
@@ -227,7 +227,7 @@ index 6072edcd..812f4a2a 100644
  export type { Card, Suit } from '../game/cards'
  
 diff --git a/src/routes.ts b/src/routes.ts
-index e4b67ddb..3b343db3 100644
+index e4b67dd..3b343db 100644
 --- a/src/routes.ts
 +++ b/src/routes.ts
 @@ -1,8 +1,10 @@
@@ -264,7 +264,7 @@ index e4b67ddb..3b343db3 100644
    const parts = pathname.split('/').filter(Boolean)
 diff --git a/src/screens/Create.test.ts b/src/screens/Create.test.ts
 new file mode 100644
-index 00000000..7e60cd49
+index 0000000..7e60cd4
 --- /dev/null
 +++ b/src/screens/Create.test.ts
 @@ -0,0 +1,84 @@
@@ -354,7 +354,7 @@ index 00000000..7e60cd49
 +})
 diff --git a/src/screens/Create.tsx b/src/screens/Create.tsx
 new file mode 100644
-index 00000000..dbb9f6a1
+index 0000000..dbb9f6a
 --- /dev/null
 +++ b/src/screens/Create.tsx
 @@ -0,0 +1,230 @@
@@ -590,7 +590,7 @@ index 00000000..dbb9f6a1
 +}
 diff --git a/src/screens/SeatWait.test.ts b/src/screens/SeatWait.test.ts
 new file mode 100644
-index 00000000..02eeff6f
+index 0000000..02eeff6
 --- /dev/null
 +++ b/src/screens/SeatWait.test.ts
 @@ -0,0 +1,59 @@
@@ -654,7 +654,7 @@ index 00000000..02eeff6f
 +  })
 +})
 diff --git a/src/screens/SeatWait.tsx b/src/screens/SeatWait.tsx
-index 3f368363..15265139 100644
+index 3f36836..1526513 100644
 --- a/src/screens/SeatWait.tsx
 +++ b/src/screens/SeatWait.tsx
 @@ -77,6 +77,11 @@ export function SeatWait({
@@ -689,7 +689,7 @@ index 3f368363..15265139 100644
        <div
          style={{
 diff --git a/src/screens/Table.test.ts b/src/screens/Table.test.ts
-index 7d05972b..ddd0ed4f 100644
+index 7d05972..ddd0ed4 100644
 --- a/src/screens/Table.test.ts
 +++ b/src/screens/Table.test.ts
 @@ -40,10 +40,11 @@ const dealt: TableState = {
@@ -791,7 +791,7 @@ index 7d05972b..ddd0ed4f 100644
 +  return markup.slice(markup.lastIndexOf('<button', end), end)
 +}
 diff --git a/src/screens/Table.tsx b/src/screens/Table.tsx
-index 625433de..cd1898fe 100644
+index 625433d..cd1898f 100644
 --- a/src/screens/Table.tsx
 +++ b/src/screens/Table.tsx
 @@ -5,6 +5,7 @@ import { Numbers } from '../table/Numbers'
@@ -906,7 +906,7 @@ index 625433de..cd1898fe 100644
          <Hand
            cards={state.holeCards}
 diff --git a/test/routes.test.ts b/test/routes.test.ts
-index ee27264e..15323e1d 100644
+index ee27264..15323e1 100644
 --- a/test/routes.test.ts
 +++ b/test/routes.test.ts
 @@ -1,5 +1,5 @@
