@@ -1,0 +1,40 @@
+{
+  "messages": [
+    {
+      "role": "user",
+      "content": "Issue #204: 飛んだ（スタック0）プレイヤーのリバイ/退出選択\n**Labels:** atomaton/in-progress, atomaton/sub-issue, atomaton/launched\n**Sub-issue of:** #196\n\n## 内容\nスタックが 0 になった（飛んだ）プレイヤーの処理を追加する:\n- 「リバイ（再買い入れ）するか抜けるか」を選べる UI を出す\n- 選択の間はその席は「欠席（英席）」として扱う（ゲームには参加しないが席は確保）\n\n## 実装箇所の見込み\n- 破産チェック: `worker/room.ts:360`（join 時に stack === 0 チェック）\n- クライアントの状態マッピング: `src/useRoom.ts`、`src/screens/SeatWait.tsx`\n- ゲームエンジン側の欠席扱い: `game/engine.ts`、`game/view.ts`\n\n## 受け入れ条件\n- stack 0 のプレイヤーに「リバイ / 抜ける」の選択肢が表示される\n- 選択中、その席は当該ディールに参加しない（エンジンが欠席として扱う）\n- リバイ選択でスタックが回復し次のディールから参加する\n- 抜ける選択で席が解放される\n\n## 検証\n- エンジン層の欠席扱いテスト + サーバのリバイ/退出処理テストを追加\n- `npm test` が通ること\n\n## close 条件\nこのサブタスクのブランチにマージされた PR の head で、リバイ/退出の選択フローと欠席扱いがテストで観測できたとき。\n\n## 関係\n他サブタスクと重複なし。並列進行可。※「英席」は「欠席（離脱扱い）」と解釈した。要望の意図が違えば #196 で質問。",
+      "atoma_metadata": {
+        "source": "github",
+        "layer": "github-context",
+        "event_type": "issue_opened",
+        "id": "issue-204",
+        "author": "github-actions[bot]",
+        "created_at": "2026-12-12T11:18:20Z"
+      }
+    },
+    {
+      "role": "user",
+      "content": "/engineer\n\n**スコープ**：スタック0（飛んだ）プレイヤーに対して「リバイ / 抜ける」の選択フローを追加する。\n\n**設計（既に決めたこと。これに沿って実装）**\n- エンジン `game/engine.ts`：選択待ちは観測可能な状態として `viewFor` に新フィールドで出す（例：`busted: boolean` — stack===0 かつ phase が waiting/showdown）。選択中の欠席扱いは既存の仕組みで満たせる: `startHand` のリングは `stack > 0` でフィルタ済み（engine.ts:514）なので、破産席は次のディールに自動で出ない。エンジンには `reviveSeat(game, seat): Outcome` を1つ追加する — stack を `game.startingStack` に回復し、`waitingForBigBlind = true` を立てる（復帰が BB を待つのは既存の `setAway(false)` と同じ規約、engine.ts:458）。\n- ワーカー `worker/room.ts`：`revive` メッセージを追加（`webSocketMessage` の分岐、engine の `reviveSeat` を呼ぶ）。退席は既存の `leave` / `leaveSeat` をそのまま使う。join 時の stack===0 で新スタックを配る現行動作（room.ts:364）は、破産プレイヤーが自分の席を再 join した場合と重複しないよう `reviveSeat` と整合させること（自分の席の再参加がリバイ相当になるなら、join 側の自動再買いを残すか検証して決める）。\n- クライアント：`src/useRoom.ts` に `revive()` を追加。`src/screens/Table.tsx` と `src/screens/SeatWait.tsx`（ハンド間の待機画面）で `state.stack === 0` のとき「リバイ / 抜ける」の選択 UI を出す（既存の `LeaveConfirm` と `Pill` を流用）。\n\n**受け入れ条件**\n1. stack 0 のプレイヤーのスナップショットに破産状態が観測可能（`viewFor` の新フィールド）で、リバイ/抜けの UI が表示される。\n2. 選択中その席は次のディールに参加しない（`startHand` 後も `inHand === false`、リングから除外）。\n3. リバイで stack が `startingStack` に回復し、`waitingForBigBlind` が立って、次のディールから参加する。\n4. 抜ける選択で `leaveSeat` が走り、席が解放される（`taken` が false になる）。\n\n**検証**：エンジンの欠席扱いテスト（破産席がディールに含まれない・リバイ後 BB 待ちで参加）を `game/engine.test.ts`、ワーカーの `revive` / 退席テストを worker 側テストに追加。`npm test` が通ること。ブランチは親（#196）のブランチから切ってマージバック。\n\n\n---\n_Tokens: 427888 total (424993 prompt + 2895 completion, 382528 of the prompt cached)_\n_run by [atomaton](https://github.com/yuma-seno/palm/actions/runs/48976852008) · [metrics](https://github.com/yuma-seno/palm/blob/atomaton-data/metrics/report.md)_",
+      "atoma_metadata": {
+        "source": "github",
+        "layer": "github-context",
+        "event_type": "issue_comment",
+        "id": 7652005654,
+        "author": "github-actions[bot]",
+        "created_at": "2026-12-12T12:59:20Z"
+      }
+    },
+    {
+      "role": "user",
+      "content": "The people you may call in your closing message: @yuma-seno. @yuma-seno is the one this work belongs to.\n\nA closing message calls at most one thing: one agent, as a line holding nothing but `/name`; or one of those people, as a single `@login`; or nobody, and the machinery tells the person this work belongs to. A mention of one of them is a call — write one only when you are handing the work to them. Two calls, an agent and a person or two of either, are refused: the message is posted with its mentions left as text, nothing in it is started, and the machinery makes the call itself."
+    }
+  ],
+  "metadata": {
+    "github_context": {
+      "version": 1,
+      "snapshot_hash": "5414790a3a19c41c5d8f6ef0d1468a663fcc5b6d7d1ac37e8684cbfe491b1b05",
+      "event_count": 2,
+      "agent": "engineer"
+    }
+  }
+}
