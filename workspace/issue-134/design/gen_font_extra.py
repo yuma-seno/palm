@@ -18,7 +18,7 @@ from fontTools.ttLib import TTFont
 from fontTools.subset import Subsetter, Options
 
 REF = Path('/tmp/atomaton-workspace/design/ref')
-SRC = Path('/tmp/fonts/var/package')
+SRC = Path('/tmp/atomaton-workspace/design/fonts')  # copied into the workspace: /tmp elsewhere is wiped between runs
 OUT = Path('/tmp/atomaton-workspace/design/font-extra.json')
 
 
