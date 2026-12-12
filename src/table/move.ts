@@ -23,6 +23,7 @@ export function moveWords({
   seat,
   taken,
   isTurn,
+  pending = null,
 }: {
   /** The seat the sheet has under the finger. */
   chosen: number
@@ -32,12 +33,18 @@ export function moveWords({
   taken: boolean[]
   /** This seat is the one to act. */
   isTurn: boolean
+  /** The seat a move is already waiting for, if one is. */
+  pending?: number | null
 }): MoveWords {
   const staying = chosen === seat
   const occupied = !staying && taken[chosen] === true
+  // The room has no way to take a waiting request back, so asking for the same
+  // seat again would change nothing: the pill says what is waiting and stays
+  // where it is until the request can be withdrawn.
+  const asked = !staying && !occupied && chosen === pending
   return {
     label: staying ? '今の席です' : occupied ? 'その席は埋まっています' : `${chosen + 1}番へ移動`,
-    enabled: !staying && !occupied,
+    enabled: !staying && !occupied && !asked,
     note: isTurn ? 'あなたの番です' : occupied ? 'その席は埋まっています' : '次のハンドから',
     noteAccent: isTurn || occupied,
   }

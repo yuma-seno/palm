@@ -39,4 +39,11 @@ describe('the move sheet', () => {
   it('leaves the plain answer in the ground’s grey', () => {
     expect(words(4).noteAccent).toBe(false)
   })
+
+  it('does not ask again for the seat a move is already waiting for', () => {
+    // There is no way to take a waiting request back yet, so the pill says what
+    // is waiting rather than offering a press that would change nothing.
+    expect(words(4, { pending: 4 })).toMatchObject({ label: '5番へ移動', enabled: false })
+    expect(words(5, { pending: 4 })).toMatchObject({ label: '6番へ移動', enabled: true })
+  })
 })

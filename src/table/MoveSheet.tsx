@@ -36,7 +36,7 @@ export function MoveSheet({
   // Opening on the request that is already waiting says what the next deal will
   // do; opening with none says where you are, which is not an action.
   const [chosen, setChosen] = useState(moveTo ?? seat)
-  const words = moveWords({ chosen, seat, taken, isTurn })
+  const words = moveWords({ chosen, seat, taken, isTurn, pending: moveTo })
 
   return (
     <>
