@@ -8,22 +8,13 @@
  * also text, and its text is what a caller usually wants: reading a design
  * asset on another branch, checking what a mock-up's paths actually say.
  *
- * This patch rewrites that one branch inside the loaded module before the
- * server starts: `image/svg+xml` falls through to the text path, which hands
- * the body back as-is. Bitmaps are untouched, and so is everything else about
- * the server.
- */
-
-type FetchArgs = { url: string; raw?: boolean; method?: string; body?: string }
-
-/**
- * Why the argv form rather than a fork of `web.ts`: the shipped runtime is
- * replaced wholesale on upgrade, and a fork takes the upgrade's fixes with it
- * the moment the file moves. The patch rides the same module the upgrade
- * ships, so it keeps working across upgrades unless the branch itself is
- * rewritten — and then the failure is loud (the argv's `--patch` argument is
- * not understood, the server refuses to start) rather than silently losing
- * the SVG reading this patch exists for.
+ * This patch rewrites that one branch in the source `entry.ts` hands it:
+ * `image/svg+xml` falls through to the text path, which hands the body back
+ * as-is. Bitmaps are untouched, and so is everything else about the server.
+ *
+ * The argv form is gone: the shipped web.ts reads no argv, so passing one did
+ * nothing. The entry in this folder is the loader — it reads the shipped
+ * module as text, calls `applyPatches` here, and imports the patched copy.
  */
 
 /** The branch the shipped server refuses SVGs in, and what it becomes. */
@@ -56,6 +47,3 @@ export function applyPatches(source: string): { code: string; applied: string[] 
     applied: ["svg-as-text"],
   }
 }
-
-/** Only for typing the caller's argv: the patch itself is declared above. */
-export type { FetchArgs }
