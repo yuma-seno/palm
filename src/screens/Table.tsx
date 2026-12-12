@@ -15,6 +15,7 @@ import { LiveEdge } from '../ui/LiveEdge'
 import { Pill } from '../ui/Pill'
 import { x, y } from '../ui/design'
 import { usePrefersReducedMotion } from '../ui/usePrefersReducedMotion'
+import { useCountUp } from '../ui/countUp'
 import { dealerMove, type DealerAction } from '../dealerMove'
 import { vibrate } from '../haptics'
 import { sound } from '../sound'
@@ -110,6 +111,7 @@ export function Table({
   // The blind this seat posted comes forward in the design's 240ms beat, and the
   // ante is not part of it: the number is the bet the room sent (palm-motion).
   const still = usePrefersReducedMotion()
+  const pot = useCountUp(state.pot)
   const arrive: CSSProperties | undefined =
     state.post === 'small' || state.post === 'big' ? blindStyle(state.post, timings(still)) : undefined
 
@@ -327,6 +329,15 @@ export function Table({
             ref={band}
             style={{ position: 'absolute', left: x(BOARD.left), right: x(BOARD.left), top: 0, height: 0 }}
           />
+          {/* The row is drawn before the pot, so a card on its way down to it
+              passes behind the number rather than across it: the pot is what the
+              chips are counted in, and it is never the thing obscured. */}
+          <Board
+            cards={state.community}
+            width={row.card}
+            top={y(BOARD.top)}
+            place={(index) => `calc(${x(BOARD.left)} + ${index * row.step}px)`}
+          />
           <span
             className="cap"
             style={{
@@ -359,14 +370,8 @@ export function Table({
               color: 'var(--acc)',
             }}
           >
-            {formatAmount(state.pot)}
+            {formatAmount(pot)}
           </span>
-          <Board
-            cards={state.community}
-            width={row.card}
-            top={y(BOARD.top)}
-            place={(index) => `calc(${x(BOARD.left)} + ${index * row.step}px)`}
-          />
         </>
       )}
 

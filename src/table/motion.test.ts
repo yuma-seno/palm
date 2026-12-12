@@ -1,10 +1,49 @@
 import { describe, expect, it } from 'vitest'
-import { blindStyle, dealStyle, DECK_CY, flipStyle, MOTION, timings } from './motion'
+import { blindStyle, boardPlaceStyle, boardTurnAt, dealStyle, DECK_CY, flipStyle, MOTION, timings } from './motion'
 
 /** The motions as a phone with no preference set plays them. */
 const play = timings(false)
 /** The same, for a phone that asked for no movement (prefers-reduced-motion). */
 const still = timings(true)
+
+describe('a street laid on the board', () => {
+  it('lays every card of the street down before the first turns over', () => {
+    // A flop is three cards placed one at a time and then three turns: a card
+    // that turned while another was still on its way down would be two things
+    // moving at once (issue #226, and palm-motion's one thing at a time).
+    const flopDown = play.board.placeGap * 2 + play.board.place
+    const firstTurned = boardTurnAt(0, play, 3)
+    const lastTurned = boardTurnAt(2, play, 3)
+    expect(flopDown).toBe(440)
+    expect(firstTurned.startsAt).toBe(flopDown + play.board.hold)
+    expect(lastTurned.startsAt).toBeGreaterThan(firstTurned.startsAt)
+  })
+
+  it('turns the cards in the order they were laid, a beat apart', () => {
+    const [first, second, third] = [0, 1, 2].map((order) => boardTurnAt(order, play, 3))
+    expect(second.startsAt - first.startsAt).toBe(play.board.turnGap)
+    expect(third.startsAt - second.startsAt).toBe(play.board.turnGap)
+    // The turns overlap, as the deal's own cards do: a street turns as one
+    // cascade, and the last of it is over in 1040ms from the first card leaving.
+    expect(first.endsAt).toBeGreaterThan(second.startsAt)
+    expect(third.endsAt).toBe(1040)
+  })
+
+  it('lays the card down from above the row, a card\u2019s height away', () => {
+    expect(boardPlaceStyle(0, play)?.animationDelay).toBe('0ms')
+    expect(boardPlaceStyle(2, play)?.animationDelay).toBe('180ms')
+    expect(boardPlaceStyle(0, play)?.animationName).toBe('board-deal')
+    // The distance is in the keyframe, so one style serves a 140px card on the
+    // dealer's board and a 62px one on a phone.
+    expect(boardPlaceStyle(0, play)).not.toHaveProperty('--deal-from')
+  })
+
+  it('is already on the table when the phone asked for no movement', () => {
+    expect(still.board).toEqual({ place: 0, placeGap: 0, hold: 0, turn: 0, turnGap: 0 })
+    expect(boardPlaceStyle(0, still)).toBeUndefined()
+    expect(boardTurnAt(0, still)).toEqual({ startsAt: 0, endsAt: 0 })
+  })
+})
 
 /** Where the hand sits, in design px from the top, as `Hand` places it. */
 const HAND_CY = 712
@@ -55,13 +94,13 @@ describe('the motions of the design refresh', () => {
   it('turns the face over about the top edge in two halves', () => {
     expect(play.flip.half * 2).toBe(MOTION.flip.total)
     // Opening: the back folds away first, then the face is laid down.
-    const opening = flipStyle(true, play)
+    const opening = flipStyle(true, play.flip.half)
     expect(opening.back.transform).toBe('rotateX(90deg)')
     expect(opening.face.transform).toBe('none')
     expect(opening.back.transition).toBe('transform 80ms var(--ease-out) 0ms')
     expect(opening.face.transition).toBe('transform 80ms var(--ease-out) 80ms')
     // Closing runs the other way round, so the back is what comes back.
-    const closing = flipStyle(false, play)
+    const closing = flipStyle(false, play.flip.half)
     expect(closing.face.transition).toBe('transform 80ms var(--ease-out) 0ms')
     expect(closing.back.transition).toBe('transform 80ms var(--ease-out) 80ms')
     // The hinge is the card's own top edge, which is what makes the corner the
@@ -83,7 +122,7 @@ describe('a phone that asked for no movement', () => {
     // turn: the card is simply face down until it is turned over.
     expect(blindStyle('big', still)).toBeUndefined()
     expect(dealStyle(0, still, HAND_CY - DECK_CY)).toBeUndefined()
-    const turn = flipStyle(true, still)
+    const turn = flipStyle(true, still.flip.half)
     expect(turn.back.transition).toBeUndefined()
     expect(turn.face.transition).toBeUndefined()
     expect(turn.back.transform).toBe('rotateX(90deg)')
