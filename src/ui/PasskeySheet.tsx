@@ -1,6 +1,6 @@
 import { useId } from 'react'
 import { motion } from 'motion/react'
-import { usePrefersReducedMotion } from './usePrefersReducedMotion'
+import { useSheetDismiss } from './useSheetDismiss'
 
 /**
  * Where a passkey is explained: Google's own account of it, in Japanese.
@@ -50,7 +50,7 @@ export function PasskeySheet({
   onContinue: () => void
   onClose: () => void
 }) {
-  const still = usePrefersReducedMotion()
+  const { still, sheet, handle } = useSheetDismiss(onClose)
   const help = useId()
 
   return (
@@ -62,6 +62,7 @@ export function PasskeySheet({
         style={{ position: 'absolute', inset: 0, background: 'var(--bg-950)', opacity: 0.62 }}
       />
       <motion.div
+        {...sheet}
         role="dialog"
         aria-modal="true"
         aria-label="卓を開くには"
@@ -79,6 +80,10 @@ export function PasskeySheet({
           boxShadow: '0 -1px 0 rgba(246, 244, 238, 0.06)',
         }}
       >
+        {/* The handle, and over it the strip the thumb catches it by: the bar is
+            4px, and a 4px target is not one. The bar answers nothing itself, so
+            the whole strip is the same target. */}
+        <div {...handle} />
         <div
           style={{
             width: 40,
@@ -87,6 +92,7 @@ export function PasskeySheet({
             borderRadius: 2,
             background: 'var(--fg)',
             opacity: 0.16,
+            pointerEvents: 'none',
           }}
         />
         <div style={{ marginTop: 38, fontSize: 22, fontWeight: 600, lineHeight: 1.32 }}>

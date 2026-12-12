@@ -1,6 +1,6 @@
 import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
-import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
+import { beforeAll, describe, expect, it, vi } from 'vitest'
 import { SeatWait } from './SeatWait'
 import { FrameContext } from '../ui/Stage'
 import { appFrame, frameUnit } from '../ui/frame'
@@ -67,11 +67,16 @@ const html = (state: TableState, sheet = false, frame?: Frame) =>
   )
 
 // The invite card is a room's address, and a markup render has no browser to take
-// the origin from.
+// the origin from. The drag that closes the sheet it opens arrives as its own
+// module and listens on the window until it has — after the last test here — so
+// the stand-in stays for the file and takes the listeners nothing fires on.
 beforeAll(() => {
-  vi.stubGlobal('window', { location: { origin: 'https://palm.test' } })
+  vi.stubGlobal('window', {
+    location: { origin: 'https://palm.test' },
+    addEventListener: () => undefined,
+    removeEventListener: () => undefined,
+  })
 })
-afterAll(() => vi.unstubAllGlobals())
 
 function seatTag(markup: string, seat: number): string {
   const at = markup.indexOf(`aria-label="${seat}番"`)

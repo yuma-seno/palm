@@ -31,6 +31,12 @@ describe('the sheet that explains a passkey', () => {
     expect(markup).toMatch(/role="dialog" aria-modal="true" aria-label="卓を開くには"/)
     expect(markup).toContain('aria-label="閉じる"')
   })
+
+  it('is let go by a swipe down from the strip over its handle', () => {
+    // The strip is the gesture surface across the top of the sheet: the handle
+    // is drawn inside it, and a 4px bar is not something a thumb can catch.
+    expect(markup).toMatch(/class="gesture" style="position:absolute;left:0;right:0;top:0;height:[\d.]+px"/)
+  })
 })
 
 /**

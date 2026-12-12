@@ -1,6 +1,6 @@
 import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
-import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
+import { beforeAll, describe, expect, it, vi } from 'vitest'
 import { RoomCodeSheet } from './RoomCodeSheet'
 
 const noop = () => undefined
@@ -15,11 +15,17 @@ const button = (markup: string, label: string) => {
 }
 
 // The address is the browser's, and a screen written out as markup has no
-// browser: this is the origin a phone would open the room on.
+// browser: this is the origin a phone would open the room on. The drag that
+// closes the sheet arrives as its own module and listens on the window until it
+// has — which is after the last test here — so the stand-in stays for the file
+// and takes the listeners nothing fires on.
 beforeAll(() => {
-  vi.stubGlobal('window', { location: { origin: 'https://palm.test' } })
+  vi.stubGlobal('window', {
+    location: { origin: 'https://palm.test' },
+    addEventListener: () => undefined,
+    removeEventListener: () => undefined,
+  })
 })
-afterAll(() => vi.unstubAllGlobals())
 
 /**
  * 友達を呼ぶ — what the room's four characters open (designs/144). A dealerless
@@ -42,6 +48,12 @@ describe('the sheet behind the room code', () => {
     expect(markup).toMatch(/role="dialog" aria-modal="true" aria-label="友達を呼ぶ"/)
     expect(markup).toContain('aria-label="閉じる"')
     expect(button(markup, '閉じる')).toContain('height:44')
+  })
+
+  it('is let go by a swipe down from the strip over its handle', () => {
+    // The strip is the gesture surface across the top of the sheet: the handle
+    // is drawn inside it, and a 4px bar is not something a thumb can catch.
+    expect(sheet()).toMatch(/class="gesture" style="position:absolute;left:0;right:0;top:0;height:[\d.]+px"/)
   })
 
   it('copies on the paper where there is no share sheet to hand the link to', () => {
