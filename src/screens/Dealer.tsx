@@ -221,11 +221,13 @@ export function Dealer({
               rather than of a phone held upright. The box keeps the design's
               844 x 390 (`boardBox`), so the frame's unit is the board's own
               design px and a card is the same width as the slot it is placed in.
-              Nothing stands out of the row here: the room tells this screen the
-              board and no cards (`DealerState`), so there is no hand for a card
-              of it to belong to. */}
+              The board cards the winning hand was made of stand out of the row
+              after a showdown (`DealerState.used`) — indices into the board the
+              room worked out where it holds the cards, so what the table already
+              has in front of it is all this screen is told. */}
           <Board
             cards={state.community}
+            used={state.used}
             width={CARD_W * unit}
             top={by(CARD_Y)}
             place={(index) => bx(BOARD_X + index * (CARD_W + CARD_GAP))}

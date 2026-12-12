@@ -1,6 +1,3 @@
-import { bestFive } from '../game/hand'
-import type { Card } from './game'
-
 /**
  * The dealer's board lies landscape, while the phone in the dealer's hand is
  * usually upright. Rather than ask for the phone to be turned, the board is
@@ -57,20 +54,3 @@ export const CARD_RATIO = 1.44
  * does — the same rule that lifts the two cards in hand (designs/111, rule 3).
  */
 export const USED_LIFT = 8
-
-/**
- * Which of the board's cards the hand used, as indices into `community`. A hand
- * is five of the seven cards a player can see, so between two and five of them
- * are the board's: the ones named here are the ones to stand out of the row.
- *
- * Nothing is used while the hand cannot be read yet — a board of fewer than
- * three cards with two in hand is not five cards, and neither is an empty one.
- * A board the showdown filled is read like any other: when the five cards out
- * are the hand themselves, all five come back.
- */
-export function usedOnBoard(hole: readonly Card[], community: readonly Card[]): number[] {
-  if (hole.length !== 2 || community.length < 3) return []
-  return bestFive([...hole, ...community])
-    .filter((index) => index >= hole.length)
-    .map((index) => index - hole.length)
-}

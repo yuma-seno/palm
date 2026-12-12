@@ -1,5 +1,5 @@
 import { createDeck, cryptoRandom, shuffle, type Card, type Random } from './cards'
-import { compare, evaluate, handName, type HandValue } from './hand'
+import { compare, evaluate, handName, usedOnBoard, type HandValue } from './hand'
 
 /**
  * No-limit Texas hold'em for 2–9 players, as a pure module: no socket, no clock,
@@ -948,6 +948,14 @@ export interface DealerState {
   button: number | null
   /** The board as far as it has been opened. */
   community: Card[]
+  /**
+   * The board cards the winning hand was made of, as indices into `community`:
+   * those stand out of the row on this screen. Empty until a showdown reads a
+   * hand — a pot won by folds was settled with nothing turned up, and the seat's
+   * own two cards are not here to be turned up either, since this screen is not
+   * sent a card that has not been shown.
+   */
+  used: number[]
   awaitingReveal: boolean
   /** Chips to match in the current round. */
   currentBet: number
@@ -990,6 +998,27 @@ export interface DealerSeat {
   handName: string | null
 }
 
+/**
+ * Which board cards the dealer's screen stands out of the row: the ones the
+ * winning hand was made of.
+ *
+ * The hand is read here, where the engine holds the cards, so what leaves is the
+ * board's own indices — never a card that has not been turned up. Every pot is
+ * read in turn, so a split pot and an all-in's side pots both name a hand; and a
+ * winner who has left the table is passed over for the next one, rather than
+ * leaving the row flat at a showdown everybody watched.
+ */
+function usedByWinner(game: Game): number[] {
+  if (!game.wentToShowdown) return []
+  for (const pot of game.pots) {
+    for (const seat of pot.winners) {
+      const player = playerAt(game, seat)
+      if (player !== null) return usedOnBoard(player.hole, game.community)
+    }
+  }
+  return []
+}
+
 /** Build the snapshot for the dealer. See `DealerState`: the public table, and no hand. */
 export function dealerViewFor(game: Game): DealerState {
   return {
@@ -999,6 +1028,7 @@ export function dealerViewFor(game: Game): DealerState {
     hand: game.hand,
     button: game.button,
     community: [...game.community],
+    used: usedByWinner(game),
     awaitingReveal: game.awaitingReveal,
     currentBet: game.currentBet,
     lastRaise: game.lastRaise,

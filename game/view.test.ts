@@ -463,6 +463,7 @@ describe('the state the dealer is sent', () => {
       'roomId',
       'seats',
       'smallBlind',
+      'used',
       'wentToShowdown',
     ])
     expect(Object.keys(view.players[0]).sort()).toEqual([
@@ -502,6 +503,8 @@ describe('the state the dealer is sent', () => {
     const after = dealerViewFor(game)
     expect(after.community).toEqual(game.community)
     expect(after.community).toHaveLength(3)
+    // Nothing has been read yet, so there is no hand for the board to stand out.
+    expect(after.used).toEqual([])
     for (const signature of holeCards) expect(JSON.stringify(after)).not.toContain(signature)
   })
 
@@ -523,5 +526,43 @@ describe('the state the dealer is sent', () => {
     expect(view.wentToShowdown).toBe(true)
     expect(view.pots.map((pot) => pot.amount)).toEqual([2 * 2000])
     expect(view.pots.flatMap((pot) => pot.winners)).toEqual([1])
+  })
+})
+
+describe('the hand the dealer’s board stands out', () => {
+  /** A showdown in a room with a dealer: K K against Q Q, and the board read. */
+  function read(): Game {
+    let game = startHand(hosted([0, 1]), lowRandom)
+    // Popped from the end: 2c, then 7d 9s 3h, then 4c.
+    game.deck = parseCards('4c 3h 9s 7d 2c')
+    playerAt(game, 0)!.hole = parseCards('Qh Qd')
+    playerAt(game, 1)!.hole = parseCards('Kh Kd')
+    game = play(play(game, 0, { action: 'allin' }), 1, { action: 'allin' })
+    return reveal(reveal(reveal(game)))
+  }
+
+  it('is the board cards the winning hand was made of', () => {
+    const game = read()
+    // The pair of kings wins, and the hand is K K with the 7, the 9 and the 4 of
+    // the board: the indices of those three, and only the board's own cards.
+    expect(game.pots.flatMap((pot) => pot.winners)).toEqual([1])
+    expect(dealerViewFor(game).used).toEqual([1, 2, 4])
+  })
+
+  it('is nothing when a fold settled the pot, and nothing was read', () => {
+    // A hand folded on the turn: four cards out, and the winner's two were never
+    // turned up, so there is no hand for the board to point at — even though the
+    // cards held would use some of it.
+    let game = startHand(table([0, 1]), lowRandom)
+    game = play(game, 0, { action: 'call' })
+    game = play(game, 1, { action: 'check' })
+    // The flop's betting closes and the room deals the turn: four cards out.
+    game = play(game, 1, { action: 'check' })
+    game = play(game, 0, { action: 'check' })
+    expect(game.community).toHaveLength(4)
+    game = play(game, 1, { action: 'fold' })
+    expect(game.phase).toBe('showdown')
+    expect(game.wentToShowdown).toBe(false)
+    expect(dealerViewFor(game).used).toEqual([])
   })
 })

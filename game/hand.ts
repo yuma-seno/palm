@@ -60,6 +60,27 @@ export function bestFive(cards: readonly Card[]): number[] {
   return bestOf(cards).indices
 }
 
+/**
+ * Which of the board's cards the hand used, as indices into `community`. A hand
+ * is five of the seven cards a player can see, so between two and five of them
+ * are the board's: the ones named here are the ones to stand out of the row.
+ *
+ * Nothing is used while the hand cannot be read yet — a board of fewer than
+ * three cards with two in hand is not five cards, and neither is an empty one.
+ * A board the showdown filled is read like any other: when the five cards out
+ * are the hand themselves, all five come back.
+ *
+ * It sits beside `bestFive` because the room reads it as well as the screens do:
+ * the dealer's screen is sent the indices the winning hand's cards have on the
+ * board, worked out where the cards are held.
+ */
+export function usedOnBoard(hole: readonly Card[], community: readonly Card[]): number[] {
+  if (hole.length !== 2 || community.length < 3) return []
+  return bestFive([...hole, ...community])
+    .filter((index) => index >= hole.length)
+    .map((index) => index - hole.length)
+}
+
 function bestOf(cards: readonly Card[]): { value: HandValue; indices: number[] } {
   if (cards.length < 5) throw new Error('a hand needs at least five cards')
   let best: { value: HandValue; indices: number[] } | null = null
