@@ -96,7 +96,7 @@ describe('the hand being dealt on the table', () => {
     const markup = html(dealt)
     expect(times(markup, 'animation-name:deal')).toBe(2)
     expect(times(markup, 'animation-duration:120ms')).toBe(2)
-    expect(times(markup, '--deal-from:calc(100dvh / 844 * -286)')).toBe(2)
+    expect(times(markup, '--deal-from:calc(var(--u) * -286)')).toBe(2)
     expect(times(markup, 'animation-delay:240ms')).toBe(1)
     expect(times(markup, 'animation-delay:300ms')).toBe(1)
   })
@@ -127,8 +127,8 @@ describe('the seat button', () => {
     const chip = tagFor(html(dealt), 'aria-label="4番から席を移動"')
     expect(chip).toContain('right:calc(100% / 390 * 24)')
     expect(chip).toContain('top:calc(100% / 844 * 33)')
-    expect(chip).toContain('height:30px')
-    expect(chip).toContain('border-radius:15px')
+    expect(chip).toContain('height:calc(var(--u) * 30)')
+    expect(chip).toContain('border-radius:calc(var(--u) * 15)')
   })
 
   it('says where the seat is going without moving the number it holds', () => {
@@ -151,8 +151,8 @@ describe('the away button', () => {
   it('sits at the right end of the badge row', () => {
     const button = tagFor(html(dealt), 'top:calc(100% / 844 * 74)')
     expect(button).toContain('right:calc(100% / 390 * 24)')
-    expect(button).toContain('height:36px')
-    expect(button).toContain('border-radius:18px')
+    expect(button).toContain('height:calc(var(--u) * 36)')
+    expect(button).toContain('border-radius:calc(var(--u) * 18)')
   })
 
   it('is pressable while this seat holds no hand', () => {
@@ -226,8 +226,8 @@ describe('a seat that is not to act', () => {
     const theirs = html(waiting)
     expect(theirs).toContain('4番の番')
     expect(theirs).toContain('color:var(--muted)')
-    expect(times(mine, 'font-size:20px')).toBe(1)
-    expect(times(theirs, 'font-size:20px')).toBe(1)
+    expect(times(mine, 'font-size:calc(var(--u) * 20)')).toBe(1)
+    expect(times(theirs, 'font-size:calc(var(--u) * 20)')).toBe(1)
   })
 
   it('keeps the bet and the stack where the turn found them', () => {
@@ -242,16 +242,17 @@ describe('a seat that is not to act', () => {
 })
 
 describe('the row of actions', () => {
-  it('offers check and raise, and no fold, when there is nothing to call', () => {
+  it('offers check and bet, and no fold, when there is nothing to call', () => {
     // designs/111, rule 16: with nothing to call there is nothing to fold to, so
-    // the choice is two rather than three — not a fold that greys out.
+    // the choice is two rather than three — not a fold that greys out. The third
+    // button is a bet: nobody has bet the street, so there is nothing to raise.
     const markup = html({ ...dealt, isTurn: true, callAmount: 0, bet: 0, currentBet: 0 })
     expect(markup).toContain('チェック')
-    expect(markup).toContain('レイズ')
+    expect(markup).toContain('ベット')
     expect(markup).not.toContain('フォールド')
   })
 
-  it('keeps the fold when there is a call to make', () => {
+  it('keeps the fold and the raise when there is a call to make', () => {
     const markup = html({ ...dealt, isTurn: true, callAmount: 250 })
     expect(markup).toContain('フォールド')
     expect(markup).toContain('コール 250')
@@ -261,9 +262,28 @@ describe('the row of actions', () => {
   it('lays the two choices out in the design’s 165, and the three in its 108', () => {
     // Both rows span the 342 between the margins: 165 + 12 + 165, and
     // 108 + 9 + 108 + 9 + 108. The buttons are 58 tall either way.
-    expect(html({ ...dealt, isTurn: true, callAmount: 0, bet: 0 })).toContain('gap:12px')
-    expect(html({ ...dealt, isTurn: true, callAmount: 250 })).toContain('gap:9px')
-    expect(times(html({ ...dealt, isTurn: true, callAmount: 250 }), 'height:58px')).toBe(3)
+    expect(html({ ...dealt, isTurn: true, callAmount: 0, bet: 0 })).toContain('gap:calc(var(--u) * 12)')
+    expect(html({ ...dealt, isTurn: true, callAmount: 250 })).toContain('gap:calc(var(--u) * 9)')
+    expect(times(html({ ...dealt, isTurn: true, callAmount: 250 }), 'height:calc(var(--u) * 58)')).toBe(3)
+  })
+})
+
+describe('the sheet the row opens', () => {
+  it('sizes a bet against the pot and a raise against the size to match', () => {
+    // Nothing to call: the pot is the axis, half of 600 is the reference.
+    const betting = html(
+      { ...dealt, isTurn: true, pot: 600, bet: 0, currentBet: 0, callAmount: 0, minBet: 10, stack: 2000 },
+      { raise: true },
+    )
+    expect(betting).toContain('基準 300・ポット比 0.5')
+
+    // Something to call: the axis is the 500 the round costs to match, and three
+    // times it is the reference — not three times the pot in the middle.
+    const raising = html(
+      { ...dealt, isTurn: true, pot: 600, bet: 0, currentBet: 500, callAmount: 500, minBet: 1000, stack: 2000 },
+      { raise: true },
+    )
+    expect(raising).toContain('基準 1,500・サイズ比 3')
   })
 })
 
@@ -339,13 +359,15 @@ describe('the board a dealerless room deals to every phone', () => {
   it('writes the pot in 朱 above the board, because a call is priced against it', () => {
     // A room with no dealer has no screen that draws the pot, and the call and
     // the raise are both sized against it: it sits on the band, under the words
-    // that name it and over the cards that were dealt into it.
+    // that name it. It is drawn after the cards rather than before them, so a
+    // card on its way down to the row passes behind the number instead of across
+    // it (issue #226): the row is what is being dealt, the pot is what is read.
     const markup = html({ ...flop, pot: 1250 })
     expect(markup).toContain(potValue)
-    expect(markup).toContain('font-size:28px')
+    expect(markup).toContain('font-size:calc(var(--u) * 28)')
     expect(markup).toContain('1,250')
     expect(markup.indexOf('ポット')).toBeLessThan(markup.indexOf('1,250'))
-    expect(markup.indexOf('1,250')).toBeLessThan(markup.indexOf(slot))
+    expect(markup.indexOf(slot)).toBeLessThan(markup.indexOf('1,250'))
   })
 
   it('draws no band at all in a room with a dealer', () => {
@@ -420,7 +442,7 @@ describe('the seat that has been cleaned out', () => {
     // table this seat is not in is left for it to press.
     const sheet = tagFor(html(cleaned), 'top:calc(100% / 844 * 646)')
     expect(sheet).toContain('background:var(--bg-950)')
-    expect(sheet).toContain('border-top-left-radius:24px')
+    expect(sheet).toContain('border-top-left-radius:calc(var(--u) * 24)')
   })
 })
 
@@ -429,3 +451,46 @@ function awayButton(markup: string): string {
   const end = markup.indexOf('離席')
   return markup.slice(markup.lastIndexOf('<button', end), end)
 }
+
+/**
+ * Every part of the table and every word on it is a multiple of one design px of
+ * the frame the screen is drawn in (`u()` in ui/design.ts): the table is the same
+ * table on any glass, in either orientation, rather than a layout that holds
+ * still while its parts do not.
+ */
+/**
+ * A length the screen sets in CSS px rather than as a multiple of the frame's
+ * design px. A font size is only the one that is easiest to notice: a gap, a
+ * padding and a line box are lengths too, and a line box left at 28 sits its word
+ * low in a box that has shrunk.
+ */
+const FIXED_PX = /(?:font-size|line-height|gap|padding|margin|letter-spacing)[a-z-]*:[^;"]*\dpx/
+
+describe('the sizes on the table', () => {
+  it('are all multiples of one design px of the frame', () => {
+    // A length in px here would be a part that does not move when the rest does —
+    // a box, a gap, a line box as much as a word. The cards draw their rank in the
+    // units of their own viewBox — the card's size, which is itself a share of the
+    // frame — and a border is a hairline.
+    const streets: TableState[] = [
+      dealt,
+      { ...dealt, isTurn: true },
+      { ...dealt, isTurn: true, community: [{ rank: 12, suit: 's' }, { rank: 9, suit: 'h' }, { rank: 3, suit: 'h' }] },
+    ]
+    for (const state of streets) {
+      expect(html(state)).not.toMatch(FIXED_PX)
+    }
+    // …and every sheet a street can lay over it: the raise's, the move's, and the
+    // bust that takes the table away.
+    for (const props of [{ sheet: true }, { sheet: true, moveTo: 7 }, { busted: true }]) {
+      expect(html({ ...dealt, moveTo: props.moveTo ?? null }, props)).not.toMatch(FIXED_PX)
+    }
+  })
+
+  it('draws the turn, the badge row and the actions at that scale', () => {
+    const markup = html({ ...dealt, isTurn: true })
+    expect(markup).toContain('font-size:calc(var(--u) * 20)')
+    expect(markup).toContain('height:calc(var(--u) * 48)')
+    expect(markup).toContain('height:calc(var(--u) * 58)')
+  })
+})

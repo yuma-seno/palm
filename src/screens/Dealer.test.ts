@@ -1,8 +1,11 @@
 import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
-import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
+import { describe, expect, it } from 'vitest'
 import { BOARD_X, CARD_GAP, CARD_W, CARD_Y, Dealer } from './Dealer'
-import { CARD_RATIO } from '../dealerBoard'
+import { BOARD_W, CARD_RATIO, boardBox } from '../dealerBoard'
+import { FrameContext } from '../ui/Stage'
+import { DESIGN_FRAME, appFrame, frameUnit } from '../ui/frame'
+import type { Frame } from '../ui/frame'
 import type { DealerState } from '../game'
 
 /**
@@ -35,33 +38,27 @@ const state: DealerState = {
 
 const noop = () => undefined
 
-const render = (dealer: DealerState | null) =>
+/** The screen as it is drawn in a frame: the box `Stage` would have given it. */
+const render = (dealer: DealerState | null, frame: Frame = DESIGN_FRAME) =>
   renderToStaticMarkup(
-    createElement(Dealer, {
-      code: '7QF2',
-      state: dealer,
-      connection: 'open',
-      error: null,
-      onDeal: noop,
-      onReveal: noop,
-      onLeave: noop,
-    }),
+    createElement(
+      FrameContext.Provider,
+      { value: frame },
+      createElement(Dealer, {
+        code: '7QF2',
+        state: dealer,
+        connection: 'open',
+        error: null,
+        onDeal: noop,
+        onReveal: noop,
+        onLeave: noop,
+      }),
+    ),
   )
 
-// The board's box is measured from the viewport, and a screen drawn on the
-// server has none: these are the two numbers a phone lying on the table has.
-const landscape = {
-  innerWidth: 844,
-  innerHeight: 390,
-  location: { origin: 'https://palm.test' },
-  addEventListener: noop,
-  removeEventListener: noop,
-}
-// …and the two a phone held upright has, its board turned into them.
-const upright = { ...landscape, innerWidth: 390, innerHeight: 844 }
-
-beforeAll(() => vi.stubGlobal('window', landscape))
-afterAll(() => vi.unstubAllGlobals())
+// A screen drawn on the server has no window to read a board out of: the address
+// the QR carries is the one thing it needs.
+Object.assign(globalThis, { window: { location: { origin: 'https://palm.test' } } })
 
 /**
  * The dealer's board is the row a player's phone draws — five slots, the cards
@@ -71,6 +68,7 @@ afterAll(() => vi.unstubAllGlobals())
 describe('the dealer’s board', () => {
   it('draws the five slots, with the cards out and the rest dashed', () => {
     const markup = render(state)
+    expect(markup).toContain('border:1px dashed')
     expect(markup.match(/<svg width="140"/g)).toHaveLength(4)
     expect(markup.match(/border:1px dashed/g)).toHaveLength(1)
   })
@@ -126,57 +124,129 @@ describe('the room the cards have', () => {
     expect(CARD_Y + CARD_W * CARD_RATIO).toBeLessThan(390 - 6 - 44)
     expect(CARD_Y).toBeGreaterThanOrEqual(56 + 58)
   })
+
+  it('draws a card and its slot in the same design px, on any frame', () => {
+    // The board's box keeps the design's 844 x 390, so the frame's unit is the
+    // board's own design px: a card is CARD_W of them wide and its slot is placed
+    // CARD_W + CARD_GAP from the last in the same measure. A box stretched to the
+    // frame would put the two on different scales — 152 apart with cards 118.8
+    // wide on a 331x844 frame, gaps of 33 where the design has 12.
+    const small = appFrame(320, 568)
+    const box = boardBox(small.width, small.height)
+    expect(box.width / BOARD_W).toBeCloseTo(frameUnit(small))
+    expect(render(state, small)).toContain(`<svg width="${CARD_W * frameUnit(small)}"`)
+  })
 })
 
 /**
- * Upright, the board lies landscape in a box with the viewport's two sides
- * swapped, and that box is pinned to the glass. The glass is the whole viewport
- * and not a screen with the notch's inset at its top (`.glass` in app.css), so
- * the middle the board turns about is the middle of the phone. The browser is
- * where the shift would show; what is pinned here is what it is given.
+ * The board lies landscape in the glass whatever the glass is. The frame this
+ * screen is drawn in is a phone held upright — turned on a glass that is
+ * landscape — so the board's own quarter turn is the other way there, and the
+ * two add up to none.
  */
 describe('the box the board lies in', () => {
-  it('is pinned to the glass when the phone is upright', () => {
-    vi.stubGlobal('window', upright)
-    try {
-      const markup = render(state)
-      const root = markup.slice(0, markup.indexOf('>') + 1)
-      expect(root).toMatch(/class="[^"]*\bglass\b/)
-      expect(root).toContain('position:fixed')
-      expect(root).toContain('width:844px')
-      expect(root).toContain('height:390px')
-    } finally {
-      vi.stubGlobal('window', landscape)
-    }
+  it('is the frame’s two sides swapped, pinned and turned, on an upright glass', () => {
+    const markup = render(state, appFrame(390, 844))
+    const root = markup.slice(0, markup.indexOf('>') + 1)
+    expect(root).toMatch(/class="[^"]*\bglass\b/)
+    expect(root).toContain('position:fixed')
+    expect(root).toContain('width:844px')
+    expect(root).toContain('height:390px')
+    expect(root).toContain('rotate(90deg)')
+  })
+
+  it('turns the other way when the frame is already turned', () => {
+    // 844x390 is the frame of a phone held sideways: the board's quarter turn
+    // goes back the way it came and the cards lie upright in the glass.
+    const markup = render(state, appFrame(844, 390))
+    const root = markup.slice(0, markup.indexOf('>') + 1)
+    expect(root).toContain('width:844px')
+    expect(root).toContain('height:390px')
+    expect(root).toContain('rotate(-90deg)')
   })
 })
 
 /**
  * The card the code is drawn on is the code plus a fixed band round it — 150
- * round 参加コード's 122, 56 round the 44 in the hand's corner — rather than a
- * share of the board, which comes out narrower than the 122 on a small phone and
- * wider than the design's band on a large screen.
+ * round 参加コード's 122, 56 round the 44 in the hand's corner — in design px of
+ * the board rather than as a share of it, which comes out narrower than the 122
+ * on a small phone and wider than the design's band on a large screen. Both the
+ * card and the code on it are drawn at the frame's scale, so the band round the
+ * code is the band whatever size the screen is.
  */
 describe('the card the code is drawn on', () => {
-  const waitAt = (width: number, height: number) => {
-    vi.stubGlobal('window', { ...landscape, innerWidth: width, innerHeight: height })
-    try {
-      return render(null)
-    } finally {
-      vi.stubGlobal('window', landscape)
-    }
-  }
+  const waiting: DealerState = { ...state, phase: 'waiting', hand: 0, community: [], canDeal: true, players: [] }
 
-  it('keeps the code inside it on a phone too small for the design’s box', () => {
-    // Upright, and turned into a box 667 wide where the design drew 844.
-    expect(waitAt(375, 667)).toContain('width:150px;height:150px')
+  it('keeps the code inside a card of the design’s band', () => {
+    // 122 of code and 14 a side of card: the card is drawn round the code rather
+    // than from a share of the board (the QR itself is a picture and needs a
+    // browser to draw it, so what is asserted here is the card it goes on).
+    const markup = render(null)
+    expect(markup).toContain('width:150px;height:150px')
+    expect(122 + 14 * 2).toBe(150)
   })
 
-  it('adds no more than that band on a screen larger than the design’s box', () => {
-    expect(waitAt(1280, 720)).toContain('width:150px;height:150px')
+  it('scales the card and the code on it together, on any frame', () => {
+    // The smallest glass the screen has to hold: 320x568 is squarer than the
+    // design, so its frame gives up width (see `appFrame`) and every design px
+    // of it is worth 0.67 of the glass's.
+    const unit = frameUnit(appFrame(320, 568))
+    const qrCard = 122 + 14 * 2
+    const markup = render(waiting, appFrame(320, 568))
+    expect(markup).toContain(`width:${qrCard * unit}px;height:${qrCard * unit}px`)
+    // The card is smaller than the design's, and the code on it is smaller by
+    // the same fraction: 122 design px of it are what the card holds.
+    expect(qrCard * unit).toBeLessThan(qrCard)
+    expect((122 * unit) / (qrCard * unit)).toBeCloseTo(122 / qrCard)
   })
 
   it('leaves the hand’s corner card the same band round its code', () => {
+    // 44 of code and 6 a side: the same rule at the corner's size.
     expect(render(state)).toContain('width:56px;height:56px')
+    expect(44 + 6 * 2).toBe(56)
+  })
+})
+
+/**
+ * Nothing on this screen is a fixed px: every size is a multiple of the frame's
+ * own design px (`u()` in ui/design.ts), so the picture is the same picture at
+ * every size and in either orientation. A px left in would be a part that does
+ * not move when the rest of the screen does.
+ */
+/**
+ * A length the screen sets in CSS px rather than as a multiple of the frame's
+ * design px. A font size is only the one that is easiest to notice: a gap, a
+ * padding and a line box are lengths too, and a line box left at 28 sits its word
+ * low in a box that has shrunk.
+ *
+ * Widths and heights are left out: the two that are px by construction are the
+ * box the board lies in, which is the frame's own two sides, and the slot of an
+ * empty one, which is the measured card — the card's own size is asserted above,
+ * and the QR plate's own in `SeatWait.test.ts`.
+ */
+const FIXED_PX = /(?:font-size|line-height|gap|padding|margin|letter-spacing)[a-z-]*:[^;"]*\dpx/
+
+describe('the sizes on the dealer’s screen', () => {
+  it('are all multiples of one design px of the frame', () => {
+    // Nothing on the screen is a length in px — not a word, not a card, not a gap.
+    // The card faces draw their rank in the units of their own viewBox, which is
+    // the card's size, not the screen's; a border is a hairline and stays one; and
+    // the box the board is drawn in is the frame's own two sides, which is px in
+    // the frame's own measure (`the box the board lies in` above).
+    for (const markup of [render(state), render(null)]) {
+      expect(markup).not.toMatch(FIXED_PX)
+    }
+    // The code the room is joined by on the waiting screen, and the pot on the
+    // board: the two numbers this screen is read for, both a multiple of it.
+    const waiting = render(null)
+    expect(waiting).toContain('font-size:calc(var(--u) * 64)')
+    expect(waiting).toContain('font-size:calc(var(--u) * 9.5)')
+    expect(render(state)).toContain('font-size:calc(var(--u) * 58)')
+  })
+
+  it('draws the move pill and the QR card at that same scale', () => {
+    const markup = render(state)
+    expect(markup).toContain('height:calc(var(--u) * 44)')
+    expect(markup).toContain('border-radius:calc(var(--u) * 22)')
   })
 })

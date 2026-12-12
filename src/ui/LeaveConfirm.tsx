@@ -1,8 +1,9 @@
 import type { CSSProperties } from 'react'
 import { useState } from 'react'
+import { u } from './design'
 
 /** The second line under a question: what the next tap does, or what it costs. */
-const NOTE: CSSProperties = { fontSize: 11, letterSpacing: '0.02em', color: 'var(--fg-50)' }
+const NOTE: CSSProperties = { fontSize: u(11), letterSpacing: '0.02em', color: 'var(--fg-50)' }
 
 /**
  * The way out of a room, in one place: 04 offers it, 09 offers it, and so does
@@ -62,15 +63,15 @@ export function LeaveConfirm({
         type="button"
         onClick={() => (asking ? onLeave() : setAsking(true))}
         style={{
-          minWidth: 44,
-          minHeight: 44,
-          padding: '10px 16px',
+          minWidth: u(44),
+          minHeight: u(44),
+          padding: `${u(10)} ${u(16)}`,
           display: 'flex',
           flexDirection: 'column',
           alignItems: 'center',
           justifyContent: 'center',
-          gap: 2,
-          fontSize: 13,
+          gap: u(2),
+          fontSize: u(13),
           lineHeight: 1.5,
           letterSpacing: '0.04em',
           color: asking ? 'var(--fg-64)' : 'var(--fg-50)',

@@ -101,29 +101,53 @@ button {
   -webkit-touch-callout: none;
 }
 
-/* The notch and the status bar are the top of the glass, not the top of the
-   screen: one inset here puts every screen under them, and the same room comes
+/* The glass, and the frame every screen is drawn in (ui/frame.ts, ui/Stage.tsx).
+   The notch and the status bar are the top of the glass, not the top of the
+   frame: one inset here puts every screen under them, and the same room comes
    off the height so nothing is pushed off the bottom. `env()` is 0 where there
-   is no notch, and then this is the box it was.
+   is no notch, and then this is the box it was (designs/144).
 
-   `y()` is a share of this box, so on a notched phone every screen draws itself
-   into the shorter one: the picture keeps its shape and shrinks with the inset
-   (designs/144). */
+   The frame is a box of the design's own 390 x 844 — turned when the glass is
+   landscape, so the glass's longer side is its height — sized in px by `Stage`
+   from what the stage measures and pinned to the middle of it. A screen is drawn
+   in that box and nowhere else, which is what keeps the picture the picture at
+   every size and in either orientation. */
+.stage {
+  position: fixed;
+  inset: 0;
+  padding-top: var(--safe-top);
+  overflow: hidden;
+}
+
+/* What is left of the glass under the notch: the frame is centred in this, so on
+   a notched phone the picture shrinks into the shorter box (designs/144). */
+.fit {
+  position: relative;
+  width: 100%;
+  height: 100%;
+}
+
+.frame {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform-origin: center;
+}
+
+/* One screen, filling the frame: `x()`, `y()` and `u()` are all measured from
+   this box, so its size is the design's, not the glass's. */
 .screen {
   position: relative;
   width: 100%;
-  height: calc(100dvh - var(--safe-top));
-  margin-top: var(--safe-top);
+  height: 100%;
   overflow: hidden;
   isolation: isolate;
 }
 
-/* The dealer's board is measured against the glass, not against a screen with a
-   bar across its top: `boardBox()` takes the viewport's two sides and a turned
-   board is fixed to the glass, so an inset would move it off the middle it
-   turns about. This screen is the whole viewport and keeps the box it had. */
+/* The dealer's board is fixed to the frame and turned inside it (see `boardStyle`
+   in screens/Dealer.tsx), so it keeps the whole box it is given. */
 .glass {
-  height: 100dvh;
+  height: 100%;
   margin-top: 0;
 }
 
@@ -219,6 +243,47 @@ button {
   from {
     opacity: 0;
     transform: translateY(14px);
+  }
+}
+
+/* ボード (issue #226): a street's cards are laid on the table one at a time. The
+   card comes down from just above the row — a card's own height and 24 of air,
+   which is the same drop at 140px on the dealer's board and at 62 on a phone —
+   and is paper rather than a hole by the time it is half way down. It is face
+   down when it lands; the turn that follows is `flipStyle`'s. */
+@keyframes board-deal {
+  from {
+    opacity: 0;
+    transform: translateY(calc(-100% - var(--u) * 24)) scale(0.94);
+  }
+  55% {
+    opacity: 1;
+  }
+}
+
+/* 花吹雪 (issue #226): a petal falls the whole height of the glass, so it passes
+   the screen rather than landing on it, and drifts across the width on the way —
+   out one way by the middle of the fall and back the other by the end, which is
+   what tells two petals apart. The spin is the petal's own, so no two of them
+   turn together. */
+@keyframes petal {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, -14vh, 0) rotate(var(--spin));
+  }
+  10% {
+    opacity: var(--o);
+  }
+  55% {
+    opacity: var(--o);
+    transform: translate3d(var(--drift), 46vh, 0) rotate(calc(var(--spin) + 190deg));
+  }
+  88% {
+    opacity: var(--o);
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(calc(var(--drift) * -0.6), 112vh, 0) rotate(calc(var(--spin) + 400deg));
   }
 }
 

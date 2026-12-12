@@ -1,6 +1,7 @@
-import { useState, useSyncExternalStore } from 'react'
+import { useState } from 'react'
 import { CardBack, CardFace } from '../ui/Card'
-import { DESIGN_W, y } from '../ui/design'
+import { useUnit } from '../ui/Stage'
+import { DESIGN_W, u, y } from '../ui/design'
 import { usePrefersReducedMotion } from '../ui/usePrefersReducedMotion'
 import type { Card } from '../game'
 import { DECK_CY, dealStyle, flipStyle, timings } from './motion'
@@ -16,30 +17,6 @@ const HAND_CY = rest.top + (rest.card * 1.44) / 2
 
 /** How far a dealt card falls: from the deck on the felt to the hand. */
 const FALL = HAND_CY - DECK_CY
-
-/**
- * The glass, as it is now. The lifted pair is the room the odds card leaves, and
- * the odds card is a fixed 152 from a fixed 12 — so what is left is the screen's
- * own width, not the design's. A phone turned or a bar sliding away changes it,
- * and the pair has to sit in the room that is there rather than the room the
- * mock was drawn in.
- */
-const subscribeWidth = (onChange: () => void) => {
-  window.addEventListener('resize', onChange)
-  window.addEventListener('orientationchange', onChange)
-  return () => {
-    window.removeEventListener('resize', onChange)
-    window.removeEventListener('orientationchange', onChange)
-  }
-}
-
-/**
- * The third answer is for a render with no window — a screen written out as
- * markup, as `Table.test.ts` does — where the design's own width is the only one
- * there is.
- */
-const useViewportWidth = (): number =>
-  useSyncExternalStore(subscribeWidth, () => window.innerWidth, () => DESIGN_W)
 
 /**
  * Your two cards, side by side and named in the corner they are read from.
@@ -82,8 +59,10 @@ export function Hand({
   const peeking = fixed === true || holding
   const still = usePrefersReducedMotion()
   const m = timings(still)
-  const width = useViewportWidth()
-  const hand = handAt(peeking, width)
+  // The hand is laid out in design px and drawn at the frame's scale: the pair is
+  // always the same share of the screen, whichever glass the screen is on.
+  const unit = useUnit()
+  const hand = handAt(peeking)
 
   if (folded) {
     return (
@@ -94,7 +73,7 @@ export function Hand({
           right: 0,
           top: y(HAND_CY - 10),
           textAlign: 'center',
-          fontSize: 13,
+          fontSize: u(13),
           letterSpacing: '0.18em',
           textIndent: '0.18em',
           color: 'var(--fg-50)',
@@ -116,7 +95,7 @@ export function Hand({
     onPeek(false)
   }
 
-  const flip = flipStyle(peeking, m)
+  const flip = flipStyle(peeking, m.flip.half)
 
   return (
     <div
@@ -133,11 +112,11 @@ export function Hand({
         left: '50%',
         // The pair slides over to make room for the odds while the face turns,
         // in the same 160ms, so the screen moves as one thing.
-        marginLeft: hand.left - width / 2,
+        marginLeft: u(hand.left - DESIGN_W / 2),
         transition: still ? undefined : `margin-left ${SLIDE}ms cubic-bezier(0.2, 0, 0, 1)`,
         top: y(hand.top),
-        width: hand.total,
-        height: hand.card * 1.44,
+        width: hand.total * unit,
+        height: hand.card * 1.44 * unit,
       }}
     >
       {cards.map((card, index) => (
@@ -147,24 +126,24 @@ export function Hand({
           key={index}
           style={{
             position: 'absolute',
-            left: index * hand.step,
+            left: index * hand.step * unit,
             top: 0,
-            width: hand.card,
-            height: hand.card * 1.44,
+            width: hand.card * unit,
+            height: hand.card * 1.44 * unit,
             // The first card is the left one, and the left one is on top.
             zIndex: cards.length - index,
             filter: 'drop-shadow(0 8px 18px rgba(0, 0, 0, 0.55))',
             // The turn is seen from this far, in px: the card stands up as the
             // back goes rather than shrinking flat.
-            perspective: 900,
+            perspective: u(900),
             ...(dealStyle(index, m, FALL) ?? {}),
           }}
         >
           <div style={flip.back}>
-            <CardBack width={hand.card} dim={dimmed ? 0.45 : 1} />
+            <CardBack width={hand.card * unit} dim={dimmed ? 0.45 : 1} />
           </div>
           <div style={flip.face}>
-            <CardFace rank={card.rank} suit={card.suit} width={hand.card} />
+            <CardFace rank={card.rank} suit={card.suit} width={hand.card * unit} />
           </div>
         </div>
       ))}

@@ -4,7 +4,6 @@ import { LeaveConfirm } from '../ui/LeaveConfirm'
 import { LiveEdge } from '../ui/LiveEdge'
 import { RoomCode } from '../ui/RoomCode'
 import { x, y } from '../ui/design'
-import { enterFullscreenOnce } from '../fullscreenOnce'
 import { formatAmount, type TableState } from '../game'
 
 /**
@@ -43,7 +42,7 @@ export function SeatSelect({
   const full = state.taken.every(Boolean)
 
   return (
-    <div className="screen" onPointerDown={enterFullscreenOnce}>
+    <div className="screen">
       <LiveEdge on={false} />
 
       <div
