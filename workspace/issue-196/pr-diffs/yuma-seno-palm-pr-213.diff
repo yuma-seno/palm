@@ -1,0 +1,714 @@
+diff --git a/README.md b/README.md
+index 0a59f6f7..960125ab 100644
+--- a/README.md
++++ b/README.md
+@@ -56,7 +56,7 @@ npm run dev        # http://localhost:5173/
+ 
+ 対局画面（`/r/<code>`）とディーラー画面（`/r/<code>/dealer`）はブラウザの戻るで抜けません。ルームに入ったときに履歴へ自分の URL をもう 1 つ積み、`popstate` で戻ってきたらそれを積み直します（規則は `src/backGuard.ts`、履歴を触るのは `src/router.ts` の `useRoomBackGuard`）。積み直すとき戻った先の履歴は捨てられるので、戻るを連打しても履歴は増えません。iOS Safari のエッジスワイプも Android の戻るも `popstate` として届くため、同じように留まります。出るのはアプリの中の操作（ショーダウンの「退室する」、ディーラー画面の「解散」、着席待ちの退出）だけで、これらは今までどおり `go(path.home)` で出ます。他の画面の戻るは変わりません。
+ 
+-ディーラーのアカウントも共有リンク `/r/<code>` からそのまま席に着けます。役割はアカウントではなく接続ごとに決まるので、ディーラー画面は同じ人が開いても `view=dealer` を付けた別の接続として卓を受け取ります。席に着いたディーラーの対局画面には、ボードと同じ「配る」「場を開く」が出ます（他のプレイヤーの画面には出ません。文言と出し分けは `src/dealerMove.ts`）。
++ディーラーのアカウントも共有リンク `/r/<code>` からそのまま席に着けます。役割はアカウントではなく接続ごとに決まるので、ディーラー画面は同じ人が開いても `view=dealer` を付けた別の接続として卓を受け取ります。席に着いたディーラーの対局画面には、ボードと同じ「配る」「場を開く」が出ます（他のプレイヤーの画面には出ません。文言と出し分けは `src/dealerMove.ts`）。ディーラーのいないルームには配る人がいないので、ルームが自分で配らない最初のハンドの「配る」だけが、着席している全員の画面に出ます（`game/engine.ts` の `startsFirstHand`）。
+ 
+ ### 操作
+ 
+@@ -152,11 +152,11 @@ printf 'AUTH_SECRET=%s\n' "$(openssl rand -hex 32)" > .dev.vars
+ - 離席と復席は `{"type":"away","away":true}` と `{"type":"away","away":false}` です。席とチップはそのまま残り、離席中に配られるハンドには配られません。離席できるのは手を持っていないとき（配られていない・フォールドした・オールイン）だけで、手を持ったまま送ると `in_hand` で断られます。復席した席はビッグブラインドが回ってくるまで配られず、そのあいだ `state` の `waitingForBigBlind` が `true` です。離席中に `action` を送ると `not_your_turn` で断られます（ルール側でも、離席した席の番は来ません）
+ - 席の移動は `{"type":"move","seat":3}` です。空席ならいつでも受け付け、ハンドが動いていないあいだはその場で移り、動いていれば次のハンドを配る直前に移ります。受付の答えは本人に `{"type":"move","status":"applied"|"pending","from":0,"to":3}` で届き、適用されたことは全員に `{"type":"move_applied","from":0,"to":3}`、保留が取りやめになったことは本人に `{"type":"move_cancelled","from":0,"to":3,"code":"seat_taken"}` が届きます。埋まっている席は `seat_taken`、範囲外は `seat_out_of_range` で断ります
+ - 保留中の移動は `{"type":"move","seat":null}` で取りやめます。seat を省いた場合は範囲外として断るので、取りやめは `null` を明示します。取りやめは席を動かさないので、全員に状態が送り直されるだけです（`state` の `moveTo` が `null` になる）。保留が無いときに送っても断りません
+-- ディーラーの操作は 3 つです。`{"type":"dealer","action":"deal"}` でハンドを配り、`{"type":"dealer","action":"reveal"}` でベットが締まったストリート（フロップ・ターン・リバー）を開き、`{"type":"dealer","action":"close"}` で卓をお開きにします。お開きでは全員に `{"type":"room_closed"}` が届いたあと接続が閉じ、そのコードはもうルームになりません（同じコードへの接続にも `room_closed` が返ります）。権限は接続ではなくアカウントで決まるので、席に着いたディーラーの接続からも送れます。ディーラーありのルームは deal と reveal を自分でも行うので（下記）、手で送るのは役で勝負した手のあとの `deal` だけです。ディーラー以外が送ると `{"type":"error","code":"not_dealer"}` で、状態は変わりません
++- ディーラーの操作は 3 つです。`{"type":"dealer","action":"deal"}` でハンドを配り、`{"type":"dealer","action":"reveal"}` でベットが締まったストリート（フロップ・ターン・リバー）を開き、`{"type":"dealer","action":"close"}` で卓をお開きにします。お開きでは全員に `{"type":"room_closed"}` が届いたあと接続が閉じ、そのコードはもうルームになりません（同じコードへの接続にも `room_closed` が返ります）。権限は接続ではなくアカウントで決まるので、席に着いたディーラーの接続からも送れます。ルームの最初のハンドはどちらのモードでもルームが自分では配らないので、手で送る `deal` はその 1 手と、役で勝負した手のあとの `deal` です。ディーラーのいないルームでは最初のハンドの `deal` だけが着席しているプレイヤーから送れます（`reveal` と `close` は送れません）。それ以外が送ると `{"type":"error","code":"not_dealer"}` で、状態は変わりません
+ - 退室は `{"type":"leave"}`。socket をただ閉じるのは切断で、席は再接続のために残りますが、`leave` は席を返します。ハンドの途中で退室するとフォールド扱いになり、すでにポットへ入れたチップは残り、ハンドが決着したところで席が消えます。着席者が 1 人だけの卓には次のハンドが配られません
+ - 不正なアクションには `{"type":"error","code":"..."}` が返り、状態は変わりません
+ - 状態が変わるたび、各クライアントへ自分用に絞ったスナップショットが届きます。プレイヤーに他人の手札が届くことはありません。盤面（コミュニティカード）は卓で全員が読める公開情報なので、プレイヤーの state にも**開いた分だけ**が載り、ディーラーの `dealer_state` も同じく開いた分だけを運びます（開かれていないカードは誰にも届きません）
+-- state は画面がそのまま描くのに要るものを運びます。`smallBlind`・`bigBlind` はルームの設定、`seats` は席数、`hasDealer` はこの部屋にディーラーがいるかどうか（いる部屋では次のハンドを配るのがルーム自身かディーラーのボタンなので、ショーダウンは待ち時間を数えません）、`dealer` はその席のプレイヤーがルームのディーラーであるときだけ `{ canDeal, canReveal }` が入り（他の席では `null`）、`minBet` はこのラウンドで出せる最小の合計額、`handName` はショーダウンでの自分の役、`delta` はそのハンドで自分のスタックがどう動いたか、`away` は自分が離席中かどうか、`waitingForBigBlind` は復席してビッグブラインドを待っているかどうか、`canAway` はいま離席できるかどうか、`moveTo` は保留中の移動先（なければ `null`）です。`dealer_state` はそれに加えて `hand`・`awaitingReveal`（開くのを待っている）・`canDeal`（配れる人数がそろっている）・`wentToShowdown`（そのハンドが役で勝負して終わったか）・各席の `stack`/`bet`/`totalBet` を運びます
++- state は画面がそのまま描くのに要るものを運びます。`smallBlind`・`bigBlind` はルームの設定、`seats` は席数、`hasDealer` はこの部屋にディーラーがいるかどうか（いる部屋では次のハンドを配るのがルーム自身かディーラーのボタンなので、ショーダウンは待ち時間を数えません）、`dealer` はその接続が手で動かせる手が入り（無ければ `null`）— ルームのディーラーと、ディーラーがいないルームで最初のハンドを配れる着席者だけです、`minBet` はこのラウンドで出せる最小の合計額、`handName` はショーダウンでの自分の役、`delta` はそのハンドで自分のスタックがどう動いたか、`away` は自分が離席中かどうか、`waitingForBigBlind` は復席してビッグブラインドを待っているかどうか、`canAway` はいま離席できるかどうか、`moveTo` は保留中の移動先（なければ `null`）です。`dealer_state` はそれに加えて `hand`・`awaitingReveal`（開くのを待っている）・`canDeal`（配れる人数がそろっている）・`wentToShowdown`（そのハンドが役で勝負して終わったか）・各席の `stack`/`bet`/`totalBet` を運びます
+ 
+ ```js
+ // ブラウザのコンソールで（token は /api/auth/*/verify が返したもの）
+@@ -170,13 +170,13 @@ Worker は検証に通ったリクエストへ `X-User-Id` ヘッダを付けて
+ 
+ 画面側は `src/room.ts` がこの socket を張ります。切断は 500ms から倍々で 8 秒頭打ちの間隔で繋ぎ直し、繋がったら `join` を送り直します（state は毎回まるごと来るので、取りこぼしの再生はしません）。
+ 
+-ブラインド・アンティ・席数は `POST /api/rooms` で決まり、以後そのルームの state が `smallBlind`・`bigBlind`・`ante` として運びます（API を通さずに開いたルームは既定の 10/20・アンティなし・10 席で始まります）。アプリが作るルームは 2/5・ビッグブラインドのアンティ 5・10 席です（`src/App.tsx`）。アンティはビッグブラインドがブラインドの前に払うポットの金で、コールすべき額ではありません（`game/engine.ts`）。`POST /api/rooms` で作ったルームは作った人がディーラーで、ディーラーのいないルームは今までどおり、2 人以上そろってから最後の変化が 5 秒続くと次のハンドが自動で始まります。
++ブラインド・アンティ・席数は `POST /api/rooms` で決まり、以後そのルームの state が `smallBlind`・`bigBlind`・`ante` として運びます（API を通さずに開いたルームは既定の 10/20・アンティなし・10 席で始まります）。アプリが作るルームは 2/5・ビッグブラインドのアンティ 5・10 席です（`src/App.tsx`）。アンティはビッグブラインドがブラインドの前に払うポットの金で、コールすべき額ではありません（`game/engine.ts`）。`POST /api/rooms` で作ったルームは作った人がディーラーです。ルームの最初のハンドはどちらのモードでも自動では始まらず、ディーラーありならボード（席に着いたディーラーの画面でも）の「配る」、ディーラーなしなら着席しているプレイヤーの「配る」で始まります。そのあとは、ディーラーのいないルームは 2 人以上そろってから最後の変化が 5 秒続くと次のハンドが自動で始まり、ディーラーありのルームはフォールドで終わった手をルームが自分で配り、役で勝負した手だけディーラーが配ります。
+ 
+ ルームはアラームで自分を片づけます。最後の接続が切れてから 15 分たったルーム（切断しただけの席は再接続のために残るので、socket の有無で判断します）、または誰も何もしないまま 6 時間たったルームは、ハンドの途中でもお開きにしてストレージを消します。ディーラーが `close` したとき、退室で誰もいなくなったときも同じです。お開きになったルームのコードは使いません。
+ 
+ ### 開発用ギャラリー
+ 
+-`npm run dev` のあと `/dev/?s=05` を開くと、固定のデータで 1 画面ずつ出せます。使えるのは `01`・`01m`・`03`〜`09e`・`11`・`12`〜`12f`・`dealer`・`dealer-wait`・`dealer-reveal` で、`01m` はログイン後のトップ、`12` は成績（ハンドあり）、`12i` は i で開くシート、`12e` はその 0 ハンドの表示、`12f` は成績の読み込みに失敗した表示、`11` は対局後のアカウント誘導、`04a` は席を選ぶ画面、`04b` はBB待ちの着席待ち、`05` は対局画面（`06` は自分の番、`06n` はコール額 0 でチェックできる状態、`05a` は離席中の表示、`05f` はフォールドしたあと、`05m` は席の移動のシート、`05p` は移動を保留している対局画面、`05k` は離席を押せる対局画面）、`07` は手札をめくったところ（`07s` はリバーでストレートフラッシュ）、`08` はレイズシート、`09a` は離席したままハンドが終わったショーダウン、`09c` はショーダウンの退出確認中、`09d` はディーラー付きの部屋のショーダウン（次のハンドを待つバーが出ない）です。`04c`・`04w` は退出の確認中（`04w` はゲストが対局中に出るときの一文つき）、`04d`・`05r`・`09e` はディーラーのアカウントが席に着いている画面（着席待ちの「配る」、場を開くの待ち、ショーダウンの「次のハンドを配る」）、`dealer`・`dealer-wait`・`dealer-reveal` はディーラー画面の 3 状態（配ったあと、参加コードを出しているところ、場を開くの待ち）で、こちらは窓を横向きにすると出ます。開発ビルドにだけ入り、`vite build` の成果物には入りません。デザインのモックと同じセーフエリア（上 59px / 下 34px）を当ててあるので、スクリーンショットの比較に使えます。
++`npm run dev` のあと `/dev/?s=05` を開くと、固定のデータで 1 画面ずつ出せます。使えるのは `01`・`01m`・`03`〜`09e`・`11`・`12`〜`12f`・`dealer`・`dealer-wait`・`dealer-reveal` で、`01m` はログイン後のトップ、`12` は成績（ハンドあり）、`12i` は i で開くシート、`12e` はその 0 ハンドの表示、`12f` は成績の読み込みに失敗した表示、`11` は対局後のアカウント誘導、`04a` は席を選ぶ画面、`04b` はBB待ちの着席待ち、`05` は対局画面（`06` は自分の番、`06n` はコール額 0 でチェックできる状態、`05a` は離席中の表示、`05f` はフォールドしたあと、`05m` は席の移動のシート、`05p` は移動を保留している対局画面、`05k` は離席を押せる対局画面）、`07` は手札をめくったところ（`07s` はリバーでストレートフラッシュ）、`08` はレイズシート、`09a` は離席したままハンドが終わったショーダウン、`09c` はショーダウンの退出確認中、`09d` はディーラー付きの部屋のショーダウン（次のハンドを待つバーが出ない）です。`04c`・`04w` は退出の確認中（`04w` はゲストが対局中に出るときの一文つき）、`04d`・`05r`・`09e` はディーラーのアカウントが席に着いている画面（着席待ちの「配る」、場を開くの待ち、ショーダウンの「次のハンドを配る」）、`04e` はディーラーのいないルームの着席待ちで最初のハンドの「配る」が出ている画面、`dealer`・`dealer-wait`・`dealer-reveal` はディーラー画面の 3 状態（配ったあと、参加コードを出しているところ、場を開くの待ち）で、こちらは窓を横向きにすると出ます。開発ビルドにだけ入り、`vite build` の成果物には入りません。デザインのモックと同じセーフエリア（上 59px / 下 34px）を当ててあるので、スクリーンショットの比較に使えます。
+ 
+ ### オフライン
+ 
+diff --git a/game/engine.ts b/game/engine.ts
+index 4b2fe470..550c87c4 100644
+--- a/game/engine.ts
++++ b/game/engine.ts
+@@ -248,6 +248,31 @@ export function canDeal(game: Game): boolean {
+   return game.players.filter((player) => player.stack > 0 && !player.away).length >= MIN_PLAYERS
+ }
+ 
++/**
++ * Whether the room deals the hand in front of it itself, without anybody asking.
++ *
++ * The first hand is never one of them: a room is made for people to gather at,
++ * and the deal that starts the play waits for a person — the dealer, or in a
++ * room with no dealer a seat, as `startsFirstHand` says. After it, a hand the
++ * showdown decided is the dealer's to deal again, which is the one the table
++ * waits on a button for; a room nobody owns has no button, so it deals itself
++ * whatever ended the hand.
++ */
++export function dealsItself(game: Game): boolean {
++  if (game.hand === 0) return false
++  return canDeal(game) && (game.dealer === null || !game.wentToShowdown)
++}
++
++/**
++ * Whether this player deals the first hand of the table by hand. Every room's
++ * first hand waits for a person: a room with a dealer for that dealer, and a
++ * room with none — where there is no dealer to be — for any seat. It is the one
++ * deal a seat holds, and the one hand `dealsItself` never deals.
++ */
++export function startsFirstHand(game: Game, player: Player | null): boolean {
++  return game.dealer === null && game.hand === 0 && player !== null
++}
++
+ export function joinSeat(game: Game, seat: number, playerId: string | null): Outcome {
+   if (!Number.isInteger(seat) || seat < 0 || seat >= game.seats) {
+     return { ok: false, code: 'seat_out_of_range' }
+@@ -610,11 +635,13 @@ export interface ClientState {
+    */
+   hasDealer: boolean
+   /**
+-   * The dealer's two moves, filled in for the one seat that is the room's dealer
+-   * and null for every other. The dealer may sit down, and the screen it plays
+-   * on then offers what its other screen does — the same account either way.
+-   * Both flags are public facts (whether a hand may be dealt, and whether a
+-   * street waits to be opened), so no seat learns anything the table hides.
++   * The moves this connection may make by hand, or null when it makes none. The
++   * room's dealer is offered both; in a room with no dealer the first hand — the
++   * one the room does not deal itself — is offered to every seat, and the deal is
++   * the only half of them a seat is offered. The dealer may sit down, and the
++   * screen it plays on then offers what its other screen does. Both flags are
++   * public facts (whether a hand may be dealt, and whether a street waits to be
++   * opened), so no seat learns anything the table hides.
+    */
+   dealer: { canDeal: boolean; canReveal: boolean } | null
+   holeCards: Card[]
+@@ -707,8 +734,11 @@ export function viewFor(game: Game, seat: number | null): ClientState {
+   const player = seat === null ? null : playerAt(game, seat)
+   // The deal waits for a person in a room with a dealer, and that person may be
+   // in one of the seats: the seat holding the dealer's account is the one told
+-  // what the dealer may do, and no other seat is.
++  // what the dealer may do, and no other seat is. A room with no dealer has no
++  // such account, so the seats are told about the first hand instead — the one
++  // the room does not deal itself (`startsFirstHand`) — and about nothing else.
+   const dealing = player !== null && game.dealer !== null && player.playerId === game.dealer
++  const starting = startsFirstHand(game, player)
+   return {
+     roomId: game.roomId,
+     phase: game.phase,
+@@ -716,7 +746,10 @@ export function viewFor(game: Game, seat: number | null): ClientState {
+     seats: game.seats,
+     taken: Array.from({ length: game.seats }, (_, index) => playerAt(game, index) !== null),
+     hasDealer: game.dealer !== null,
+-    dealer: dealing ? { canDeal: canDeal(game), canReveal: game.awaitingReveal } : null,
++    dealer:
++      dealing || starting
++        ? { canDeal: canDeal(game), canReveal: dealing && game.awaitingReveal }
++        : null,
+     holeCards: player === null ? [] : [...player.hole],
+     community: [...game.community],
+     stack: player === null ? 0 : player.stack,
+@@ -788,9 +821,9 @@ export interface DealerState {
+   /** Whether there is a hand to deal: what the dealer's "deal" is offered on. */
+   canDeal: boolean
+   /**
+-   * The hand on the table was decided by comparing hands. Every other hand is
+-   * dealt again by the room itself, so this is what the dealer's "next hand"
+-   * button is offered on.
++   * The hand on the table was decided by comparing hands. Every hand after a
++   * showdown is the dealer's to deal by hand, and every other one is dealt again
++   * by the room itself — beside the room's first, which nobody deals for it.
+    */
+   wentToShowdown: boolean
+   players: DealerSeat[]
+diff --git a/game/view.test.ts b/game/view.test.ts
+index 586e8364..6dd8cbd4 100644
+--- a/game/view.test.ts
++++ b/game/view.test.ts
+@@ -250,17 +250,25 @@ describe('the state a client is sent', () => {
+     expect(body).not.toContain('host')
+   })
+ 
+-  it('offers no dealer’s moves at a dealerless table, even to the identity that made it', () => {
+-    // The creator of a dealerless room sits down like anybody else, and its
+-    // phone is offered nothing: the room has no dealer to be one.
++  it('offers the first deal at a dealerless table, and no dealer’s move after it', () => {
++    // A dealerless room has no dealer to be, so the room's first hand — the one
++    // it does not deal itself — is offered to the seats in it, whoever made the
++    // room. The reveal is never a seat's, and neither is any hand after that one.
+     const game = createGame({ roomId: 'room', mode: 'dealerless', dealer: 'host' })
+     const host = joinSeat(game, 0, 'host')
+     if (!host.ok) throw new Error(host.code)
+     const player = joinSeat(host.game, 1, 'player-1')
+     if (!player.ok) throw new Error(player.code)
+ 
+-    expect(viewFor(player.game, 0)).toMatchObject({ hasDealer: false, dealer: null })
+-    expect(viewFor(player.game, 1).dealer).toBeNull()
++    expect(viewFor(player.game, 0)).toMatchObject({
++      hasDealer: false,
++      dealer: { canDeal: true, canReveal: false },
++    })
++    expect(viewFor(player.game, 1).dealer).toEqual({ canDeal: true, canReveal: false })
++
++    const dealt = startHand(player.game, lowRandom)
++    expect(viewFor(dealt, 0).dealer).toBeNull()
++    expect(viewFor(dealt, 1).dealer).toBeNull()
+   })
+ 
+   it('offers the dealer’s moves to the dealer’s own seat and to no other', () => {
+diff --git a/src/dealerMove.test.ts b/src/dealerMove.test.ts
+index e011b820..6a915344 100644
+--- a/src/dealerMove.test.ts
++++ b/src/dealerMove.test.ts
+@@ -2,9 +2,9 @@ import { describe, expect, it } from 'vitest'
+ import { dealerMove } from './dealerMove'
+ 
+ describe('the dealer’s moves on a screen', () => {
+-  it('offers nothing to a player who is not the room’s dealer', () => {
+-    // `ClientState.dealer` is null for every other seat, whatever the table is
+-    // doing: those screens carry no deal and no reveal at all.
++  it('offers nothing to a seat the room gives no moves to', () => {
++    // `ClientState.dealer` is null for every seat the room offers nothing to,
++    // whatever the table is doing: those screens carry no deal and no reveal.
+     expect(dealerMove(null, 'waiting')).toBeNull()
+     expect(dealerMove(null, 'flop')).toBeNull()
+     expect(dealerMove(null, 'showdown')).toBeNull()
+diff --git a/src/dealerMove.ts b/src/dealerMove.ts
+index d4063a5d..a9292f21 100644
+--- a/src/dealerMove.ts
++++ b/src/dealerMove.ts
+@@ -1,11 +1,11 @@
+ /**
+  * The dealer's two moves, and the words the screens offer them with.
+  *
+- * One vocabulary for three places: the board (`screens/Dealer.tsx`), the phone
+- * that took the dealer's own seat (`screens/SeatWait`, `Showdown` and `Table`),
+- * and the wire (`room.ts` sends the same two names). They have to agree — it is
+- * the same hand being dealt from a smaller screen — so the choice of move and
+- * its label are made here rather than in each of them.
++ * One vocabulary for three places: the board (`screens/Dealer.tsx`), the phones
++ * that may make them (`screens/SeatWait`, `Showdown` and `Table`), and the wire
++ * (`room.ts` sends the same two names). They have to agree — it is the same hand
++ * being dealt from a smaller screen — so the choice of move and its label are
++ * made here rather than in each of them.
+  */
+ import type { Phase } from './game'
+ import type { DealerAction } from './room'
+@@ -20,7 +20,8 @@ export interface DealerMove {
+ /**
+  * What the dealer may do next, or null when there is nothing to do. `may` is
+  * either the player's own `dealer` field (`ClientState.dealer`, non-null for the
+- * one seat holding the room's account) or the board's `canDeal`/`awaitingReveal`,
++ * seats that may make these moves: the room's dealer, and any seat of a room with
++ * no dealer until its first hand is dealt) or the board's `canDeal`/`awaitingReveal`,
+  * which say the same two things.
+  *
+  * Opening a closed street comes before dealing the next hand: the hand in front
+diff --git a/src/dev/Gallery.tsx b/src/dev/Gallery.tsx
+index 7bd61701..ab86d79b 100644
+--- a/src/dev/Gallery.tsx
++++ b/src/dev/Gallery.tsx
+@@ -40,7 +40,8 @@ import type { PlayerStats } from '../../game/stats'
+  *
+  * 04d, 05r and 09e are the dealer's own phone: the same screens with the room's
+  * account in the seat, which is the one case the deal and the reveal are shown
+- * in at all.
++ * in a room that has a dealer. 04e is the other case: a room with no dealer, and
++ * the first hand — the one the room never deals itself — on a seat's screen.
+  *
+  * 02 and 02b are making a room (designs/142 §4): the two ways a table is run,
+  * once with the phone-only room chosen and once with the dealer's screen. 05b and
+@@ -295,6 +296,22 @@ const screens: Record<string, ReactNode> = {
+       onLeave={noop}
+     />
+   ),
++  // 04e is 04 in a room with no dealer, once two seats hold someone: the first
++  // hand is that table's own to start, so the pill 04d carries is here too — on
++  // a phone that has no dealer behind it.
++  '04e': (
++    <SeatWait
++      state={{
++        ...idle,
++        phase: 'waiting',
++        post: null,
++        toAct: null,
++        dealer: { canDeal: true, canReveal: false },
++      }}
++      {...dealerMoves}
++      onLeave={noop}
++    />
++  ),
+   '05': <Table state={playing} onAction={noop} {...dealerMoves} />,
+   // 05m is the sheet a seat is moved from (designs/134, palm-seat-move): the
+   // ring with the seat held as paper, the one asked for in 朱, and the one pill
+diff --git a/src/room.ts b/src/room.ts
+index 57169979..c4f40d99 100644
+--- a/src/room.ts
++++ b/src/room.ts
+@@ -2,7 +2,8 @@
+  * The room socket (#12's contract).
+  *
+  * Client to server: `join`, `move`, `action`, the player's `away` and `leave`,
+- * and the dealer's `dealer`. Server to client: `state` for a player and
++ * and the dealer's `dealer` — which a seat of a room with no dealer sends once,
++ * to deal that room's first hand. Server to client: `state` for a player and
+  * `dealer_state` for the room's creator, sent once immediately on connect and
+  * again after every change, plus `move_cancelled` for the one seat whose request
+  * the deal dropped, `error` and `room_closed`.
+@@ -15,6 +16,11 @@ import type { Action, DealerState, TableState } from './game'
+  * What a dealer may do: deal a hand, open the street the betting closed, or close
+  * the table. A dealer does not leave a seat — it never held one — so its way out
+  * is the table's: closing it tells every player and ends the room.
++ *
++ * A room with no dealer holds none of this, but the deal of its first hand: the
++ * room never deals that one for itself, so `deal` may come from any seat of a
++ * room with no dealer until the hand is out. `reveal` and `close` stay the
++ * dealer's.
+  */
+ export type DealerAction = 'deal' | 'reveal' | 'close'
+ 
+diff --git a/src/screens/SeatWait.test.ts b/src/screens/SeatWait.test.ts
+index 0651045e..c25a3f31 100644
+--- a/src/screens/SeatWait.test.ts
++++ b/src/screens/SeatWait.test.ts
+@@ -8,7 +8,7 @@ import type { TableState } from '../game'
+  * 04 — the seat that is waiting for the first hand (designs/111, palm-wait, and
+  * designs/134 for the seat that changed): the ring is now the way to another
+  * seat, and a seat that came back waits for the big blind. A dealerless room
+- * (designs/142 §4) starts itself instead.
++ * (designs/142 §4) has no dealer to start it, so its first hand is a seat's.
+  */
+ const waiting: TableState = {
+   roomId: '7QF2',
+@@ -79,15 +79,22 @@ describe('waiting for the deal', () => {
+     expect(html(waiting)).not.toContain('BBが回ると配られます')
+   })
+ 
+-  it('says when the room starts itself, and it is not when every seat is filled', () => {
++  it('offers the first deal to a seat, rather than starting the room itself', () => {
+     // designs/142 §4: a dealerless room has nobody to wait on, so naming one
+-    // would be a promise the room does not keep. The promise it does keep is the
+-    // engine's own — two seats with someone in them — and this room has ten, so a
+-    // line that waited for all ten would never come true.
+-    const markup = html(waiting)
+-    expect(markup).toContain('2 人そろうと自動ではじまります')
+-    expect(markup).not.toContain('全員そろうと')
+-    expect(markup).not.toContain('ディーラーがはじめるのを待っています')
++    // would be a promise the room does not keep. It does not start itself
++    // either — the table's first hand is a seat's — so the offer is the same one
++    // the dealer's phone gets, on a room that has no dealer at all.
++    expect(html(waiting)).not.toContain('配る')
++    expect(html(waiting)).not.toContain('自動で')
++    expect(html(waiting)).toContain('2 人からはじめられます')
++    expect(html(waiting)).not.toContain('ディーラーがはじめるのを待っています')
++
++    // Two seats with someone in them is what makes it dealable — the engine's
++    // own count (`canDeal`), and not every one of the ten this room has.
++    const offered = html({ ...waiting, dealer: { canDeal: true, canReveal: false } })
++    expect(offered).toContain('あなたが配ります')
++    expect(offered).toContain('配る')
++    expect(offered).not.toContain('全員そろうと')
+   })
+ 
+   it('still waits for the person who holds the dealer', () => {
+diff --git a/src/screens/SeatWait.tsx b/src/screens/SeatWait.tsx
+index fa1fc8d2..16ffa1f7 100644
+--- a/src/screens/SeatWait.tsx
++++ b/src/screens/SeatWait.tsx
+@@ -14,8 +14,10 @@ import { MIN_PLAYERS, type TableState } from '../game'
+  * screen that says you are in the room is the same picture as the one that put
+  * you there.
+  *
+- * The dealer's own phone deals from here too: a waiting hand is on this screen,
+- * so this is where the deal button belongs for the one seat that may start it.
++ * The first hand is dealt from here too: a waiting table is on this screen, so
++ * this is where the deal button belongs — for the dealer's own seat, and for any
++ * seat of a room that has no dealer, which is the room with nobody else to start
++ * it.
+  */
+ export function SeatWait({
+   state,
+@@ -90,11 +92,12 @@ export function SeatWait({
+       >
+         {seated === null ? '' : `${seated + 1}番に着席しました`}
+       </div>
+-      {/* A room with no dealer has nobody to wait for, so the line names the
+-          room's own condition rather than a person who is not there (designs/142
+-          §4): it deals itself as soon as two seats hold someone with chips who has
+-          not stepped away — `canDeal` in game/engine.ts — and not when every one
+-          of the ten is filled. */}
++      {/* The line names this seat's own condition rather than a person who may not
++          be there (designs/142 §4). A room with no dealer has nobody to wait for:
++          its first hand is the table's to start, so the seat holding the deal is
++          told so, and every other seat is told how many make it dealable — two
++          seats with someone in them who has not stepped away, `canDeal` in
++          game/engine.ts, and not every one of the ten. */}
+       <div
+         style={{
+           position: 'absolute',
+@@ -110,12 +113,10 @@ export function SeatWait({
+           ? // The seat is back and the ring includes it, but nothing is dealt
+             // until the big blind reaches it.
+             'BBが回ると配られます'
+-          : !state.hasDealer
+-            ? `${MIN_PLAYERS} 人そろうと自動ではじまります`
+-            : state.dealer === null
+-            ? 'ディーラーがはじめるのを待っています'
+-            : move !== null
+-              ? 'あなたが配ります'
++          : move !== null
++            ? 'あなたが配ります'
++            : state.hasDealer && state.dealer === null
++              ? 'ディーラーがはじめるのを待っています'
+               : `${MIN_PLAYERS} 人からはじめられます`}
+       </div>
+       <div
+diff --git a/test/room.test.ts b/test/room.test.ts
+index c8d6742a..ed2ce851 100644
+--- a/test/room.test.ts
++++ b/test/room.test.ts
+@@ -56,7 +56,7 @@ test('a seat holding chips belongs to the player in it, not to whoever asks next
+ })
+ 
+ test(
+-  'a hand is dealt by the room itself and plays through to the showdown',
++  'a seat starts a hand and it plays through to the showdown',
+   async () => {
+     const alice = await register('Alice')
+     const bob = await register('Bob')
+@@ -70,9 +70,11 @@ test(
+       table.push(client)
+     }
+ 
+-    // Nothing here asks for a deal: the room deals on its own alarm once it has
+-    // been quiet for a moment, and this waits for that.
+-    const dealt = await until(table[0], (m) => m.state?.phase === 'preflop')
++    // The room deals no first hand of its own: the table is waiting until one of
++    // its seats asks, and the hand that starts it is the answer to that.
++    const asked = table[0].log.length
++    table[0].send({ type: 'dealer', action: 'deal' })
++    const dealt = await until(table[0], (m) => m.state?.phase === 'preflop', asked)
+     expect(dealt.state?.isTurn).toBe(true)
+     // Heads-up the button is the small blind, so it owes the other 10 to call.
+     expect(dealt.state?.callAmount).toBe(10)
+@@ -127,7 +129,7 @@ test(
+     })
+ 
+     // Two phones and no board: the room is the table that runs itself, and every
+-    // seat is told so — no phone is offered the dealer's moves.
++    // seat can read that off its own snapshot — no phone is ever sent the board.
+     const table: Client[] = []
+     for (const [seat, player] of [await guest(), await guest()].entries()) {
+       const client = await open(player.token, code)
+@@ -140,13 +142,23 @@ test(
+       table.push(client)
+     }
+ 
+-    // Nobody presses deal: the room deals once the table has been quiet a moment.
+-    const dealt = await until(table[0], (m) => m.state?.phase === 'preflop')
++    // Seated, both phones are offered the one move a seat holds: the deal of the
++    // room's first hand. Nothing is dealt until one of them takes it.
++    for (const client of table) {
++      expect((await until(client, (m) => m.state?.dealer?.canDeal === true)).state?.dealer).toEqual({
++        canDeal: true,
++        canReveal: false,
++      })
++    }
++    const marks = table.map((client) => client.log.length)
++    table[0].send({ type: 'dealer', action: 'deal' })
++
++    const dealt = await until(table[0], (m) => m.state?.phase === 'preflop', marks[0])
+     expect(dealt.state?.isTurn).toBe(true)
+     // Heads-up the button is the small blind, so it owes the other 5 to call.
+     expect(dealt.state?.callAmount).toBe(5)
+-    for (const client of table) {
+-      const state = await until(client, (m) => m.state?.phase === 'preflop')
++    for (const [index, client] of table.entries()) {
++      const state = await until(client, (m) => m.state?.phase === 'preflop', marks[index])
+       expect(state.state?.holeCards).toHaveLength(2)
+     }
+ 
+@@ -215,12 +227,13 @@ test('a dealerless room has no board to ask for', async () => {
+     code: 'not_dealer',
+   })
+ 
+-  // And a seat at this table is never offered the dealer's moves.
++  // A seat of this room is offered the first deal and nothing else — and one
++  // player is not a hand, so what it is offered is the answer "not yet".
+   const player = await open(alice.body.token, code)
+   await until(player, (m) => m.type === 'state')
+   player.send({ type: 'join', seat: 0 })
+   expect((await until(player, (m) => m.state?.seat === 0)).state).toMatchObject({
+-    dealer: null,
++    dealer: { canDeal: false, canReveal: false },
+     hasDealer: false,
+   })
+ })
+@@ -339,10 +352,13 @@ test(
+       table.push(client)
+     }
+ 
+-    // Nothing about a player comes from D1, so the room deals to two players who
+-    // never signed in exactly as it deals to two who did.
++    // The first hand is a seat's to start, and a guest's seat starts it as
++    // readily as an account's: nothing about a player comes from D1, so the room
++    // deals to two players who never signed in exactly as it deals to two who did.
++    const asked = table[0].log.length
++    table[0].send({ type: 'dealer', action: 'deal' })
+     const dealt = (m: Wire) => m.state?.phase === 'preflop'
+-    expect((await until(table[0], dealt)).state?.isTurn).toBe(true)
++    expect((await until(table[0], dealt, asked)).state?.isTurn).toBe(true)
+     for (const client of table) {
+       expect((await until(client, dealt)).state?.holeCards).toHaveLength(2)
+     }
+@@ -355,9 +371,9 @@ test(
+ 
+ /**
+  * A room made through the API with its dealer's board connected and `players`
+- * guests seated, seats numbered from 0. Its own deal is already standing when
+- * this returns, so a test that wants the dealer to start the hand has to press
+- * before the wait is out.
++ * guests seated, seats numbered from 0. Nothing is dealt yet, and nothing will be
++ * until the dealer presses: a table's first hand is not the room's to deal, so a
++ * test that wants one sends the board its `deal`.
+  */
+ async function dealerTable(
+   players: number,
+@@ -395,6 +411,59 @@ async function armedAt(code: string): Promise<number> {
+   return alarm as number
+ }
+ 
++/** The game as the room has stored it: what its own timer would deal from. */
++async function storedGame(code: string): Promise<{ phase: string; hand: number }> {
++  const stub = env.ROOM.getByName(code)
++  const room = (await runInDurableObject(stub, (_room, state) =>
++    state.storage.get('room'),
++  )) as { game: { phase: string; hand: number } }
++  return room.game
++}
++
++test(
++  'a room made waits for a person to deal its first hand, in either mode',
++  async () => {
++    const host = await register('Host')
++    // The two ways a table is run: the dealer's screen, and the phones alone.
++    for (const mode of ['dealer', 'dealerless'] as const) {
++      const code = await newRoom(host.body.token, { smallBlind: 5, bigBlind: 10, seats: 2, mode })
++      // Where a room with a dealer keeps its board; a dealerless room's creator
++      // opens the shared link and is a player like any other.
++      const board = mode === 'dealer' ? await open<DealerWire>(host.body.token, code, 'dealer') : null
++      if (board !== null) await until(board, (m) => m.type === 'dealer_state')
++
++      const table: Client[] = []
++      for (const [seat, player] of [await guest(), await guest()].entries()) {
++        const client = await open(player.token, code)
++        await until(client, (m) => m.type === 'state')
++        client.send({ type: 'join', seat })
++        await until(client, (m) => m.state?.seat === seat)
++        table.push(client)
++      }
++
++      // Two players are seated, so a hand could be dealt — and the room's own
++      // timer coming round, at the moment it used to deal one, deals nothing.
++      const stub = env.ROOM.getByName(code)
++      vi.useFakeTimers({ toFake: ['Date'] })
++      try {
++        vi.setSystemTime(Date.now() + 6_000)
++        await runInDurableObject(stub, (room) => room.alarm())
++      } finally {
++        vi.useRealTimers()
++      }
++      expect(await storedGame(code)).toMatchObject({ phase: 'waiting', hand: 0 })
++
++      // The person the mode gives the first deal to starts it: the board where
++      // there is one, and a seat of the room that has no dealer.
++      const starter = board ?? table[0]
++      starter.send({ type: 'dealer', action: 'deal' })
++      const dealt = await until(table[0], (m) => m.state?.phase === 'preflop')
++      expect(dealt.state?.holeCards).toHaveLength(2)
++    }
++  },
++  30_000,
++)
++
+ test('the room creator’s view is decided by the connection, not by the account', async () => {
+   const host = await register('Host')
+   const code = await newRoom(host.body.token, { smallBlind: 5, bigBlind: 10, seats: 2 })
+@@ -538,17 +607,19 @@ test('only the dealer deals and opens, and a player who asks is refused', async
+   })
+ })
+ 
+-test('a room with a dealer arms its own deal and reveal', async () => {
+-  const { code, table } = await dealerTable(2)
++test('a room with a dealer arms no deal of its own, and opens the street after one', async () => {
++  const { code, dealer, table } = await dealerTable(2)
+ 
+-  // Two players are seated, so a hand is waiting: the room has its own deal
+-  // standing, rather than only the idle TTL a room with a dealer used to have.
+-  const dealArmed = await armedAt(code)
+-  expect(dealArmed - Date.now()).toBeGreaterThan(1_000)
+-  expect(dealArmed - Date.now()).toBeLessThanOrEqual(5_000)
++  // Two players are seated and a hand could be dealt, but the room arms no deal:
++  // a table's first hand is the dealer's to start, so the only timer standing is
++  // the idle TTL that ends a room nothing happens in.
++  expect((await armedAt(code)) - Date.now()).toBeGreaterThan(60_000)
+ 
+-  // It deals, and from then on what is armed is the opening of the street the
+-  // betting closes — the same move, on a shorter wait.
++  // The dealer deals it, and from then on what is armed is the opening of the
++  // street the betting closes — the move the room does make itself, and a
++  // shorter wait.
++  await until(dealer, (m) => m.state?.canDeal === true)
++  dealer.send({ type: 'dealer', action: 'deal' })
+   await until(table[0], (m) => m.state?.phase === 'preflop')
+   await act(table[0], { action: 'call' })
+   await act(table[1], { action: 'check' })
+@@ -742,7 +813,10 @@ test(
+   async () => {
+     const { dealer, table } = await dealerTable(2)
+ 
+-    // Nothing is pressed: the room deals the first hand of its own accord.
++    // The dealer deals the first hand: the room deals none of its own until that
++    // one has been asked for.
++    await until(dealer, (m) => m.state?.canDeal === true)
++    dealer.send({ type: 'dealer', action: 'deal' })
+     const first = await until(dealer, (m) => m.state?.phase === 'preflop')
+     expect(first.state?.hand).toBe(1)
+     await act(table[0], { action: 'call' })
+@@ -967,27 +1041,6 @@ test('a move asked for between hands is made at once', async () => {
+   })
+ })
+ 
+-test('a room with a dealer still arms its own moves, and waits longer than any of them', async () => {
+-  const host = await register('Host')
+-  const code = await newRoom(host.body.token, { smallBlind: 5, bigBlind: 10, seats: 2 })
+-  const dealer = await open<DealerWire>(host.body.token, code, 'dealer')
+-  await until(dealer, () => true)
+-  for (const [seat, player] of [await guest(), await guest()].entries()) {
+-    const client = await open(player.token, code)
+-    await until(client, (m) => m.type === 'state')
+-    client.send({ type: 'join', seat })
+-    await until(client, (m) => m.state?.seat === seat)
+-  }
+-
+-  // Two players are seated and a deal is possible, so the room has its own deal
+-  // standing whether or not it is the board's job to press it. What is armed is
+-  // that deal, not the idle TTL.
+-  const stub = env.ROOM.getByName(code)
+-  const alarm = await runInDurableObject(stub, (_room, state) => state.storage.getAlarm())
+-  expect(alarm).not.toBeNull()
+-  expect((alarm as number) - Date.now()).toBeLessThanOrEqual(5_000)
+-})
+-
+ test('a player who leaves gives the seat up at once', async () => {
+   const host = await register('Host')
+   const code = await newRoom(host.body.token, { smallBlind: 5, bigBlind: 10, seats: 2 })
+diff --git a/test/table.ts b/test/table.ts
+index f0c83561..feb3f5c8 100644
+--- a/test/table.ts
++++ b/test/table.ts
+@@ -25,7 +25,7 @@ export interface WireState {
+   canAway: boolean
+   /** The seat this player asked to move to, waiting for the next deal; null when nothing is. */
+   moveTo: number | null
+-  /** The dealer's moves, for the one seat whose account is the room's dealer. */
++  /** The moves this connection may make by hand: the dealer's, and a seat's first deal. */
+   dealer: { canDeal: boolean; canReveal: boolean } | null
+   /** Whether the room is run by a dealer: false for the table that deals itself. */
+   hasDealer: boolean
+diff --git a/worker/room.ts b/worker/room.ts
+index 83c3e344..2ee57c37 100644
+--- a/worker/room.ts
++++ b/worker/room.ts
+@@ -5,6 +5,7 @@ import {
+   canDeal,
+   createGame,
+   dealerViewFor,
++  dealsItself,
+   joinSeat,
+   leaveSeat,
+   playerAt,
+@@ -13,6 +14,7 @@ import {
+   revealStreet,
+   setAway,
+   startHand,
++  startsFirstHand,
+   vacateSeat,
+   viewFor,
+   type ActionType,
+@@ -285,7 +287,7 @@ export class Room extends DurableObject<Env> {
+       await this.open(room)
+       return
+     }
+-    if (this.dealsItself(room)) {
++    if (dealsItself(room.game)) {
+       await this.deal(room)
+       return
+     }
+@@ -499,15 +501,22 @@ export class Room extends DurableObject<Env> {
+   /**
+    * The dealer's moves: deal a hand, open the street the betting closed, or close
+    * the table. The socket's identity is checked against the room's own dealer, so
+-   * a player who asks is refused and the game is left alone.
++   * a player who asks is refused and the game is left alone — except for the one
++   * move a seat holds, which is the first hand of a room that has no dealer
++   * (`startsFirstHand`): there is nobody else to start that table, and nothing
++   * else of the dealer's is a seat's to make.
+    *
+-   * The room makes both deal and open itself, so what is left to ask for by hand
+-   * is the hand it leaves standing: the one a showdown decided. Asking for a move
+-   * that is not due is refused and changes nothing, which is also what keeps a
+-   * manual move from landing twice on the one the room has already made.
++   * The room deals and opens for itself, so the moves left to ask for by hand are
++   * the one it never makes — the first hand of a room — and the one a showdown
++   * leaves standing. Asking for a move that is not due is refused and changes
++   * nothing, which is also what keeps a manual move from landing twice on the one
++   * the room has already made.
+    */
+   private async dealer(room: Stored, socket: WebSocket, action: unknown): Promise<void> {
+-    if (!this.isDealer(this.attachmentOf(socket).playerId)) {
++    const attachment = this.attachmentOf(socket)
++    const starting =
++      action === 'deal' && startsFirstHand(room.game, playerById(room.game, attachment.playerId))
++    if (!starting && !this.isDealer(attachment.playerId)) {
+       return this.fail(socket, 'not_dealer')
+     }
+     if (typeof action !== 'string' || !DEALER_ACTIONS.includes(action)) {
+@@ -588,15 +597,6 @@ export class Room extends DurableObject<Env> {
+     return true
+   }
+ 
+-  /** Whether the next hand is the room's to deal, without the dealer asking. */
+-  private dealsItself(room: Stored): boolean {
+-    const game = room.game
+-    // A hand the showdown decided is the dealer's to deal again: that is the one
+-    // the table waits on a button for. A room nobody owns has no button, so it
+-    // deals itself whatever ended the hand.
+-    return canDeal(game) && (game.dealer === null || !game.wentToShowdown)
+-  }
+-
+   /**
+    * End the room: every socket is told the table has closed, its game goes, and
+    * the code is left dead. Closing is what a dealer does instead of leaving a
+@@ -639,7 +639,7 @@ export class Room extends DurableObject<Env> {
+     if (room === null) return
+     let wakeAt = room.lastActivity + ROOM_TTL_MS
+     if (room.game.awaitingReveal) wakeAt = Math.min(wakeAt, room.lastActivity + REVEAL_DELAY_MS)
+-    else if (this.dealsItself(room)) wakeAt = Math.min(wakeAt, room.lastActivity + DEAL_DELAY_MS)
++    else if (dealsItself(room.game)) wakeAt = Math.min(wakeAt, room.lastActivity + DEAL_DELAY_MS)
+     const emptyAt = room.emptyAt === null ? Number.POSITIVE_INFINITY : room.emptyAt + EMPTY_TTL_MS
+     await this.ctx.storage.setAlarm(Math.min(wakeAt, emptyAt))
+   }
