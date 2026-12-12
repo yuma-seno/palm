@@ -92,6 +92,21 @@ for (const [width, height] of GLASSES) {
   for (const screen of SHOTS) {
     await send('Page.navigate', { url: `${ORIGIN}/dev?s=${screen}` })
     await sleep(WAIT)
+    // A shot is only worth writing if the app is on the page: a dev server that
+    // is not listening leaves chromium's own error page, which screenshots
+    // perfectly and says nothing about the screen. Ask for the screen's own box.
+    const { result } = await send('Runtime.evaluate', {
+      expression: `JSON.stringify({
+        screens: document.querySelectorAll('.screen').length,
+        title: document.title,
+        text: (document.body.innerText || '').slice(0, 120),
+      })`,
+      returnByValue: true,
+    })
+    const seen = JSON.parse(result.value)
+    if (seen.screens < 1) {
+      throw new Error(`${width}x${height} ${screen}: no .screen on the page (title ${JSON.stringify(seen.title)}, text ${JSON.stringify(seen.text)})`)
+    }
     const { data } = await send('Page.captureScreenshot', { format: 'png' })
     const name = `${width}x${height}-${screen}.png`
     writeFileSync(`${OUT}/${name}`, Buffer.from(data, 'base64'))

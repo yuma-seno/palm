@@ -1,88 +1,9 @@
 
-  VITE v8.4.2  ready in 1384 ms
+  VITE v8.4.2  ready in 1739 ms
 
   ➜  Local:   http://127.0.0.1:5199/
   ➜  Debug:   http://127.0.0.1:5199/__debug
-6:44:16 PM [vite] (client) hmr update /src/screens/Showdown.tsx
-6:44:20 PM [vite] (client) hmr update /src/screens/Showdown.tsx
-6:44:21 PM [vite] (client) hmr update /src/screens/Showdown.tsx
-6:44:25 PM [vite] (client) hmr update /src/screens/Showdown.tsx
-6:44:29 PM [vite] (client) hmr update /src/screens/Create.tsx
-6:44:30 PM [vite] (client) hmr update /src/screens/Create.tsx
-6:44:30 PM [vite] (client) hmr update /src/screens/Showdown.tsx
-6:44:36 PM [vite] (client) hmr update /src/screens/Create.tsx
-6:44:36 PM [vite] (client) hmr update /src/screens/Showdown.tsx
-6:44:46 PM [vite] (client) hmr update /src/screens/Create.tsx
-6:44:48 PM [vite] (client) hmr update /src/screens/Showdown.tsx
-6:51:39 PM [vite] (client) hmr update /src/screens/Showdown.tsx
-6:51:56 PM [vite] (client) hmr update /src/screens/Showdown.tsx
-6:52:01 PM [vite] (client) hmr update /src/screens/Showdown.tsx
-6:55:24 PM [vite] (client) hmr update /src/screens/Showdown.tsx
-6:55:28 PM [vite] (client) hmr update /src/screens/Showdown.tsx
-6:55:28 PM [vite] (client) hmr update /src/screens/AfterGame.tsx, /src/screens/Create.tsx, /src/screens/Home.tsx, /src/screens/Dealer.tsx, /src/screens/Me.tsx, /src/screens/RoomClosed.tsx, /src/screens/SeatSelect.tsx, /src/screens/JoinScan.tsx, /src/screens/SeatWait.tsx, /src/screens/Showdown.tsx, /src/screens/Table.tsx, /src/ui/LeaveConfirm.tsx, /src/screens/Stats.tsx, /src/ui/LiveEdge.tsx, /src/ui/Pill.tsx, /src/ui/HomeColumn.tsx, /src/screens/Brand.tsx, /src/ui/Install.tsx, /src/ui/PasskeySheet.tsx, /src/ui/TableCard.tsx and 16 more
-6:56:01 PM [vite] (client) hmr update /src/screens/AfterGame.tsx, /src/screens/Create.tsx, /src/screens/Home.tsx, /src/screens/Dealer.tsx, /src/screens/Me.tsx, /src/screens/RoomClosed.tsx, /src/screens/SeatSelect.tsx, /src/screens/JoinScan.tsx, /src/screens/SeatWait.tsx, /src/screens/Showdown.tsx, /src/screens/Table.tsx, /src/ui/LeaveConfirm.tsx, /src/screens/Stats.tsx, /src/ui/LiveEdge.tsx, /src/ui/Pill.tsx, /src/ui/HomeColumn.tsx, /src/screens/Brand.tsx, /src/ui/Install.tsx, /src/ui/PasskeySheet.tsx, /src/ui/TableCard.tsx and 16 more
-6:56:01 PM [vite] (client) hmr update /src/screens/Showdown.tsx
-7:00:00 PM [vite] (client) hmr update /src/app.css
-7:00:00 PM [vite] (client) hmr update /src/dev/Gallery.tsx
-7:00:00 PM [vite] (client) hmr update /src/screens/AfterGame.tsx
-7:00:00 PM [vite] (client) hmr update /src/screens/Create.tsx
-7:00:00 PM [vite] (client) hmr update /src/screens/Dealer.tsx
-7:00:00 PM [vite] (client) hmr update /src/screens/Home.tsx
-7:00:00 PM [vite] (client) hmr update /src/screens/JoinScan.tsx
-7:00:00 PM [vite] (client) hmr update /src/screens/Me.tsx
-7:00:00 PM [vite] (client) hmr update /src/screens/RoomClosed.tsx
-7:00:00 PM [vite] (client) hmr update /src/screens/SeatSelect.tsx
-7:00:00 PM [vite] (client) hmr update /src/screens/SeatWait.tsx
-7:00:00 PM [vite] (client) hmr update /src/screens/Brand.tsx
-7:00:00 PM [vite] (client) hmr update /src/screens/Showdown.tsx
-7:00:00 PM [vite] (client) hmr update /src/screens/Stats.tsx
-7:00:00 PM [vite] (client) hmr update /src/screens/Table.tsx
-7:00:00 PM [vite] (client) hmr update /src/ui/HomeColumn.tsx
-7:00:00 PM [vite] (client) hmr update /src/ui/Install.tsx
-7:00:00 PM [vite] (client) hmr update /src/ui/LeaveConfirm.tsx
-7:00:00 PM [vite] (client) hmr update /src/ui/PasskeySheet.tsx
-7:00:00 PM [vite] (client) hmr update /src/ui/Pill.tsx
-7:00:00 PM [vite] (client) hmr update /src/ui/RateBar.tsx
-7:00:00 PM [vite] (client) hmr update /src/ui/RoomCode.tsx
-7:00:00 PM [vite] (client) hmr update /src/ui/RoomCodeSheet.tsx
-7:00:00 PM [vite] (client) hmr update /src/ui/RoomInvite.tsx
-7:00:00 PM [vite] (client) hmr update /src/screens/AfterGame.tsx, /src/screens/Create.tsx, /src/screens/Home.tsx, /src/screens/Dealer.tsx, /src/screens/Me.tsx, /src/screens/RoomClosed.tsx, /src/screens/SeatSelect.tsx, /src/screens/JoinScan.tsx, /src/screens/SeatWait.tsx, /src/screens/Showdown.tsx, /src/screens/Table.tsx, /src/ui/LeaveConfirm.tsx, /src/screens/Stats.tsx, /src/ui/LiveEdge.tsx, /src/ui/Pill.tsx, /src/ui/HomeColumn.tsx, /src/screens/Brand.tsx, /src/ui/Install.tsx, /src/ui/PasskeySheet.tsx, /src/ui/TableCard.tsx and 16 more
-7:00:00 PM [vite] (client) hmr update /src/ui/TableCard.tsx
-7:00:00 PM [vite] (client) hmr update /src/ui/Stage.tsx, /src/screens/Showdown.tsx
-7:00:00 PM [vite] (palm_poker) hmr update virtual:cloudflare/worker-entry
-7:00:01 PM [vite] (client) hmr update /src/App.tsx, /src/screens/Dealer.tsx, /src/screens/SeatSelect.tsx, /src/screens/SeatWait.tsx, /src/screens/Showdown.tsx, /src/screens/Table.tsx, /src/table/RaiseSheet.tsx
-7:00:01 PM [vite] (palm_poker) hmr update virtual:cloudflare/worker-entry
-7:00:01 PM [vite] (client) hmr update /src/screens/Dealer.tsx, /src/screens/Showdown.tsx, /src/ui/Board.tsx, /src/table/OddsPanel.tsx, /src/screens/Table.tsx, /src/App.tsx, /src/screens/SeatSelect.tsx, /src/screens/SeatWait.tsx, /src/table/RaiseSheet.tsx
-7:00:01 PM [vite] (client) hmr update /src/App.tsx
-7:00:01 PM [vite] (client) hmr update /src/screens/Dealer.tsx, /src/screens/Showdown.tsx, /src/ui/Board.tsx
-7:00:01 PM [vite] (client) hmr update /src/table/RaiseSheet.tsx
-7:00:01 PM [vite] (client) hmr update /src/ui/Board.tsx
-7:00:01 PM [vite] (client) hmr update /src/App.tsx
-7:00:01 PM [vite] (client) hmr update /src/app.css
-7:00:01 PM [vite] (client) hmr update /src/dev/Gallery.tsx
-7:00:01 PM [vite] (client) hmr update /src/screens/AfterGame.tsx
-7:00:01 PM [vite] (client) hmr update /src/screens/Brand.tsx
-7:00:01 PM [vite] (client) hmr update /src/screens/Create.tsx
-7:00:01 PM [vite] (client) hmr update /src/screens/Dealer.tsx
-7:00:01 PM [vite] (client) hmr update /src/screens/Home.tsx
-7:00:01 PM [vite] (client) hmr update /src/screens/JoinScan.tsx
-7:00:01 PM [vite] (client) hmr update /src/screens/Me.tsx
-7:00:01 PM [vite] (client) hmr update /src/screens/RoomClosed.tsx
-7:00:01 PM [vite] (client) hmr update /src/screens/SeatSelect.tsx
-7:00:01 PM [vite] (client) hmr update /src/screens/SeatWait.tsx
-7:00:01 PM [vite] (client) hmr update /src/screens/Showdown.tsx
-7:00:01 PM [vite] (client) hmr update /src/screens/Stats.tsx
-7:00:01 PM [vite] (client) hmr update /src/screens/Table.tsx
-7:00:01 PM [vite] (client) hmr update /src/ui/HomeColumn.tsx
-7:00:01 PM [vite] (client) hmr update /src/ui/Install.tsx
-7:00:01 PM [vite] (client) hmr update /src/ui/PasskeySheet.tsx
-7:00:01 PM [vite] (client) hmr update /src/ui/LeaveConfirm.tsx
-7:00:01 PM [vite] (client) hmr update /src/ui/Pill.tsx
-7:00:01 PM [vite] (client) hmr update /src/ui/RateBar.tsx
-[vite] hot updated: virtual:cloudflare/worker-entry
-[vite] hot updated: virtual:cloudflare/worker-entry
-7:00:27 PM [vite] (client) hmr update /src/screens/Showdown.tsx
-7:00:27 PM [vite] (client) hmr update /src/screens/Dealer.tsx
-7:00:40 PM [vite] (client) hmr update /src/screens/Dealer.tsx
-7:01:39 PM [vite] (client) hmr update /src/screens/Showdown.tsx
-7:02:44 PM [vite] (client) hmr update /src/screens/Dealer.tsx
+7:32:05 PM [vite] (client) hmr update /src/ui/HomeColumn.tsx
+7:34:00 PM [vite] (client) hmr update /src/ui/HomeColumn.tsx
+7:34:03 PM [vite] (client) hmr update /src/screens/Home.tsx
+7:34:03 PM [vite] (client) hmr update /src/screens/Me.tsx
