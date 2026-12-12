@@ -5,7 +5,9 @@ import { Numbers } from '../table/Numbers'
 import { OddsPanel } from '../table/OddsPanel'
 import { RaiseSheet } from '../table/RaiseSheet'
 import { AwayButton } from '../table/AwayButton'
+import { BustedSheet } from '../table/BustedSheet'
 import { MoveSheet } from '../table/MoveSheet'
+import { RowButton } from '../table/RowButton'
 import { SeatChip } from '../table/SeatChip'
 import { blindStyle, timings } from '../table/motion'
 import { Board, useBoardRow } from '../ui/Board'
@@ -65,6 +67,8 @@ export function Table({
   onAway,
   onMove,
   onDealerMove,
+  onRevive,
+  onLeave,
   notice = null,
   peek,
   raise: openRaise,
@@ -80,6 +84,10 @@ export function Table({
    */
   onMove: (seat: number | null) => void
   onDealerMove: (move: DealerAction) => void
+  /** Buy back in after being cleaned out: the two answers `BustedSheet` offers. */
+  onRevive: () => void
+  /** Give the seat up, which is the other half of the same question. */
+  onLeave: () => void
   /** A line the room said about this table, such as a move it had to drop. */
   notice?: string | null
   /** Dev gallery only: hold the cards lifted, the raise sheet or the move sheet open. */
@@ -278,7 +286,7 @@ export function Table({
             }}
           >
             {!canCheck && (
-              <ActionButton
+              <RowButton
                 label="フォールド"
                 fontSize={12}
                 onPress={() => {
@@ -287,13 +295,13 @@ export function Table({
                 }}
               />
             )}
-            <ActionButton
+            <RowButton
               label={answer}
               fontSize={14}
               tone="fill"
               onPress={() => press(state.callAmount > 0 ? 'call' : 'check')}
             />
-            <ActionButton label="レイズ" fontSize={canCheck ? 14 : 13} onPress={raise} />
+            <RowButton label="レイズ" fontSize={canCheck ? 14 : 13} onPress={raise} />
           </div>
         )
       )}
@@ -404,6 +412,8 @@ export function Table({
           onClose={() => setMoving(false)}
         />
       )}
+
+      {state.busted && <BustedSheet onRevive={onRevive} onLeave={onLeave} />}
     </div>
   )
 }
@@ -444,34 +454,3 @@ function Badge({
 }
 
 /** One of the actions: a pill wide enough for the longest word, and pressable. */
-function ActionButton({
-  label,
-  fontSize,
-  tone = 'outline',
-  onPress,
-}: {
-  label: string
-  fontSize: number
-  tone?: 'outline' | 'fill'
-  onPress: () => void
-}) {
-  return (
-    <button
-      type="button"
-      onClick={onPress}
-      style={{
-        flex: 1,
-        height: 58,
-        borderRadius: 29,
-        fontSize,
-        whiteSpace: 'nowrap',
-        background: tone === 'fill' ? 'var(--fg)' : 'var(--bg-800)',
-        color: tone === 'fill' ? 'var(--bg-950)' : 'var(--fg)',
-        border: `1px solid ${tone === 'fill' ? 'transparent' : 'rgba(246, 244, 238, 0.14)'}`,
-        cursor: 'pointer',
-      }}
-    >
-      {label}
-    </button>
-  )
-}

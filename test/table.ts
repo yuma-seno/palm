@@ -23,6 +23,11 @@ export interface WireState {
   waitingForBigBlind: boolean
   /** Whether the seat is one this player may step away from now. */
   canAway: boolean
+  /**
+   * Whether this seat has been cleaned out and is choosing between buying back in
+   * and giving the seat up. The seat is held either way, and is dealt nothing.
+   */
+  busted: boolean
   /** The seat this player asked to move to, waiting for the next deal; null when nothing is. */
   moveTo: number | null
   /**
