@@ -139,10 +139,10 @@ describe('waiting for the deal', () => {
     // board has nowhere else to draw the pair, so the wait does — the code to
     // read out, and the plate a camera takes at arm's length.
     const markup = html(waiting)
-    expect(markup).toContain('aria-label="部屋コード 7QF2 の QR を出す"')
-    expect(markup).toContain('参加コード')
+    expect(markup).toContain('aria-label="卓のコード 7QF2 の QR を出す"')
+    expect(markup).toContain('卓のコード')
     expect(markup).toContain('7QF2')
-    expect(markup).toContain('QR か、4文字のコードで参加')
+    expect(markup).toContain('QR か 4 文字のコードで入る')
     expect(markup).toContain('width:112px;height:112px')
   })
 
@@ -152,11 +152,10 @@ describe('waiting for the deal', () => {
     expect(html(waiting, true)).toContain('友達を呼ぶ')
   })
 
-  it('says how many are seated, as the room sends it on every change', () => {
-    expect(html(waiting)).toContain('1人が着席')
-    expect(html({ ...waiting, taken: [true, true, true, ...waiting.taken.slice(3)] })).toContain(
-      '3人が着席',
-    )
+  it('leaves the count to the ring instead of saying it under it', () => {
+    // The ring draws every seat the room sent as taken, so a line under it
+    // counting the same seats said the same thing twice (issue #231).
+    expect(html(waiting)).not.toContain('人が着席')
   })
 
   it('brings a seat that stepped away back, on the one screen the room draws', () => {
@@ -181,14 +180,14 @@ describe('waiting for the deal', () => {
     expect(busted).toContain('チップが無くなりました')
     expect(busted).toContain('リバイする')
     expect(busted).toContain('抜ける')
-    expect(busted).toContain('部屋コード 7QF2')
+    expect(busted).toContain('卓のコード 7QF2')
   })
 
   it('offers to disband the room beside the way out of the seat', () => {
     // A room with no dealer screen has no other place to end the table from, and
     // the room takes the ask from a seat while it is waiting for people.
     const markup = html(waiting)
-    expect(markup).toContain('解散')
+    expect(markup).toContain('お開きにする')
     expect(markup).toContain('退出する')
   })
 })

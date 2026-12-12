@@ -109,7 +109,7 @@ export function PasskeySheet({
         >
           この端末にパスキーを作ります。
           <br />
-          友達は QR を読み取るだけで入れます。
+          次からは、この端末で卓を開けます。
         </div>
         <button
           type="button"

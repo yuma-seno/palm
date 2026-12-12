@@ -37,7 +37,7 @@ export function RoomCodeSheet({
   const { still, sheet, handle } = useSheetDismiss(onClose)
   const [copied, setCopied] = useState<'idle' | 'done' | 'failed'>('idle')
   const url = `${window.location.origin}${path.room(code)}`
-  const data = { title: 'Palm Poker', text: `部屋コード ${code} で卓に入れます`, url }
+  const data = { title: 'Palm Poker', text: `卓のコードは ${code} です`, url }
   const shares = shareable ?? platformShares(data)
 
   const share = () => {

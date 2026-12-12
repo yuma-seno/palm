@@ -140,7 +140,7 @@ export function ShareSheet({ onClose }: { onClose: () => void }) {
         </div>
 
         <div style={{ marginTop: u(18), fontSize: t(12), lineHeight: 1.8, color: 'var(--fg-50)' }}>
-          「ウェブアプリとして開く」をオンにすると全画面のアプリ、オフだとタブを開くショートカットになります。
+          「ウェブアプリとして開く」を入れると全画面、入れないとタブのショートカットです。
         </div>
       </div>
     </div>

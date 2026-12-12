@@ -25,7 +25,7 @@ beforeAll(() => {
 describe('the room code', () => {
   it('is pressable, and says what pressing it does', () => {
     const markup = html()
-    expect(markup).toContain('aria-label="部屋コード 7QF2 の QR を出す"')
+    expect(markup).toContain('aria-label="卓のコード 7QF2 の QR を出す"')
     expect(markup).toContain('letter-spacing:0.06em')
   })
 

@@ -39,7 +39,7 @@ const DEFS: Record<string, { definition: string; ideal: string }> = {
   },
   勝率: {
     definition: '参加したハンドのうち勝った割合',
-    ideal: '目安はなし（人数で変わるため）。記録はログイン後のハンドだけです',
+    ideal: '人数で変わるので目安はありません。記録はログイン後のハンドだけです',
   },
   ATS: {
     definition: '自分の前に全員フォールドした状態で CO・BTN・SB からレイズした割合',

@@ -173,7 +173,7 @@ export function RaiseSheet({
             color: 'var(--muted)',
           }}
         >
-          {`基準 ${formatAmount(reference)}・${isBet ? 'ポット' : 'サイズ'}比 ${
+          {`基準 ${formatAmount(reference)} ・ ${isBet ? 'ポット' : 'サイズ'}比 ${
             track.basis > 0 ? formatMultiple(amount / track.basis) : '0'
           }`}
         </div>

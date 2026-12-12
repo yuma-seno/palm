@@ -112,7 +112,7 @@ function NextHandBar({ since, at }: NextDeal) {
  */
 function waitLine(state: TableState, move: DealerMove | null): string {
   if (move !== null) return 'あなたが次のハンドを配ります'
-  if (state.nextDeal !== null) return 'まもなく次の手'
+  if (state.nextDeal !== null) return 'まもなく次のハンド'
   return '勝った人が次のハンドを配ります'
 }
 
@@ -367,7 +367,7 @@ export function Showdown({
         />
       )}
 
-      <LeaveConfirm onLeave={onLeave} warnLostSeat={warnLostSeat} armed={armed} label="退室する" />
+      <LeaveConfirm onLeave={onLeave} warnLostSeat={warnLostSeat} armed={armed} label="退出する" />
 
       {/* Last, so it covers the band the seat would wait in: a seat that has been
           cleaned out is not waiting for the next hand, it is choosing whether

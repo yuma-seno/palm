@@ -8,22 +8,23 @@ import type { RoomMode } from '../game'
  * -only room first, because it is the one that needs nothing but the phones in
  * everyone's hands, and the room with a dealer's screen under it.
  *
- * The two lines under the choices are the whole of the difference, and the
- * dealerless one says nothing about a screen that room does not have: a player
- * who picks it is never told to open one.
+ * The line under the choices is what the sub-line does not say: the dealerless
+ * room never mentions a screen it does not have, and the dealer's room says which
+ * device opens it. A second line restating the sub-line was the screen saying the
+ * same thing twice, so each choice carries one.
  */
-const MODES: { mode: RoomMode; title: string; sub: string; says: [string, string] }[] = [
+const MODES: { mode: RoomMode; title: string; sub: string; says: string }[] = [
   {
     mode: 'dealerless',
     title: 'ディーラーなしで遊ぶ',
     sub: 'ボードは全員のスマホに出ます',
-    says: ['ディーラー画面はありません。', '配る・めくるは自動で進みます。'],
+    says: '配る・めくるは自動で進みます。',
   },
   {
     mode: 'dealer',
     title: 'ディーラー端末を使う',
     sub: 'この端末がボードになります',
-    says: ['この端末がディーラー画面になります。', '作ったあと、この端末で開きます。'],
+    says: '作ったあと、この端末で開きます。',
   },
 ]
 
@@ -208,7 +209,7 @@ export function Create({
           )
         })}
 
-        {/* What follows from the choice, in two lines: the design keeps the screen
+        {/* What follows from the choice, in one line: the design keeps the screen
           below the cards empty for exactly this, so the words change in place
           rather than the screen growing a paragraph when one is picked. */}
         <div
@@ -219,9 +220,7 @@ export function Create({
             color: 'var(--muted)',
           }}
         >
-          {chosen.says.map((line) => (
-            <div key={line}>{line}</div>
-          ))}
+          {chosen.says}
         </div>
       </div>
 

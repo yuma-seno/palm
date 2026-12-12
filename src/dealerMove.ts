@@ -37,7 +37,7 @@ export function dealerMove(
   phase: Phase,
 ): DealerMove | null {
   if (may === null) return null
-  if (may.canReveal) return { move: 'reveal', label: '場を開く' }
+  if (may.canReveal) return { move: 'reveal', label: 'ボードを開く' }
   if (may.canDeal) return { move: 'deal', label: phase === 'showdown' ? '次のハンドを配る' : '配る' }
   return null
 }
