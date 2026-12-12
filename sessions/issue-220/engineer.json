@@ -6,7 +6,7 @@
     },
     {
       "role": "user",
-      "content": "Issue #220: 全画面にするのをやめる\n**Labels:** atomaton/waiting-for-person\n\n/atomaton\n全画面にする処理が悪さをして、すごく違和感のある挙動になっている。\n全画面にするメリットもそんなにないし、やめよう。",
+      "content": "Issue #220: 全画面にするのをやめる\n**Labels:** atomaton/in-progress\n\n/atomaton\n全画面にする処理が悪さをして、すごく違和感のある挙動になっている。\n全画面にするメリットもそんなにないし、やめよう。",
       "atoma_metadata": {
         "author": "yuma-seno",
         "created_at": "2026-12-12T16:41:48Z",
@@ -53,11 +53,11 @@
           }
         }
       ],
-      "finish_reason": "stop",
       "atoma_metadata": {
-        "github_comment_id": 7656367457,
-        "agent": "engineer"
-      }
+        "agent": "engineer",
+        "github_comment_id": 7656478839
+      },
+      "finish_reason": "stop"
     },
     {
       "role": "tool",
@@ -800,16 +800,135 @@
       "role": "tool",
       "content": "{\"number\":232,\"url\":\"https://github.com/yuma-seno/palm/pull/232\",\"base\":\"\",\"validation_dispatched\":true}",
       "tool_call_id": "chatcmpl-tool-bfd65f89a203a461"
+    },
+    {
+      "role": "user",
+      "content": "PR #232: 全画面の要求をやめる\n**Linked Issue:** #220\n\n/reviewer\n\nPart of #220\n## 何を変えたか\n\n`document.documentElement.requestFullscreen` を呼ぶ処理を削除しました。席に着いたあとの最初のタップで全画面を要求していたもので、Android Chrome のアドレスバーが消える代わりに、画面のちらつきとタップのたびに起きる望まない全画面化という違和感のある挙動を生んでいました。アドレスバーが消える利点はその代償に見合わない、というのが #220 の判断です。\n\n- `src/fullscreen.ts`、`src/fullscreenOnce.ts`、`src/fullscreenOnce.test.ts` を削除\n- 呼び出し側の 4 画面から import と `onPointerDown` を削除\n  - `src/screens/Table.tsx`\n  - `src/screens/SeatWait.tsx`\n  - `src/screens/Dealer.tsx`\n  - `src/screens/SeatSelect.tsx`\n\n## 変えていないもの\n\nホーム画面に追加したときの全画面（standalone）表示は別の経路で、`requestFullscreen` とは無関係です。`index.html` の `apple-mobile-web-app-*`、`public/manifest.webmanifest` の `display: standalone`、`docs/deploy.md` の PWA の記述はいずれもそのままにしています。この削除で、インストール済みの端末の見え方は変わりません。\n\n## 検証\n\n- `npm run typecheck` — 成功\n- `npm test` — 50 ファイル / 477 テストすべて成功\n- `npm run build` — 成功\n\n参考: 最初の full suite 実行で `test/room.test.ts` の「a cleaned-out seat is asked on the waiting screen, and buying back in fills the table」が 5000ms でタイムアウトしました。このテストを単体で実行すると成功し、2 回目の full suite では 477 件すべて成功しています。この変更はクライアント側の画面からの呼び出し削除だけで、そのテストが触るサーバー/WS 側には手を入れていないため、全 suite の負荷による既存のタイムアウトと判断しています。\n\n---\n_Opened by [`engineer`](https://github.com/yuma-seno/palm/actions/runs/49002683988)_\n",
+      "atoma_metadata": {
+        "author": "github-actions[bot]",
+        "created_at": "2026-12-12T17:20:32Z",
+        "event_type": "pr_opened",
+        "id": "pr-232",
+        "layer": "github-context",
+        "source": "github"
+      }
+    },
+    {
+      "role": "user",
+      "content": "\nAtomaton: the pull request for this issue merged. Decide whether what merged satisfies what this issue asked for. Say which acceptance criteria are met and which are not; conclude the issue when they are met, and carry on with the work when they are not.",
+      "atoma_metadata": {
+        "author": "github-actions[bot]",
+        "created_at": "2026-12-12T17:25:41Z",
+        "event_type": "issue_comment",
+        "id": 7656452261,
+        "layer": "github-context",
+        "source": "github"
+      }
+    },
+    {
+      "role": "user",
+      "content": "**マージしました。** #220 の目的（席に着いたあとの最初のタップで全画面を要求するのをやめる）は満たされています。\n\n削除の影響は実際に確認しました。`src/fullscreen.ts` / `src/fullscreenOnce.ts` / `src/fullscreenOnce.test.ts` を指す参照は作業ツリー全体の grep で 0 件（`fullscreen` / `Fullscreen` / `全画面` / `フルスクリーン` / `アドレスバー` を検索）、4 画面の `onPointerDown` はどれも全画面のためだけのもので、同じハンドラで他の処理はしていませんでした。`typecheck`・`test`・`build` を含む必須チェック `atomaton-check` は head で成功しています（CI の設定は `.github/atomaton/config.yaml:47-56` で secrets / typecheck / test / build の 4 ジョブ）。\n\n残したものの判断も正しいです。standalone 表示は `public/manifest.webmanifest:8` と `index.html` の `apple-mobile-web-app-*` の別経路で、`docs/deploy.md:84` の PWA の記述もそのまま当てはまります。`requestFullscreen` を消してもインストール済み端末の見え方は変わらず、ドキュメントに古くなった記述もありません。\n\n<details><summary>確認したが blocking としなかった点</summary>\n\n- `src/screens/Dealer.tsx:110` に `gesture` クラスが残っています。`src/app.css:97-102` の `touch-action: none` を当てるもので、Dealer にはドラッグ操作がないため全画面タップを外した今は効果が薄い可能性があります。ただし元からある指定で、この PR が導入した退行ではないため、マージは止めていません。\n- PR 本文にある `test/room.test.ts` の 5000ms タイムアウトは、変更がサーバー/WS 側に触れていないことと CI の test ジョブ成功から、既存のフレークと判断しました。\n\n</details>\n\n\n---\n_Tokens: 616216 total (608946 prompt + 7270 completion, 584128 of the prompt cached)_\n_run by [reviewer](https://github.com/yuma-seno/palm/actions/runs/49003441390) · [metrics](https://github.com/yuma-seno/palm/blob/atomaton-data/metrics/report.md)_",
+      "atoma_metadata": {
+        "author": "github-actions[bot]",
+        "created_at": "2026-12-12T17:25:55Z",
+        "event_type": "pr_comment",
+        "id": 7656456344,
+        "layer": "github-context",
+        "source": "github"
+      }
+    },
+    {
+      "role": "user",
+      "content": "```diff\ndiff --git a/src/fullscreen.ts b/src/fullscreen.ts\ndeleted file mode 100644\nindex 9add4789..00000000\n--- a/src/fullscreen.ts\n+++ /dev/null\n@@ -1,22 +0,0 @@\n-/**\n- * Take the whole screen, from a tap.\n- *\n- * A guest who scanned the QR never installed the app, so the browser's address\n- * bar is still there. Android Chrome will drop it, but only when the page asks\n- * from inside a gesture, which is why the asking happens on the first tap after\n- * a player sits down rather than on load.\n- *\n- * iOS Safari has no fullscreen outside video, and a browser can refuse the call\n- * or throw from it. Neither is a failure worth showing: the screen is the one it\n- * already was, which is why the `apple-mobile-web-app` tags in index.html are\n- * still what covers a phone that has the app on its home screen.\n- */\n-export function enterFullscreen(): void {\n-  try {\n-    // A promise that rejects when the browser says no, and `requestFullscreen`\n-    // is missing entirely on the browsers that never say yes.\n-    void document.documentElement.requestFullscreen?.().catch(() => undefined)\n-  } catch {\n-    // Refused synchronously: nothing to do, and nothing to tell the player.\n-  }\n-}\ndiff --git a/src/fullscreenOnce.test.ts b/src/fullscreenOnce.test.ts\ndeleted file mode 100644\nindex c42933ef..00000000\n--- a/src/fullscreenOnce.test.ts\n+++ /dev/null\n@@ -1,62 +0,0 @@\n-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'\n-\n-const request = vi.fn(async () => undefined)\n-\n-/**\n- * The module as a page load meets it. `asked` lives in the module, so a fresh\n- * instance is the only way to be a player who has not tapped yet.\n- */\n-async function freshAsk() {\n-  vi.resetModules()\n-  const { enterFullscreenOnce } = await import('./fullscreenOnce')\n-  return enterFullscreenOnce\n-}\n-\n-beforeEach(() => {\n-  request.mockClear()\n-  vi.stubGlobal('document', { documentElement: { requestFullscreen: request } })\n-})\n-\n-afterEach(() => {\n-  vi.unstubAllGlobals()\n-})\n-\n-describe('enterFullscreenOnce', () => {\n-  it('takes the whole screen on the first tap', async () => {\n-    const ask = await freshAsk()\n-\n-    ask()\n-\n-    expect(request).toHaveBeenCalledTimes(1)\n-  })\n-\n-  it('does not ask again, so the bar a player put back stays where it was put', async () => {\n-    const ask = await freshAsk()\n-\n-    ask()\n-    ask()\n-    ask()\n-\n-    expect(request).toHaveBeenCalledTimes(1)\n-  })\n-\n-  it('does nothing on a browser that has no fullscreen to give', async () => {\n-    const ask = await freshAsk()\n-    vi.stubGlobal('document', { documentElement: {} })\n-\n-    expect(() => ask()).not.toThrow()\n-  })\n-\n-  it('says nothing to a browser that refuses the ask', async () => {\n-    const ask = await freshAsk()\n-    vi.stubGlobal('document', {\n-      documentElement: { requestFullscreen: () => Promise.reject(new Error('refused')) },\n-    })\n-\n-    expect(() => ask()).not.toThrow()\n-    // The rejection is swallowed in `enterFullscreen`, so it must not surface as\n-    // an unhandled one once the microtask queue drains.\n-    await Promise.resolve()\n-    await Promise.resolve()\n-  })\n-})\ndiff --git a/src/fullscreenOnce.ts b/src/fullscreenOnce.ts\ndeleted file mode 100644\nindex d108e53e..00000000\n--- a/src/fullscreenOnce.ts\n+++ /dev/null\n@@ -1,23 +0,0 @@\n-import { enterFullscreen } from './fullscreen'\n-\n-/** Whether this page load has already asked. One page load, not one mount. */\n-let asked = false\n-\n-/**\n- * The whole screen, asked for once, from the first tap on the table.\n- *\n- * Once, and never again after that: a player who put the bar back is telling us\n- * they want it, and pulling them into fullscreen again on every tap would be\n- * overruling them. The flag outlives the screen for the same reason — the table\n- * unmounts for the showdown between hands, and a new hand is not a new player.\n- *\n- * The memory is one page load's rather than something stored. A reload drops\n- * fullscreen along with the page, so a flag kept in storage would leave whoever\n- * reloaded no way back to the whole screen for the rest of the tab's life; kept\n- * here, the first tap after a reload asks again, which is the one moment it can.\n- */\n-export function enterFullscreenOnce(): void {\n-  if (asked) return\n-  asked = true\n-  enterFullscreen()\n-}\ndiff --git a/src/screens/Dealer.tsx b/src/screens/Dealer.tsx\nindex f12d1b46..ebdba94d 100644\n--- a/src/screens/Dealer.tsx\n+++ b/src/screens/Dealer.tsx\n@@ -2,7 +2,6 @@ import { useEffect, useState } from 'react'\n import type { CSSProperties } from 'react'\n import { boardBox, type BoardBox } from '../dealerBoard'\n import { dealerMove } from '../dealerMove'\n-import { enterFullscreenOnce } from '../fullscreenOnce'\n import { formatAmount, type DealerState } from '../game'\n import { path } from '../routes'\n import { Board } from '../ui/Board'\n@@ -108,11 +107,7 @@ export function Dealer({\n         )\n \n   return (\n-    <div\n-      className=\"screen glass gesture\"\n-      style={boardStyle(board)}\n-      onPointerDown={enterFullscreenOnce}\n-    >\n+    <div className=\"screen glass gesture\" style={boardStyle(board)}>\n       {waiting ? (\n         <>\n           <div\ndiff --git a/src/screens/SeatSelect.tsx b/src/screens/SeatSelect.tsx\nindex c29d714f..7bb930d2 100644\n--- a/src/screens/SeatSelect.tsx\n+++ b/src/screens/SeatSelect.tsx\n@@ -4,7 +4,6 @@ import { LeaveConfirm } from '../ui/LeaveConfirm'\n import { LiveEdge } from '../ui/LiveEdge'\n import { RoomCode } from '../ui/RoomCode'\n import { x, y } from '../ui/design'\n-import { enterFullscreenOnce } from '../fullscreenOnce'\n import { formatAmount, type TableState } from '../game'\n \n /**\n@@ -43,7 +42,7 @@ export function SeatSelect({\n   const full = state.taken.every(Boolean)\n \n   return (\n-    <div className=\"screen\" onPointerDown={enterFullscreenOnce}>\n+    <div className=\"screen\">\n       <LiveEdge on={false} />\n \n       <div\ndiff --git a/src/screens/SeatWait.tsx b/src/screens/SeatWait.tsx\nindex f9811b01..b5f48583 100644\n--- a/src/screens/SeatWait.tsx\n+++ b/src/screens/SeatWait.tsx\n@@ -1,6 +1,5 @@\n import { BustedSheet } from '../table/BustedSheet'\n import { SeatMap } from '../table/SeatMap'\n-import { enterFullscreen } from '../fullscreen'\n import { LeaveConfirm } from '../ui/LeaveConfirm'\n import { LiveEdge } from '../ui/LiveEdge'\n import { Pill } from '../ui/Pill'\n@@ -75,10 +74,7 @@ export function SeatWait({\n   const seated = state.seat\n   const count = state.taken.filter(Boolean).length\n   return (\n-    // The first tap a seated player makes. It is the one moment a browser will\n-    // grant fullscreen, and a guest is the one who needs it: no app installed,\n-    // so an address bar otherwise stays on the screen for the whole game.\n-    <div className=\"screen\" onPointerDown={enterFullscreen}>\n+    <div className=\"screen\">\n       <LiveEdge on={move !== null} />\n \n       <div\ndiff --git a/src/screens/Table.tsx b/src/screens/Table.tsx\nindex 1912d911..397bf075 100644\n--- a/src/screens/Table.tsx\n+++ b/src/screens/Table.tsx\n@@ -16,7 +16,6 @@ import { Pill } from '../ui/Pill'\n import { x, y } from '../ui/design'\n import { usePrefersReducedMotion } from '../ui/usePrefersReducedMotion'\n import { dealerMove, type DealerAction } from '../dealerMove'\n-import { enterFullscreenOnce } from '../fullscreenOnce'\n import { vibrate } from '../haptics'\n import { sound } from '../sound'\n import { atLeastOdds, handOdds } from '../../game/odds'\n@@ -148,7 +147,7 @@ export function Table({\n   const canCheck = state.callAmount === 0\n \n   return (\n-    <div className=\"screen\" onPointerDown={enterFullscreenOnce}>\n+    <div className=\"screen\">\n       {/* The line at the top is this seat's turn and nothing else: waiting for\n           it is not a dimmed line, it is none (rule 15). */}\n       {(state.isTurn || move !== null) && <LiveEdge on />}\n```",
+      "atoma_metadata": {
+        "author": "github",
+        "created_at": "2026-12-12T17:26:35Z",
+        "event_type": "pr_diff",
+        "id": "pr-232-diff",
+        "layer": "github-context",
+        "sha": "39cd8026",
+        "source": "github"
+      }
+    },
+    {
+      "role": "user",
+      "content": "The people you may call in your closing message: @yuma-seno. @yuma-seno is the one this work belongs to.\n\nA closing message calls at most one thing: one agent, as a line holding nothing but `/name`; or one of those people, as a single `@login`; or nobody, and the machinery tells the person this work belongs to. A mention of one of them is a call — write one only when you are handing the work to them. Two calls, an agent and a person or two of either, are refused: the message is posted with its mentions left as text, nothing in it is started, and the machinery makes the call itself."
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "chatcmpl-tool-afa20f6bda5719d1",
+          "type": "function",
+          "function": {
+            "name": "bash",
+            "arguments": "{\"command\": \"git log --oneline -3; git status --short; ls src/fullscreen* 2>&1; grep -rn \\\"enterFullscreen\\\\|requestFullscreen\\\" src index.html 2>/dev/null | head\"}"
+          }
+        }
+      ],
+      "provider_items": [
+        {
+          "content": [
+            {
+              "text": "The PR merged. The reviewer confirmed it satisfies the issue. I need to judge whether what merged satisfies what the issue asked for, and conclude with `request_close_issue`.\n\nLet me verify the merged state — check that the branch (parent's branch? this is a leaf issue, so base is default branch... \"The branch to read is the one the pull request merged into\"). Let me check the current state of the repo: is the merge on main? Let me quickly verify the tree no longer has fullscreen code.\n\nThe prompt says PR merged; my working directory is at the default branch probably. Let me verify.",
+              "type": "reasoning_text"
+            }
+          ],
+          "id": "rs_327f1475-5e2c-4266-86b1-31e2309bd8be",
+          "status": "completed",
+          "summary": [],
+          "type": "reasoning"
+        }
+      ],
+      "finish_reason": "stop"
+    },
+    {
+      "role": "tool",
+      "content": "{\"status\":\"completed\",\"exit_code\":0,\"working_directory\":\"/home/runner/work/palm/palm\",\"stdout\":\"516df57 Merge pull request #232 from yuma-seno/atomaton/issue-220\\nls: cannot access 'src/fullscreen*': No such file or directory\\n\",\"stderr\":\"\",\"output_truncated\":false,\"execution_time_ms\":195}",
+      "tool_call_id": "chatcmpl-tool-afa20f6bda5719d1"
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "chatcmpl-tool-950311fa4e83bdb0",
+          "type": "function",
+          "function": {
+            "name": "request_close_issue",
+            "arguments": "{\"summary\": \"#220 の目的は満たされています。全画面を要求する処理は `main` から消え、ゲーム中にブラウザが勝手に全画面へ入る経路はもうありません。\\n\\n`516df57`（#232 のマージコミット）のツリーで確認しました。`src/fullscreen.ts` / `src/fullscreenOnce.ts` / `src/fullscreenOnce.test.ts` は存在せず、`src` と `index.html` を `enterFullscreen` / `requestFullscreen` で grep して 0 件です。呼び出し元だった Table / SeatWait / Dealer / SeatSelect の `onPointerDown` も削除済みで、4 画面とも `<div className=\\\"screen\\\">` に戻っています。必須チェックは head で成功し、typecheck・477 テスト・build が通っています。\\n\\n残した standalone 表示（`index.html` の `apple-mobile-web-app-*`、`public/manifest.webmanifest:8` の `display: \\\"standalone\\\"`、`docs/deploy.md:84` の PWA の記述）は `requestFullscreen` とは別の経路で、ホーム画面に追加した端末の見え方は変わりません。削除で古くなった記述もありません。\"}"
+          }
+        }
+      ],
+      "provider_items": [
+        {
+          "content": [
+            {
+              "text": "The merge is at the default branch head (`516df57 Merge pull request #232 from yuma-seno/atomaton/issue-220`), the fullscreen files are gone, and no references to `enterFullscreen`/`requestFullscreen` remain in `src` or `index.html`. The issue's ask — stop making the game fullscreen — is satisfied.\n\nThe acceptance criteria: \"全画面にする処理\" removed; remaining standalone PWA path is separate and desired (added to home screen). Reviewer confirmed.\n\nLet me double-check \"全画面\" references remain only in docs/deploy.md (PWA standalone) — that's fine, and I confirmed earlier.\n\nNow conclude with `request_close_issue`. The tool checks the branch is delivered — the PR merged into the default branch, so tip is landed.\n\nSummary should be the comment body: answer in Japanese, first sentence = answer.",
+              "type": "reasoning_text"
+            }
+          ],
+          "id": "rs_33774078-1d3f-4757-a8d9-e8d568afe3b8",
+          "status": "completed",
+          "summary": [],
+          "type": "reasoning"
+        }
+      ],
+      "finish_reason": "stop"
+    },
+    {
+      "role": "tool",
+      "content": "Issue #220 is concluded: your conclusion is on the issue. Nothing else is yours to do here.",
+      "tool_call_id": "chatcmpl-tool-950311fa4e83bdb0"
     }
   ],
   "metadata": {
     "github_context": {
       "agent": "engineer",
-      "event_count": 2,
-      "snapshot_hash": "b93c0c69829abb079f209576d893bf67f52af0ebe5c1bf262c571a9630234fe4",
-      "version": 1,
+      "event_count": 6,
+      "session_number": "220",
+      "snapshot_hash": "b4d12671f2e849d02506cba47a6c0ad17dd33df3374b4e2f01fc9d657ebfc0f6",
       "type": "issue",
-      "session_number": "220"
+      "version": 1
     }
   },
   "atoma_runs": [
@@ -839,6 +958,24 @@
         }
       },
       "started": "2026-12-12T17:18:05Z"
+    },
+    {
+      "compactions": 0,
+      "ended": "2026-12-12T17:27:18Z",
+      "ended_because": "completed",
+      "iterations": 2,
+      "loop_recoveries": 0,
+      "messages": 68,
+      "seconds": 7,
+      "server_calls": {
+        "atomaton_env": {
+          "request_close_issue": 1
+        },
+        "shell": {
+          "bash": 1
+        }
+      },
+      "started": "2026-12-12T17:27:11Z"
     }
   ]
 }
