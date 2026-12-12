@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useLayoutEffect, useRef, useState } from 'react'
 import type { CSSProperties } from 'react'
 import { Hand } from '../table/Hand'
 import { Numbers } from '../table/Numbers'
@@ -8,7 +8,7 @@ import { AwayButton } from '../table/AwayButton'
 import { MoveSheet } from '../table/MoveSheet'
 import { SeatChip } from '../table/SeatChip'
 import { blindStyle, timings } from '../table/motion'
-import { Board } from '../ui/Board'
+import { Board, rowOf } from '../ui/Board'
 import { LiveEdge } from '../ui/LiveEdge'
 import { Pill } from '../ui/Pill'
 import { x, y } from '../ui/design'
@@ -27,13 +27,24 @@ const ACTIONS = { left: 24, top: 470, gap: { three: 9, two: 12 } }
 const TURN = { top: 85.5 }
 
 /**
- * The board band of a room with no dealer (designs/142): five 62-wide slots,
- * eight apart from the 24 margin, in the room between the numbers and the row of
- * actions. The design gives the label's baseline at 322 and the cards at 330; a
- * cap is trimmed to its baseline rather than to its box, so the label is placed
- * at 322 less the 11px cap that ends on it.
+ * The board band of a room with no dealer (designs/142 §4): the pot, then five
+ * slots eight apart from the 24 margin, in the room between the numbers and the
+ * row of actions.
+ *
+ * The pot is here because nothing else in such a room shows it: the dealer's
+ * screen does, and a room without one has no such screen, so a call and a raise
+ * would both be sized against a figure nobody can read. It also names the band —
+ * a second word over the cards says nothing the pot has not already said.
+ *
+ * The design gives the pot's label its baseline at 300 and its value at 332, and
+ * the cards at 346. A cap is trimmed to its baseline rather than to its box, so
+ * each line is placed at its baseline less its cap: 8 at 11px, 20.4 at 28.
+ *
+ * The 62 is the width a 390 phone gives a card, which is the frame the design is
+ * drawn in; the band is measured before the row is placed, so it is also what
+ * stands in for that measure until the first paint.
  */
-const BOARD = { left: 24, width: 62, gap: 8, top: 330, label: 314 }
+const BOARD = { left: 24, width: 62, gap: 8, top: 346, potLabel: 292, potValue: 311.6, potSize: 28 }
 
 /**
  * 05, 06 and 08 — the table (designs/111, palm-table).
@@ -85,6 +96,26 @@ export function Table({
   )
   const move = dealerMove(state.dealer, state.phase)
   const folded = state.actionResult?.action === 'fold'
+  // The five cards share the room between the margins rather than each keeping
+  // the design's 62: that is what a 390 phone gives them, and a 360 one has 56.7
+  // for each (designs/142 §1). Placing them through x() would scale the
+  // positions with the screen while the width stayed px, so the air between two
+  // cards would close to 3px at 360 and the row would leave the right margin
+  // short of the left — which is why the row is placed in px from the measure.
+  // The band is watched rather than read once, because a turned phone would
+  // otherwise keep a width that no longer fits.
+  const band = useRef<HTMLDivElement>(null)
+  const [room, setRoom] = useState<number | null>(null)
+  useLayoutEffect(() => {
+    const element = band.current
+    if (element === null) return
+    const read = () => setRoom(element.getBoundingClientRect().width)
+    read()
+    const watcher = new ResizeObserver(read)
+    watcher.observe(element)
+    return () => watcher.disconnect()
+  }, [])
+  const row = room === null ? { card: BOARD.width, step: BOARD.width + BOARD.gap } : rowOf(room, BOARD.gap)
   // The blind this seat posted comes forward in the design's 240ms beat, and the
   // ante is not part of it: the number is the bet the room sent (palm-motion).
   const still = usePrefersReducedMotion()
@@ -287,38 +318,63 @@ export function Table({
           buttons, the badge. Only the hand and its odds stay lit. */}
       {peeking && <div className="layer" style={{ background: 'rgba(7, 7, 8, 0.55)' }} />}
 
-      {/* A room with no dealer deals the board to every phone in it (designs/142):
-          the same five slots the dealer's screen draws, between the numbers above
-          and the row of actions below. A room with a dealer keeps its board on
-          that screen, so this one draws no band at all rather than a second copy
-          of the cards the table already has in front of it.
+      {/* A room with no dealer deals the board to every phone in it (designs/142
+          §4): the pot, then the same five slots the dealer's screen draws,
+          between the numbers above and the row of actions below. A room with a
+          dealer keeps its board on that screen, so this one draws no band at all
+          rather than a second copy of the cards the table already has in front
+          of it — and its pot stays there too, where the whole table reads it.
 
           It comes after the veil on purpose: the lifted cards are read against
           these, and the odds beside them are counted on these, so a board left
-          under the veil would leave the numbers without their grounds. */}
+          under the veil would leave the numbers without their grounds. The pot
+          is the other half of that count and stays lit with them. */}
       {!state.hasDealer && (
         <>
+          {/* The room the row has to share: the screen less its two margins. */}
+          <div
+            ref={band}
+            style={{ position: 'absolute', left: x(BOARD.left), right: x(BOARD.left), top: 0, height: 0 }}
+          />
           <span
             className="cap"
             style={{
               position: 'absolute',
-              left: x(BOARD.left),
-              top: y(BOARD.label),
+              left: 0,
+              right: 0,
+              top: y(BOARD.potLabel),
+              textAlign: 'center',
               fontSize: 11,
               fontWeight: 500,
               letterSpacing: '0.12em',
               color: 'var(--muted)',
             }}
           >
-            ボード
+            ポット
+          </span>
+          {/* 朱, as the bet above is: this is chips that have gone in. It is the
+              size of a caption next to a 132 bet, so the two numbers that turn a
+              hand never read as one. */}
+          <span
+            className="num cap"
+            style={{
+              position: 'absolute',
+              left: 0,
+              right: 0,
+              top: y(BOARD.potValue),
+              textAlign: 'center',
+              fontSize: BOARD.potSize,
+              lineHeight: 1,
+              color: 'var(--acc)',
+            }}
+          >
+            {formatAmount(state.pot)}
           </span>
           <Board
             cards={state.community}
-            width={BOARD.width}
-            gap={BOARD.gap}
-            left={BOARD.left}
+            width={row.card}
             top={y(BOARD.top)}
-            unit={x}
+            place={(index) => `calc(${x(BOARD.left)} + ${index * row.step}px)`}
           />
         </>
       )}
