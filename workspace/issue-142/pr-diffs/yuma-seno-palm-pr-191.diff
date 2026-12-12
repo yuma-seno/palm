@@ -1,0 +1,144 @@
+diff --git a/src/screens/Table.tsx b/src/screens/Table.tsx
+index cd637c7..1fa7365 100644
+--- a/src/screens/Table.tsx
++++ b/src/screens/Table.tsx
+@@ -1,4 +1,4 @@
+-import { useState } from 'react'
++import { useLayoutEffect, useRef, useState } from 'react'
+ import type { CSSProperties } from 'react'
+ import { Hand } from '../table/Hand'
+ import { Numbers } from '../table/Numbers'
+@@ -8,7 +8,7 @@ import { AwayButton } from '../table/AwayButton'
+ import { MoveSheet } from '../table/MoveSheet'
+ import { SeatChip } from '../table/SeatChip'
+ import { blindStyle, timings } from '../table/motion'
+-import { Board } from '../ui/Board'
++import { Board, cardWidth } from '../ui/Board'
+ import { LiveEdge } from '../ui/LiveEdge'
+ import { Pill } from '../ui/Pill'
+ import { x, y } from '../ui/design'
+@@ -28,8 +28,8 @@ const TURN = { top: 85.5 }
+ 
+ /**
+  * The board band of a room with no dealer (designs/142 §4): the pot, then five
+- * 62-wide slots eight apart from the 24 margin, in the room between the numbers
+- * and the row of actions.
++ * slots eight apart from the 24 margin, in the room between the numbers and the
++ * row of actions.
+  *
+  * The pot is here because nothing else in such a room shows it: the dealer's
+  * screen does, and a room without one has no such screen, so a call and a raise
+@@ -39,6 +39,10 @@ const TURN = { top: 85.5 }
+  * The design gives the pot's label its baseline at 300 and its value at 332, and
+  * the cards at 346. A cap is trimmed to its baseline rather than to its box, so
+  * each line is placed at its baseline less its cap: 8 at 11px, 20.4 at 28.
++ *
++ * The 62 is the width a 390 phone gives a card, which is the frame the design is
++ * drawn in; the band is measured before the row is placed, so it is also what
++ * stands in for that measure until the first paint.
+  */
+ const BOARD = { left: 24, width: 62, gap: 8, top: 346, potLabel: 292, potValue: 311.6, potSize: 28 }
+ 
+@@ -92,6 +96,24 @@ export function Table({
+   )
+   const move = dealerMove(state.dealer, state.phase)
+   const folded = state.actionResult?.action === 'fold'
++  // The five cards share the room between the margins rather than each keeping
++  // the design's 62: that is what a 390 phone gives them, and a 360 one has 56.7
++  // for each, where a fixed 62 would run the last card off the right edge
++  // (designs/142 §1). The band is watched rather than read once, because the
++  // width the row was drawn at is what it has to fit — a turned phone that kept
++  // the old measure would overflow exactly the way this is here to prevent.
++  const band = useRef<HTMLDivElement>(null)
++  const [room, setRoom] = useState<number | null>(null)
++  useLayoutEffect(() => {
++    const element = band.current
++    if (element === null) return
++    const read = () => setRoom(element.getBoundingClientRect().width)
++    read()
++    const watcher = new ResizeObserver(read)
++    watcher.observe(element)
++    return () => watcher.disconnect()
++  }, [])
++  const cardSize = room === null ? BOARD.width : cardWidth(room, BOARD.gap)
+   // The blind this seat posted comes forward in the design's 240ms beat, and the
+   // ante is not part of it: the number is the bet the room sent (palm-motion).
+   const still = usePrefersReducedMotion()
+@@ -307,6 +329,11 @@ export function Table({
+           is the other half of that count and stays lit with them. */}
+       {!state.hasDealer && (
+         <>
++          {/* The room the row has to share: the screen less its two margins. */}
++          <div
++            ref={band}
++            style={{ position: 'absolute', left: x(BOARD.left), right: x(BOARD.left), top: 0, height: 0 }}
++          />
+           <span
+             className="cap"
+             style={{
+@@ -343,7 +370,7 @@ export function Table({
+           </span>
+           <Board
+             cards={state.community}
+-            width={BOARD.width}
++            width={cardSize}
+             gap={BOARD.gap}
+             left={BOARD.left}
+             top={y(BOARD.top)}
+diff --git a/src/ui/Board.test.ts b/src/ui/Board.test.ts
+index 4a82a01..4d3ccdc 100644
+--- a/src/ui/Board.test.ts
++++ b/src/ui/Board.test.ts
+@@ -2,7 +2,7 @@ import { createElement } from 'react'
+ import { renderToStaticMarkup } from 'react-dom/server'
+ import { describe, expect, it } from 'vitest'
+ import { parseCards } from '../../game/testing'
+-import { Board } from './Board'
++import { Board, cardWidth } from './Board'
+ 
+ const LIFT = 'translateY(-8px)'
+ 
+@@ -40,3 +40,22 @@ describe('the board', () => {
+     expect(board('As Ks Qs')).not.toContain(LIFT)
+   })
+ })
++
++describe('the width a card takes in the row', () => {
++  it('divides the room between the margins five ways, less the air between them', () => {
++    // designs/142 §1: the row is measured, not fixed. A 390 phone leaves 342
++    // between the 24 margins and gives each of the five 62 (342 = 5×62 + 4×8).
++    expect(cardWidth(342, 8)).toBe(62)
++  })
++
++  it('gives a narrower phone narrower cards rather than a row that runs off it', () => {
++    // A 360 phone leaves 315.7 between the same two margins. The five fill it
++    // exactly; at a fixed 62 the row would end four px past the right edge.
++    const margin = (360 * 24) / 390
++    const room = 360 - margin * 2
++    const card = cardWidth(room, 8)
++    expect(card).toBeCloseTo(56.74, 2)
++    expect(card * 5 + 8 * 4).toBeCloseTo(room, 6)
++    expect(margin + 62 * 5 + 8 * 4).toBeGreaterThan(360)
++  })
++})
+diff --git a/src/ui/Board.tsx b/src/ui/Board.tsx
+index 59eef3e..44133aa 100644
+--- a/src/ui/Board.tsx
++++ b/src/ui/Board.tsx
+@@ -3,6 +3,16 @@ import { CARD_RATIO, SLOTS, USED_LIFT } from '../dealerBoard'
+ import type { Card } from '../game'
+ import { CardFace } from './Card'
+ 
++/**
++ * How wide one card in the row is: the room between the margins, less the air
++ * between the five, split five ways (designs/142 §1). The row is measured on the
++ * screen that draws it rather than fixed at the design's 62, which is the width
++ * a 390 phone happens to give it: at 360 the five would run off the right edge.
++ */
++export function cardWidth(room: number, gap: number): number {
++  return (room - gap * (SLOTS - 1)) / SLOTS
++}
++
+ /**
+  * The board, drawn one way everywhere it appears: five slots from the first
+  * street, so the row never moves as the cards come, and the cards a hand used
