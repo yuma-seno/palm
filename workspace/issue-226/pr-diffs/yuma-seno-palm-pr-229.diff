@@ -752,10 +752,10 @@ index 9800b0c7..51abe565 100644
    return {
      back: {
 diff --git a/src/ui/Board.tsx b/src/ui/Board.tsx
-index f4abdcee..8b1f95b1 100644
+index f4abdcee..eb2babb3 100644
 --- a/src/ui/Board.tsx
 +++ b/src/ui/Board.tsx
-@@ -1,8 +1,10 @@
+@@ -1,8 +1,11 @@
 -import { useLayoutEffect, useRef, useState } from 'react'
 +import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
  import type { CSSProperties, RefObject } from 'react'
@@ -764,11 +764,12 @@ index f4abdcee..8b1f95b1 100644
 -import { CardFace } from './Card'
 +import { boardPlaceStyle, boardTurnAt, flipStyle, timings, type Timings } from '../table/motion'
 +import { CardBack, CardFace } from './Card'
++import { useBeforePaint } from './useBeforePaint'
 +import { usePrefersReducedMotion } from './usePrefersReducedMotion'
  
  /**
   * The row of five in the room it is given: the card's width, and the distance
-@@ -52,11 +54,88 @@ export function useBoardRow(design: { width: number; gap: number }): {
+@@ -52,11 +55,94 @@ export function useBoardRow(design: { width: number; gap: number }): {
    }
  }
  
@@ -790,6 +791,12 @@ index f4abdcee..8b1f95b1 100644
 + * the first turns — and the two delays it hands back are the only timers here.
 + * With the phone asking for no movement there is nothing to schedule: the cards
 + * are simply on the table, face up, from the first paint.
++ *
++ * The card that has just arrived has to be in its beat before the frame is drawn
++ * (`useBeforePaint`): an effect would let the browser paint the new card as a
++ * face for one frame — the card is a face unless `held` says otherwise — and it
++ * would then disappear and be dealt again. It is the same one-frame window the
++ * number in `countUp` is kept out of.
 + */
 +function useDealt(count: number, m: Timings): Record<number, Turn> {
 +  const [held, setHeld] = useState<Record<number, Turn>>({})
@@ -801,7 +808,7 @@ index f4abdcee..8b1f95b1 100644
 +  const hand = useRef(0)
 +  useEffect(() => () => timers.current.forEach((timer) => window.clearTimeout(timer)), [])
 +
-+  useEffect(() => {
++  useBeforePaint(() => {
 +    const was = seen.current
 +    if (count === was) return
 +    seen.current = count
@@ -857,7 +864,7 @@ index f4abdcee..8b1f95b1 100644
   * A design px is a share of the box it is drawn on — the dealer's landscape one,
   * a phone's screen — and those boxes have no common scale, so each screen places
   * the row itself. Position and width have to come from one measure: placed by a
-@@ -79,6 +158,10 @@ export function Board({
+@@ -79,6 +165,10 @@ export function Board({
    /** The left edge of the slot `index` from the left, as the screen measures it. */
    place: (index: number) => string
  }) {
@@ -868,7 +875,7 @@ index f4abdcee..8b1f95b1 100644
    return (
      <>
        {Array.from({ length: SLOTS }, (_, index) => {
-@@ -100,15 +183,42 @@ export function Board({
+@@ -100,15 +190,42 @@ export function Board({
              />
            )
          }
@@ -953,12 +960,13 @@ index 00000000..f374b617
 +})
 diff --git a/src/ui/countUp.ts b/src/ui/countUp.ts
 new file mode 100644
-index 00000000..a2adeff9
+index 00000000..44a068cf
 --- /dev/null
 +++ b/src/ui/countUp.ts
-@@ -0,0 +1,74 @@
-+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+@@ -0,0 +1,66 @@
++import { useEffect, useRef, useState } from 'react'
 +import { MOTION } from '../table/motion'
++import { useBeforePaint } from './useBeforePaint'
 +import { usePrefersReducedMotion } from './usePrefersReducedMotion'
 +
 +/**
@@ -973,15 +981,6 @@ index 00000000..a2adeff9
 +  const left = 1 - Math.max(elapsed, 0) / ms
 +  return Math.round(to + (from - to) * left ** 2)
 +}
-+
-+/**
-+ * A layout effect is before the paint and an effect is after it, and only the
-+ * first one is somewhere to start a count from nothing. The module picks one when
-+ * it loads: a screen written out as markup — which is how the tests read a screen
-+ * — has no layout at all, and there the number it was given is the number it
-+ * draws.
-+ */
-+const useBeforePaint = typeof window === 'undefined' ? useEffect : useLayoutEffect
 +
 +/**
 + * The number to draw: `value` until it changes, and then the same number
@@ -1031,3 +1030,25 @@ index 00000000..a2adeff9
 +
 +  return shown
 +}
+diff --git a/src/ui/useBeforePaint.ts b/src/ui/useBeforePaint.ts
+new file mode 100644
+index 00000000..738e5edd
+--- /dev/null
++++ b/src/ui/useBeforePaint.ts
+@@ -0,0 +1,16 @@
++import { useEffect, useLayoutEffect } from 'react'
++
++/**
++ * An effect that has to be in place before the paint rather than after it.
++ *
++ * A layout effect runs between the change and the frame the browser draws, so a
++ * state it sets is the state that is drawn; an effect runs afterwards, so the
++ * same state is one frame late and the frame in between is the one that shows
++ * what the change was not meant to show — a number before it started counting,
++ * a card's face before it was dealt. Two screens here need that order.
++ *
++ * The module picks one when it loads rather than at each render: a screen written
++ * out as markup — which is how the tests read a screen — has no layout at all,
++ * and there the effect is the only one that exists.
++ */
++export const useBeforePaint = typeof window === 'undefined' ? useEffect : useLayoutEffect
