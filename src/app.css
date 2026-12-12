@@ -1,15 +1,21 @@
-/* 墨と朱 (designs/111, palm-direction.svg). Six colours, nothing between them:
-   one flat black ground, paper for text, and a single red that means a bet,
-   your turn, or the dealer button. The ground carries no gradient, no weave and
-   no vignette (rule 1); strength comes from the size and weight of the type
-   (rule 2), and only what is in hand carries a shadow (rule 3). */
+/* 墨と朱 (designs/111, palm-direction.svg). One flat black ground with two
+   plates above it, paper for text, and a single red that means a bet, your turn,
+   or the dealer button. The ground carries no gradient, no weave and no vignette
+   (rule 1); strength comes from the size and weight of the type (rule 2), and
+   only what is in hand carries a shadow (rule 3). */
 :root {
   /* 墨 — the ground. */
   --bg-950: #070708;
+  /* 板 — the plate the move sheet's seats sit round: one step up from the
+     ground, and still under the faces on it (designs/134, palm-seat-move). */
+  --bg-900: #0d0d10;
   /* 面 — a face laid on it. */
   --bg-800: #121214;
   /* 面 2 — the face that is raised. */
   --bg-700: #1c1c1f;
+  /* 面 3 — a seat with somebody in it (designs/134): a face you can see from
+     across the table, where 面 2 read as another outline. */
+  --bg-600: #2a2a2e;
   /* 紙 — text, and the card. */
   --fg: #f6f4ee;
   --fg-64: rgba(246, 244, 238, 0.64);

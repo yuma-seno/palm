@@ -4,6 +4,9 @@ import { Hand } from '../table/Hand'
 import { Numbers } from '../table/Numbers'
 import { OddsPanel } from '../table/OddsPanel'
 import { RaiseSheet } from '../table/RaiseSheet'
+import { AwayButton } from '../table/AwayButton'
+import { MoveSheet } from '../table/MoveSheet'
+import { SeatChip } from '../table/SeatChip'
 import { blindStyle, timings } from '../table/motion'
 import { LiveEdge } from '../ui/LiveEdge'
 import { Pill } from '../ui/Pill'
@@ -39,21 +42,33 @@ export function Table({
   state,
   onAction,
   onAway,
+  onMove,
   onDealerMove,
+  notice = null,
   peek,
   raise: openRaise,
+  sheet: openSheet = false,
 }: {
   state: TableState
   onAction: (action: Action, amount?: number) => void
   /** Step away from the table, or come back to it. The room keeps the seat. */
   onAway: (away: boolean) => void
+  /**
+   * Ask for another seat, or `null` to take the request back. A hand in progress
+   * makes the room hold it for the deal.
+   */
+  onMove: (seat: number | null) => void
   onDealerMove: (move: DealerAction) => void
-  /** Dev gallery only: hold the cards lifted, or the raise sheet open. */
+  /** A line the room said about this table, such as a move it had to drop. */
+  notice?: string | null
+  /** Dev gallery only: hold the cards lifted, the raise sheet or the move sheet open. */
   peek?: boolean
   raise?: boolean
+  sheet?: boolean
 }) {
   const [held, setHolding] = useState(false)
   const [raising, setRaising] = useState(openRaise === true)
+  const [moving, setMoving] = useState(openSheet)
   const peeking = peek === true || held
   const [odds, setOdds] = useState<{ category: number; probability: number }[]>(() =>
     peek === true ? atLeastOdds(handOdds(state.holeCards, state.community)) : [],
@@ -106,7 +121,8 @@ export function Table({
       {(state.isTurn || move !== null) && <LiveEdge on />}
 
       {/* The top line is the room's own: which table this is, what it costs to
-          sit in it, and which seat you took. */}
+          sit in it, and — in the lane on the right — the seat you took, which is
+          also the way to another one. */}
       <div
         style={{
           position: 'absolute',
@@ -125,10 +141,14 @@ export function Table({
           {state.smallBlind}/{state.bigBlind}
           {state.ante > 0 ? ` ・ アンティ ${formatAmount(state.ante)}` : ''}
         </span>
-        <span style={{ fontVariantNumeric: 'tabular-nums' }}>
-          {state.seat === null ? '' : `${state.seat + 1}番`}
-        </span>
+        {/* The seat chip's lane: it is placed on its own so its 30px height sits
+            where the design draws it, and this keeps the blinds in the middle. */}
+        <span style={{ width: 72 }} />
       </div>
+
+      {state.seat !== null && (
+        <SeatChip seat={state.seat} moveTo={state.moveTo} onPress={() => setMoving(true)} />
+      )}
 
       {/* The far side: the badge this seat wears, and the word for whose turn it
           is. Both are read from across the table, so both are the size of text
@@ -169,31 +189,46 @@ export function Table({
           ? '離席中'
           : state.isTurn
             ? 'あなたの番'
-            : state.toAct === null
-              ? ''
-              : `${state.toAct + 1}番の番`}
+            : state.waitingForBigBlind
+              ? // Back at the table, but the big blind has not come round yet:
+                // the seat is in the ring and is dealt nothing until it does.
+                'BB待ち'
+              : state.toAct === null
+                ? ''
+                : `${state.toAct + 1}番の番`}
       </span>
 
       <Numbers bet={state.bet} stack={state.stack} arrive={arrive} />
 
-      {/* Stepping away sits under the seat's own number, out of the lane the bet
-          and the stack own: it is what a player reaches for when putting the
-          phone down, not something to catch on the way to a raise. */}
-      <button
-        type="button"
-        onClick={() => onAway(!state.away)}
-        style={{
-          position: 'absolute',
-          right: x(24),
-          top: y(320),
-          padding: '8px 0 8px 12px',
-          fontSize: 11,
-          letterSpacing: '0.08em',
-          color: state.away ? 'var(--fg)' : 'var(--fg-50)',
-        }}
-      >
-        {state.away ? '復席' : '離席'}
-      </button>
+      {/* Stepping away sits at the right end of the badge row (designs/134):
+          out of the lane the bet and the stack own, and the first thing a thumb
+          reaching for the phone's edge would otherwise find by accident. It is
+          not on the screen at all once the cards are lifted. */}
+      <AwayButton
+        away={state.away}
+        canAway={state.canAway}
+        hidden={peeking || moving}
+        onPress={onAway}
+      />
+
+      {/* What the room said about this table, in the gap between the badge row
+          and the bet: a move it had to drop because the seat went to somebody
+          else while the hand was running. */}
+      {notice !== null && (
+        <div
+          style={{
+            position: 'absolute',
+            left: x(24),
+            right: x(24),
+            top: y(126),
+            textAlign: 'center',
+            fontSize: 13,
+            color: 'var(--acc)',
+          }}
+        >
+          {notice}
+        </div>
+      )}
 
       {/* The middle of the screen is the row of actions, or the dealer's one
           button where a street is waiting to be opened. It cannot be both: a
@@ -265,6 +300,22 @@ export function Table({
           onClose={() => setRaising(false)}
         />
       )}
+
+      {moving && state.seat !== null && (
+        <MoveSheet
+          seats={state.seats}
+          taken={state.taken}
+          seat={state.seat}
+          moveTo={state.moveTo}
+          isTurn={state.isTurn}
+          onMove={(seat) => {
+            vibrate('light')
+            setMoving(false)
+            onMove(seat)
+          }}
+          onClose={() => setMoving(false)}
+        />
+      )}
     </div>
   )
 }
@@ -328,8 +379,6 @@ function ActionButton({
         whiteSpace: 'nowrap',
         background: tone === 'fill' ? 'var(--fg)' : 'var(--bg-800)',
         color: tone === 'fill' ? 'var(--bg-950)' : 'var(--fg)',
-        // Every pill carries an edge, transparent where it is not drawn: the row
-        // is a row of equals, and a fill without one would be 2px the thinner.
         border: `1px solid ${tone === 'fill' ? 'transparent' : 'rgba(246, 244, 238, 0.14)'}`,
         cursor: 'pointer',
       }}

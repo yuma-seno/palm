@@ -4,6 +4,7 @@ import {
   createGame,
   joinSeat,
   playerAt,
+  setAway,
   startHand,
   type ActionType,
   type Game,
@@ -51,6 +52,22 @@ function fixCards(hand: Hand, holes: string[], board: string): void {
     if (player !== null) player.hole = parseCards(hole)
   }
   hand.game.deck = parseCards(board)
+}
+
+/** End the hand by folding every seat still to act until one is left in it. */
+function foldRound(hand: Hand): void {
+  for (let guard = 0; guard < 8 && hand.game.phase !== 'showdown'; guard += 1) {
+    const seat = hand.game.toAct
+    if (seat === null) throw new Error('nobody to act')
+    play(hand, seat, { action: 'fold' })
+  }
+}
+
+/** Step away from the seat, or come back to it, on a table that allows it. */
+function away(game: Game, seat: number, steppedAway: boolean): Game {
+  const outcome = setAway(game, seat, steppedAway)
+  if (!outcome.ok) throw new Error(`seat ${seat} away ${steppedAway}: ${outcome.code}`)
+  return outcome.game
 }
 
 function row(rows: HandPlayerRow[], seat: number): HandPlayerRow {
@@ -380,5 +397,43 @@ describe('who gets a row', () => {
 
     const rows = extractHandPlayers(hand.game, hand.log, NOW)
     expect(rows.map((entry) => entry.userId)).toEqual(['alice'])
+  })
+})
+
+describe('a hand whose button is waiting for the big blind', () => {
+  it('names the blinds from the seats that posted them', () => {
+    // Seat 2 sits a hand out and comes back while the next deal is waiting: it is
+    // in the ring the button walks, so the button reaches it, and it is dealt
+    // nothing until the big blind does.
+    const satOut = away(table(['alice', 'bob', 'carol', 'dave']), 2, true)
+    let hand = deal(satOut)
+    foldRound(hand)
+    hand = deal(away(hand.game, 2, false))
+    // The hand the returning seat sits out, then the one the button lands on it.
+    expect(hand.game.blinds).toEqual({ small: 2, big: 3 })
+    foldRound(hand)
+    hand = deal(hand.game)
+    expect(hand.game.button).toBe(2)
+    expect(hand.game.blinds).toEqual({ small: 3, big: 0 })
+    expect(hand.game.players.filter((player) => player.inHand).map((player) => player.seat)).toEqual([
+      0, 1, 3,
+    ])
+    foldRound(hand)
+
+    // Counting seats from the button would hand the button's own name to seat 0, so
+    // the names come from the seats the chips came off.
+    const rows = extractHandPlayers(hand.game, hand.log, NOW)
+    expect(rows.map((entry) => [entry.seat, entry.position])).toEqual([
+      [0, 'bb'],
+      [1, 'co'],
+      [3, 'sb'],
+    ])
+    // The names reach the statistics: the big blind pays the blind it is named for,
+    // and the seat that posted the small blind is the one counted as such.
+    // The names carry the chips: the seat named the small blind is the one that
+    // paid it, and the hand went to the seat the names call the big blind.
+    expect(row(rows, 3)).toMatchObject({ foldedOn: 'preflop', chipsWon: -10 })
+    expect(row(rows, 0)).toMatchObject({ foldedOn: null, chipsWon: 10 })
+    expect(rows.find((entry) => entry.seat === 2)).toBeUndefined()
   })
 })

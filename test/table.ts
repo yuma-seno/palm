@@ -18,15 +18,30 @@ export interface WireState {
   actionResult: unknown
   /** Whether this player has stepped away: the seat is held, the hands are not dealt to it. */
   away: boolean
+  /** Come back to the seat, and the big blind has not reached it: dealt nothing until it does. */
+  waitingForBigBlind: boolean
+  /** Whether the seat is one this player may step away from now. */
+  canAway: boolean
+  /** The seat this player asked to move to, waiting for the next deal; null when nothing is. */
+  moveTo: number | null
   /** The dealer's moves, for the one seat whose account is the room's dealer. */
   dealer: { canDeal: boolean; canReveal: boolean } | null
 }
 
-/** The messages a player's socket receives. */
+/**
+ * The messages a player's socket receives: one shape carrying every field any of
+ * them may hold, so a test that waits for one type reads the fields of that type.
+ */
 export interface Wire {
-  type: 'state' | 'error' | 'room_closed'
+  type: 'state' | 'error' | 'room_closed' | 'move' | 'move_applied' | 'move_cancelled'
   code?: string
   state?: WireState
+  /** What a move the player asked for became: made now, or waiting for the deal. */
+  status?: 'applied' | 'pending'
+  /** The seat a move was asked from. */
+  from?: number
+  /** The seat a move was asked for. */
+  to?: number
 }
 
 /**

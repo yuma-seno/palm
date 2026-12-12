@@ -75,6 +75,10 @@ const idle: TableState = {
   handName: null,
   delta: 0,
   away: false,
+  // A hand is running, so this seat cannot step away: the button sits at 40%.
+  waitingForBigBlind: false,
+  canAway: false,
+  moveTo: null,
 }
 
 /**
@@ -118,7 +122,7 @@ const board: DealerState = {
 const noop = () => undefined
 
 /** The dealer's moves in a gallery frame: nothing is connected, so they do nothing. */
-const dealerMoves = { onDealerMove: noop, onAway: noop }
+const dealerMoves = { onDealerMove: noop, onAway: noop, onMove: noop }
 
 /**
  * The table the play screens are drawn on, carrying the design's own chips: the
@@ -187,6 +191,15 @@ const screens: Record<string, ReactNode> = {
     />
   ),
   '04': <SeatWait state={{ ...idle, phase: 'waiting', post: null, toAct: null }} {...dealerMoves} onLeave={noop} />,
+  // 04b is the wait for a seat that came back and is waiting for the big blind:
+  // the ring holds it, and the line under it says when it is dealt again.
+  '04b': (
+    <SeatWait
+      state={{ ...idle, phase: 'waiting', post: null, toAct: null, waitingForBigBlind: true }}
+      {...dealerMoves}
+      onLeave={noop}
+    />
+  ),
   '04c': (
     <SeatWait state={{ ...idle, phase: 'waiting', post: null, toAct: null }} {...dealerMoves} armed onLeave={noop} />
   ),
@@ -215,6 +228,17 @@ const screens: Record<string, ReactNode> = {
     />
   ),
   '05': <Table state={playing} onAction={noop} {...dealerMoves} />,
+  // 05m is the sheet a seat is moved from (designs/134, palm-seat-move): the
+  // ring with the seat held as paper, the one asked for in 朱, and the one pill
+  // under them. It opens on the request when one is waiting, which is what the
+  // mock draws.
+  '05m': <Table state={{ ...idle, moveTo: 7 }} sheet onAction={noop} {...dealerMoves} />,
+  // 05p is that request waiting for the deal: the chip reads 3番 → 7番, and the
+  // seat number beside it does not move until the seat does.
+  '05p': <Table state={{ ...idle, moveTo: 7 }} onAction={noop} {...dealerMoves} />,
+  // 05k is a seat with no hand in it, which is the only time the way out is
+  // pressable: the button is at full strength and says 離席.
+  '05k': <Table state={{ ...idle, canAway: true }} onAction={noop} {...dealerMoves} />,
   // 05a is the seat that has stepped away: the far side says so and the one
   // control it offers is the way back. The room keeps the seat and the chips.
   '05a': <Table state={{ ...playing, away: true }} onAction={noop} {...dealerMoves} />,
@@ -226,6 +250,7 @@ const screens: Record<string, ReactNode> = {
       onAction={noop}
       onDealerMove={noop}
       onAway={noop}
+      onMove={noop}
     />
   ),
   // 05f is the hand already folded: the cards are gone and the word is what the

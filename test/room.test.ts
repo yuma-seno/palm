@@ -221,13 +221,16 @@ test(
  * this returns, so a test that wants the dealer to start the hand has to press
  * before the wait is out.
  */
-async function dealerTable(players: number): Promise<{
+async function dealerTable(
+  players: number,
+  seats = players,
+): Promise<{
   code: string
   dealer: Client<DealerWire>
   table: Client[]
 }> {
   const host = await register('Host')
-  const code = await newRoom(host.body.token, { smallBlind: 5, bigBlind: 10, seats: players })
+  const code = await newRoom(host.body.token, { smallBlind: 5, bigBlind: 10, seats })
   const dealer = await open<DealerWire>(host.body.token, code, 'dealer')
   await until(dealer, () => true)
 
@@ -629,64 +632,202 @@ test(
 
 
 test(
-  'a player who steps away is folded out of the hand, and is dealt the next one back',
+  'a seat holding a hand is refused a step away, and comes back to the big blind',
   async () => {
-    const code = 'away'
-    const players = [await guest(), await guest(), await guest()]
-    const table: Client[] = []
-    for (const [seat, player] of players.entries()) {
-      const client = await open(player.token, code)
-      await until(client, (m) => m.type === 'state')
-      client.send({ type: 'join', seat })
-      await until(client, (m) => m.state?.seat === seat)
-      table.push(client)
-    }
+    const { dealer, table } = await dealerTable(3)
+    await until(dealer, (m) => m.state?.canDeal === true)
+    dealer.send({ type: 'dealer', action: 'deal' })
+    expect((await until(table[0], (m) => m.state?.phase === 'preflop')).state?.isTurn).toBe(true)
 
-    // Three-handed the button is the first to act before the flop, and the room
-    // deals the hand itself once the seats are taken.
-    const dealt = await until(table[0], (m) => m.state?.phase === 'preflop')
-    expect(dealt.state?.isTurn).toBe(true)
-
-    // The seat that steps away is the one to act. Nothing is pressed on its
-    // behalf: the fold is the room's, and the table moves on without it.
-    const steps = table.map((client) => client.log.length)
+    // The button acts first three-handed, and it is holding a hand: stepping away
+    // is refused rather than folding it for the player.
+    const refused = table[0].log.length
     table[0].send({ type: 'away', away: true })
-    expect((await until(table[0], (m) => m.state?.away === true, steps[0])).state).toMatchObject({
-      seat: 0,
-      away: true,
-    })
-    const next = await until(table[1], (m) => m.state?.isTurn === true, steps[1])
-    expect(next.state?.isTurn).toBe(true)
-
-    // An away seat has no move to make: the rules refuse it, so no bet can land
-    // from a phone that was left on the table.
-    table[0].send({ type: 'action', action: 'check' })
-    expect(await until(table[0], (m) => m.type === 'error', steps[0])).toEqual({
+    expect(await until(table[0], (m) => m.type === 'error', refused)).toEqual({
       type: 'error',
-      code: 'not_your_turn',
+      code: 'in_hand',
     })
+    // Nothing of the hand moved: the seat still holds its cards and the turn.
+    const last = table[0].log.filter((m) => m.state !== undefined).at(-1)?.state
+    expect(last?.holeCards).toHaveLength(2)
+    expect(last?.isTurn).toBe(true)
 
-    // The seat is kept, so the same player comes back to it on a new socket —
-    // still away, because nothing about the hand has changed.
-    const again = await open(players[0].token, code)
-    expect((await until(again, (m) => m.type === 'state')).state).toMatchObject({
+    // Folded, the seat has nothing left in this hand to wait for, so it may go.
+    await act(table[0], { action: 'fold' })
+    const steps = table[0].log.length
+    table[0].send({ type: 'away', away: true })
+    expect((await until(table[0], (m) => m.state?.away === true, steps)).state).toMatchObject({
       seat: 0,
       away: true,
     })
 
-    // The hand ends on the next fold. Coming back before the room deals again is
-    // what puts this player in the next hand: away seats are dealt around.
-    const settled = await act(table[1], { action: 'fold' })
-    expect(settled.phase).toBe('showdown')
+    // The next hand is dealt without it, and the seat is sent no cards.
+    await act(table[1], { action: 'fold' })
+    const second = table[0].log.length
+    dealer.send({ type: 'dealer', action: 'deal' })
+    const satOut = await until(table[0], (m) => m.state?.phase === 'preflop', second)
+    expect(satOut.state).toMatchObject({ away: true, holeCards: [] })
+
+    // Coming back during that hand is the flag and the wait for the big blind:
+    // the seat is at the table and is dealt nothing until it posts one.
     const back = table[0].log.length
     table[0].send({ type: 'away', away: false })
-    await until(table[0], (m) => m.state?.away === false, back)
-    const redealt = await until(table[0], (m) => m.state?.phase === 'preflop', back)
-    expect(redealt.state?.away).toBe(false)
-    expect(redealt.state?.holeCards).toHaveLength(2)
+    expect((await until(table[0], (m) => m.state?.away === false, back)).state).toMatchObject({
+      away: false,
+      waitingForBigBlind: true,
+    })
+
+    await act(table[1], { action: 'fold' })
+    const third = table[0].log.length
+    dealer.send({ type: 'dealer', action: 'deal' })
+    const waiting = await until(table[0], (m) => m.state?.phase === 'preflop', third)
+    expect(waiting.state).toMatchObject({ waitingForBigBlind: true, holeCards: [] })
   },
   30_000,
 )
+
+test(
+  'a move asked for during a hand waits for the deal, and the table is told when it is made',
+  async () => {
+    const { dealer, table } = await dealerTable(3, 4)
+    await until(dealer, (m) => m.state?.canDeal === true)
+    dealer.send({ type: 'dealer', action: 'deal' })
+    await until(table[0], (m) => m.state?.phase === 'preflop')
+
+    // Seat 0 asks for a seat nobody holds while the hand it is in is running. The
+    // answer says it waits, and the seat it is in stays its own until then.
+    const asked = table[0].log.length
+    table[0].send({ type: 'move', seat: 3 })
+    expect(await until(table[0], (m) => m.type === 'move', asked)).toMatchObject({
+      type: 'move',
+      status: 'pending',
+      from: 0,
+      to: 3,
+    })
+    expect((await until(table[0], (m) => m.state?.moveTo === 3, asked)).state).toMatchObject({
+      seat: 0,
+      moveTo: 3,
+    })
+
+    // The deal is where the move is made, and every seat is told: a chair is read
+    // across the felt.
+    await act(table[0], { action: 'fold' })
+    await act(table[1], { action: 'fold' })
+    const marks = table.map((client) => client.log.length)
+    dealer.send({ type: 'dealer', action: 'deal' })
+    expect(await until(table[1], (m) => m.type === 'move_applied', marks[1])).toMatchObject({
+      type: 'move_applied',
+      from: 0,
+      to: 3,
+    })
+    // The connection follows its account to the new seat: the snapshot it is sent
+    // is built for the seat it holds now, with the stack it brought there.
+    const moved = await until(table[0], (m) => m.state?.phase === 'preflop', marks[0])
+    expect(moved.state).toMatchObject({ seat: 3, moveTo: null, away: false })
+    expect(moved.state?.holeCards).toHaveLength(2)
+  },
+  30_000,
+)
+
+test(
+  'a move taken back before the deal is not made, and every seat is sent the state again',
+  async () => {
+    const { dealer, table } = await dealerTable(3, 4)
+    await until(dealer, (m) => m.state?.canDeal === true)
+    dealer.send({ type: 'dealer', action: 'deal' })
+    await until(table[0], (m) => m.state?.phase === 'preflop')
+
+    // Seat 0 asks for a seat that waits for the deal, then takes it back: the
+    // same message with no seat in it.
+    table[0].send({ type: 'move', seat: 3 })
+    await until(table[0], (m) => m.state?.moveTo === 3)
+
+    const asked = table[0].log.length
+    const theirs = table[1].log.length
+    table[0].send({ type: 'move', seat: null })
+    expect((await until(table[0], (m) => m.state?.moveTo === null, asked)).state).toMatchObject({
+      seat: 0,
+    })
+    // The request is the room's own state, so every seat is sent its own again
+    // rather than only the one that asked being answered.
+    await until(table[1], (m) => m.type === 'state', theirs)
+
+    // The deal is where the move would have been made, and the seat it would have
+    // left stays its own.
+    await act(table[0], { action: 'fold' })
+    await act(table[1], { action: 'fold' })
+    const mark = table[0].log.length
+    dealer.send({ type: 'dealer', action: 'deal' })
+    const dealt = await until(table[0], (m) => m.state?.phase === 'preflop', mark)
+    expect(dealt.state).toMatchObject({ seat: 0, moveTo: null })
+    expect(dealt.state?.holeCards).toHaveLength(2)
+  },
+  30_000,
+)
+
+test(
+  'a move that waited is cancelled when somebody takes the seat',
+  async () => {
+    const { code, dealer, table } = await dealerTable(3, 4)
+    await until(dealer, (m) => m.state?.canDeal === true)
+    dealer.send({ type: 'dealer', action: 'deal' })
+    await until(table[0], (m) => m.state?.phase === 'preflop')
+
+    const asked = table[0].log.length
+    table[0].send({ type: 'move', seat: 3 })
+    await until(table[0], (m) => m.type === 'move', asked)
+
+    // A request is not a player at the seat, so somebody else may sit down in it
+    // while the hand is running. The deal is where that is found out.
+    const late = await guest()
+    const fourth = await open(late.token, code)
+    await until(fourth, (m) => m.type === 'state')
+    fourth.send({ type: 'join', seat: 3 })
+    expect((await until(fourth, (m) => m.state?.seat === 3)).state?.seat).toBe(3)
+
+    await act(table[0], { action: 'fold' })
+    await act(table[1], { action: 'fold' })
+    const mark = table[0].log.length
+    dealer.send({ type: 'dealer', action: 'deal' })
+    expect(await until(table[0], (m) => m.type === 'move_cancelled', mark)).toMatchObject({
+      type: 'move_cancelled',
+      from: 0,
+      to: 3,
+      code: 'seat_taken',
+    })
+    // The seat it was in is still its own, and the hand it is dealt is there.
+    const kept = await until(table[0], (m) => m.state?.phase === 'preflop', mark)
+    expect(kept.state).toMatchObject({ seat: 0, moveTo: null })
+    expect(kept.state?.holeCards).toHaveLength(2)
+  },
+  30_000,
+)
+
+test('a move asked for between hands is made at once', async () => {
+  const { table } = await dealerTable(2, 3)
+
+  // Nothing is dealt yet, so there is nothing for the move to wait for.
+  const asked = table[0].log.length
+  const seatMate = table[1].log.length
+  table[0].send({ type: 'move', seat: 2 })
+  expect(await until(table[0], (m) => m.type === 'move', asked)).toMatchObject({
+    type: 'move',
+    status: 'applied',
+    from: 0,
+    to: 2,
+  })
+  // The chair is the table's news here too: the other seat is told, the same way
+  // it is told a move that waited for the deal.
+  expect(await until(table[1], (m) => m.type === 'move_applied', seatMate)).toMatchObject({
+    type: 'move_applied',
+    from: 0,
+    to: 2,
+  })
+  expect((await until(table[0], (m) => m.state?.seat === 2, asked)).state).toMatchObject({
+    seat: 2,
+    moveTo: null,
+  })
+})
 
 test('a room with a dealer still arms its own moves, and waits longer than any of them', async () => {
   const host = await register('Host')

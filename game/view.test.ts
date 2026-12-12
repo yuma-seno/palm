@@ -5,7 +5,9 @@ import {
   dealerViewFor,
   joinSeat,
   playerAt,
+  requestMove,
   revealStreet,
+  setAway,
   startHand,
   viewFor,
   type Game,
@@ -103,6 +105,7 @@ describe('the state a client is sent', () => {
       'bet',
       'bigBlind',
       'callAmount',
+      'canAway',
       'community',
       'currentBet',
       'dealer',
@@ -112,6 +115,7 @@ describe('the state a client is sent', () => {
       'holeCards',
       'isTurn',
       'minBet',
+      'moveTo',
       'phase',
       'post',
       'pot',
@@ -122,6 +126,7 @@ describe('the state a client is sent', () => {
       'stack',
       'taken',
       'toAct',
+      'waitingForBigBlind',
     ])
   })
 
@@ -179,12 +184,53 @@ describe('the state a client is sent', () => {
       handName: null,
       delta: 0,
       away: false,
+      waitingForBigBlind: false,
+      canAway: false,
+      moveTo: null,
     })
 
     const joined = joinSeat(game, 2, null)
     if (!joined.ok) throw new Error(joined.code)
     game = joined.game
     expect(viewFor(game, 2)).toMatchObject({ seat: 2, holeCards: [], isTurn: false })
+  })
+
+  it('says whether the player may step away, and where a move they asked for is going', () => {
+    const game = startHand(table([0, 1, 2]), lowRandom)
+    // A seat holding a hand is not one to step away from.
+    expect(viewFor(game, 0)).toMatchObject({ canAway: false, moveTo: null })
+    // A folded seat has nothing left in the hand to wait for.
+    expect(viewFor(play(game, 0, { action: 'fold' }), 0)).toMatchObject({ canAway: true })
+    // And between hands there is no hand to hold anybody in their seat.
+    const settled = play(startHand(table([0, 1]), lowRandom), 0, { action: 'fold' })
+    expect(viewFor(settled, 1).canAway).toBe(true)
+
+    const asked = requestMove(game, 0, 4)
+    if (!asked.ok) throw new Error(asked.code)
+    // The seat asked for is nobody's until the deal makes it theirs: the snapshot
+    // still holds the seat they are in, and the ring still draws 4 as empty.
+    expect(viewFor(asked.game, 0)).toMatchObject({ seat: 0, moveTo: 4 })
+    expect(viewFor(asked.game, 0).taken[4]).toBe(false)
+    expect(viewFor(asked.game, 2).moveTo).toBeNull()
+  })
+
+  it('says when a seat has come back and is waiting for the big blind', () => {
+    let game = startHand(table([0, 1, 2]), lowRandom)
+    game = play(game, 0, { action: 'fold' })
+    game = play(game, 1, { action: 'fold' })
+    expect(game.phase).toBe('showdown')
+    const away = setAway(game, 1, true)
+    if (!away.ok) throw new Error(away.code)
+    const back = setAway(away.game, 1, false)
+    if (!back.ok) throw new Error(back.code)
+
+    // Away is over and the seat is held, but nothing is dealt to it until the big
+    // blind arrives: the screen is told which of the two it is.
+    expect(viewFor(back.game, 1)).toMatchObject({
+      away: false,
+      waitingForBigBlind: true,
+      canAway: true,
+    })
   })
 
   it('says how big the table is, so a player knows when it is full', () => {
