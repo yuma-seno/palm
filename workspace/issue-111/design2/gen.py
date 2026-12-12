@@ -81,8 +81,13 @@ def ring(cx, cy, r, value, band=None, sw=6):
 
 
 def bar(x, y, w, value, band=None, h=4, bg=SURF):
-    """A rate: track, value, and the band a good one sits in as two white ticks
-    that are cut where they cross the value."""
+    """A rate: track, value, and the band a good one sits in as two ticks that
+    are cut where they cross the value.
+
+    The ticks are paper at 85% rather than at full strength: white read as
+    another value on the card, too loud for a reference the bar is compared
+    against. 85% sits one step above the value's own 72%, so the tick is still
+    the brighter of the two without competing with the number beside it."""
     out = R(x, y, w, h, h / 2, PAPER, extra=' fill-opacity="0.06"')
     ve = x + w * value
     out += R(x, y, max(w * value, 0.5), h, h / 2, PAPER, extra=' fill-opacity="0.72"')
@@ -90,7 +95,7 @@ def bar(x, y, w, value, band=None, h=4, bg=SURF):
         for b in band:
             bx = x + w * b
             out += (f'<line x1="{r2(bx)}" y1="{r2(y - 6)}" x2="{r2(bx)}" y2="{r2(y + h + 6)}" '
-                    f'stroke="{PAPER}" stroke-width="2" stroke-opacity="0.95"/>')
+                    f'stroke="{PAPER}" stroke-width="2" stroke-opacity="0.85"/>')
             if bx <= ve:
                 out += (f'<line x1="{r2(bx)}" y1="{r2(y)}" x2="{r2(bx)}" y2="{r2(y + h)}" '
                         f'stroke="{bg}" stroke-width="2"/>')
