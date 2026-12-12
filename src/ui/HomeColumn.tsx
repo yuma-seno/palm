@@ -26,7 +26,7 @@ const GAP = 20
  * That foot is kept whether or not the bar is on screen: the bar is an offer
  * that comes and goes, and the air the design gives the block is measured from
  * where it sits. A row that grew only when the bar was there would move every
- * card the moment the offer was dismissed or the app installed.
+ * card the moment the app was installed.
  *
  * The air is two growing rows rather than `justify-content: center`, which an
  * overflow would make unreachable: a row that grows from nothing is nothing

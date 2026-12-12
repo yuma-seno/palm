@@ -1,10 +1,5 @@
 import { useState, useSyncExternalStore } from 'react'
-import {
-  dismissInstall,
-  installSnapshot,
-  promptInstall,
-  subscribeInstall,
-} from '../install'
+import { installSnapshot, promptInstall, subscribeInstall } from '../install'
 import { CardMark } from './Card'
 import { Pill } from './Pill'
 
@@ -13,9 +8,9 @@ export const INSTALL_BAR_H = 68
 
 /**
  * The install offer at the foot of both home screens (palm-home): a bar with the
- * app's own mark, the words, the one button, and a way to close it. It is
- * rendered here and nowhere else, so a table cannot show it: the offer belongs
- * to the moment someone is choosing between the app and the browser tab.
+ * app's own mark, the words, and the one button. It is rendered here and nowhere
+ * else, so a table cannot show it: the offer belongs to the moment someone is
+ * choosing between the app and the browser tab.
  *
  * It is pinned to the foot rather than placed at the design's y, which only
  * holds on an 844 screen: the bar has a height, so a proportional top has it
@@ -62,16 +57,16 @@ export function InstallBar() {
         >
           ホーム画面に追加
         </div>
-        {/* Both of these sit against the bar's right edge rather than at the
-            design's x: the bar itself is inset 24 either side, so a narrow
-            screen has less room inside it, and a fixed left would push the ×
-            out through the rounded corner. */}
+        {/* Against the bar's right edge rather than at the design's x: the bar
+            itself is inset 24 either side, so a narrow screen has less room
+            inside it, and a fixed left would push the button out through the
+            rounded corner. The 14 mirrors the mark's inset on the left. */}
         <button
           type="button"
           onClick={() => (state === 'prompt' ? void promptInstall() : setSteps(true))}
           style={{
             position: 'absolute',
-            right: 56,
+            right: 14,
             top: 15,
             width: 62,
             height: 38,
@@ -85,35 +80,8 @@ export function InstallBar() {
         >
           追加
         </button>
-        <button
-          type="button"
-          onClick={() => dismissInstall()}
-          aria-label="閉じる"
-          style={{
-            position: 'absolute',
-            right: 2,
-            top: 9,
-            width: 44,
-            height: 44,
-            padding: 10,
-          }}
-        >
-          <svg width={24} height={24} viewBox="0 0 24 24" aria-hidden="true">
-            <g stroke="var(--fg-50)" strokeWidth={1.5} strokeLinecap="round">
-              <path d="M10 10 L20 20" />
-              <path d="M20 10 L10 20" />
-            </g>
-          </svg>
-        </button>
       </div>
-      {steps && (
-        <ShareSheet
-          onClose={() => {
-            dismissInstall()
-            setSteps(false)
-          }}
-        />
-      )}
+      {steps && <ShareSheet onClose={() => setSteps(false)} />}
     </>
   )
 }
@@ -127,7 +95,7 @@ function ShareSheet({ onClose }: { onClose: () => void }) {
     navigator
       .share({ title: 'Palm Poker', url: window.location.origin })
       .catch(() => undefined)
-    // What happens in the sheet is the platform's; the offer has been read.
+    // What happens in the sheet is the platform's; the steps have been read.
     onClose()
   }
 
@@ -136,6 +104,10 @@ function ShareSheet({ onClose }: { onClose: () => void }) {
       role="dialog"
       aria-modal="true"
       aria-label="ホーム画面に追加"
+      // The steps ask for nothing to be agreed to, so there is no way to refuse
+      // them: tapping off the column is the way back to the bar, and it is the
+      // only one a browser without `share` leaves.
+      onClick={onClose}
       style={{
         position: 'absolute',
         inset: 0,
@@ -150,6 +122,7 @@ function ShareSheet({ onClose }: { onClose: () => void }) {
       }}
     >
       <div
+        onClick={(event) => event.stopPropagation()}
         style={{
           display: 'flex',
           flexDirection: 'column',
@@ -177,19 +150,6 @@ function ShareSheet({ onClose }: { onClose: () => void }) {
             共有を開く
           </Pill>
         )}
-
-        <button
-          type="button"
-          onClick={onClose}
-          style={{
-            marginTop: 20,
-            fontSize: 13,
-            letterSpacing: '0.04em',
-            color: 'var(--fg-50)',
-          }}
-        >
-          あとで
-        </button>
       </div>
     </div>
   )
