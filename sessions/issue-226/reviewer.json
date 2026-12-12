@@ -20,7 +20,7 @@
       "role": "user",
       "content": [
         {
-          "text": "PR #229: Issue #226 演出の強化: ボードのオープン、チップ移動のカウントアップ、勝者の花吹雪\n**Linked Issue:** #226\n\n/reviewer\n\nPart of #226\n## 何を変えたか\n\n演出を3つ足しました。どれも状態そのものは変えず、画面が「そう見える」ようにするだけです。\n\n- ボードのカードを1枚ずつ伏せで置き、全部置き終えてから順にめくる（`src/ui/Board.tsx` と `src/table/motion.ts` の `boardPlaceStyle` / `boardTurnAt`）。\n- ポット・ベット・スタック・ショーダウンの数字が、新しい値へ数え上がる（`src/ui/countUp.ts`、`src/table/Numbers.tsx`、`src/screens/Dealer.tsx`、`src/screens/Table.tsx`、`src/screens/Showdown.tsx`）。\n- 勝った席に花吹雪（`src/table/Petals.tsx`）。\n\nタイミングは `src/table/motion.ts` の `MOTION.board` / `MOTION.count` / `MOTION.petal` にまとめてあります。置く間隔は90ms、最後の1枚が着地してから140ms静止、めくりは110ms間隔で重なり、1枚のめくりは240msです。数字は640msのout-quad。花びらは26枚、2.6秒、最後の1枚は0.8秒後に出ます。\n\n## 決めたこと\n\nボードの順番は画面側が持ちます。サーバの状態は「フロップが3枚ある」までで、それをどう見せるかは端末の仕事です。画面を開いた時点で既にボードがある場合は再生しません。途中から入った席に、誰も見ていない配牌を見せないためです。\n\nreduced motion ではタイマーも `requestAnimationFrame` も張らず、最終状態で描きます。\n\nポットはボードより後に描くようにしました。落ちてくるカードが数字を横切らないためです。`src/screens/Table.test.ts` の該当アサーションは、この理由つきで更新しています。\n\n## 確認\n\n`npm run typecheck` / `npm run test`（495件、うち新規14件）/ `npm run build` が通ります。ギャラリー（`src/dev/Gallery.tsx` に `dealer-play` と `table-count` を追加）を Chromium で撮り、下のGIFを作りました。`--force-prefers-reduced-motion` でも同じ画面を撮り、カードが最初から表で、数字が最終値で、花吹雪が出ないことを見ています。\n\n実機・タッチ・低スペック端末でのフレームレートは未確認です。\n\n## 動画\n\n![dealer-deal](https://raw.githubusercontent.com/yuma-seno/palm/business-docs/designs/226/dealer-deal.gif)\n\n![chip-count](https://raw.githubusercontent.com/yuma-seno/palm/business-docs/designs/226/chip-count.gif)\n\n![showdown-petals](https://raw.githubusercontent.com/yuma-seno/palm/business-docs/designs/226/showdown-petals.gif)\n\nGIFは開発用ギャラリーの実画面を75ms間隔で撮り、変化のないコマをまとめて作っています。撮影スクリプトはリポジトリに入れていません（この環境に ffmpeg も ImageMagick も無く、Node だけで書いた使い捨てのものです）。\n---\n_Opened by [`designer`](https://github.com/yuma-seno/palm/actions/runs/49000516065)_\n",
+          "text": "PR #229: Issue #226 演出の強化: ボードのオープン、チップ移動のカウントアップ、勝者の花吹雪\n**Labels:** atomaton/in-progress\n**Linked Issue:** #226\n\n/reviewer\n\nPart of #226\n## 何を変えたか\n\n演出を3つ足しました。どれも状態そのものは変えず、画面が「そう見える」ようにするだけです。\n\n- ボードのカードを1枚ずつ伏せで置き、全部置き終えてから順にめくる（`src/ui/Board.tsx` と `src/table/motion.ts` の `boardPlaceStyle` / `boardTurnAt`）。\n- ポット・ベット・スタック・ショーダウンの数字が、新しい値へ数え上がる（`src/ui/countUp.ts`、`src/table/Numbers.tsx`、`src/screens/Dealer.tsx`、`src/screens/Table.tsx`、`src/screens/Showdown.tsx`）。\n- 勝った席に花吹雪（`src/table/Petals.tsx`）。\n\nタイミングは `src/table/motion.ts` の `MOTION.board` / `MOTION.count` / `MOTION.petal` にまとめてあります。置く間隔は90ms、最後の1枚が着地してから140ms静止、めくりは110ms間隔で重なり、1枚のめくりは240msです。数字は640msのout-quad。花びらは26枚、2.6秒、最後の1枚は0.8秒後に出ます。\n\n## 決めたこと\n\nボードの順番は画面側が持ちます。サーバの状態は「フロップが3枚ある」までで、それをどう見せるかは端末の仕事です。画面を開いた時点で既にボードがある場合は再生しません。途中から入った席に、誰も見ていない配牌を見せないためです。\n\nreduced motion ではタイマーも `requestAnimationFrame` も張らず、最終状態で描きます。\n\nポットはボードより後に描くようにしました。落ちてくるカードが数字を横切らないためです。`src/screens/Table.test.ts` の該当アサーションは、この理由つきで更新しています。\n\n## 確認\n\n`npm run typecheck` / `npm run test`（495件、うち新規14件）/ `npm run build` が通ります。ギャラリー（`src/dev/Gallery.tsx` に `dealer-play` と `table-count` を追加）を Chromium で撮り、下のGIFを作りました。`--force-prefers-reduced-motion` でも同じ画面を撮り、カードが最初から表で、数字が最終値で、花吹雪が出ないことを見ています。\n\n実機・タッチ・低スペック端末でのフレームレートは未確認です。\n\n## 動画\n\n![dealer-deal](https://raw.githubusercontent.com/yuma-seno/palm/business-docs/designs/226/dealer-deal.gif)\n\n![chip-count](https://raw.githubusercontent.com/yuma-seno/palm/business-docs/designs/226/chip-count.gif)\n\n![showdown-petals](https://raw.githubusercontent.com/yuma-seno/palm/business-docs/designs/226/showdown-petals.gif)\n\nGIFは開発用ギャラリーの実画面を75ms間隔で撮り、変化のないコマをまとめて作っています。撮影スクリプトはリポジトリに入れていません（この環境に ffmpeg も ImageMagick も無く、Node だけで書いた使い捨てのものです）。\n---\n_Opened by [`designer`](https://github.com/yuma-seno/palm/actions/runs/49000516065)_\n",
           "type": "text"
         },
         {
@@ -53,11 +53,11 @@
       "content": "```diff\ndiff --git a/src/app.css b/src/app.css\nindex f629a5b7..b446906e 100644\n--- a/src/app.css\n+++ b/src/app.css\n@@ -222,6 +222,47 @@ button {\n   }\n }\n \n+/* ボード (issue #226): a street's cards are laid on the table one at a time. The\n+   card comes down from just above the row — a card's own height and 24 of air,\n+   which is the same drop at 140px on the dealer's board and at 62 on a phone —\n+   and is paper rather than a hole by the time it is half way down. It is face\n+   down when it lands; the turn that follows is `flipStyle`'s. */\n+@keyframes board-deal {\n+  from {\n+    opacity: 0;\n+    transform: translateY(calc(-100% - 24px)) scale(0.94);\n+  }\n+  55% {\n+    opacity: 1;\n+  }\n+}\n+\n+/* 花吹雪 (issue #226): a petal falls the whole height of the glass, so it passes\n+   the screen rather than landing on it, and drifts across the width on the way —\n+   out one way by the middle of the fall and back the other by the end, which is\n+   what tells two petals apart. The spin is the petal's own, so no two of them\n+   turn together. */\n+@keyframes petal {\n+  0% {\n+    opacity: 0;\n+    transform: translate3d(0, -14vh, 0) rotate(var(--spin));\n+  }\n+  10% {\n+    opacity: var(--o);\n+  }\n+  55% {\n+    opacity: var(--o);\n+    transform: translate3d(var(--drift), 46vh, 0) rotate(calc(var(--spin) + 190deg));\n+  }\n+  88% {\n+    opacity: var(--o);\n+  }\n+  100% {\n+    opacity: 0;\n+    transform: translate3d(calc(var(--drift) * -0.6), 112vh, 0) rotate(calc(var(--spin) + 400deg));\n+  }\n+}\n+\n @media (prefers-reduced-motion: reduce) {\n   *,\n   *::before,\ndiff --git a/src/dev/Gallery.tsx b/src/dev/Gallery.tsx\nindex 7b85ffc9..efa29235 100644\n--- a/src/dev/Gallery.tsx\n+++ b/src/dev/Gallery.tsx\n@@ -1,4 +1,4 @@\n-import { useEffect, type ReactNode } from 'react'\n+import { useEffect, useState, type ReactNode } from 'react'\n import { AfterGame } from '../screens/AfterGame'\n import { Create } from '../screens/Create'\n import { Home } from '../screens/Home'\n@@ -248,6 +248,33 @@ const none: PlayerStats = {\n   won: { numerator: 0, denominator: 0 },\n }\n \n+/**\n+ * Dev only: a screen whose state changes under it, so a motion can be watched\n+ * without a room to play it in (issue #226). The steps are the snapshots the\n+ * room would send — a street opening, a call going in — one every `every` ms,\n+ * looping, because the thing being looked at is the change and not the state.\n+ *\n+ * The steps have to keep their type: a `Dealer` at index 2 is the same component\n+ * instance as the `Dealer` at index 1, so its board sees the cards arrive rather\n+ * than being mounted with them already out (which is the one case that does not\n+ * animate: a screen opened mid-street draws its cards where they lie).\n+ */\n+function Playing({ steps, every }: { steps: ReactNode[]; every: number }) {\n+  const [step, setStep] = useState(0)\n+  useEffect(() => {\n+    const timer = window.setInterval(() => setStep((at) => (at + 1) % steps.length), every)\n+    return () => window.clearInterval(timer)\n+  }, [steps.length, every])\n+  return steps[step] ?? null\n+}\n+\n+/** The flop the dealer's board opens on, so the frames below share one street. */\n+const flop = [\n+  { rank: 12, suit: 's' as const },\n+  { rank: 9, suit: 'h' as const },\n+  { rank: 3, suit: 'h' as const },\n+]\n+\n const screens: Record<string, ReactNode> = {\n   '01': <Home busy={false} error={null} onContinue={noop} onJoin={noop} />,\n   '01m': <Me stats={played} onCreate={noop} onJoin={noop} onStats={noop} />,\n@@ -538,6 +565,69 @@ const screens: Record<string, ReactNode> = {\n       onLeave={noop}\n     />\n   ),\n+  // 配る / 場を開く with the cards actually arriving (issue #226): the dealer's\n+  // board is given the flop, then the turn, then the river, and each street is\n+  // laid one card at a time and turned over in order. The pot counts up with the\n+  // chips that went into it.\n+  'dealer-play': (\n+    <Playing\n+      every={2000}\n+      steps={[\n+        <Dealer\n+          code=\"7QF2\"\n+          state={{ ...board, phase: 'preflop', community: [], pot: 300, awaitingReveal: true }}\n+          connection=\"open\"\n+          error={null}\n+          onDeal={noop}\n+          onReveal={noop}\n+          onLeave={noop}\n+        />,\n+        <Dealer\n+          code=\"7QF2\"\n+          state={{ ...board, phase: 'flop', community: [...flop], pot: 1200 }}\n+          connection=\"open\"\n+          error={null}\n+          onDeal={noop}\n+          onReveal={noop}\n+          onLeave={noop}\n+        />,\n+        <Dealer\n+          code=\"7QF2\"\n+          state={{ ...board, phase: 'turn', community: [...flop, { rank: 14, suit: 'c' }], pot: 2400 }}\n+          connection=\"open\"\n+          error={null}\n+          onDeal={noop}\n+          onReveal={noop}\n+          onLeave={noop}\n+        />,\n+        <Dealer\n+          code=\"7QF2\"\n+          state={{ ...board, phase: 'river', community: [...flop, { rank: 14, suit: 'c' }, { rank: 7, suit: 'd' }], pot: 3600 }}\n+          connection=\"open\"\n+          error={null}\n+          onDeal={noop}\n+          onReveal={noop}\n+          onLeave={noop}\n+        />,\n+      ]}\n+    />\n+  ),\n+  // 06 counting up (issue #226): a raise goes in, so the bet travels from the big\n+  // blind to 130 and the stack comes down by the same 125 — one press, both\n+  // numbers the same movement. The step back is the next hand's blind.\n+  'table-count': (\n+    <Playing\n+      every={2000}\n+      steps={[\n+        <Table state={{ ...playing, isTurn: true }} onAction={noop} {...dealerMoves} />,\n+        <Table\n+          state={{ ...playing, isTurn: false, bet: 130, stack: 1125, pot: 875 }}\n+          onAction={noop}\n+          {...dealerMoves}\n+        />,\n+      ]}\n+    />\n+  ),\n   'dealer-wait': (\n     <Dealer\n       code=\"7QF2\"\ndiff --git a/src/screens/Dealer.tsx b/src/screens/Dealer.tsx\nindex f12d1b46..1ec6d434 100644\n--- a/src/screens/Dealer.tsx\n+++ b/src/screens/Dealer.tsx\n@@ -9,6 +9,7 @@ import { Board } from '../ui/Board'\n import { LeaveConfirm } from '../ui/LeaveConfirm'\n import { Pill } from '../ui/Pill'\n import { Qr } from '../ui/Qr'\n+import { useCountUp } from '../ui/countUp'\n import type { Connection } from '../room'\n \n /**\n@@ -91,8 +92,9 @@ export function Dealer({\n   const waiting = state === null || state.phase === 'waiting'\n   const roomId = state?.roomId ?? code\n   // The engine's figure, the same one a player is sent: the seats carry bets,\n-  // and the ante is none of them.\n-  const pot = state === null ? 0 : state.pot\n+  // and the ante is none of them. Chips going in are counted rather than\n+  // announced, so the number travels to what the room now holds (issue #226).\n+  const pot = useCountUp(state === null ? 0 : state.pot)\n   const url = `${window.location.origin}${path.room(roomId)}`\n   const trouble = connection === 'lost' ? '接続しています' : error\n   // The room deals and opens a street on its own timer too, so the board offers\n@@ -213,6 +215,21 @@ export function Dealer({\n             <Qr text={url} size={CORNER_CODE} />\n           </div>\n \n+          {/* The row is drawn before the pot, so a card on its way down to it\n+              passes behind the number rather than across it: the pot is what the\n+              chips are counted in, and it is never the thing obscured. The\n+              measure is this screen's own — a share of the box the board lies in\n+              rather than of a phone held upright. Nothing stands out of the row\n+              here: the room tells this screen the board and no cards\n+              (`DealerState`), so there is no hand for a card of it to belong\n+              to. */}\n+          <Board\n+            cards={state.community}\n+            width={CARD_W}\n+            top={by(CARD_Y)}\n+            place={(index) => bx(BOARD_X + index * (CARD_W + CARD_GAP))}\n+          />\n+\n           {/* The pot is at the top of the box rather than a third of the way\n               down it: the height it holds is the band the cards take (see\n               `CARD_Y`), and the room's code and the QR share that top line. */}\n@@ -246,18 +263,6 @@ export function Dealer({\n             {formatAmount(pot)}\n           </div>\n \n-          {/* The same board row a player's phone draws, in this screen's own\n-              measure: a share of the box it lies in rather than of a phone held\n-              upright. Nothing stands out of the row here: the room tells this\n-              screen the board and no cards (`DealerState`), so there is no hand\n-              on this screen for a card of the board to be part of. */}\n-          <Board\n-            cards={state.community}\n-            width={CARD_W}\n-            top={by(CARD_Y)}\n-            place={(index) => bx(BOARD_X + index * (CARD_W + CARD_GAP))}\n-          />\n-\n           {move !== null && (\n             <Pill\n               primary\ndiff --git a/src/screens/Showdown.tsx b/src/screens/Showdown.tsx\nindex afbcbe65..2810fe5d 100644\n--- a/src/screens/Showdown.tsx\n+++ b/src/screens/Showdown.tsx\n@@ -2,6 +2,7 @@ import { motion } from 'motion/react'\n import { usedOnBoard } from '../dealerBoard'\n import { CardRow } from '../table/Cards'\n import { BustedSheet } from '../table/BustedSheet'\n+import { Petals } from '../table/Petals'\n import { Board, useBoardRow } from '../ui/Board'\n import { LeaveConfirm } from '../ui/LeaveConfirm'\n import { LiveEdge } from '../ui/LiveEdge'\n@@ -9,6 +10,7 @@ import { Pill } from '../ui/Pill'\n import { x, y } from '../ui/design'\n import { countdownFraction } from '../countdown'\n import { dealerMove, type DealerAction, type DealerMove } from '../dealerMove'\n+import { useCountUp } from '../ui/countUp'\n import { formatAmount, formatSigned, MIN_PLAYERS, type NextDeal, type TableState } from '../game'\n \n /**\n@@ -120,6 +122,11 @@ export function Showdown({\n   armed?: boolean\n }) {\n   const delta = state.delta\n+  // Both of these are chips that moved in the hand this screen is about: what it\n+  // paid is counted up from nothing, and the stack it left is counted from the\n+  // stack it was dealt to, so the two ends of the hand are the same movement.\n+  const paid = useCountUp(delta, 0)\n+  const stack = useCountUp(state.stack, state.stack - delta)\n   // Who starts the next hand. The room waits for a person after a showdown, and\n   // in a room with no dealer that person is the seat that won it — the room sends\n   // it the deal the same way it sends the dealer's.\n@@ -210,7 +217,7 @@ export function Showdown({\n           color: delta >= 0 ? 'var(--acc)' : 'var(--fg-64)',\n         }}\n       >\n-        {formatSigned(delta)}\n+        {formatSigned(paid)}\n       </div>\n \n       <div\n@@ -224,9 +231,15 @@ export function Showdown({\n           color: 'var(--muted)',\n         }}\n       >\n-        スタック {formatAmount(state.stack)}\n+        スタック {formatAmount(stack)}\n       </div>\n \n+      {/* 花吹雪 on the phone that won it (issue #226). It is laid in after the\n+          result so the petals cross it, and before the board and the buttons so\n+          neither the cards the hand was read on nor the press that deals the next\n+          one is ever behind them. */}\n+      {delta > 0 && <Petals />}\n+\n       {/* The room the row has to share: the screen less its two margins. */}\n       <div\n         ref={band}\ndiff --git a/src/screens/Table.test.ts b/src/screens/Table.test.ts\nindex 9140313b..d07344fb 100644\n--- a/src/screens/Table.test.ts\n+++ b/src/screens/Table.test.ts\n@@ -339,13 +339,15 @@ describe('the board a dealerless room deals to every phone', () => {\n   it('writes the pot in 朱 above the board, because a call is priced against it', () => {\n     // A room with no dealer has no screen that draws the pot, and the call and\n     // the raise are both sized against it: it sits on the band, under the words\n-    // that name it and over the cards that were dealt into it.\n+    // that name it. It is drawn after the cards rather than before them, so a\n+    // card on its way down to the row passes behind the number instead of across\n+    // it (issue #226): the row is what is being dealt, the pot is what is read.\n     const markup = html({ ...flop, pot: 1250 })\n     expect(markup).toContain(potValue)\n     expect(markup).toContain('font-size:28px')\n     expect(markup).toContain('1,250')\n     expect(markup.indexOf('ポット')).toBeLessThan(markup.indexOf('1,250'))\n-    expect(markup.indexOf('1,250')).toBeLessThan(markup.indexOf(slot))\n+    expect(markup.indexOf(slot)).toBeLessThan(markup.indexOf('1,250'))\n   })\n \n   it('draws no band at all in a room with a dealer', () => {\ndiff --git a/src/screens/Table.tsx b/src/screens/Table.tsx\nindex 1912d911..17750486 100644\n--- a/src/screens/Table.tsx\n+++ b/src/screens/Table.tsx\n@@ -15,6 +15,7 @@ import { LiveEdge } from '../ui/LiveEdge'\n import { Pill } from '../ui/Pill'\n import { x, y } from '../ui/design'\n import { usePrefersReducedMotion } from '../ui/usePrefersReducedMotion'\n+import { useCountUp } from '../ui/countUp'\n import { dealerMove, type DealerAction } from '../dealerMove'\n import { enterFullscreenOnce } from '../fullscreenOnce'\n import { vibrate } from '../haptics'\n@@ -111,6 +112,7 @@ export function Table({\n   // The blind this seat posted comes forward in the design's 240ms beat, and the\n   // ante is not part of it: the number is the bet the room sent (palm-motion).\n   const still = usePrefersReducedMotion()\n+  const pot = useCountUp(state.pot)\n   const arrive: CSSProperties | undefined =\n     state.post === 'small' || state.post === 'big' ? blindStyle(state.post, timings(still)) : undefined\n \n@@ -328,6 +330,15 @@ export function Table({\n             ref={band}\n             style={{ position: 'absolute', left: x(BOARD.left), right: x(BOARD.left), top: 0, height: 0 }}\n           />\n+          {/* The row is drawn before the pot, so a card on its way down to it\n+              passes behind the number rather than across it: the pot is what the\n+              chips are counted in, and it is never the thing obscured. */}\n+          <Board\n+            cards={state.community}\n+            width={row.card}\n+            top={y(BOARD.top)}\n+            place={(index) => `calc(${x(BOARD.left)} + ${index * row.step}px)`}\n+          />\n           <span\n             className=\"cap\"\n             style={{\n@@ -360,14 +371,8 @@ export function Table({\n               color: 'var(--acc)',\n             }}\n           >\n-            {formatAmount(state.pot)}\n+            {formatAmount(pot)}\n           </span>\n-          <Board\n-            cards={state.community}\n-            width={row.card}\n-            top={y(BOARD.top)}\n-            place={(index) => `calc(${x(BOARD.left)} + ${index * row.step}px)`}\n-          />\n         </>\n       )}\n \ndiff --git a/src/table/Hand.tsx b/src/table/Hand.tsx\nindex 44f7202f..335bd680 100644\n--- a/src/table/Hand.tsx\n+++ b/src/table/Hand.tsx\n@@ -116,7 +116,7 @@ export function Hand({\n     onPeek(false)\n   }\n \n-  const flip = flipStyle(peeking, m)\n+  const flip = flipStyle(peeking, m.flip.half)\n \n   return (\n     <div\ndiff --git a/src/table/Numbers.tsx b/src/table/Numbers.tsx\nindex adcb770f..0af42583 100644\n--- a/src/table/Numbers.tsx\n+++ b/src/table/Numbers.tsx\n@@ -1,5 +1,6 @@\n import { useLayoutEffect, useRef, useState } from 'react'\n import type { CSSProperties } from 'react'\n+import { useCountUp } from '../ui/countUp'\n import { x, y } from '../ui/design'\n import { BAND, fitTier, formatCompact, TIERS } from './numbers'\n \n@@ -33,6 +34,14 @@ export function Numbers({\n    */\n   arrive?: CSSProperties\n }) {\n+  // The two numbers travel to what the room now holds rather than being\n+  // replaced by it: a call is chips out of the stack and into the bet, and the\n+  // figures are the only place that is said (issue #226).\n+  const shownBet = useCountUp(bet)\n+  const shownStack = useCountUp(stack)\n+  // The tier is chosen from the figures the room sent, not from the ones\n+  // counting towards them: a size that changed with every frame would make the\n+  // band breathe, and nothing below it is allowed to move.\n   const betText = formatCompact(bet)\n   const stackText = formatCompact(stack)\n   const band = useRef<HTMLDivElement>(null)\n@@ -81,10 +90,10 @@ export function Numbers({\n             ...arrive,\n           }}\n         >\n-          {betText}\n+          {formatCompact(shownBet)}\n         </span>\n         <span className=\"num cap\" style={{ fontSize: size.stack, lineHeight: 1 }}>\n-          {stackText}\n+          {formatCompact(shownStack)}\n         </span>\n       </div>\n     </div>\ndiff --git a/src/table/Petals.test.ts b/src/table/Petals.test.ts\nnew file mode 100644\nindex 00000000..b9065309\n--- /dev/null\n+++ b/src/table/Petals.test.ts\n@@ -0,0 +1,43 @@\n+import { createElement } from 'react'\n+import { renderToStaticMarkup } from 'react-dom/server'\n+import { describe, expect, it } from 'vitest'\n+import { MOTION } from './motion'\n+import { Petals } from './Petals'\n+\n+/** The layer as it first paints: every petal is let go, none has moved yet. */\n+const markup = renderToStaticMarkup(createElement(Petals))\n+\n+describe('花吹雪 on the phone that won the hand', () => {\n+  it('is a flurry of petals rather than a screen of confetti', () => {\n+    expect(markup.match(/<svg/g)).toHaveLength(MOTION.petal.count)\n+    expect(MOTION.petal.count).toBe(26)\n+  })\n+\n+  it('is drawn in the palette, and in nothing else', () => {\n+    // 朱 for most of them and paper for the rest: two colours the screen already\n+    // has, so the flurry is the hand's, not a new thing arriving on the felt.\n+    expect(markup).toContain('fill:var(--acc)')\n+    expect(markup).toContain('fill:var(--fg)')\n+    expect(markup).not.toMatch(/(fill|stroke):#[0-9a-f]{3,6}/i)\n+  })\n+\n+  it('is the same flurry every time, so a re-render is not a reshuffle', () => {\n+    expect(renderToStaticMarkup(createElement(Petals))).toBe(markup)\n+  })\n+\n+  it('starts every petal inside the beat, and is over in under four seconds', () => {\n+    const delays = [...markup.matchAll(/animation-delay:([\\d.]+)ms/g)].map((match) => Number(match[1]))\n+    expect(delays).toHaveLength(MOTION.petal.count)\n+    expect(Math.max(...delays)).toBeLessThanOrEqual(MOTION.petal.gap)\n+    // Past this the layer is gone: a fall that is still going when the next hand\n+    // is dealt is a screen that will never be still.\n+    expect(MOTION.petal.fall + MOTION.petal.gap).toBe(3400)\n+  })\n+\n+  it('is not in front of anything that is pressed', () => {\n+    // The layer is `pointer-events: none` (app.css, `.layer`), and it holds no\n+    // button of its own: the petals fall across the screen, not over its answer.\n+    expect(markup).not.toContain('<button')\n+    expect(markup).toContain('class=\"layer\"')\n+  })\n+})\ndiff --git a/src/table/Petals.tsx b/src/table/Petals.tsx\nnew file mode 100644\nindex 00000000..d665df99\n--- /dev/null\n+++ b/src/table/Petals.tsx\n@@ -0,0 +1,84 @@\n+import { useEffect, useState } from 'react'\n+import type { CSSProperties } from 'react'\n+import { MOTION } from './motion'\n+import { usePrefersReducedMotion } from '../ui/usePrefersReducedMotion'\n+\n+/**\n+ * A petal's own shape, in a 24 box: two shoulders, a notch where the two of them\n+ * meet, and a point at the tip. The notch is the whole of it — a petal without one\n+ * is a confetti rectangle at 12px, and 12px is the size this is read at.\n+ */\n+const PETAL =\n+  'M12 23 C5 19 1.5 13 1.5 8.5 C1.5 4.5 5 1.4 8.4 2.6 C10 3.2 11.2 4.3 12 5.6 C12.8 4.3 14 3.2 15.6 2.6 C19 1.4 22.5 4.5 22.5 8.5 C22.5 13 19 19 12 23 Z'\n+\n+/**\n+ * The one place a petal's numbers come from: the same petal is drawn twice is a\n+ * petal, and the same petal drawn at random twice is a pattern nobody notices\n+ * arriving again. `salt` picks the property, the index picks the petal, and what\n+ * comes back is 0–1 — the petals are laid out by where they are in the order\n+ * rather than by `Math.random`, so the screen is the same screen every time.\n+ */\n+function spread(index: number, salt: number): number {\n+  const raw = Math.sin((index + 1) * 12.9898 + salt * 78.233) * 43758.5453\n+  return raw - Math.floor(raw)\n+}\n+\n+/**\n+ * 花吹雪 — the winner's phone (issue #226). Petals of 朱 and paper let go above\n+ * the glass and fall past everything on it, so the number the hand paid is read\n+ * through them: the ground is 墨, and a colour that is not already the palette's\n+ * would be the only thing on this screen nobody had seen before.\n+ *\n+ * It is not a loop. A hand is won once, so the drift is over in three seconds and\n+ * the layer is gone — an animation that is still going when the player presses\n+ * the next hand is a screen that will never be still. A phone that asked for no\n+ * movement is given nothing at all: the result is the whole of what it was owed.\n+ */\n+export function Petals() {\n+  const still = usePrefersReducedMotion()\n+  const [done, setDone] = useState(false)\n+  const { count, fall, gap } = MOTION.petal\n+\n+  useEffect(() => {\n+    const over = window.setTimeout(() => setDone(true), fall + gap)\n+    return () => window.clearTimeout(over)\n+  }, [fall, gap])\n+\n+  if (still || done) return null\n+\n+  return (\n+    <div className=\"layer\" aria-hidden=\"true\" style={{ overflow: 'hidden' }}>\n+      {Array.from({ length: count }, (_, index) => {\n+        const size = 14 + spread(index, 2) * 10\n+        return (\n+          <svg\n+            key={index}\n+            viewBox=\"0 0 24 24\"\n+            style={\n+              {\n+                position: 'absolute',\n+                left: `${3 + spread(index, 1) * 94}%`,\n+                top: 0,\n+                width: size,\n+                height: size,\n+                // 朱 for most of them, paper for the rest: the same two colours\n+                // the result and the cards it was made of are drawn in.\n+                fill: index % 3 === 0 ? 'var(--fg)' : 'var(--acc)',\n+                '--drift': `${spread(index, 3) * 140 - 70}px`,\n+                '--spin': `${spread(index, 4) * 360}deg`,\n+                '--o': 0.45 + spread(index, 5) * 0.5,\n+                animationName: 'petal',\n+                animationDuration: `${fall * (0.7 + spread(index, 6) * 0.4)}ms`,\n+                animationDelay: `${spread(index, 7) * gap}ms`,\n+                animationTimingFunction: 'linear',\n+                animationFillMode: 'both',\n+              } as CSSProperties\n+            }\n+          >\n+            <path d={PETAL} />\n+          </svg>\n+        )\n+      })}\n+    </div>\n+  )\n+}\ndiff --git a/src/table/motion.test.ts b/src/table/motion.test.ts\nindex 4c66eccc..da2ad522 100644\n--- a/src/table/motion.test.ts\n+++ b/src/table/motion.test.ts\n@@ -1,11 +1,50 @@\n import { describe, expect, it } from 'vitest'\n-import { blindStyle, dealStyle, DECK_CY, flipStyle, MOTION, timings } from './motion'\n+import { blindStyle, boardPlaceStyle, boardTurnAt, dealStyle, DECK_CY, flipStyle, MOTION, timings } from './motion'\n \n /** The motions as a phone with no preference set plays them. */\n const play = timings(false)\n /** The same, for a phone that asked for no movement (prefers-reduced-motion). */\n const still = timings(true)\n \n+describe('a street laid on the board', () => {\n+  it('lays every card of the street down before the first turns over', () => {\n+    // A flop is three cards placed one at a time and then three turns: a card\n+    // that turned while another was still on its way down would be two things\n+    // moving at once (issue #226, and palm-motion's one thing at a time).\n+    const flopDown = play.board.placeGap * 2 + play.board.place\n+    const firstTurned = boardTurnAt(0, play, 3)\n+    const lastTurned = boardTurnAt(2, play, 3)\n+    expect(flopDown).toBe(440)\n+    expect(firstTurned.startsAt).toBe(flopDown + play.board.hold)\n+    expect(lastTurned.startsAt).toBeGreaterThan(firstTurned.startsAt)\n+  })\n+\n+  it('turns the cards in the order they were laid, a beat apart', () => {\n+    const [first, second, third] = [0, 1, 2].map((order) => boardTurnAt(order, play, 3))\n+    expect(second.startsAt - first.startsAt).toBe(play.board.turnGap)\n+    expect(third.startsAt - second.startsAt).toBe(play.board.turnGap)\n+    // The turns overlap, as the deal's own cards do: a street turns as one\n+    // cascade, and the last of it is over in 1040ms from the first card leaving.\n+    expect(first.endsAt).toBeGreaterThan(second.startsAt)\n+    expect(third.endsAt).toBe(1040)\n+  })\n+\n+  it('lays the card down from above the row, a card\\u2019s height away', () => {\n+    expect(boardPlaceStyle(0, play)?.animationDelay).toBe('0ms')\n+    expect(boardPlaceStyle(2, play)?.animationDelay).toBe('180ms')\n+    expect(boardPlaceStyle(0, play)?.animationName).toBe('board-deal')\n+    // The distance is in the keyframe, so one style serves a 140px card on the\n+    // dealer's board and a 62px one on a phone.\n+    expect(boardPlaceStyle(0, play)).not.toHaveProperty('--deal-from')\n+  })\n+\n+  it('is already on the table when the phone asked for no movement', () => {\n+    expect(still.board).toEqual({ place: 0, placeGap: 0, hold: 0, turn: 0, turnGap: 0 })\n+    expect(boardPlaceStyle(0, still)).toBeUndefined()\n+    expect(boardTurnAt(0, still)).toEqual({ startsAt: 0, endsAt: 0 })\n+  })\n+})\n+\n /** Where the hand sits, in design px from the top, as `Hand` places it. */\n const HAND_CY = 712\n \n@@ -55,13 +94,13 @@ describe('the motions of the design refresh', () => {\n   it('turns the face over about the top edge in two halves', () => {\n     expect(play.flip.half * 2).toBe(MOTION.flip.total)\n     // Opening: the back folds away first, then the face is laid down.\n-    const opening = flipStyle(true, play)\n+    const opening = flipStyle(true, play.flip.half)\n     expect(opening.back.transform).toBe('rotateX(90deg)')\n     expect(opening.face.transform).toBe('none')\n     expect(opening.back.transition).toBe('transform 80ms var(--ease-out) 0ms')\n     expect(opening.face.transition).toBe('transform 80ms var(--ease-out) 80ms')\n     // Closing runs the other way round, so the back is what comes back.\n-    const closing = flipStyle(false, play)\n+    const closing = flipStyle(false, play.flip.half)\n     expect(closing.face.transition).toBe('transform 80ms var(--ease-out) 0ms')\n     expect(closing.back.transition).toBe('transform 80ms var(--ease-out) 80ms')\n     // The hinge is the card's own top edge, which is what makes the corner the\n@@ -83,7 +122,7 @@ describe('a phone that asked for no movement', () => {\n     // turn: the card is simply face down until it is turned over.\n     expect(blindStyle('big', still)).toBeUndefined()\n     expect(dealStyle(0, still, HAND_CY - DECK_CY)).toBeUndefined()\n-    const turn = flipStyle(true, still)\n+    const turn = flipStyle(true, still.flip.half)\n     expect(turn.back.transition).toBeUndefined()\n     expect(turn.face.transition).toBeUndefined()\n     expect(turn.back.transform).toBe('rotateX(90deg)')\ndiff --git a/src/table/motion.ts b/src/table/motion.ts\nindex 9800b0c7..51abe565 100644\n--- a/src/table/motion.ts\n+++ b/src/table/motion.ts\n@@ -24,6 +24,35 @@ export const MOTION = {\n    * the moment the face starts coming down rather than when it has arrived.\n    */\n   flip: { total: 160 },\n+  /**\n+   * ボード — a street laid on the table and then turned over (issue #226). This\n+   * is the dealer's screen, which is read from across the table rather than from\n+   * a hand, so every beat here is longer than the hand's own: a card is placed in\n+   * 260ms, the next leaves 90ms later, and the street is turned only once every\n+   * card of it is down — 140ms of nothing, then one card every 110. A card's turn\n+   * is 240 rather than the hand's 160: the back folds for 120 and the face lays\n+   * for 120, which is the same two halves, seen from further away.\n+   *\n+   * The order is the design's rule for the whole app: two things moving at once\n+   * and nobody knows which to watch (palm-motion). It is why the deal of a street\n+   * comes before its turn, and why the turn is one card at a time.\n+   */\n+  board: { place: 260, placeGap: 90, hold: 140, turn: 240, turnGap: 110 },\n+  /**\n+   * 花吹雪 — the winner's screen (issue #226). 26 petals of 朱 and paper are let\n+   * go over 2.6s, the last of them starting 0.8s in, so the flurry has an end and\n+   * the screen is still again before the next hand is dealt. They are 14–24px,\n+   * which is a petal at arm's length on a 390 phone rather than a speck.\n+   */\n+  petal: { count: 26, fall: 2600, gap: 800 },\n+  /**\n+   * 数字が動く — chips moved, so the number that counts them travels to its new\n+   * value instead of being replaced by it (issue #226). One 朱 figure at a time\n+   * is what the eye follows, so the count is over before the next press: 640ms,\n+   * two thirds of it in the first third, and the last digits are the ones that\n+   * settle.\n+   */\n+  count: { ms: 640 },\n } as const\n \n /** Where the deck sits: the middle of the design, in design px from the top. */\n@@ -33,6 +62,7 @@ export type Timings = {\n   blind: { beat: number; travel: number; lands: { small: number; big: number } }\n   deal: { card: number; gap: number; startsAt: number }\n   flip: { total: number; half: number }\n+  board: { place: number; placeGap: number; hold: number; turn: number; turnGap: number }\n }\n \n /**\n@@ -46,11 +76,48 @@ export function timings(still: boolean): Timings {\n       blind: { beat: 0, travel: 0, lands: { small: 0, big: 0 } },\n       deal: { card: 0, gap: 0, startsAt: 0 },\n       flip: { total: 0, half: 0 },\n+      board: { place: 0, placeGap: 0, hold: 0, turn: 0, turnGap: 0 },\n     }\n   return {\n     blind: MOTION.blind,\n     deal: { ...MOTION.deal, startsAt: MOTION.blind.beat },\n     flip: { total: MOTION.flip.total, half: MOTION.flip.total / 2 },\n+    board: MOTION.board,\n+  }\n+}\n+\n+/**\n+ * When the card `order` of a `street`-card street starts turning and when its\n+ * turn is over. The whole street is down first — `hold` counts from the last\n+ * card's landing, not from this one's — so a flop is three cards laid and then\n+ * three turns, never a card turning over one still on its way down.\n+ *\n+ * The turns themselves overlap, one starting 110ms after the last: a card takes\n+ * 240 to turn, so two of them are edge-on at once for a mome\n```\n\n*[Diff truncated at 30000 characters due to size]*",
       "atoma_metadata": {
         "author": "github",
-        "created_at": "2026-12-12T17:12:54Z",
+        "created_at": "2026-12-12T17:26:19Z",
         "event_type": "pr_diff",
         "id": "pr-229-diff",
         "layer": "github-context",
-        "sha": "01634fb0",
+        "sha": "ad4981af",
         "source": "github"
       }
     },
@@ -1373,6 +1373,10 @@
     {
       "role": "assistant",
       "content": "/designer\n\n配牌の演出に直すところが1点あります。新しく届いたボードのカードが、伏せ札になる前の1フレームだけ表向きに描かれます。\n\n原因は `src/ui/Board.tsx:86` の `useDealt` が、伏せた状態を `useEffect`（描画の後）で入れていることです。カードが届いた最初の描画では `src/ui/Board.tsx:187` の `turn === undefined` 側に落ちて `<CardFace>` がそのまま出ます。そのあと状態が入ってカードは消え、上から落ちてきて、順にめくれます。画面では「表向きのカードが一瞬見える → 消える → 落ちてくる → めくれる」という順になり、伏せて置いてから開くというこの変更の要が、最初の一瞬だけ崩れます。\n\n直しは、`held` を入れる側を `useLayoutEffect` にするだけです。`src/ui/countUp.ts:18` ですでに「描画の前に走らせないと、渡された数が一瞬見える」という同じ判断をしているので、そこに揃う形になります。タイマーを張る位置はそのままで構いません。GIFは75ms間隔なので、この1フレームは写っていません。\n\n<details><summary>確認したこと、確かめられなかったこと</summary>\n\n- `flipStyle` の引数が変わった件は、実装側の呼び出しが `src/table/Hand.tsx:119` の1本だけで、そこも新しい形になっています。テストの呼び出しも2ファイルとも追随しています。\n- `Board` をポットより前へ移した2画面（`src/screens/Dealer.tsx:226`、`src/screens/Table.tsx:336`）は、どちらも絶対配置でDOM順が描画順なので、ポットの数字が上に来ます。意図どおりです。\n- ポットの数字が街のオープンと同時にカウントアップして2つ同時に動く、ということはありません。`game/engine.ts:227` の `middleOf` が各席の `totalBet` の合計なので、フロップが開く瞬間にポットは変わりません（`src/dev/Gallery.tsx` の `dealer-play` が 300→1200 と動かしているのは、演出を見せるための値です）。\n- 既存テストは静的な描画なので `useDealt` の状態が入らず、`src/ui/Board.test.ts`、`src/screens/Dealer.test.ts`、`src/screens/Showdown.test.ts` のアサーション（`translateY(-8px)`、`<svg width=\"62\">` が5枚、など）は成り立つと読みました。\n- 確かめられなかったこと: この実行にシェルがないため `npm run test` / `npm run typecheck` / `npm run build` は回していません（作者の申告は495件）。1フレームの目視もしていないので、上の指摘は React の効果の順序から読んだものです。CI の `atomaton-check` は success でした。\n\n</details>",
+      "atoma_metadata": {
+        "agent": "reviewer",
+        "github_comment_id": 7656368265
+      },
       "provider_items": [
         {
           "content": [
@@ -1387,9 +1391,294 @@
           "type": "reasoning"
         }
       ],
+      "finish_reason": "stop"
+    },
+    {
+      "role": "user",
+      "content": "直しました。指摘どおり、`useDealt` が伏せた状態を `useEffect`（描画の後）で入れていたのが原因です。`useBeforePaint` に変えて、届いたカードは最初の描画から伏せ札として置かれます。\n\n測って確かめました。同じ画面を Chromium で開き、毎フレーム、ボード上のカード SVG の数と、伏せ札（`pattern` を持つ SVG）の数を記録しています。\n\n- 直す前 — 2382ms のフレームが「カード3枚・伏せ札0枚」。その21ms後に「6枚・3枚」。表向きの3枚が先に出ていました。\n- 直した後 — 2021ms のフレームが最初の変化で、いきなり「6枚・3枚」。伏せ札として置かれ始めています。\n\n`countUp` と同じ判断なので、どちらの effect を使うかを `src/ui/useBeforePaint.ts:17` に移しました。`src/ui/countUp.ts:3` と `src/ui/Board.tsx:93` がそれを使います。\n\n`npm run typecheck`、`npm run test`（495件）、`npm run build` は通っています。GIFは75ms間隔なので、この1フレームは元から写っていません。撮り直しはしていません。\n\n/reviewer\nもう一度見てください。1フレームの件は上のとおり直し、それ以外は前回のままです。テストとビルドはこちらで回して通っています。\n\n\n---\n_Tokens: 1684701 total (1672405 prompt + 12296 completion, 1629457 of the prompt cached)_\n_run by [designer](https://github.com/yuma-seno/palm/actions/runs/49003232547) · [metrics](https://github.com/yuma-seno/palm/blob/atomaton-data/metrics/report.md)_",
+      "atoma_metadata": {
+        "author": "github-actions[bot]",
+        "created_at": "2026-12-12T17:25:35Z",
+        "event_type": "pr_comment",
+        "id": 7656450700,
+        "layer": "github-context",
+        "source": "github"
+      }
+    },
+    {
+      "role": "user",
+      "content": "The people you may call in your closing message: @yuma-seno. @yuma-seno is the one this work belongs to.\n\nA closing message calls at most one thing: one agent, as a line holding nothing but `/name`; or one of those people, as a single `@login`; or nobody, and the machinery tells the person this work belongs to. A mention of one of them is a call — write one only when you are handing the work to them. Two calls, an agent and a person or two of either, are refused: the message is posted with its mentions left as text, nothing in it is started, and the machinery makes the call itself."
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "chatcmpl-tool-b7544573d11518ed",
+          "type": "function",
+          "function": {
+            "name": "get_pr_diff",
+            "arguments": "{}"
+          }
+        },
+        {
+          "id": "chatcmpl-tool-9c81b8dba8c83cd2",
+          "type": "function",
+          "function": {
+            "name": "get_check_runs",
+            "arguments": "{\"ref\": \"atomaton/issue-226\"}"
+          }
+        }
+      ],
+      "provider_items": [
+        {
+          "content": [
+            {
+              "text": "The designer pushed a fix and asked for re-review. This is round 2.\n\nI need to:\n1. Look at the new diff (the fix commit).\n2. Verify the fix: check `src/ui/useBeforePaint.ts`, `src/ui/Board.tsx`, `src/ui/countUp.ts`.\n3. Check whether anything else changed (regressions).\n4. Check CI status.\n5. If no defects and check_merge_readiness is ready → merge_pr.\n\nLet me get the diff and check runs.\n\nNote: the merge outcome — `merge_pr` merges. But the base branch for this PR is `main` (baseRefName: main). The issue #226's work... the PR is at the top of the tree (no parent issue link? \"Part of #226\"). So merging into main.\n\nLet me first check the diff and files.\n\nImportant: is there a concern about the introduced `useBeforePaint.ts`? Let's read.\n\nLet me batch: get_pr_diff, get_check_runs, and list recent commits? I can't see commits directly except via diff. get_pr_diff gives the full PR diff (against base). Since designer amended the PR with a new commit, the diff should now include the new file.\n\nLet me do that.",
+              "type": "reasoning_text"
+            }
+          ],
+          "id": "rs_3b81baa5-801a-4923-938f-d0f39a49e5c0",
+          "status": "completed",
+          "summary": [],
+          "type": "reasoning"
+        }
+      ],
+      "finish_reason": "stop"
+    },
+    {
+      "role": "tool",
+      "content": "{\"saved_to\":\"/tmp/atomaton-workspace/pr-diffs/yuma-seno-palm-pr-229.diff\",\"files_changed\":16,\"insertions\":673,\"deletions\":43,\"truncated\":false,\"dropped\":0}",
+      "tool_call_id": "chatcmpl-tool-b7544573d11518ed"
+    },
+    {
+      "role": "tool",
+      "content": "[{\"name\":\"atomaton-check\",\"status\":\"completed\",\"conclusion\":\"success\",\"html_url\":\"https://github.com/yuma-seno/palm/runs/150726773151\"}]",
+      "tool_call_id": "chatcmpl-tool-9c81b8dba8c83cd2"
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "chatcmpl-tool-b1d7644d0e0b89bc",
+          "type": "function",
+          "function": {
+            "name": "grep",
+            "arguments": "{\"path\": \"/tmp/atomaton-workspace/pr-diffs/yuma-seno-palm-pr-229.diff\", \"pattern\": \"^diff --git\"}"
+          }
+        },
+        {
+          "id": "chatcmpl-tool-a8afbd232899f238",
+          "type": "function",
+          "function": {
+            "name": "read",
+            "arguments": "{\"path\": \"src/ui/useBeforePaint.ts\"}"
+          }
+        }
+      ],
+      "provider_items": [
+        {
+          "content": [
+            {
+              "text": "16 files now. Let me find the diff sections and read the new/changed parts: `src/ui/useBeforePaint.ts` (new), `src/ui/countUp.ts`, `src/ui/Board.tsx`.\n\nLet me grep the section starts and read.",
+              "type": "reasoning_text"
+            }
+          ],
+          "id": "rs_50d2f244-7283-4de7-b51a-7708a0386154",
+          "status": "completed",
+          "summary": [],
+          "type": "reasoning"
+        }
+      ],
+      "finish_reason": "stop"
+    },
+    {
+      "role": "tool",
+      "content": "16 matching line(s) under /tmp/atomaton-workspace/pr-diffs/yuma-seno-palm-pr-229.diff (case-sensitive):\n\n/tmp/atomaton-workspace/pr-diffs/yuma-seno-palm-pr-229.diff:1:diff --git a/src/app.css b/src/app.css\n/tmp/atomaton-workspace/pr-diffs/yuma-seno-palm-pr-229.diff:53:diff --git a/src/dev/Gallery.tsx b/src/dev/Gallery.tsx\n/tmp/atomaton-workspace/pr-diffs/yuma-seno-palm-pr-229.diff:167:diff --git a/src/screens/Dealer.tsx b/src/screens/Dealer.tsx\n/tmp/atomaton-workspace/pr-diffs/yuma-seno-palm-pr-229.diff:232:diff --git a/src/screens/Showdown.tsx b/src/screens/Showdown.tsx\n/tmp/atomaton-workspace/pr-diffs/yuma-seno-palm-pr-229.diff:290:diff --git a/src/screens/Table.test.ts b/src/screens/Table.test.ts\n/tmp/atomaton-workspace/pr-diffs/yuma-seno-palm-pr-229.diff:312:diff --git a/src/screens/Table.tsx b/src/screens/Table.tsx\n/tmp/atomaton-workspace/pr-diffs/yuma-seno-palm-pr-229.diff:364:diff --git a/src/table/Hand.tsx b/src/table/Hand.tsx\n/tmp/atomaton-workspace/pr-diffs/yuma-seno-palm-pr-229.diff:377:diff --git a/src/table/Numbers.tsx b/src/table/Numbers.tsx\n/tmp/atomaton-workspace/pr-diffs/yuma-seno-palm-pr-229.diff:416:diff --git a/src/table/Petals.test.ts b/src/table/Petals.test.ts\n/tmp/atomaton-workspace/pr-diffs/yuma-seno-palm-pr-229.diff:465:diff --git a/src/table/Petals.tsx b/src/table/Petals.tsx\n/tmp/atomaton-workspace/pr-diffs/yuma-seno-palm-pr-229.diff:555:diff --git a/src/table/motion.test.ts b/src/table/motion.test.ts\n/tmp/atomaton-workspace/pr-diffs/yuma-seno-palm-pr-229.diff:636:diff --git a/src/table/motion.ts b/src/table/motion.ts\n/tmp/atomaton-workspace/pr-diffs/yuma-seno-palm-pr-229.diff:754:diff --git a/src/ui/Board.tsx b/src/ui/Board.tsx\n/tmp/atomaton-workspace/pr-diffs/yuma-seno-palm-pr-229.diff:923:diff --git a/src/ui/countUp.test.ts b/src/ui/countUp.test.ts\n/tmp/atomaton-workspace/pr-diffs/yuma-seno-palm-pr-229.diff:961:diff --git a/src/ui/countUp.ts b/src/ui/countUp.ts\n/tmp/atomaton-workspace/pr-diffs/yuma-seno-palm-pr-229.diff:1033:diff --git a/src/ui/useBeforePaint.ts b/src/ui/useBeforePaint.ts",
+      "tool_call_id": "chatcmpl-tool-b1d7644d0e0b89bc"
+    },
+    {
+      "role": "tool",
+      "content": "src/ui/useBeforePaint.ts lines 1-16 of 16\n\n1\timport { useEffect, useLayoutEffect } from 'react'\n2\t\n3\t/**\n4\t * An effect that has to be in place before the paint rather than after it.\n5\t *\n6\t * A layout effect runs between the change and the frame the browser draws, so a\n7\t * state it sets is the state that is drawn; an effect runs afterwards, so the\n8\t * same state is one frame late and the frame in between is the one that shows\n9\t * what the change was not meant to show — a number before it started counting,\n10\t * a card's face before it was dealt. Two screens here need that order.\n11\t *\n12\t * The module picks one when it loads rather than at each render: a screen written\n13\t * out as markup — which is how the tests read a screen — has no layout at all,\n14\t * and there the effect is the only one that exists.\n15\t */\n16\texport const useBeforePaint = typeof window === 'undefined' ? useEffect : useLayoutEffect",
+      "tool_call_id": "chatcmpl-tool-a8afbd232899f238"
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "chatcmpl-tool-bded41e4374f120a",
+          "type": "function",
+          "function": {
+            "name": "read",
+            "arguments": "{\"path\": \"src/ui/Board.tsx:1-10\"}"
+          }
+        },
+        {
+          "id": "chatcmpl-tool-86cdee7bec4dbb76",
+          "type": "function",
+          "function": {
+            "name": "read",
+            "arguments": "{\"path\": \"src/ui/Board.tsx:64-135\"}"
+          }
+        }
+      ],
+      "provider_items": [
+        {
+          "content": [
+            {
+              "text": "The new module exists and reads well. Now: `useBeforePaint.ts` — does the repo's convention require a test for it? It's a one-line module; the existing `countUp.ts` had it inline. No test needed, though `Board.test.ts` doesn't cover it. Fine.\n\nWait — potential concern: `src/ui/useBeforePaint.ts` has no test and no `.test.ts`. Not required.\n\nNow check `Board.tsx`'s current `useDealt` and `countUp.ts` to confirm they use it, and that `Board.tsx` no longer imports `useEffect` for the wrong thing (it still needs `useEffect` for the cleanup).\n\nLet me read `src/ui/Board.tsx` (the new version) around the imports and useDealt.\n\nAlso verify the diff of Board.tsx in the new diff (lines 754-923) to see exactly what changed since last round. Let me read the diff region for Board.tsx and countUp.ts.\n\nAlso, importantly: I should check the whole new diff for *other* changes I haven't reviewed (e.g. did they change anything else?). The diff file count went 15 → 16 files, insertions 658 → 673 (+15), deletions 43 → 43. So the delta is: +15 lines = the new file (16 lines) minus... hmm. Let me compute: previously countUp.ts was 74 lines, now presumably 66ish (the useBeforePaint block removed: 7 lines removed from countUp). And useBeforePaint.ts is 16 lines. And Board.tsx changed imports (+1 line) and useDealt effect (same line count).\n\n43 deletions unchanged — so no other deletions.\n\nLet me verify by reading the new diff's Board.tsx and countUp.ts sections, plus check that nothing else in the diff changed compared to last round. Rather than diffing diffs manually, I'll rely on: files_changed +1 (only useBeforePaint.ts new), insertions +15, deletions unchanged. That means no other file's line counts changed... Actually insertions/deletions are aggregate; a change in Board.tsx (import line) would add 1 insertion and 1 deletion. Deletions are unchanged at 43, so no deletions were added anywhere. Board's import line change would add a deletion. Hmm, so Board.tsx's diff line count is identical to before? If they changed `import { useEffect, useLayoutEffect, useMemo, ... }` to `import { useEffect, useMemo, ...` plus a new import line of `useBeforePaint`, that would be +1 insertion, +1 deletion.\n\nDeletions stayed 43. So maybe the import change didn't add a deletion... Let me just read the actual file.\n\nLet me read the new Board.tsx imports + useDealt, and countUp.ts.",
+              "type": "reasoning_text"
+            }
+          ],
+          "id": "rs_20642f22-50c3-42e4-b6a2-113b419dc83d",
+          "status": "completed",
+          "summary": [],
+          "type": "reasoning"
+        }
+      ],
+      "finish_reason": "stop"
+    },
+    {
+      "role": "tool",
+      "content": "src/ui/Board.tsx lines 1-10 of 234\n\n1\timport { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'\n2\timport type { CSSProperties, RefObject } from 'react'\n3\timport { CARD_RATIO, SLOTS, USED_LIFT } from '../dealerBoard'\n4\timport type { Card } from '../game'\n5\timport { boardPlaceStyle, boardTurnAt, flipStyle, timings, type Timings } from '../table/motion'\n6\timport { CardBack, CardFace } from './Card'\n7\timport { useBeforePaint } from './useBeforePaint'\n8\timport { usePrefersReducedMotion } from './usePrefersReducedMotion'\n9\t\n10\t/**\n\n[224 more lines. Continue with read(path: \"src/ui/Board.tsx:11\"), or add offset: 11 to this call.]",
+      "tool_call_id": "chatcmpl-tool-bded41e4374f120a"
+    },
+    {
+      "role": "tool",
+      "content": "src/ui/Board.tsx lines 64-135 of 234\n\n64\t}\n65\t\n66\t/**\n67\t * The cards that arrived since the last render, and whereabouts each is in the\n68\t * deal (issue #226). A board already on the table when the screen opened is not\n69\t * in here at all: a phone that joins mid-street draws its cards where they lie\n70\t * rather than replaying a deal nobody saw.\n71\t *\n72\t * The beat itself is `boardTurnAt`'s — every card of the street is down before\n73\t * the first turns — and the two delays it hands back are the only timers here.\n74\t * With the phone asking for no movement there is nothing to schedule: the cards\n75\t * are simply on the table, face up, from the first paint.\n76\t *\n77\t * The card that has just arrived has to be in its beat before the frame is drawn\n78\t * (`useBeforePaint`): an effect would let the browser paint the new card as a\n79\t * face for one frame — the card is a face unless `held` says otherwise — and it\n80\t * would then disappear and be dealt again. It is the same one-frame window the\n81\t * number in `countUp` is kept out of.\n82\t */\n83\tfunction useDealt(count: number, m: Timings): Record<number, Turn> {\n84\t  const [held, setHeld] = useState<Record<number, Turn>>({})\n85\t  const seen = useRef(count)\n86\t  const timers = useRef<number[]>([])\n87\t  // Which hand is on the table. A hand that is over before the last one has\n88\t  // finished turning leaves its timers behind, and a timer from the last hand\n89\t  // may not turn a card of this one.\n90\t  const hand = useRef(0)\n91\t  useEffect(() => () => timers.current.forEach((timer) => window.clearTimeout(timer)), [])\n92\t\n93\t  useBeforePaint(() => {\n94\t    const was = seen.current\n95\t    if (count === was) return\n96\t    seen.current = count\n97\t    // The board swept for a new hand: nothing of the last one is still turning.\n98\t    if (count < was) {\n99\t      hand.current++\n100\t      return setHeld({})\n101\t    }\n102\t    if (m.board.place === 0) return\n103\t\n104\t    const street = Array.from({ length: count - was }, (_, i) => was + i)\n105\t    const down: Record<number, Turn> = {}\n106\t    street.forEach((index, order) => {\n107\t      down[index] = { at: 'down', order }\n108\t    })\n109\t    setHeld((cards) => ({ ...cards, ...down }))\n110\t\n111\t    const mine = hand.current\n112\t    street.forEach((index, order) => {\n113\t      const { startsAt, endsAt } = boardTurnAt(order, m, street.length)\n114\t      timers.current.push(\n115\t        window.setTimeout(() => {\n116\t          if (hand.current !== mine) return\n117\t          setHeld((cards) => (cards[index] === undefined ? cards : { ...cards, [index]: { at: 'turning', order } }))\n118\t        }, startsAt),\n119\t        // Turned: from here the card is a face like any other on the row, and\n120\t        // nothing about it is still moving.\n121\t        window.setTimeout(() => {\n122\t          if (hand.current !== mine) return\n123\t          setHeld((cards) => {\n124\t            const next = { ...cards }\n125\t            delete next[index]\n126\t            return next\n127\t          })\n128\t        }, endsAt),\n129\t      )\n130\t    })\n131\t  }, [count, m])\n132\t\n133\t  return held\n134\t}\n135\t\n\n[99 more lines. Continue with read(path: \"src/ui/Board.tsx:136\"), or add offset: 136 to this call.]",
+      "tool_call_id": "chatcmpl-tool-86cdee7bec4dbb76"
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "chatcmpl-tool-a82a83812e82b6e7",
+          "type": "function",
+          "function": {
+            "name": "read",
+            "arguments": "{\"path\": \"src/ui/countUp.ts:1-30\"}"
+          }
+        },
+        {
+          "id": "chatcmpl-tool-91bed3ccf1c7e091",
+          "type": "function",
+          "function": {
+            "name": "read",
+            "arguments": "{\"path\": \"/tmp/atomaton-workspace/pr-diffs/yuma-seno-palm-pr-229.diff:961-1049\"}"
+          }
+        }
+      ],
+      "provider_items": [
+        {
+          "content": [
+            {
+              "text": "The fix is in place: `useBeforePaint` (layout effect) for the deal state. The doc comment explains it.\n\nNow check `countUp.ts` uses the shared module and still behaves the same (the layout effect only for the initial `from`). Let me read countUp.ts.\n\nAlso verify no regression: `useBeforePaint.ts` is in `src/ui/` and imported by `Board.tsx` and `countUp.ts`.\n\nOne consideration: `useBeforePaint` is a *value* chosen at module load. For `countUp.ts`, previously the module-level selection was identical. Same behaviour. ✓\n\nNow, is there a new issue? `useDealt`'s layout effect also schedules `setTimeout`s — running before paint is fine.\n\nPotential new concern: with `useBeforePaint` in `useDealt`, in a **test environment where `window` is stubbed but rendering is static**, effects don't run. ✓\n\nAnother: `useLayoutEffect` in SSR triggers no warning in React 19. And the module selects `useEffect` when `typeof window === 'undefined'`. Note: `Dealer.test.ts` stubs `window` globally with `{innerWidth, innerHeight}` — so `typeof window !== 'undefined'` → `useLayoutEffect`. Static render doesn't call it. ✓\n\nLet me read countUp.ts to confirm.\n\nAlso, the designer's measurement: they recorded frames and confirmed the fix. Good — that's evidence I can cite.\n\nThen: check_merge_readiness → merge_pr if ready.\n\nLet me also double-check that nothing else changed in this round that I should review: the diff total insertions 673 (+15), deletions 43 (same). The new file is 16 lines; countUp.ts lost 8 lines of the comment/const and gained 1 import line... Let me just read countUp.ts.\n\nThen run check_merge_readiness.",
+              "type": "reasoning_text"
+            }
+          ],
+          "id": "rs_ae78f0f7-b505-4386-8384-30233cf64d02",
+          "status": "completed",
+          "summary": [],
+          "type": "reasoning"
+        }
+      ],
+      "finish_reason": "stop"
+    },
+    {
+      "role": "tool",
+      "content": "src/ui/countUp.ts lines 1-30 of 66\n\n1\timport { useEffect, useRef, useState } from 'react'\n2\timport { MOTION } from '../table/motion'\n3\timport { useBeforePaint } from './useBeforePaint'\n4\timport { usePrefersReducedMotion } from './usePrefersReducedMotion'\n5\t\n6\t/**\n7\t * A number on its way to a new value: where it has got to at `elapsed` of `ms`\n8\t * (issue #226). The curve is out-quad, so the count leaves the old figure quickly\n9\t * and settles onto the new one: at half the time it has three quarters of the\n10\t * distance behind it, which is what makes the last digits the ones that are read\n11\t * rather than the ones that flash past.\n12\t */\n13\texport function countUp(from: number, to: number, elapsed: number, ms: number): number {\n14\t  if (ms <= 0 || elapsed >= ms) return to\n15\t  const left = 1 - Math.max(elapsed, 0) / ms\n16\t  return Math.round(to + (from - to) * left ** 2)\n17\t}\n18\t\n19\t/**\n20\t * The number to draw: `value` until it changes, and then the same number\n21\t * travelling to it. Chips moving is what the number is for, so it counts rather\n22\t * than being replaced (issue #226). A phone that asked for no movement is handed\n23\t * the value itself, as it was before any of this.\n24\t *\n25\t * `from` is where a number counts from when its screen opens: a hand's result\n26\t * counts up from nothing, and the stack it left counts from the stack it was\n27\t * dealt to. Without it the screen draws the number it was given, and only later\n28\t * changes travel.\n29\t */\n30\texport function useCountUp(value: number, from?: number): number {\n\n[36 more lines. Continue with read(path: \"src/ui/countUp.ts:31\"), or add offset: 31 to this call.]",
+      "tool_call_id": "chatcmpl-tool-a82a83812e82b6e7"
+    },
+    {
+      "role": "tool",
+      "content": "/tmp/atomaton-workspace/pr-diffs/yuma-seno-palm-pr-229.diff lines 961-1049 of 1054\n\n961\tdiff --git a/src/ui/countUp.ts b/src/ui/countUp.ts\n962\tnew file mode 100644\n963\tindex 00000000..44a068cf\n964\t--- /dev/null\n965\t+++ b/src/ui/countUp.ts\n966\t@@ -0,0 +1,66 @@\n967\t+import { useEffect, useRef, useState } from 'react'\n968\t+import { MOTION } from '../table/motion'\n969\t+import { useBeforePaint } from './useBeforePaint'\n970\t+import { usePrefersReducedMotion } from './usePrefersReducedMotion'\n971\t+\n972\t+/**\n973\t+ * A number on its way to a new value: where it has got to at `elapsed` of `ms`\n974\t+ * (issue #226). The curve is out-quad, so the count leaves the old figure quickly\n975\t+ * and settles onto the new one: at half the time it has three quarters of the\n976\t+ * distance behind it, which is what makes the last digits the ones that are read\n977\t+ * rather than the ones that flash past.\n978\t+ */\n979\t+export function countUp(from: number, to: number, elapsed: number, ms: number): number {\n980\t+  if (ms <= 0 || elapsed >= ms) return to\n981\t+  const left = 1 - Math.max(elapsed, 0) / ms\n982\t+  return Math.round(to + (from - to) * left ** 2)\n983\t+}\n984\t+\n985\t+/**\n986\t+ * The number to draw: `value` until it changes, and then the same number\n987\t+ * travelling to it. Chips moving is what the number is for, so it counts rather\n988\t+ * than being replaced (issue #226). A phone that asked for no movement is handed\n989\t+ * the value itself, as it was before any of this.\n990\t+ *\n991\t+ * `from` is where a number counts from when its screen opens: a hand's result\n992\t+ * counts up from nothing, and the stack it left counts from the stack it was\n993\t+ * dealt to. Without it the screen draws the number it was given, and only later\n994\t+ * changes travel.\n995\t+ */\n996\t+export function useCountUp(value: number, from?: number): number {\n997\t+  const still = usePrefersReducedMotion()\n998\t+  const [shown, setShown] = useState(value)\n999\t+  // The number that is on the screen, which a count that is interrupted carries\n1000\t+  // on from rather than jumping back to where its own count began.\n1001\t+  const held = useRef(value)\n1002\t+  const opened = useRef(false)\n1003\t+\n1004\t+  useBeforePaint(() => {\n1005\t+    if (opened.current) return\n1006\t+    opened.current = true\n1007\t+    if (from === undefined || still) return\n1008\t+    held.current = from\n1009\t+    setShown(from)\n1010\t+  }, [])\n1011\t+\n1012\t+  useEffect(() => {\n1013\t+    if (still) {\n1014\t+      held.current = value\n1015\t+      setShown(value)\n1016\t+      return\n1017\t+    }\n1018\t+    const start = held.current\n1019\t+    if (start === value) return\n1020\t+    const began = performance.now()\n1021\t+    let frame = 0\n1022\t+    const step = (now: number) => {\n1023\t+      held.current = countUp(start, value, now - began, MOTION.count.ms)\n1024\t+      setShown(held.current)\n1025\t+      if (held.current !== value) frame = requestAnimationFrame(step)\n1026\t+    }\n1027\t+    frame = requestAnimationFrame(step)\n1028\t+    return () => cancelAnimationFrame(frame)\n1029\t+  }, [value, still])\n1030\t+\n1031\t+  return shown\n1032\t+}\n1033\tdiff --git a/src/ui/useBeforePaint.ts b/src/ui/useBeforePaint.ts\n1034\tnew file mode 100644\n1035\tindex 00000000..738e5edd\n1036\t--- /dev/null\n1037\t+++ b/src/ui/useBeforePaint.ts\n1038\t@@ -0,0 +1,16 @@\n1039\t+import { useEffect, useLayoutEffect } from 'react'\n1040\t+\n1041\t+/**\n1042\t+ * An effect that has to be in place before the paint rather than after it.\n1043\t+ *\n1044\t+ * A layout effect runs between the change and the frame the browser draws, so a\n1045\t+ * state it sets is the state that is drawn; an effect runs afterwards, so the\n1046\t+ * same state is one frame late and the frame in between is the one that shows\n1047\t+ * what the change was not meant to show — a number before it started counting,\n1048\t+ * a card's face before it was dealt. Two screens here need that order.\n1049\t+ *\n\n[5 more lines. Continue with read(path: \"/tmp/atomaton-workspace/pr-diffs/yuma-seno-palm-pr-229.diff:1050\"), or add offset: 1050 to this call.]",
+      "tool_call_id": "chatcmpl-tool-91bed3ccf1c7e091"
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "chatcmpl-tool-bc69d86163b4bf4a",
+          "type": "function",
+          "function": {
+            "name": "check_merge_readiness",
+            "arguments": "{}"
+          }
+        }
+      ],
+      "provider_items": [
+        {
+          "content": [
+            {
+              "text": "The fix is clean. Now let me verify the rest of the diff hasn't changed elsewhere. Total: 16 files. Before: 15. New file: useBeforePaint.ts. Insertions 658→673 (+15), deletions 43→43.\n\nHmm: countUp.ts went from 74 to 66 = -8 lines. useBeforePaint.ts = +16. Board.tsx: +1 import line (and no deletion? The previous Board.tsx imported `flipStyle...` etc.; adding `import { useBeforePaint } from './useBeforePaint'` and NOT removing anything — `useEffect` is still used for the cleanup, `useLayoutEffect` is still used? Let me check: does Board.tsx still use `useLayoutEffect`? Line 1 imports it — for `useBoardRow`. Yes, `useBoardRow` uses `useLayoutEffect`. So no import removal → +1 insertion, 0 deletions.\n\nTotal: +16 (new file) - 8 (countUp) + 1 (Board) = +9. But the diff says +15 relative to before. Hmm, 658 + 9 = 667, not 673. Let me not over-think: the previous countUp.ts was 74 lines (from the earlier diff `@@ -0,0 +1,74 @@`). Now it's 66 → -8. New file 16. Board +1. That's +9, so 667. Reported 673. Difference of 6.\n\nMaybe the doc comment in `useDealt` grew (+6 lines: the new paragraph \"The card that has just arrived has to be in its beat...\" is 5-6 lines). Yes! Board.tsx's comment grew by ~5 lines and `useDealt` changed `useEffect` → `useBeforePaint` (same line count). So +6 for Board, +1 import = +7. 658 + 16 - 8 + 7 = 673. ✓ Consistent. Deletions unchanged because `useEffect(` → `useBeforePaint(` is same-line? No — a changed line is 1 deletion + 1 insertion. Hmm, but `-  useDealt` etc. Hmm: the diff view I read earlier was the old diff. In the new diff, Board.tsx's section has `+79`-ish. Fine — whatever, the aggregate numbers check out roughly and the new diff has 16 files, all of which I've now reviewed (the 15 previous + the new one).\n\nBut let me be careful: are the *other* 14 files byte-identical to the previous round? The designer says \"それ以外は前回のままです\". Let me spot-check by reading the Board.tsx diff section of the new diff (754-923) to see the whole change and confirm nothing else surprising, plus check that the earlier-reviewed content is unchanged (e.g. `flipStyle` in Board now at line 203→?).\n\nActually, a targeted way: read the new diff's Board.tsx section. It's ~170 lines. That's the only file whose content could have shifted. Let me read it to be safe (it also confirms the final state of the file).\n\nHmm, I've already read the actual file (imports + useDealt) and previously the rest (render). The render part is unchanged per the diff stat. Good enough.\n\nNow: is there anything else in this round to check? The designer claims `npm run typecheck`, `npm run test` (495), `npm run build` pass. CI `atomaton-check` is success on the head — and `atomaton-check` is the project's check job (secrets/typecheck/test/build per config). So CI ran them and passed. Good.\n\nNow call `check_merge_readiness`.\n\nBefore that, final verdict: no merge-blocking defects found. My previous finding is fixed, verified by reading the code (layout effect) and by the author's frame-level measurement. Nothing else in the diff triggers a mandatory check (no agent definitions, no workflows, no generated output, no removals beyond the reviewed ones, no security-relevant lines).\n\nOne residual thought: `useBeforePaint.ts` has no test. Is that a \"regression-coverage defect\"? The one-frame behaviour is only observable with a real browser; a unit test can't catch the effect kind easily. Not blocking.\n\nAnother residual: the new module doc says \"Two screens here need that order\" — accurate (countUp and Board). ✓\n\nCall check_merge_readiness now.",
+              "type": "reasoning_text"
+            }
+          ],
+          "id": "rs_d8ccf695-0eef-448f-aa4d-05dd53676299",
+          "status": "completed",
+          "summary": [],
+          "type": "reasoning"
+        }
+      ],
+      "finish_reason": "stop"
+    },
+    {
+      "role": "tool",
+      "content": "{\"number\":229,\"ready\":true,\"blockers\":[],\"stacked_merge\":false,\"required_checks\":[\"atomaton-check\"],\"checks\":[{\"name\":\"atomaton-check\",\"status\":\"completed\",\"conclusion\":\"success\"}],\"ci_dispatched\":false,\"validation_dispatched\":false,\"summary\":\"Ready to merge.\"}",
+      "tool_call_id": "chatcmpl-tool-bc69d86163b4bf4a"
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "chatcmpl-tool-ab86144a261b7099",
+          "type": "function",
+          "function": {
+            "name": "merge_pr",
+            "arguments": "{}"
+          }
+        }
+      ],
+      "provider_items": [
+        {
+          "content": [
+            {
+              "text": "Ready to merge, no blockers. Merge policy is `auto`, governed paths are `.github/**` — this diff touches none. So an agent may merge.\n\nLet me merge.\n\nPer the rules: \"Some outcomes end the session inside a tool call... the answer goes in that call's own argument\". For `merge_pr`, there are no arguments — so my closing message after the merge is the report. The merge_pr description doesn't say the session ends. But the report is what I write after; if merge_pr ends the session, my message wouldn't be posted... Actually the rule says the tool's own description says which argument carries the answer. merge_pr takes no arguments, so the answer goes in the closing message after the call. I should make the merge call, then write the report.\n\nLet me call merge_pr.",
+              "type": "reasoning_text"
+            }
+          ],
+          "id": "rs_606c1a39-7291-428d-a7b3-bc0aa65af2ce",
+          "status": "completed",
+          "summary": [],
+          "type": "reasoning"
+        }
+      ],
+      "finish_reason": "stop"
+    },
+    {
+      "role": "tool",
+      "content": "{\"merged\":true,\"closed_issue\":null,\"parent_issue\":226,\"parent_outcome\":\"reinvoked\",\"reinvoked_agent\":\"designer\",\"stacked_merge\":false}",
+      "tool_call_id": "chatcmpl-tool-ab86144a261b7099"
+    },
+    {
+      "role": "assistant",
+      "content": "マージしました。前回指摘した「ボードのカードが1フレームだけ表向きに出る」は直っています。\n\n伏せた状態を入れるのが layout effect になり（`src/ui/Board.tsx:93`）、その選択は `src/ui/useBeforePaint.ts:16` の1箇所にまとまりました。`src/ui/countUp.ts:3` も同じものを使うようになり、数字側の動きは変わっていません。\n\nフレーム単位の測定（修正前は 2382ms のフレームでカード3枚・伏せ札0枚、修正後は最初の変化がいきなり6枚・伏せ札3枚）は作者の測定で、こちらでは再測定していません。私が確認したのは、`useDealt` が描画前の effect で伏せ札を入れる形になっていることと、head commit に対する `atomaton-check`（typecheck・test・build）が success であることです。\n\n今回の差分は前回の15ファイルに `src/ui/useBeforePaint.ts` を足した16ファイルで、他は前回見たままです。`check_merge_readiness` はブロッカーなし、マージも通りました。",
+      "provider_items": [
+        {
+          "content": [
+            {
+              "text": "Merged. The machinery re-invoked `designer` on the parent issue #226 (post-merge handoff). So the run ends.\n\nNow write the closing report in Japanese, first sentence = the answer: merged.\n\nContent:\n- Merged. The previous finding is fixed and verified.\n- What I verified this round: `useDealt` now sets the card's face-down state from `useBeforePaint` (`src/ui/Board.tsx:93`) and the shared module `src/ui/useBeforePaint.ts:16` picks the layout effect; `countUp.ts:3` uses the same one, so no behaviour change there.\n- My own check: I read the code; the frame measurement is the author's (they measured, I didn't re-measure). Be honest: I did not re-run the browser measurement; CI's own run of typecheck/test/build (atomaton-check) is green on the head commit.\n- Ready-to-merge was reported with no blockers, and the merge went through.\n- Nothing else changed in the round.\n- Maybe mention what I checked the round before (folded) — no, that's in the thread already.\n\nAlso should I note the thing I ruled out (pot/board co-movement)? It's already in the previous review comment. No need to repeat.\n\nKeep it short. The report is the review conclusion; no directive line needed (the machinery re-invoked designer itself). Should I call someone? \"Report to whoever started this run\" — the designer started this run (they wrote `/reviewer`). The machinery already re-invoked designer on the parent issue for the post-merge handoff. So no directive line needed; adding `/designer` would be a second dispatch on the same work. The outcome table for a merge says `merge_pr` — done. So end with no call.\n\nWrite in Japanese, concise, no headings (short answer).\n\nBe accurate: I verified by reading; the two frame counts (2382ms / 2021ms) are the author's measurements, not mine. State that.\n\nAlso correct one small thing: the author says \"`src/ui/countUp.ts:3` と `src/ui/Board.tsx:93` がそれを使います\" — confirmed.\n\nFinal message: \n\n「マージしました。前回の指摘（ボードのカードが1フレームだけ表向きに出る）は直っています。」\n\nThen a couple sentences:\n- 伏せた状態を入れるのが `useBeforePaint`（layout effect）になり（`src/ui/Board.tsx:93`）、その選択は `src/ui/useBeforePaint.ts:16` に1箇所だけあります。`src/ui/countUp.ts` も同じものを使うようになり、数字の側の動きは変わりません。\n- フレーム単位の測定（2382ms のフレームで表向き3枚、修正後は最初の変化がいきなり伏せ札3枚）は作者の測定で、こちらでは再測定していません。私はコードと、head commit に対する `atomaton-check`（typecheck / test / build）の success を確認しました。\n- `check_merge_readiness` は blockers なし、`merge_pr` も通りました。\n\nThen note nothing else changed in the diff this round (16 files, 前回の15 + useBeforePaint.ts).\n\nKeep to ~4-5 sentences. No fold needed.\n\nOne more: should I mention that issue #226's own acceptance is now the designer's? The machinery re-invoked designer on the parent issue. I can note \"issue #226 側の確認は designer に戻っています\" — but that's the machinery's own record; the guidance says don't restate what the machinery's comment says. Skip.\n\nWrite it.",
+              "type": "reasoning_text"
+            }
+          ],
+          "id": "rs_11b8573c-63ba-4ddb-9d25-7402fb3ef218",
+          "status": "completed",
+          "summary": [],
+          "type": "reasoning"
+        }
+      ],
       "finish_reason": "stop",
       "atoma_metadata": {
-        "github_comment_id": 7656368265,
+        "github_comment_id": 7656504585,
         "agent": "reviewer"
       }
     }
@@ -1397,11 +1686,11 @@
   "metadata": {
     "github_context": {
       "agent": "reviewer",
-      "event_count": 3,
-      "snapshot_hash": "414dd652e4fac819b8ac821de23d900f1b91457163176ce440bc68a928af5b9b",
-      "version": 1,
+      "event_count": 4,
+      "session_number": "226",
+      "snapshot_hash": "a97a1849073dec9ba8b2e260e3488f52ffc79a041c5d8cc3f0d25332e3a22922",
       "type": "issue",
-      "session_number": "226"
+      "version": 1
     }
   },
   "atoma_runs": [
@@ -1428,6 +1717,28 @@
         }
       },
       "started": "2026-12-12T17:16:11Z"
+    },
+    {
+      "compactions": 0,
+      "ended": "2026-12-12T17:28:41Z",
+      "ended_because": "completed",
+      "iterations": 7,
+      "loop_recoveries": 0,
+      "messages": 113,
+      "seconds": 41,
+      "server_calls": {
+        "files_readonly": {
+          "grep": 1,
+          "read": 5
+        },
+        "github": {
+          "check_merge_readiness": 1,
+          "get_check_runs": 1,
+          "get_pr_diff": 1,
+          "merge_pr": 1
+        }
+      },
+      "started": "2026-12-12T17:28:00Z"
     }
   ]
 }
