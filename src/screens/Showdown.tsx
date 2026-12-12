@@ -1,5 +1,5 @@
 import { motion } from 'motion/react'
-import { usedOnBoard } from '../dealerBoard'
+import { usedOnBoard } from '../../game/hand'
 import { CardRow } from '../table/Cards'
 import { BustedSheet } from '../table/BustedSheet'
 import { Petals } from '../table/Petals'
@@ -23,6 +23,9 @@ import { formatAmount, formatSigned, type NextDeal, type TableState } from '../g
  * stands in for that measure until the first paint.
  */
 const BOARD = { left: 24, width: 62, gap: 8, top: 306 }
+
+/** Where the seat's own two cards are drawn, and the width the drawing gives them. */
+const PAIR_W = 148
 
 /**
  * Where 「スタック」 is written. The cards the hand used stand out of the band by
@@ -130,13 +133,15 @@ export function Showdown({
   // in one without alike. The room hands that seat the deal the way it hands the
   // dealer the street it opens.
   const move = dealerMove(state.dealer, state.phase)
+  // A room with a dealer keeps its board on the dealer's screen, and this one
+  // draws no band and no cards at all rather than a second copy of a board the
+  // table already has in front of it — the rule the table itself reads with
+  // `hasDealer`. A room with none deals the board to every phone in it.
+  const showBoard = !state.hasDealer
   // The board cards this hand was made of. The room names a hand only at the
   // showdown it read, so a pot won by folds — a board and no 役 — has nothing on
   // the board to point at.
-  const used = state.handName === null ? [] : usedOnBoard(state.holeCards, state.community)
-  // The same row the table's band draws, measured from the same width: a 62 card
-  // placed by a share of the screen left the last one past the right margin on a
-  // 375 phone and the cards overlapping on a 320 one.
+  const used = showBoard && state.handName !== null ? usedOnBoard(state.holeCards, state.community) : []
   const { band, row } = useBoardRow(BOARD)
   return (
     <div className="screen">
@@ -240,20 +245,24 @@ export function Showdown({
       {delta > 0 && <Petals />}
 
       {/* The room the row has to share: the screen less its two margins. */}
-      <div
-        ref={band}
-        style={{ position: 'absolute', left: x(BOARD.left), right: x(BOARD.left), top: 0, height: 0 }}
-      />
+      {showBoard && (
+        <>
+          <div
+            ref={band}
+            style={{ position: 'absolute', left: x(BOARD.left), right: x(BOARD.left), top: 0, height: 0 }}
+          />
 
-      {/* The board the hand was read on: the same row a player's phone draws on
-          the table, and the cards of it this hand took standing out of it. */}
-      <Board
-        cards={state.community}
-        used={used}
-        width={row.card}
-        top={y(BOARD.top)}
-        place={(index) => `calc(${x(BOARD.left)} + ${index * row.step}px)`}
-      />
+          {/* The board the hand was read on: the same row a player's phone draws on
+              the table, and the cards of it this hand took standing out of it. */}
+          <Board
+            cards={state.community}
+            used={used}
+            width={row.card}
+            top={y(BOARD.top)}
+            place={(index) => `calc(${x(BOARD.left)} + ${index * row.step}px)`}
+          />
+        </>
+      )}
 
       <div
         style={{
@@ -268,7 +277,7 @@ export function Showdown({
         {/* A hand is turned up here only when it reached the showdown. A pot
             won by folds was settled with nothing shown, and the screen that says
             the hand is over does not show it after the fact. */}
-        {state.wentToShowdown && <CardRow cards={state.holeCards} width={148} />}
+        {state.wentToShowdown && <CardRow cards={state.holeCards} width={PAIR_W} />}
       </div>
 
       <div

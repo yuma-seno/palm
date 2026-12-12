@@ -4,9 +4,9 @@ import { CARD_RATIO, SLOTS, USED_LIFT } from '../dealerBoard'
 import type { Card } from '../game'
 import { boardPlaceStyle, boardTurnAt, flipStyle, timings, type Timings } from '../table/motion'
 import { CardBack, CardFace } from './Card'
+import { u } from './design'
 import { useBeforePaint } from './useBeforePaint'
 import { usePrefersReducedMotion } from './usePrefersReducedMotion'
-import { u } from './design'
 
 /**
  * The row of five in the room it is given: the card's width, and the distance

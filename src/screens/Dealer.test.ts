@@ -24,6 +24,7 @@ const state: DealerState = {
     { rank: 2, suit: 'd' },
     { rank: 14, suit: 'c' },
   ],
+  used: [],
   awaitingReveal: true,
   currentBet: 250,
   lastRaise: 250,
@@ -102,8 +103,9 @@ Object.assign(globalThis, { window: { location: { origin: 'https://palm.test' } 
 
 /**
  * The dealer's board is the row a player's phone draws — five slots, the cards
- * out, the rest dashed — on the box this screen lies in. Nothing stands out of
- * it, because the room tells this screen the board and no hand.
+ * out, the rest dashed — on the box this screen lies in. Nothing stands out of it
+ * until a showdown reads the winning hand; then the board cards that hand was
+ * made of do, and only those.
  */
 describe('the dealer’s board', () => {
   it('draws the five slots, with the cards out and the rest dashed', () => {
@@ -117,8 +119,19 @@ describe('the dealer’s board', () => {
     expect(render({ ...state, community: [] }).match(/border:1px dashed/g)).toHaveLength(5)
   })
 
-  it('stands nothing out of the row: this screen is told no hand', () => {
+  it('keeps the row flat while no hand has been read', () => {
     expect(render(state)).not.toContain('translateY')
+  })
+
+  it('stands out the slots the winning hand was made of', () => {
+    // The room sends the board's own indices, worked out where it holds the cards
+    // (`DealerState.used`): the two of this board of four, in their own slots.
+    const markup = render({ ...state, phase: 'showdown', wentToShowdown: true, used: [1, 3] })
+    const lifted = markup.split('<div').filter((tag) => tag.includes('translateY(calc(var(--u) * -8))'))
+    expect(lifted).toHaveLength(2)
+    // Slot 1 and slot 3, in the box's own measure: 48 + 152 and 48 + 3 × 152.
+    expect(lifted[0]).toContain('left:calc(100% / 844 * 200)')
+    expect(lifted[1]).toContain('left:calc(100% / 844 * 504)')
   })
 })
 

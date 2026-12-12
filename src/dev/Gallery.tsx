@@ -126,6 +126,7 @@ const board: DealerState = {
     { rank: 2, suit: 'd' },
     { rank: 14, suit: 'c' },
   ],
+  used: [],
   awaitingReveal: true,
   currentBet: 250,
   lastRaise: 250,
@@ -691,6 +692,35 @@ const screens: Record<string, ReactNode> = {
     <Dealer
       code="7QF2"
       state={{ ...board, awaitingReveal: true }}
+      connection="open"
+      error={null}
+      onDeal={noop}
+      onReveal={noop}
+      onLeave={noop}
+    />
+  ),
+  // The hand the showdown read: the board is full and the cards the winner's hand
+  // was made of stand out of the row. What the room sends is the indices, never a
+  // card that was not turned up.
+  'dealer-showdown': (
+    <Dealer
+      code="7QF2"
+      state={{
+        ...board,
+        phase: 'showdown',
+        community: [
+          { rank: 10, suit: 's' },
+          { rank: 11, suit: 'h' },
+          { rank: 2, suit: 'd' },
+          { rank: 14, suit: 'c' },
+          { rank: 7, suit: 's' },
+        ],
+        used: [0, 4],
+        awaitingReveal: false,
+        canDeal: true,
+        wentToShowdown: true,
+        pots: [{ amount: 4300, seats: [0, 2, 3, 4, 5], winners: [0] }],
+      }}
       connection="open"
       error={null}
       onDeal={noop}
