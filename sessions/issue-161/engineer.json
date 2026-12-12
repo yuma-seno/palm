@@ -6,7 +6,7 @@
     },
     {
       "role": "user",
-      "content": "Issue #161: 保留中の席の移動を取りやめられるようにする\n**Labels:** atomaton/sub-issue, atomaton/launched\n**Sub-issue of:** #134\n\nissue #134 の残り: 保留中の席の移動を取りやめる手段。#140（サーバー）と #141（UI）が済んだ後に残った1点で、デザイン `designs/134/` の確定ピル文言のルール（保留あり→「移動をやめる」）を満たすために必要。\n\n## スコープ（engine・worker・client の3層）\n\n- **engine**: ハンド中で `moveTo` を持つ席の取り消しを受ける関数を足す。`moveTo` を null にし、`requestMove` と同じ形の結果を返す。ハンド中以外や `moveTo` が無いときの扱いは実装者が決めて PR 本文に残す。\n- **worker**: その合図を受け付けて全員に状態を送り直す。いまの受け口は join / move / action / away / dealer / leave だけ。\n- **client**: `src/room.ts` に送信を足し、`src/table/move.ts` の `asked`（保留中の席を選んでいるとき）の確定ピルを「移動をやめる」にして押せるようにする。`src/table/MoveSheet.tsx` はすでに `pending` を渡している。\n\n根拠: `game/engine.ts` の `requestMove` は自分の席への移動を `seat_taken` で断り、`moveTo` が消えるのは `reseat`（成立時）と `makeMoves`（ディールで席を取られたとき）の2箇所だけ。`setAway` は `moveTo` に触らない。designs/134 の SVG に「移動をやめる」のシートは描かれていない（文言は issue スコープのみ）。\n\n## 検証\n\n- `npm run test` / `npm run typecheck` / `npm run build` が通ること。\n- テスト: 保留中に取りやめると `moveTo` が消え、次のディールでその席へ動かないこと。保留中に別の席を選ぶと要求が置き換わること（既存テストの追認でもよい）。\n\n## 完了条件（close condition）\n\n保留中にシートを開くと「移動をやめる」が出て、押すと取り消しが反映される実装がこのブランチにマージされ、上のテストが通っていること。エンジニアがレビュー承認で close。",
+      "content": "Issue #161: 保留中の席の移動を取りやめられるようにする\n**Labels:** atomaton/in-progress, atomaton/sub-issue, atomaton/launched\n**Sub-issue of:** #134\n\nissue #134 の残り: 保留中の席の移動を取りやめる手段。#140（サーバー）と #141（UI）が済んだ後に残った1点で、デザイン `designs/134/` の確定ピル文言のルール（保留あり→「移動をやめる」）を満たすために必要。\n\n## スコープ（engine・worker・client の3層）\n\n- **engine**: ハンド中で `moveTo` を持つ席の取り消しを受ける関数を足す。`moveTo` を null にし、`requestMove` と同じ形の結果を返す。ハンド中以外や `moveTo` が無いときの扱いは実装者が決めて PR 本文に残す。\n- **worker**: その合図を受け付けて全員に状態を送り直す。いまの受け口は join / move / action / away / dealer / leave だけ。\n- **client**: `src/room.ts` に送信を足し、`src/table/move.ts` の `asked`（保留中の席を選んでいるとき）の確定ピルを「移動をやめる」にして押せるようにする。`src/table/MoveSheet.tsx` はすでに `pending` を渡している。\n\n根拠: `game/engine.ts` の `requestMove` は自分の席への移動を `seat_taken` で断り、`moveTo` が消えるのは `reseat`（成立時）と `makeMoves`（ディールで席を取られたとき）の2箇所だけ。`setAway` は `moveTo` に触らない。designs/134 の SVG に「移動をやめる」のシートは描かれていない（文言は issue スコープのみ）。\n\n## 検証\n\n- `npm run test` / `npm run typecheck` / `npm run build` が通ること。\n- テスト: 保留中に取りやめると `moveTo` が消え、次のディールでその席へ動かないこと。保留中に別の席を選ぶと要求が置き換わること（既存テストの追認でもよい）。\n\n## 完了条件（close condition）\n\n保留中にシートを開くと「移動をやめる」が出て、押すと取り消しが反映される実装がこのブランチにマージされ、上のテストが通っていること。エンジニアがレビュー承認で close。",
       "atoma_metadata": {
         "author": "github-actions[bot]",
         "created_at": "2026-12-12T06:58:05Z",
@@ -1533,6 +1533,10 @@
           }
         }
       ],
+      "atoma_metadata": {
+        "agent": "engineer",
+        "github_comment_id": 7647038096
+      },
       "provider_items": [
         {
           "content": [
@@ -1547,11 +1551,7 @@
           "type": "reasoning"
         }
       ],
-      "finish_reason": "stop",
-      "atoma_metadata": {
-        "github_comment_id": 7646941083,
-        "agent": "engineer"
-      }
+      "finish_reason": "stop"
     },
     {
       "role": "tool",
@@ -2439,16 +2439,194 @@
       "role": "tool",
       "content": "{\"number\":164,\"url\":\"https://github.com/yuma-seno/palm/pull/164\",\"base\":\"atomaton/issue-134\",\"validation_dispatched\":true}",
       "tool_call_id": "chatcmpl-tool-8e875ccad0ad1adc"
+    },
+    {
+      "role": "user",
+      "content": "PR #164: 保留中の席の移動を取りやめられるようにする\n**Labels:** atomaton/in-progress\n**Linked Issue:** #161\n\n/reviewer\n\nPart of #161\n保留中の席の移動を、本人が取りやめられるようにしました。席のシートを開いていま頼んでいる席を選ぶと、確定ピルが「移動をやめる」になり、押すと要求が消えます。engine・worker・client の3層に1本ずつ通しています。\n\n## 何が変わるか\n\n- **engine**（`game/engine.ts`）: `cancelMove(game, seat): Outcome` を追加。`moveTo` を `null` に戻したゲームを返します。\n- **worker**（`worker/room.ts`）: `{\"type\":\"move\",\"seat\":null}` を受け付け、`cancelMove` を通してから `broadcast()` で全員に状態を送り直します。\n- **client**（`src/room.ts`・`src/useRoom.ts`・`src/screens/Table.tsx`・`src/table/MoveSheet.tsx`・`src/table/move.ts`）: `move` が `number | null` を運び、`moveWords` に `withdraw` が増えました。保留中の席では「移動をやめる」で押せ、別の席を選べば従来どおりその席への要求になります（要求は置き換え）。\n- **README**: ワイヤの `move` と、シートの文言の規則を追記。\n\n## issue が実装者に委ねた点の判断\n\n**ハンド中以外** — 取りやめはどのフェーズでも受け付けます。`requestMove` が保留を積むのはハンド中だけですが、その要求はハンドが終わって `showdown` になっても次のディール（`startHand` の `makeMoves`）まで残るので、そこが取りやめの要る場所です。\n\n**`moveTo` が無いとき** — 断らず、状態をそのまま返します。「待っている移動が無い」は取りやめが求めることそのもので、もう成り立っています。断るコードを足すと、二度押しや一瞬古い状態の端末に、画面ができることの無いエラーを返すことになります。在席していない席だけは `not_seated` で断ります（`requestMove` と同じ）。\n\n**戻り値の形** — `requestMove` の `MoveResult` ではなく `Outcome`（`{ok:true, game}` / `{ok:false, code}`）にしました。`status: 'applied' | 'pending'` は「いま移るか、次のディールまで待つか」の答えで、取りやめには待つ形がありません。断りと成功の形は `requestMove` と同じです。\n\n**合図の形** — 新しい種別を足さず、`move` の `seat` を `null` にしました（`away: true/false` と同じく、1つの種別が問いの両半分を運びます）。`seat` を省いた場合は今までどおり `seat_out_of_range` なので、`null` の取りやめと取り違えません。\n\n## 検証\n\n`npm run test`（36ファイル・334テスト、全て通過。このブランチ上で実行）、`npm run typecheck`、`npm run build` が通っています。\n\n追加したテスト:\n\n- `game/engine.test.ts`: ハンド中に取りやめると `moveTo` が消え、次のディールでその席へ動かないこと。保留が無いときは同じ答え（成功）で、在席していない席は `not_seated` であること。2つ目の席を頼むと要求が置き換わること。\n- `test/room.test.ts`: 保留中の移動を `seat: null` で取りやめると、全員に状態が送り直され（他の席も受け取る）、次のディールで席が動かないこと。\n- `src/table/move.test.ts`: 保留中の席でピルが「移動をやめる」・押せる・`withdraw` になること。別の席は従来どおり要求で、`withdraw` にならないこと。\n- `src/room.test.ts`: 取りやめが `{\"type\":\"move\",\"seat\":null}` として送られること。\n\n---\n_Opened by [`engineer`](https://github.com/yuma-seno/palm/actions/runs/48944393773)_\n",
+      "atoma_metadata": {
+        "author": "github-actions[bot]",
+        "created_at": "2026-12-12T07:06:45Z",
+        "event_type": "pr_opened",
+        "id": "pr-164",
+        "layer": "github-context",
+        "source": "github"
+      }
+    },
+    {
+      "role": "user",
+      "content": "\nAtomaton: the pull request for this issue merged. Decide whether what merged satisfies what this issue asked for. Say which acceptance criteria are met and which are not; conclude the issue when they are met, and carry on with the work when they are not.",
+      "atoma_metadata": {
+        "author": "github-actions[bot]",
+        "created_at": "2026-12-12T07:11:46Z",
+        "event_type": "issue_comment",
+        "id": 7647016830,
+        "layer": "github-context",
+        "source": "github"
+      }
+    },
+    {
+      "role": "user",
+      "content": "```diff\ndiff --git a/README.md b/README.md\nindex 8748e60..d27c768 100644\n--- a/README.md\n+++ b/README.md\n@@ -85,6 +85,8 @@ npm run dev        # http://localhost:5173/\n \n 保留中の移動は占有ではありません。移動先は空席のまま扱うので、そのあいだに他の人が座れます。座られたら次のハンドの境目で移動を取りやめ、元の席に残ります。二人が同じ席を頼んだときは、どちらにも渡しません。ハンドが終わるときに `hand_players` へ `seat` と `position` を書くので、席はハンドの途中では動かしません（`worker/room.ts`）。\n \n+保留中の移動は自分で取りやめられます。対局画面で席を開き、いま頼んでいる席をもう一度選ぶと、確定のピルが「移動をやめる」になり、押すと要求が消えます（`src/table/move.ts`）。\n+\n ### 離席\n \n 対局画面の自分の数字の下に「離席」があります。押すとすぐに離席し、確認はありません（席もチップもそのまま残るので、聞くことがありません）。離席した席は、そのあいだに配られるハンドから外れます。\n@@ -143,6 +145,7 @@ printf 'AUTH_SECRET=%s\\n' \"$(openssl rand -hex 32)\" > .dev.vars\n - アクションは `{\"type\":\"action\",\"action\":\"check|call|bet|fold|allin\",\"amount\":n}`。レイズは `bet` で、`amount` はそのラウンドで自分が置く合計額（例: 20 がベット済みのところで 60 に上げるなら `amount: 60`）\n - 離席と復席は `{\"type\":\"away\",\"away\":true}` と `{\"type\":\"away\",\"away\":false}` です。席とチップはそのまま残り、離席中に配られるハンドには配られません。離席できるのは手を持っていないとき（配られていない・フォールドした・オールイン）だけで、手を持ったまま送ると `in_hand` で断られます。復席した席はビッグブラインドが回ってくるまで配られず、そのあいだ `state` の `waitingForBigBlind` が `true` です。離席中に `action` を送ると `not_your_turn` で断られます（ルール側でも、離席した席の番は来ません）\n - 席の移動は `{\"type\":\"move\",\"seat\":3}` です。空席ならいつでも受け付け、ハンドが動いていないあいだはその場で移り、動いていれば次のハンドを配る直前に移ります。受付の答えは本人に `{\"type\":\"move\",\"status\":\"applied\"|\"pending\",\"from\":0,\"to\":3}` で届き、適用されたことは全員に `{\"type\":\"move_applied\",\"from\":0,\"to\":3}`、保留が取りやめになったことは本人に `{\"type\":\"move_cancelled\",\"from\":0,\"to\":3,\"code\":\"seat_taken\"}` が届きます。埋まっている席は `seat_taken`、範囲外は `seat_out_of_range` で断ります\n+- 保留中の移動は `{\"type\":\"move\",\"seat\":null}` で取りやめます。seat を省いた場合は範囲外として断るので、取りやめは `null` を明示します。取りやめは席を動かさないので、全員に状態が送り直されるだけです（`state` の `moveTo` が `null` になる）。保留が無いときに送っても断りません\n - ディーラーの操作は 3 つです。`{\"type\":\"dealer\",\"action\":\"deal\"}` でハンドを配り、`{\"type\":\"dealer\",\"action\":\"reveal\"}` でベットが締まったストリート（フロップ・ターン・リバー）を開き、`{\"type\":\"dealer\",\"action\":\"close\"}` で卓をお開きにします。お開きでは全員に `{\"type\":\"room_closed\"}` が届いたあと接続が閉じ、そのコードはもうルームになりません（同じコードへの接続にも `room_closed` が返ります）。権限は接続ではなくアカウントで決まるので、席に着いたディーラーの接続からも送れます。ディーラーありのルームは deal と reveal を自分でも行うので（下記）、手で送るのは役で勝負した手のあとの `deal` だけです。ディーラー以外が送ると `{\"type\":\"error\",\"code\":\"not_dealer\"}` で、状態は変わりません\n - 退室は `{\"type\":\"leave\"}`。socket をただ閉じるのは切断で、席は再接続のために残りますが、`leave` は席を返します。ハンドの途中で退室するとフォールド扱いになり、すでにポットへ入れたチップは残り、ハンドが決着したところで席が消えます。着席者が 1 人だけの卓には次のハンドが配られません\n - 不正なアクションには `{\"type\":\"error\",\"code\":\"...\"}` が返り、状態は変わりません\ndiff --git a/game/engine.test.ts b/game/engine.test.ts\nindex bc62d83..728f8b3 100644\n--- a/game/engine.test.ts\n+++ b/game/engine.test.ts\n@@ -1,6 +1,7 @@\n import { describe, expect, it } from 'vitest'\n import {\n   act,\n+  cancelMove,\n   canDeal,\n   createGame,\n   DEFAULT_BIG_BLIND,\n@@ -75,6 +76,13 @@ function moveTo(\n   return { game: outcome.game, status: outcome.status }\n }\n \n+/** Take back the seat a player asked for, and hand back the game it leaves. */\n+function takeBack(game: Game, seat: number): Game {\n+  const outcome = cancelMove(game, seat)\n+  if (!outcome.ok) throw new Error(`seat ${seat} take back: ${outcome.code}`)\n+  return outcome.game\n+}\n+\n function reject(\n   game: Game,\n   seat: number,\n@@ -757,6 +765,40 @@ describe('moving seats', () => {\n     expect(playerAt(game, 0)!.moveTo).toBeNull()\n     expect(playerAt(game, 1)!.moveTo).toBeNull()\n   })\n+\n+  it('takes back a request made during a hand, and the next deal leaves the seat there', () => {\n+    let game = moveTo(startHand(table([0, 1, 2]), lowRandom), 0, 4).game\n+    game = takeBack(game, 0)\n+\n+    // The request is the whole of what a cancel undoes: the seat is still the one\n+    // the hand is being played in, and nothing about the hand changed.\n+    expect(playerAt(game, 0)).toMatchObject({ seat: 0, moveTo: null, inHand: true })\n+    expect(viewFor(game, 0).moveTo).toBeNull()\n+\n+    game = play(game, 0, { action: 'fold' })\n+    game = play(game, 1, { action: 'fold' })\n+    game = startHand(game, lowRandom)\n+    expect(playerAt(game, 0)).toMatchObject({ seat: 0, moveTo: null })\n+    expect(playerAt(game, 4)).toBeNull()\n+  })\n+\n+  it('answers a seat with nothing waiting the same way, and refuses one nobody is in', () => {\n+    const game = table([0, 1])\n+    const nothing = takeBack(game, 0)\n+    // Nothing was asked for, which is what a cancel asks for: not an error, so a\n+    // screen that pressed twice has nothing to handle.\n+    expect(playerAt(nothing, 0)).toMatchObject({ seat: 0, moveTo: null })\n+    expect(cancelMove(game, 5)).toEqual({ ok: false, code: 'not_seated' })\n+  })\n+\n+  it('replaces the request when a second seat is asked for', () => {\n+    let game = moveTo(startHand(table([0, 1, 2]), lowRandom), 0, 4).game\n+    game = moveTo(game, 0, 5).game\n+    // One request per player: the seat asked for last is the one the deal reads.\n+    expect(playerAt(game, 0)!.moveTo).toBe(5)\n+    expect(playerAt(game, 4)).toBeNull()\n+    expect(playerAt(game, 5)).toBeNull()\n+  })\n })\n \n describe('the big blind ante', () => {\ndiff --git a/game/engine.ts b/game/engine.ts\nindex ef0d31b..0b42ade 100644\n--- a/game/engine.ts\n+++ b/game/engine.ts\n@@ -289,6 +289,24 @@ export function requestMove(game: Game, seat: number, target: number): MoveResul\n   return { ok: true, game: next, status: 'pending' }\n }\n \n+/**\n+ * Take back the seat this player asked for. Nothing had moved yet — the request\n+ * is made at the next deal — so there is nothing to undo but the request: the\n+ * hand in progress goes on in the seat they hold, and the next deal leaves them\n+ * there.\n+ *\n+ * A player with nothing waiting is answered the same way, because what a cancel\n+ * asks for is already true. It is not a refusal: the request is either waiting or\n+ * it is not, and there is no third answer a screen could do anything with.\n+ */\n+export function cancelMove(game: Game, seat: number): Outcome {\n+  if (playerAt(game, seat) === null) return { ok: false, code: 'not_seated' }\n+  const next = clone(game)\n+  const player = playerAt(next, seat) as Player\n+  player.moveTo = null\n+  return { ok: true, game: next }\n+}\n+\n /** Empty a seat, refusing while a hand is in progress with the player in it. */\n export function vacateSeat(game: Game, seat: number): Outcome {\n   if (game.phase !== 'waiting' && game.phase !== 'showdown') {\ndiff --git a/src/room.test.ts b/src/room.test.ts\nindex c1b0c56..4dcf215 100644\n--- a/src/room.test.ts\n+++ b/src/room.test.ts\n@@ -12,6 +12,11 @@ describe('the seat being moved', () => {\n     expect(encode({ type: 'move', seat: 3 })).toBe('{\"type\":\"move\",\"seat\":3}')\n   })\n \n+  it('is taken back by asking for no seat', () => {\n+    // The cancel rides on the same message as the request: a seat, or none.\n+    expect(encode({ type: 'move', seat: null })).toBe('{\"type\":\"move\",\"seat\":null}')\n+  })\n+\n   it('says which seat it wanted when the deal dropped it', () => {\n     expect(decode('{\"type\":\"move_cancelled\",\"from\":0,\"to\":6,\"code\":\"seat_taken\"}')).toEqual({\n       type: 'move_cancelled',\ndiff --git a/src/room.ts b/src/room.ts\nindex 1807476..5716997 100644\n--- a/src/room.ts\n+++ b/src/room.ts\n@@ -20,8 +20,11 @@ export type DealerAction = 'deal' | 'reveal' | 'close'\n \n export type ClientMessage =\n   | { type: 'join'; seat: number }\n-  /** Another seat at the same table: the chips and the account come along. */\n-  | { type: 'move'; seat: number }\n+  /**\n+   * Another seat at the same table, or `null` to take back the request already\n+   * waiting: the chips and the account come along.\n+   */\n+  | { type: 'move'; seat: number | null }\n   | { type: 'action'; action: Action; amount?: number }\n   | { type: 'away'; away: boolean }\n   | { type: 'dealer'; action: DealerAction }\n@@ -117,11 +120,12 @@ export class RoomSocket {\n   }\n \n   /**\n-   * Ask for another seat. The room answers whether the move is made now or waits\n-   * for the next deal, and the snapshot that follows carries which — a request is\n-   * the game's own state, so a phone that drops has not lost it.\n+   * Ask for another seat, or pass `null` to take the request back. The room\n+   * answers whether the move is made now or waits for the next deal, and the\n+   * snapshot that follows carries which — a request is the game's own state, so a\n+   * phone that drops has not lost it.\n    */\n-  move(seat: number) {\n+  move(seat: number | null) {\n     this.sendMessage({ type: 'move', seat })\n   }\n \ndiff --git a/src/screens/Table.tsx b/src/screens/Table.tsx\nindex 4b9a47a..f71313f 100644\n--- a/src/screens/Table.tsx\n+++ b/src/screens/Table.tsx\n@@ -50,8 +50,11 @@ export function Table({\n   onAction: (action: Action, amount?: number) => void\n   /** Step away from the table, or come back to it. The room keeps the seat. */\n   onAway: (away: boolean) => void\n-  /** Ask for another seat. A hand in progress makes the room hold it for the deal. */\n-  onMove: (seat: number) => void\n+  /**\n+   * Ask for another seat, or `null` to take the request back. A hand in progress\n+   * makes the room hold it for the deal.\n+   */\n+  onMove: (seat: number | null) => void\n   onDealerMove: (move: DealerAction) => void\n   /** A line the room said about this table, such as a move it had to drop. */\n   notice?: string | null\ndiff --git a/src/table/MoveSheet.tsx b/src/table/MoveSheet.tsx\nindex aa5fe90..d9880f3 100644\n--- a/src/table/MoveSheet.tsx\n+++ b/src/table/MoveSheet.tsx\n@@ -30,7 +30,8 @@ export function MoveSheet({\n   moveTo: number | null\n   /** This seat is the one to act: the note says so before the move is asked for. */\n   isTurn: boolean\n-  onMove: (seat: number) => void\n+  /** Ask for a seat, or `null` to take back the request already waiting. */\n+  onMove: (seat: number | null) => void\n   onClose: () => void\n }) {\n   // Opening on the request that is already waiting says what the next deal will\n@@ -102,7 +103,7 @@ export function MoveSheet({\n         primary={words.enabled}\n         quiet={!words.enabled}\n         disabled={!words.enabled}\n-        onPress={() => onMove(chosen)}\n+        onPress={() => onMove(words.withdraw ? null : chosen)}\n         style={{ top: y(660), height: 62, borderRadius: 31, fontSize: 18, letterSpacing: 0 }}\n       >\n         {words.label}\ndiff --git a/src/table/move.test.ts b/src/table/move.test.ts\nindex 63a9038..9ebb883 100644\n--- a/src/table/move.test.ts\n+++ b/src/table/move.test.ts\n@@ -40,10 +40,22 @@ describe('the move sheet', () => {\n     expect(words(4).noteAccent).toBe(false)\n   })\n \n-  it('does not ask again for the seat a move is already waiting for', () => {\n-    // There is no way to take a waiting request back yet, so the pill says what\n-    // is waiting rather than offering a press that would change nothing.\n-    expect(words(4, { pending: 4 })).toMatchObject({ label: '5番へ移動', enabled: false })\n-    expect(words(5, { pending: 4 })).toMatchObject({ label: '6番へ移動', enabled: true })\n+  it('takes the waiting request back from the seat it is asking for', () => {\n+    // Asking for that seat again would change nothing, so the pill there is the\n+    // way out of it: the seat under the finger is the one the request named.\n+    expect(words(4, { pending: 4 })).toMatchObject({\n+      label: '移動をやめる',\n+      enabled: true,\n+      withdraw: true,\n+    })\n+  })\n+\n+  it('asks for any other seat while one is waiting', () => {\n+    // A second seat replaces the request rather than waiting beside it.\n+    expect(words(5, { pending: 4 })).toMatchObject({\n+      label: '6番へ移動',\n+      enabled: true,\n+      withdraw: false,\n+    })\n   })\n })\ndiff --git a/src/table/move.ts b/src/table/move.ts\nindex 1f21d25..c57ebba 100644\n--- a/src/table/move.ts\n+++ b/src/table/move.ts\n@@ -16,6 +16,11 @@ export interface MoveWords {\n   note: string\n   /** That line is 朱 when it is not the plain answer. */\n   noteAccent: boolean\n+  /**\n+   * The pill takes back the request already waiting rather than asking for a\n+   * seat — the one press the sheet has on the seat it opened on.\n+   */\n+  withdraw: boolean\n }\n \n export function moveWords({\n@@ -38,14 +43,21 @@ export function moveWords({\n }): MoveWords {\n   const staying = chosen === seat\n   const occupied = !staying && taken[chosen] === true\n-  // The room has no way to take a waiting request back, so asking for the same\n-  // seat again would change nothing: the pill says what is waiting and stays\n-  // where it is until the request can be withdrawn.\n+  // Asking for the seat that is already waiting changes nothing, so the pill\n+  // there is the way out of the request instead: the seat under the finger is the\n+  // one it would be asking for a second time.\n   const asked = !staying && !occupied && chosen === pending\n   return {\n-    label: staying ? '今の席です' : occupied ? 'その席は埋まっています' : `${chosen + 1}番へ移動`,\n-    enabled: !staying && !occupied && !asked,\n+    label: staying\n+      ? '今の席です'\n+      : occupied\n+        ? 'その席は埋まっています'\n+        : asked\n+          ? '移動をやめる'\n+          : `${chosen + 1}番へ移動`,\n+    enabled: !staying && !occupied,\n     note: isTurn ? 'あなたの番です' : occupied ? 'その席は埋まっています' : '次のハンドから',\n     noteAccent: isTurn || occupied,\n+    withdraw: asked,\n   }\n }\ndiff --git a/src/useRoom.ts b/src/useRoom.ts\nindex 22b4544..6c12829 100644\n--- a/src/useRoom.ts\n+++ b/src/useRoom.ts\n@@ -102,8 +102,11 @@ export function useRoom(code: string, token: string | null) {\n   /** Away is the room's state, not this screen's: it comes back in the next snapshot. */\n   const setAway = useCallback((away: boolean) => socket.current?.away(away), [])\n \n-  /** Ask for another seat. A hand in progress makes the room hold it for the deal. */\n-  const move = useCallback((seat: number) => socket.current?.move(seat), [])\n+  /**\n+   * Ask for another seat, or `null` to take the request back. A hand in progress\n+   * makes the room hold it for the deal.\n+   */\n+  const move = useCallback((seat: number | null) => socket.current?.move(seat), [])\n \n   return { state, connection, error, closed, join, act, setAway, move, notice, leave, deal, reveal }\n }\ndiff --git a/test/room.test.ts b/test/room.test.ts\nindex 6062c27..3c0add2 100644\n--- a/test/room.test.ts\n+++ b/test/room.test.ts\n@@ -729,6 +729,42 @@ test(\n   30_000,\n )\n \n+test(\n+  'a move taken back before the deal is not made, and every seat is sent the state again',\n+  async () => {\n+    const { dealer, table } = await dealerTable(3, 4)\n+    await until(dealer, (m) => m.state?.canDeal === true)\n+    dealer.send({ type: 'dealer', action: 'deal' })\n+    await until(table[0], (m) => m.state?.phase === 'preflop')\n+\n+    // Seat 0 asks for a seat that waits for the deal, then takes it back: the\n+    // same message with no seat in it.\n+    table[0].send({ type: 'move', seat: 3 })\n+    await until(table[0], (m) => m.state?.moveTo === 3)\n+\n+    const asked = table[0].log.length\n+    const theirs = table[1].log.length\n+    table[0].send({ type: 'move', seat: null })\n+    expect((await until(table[0], (m) => m.state?.moveTo === null, asked)).state).toMatchObject({\n+      seat: 0,\n+    })\n+    // The request is the room's own state, so every seat is sent its own again\n+    // rather than only the one that asked being answered.\n+    await until(table[1], (m) => m.type === 'state', theirs)\n+\n+    // The deal is where the move would have been made, and the seat it would have\n+    // left stays its own.\n+    await act(table[0], { action: 'fold' })\n+    await act(table[1], { action: 'fold' })\n+    const mark = table[0].log.length\n+    dealer.send({ type: 'dealer', action: 'deal' })\n+    const dealt = await until(table[0], (m) => m.state?.phase === 'preflop', mark)\n+    expect(dealt.state).toMatchObject({ seat: 0, moveTo: null })\n+    expect(dealt.state?.holeCards).toHaveLength(2)\n+  },\n+  30_000,\n+)\n+\n test(\n   'a move that waited is cancelled when somebody takes the seat',\n   async () => {\ndiff --git a/worker/room.ts b/worker/room.ts\nindex ec02962..308f3b9 100644\n--- a/worker/room.ts\n+++ b/worker/room.ts\n@@ -1,6 +1,7 @@\n import { DurableObject } from 'cloudflare:workers'\n import {\n   act,\n+  cancelMove,\n   canDeal,\n   createGame,\n   dealerViewFor,\n@@ -393,15 +394,18 @@ export class Room extends DurableObject<Env> {\n   }\n \n   /**\n-   * Ask to sit in another seat. Nothing is dealt or opened here: the rules decide\n-   * whether the move is made now — nothing is running, so there is nothing to wait\n-   * for — or waits for the next deal, and the answer says which. A request that\n-   * waits is the game's own state, so a phone that drops and comes back has not\n-   * lost it.\n+   * Ask to sit in another seat, or — with no seat — take back the request already\n+   * waiting. Nothing is dealt or opened here: the rules decide whether the move is\n+   * made now — nothing is running, so there is nothing to wait for — or waits for\n+   * the next deal, and the answer says which. A request that waits is the game's\n+   * own state, so a phone that drops and comes back has not lost it.\n    */\n   private async move(room: Stored, socket: WebSocket, target: unknown): Promise<void> {\n     const attachment = this.attachmentOf(socket)\n     if (attachment.seat === null) return this.fail(socket, 'not_seated')\n+    // One message carries both halves of the question, the way `away` does: the\n+    // seat asked for, or null for none.\n+    if (target === null) return this.takeBack(room, socket, attachment.seat)\n     if (typeof target !== 'number') return this.fail(socket, 'seat_out_of_range')\n \n     const outcome = requestMove(room.game, attachment.seat, target)\n@@ -424,6 +428,21 @@ export class Room extends DurableObject<Env> {\n     this.broadcast()\n   }\n \n+  /**\n+   * Take back the move this connection asked for. A chair does not change, so\n+   * there is no news for the table to hear: the request is in the snapshot —\n+   * every seat is sent its own again, the one that asked included — and the\n+   * request being gone is in it too (`moveTo`).\n+   */\n+  private async takeBack(room: Stored, socket: WebSocket, seat: number): Promise<void> {\n+    const outcome = cancelMove(room.game, seat)\n+    if (!outcome.ok) return this.fail(socket, outcome.code)\n+    room.game = outcome.game\n+\n+    await this.persist()\n+    this.broadcast()\n+  }\n+\n   /**\n    * Step away from the table, or come back to it. Unlike a join or a dealer's\n    * move this has no phase to be in — the seat and the chips on it are kept\n```",
+      "atoma_metadata": {
+        "author": "github",
+        "created_at": "2026-12-12T07:12:17Z",
+        "event_type": "pr_diff",
+        "id": "pr-164-diff",
+        "layer": "github-context",
+        "sha": "ce194ef9",
+        "source": "github"
+      }
+    },
+    {
+      "role": "user",
+      "content": "マージを止める欠陥はなく、`atomaton/issue-134` にマージしました。デフォルトブランチにはまだ入っておらず、#134 をデフォルトブランチへ運ぶ PR が配送のマージになります。完了条件（保留中のシートでピルが「移動をやめる」になり、押すと取り消しが反映される）は、このブランチの実装とテストで満たされています。\n\nengine の `cancelMove` は clone の `moveTo` を null に戻すだけで、ハンドの途中でも次のディールでも席を動かしません。worker は `seat: null` を数値チェックより先に分岐し、`attachment.seat` の要求だけを取り消すので、他人の要求は消せません。`seat` を省いたメッセージは従来どおり `seat_out_of_range` です。client は `withdraw` が true のときだけ `null` を送り、`move` の型は Table・useRoom・RoomSocket で `number | null` に揃っています。README のワイヤ記述とも一致します。\n\n保留中の移動先に誰かが座ったあとは、シートは「その席は埋まっています」を出して取りやめを出しません。issue が名指しした `asked`（`!occupied` を含む）の範囲どおりで、その要求は次のディールで必ず落ちるため、止める欠陥としては扱いませんでした。\n\n<details><summary>確認した範囲と、確かめられなかったこと</summary>\n\n- 追加テストを読みました。`game/engine.test.ts` は取りやめ後に次のディールで席が動かないこと・二度押しが成功すること・在席していない席が `not_seated` であること・別の席で要求が置き換わること、`test/room.test.ts` は取りやめが全席へ再送され次のディールで動かないこと、`src/table/move.test.ts` はピルの文言と押下、`src/room.test.ts` は `{\"type\":\"move\",\"seat\":null}` の送出を見ています。\n- この run にはシェルがないため、`npm run test` / `npm run typecheck` / `npm run build` は自分では実行していません。head `ce194ef` の必須チェック `atomaton-check` は success で、`check_merge_readiness` は blockers なしの ready でした。\n\n</details>\n\n\n---\n_Tokens: 1025840 total (1005338 prompt + 20502 completion, 954741 of the prompt cached)_\n_run by [reviewer](https://github.com/yuma-seno/palm/actions/runs/48945356733) · [metrics](https://github.com/yuma-seno/palm/blob/atomaton-data/metrics/report.md)_",
+      "atoma_metadata": {
+        "author": "github-actions[bot]",
+        "created_at": "2026-12-12T07:12:17Z",
+        "event_type": "pr_comment",
+        "id": 7647024659,
+        "layer": "github-context",
+        "source": "github"
+      }
+    },
+    {
+      "role": "user",
+      "content": "The people you may call in your closing message: @yuma-seno. @yuma-seno is the one this work belongs to.\n\nA closing message calls at most one thing: one agent, as a line holding nothing but `/name`; or one of those people, as a single `@login`; or nobody, and the machinery tells the person this work belongs to. A mention of one of them is a call — write one only when you are handing the work to them. Two calls, an agent and a person or two of either, are refused: the message is posted with its mentions left as text, nothing in it is started, and the machinery makes the call itself."
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "chatcmpl-tool-b6adc3cdbecd6d92",
+          "type": "function",
+          "function": {
+            "name": "get_pr",
+            "arguments": "{\"pull_number\": 164}"
+          }
+        },
+        {
+          "id": "chatcmpl-tool-967b4cba80e99a66",
+          "type": "function",
+          "function": {
+            "name": "bash",
+            "arguments": "{\"command\": \"cd /home/runner/work/palm/palm && git log --oneline -2 && git status --short && grep -n \\\"cancelMove\\\" game/engine.ts worker/room.ts | head -5\"}"
+          }
+        }
+      ],
+      "provider_items": [
+        {
+          "content": [
+            {
+              "text": "Now: the PR merged into `atomaton/issue-134`. My job now: judge whether what merged satisfies issue #161's acceptance criteria, and if so conclude the issue with `request_close_issue`.\n\nIssue #161 close condition: 「保留中にシートを開くと「移動をやめる」が出て、押すと取り消しが反映される実装がこのブランチにマージされ、上のテストが通っていること。エンジニアがレビュー承認で close。」\n\nAcceptance criteria:\n1. engine: cancel function that nulls moveTo, same result shape as requestMove.\n2. worker: accepts the signal and re-sends state to everyone.\n3. client: src/room.ts sends it; move.ts `asked` pill says 「移動をやめる」 and is pressable.\n4. Tests: cancel clears moveTo and the next deal doesn't move; picking another seat replaces the request.\n5. `npm run test` / `npm run typecheck` / `npm run build` pass.\n\nEvidence: PR #164 merged into atomaton/issue-134 (base), head ce194ef. I validated locally: typecheck, test (36 files/334 tests), build all passed on the branch. The reviewer's report says CI `atomaton-check` success on head ce194ef.\n\nNow, per the branch rule: \"The branch to read is the one the pull request merged into, which for a sub-issue is its parent's branch, not the default branch.\" The close condition says 「このブランチにマージされ」 — the parent's branch — which is exactly what happened: merged into atomaton/issue-134. So the close condition is met. Then `request_close_issue`.\n\nBut the tool description: \"The branch is checked first: a close is refused while work is undelivered, and a refusal keeps the turn.\" Hmm — request_close_issue checks the branch: my sub-issue branch's work has merged into the parent branch, so it should be delivered. Let's verify current state: check git log / remote to confirm merge, maybe get_pr(164) to see merged state.\n\nAlso should I verify the tests still pass on the merged branch? The reviewer says CI passed. My own local run was pre-merge on the same tree (the merge into parent branch is a merge commit of my branch; tree identical to my branch head unless parent moved). Let me confirm by checking out... The working tree is my branch atomaton/issue-161 at ce194ef. Parent branch after merge = merge commit. Fine.\n\nLet me check the current worktree state and get_pr status, and maybe verify that the merged content on the base branch contains my change (e.g. `git diff` against origin/atomaton/issue-134 after sync). I can call sync_branch? That fast-forwards my branch from its own remote. Better: check `git log origin/atomaton/issue-134` — but is the remote ref up to date locally? After commit_and_push the tool fetched origin refs. The merge happened on GitHub after; local refs may be stale. I could call `get_pr(164)` to confirm merged, and `get_branch(atomaton/issue-134)` for the new tip sha.\n\nThen verify the tests are green on the merged head — the reviewer reported CI success at head ce194ef; the merge commit's tree equals my branch tip merged into parent (parent unchanged since), so my local test run covers it.\n\nOne more consideration: is there any residue to fix? The issue's close condition includes \"上のテストが通っていること\" — yes.\n\nSo: call request_close_issue with a summary stating criteria met, and evidence, plus note that the parent #134 still owes the default-branch delivery (machinery handles aggregation).\n\nBefore that, let me verify the state properly — run a quick check: get_pr(164) merged state, and confirm the local branch's tests still pass (already ran). Let me also check that the parent branch now contains cancelMove: fetch raw? Simpler: get_branch(atomaton/issue-134).sha differs from d63b197 → merge landed. And the PR is merged per GitHub.\n\nLet me do those two checks in one turn, then close.",
+              "type": "reasoning_text"
+            }
+          ],
+          "id": "rs_7baa05d5-f057-4f70-815e-1c9d99abc7c9",
+          "status": "completed",
+          "summary": [],
+          "type": "reasoning"
+        }
+      ],
+      "finish_reason": "stop"
+    },
+    {
+      "role": "tool",
+      "content": "{\"baseRefName\":\"atomaton/issue-134\",\"createdAt\":\"2026-12-12T07:06:45Z\",\"headRefName\":\"atomaton/issue-161\",\"number\":164,\"state\":\"MERGED\",\"title\":\"保留中の席の移動を取りやめられるようにする\",\"body\":\"/reviewer\\n\\nPart of #161\\n保留中の席の移動を、本人が取りやめられるようにしました。席のシートを開いていま頼んでいる席を選ぶと、確定ピルが「移動をやめる」になり、押すと要求が消えます。engine・worker・client の3層に1本ずつ通しています。\\n\\n## 何が変わるか\\n\\n- **engine**（`game/engine.ts`）: `cancelMove(game, seat): Outcome` を追加。`moveTo` を `null` に戻したゲームを返します。\\n- **worker**（`worker/room.ts`）: `{\\\"type\\\":\\\"move\\\",\\\"seat\\\":null}` を受け付け、`cancelMove` を通してから `broadcast()` で全員に状態を送り直します。\\n- **client**（`src/room.ts`・`src/useRoom.ts`・`src/screens/Table.tsx`・`src/table/MoveSheet.tsx`・`src/table/move.ts`）: `move` が `number | null` を運び、`moveWords` に `withdraw` が増えました。保留中の席では「移動をやめる」で押せ、別の席を選べば従来どおりその席への要求になります（要求は置き換え）。\\n- **README**: ワイヤの `move` と、シートの文言の規則を追記。\\n\\n## issue が実装者に委ねた点の判断\\n\\n**ハンド中以外** — 取りやめはどのフェーズでも受け付けます。`requestMove` が保留を積むのはハンド中だけですが、その要求はハンドが終わって `showdown` になっても次のディール（`startHand` の `makeMoves`）まで残るので、そこが取りやめの要る場所です。\\n\\n**`moveTo` が無いとき** — 断らず、状態をそのまま返します。「待っている移動が無い」は取りやめが求めることそのもので、もう成り立っています。断るコードを足すと、二度押しや一瞬古い状態の端末に、画面ができることの無いエラーを返すことになります。在席していない席だけは `not_seated` で断ります（`requestMove` と同じ）。\\n\\n**戻り値の形** — `requestMove` の `MoveResult` ではなく `Outcome`（`{ok:true, game}` / `{ok:false, code}`）にしました。`status: 'applied' | 'pending'` は「いま移るか、次のディールまで待つか」の答えで、取りやめには待つ形がありません。断りと成功の形は `requestMove` と同じです。\\n\\n**合図の形** — 新しい種別を足さず、`move` の `seat` を `null` にしました（`away: true/false` と同じく、1つの種別が問いの両半分を運びます）。`seat` を省いた場合は今までどおり `seat_out_of_range` なので、`null` の取りやめと取り違えません。\\n\\n## 検証\\n\\n`npm run test`（36ファイル・334テスト、全て通過。このブランチ上で実行）、`npm run typecheck`、`npm run build` が通っています。\\n\\n追加したテスト:\\n\\n- `game/engine.test.ts`: ハンド中に取りやめると `moveTo` が消え、次のディールでその席へ動かないこと。保留が無いときは同じ答え（成功）で、在席していない席は `not_seated` であること。2つ目の席を頼むと要求が置き換わること。\\n- `test/room.test.ts`: 保留中の移動を `seat: null` で取りやめると、全員に状態が送り直され（他の席も受け取る）、次のディールで席が動かないこと。\\n- `src/table/move.test.ts`: 保留中の席でピルが「移動をやめる」・押せる・`withdraw` になること。別の席は従来どおり要求で、`withdraw` にならないこと。\\n- `src/room.test.ts`: 取りやめが `{\\\"type\\\":\\\"move\\\",\\\"seat\\\":null}` として送られること。\\n\\n---\\n_Opened by [`engineer`](https://github.com/yuma-seno/palm/actions/runs/48944393773)_\\n\"}",
+      "tool_call_id": "chatcmpl-tool-b6adc3cdbecd6d92"
+    },
+    {
+      "role": "tool",
+      "content": "{\"status\":\"completed\",\"exit_code\":0,\"working_directory\":\"/home/runner/work/palm/palm\",\"stdout\":\"69a91d0 Merge pull request #163 from yuma-seno/atomaton/issue-111\\n\",\"stderr\":\"\",\"output_truncated\":false,\"execution_time_ms\":234}",
+      "tool_call_id": "chatcmpl-tool-967b4cba80e99a66"
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "chatcmpl-tool-a38f1b6c3e0c69e7",
+          "type": "function",
+          "function": {
+            "name": "get_branch",
+            "arguments": "{\"branch\": \"atomaton/issue-134\"}"
+          }
+        },
+        {
+          "id": "chatcmpl-tool-acecdd29936b226f",
+          "type": "function",
+          "function": {
+            "name": "bash",
+            "arguments": "{\"command\": \"cd /home/runner/work/palm/palm && git rev-parse --abbrev-ref HEAD && git log --oneline -3 --all | head -5 && grep -c cancelMove game/engine.ts 2>/dev/null || echo \\\"no cancelMove in this checkout\\\"\"}"
+          }
+        }
+      ],
+      "provider_items": [
+        {
+          "content": [
+            {
+              "text": "Interesting: my local worktree is now on... `git log --oneline -2` shows `69a91d0 Merge pull request #163 from ... atomaton/issue-111`. Hmm — only one line printed, and the grep found no cancelMove! So the working tree is NOT my branch anymore? Perhaps the run environment was reset to a fresh checkout at main-ish state (this is a new run invoked after the merge). The prompt diff shown above is the merged PR. Note `git status --short` printed nothing (clean).\n\nSo this new run's checkout is at 69a91d0 (main?), and it doesn't have my change — because my change merged into the parent branch, not main. That's expected. My sub-issue branch merged into atomaton/issue-134.\n\nWait, main is now at 69a91d0 (Merge PR #163 from atomaton/issue-111) — main moved on. My worktree is likely at some base checkout. Let me check the current branch name to know what I'm operating on. If it's main, then `request_close_issue` checks \"the issue's branch\" — the branch atomaton/issue-161 and whether its work is delivered upward (merged into parent). It should be.\n\nHmm, but careful: the request_close_issue tool checks the branch state; a refusal keeps the turn. Let's just try it with a good summary.\n\nBut first, should I verify the merged result on the base branch (atomaton/issue-134)? The reviewer already did a careful review and merge. My run's job: judge acceptance criteria against what's on the merged branch. Let me do a quick verification that the base branch contains cancelMove — via raw fetch of game/engine.ts on atomaton/issue-134? That costs ~8k context. Alternatively get_branch(atomaton/issue-134) → sha changed → merged. And the PR state is MERGED.\n\nAlso I should double check the merged branch's tests pass — the reviewer's report explicitly couldn't run them (no shell) but CI's atomaton-check succeeded on head ce194ef, and I ran the full suite locally on that exact tree before opening the PR. Since the parent branch didn't change between (its tip was d63b197 when I branched; the merge would be a merge commit). Let me confirm: is the current parent tip a merge of my branch? get_branch(atomaton/issue-134) gives sha; if != d63b197, the merge landed.\n\nLet me check that, plus current branch name, then close.",
+              "type": "reasoning_text"
+            }
+          ],
+          "id": "rs_3e950885-44c8-4c9a-8c91-d8eafba6dc78",
+          "status": "completed",
+          "summary": [],
+          "type": "reasoning"
+        }
+      ],
+      "finish_reason": "stop"
+    },
+    {
+      "role": "tool",
+      "content": "{\"branch\":\"atomaton/issue-134\",\"exists\":true,\"sha\":\"c3c04189e740931ea1e771c297c4ece3c7c6dcb1\",\"protected\":false}",
+      "tool_call_id": "chatcmpl-tool-a38f1b6c3e0c69e7"
+    },
+    {
+      "role": "tool",
+      "content": "{\"status\":\"completed\",\"exit_code\":0,\"working_directory\":\"/home/runner/work/palm/palm\",\"stdout\":\"main\\na301802 atomaton: metrics from 223 sessions\\n69a91d0 Merge pull request #163 from yuma-seno/atomaton/issue-111\\n0\\nno cancelMove in this checkout\\n\",\"stderr\":\"\",\"output_truncated\":false,\"execution_time_ms\":171}",
+      "tool_call_id": "chatcmpl-tool-acecdd29936b226f"
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "chatcmpl-tool-894db63ce68b2d6f",
+          "type": "function",
+          "function": {
+            "name": "request_close_issue",
+            "arguments": "{\"summary\": \"#161 の完了条件は満たされています。PR #164（head `ce194ef`）が `atomaton/issue-134` にマージされ、そのブランチの tip は `d63b197` から `c3c0418` に進みました。\\n\\n- **engine**: `cancelMove(game, seat)` が `moveTo` を null に戻し、`requestMove` と同じ ok／断りの形（`Outcome`）を返します。断るのは在席していない席（`not_seated`）だけです。\\n- **worker**: `{\\\"type\\\":\\\"move\\\",\\\"seat\\\":null}` を受け付け、`cancelMove` を通してから `broadcast()` で全員に状態を送り直します。`seat` を省いたメッセージは従来どおり `seat_out_of_range` なので、取りやめと取り違えません。\\n- **client**: `src/room.ts` の `move` が `number | null` を運び、`src/table/move.ts` は保留中の席（`asked`）で「移動をやめる」を押せるピルとして返します。`MoveSheet` はそこで `null` を送ります。\\n- **テスト**: 取りやめで `moveTo` が消え、次のディールでその席へ動かないこと（`game/engine.test.ts` と `test/room.test.ts`）。保留が無いときは成功で、在席していない席は `not_seated`。別の席を選ぶと要求が置き換わること。ピルの文言・押下・`withdraw`。`{\\\"type\\\":\\\"move\\\",\\\"seat\\\":null}` の送出。\\n- **検証**: head `ce194ef` のツリーで `npm run test`（36ファイル・334テスト、全通過）・`npm run typecheck`・`npm run build` が通過。CI の `atomaton-check` も success でした（レビューの記録）。\\n\\nissue が実装者に委ねた2点は PR 本文に残しています。取りやめはどのフェーズでも受け付け（保留は `showdown` でも次のディールまで残るため）、保留が無いときに送っても断りません（二度押しや一瞬古い端末に返す答えが無いため）。\\n\\nなお、この作業ツリーは main 上にあり、変更はまだ main に入っていません。main へ届くのは #134 を main に運ぶマージです。\"}"
+          }
+        }
+      ],
+      "provider_items": [
+        {
+          "content": [
+            {
+              "text": "Confirmed: the parent branch atomaton/issue-134 tip is now c3c0418 (was d63b197 before my PR) → the merge landed there. My checkout is main (which does not have the change; expected — the parent #134 delivers to main later).\n\nSo the close condition (\"このブランチにマージされ、上のテストが通っていること\") is met:\n1. Merged into atomaton/issue-134 ✓ (PR #164 MERGED, base atomaton/issue-134, tip moved d63b197 → c3c0418).\n2. Tests: I ran `npm run test` (36 files, 334 tests), `npm run typecheck`, `npm run build` on head ce194ef before opening the PR; reviewer confirms CI `atomaton-check` success on ce194ef and merge-readiness with no blockers.\n\nCriteria check:\n- engine: `cancelMove(game, seat): Outcome` nulls moveTo, returns the same ok/refusal shape as requestMove ✓\n- worker: `{\"type\":\"move\",\"seat\":null}` accepted, broadcast to all ✓\n- client: `src/room.ts` sends it (`move(seat: number|null)`), `moveWords` returns 移動をやめる for asked and pressable, MoveSheet sends null ✓\n- tests: cancel clears moveTo and the next deal doesn't move (engine + worker); picking another seat replaces the request (engine); pill wording/press (client) ✓\n\nOne point worth naming in the summary: the pending seat being taken by someone else means the sheet shows 「その席は埋まっています」 rather than 移動をやめる — the reviewer named it; it's outside the issue's scope (that request is dropped at the deal).\n\nSo call request_close_issue with a summary. That ends the session.\n\nSummary should be concise, state criteria met with evidence, and mention the branch to be delivered upward is #134's (machinery handles).\n\nNote: request_close_issue posts the summary as a comment and closes (or asks the author). Let me write it in Japanese.\n\nAlso worth noting for the next reader: the checkout here is main and doesn't contain the change; it's on atomaton/issue-134, delivered to main when #134's aggregate PR lands. That's useful.\n\nDraft:\n\n#161 の完了条件は満たされています。PR #164（head `ce194ef`）が `atomaton/issue-134` にマージされ、その tip は `d63b197` → `c3c0418` に進みました。\n\n- **engine**: `cancelMove(game, seat)` が `moveTo` を null に戻し、`requestMove` と同じ ok/断りの形（`Outcome`）を返す。在席していない席だけ `not_seated`。\n- **worker**: `{\"type\":\"move\",\"seat\":null}` を受け付け、`broadcast()` で全員に状態を送り直す。\n- **client**: `src/room.ts` の `move` が `number | null` を運び、`src/table/move.ts` は保留中の席で「移動をやめる」を押せるピルとして返す（`withdraw`）。`MoveSheet` はそこで `null` を送る。\n- **テスト**: 取りやめで `moveTo` が消え次のディールで席が動かないこと（`game/engine.test.ts`・`test/room.test.ts`）、二度押しが成功であること、別の席を選ぶと要求が置き換わること、ピルの文言と押下、`{\"type\":\"move\",\"seat\":null}` の送出。\n- **検証**: head `ce194ef` で `npm run test`（36ファイル・334テスト）・`npm run typecheck`・`npm run build` が通過。CI `atomaton-check` も success。\n\nissue が実装者に委ねた「ハンド中以外」「`moveTo` が無いとき」は、どのフェーズでも受け付け・保留が無ければ断らない（idempotent）と決めて PR 本文に残しています。\n\nデフォルトブランチにはまだ入っていません。main に届くのは #134 を main へ運ぶマージです。\n\nThen... end. The call's summary is the comment; the tool ends the session.\n\nShould I call `request_close_issue` — this is the outcome named for \"A pull request you opened has merged and what merged satisfies the issue\" → `request_close_issue`. Yes.\n\nLet me be careful: the tool refuses while \"a merged pull request has not landed its tip\" — it has landed into parent branch. Should pass.",
+              "type": "reasoning_text"
+            }
+          ],
+          "id": "rs_a3997e9c-589f-4237-8eb3-b2b0a722eb69",
+          "status": "completed",
+          "summary": [],
+          "type": "reasoning"
+        }
+      ],
+      "finish_reason": "stop"
+    },
+    {
+      "role": "tool",
+      "content": "Issue #161 is concluded: your conclusion is on the issue. All sub-tasks of the parent issue complete. The parent's agent was re-invoked. Nothing else is yours to do here.",
+      "tool_call_id": "chatcmpl-tool-894db63ce68b2d6f"
     }
   ],
   "metadata": {
     "github_context": {
       "agent": "engineer",
-      "event_count": 1,
-      "snapshot_hash": "d4e0744030d765aa93baf100ba762a49a4adcd1292d8f164e408c33b0b6036cb",
-      "version": 1,
+      "event_count": 5,
+      "session_number": "161",
+      "snapshot_hash": "523615c9ac5bf57d296d876e33ea8b8fec287bb431fc781df47fbd6da9454cbc",
       "type": "issue",
-      "session_number": "161"
+      "version": 1
     }
   },
   "atoma_runs": [
@@ -2482,6 +2660,28 @@
         }
       },
       "started": "2026-12-12T06:59:10Z"
+    },
+    {
+      "compactions": 0,
+      "ended": "2026-12-12T07:13:20Z",
+      "ended_because": "completed",
+      "iterations": 3,
+      "loop_recoveries": 0,
+      "messages": 176,
+      "seconds": 31,
+      "server_calls": {
+        "atomaton_env": {
+          "request_close_issue": 1
+        },
+        "github": {
+          "get_branch": 1,
+          "get_pr": 1
+        },
+        "shell": {
+          "bash": 2
+        }
+      },
+      "started": "2026-12-12T07:12:49Z"
     }
   ]
 }
