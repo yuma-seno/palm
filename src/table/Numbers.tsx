@@ -9,24 +9,23 @@ import { BAND, fitTier, formatCompact, TIERS } from './numbers'
  * the hand turns on — and the stack at the right, which the seats across the
  * table read from your phone.
  *
+ * The two numbers share a top rather than a line (rule 17): a 132 over a 60 is
+ * only aligned if what is aligned is the top of the digits, since nothing else
+ * about two sizes of type lines up. Both are measured from their cap (`.cap`),
+ * so the size a number comes down to cannot move it.
+ *
  * A number that grows a digit comes down a tier rather than running into the
  * other, and the tier is chosen from the width the two would take rather than
- * from laying them out first: the band's height and baseline are fixed, so a
- * bigger stack never moves anything below it.
+ * from laying them out first: the band's top is fixed, so a bigger stack never
+ * moves anything below it.
  */
 export function Numbers({
   bet,
   stack,
-  dim,
   arrive,
 }: {
   bet: number
   stack: number
-  /**
-   * A number that is not yours to move yet: the bet goes dark 朱 and the stack
-   * greys, which is the whole of what the wait state changes up here.
-   */
-  dim: boolean
   /**
    * How the bet arrives, when it is the blind this seat posted: it comes forward
    * with the chips and lands as they do (`blindStyle`). Undefined for a seat
@@ -46,33 +45,45 @@ export function Numbers({
 
   const tier = fitTier(betText, stackText, room)
   const size = TIERS[tier]
+  // A bet of nothing is not a bet — there is nothing out there to fold to — so
+  // it is drawn in paper at 45%. Whether it is this seat's turn does not touch
+  // it: the chips in front of you are in front of you while you wait, and 朱
+  // coming and going on the turn would be the number moving (rule 15).
+  const nothing = bet === 0
 
   return (
     <div style={{ position: 'absolute', left: x(24), right: x(24), top: y(BAND.label) }}>
-      <div style={{ display: 'flex', justifyContent: 'space-between', lineHeight: 1 }}>
-        <span style={label}>ベット</span>
-        <span style={label}>スタック</span>
+      <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+        <span className="cap" style={label}>
+          ベット
+        </span>
+        <span className="cap" style={label}>
+          スタック
+        </span>
       </div>
-      {/* One row, two baselines: the numbers are different sizes and sit on the
-          same line, which is the only alignment a bet and a stack have. */}
       <div
         ref={band}
         style={{
           display: 'flex',
-          alignItems: 'baseline',
+          alignItems: 'flex-start',
           justifyContent: 'space-between',
-          height: BAND.baseline - BAND.label - 11,
-          marginTop: 8,
-          opacity: dim ? 0.45 : 1,
+          marginTop: BAND.gap,
         }}
       >
         <span
-          className="num"
-          style={{ fontSize: size.bet, lineHeight: 1, color: 'var(--acc)', ...arrive }}
+          className="num cap"
+          style={{
+            fontSize: size.bet,
+            lineHeight: 1,
+            // 朱 is a bet: a bet of nothing is paper, and a dim one at that.
+            color: nothing ? 'var(--fg)' : 'var(--acc)',
+            opacity: nothing ? 0.45 : 1,
+            ...arrive,
+          }}
         >
           {betText}
         </span>
-        <span className="num" style={{ fontSize: size.stack, lineHeight: 1 }}>
+        <span className="num cap" style={{ fontSize: size.stack, lineHeight: 1 }}>
           {stackText}
         </span>
       </div>
@@ -81,8 +92,8 @@ export function Numbers({
 }
 
 const label = {
-  fontSize: 11,
-  fontWeight: 500,
+  fontSize: 15,
+  fontWeight: 600,
   letterSpacing: '0.12em',
-  color: 'var(--muted)',
+  color: 'var(--fg-50)',
 } as const
