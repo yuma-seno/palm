@@ -1,7 +1,8 @@
 import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
-import { Dealer } from './Dealer'
+import { BOARD_X, CARD_GAP, CARD_W, CARD_Y, Dealer } from './Dealer'
+import { CARD_RATIO } from '../dealerBoard'
 import type { DealerState } from '../game'
 
 /**
@@ -70,7 +71,7 @@ afterAll(() => vi.unstubAllGlobals())
 describe('the dealer’s board', () => {
   it('draws the five slots, with the cards out and the rest dashed', () => {
     const markup = render(state)
-    expect(markup.match(/<svg width="118"/g)).toHaveLength(4)
+    expect(markup.match(/<svg width="140"/g)).toHaveLength(4)
     expect(markup.match(/border:1px dashed/g)).toHaveLength(1)
   })
 
@@ -80,6 +81,26 @@ describe('the dealer’s board', () => {
 
   it('stands nothing out of the row: this screen is told no hand', () => {
     expect(render(state)).not.toContain('translateY')
+  })
+})
+
+/**
+ * The board has 844×390 of design px to itself, and the row of five shares it
+ * with the pot above and the move pill below. The cards fill the band between
+ * the two, so these are the bounds that band sets: a margin at each end of the
+ * box, and a card that ends before the pill starts.
+ */
+describe('the room the cards have', () => {
+  it('centres the five, a margin at each end', () => {
+    expect(BOARD_X * 2 + 5 * CARD_W + 4 * CARD_GAP).toBe(844)
+    expect(BOARD_X).toBeGreaterThan(0)
+  })
+
+  it('ends them clear of the move pill, and starts them under the pot', () => {
+    // The pill is 44 high and 6 off the box's bottom; the pot's number is drawn
+    // at the box's 56 and is 58 high.
+    expect(CARD_Y + CARD_W * CARD_RATIO).toBeLessThan(390 - 6 - 44)
+    expect(CARD_Y).toBeGreaterThanOrEqual(56 + 58)
   })
 })
 
