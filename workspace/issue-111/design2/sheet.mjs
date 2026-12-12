@@ -4,21 +4,23 @@ const font = fs.readFileSync('/tmp/atomaton-workspace/design2/font.css', 'utf8')
 
 const phones = [
   ['01', 'ホーム', 'palm-home.png'],
-  ['02', 'ホーム（ログイン後）', 'palm-home-me.png'],
-  ['03', '参加', 'palm-join.png'],
-  ['04', '席を選ぶ', 'palm-seat.png'],
-  ['05', '着席', 'palm-wait.png'],
-  ['06', '対局', 'palm-table.png'],
-  ['07', 'レイズ', 'palm-table-raise.png'],
-  ['08', '手札と役', 'palm-table-peek.png'],
-  ['09', '番を待つ', 'palm-table-wait.png'],
-  ['10', 'ショーダウン', 'palm-showdown.png'],
-  ['11', '成績', 'palm-stats.png'],
-  ['12', '項目の説明', 'palm-stats-info.png'],
+  ['02', 'パスキーの説明', 'palm-home-passkey.png'],
+  ['03', 'ホーム（ログイン後）', 'palm-home-me.png'],
+  ['04', '参加', 'palm-join.png'],
+  ['05', '席を選ぶ', 'palm-seat.png'],
+  ['06', '着席', 'palm-wait.png'],
+  ['07', '対局', 'palm-table.png'],
+  ['08', 'チェック（賭けなし）', 'palm-table-check.png'],
+  ['09', 'レイズ', 'palm-table-raise.png'],
+  ['10', '手札と役', 'palm-table-peek.png'],
+  ['11', '番を待つ', 'palm-table-wait.png'],
+  ['12', 'ショーダウン', 'palm-showdown.png'],
+  ['13', '成績', 'palm-stats.png'],
+  ['14', '項目の説明', 'palm-stats-info.png'],
 ]
 const dealers = [
-  ['13', 'ディーラー（待機）', 'palm-dealer-wait.png'],
-  ['14', 'ディーラー（ハンド中）', 'palm-dealer.png'],
+  ['15', 'ディーラー（待機）', 'palm-dealer-wait.png'],
+  ['16', 'ディーラー（ハンド中）', 'palm-dealer.png'],
 ]
 
 const W = 1300, CW = 260, CH = 563, GX = 24, GY = 26
@@ -37,7 +39,7 @@ phones.forEach(([n, label, file], i) => {
 })
 
 // the dealer screens are landscape and live on their own row, side by side
-const dy = rowY(3), dw = 560, dh = dw * 390 / 844
+const dy = rowY(4), dw = 560, dh = dw * 390 / 844
 const dx0 = (W - 2 * dw - 40) / 2
 dealers.forEach(([n, label, file], i) => {
   const x = dx0 + i * (dw + 40), y = dy
