@@ -1,7 +1,6 @@
 import type { CSSProperties } from 'react'
 import { BOARD_H, BOARD_W, boardBox, type BoardBox } from '../dealerBoard'
 import { dealerMove } from '../dealerMove'
-import { enterFullscreenOnce } from '../fullscreenOnce'
 import { formatAmount, type DealerState } from '../game'
 import { path } from '../routes'
 import { Board } from '../ui/Board'
@@ -10,6 +9,7 @@ import { Pill } from '../ui/Pill'
 import { Qr } from '../ui/Qr'
 import { useFrame, useUnit } from '../ui/Stage'
 import { u } from '../ui/design'
+import { useCountUp } from '../ui/countUp'
 import type { Connection } from '../room'
 
 /**
@@ -97,8 +97,9 @@ export function Dealer({
   const waiting = state === null || state.phase === 'waiting'
   const roomId = state?.roomId ?? code
   // The engine's figure, the same one a player is sent: the seats carry bets,
-  // and the ante is none of them.
-  const pot = state === null ? 0 : state.pot
+  // and the ante is none of them. Chips going in are counted rather than
+  // announced, so the number travels to what the room now holds (issue #226).
+  const pot = useCountUp(state === null ? 0 : state.pot)
   const url = `${window.location.origin}${path.room(roomId)}`
   const trouble = connection === 'lost' ? '接続しています' : error
   // The room deals and opens a street on its own timer too, so the board offers
@@ -114,11 +115,7 @@ export function Dealer({
         )
 
   return (
-    <div
-      className="screen glass gesture"
-      style={boardStyle(board, frame.turned)}
-      onPointerDown={enterFullscreenOnce}
-    >
+    <div className="screen glass gesture" style={boardStyle(board, frame.turned)}>
       {waiting ? (
         <>
           <div
@@ -219,6 +216,23 @@ export function Dealer({
             <Qr text={url} size={CORNER_CODE * unit} />
           </div>
 
+          {/* The row is drawn before the pot, so a card on its way down to it
+              passes behind the number rather than across it: the pot is what the
+              chips are counted in, and it is never the thing obscured. The
+              measure is this screen's own — a share of the box the board lies in
+              rather than of a phone held upright. The box keeps the design's
+              844 x 390 (`boardBox`), so the frame's unit is the board's own
+              design px and a card is the same width as the slot it is placed in.
+              Nothing stands out of the row here: the room tells this screen the
+              board and no cards (`DealerState`), so there is no hand for a card
+              of it to belong to. */}
+          <Board
+            cards={state.community}
+            width={CARD_W * unit}
+            top={by(CARD_Y)}
+            place={(index) => bx(BOARD_X + index * (CARD_W + CARD_GAP))}
+          />
+
           {/* The pot is at the top of the box rather than a third of the way
               down it: the height it holds is the band the cards take (see
               `CARD_Y`), and the room's code and the QR share that top line. */}
@@ -251,21 +265,6 @@ export function Dealer({
           >
             {formatAmount(pot)}
           </div>
-
-          {/* The same board row a player's phone draws, in this screen's own
-              measure: a share of the box it lies in rather than of a phone held
-              upright. The box keeps the design's 844 x 390 (`boardBox`), so the
-              frame's unit is the board's own design px and a card is the same
-              width as the slot it is placed in. Nothing stands out of the row
-              here: the room tells this screen the board and no cards
-              (`DealerState`), so there is no hand on this screen for a card of the
-              board to be part of. */}
-          <Board
-            cards={state.community}
-            width={CARD_W * unit}
-            top={by(CARD_Y)}
-            place={(index) => bx(BOARD_X + index * (CARD_W + CARD_GAP))}
-          />
 
           {move !== null && (
             <Pill

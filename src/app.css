@@ -246,6 +246,47 @@ button {
   }
 }
 
+/* ボード (issue #226): a street's cards are laid on the table one at a time. The
+   card comes down from just above the row — a card's own height and 24 of air,
+   which is the same drop at 140px on the dealer's board and at 62 on a phone —
+   and is paper rather than a hole by the time it is half way down. It is face
+   down when it lands; the turn that follows is `flipStyle`'s. */
+@keyframes board-deal {
+  from {
+    opacity: 0;
+    transform: translateY(calc(-100% - var(--u) * 24)) scale(0.94);
+  }
+  55% {
+    opacity: 1;
+  }
+}
+
+/* 花吹雪 (issue #226): a petal falls the whole height of the glass, so it passes
+   the screen rather than landing on it, and drifts across the width on the way —
+   out one way by the middle of the fall and back the other by the end, which is
+   what tells two petals apart. The spin is the petal's own, so no two of them
+   turn together. */
+@keyframes petal {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, -14vh, 0) rotate(var(--spin));
+  }
+  10% {
+    opacity: var(--o);
+  }
+  55% {
+    opacity: var(--o);
+    transform: translate3d(var(--drift), 46vh, 0) rotate(calc(var(--spin) + 190deg));
+  }
+  88% {
+    opacity: var(--o);
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(calc(var(--drift) * -0.6), 112vh, 0) rotate(calc(var(--spin) + 400deg));
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

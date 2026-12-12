@@ -24,6 +24,35 @@ export const MOTION = {
    * the moment the face starts coming down rather than when it has arrived.
    */
   flip: { total: 160 },
+  /**
+   * ボード — a street laid on the table and then turned over (issue #226). This
+   * is the dealer's screen, which is read from across the table rather than from
+   * a hand, so every beat here is longer than the hand's own: a card is placed in
+   * 260ms, the next leaves 90ms later, and the street is turned only once every
+   * card of it is down — 140ms of nothing, then one card every 110. A card's turn
+   * is 240 rather than the hand's 160: the back folds for 120 and the face lays
+   * for 120, which is the same two halves, seen from further away.
+   *
+   * The order is the design's rule for the whole app: two things moving at once
+   * and nobody knows which to watch (palm-motion). It is why the deal of a street
+   * comes before its turn, and why the turn is one card at a time.
+   */
+  board: { place: 260, placeGap: 90, hold: 140, turn: 240, turnGap: 110 },
+  /**
+   * 花吹雪 — the winner's screen (issue #226). 26 petals of 朱 and paper are let
+   * go over 2.6s, the last of them starting 0.8s in, so the flurry has an end and
+   * the screen is still again before the next hand is dealt. They are 14–24px,
+   * which is a petal at arm's length on a 390 phone rather than a speck.
+   */
+  petal: { count: 26, fall: 2600, gap: 800 },
+  /**
+   * 数字が動く — chips moved, so the number that counts them travels to its new
+   * value instead of being replaced by it (issue #226). One 朱 figure at a time
+   * is what the eye follows, so the count is over before the next press: 640ms,
+   * two thirds of it in the first third, and the last digits are the ones that
+   * settle.
+   */
+  count: { ms: 640 },
 } as const
 
 /** Where the deck sits: the middle of the design, in design px from the top. */
@@ -33,6 +62,7 @@ export type Timings = {
   blind: { beat: number; travel: number; lands: { small: number; big: number } }
   deal: { card: number; gap: number; startsAt: number }
   flip: { total: number; half: number }
+  board: { place: number; placeGap: number; hold: number; turn: number; turnGap: number }
 }
 
 /**
@@ -46,11 +76,48 @@ export function timings(still: boolean): Timings {
       blind: { beat: 0, travel: 0, lands: { small: 0, big: 0 } },
       deal: { card: 0, gap: 0, startsAt: 0 },
       flip: { total: 0, half: 0 },
+      board: { place: 0, placeGap: 0, hold: 0, turn: 0, turnGap: 0 },
     }
   return {
     blind: MOTION.blind,
     deal: { ...MOTION.deal, startsAt: MOTION.blind.beat },
     flip: { total: MOTION.flip.total, half: MOTION.flip.total / 2 },
+    board: MOTION.board,
+  }
+}
+
+/**
+ * When the card `order` of a `street`-card street starts turning and when its
+ * turn is over. The whole street is down first — `hold` counts from the last
+ * card's landing, not from this one's — so a flop is three cards laid and then
+ * three turns, never a card turning over one still on its way down.
+ *
+ * The turns themselves overlap, one starting 110ms after the last: a card takes
+ * 240 to turn, so two of them are edge-on at once for a moment. That is the same
+ * overlap the deal's own cards have (a card leaves 60ms after the one before it
+ * and each travels 120), and it is what makes a flop read as one cascade rather
+ * than three separate turns with nothing between them.
+ */
+export function boardTurnAt(order: number, m: Timings, street = 1): { startsAt: number; endsAt: number } {
+  const lands = m.board.placeGap * (street - 1) + m.board.place
+  const startsAt = lands + m.board.hold + m.board.turnGap * order
+  return { startsAt, endsAt: startsAt + m.board.turn }
+}
+
+/**
+ * A card being laid on the board: it comes down from above the row — from the
+ * deck, rather than appearing out of nothing — and fades up as it lands. The
+ * distance is the card's own height plus a 24 gap (the `board-deal` keyframe in
+ * app.css), so one style serves the dealer's 140px card and a phone's 62px one.
+ */
+export function boardPlaceStyle(order: number, m: Timings): CSSProperties | undefined {
+  if (m.board.place === 0) return undefined
+  return {
+    animationName: 'board-deal',
+    animationDuration: `${m.board.place}ms`,
+    animationTimingFunction: 'var(--ease-out)',
+    animationDelay: `${m.board.placeGap * order}ms`,
+    animationFillMode: 'both',
   }
 }
 
@@ -79,13 +146,14 @@ export function dealStyle(index: number, m: Timings, fall: number): CSSPropertie
 
 /**
  * The turn, as the two faces of one card. The back folds away over the card's top
- * edge and the face is laid down in its place: the design's 160ms is 80ms each
- * way, and the strip has the card edge-on halfway through, which is the moment
- * the two swap. Closing runs the other way — the face leaves first, so the back
- * is what comes back.
+ * edge and the face is laid down in its place: 80ms each way for the hand, 120
+ * each way for a board the table reads from across it, and the card is edge-on
+ * halfway through, which is the moment the two swap. Closing runs the other way —
+ * the face leaves first, so the back is what comes back.
+ *
+ * `half` is one half of the turn, so the whole turn is twice it.
  */
-export function flipStyle(peeking: boolean, m: Timings): { back: CSSProperties; face: CSSProperties } {
-  const half = m.flip.half
+export function flipStyle(peeking: boolean, half: number): { back: CSSProperties; face: CSSProperties } {
   const moving = (wait: number) => (half === 0 ? undefined : `transform ${half}ms var(--ease-out) ${wait}ms`)
   return {
     back: {

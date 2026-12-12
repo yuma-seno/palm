@@ -95,7 +95,7 @@ export function Hand({
     onPeek(false)
   }
 
-  const flip = flipStyle(peeking, m)
+  const flip = flipStyle(peeking, m.flip.half)
 
   return (
     <div

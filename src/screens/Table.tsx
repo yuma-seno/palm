@@ -16,8 +16,8 @@ import { Pill } from '../ui/Pill'
 import { u, x, y } from '../ui/design'
 import { useUnit } from '../ui/Stage'
 import { usePrefersReducedMotion } from '../ui/usePrefersReducedMotion'
+import { useCountUp } from '../ui/countUp'
 import { dealerMove, type DealerAction } from '../dealerMove'
-import { enterFullscreenOnce } from '../fullscreenOnce'
 import { vibrate } from '../haptics'
 import { sound } from '../sound'
 import { atLeastOdds, handOdds } from '../../game/odds'
@@ -113,6 +113,7 @@ export function Table({
   // The blind this seat posted comes forward in the design's 240ms beat, and the
   // ante is not part of it: the number is the bet the room sent (palm-motion).
   const still = usePrefersReducedMotion()
+  const pot = useCountUp(state.pot)
   const arrive: CSSProperties | undefined =
     state.post === 'small' || state.post === 'big' ? blindStyle(state.post, timings(still)) : undefined
 
@@ -150,7 +151,7 @@ export function Table({
   const canCheck = state.callAmount === 0
 
   return (
-    <div className="screen" onPointerDown={enterFullscreenOnce}>
+    <div className="screen">
       {/* The line at the top is this seat's turn and nothing else: waiting for
           it is not a dimmed line, it is none (rule 15). */}
       {(state.isTurn || move !== null) && <LiveEdge on />}
@@ -303,7 +304,7 @@ export function Table({
               tone="fill"
               onPress={() => press(state.callAmount > 0 ? 'call' : 'check')}
             />
-            <RowButton label="レイズ" fontSize={canCheck ? 14 : 13} onPress={raise} />
+            <RowButton label={canCheck ? 'ベット' : 'レイズ'} fontSize={canCheck ? 14 : 13} onPress={raise} />
           </div>
         )
       )}
@@ -329,6 +330,15 @@ export function Table({
           <div
             ref={band}
             style={{ position: 'absolute', left: x(BOARD.left), right: x(BOARD.left), top: 0, height: 0 }}
+          />
+          {/* The row is drawn before the pot, so a card on its way down to it
+              passes behind the number rather than across it: the pot is what the
+              chips are counted in, and it is never the thing obscured. */}
+          <Board
+            cards={state.community}
+            width={row.card}
+            top={y(BOARD.top)}
+            place={(index) => `calc(${x(BOARD.left)} + ${index * row.step}px)`}
           />
           <span
             className="cap"
@@ -362,14 +372,8 @@ export function Table({
               color: 'var(--acc)',
             }}
           >
-            {formatAmount(state.pot)}
+            {formatAmount(pot)}
           </span>
-          <Board
-            cards={state.community}
-            width={row.card}
-            top={y(BOARD.top)}
-            place={(index) => `calc(${x(BOARD.left)} + ${index * row.step}px)`}
-          />
         </>
       )}
 
@@ -388,9 +392,13 @@ export function Table({
       {raising && (
         <RaiseSheet
           track={{
-            // The pot after calling: the middle plus the chips it takes to
-            // call, which is what a fraction of the pot is measured against.
-            pot: state.pot + state.callAmount,
+            // Nothing to call is a bet, sized against the pot the middle holds;
+            // anything to call is a raise, sized against what it takes to match
+            // the round (`currentBet`), of which this seat's own bet is already
+            // part. Either way the two ends are the engine's: the smallest legal
+            // total, and the whole stack.
+            kind: canCheck ? 'bet' : 'raise',
+            basis: canCheck ? state.pot : state.currentBet,
             min: state.minBet,
             max: state.stack + state.bet,
           }}
