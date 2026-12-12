@@ -4,7 +4,7 @@ import { formatAmount, formatMultiple } from '../game'
 import { y } from '../ui/design'
 import { usePrefersReducedMotion } from '../ui/usePrefersReducedMotion'
 import {
-  POT_STEPS,
+  TRACKS,
   raiseAmount,
   raisePosition,
   raiseReference,
@@ -26,9 +26,12 @@ const SHEET = 400
  * the button. It covers the table while it is up, because the amount is the only
  * thing being decided and the felt behind it is dimmed like a thing put down.
  *
- * The track counts in fractions of the pot: a third of it at the left, half of
- * it — the reference — where the thumb starts, twice the pot at seven tenths,
- * and the whole stack at the right end.
+ * The track counts what the scene makes it count (issue 235): with nothing to
+ * call it is fractions of the pot — a third at the left, half of it where the
+ * thumb starts — and with something to call it is multiples of the size being
+ * raised, three times it where the thumb starts. Either way the largest label
+ * sits at seven tenths and the whole stack at the right end, and the button
+ * names the scene the same way the row behind it does.
  */
 export function RaiseSheet({
   track,
@@ -46,6 +49,8 @@ export function RaiseSheet({
   const reference = raiseReference(track)
   const allIn = amount >= track.max
   const position = raisePosition(amount, track)
+  const scale = TRACKS[track.kind]
+  const isBet = track.kind === 'bet'
 
   const slide = (event: React.PointerEvent) => {
     const rect = bar.current?.getBoundingClientRect()
@@ -136,8 +141,8 @@ export function RaiseSheet({
           color: 'var(--muted)',
         }}
       >
-        {`基準 ${formatAmount(reference)}・ポット比 ${
-          track.pot > 0 ? formatMultiple(amount / track.pot) : '0'
+        {`基準 ${formatAmount(reference)}・${isBet ? 'ポット' : 'サイズ'}比 ${
+          track.basis > 0 ? formatMultiple(amount / track.basis) : '0'
         }`}
       </div>
 
@@ -171,12 +176,12 @@ export function RaiseSheet({
             background: 'rgba(246, 244, 238, 0.18)',
           }}
         />
-        {POT_STEPS.map(({ fraction }) => (
+        {scale.steps.map(({ multiple }) => (
           <div
-            key={fraction}
+            key={multiple}
             style={{
               position: 'absolute',
-              left: `${stepPosition(fraction) * 100}%`,
+              left: `${stepPosition(track.kind, multiple) * 100}%`,
               top: '50%',
               width: 1,
               height: 12,
@@ -200,12 +205,12 @@ export function RaiseSheet({
         />
       </div>
 
-      {POT_STEPS.map(({ fraction, label }) => (
+      {scale.steps.map(({ multiple, label }) => (
         <span
           key={label}
           style={{
             position: 'absolute',
-            left: `calc(24px + (100% - 48px) * ${stepPosition(fraction)})`,
+            left: `calc(24px + (100% - 48px) * ${stepPosition(track.kind, multiple)})`,
             top: 264,
             transform: 'translateX(-50%)',
             fontSize: 11,
@@ -216,6 +221,22 @@ export function RaiseSheet({
           {label}
         </span>
       ))}
+      {/* A raise's left end is the smallest raise, which no multiple spells: it
+          is labelled rather than left as the bar's own beginning. */}
+      {!isBet && (
+        <span
+          style={{
+            position: 'absolute',
+            left: 24,
+            top: 264,
+            transform: 'translateX(-50%)',
+            fontSize: 11,
+            color: 'var(--muted)',
+          }}
+        >
+          min
+        </span>
+      )}
       <span style={{ position: 'absolute', right: 24, top: 264, fontSize: 11, color: 'var(--muted)' }}>
         オールイン
       </span>
@@ -242,7 +263,7 @@ export function RaiseSheet({
             fontSize: 17,
           }}
         >
-          {allIn ? 'オールイン' : 'レイズ'}
+          {allIn ? 'オールイン' : isBet ? 'ベット' : 'レイズ'}
         </button>
         <button
           type="button"
