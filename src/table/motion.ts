@@ -1,5 +1,5 @@
 import type { CSSProperties } from 'react'
-import { DESIGN_H } from '../ui/design'
+import { u } from '../ui/design'
 
 /**
  * The three motions of the design refresh (designs/111, palm-motion), in the ms
@@ -125,7 +125,8 @@ export function boardPlaceStyle(order: number, m: Timings): CSSProperties | unde
  * A dealt card: it falls from the middle of the table to the hand, straight down,
  * and neither turns nor bounces on the way (palm-motion, strip B). `fall` is the
  * distance in design px, which the hand measures — this module knows only where
- * the deck sits.
+ * the deck sits — and it is drawn at the frame's scale, like everything else the
+ * hand places.
  *
  * The delay is the card waiting in the deck, which is the state strip B draws at
  * 0ms: a card is on its way from the first frame rather than appearing at the
@@ -134,7 +135,7 @@ export function boardPlaceStyle(order: number, m: Timings): CSSProperties | unde
 export function dealStyle(index: number, m: Timings, fall: number): CSSProperties | undefined {
   if (m.deal.card === 0) return undefined
   return {
-    '--deal-from': `calc(100dvh / ${DESIGN_H} * ${-fall})`,
+    '--deal-from': u(-fall),
     animationName: 'deal',
     animationDuration: `${m.deal.card}ms`,
     animationTimingFunction: 'var(--ease-out)',

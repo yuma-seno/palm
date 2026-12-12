@@ -1,7 +1,10 @@
 import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
-import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
+import { beforeAll, describe, expect, it, vi } from 'vitest'
 import { SeatWait } from './SeatWait'
+import { FrameContext } from '../ui/Stage'
+import { appFrame, frameUnit } from '../ui/frame'
+import type { Frame } from '../ui/frame'
 import type { TableState } from '../game'
 
 /**
@@ -45,26 +48,35 @@ const waiting: TableState = {
   nextDeal: null,
 }
 
-const html = (state: TableState, sheet = false) =>
+const html = (state: TableState, sheet = false, frame?: Frame) =>
   renderToStaticMarkup(
-    createElement(SeatWait, {
-      state,
-      onMove: () => undefined,
-      onDealerMove: () => undefined,
-      onLeave: () => undefined,
-      onClose: () => undefined,
-      onAway: () => undefined,
-      onRevive: () => undefined,
-      sheet,
-    }),
+    createElement(
+      FrameContext.Provider,
+      { value: frame ?? appFrame(390, 844) },
+      createElement(SeatWait, {
+        state,
+        onMove: () => undefined,
+        onDealerMove: () => undefined,
+        onLeave: () => undefined,
+        onClose: () => undefined,
+        onAway: () => undefined,
+        onRevive: () => undefined,
+        sheet,
+      }),
+    ),
   )
 
 // The invite card is a room's address, and a markup render has no browser to take
-// the origin from.
+// the origin from. The drag that closes the sheet it opens arrives as its own
+// module and listens on the window until it has — after the last test here — so
+// the stand-in stays for the file and takes the listeners nothing fires on.
 beforeAll(() => {
-  vi.stubGlobal('window', { location: { origin: 'https://palm.test' } })
+  vi.stubGlobal('window', {
+    location: { origin: 'https://palm.test' },
+    addEventListener: () => undefined,
+    removeEventListener: () => undefined,
+  })
 })
-afterAll(() => vi.unstubAllGlobals())
 
 function seatTag(markup: string, seat: number): string {
   const at = markup.indexOf(`aria-label="${seat}番"`)
@@ -178,5 +190,31 @@ describe('waiting for the deal', () => {
     const markup = html(waiting)
     expect(markup).toContain('解散')
     expect(markup).toContain('退出する')
+  })
+})
+
+/**
+ * The invite is the screen's reason to be looked at, and it is a plate with a
+ * code's ink on it: both are design px of the frame like the code beside them, so
+ * a camera reads the same band round the ink at any size. A plate left in glass px
+ * grows against its neighbours on a frame smaller than the design — at 320 x 568
+ * it would take 43% of the frame where the design puts it at 29%.
+ */
+describe('the plate the invite’s QR is drawn on', () => {
+  /** 88 of ink and 12 a side of margin, from `RoomInvite`. */
+  const INK = 88
+  const CARD = INK + 12 * 2
+
+  it('is the design’s band at the design’s own frame', () => {
+    const markup = html(waiting)
+    expect(markup).toContain(`width:${CARD}px;height:${CARD}px`)
+    expect(markup).toContain(`gap:calc(var(--u) * 20)`)
+  })
+
+  it('shrinks with the frame, ink and margin together', () => {
+    const unit = frameUnit(appFrame(320, 568))
+    const markup = html(waiting, false, appFrame(320, 568))
+    expect(markup).toContain(`width:${CARD * unit}px;height:${CARD * unit}px`)
+    expect(INK * unit).toBeLessThan(INK)
   })
 })

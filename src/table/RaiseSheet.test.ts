@@ -32,6 +32,22 @@ describe('the raise sheet', () => {
     expect(markup).not.toContain('>min<')
   })
 
+  it('is let go by a swipe down from the strip over its handle', () => {
+    // The strip is the gesture surface across the top of the sheet, and the bar
+    // drawn over it answers nothing: a 4px bar that took the press would be a
+    // hole in the middle of the handle. The sheet's own surface is the other
+    // gesture surface — the track drags sideways on it.
+    const markup = sheet(bet)
+    expect(markup).toMatch(/class="gesture" style="position:absolute;left:0;right:0;top:0;height:[\d.]+px"/)
+    expect(markup).toContain('pointer-events:none')
+  })
+
+  it('puts the table down, so a press outside it is a way out', () => {
+    // The amount is the one thing being decided: the felt behind the sheet is
+    // dimmed by a surface of its own, and a press on it is the same close as 戻る.
+    expect(sheet(bet)).toContain('aria-label="閉じる"')
+  })
+
   it('opens a bet on half the pot, and calls it a bet', () => {
     // 300 of a 600 pot: the amount is on the sheet, the readout says where it
     // sits against the pot, and the button names what confirming it does.

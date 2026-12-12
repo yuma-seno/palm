@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { motion } from 'motion/react'
 import { path } from '../routes'
 import { Qr } from './Qr'
-import { usePrefersReducedMotion } from './usePrefersReducedMotion'
+import { useSheetDismiss } from './useSheetDismiss'
 
 /**
  * 友達を呼ぶ — what a room's code opens (designs/144).
@@ -33,7 +33,7 @@ export function RoomCodeSheet({
   /** Dev gallery only: draw the OS-share button this browser does not offer. */
   shareable?: boolean
 }) {
-  const still = usePrefersReducedMotion()
+  const { still, sheet, handle } = useSheetDismiss(onClose)
   const [copied, setCopied] = useState<'idle' | 'done' | 'failed'>('idle')
   const url = `${window.location.origin}${path.room(code)}`
   const data = { title: 'Palm Poker', text: `部屋コード ${code} で卓に入れます`, url }
@@ -73,6 +73,7 @@ export function RoomCodeSheet({
         style={{ position: 'absolute', inset: 0, background: 'var(--bg-950)', opacity: 0.62 }}
       />
       <motion.div
+        {...sheet}
         role="dialog"
         aria-modal="true"
         aria-label="友達を呼ぶ"
@@ -90,6 +91,10 @@ export function RoomCodeSheet({
           boxShadow: '0 -1px 0 rgba(246, 244, 238, 0.06)',
         }}
       >
+        {/* The handle, and over it the strip the thumb catches it by: the bar is
+            4px, and a 4px target is not one. The bar answers nothing itself, so
+            the whole strip is the same target. */}
+        <div {...handle} />
         <div
           style={{
             width: 40,
@@ -98,6 +103,7 @@ export function RoomCodeSheet({
             borderRadius: 2,
             background: 'var(--fg)',
             opacity: 0.16,
+            pointerEvents: 'none',
           }}
         />
         <div style={{ marginTop: 38, fontSize: 22, fontWeight: 600, lineHeight: 1.32 }}>友達を呼ぶ</div>

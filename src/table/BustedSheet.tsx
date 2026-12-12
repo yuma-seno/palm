@@ -1,5 +1,5 @@
 import { RowButton } from './RowButton'
-import { y } from '../ui/design'
+import { u, y } from '../ui/design'
 
 /**
  * Where the sheet starts, in design px: under everything a hand leaves on the two
@@ -40,8 +40,8 @@ export function BustedSheet({
           top: y(TOP),
           bottom: 0,
           background: 'var(--bg-950)',
-          borderTopLeftRadius: 24,
-          borderTopRightRadius: 24,
+          borderTopLeftRadius: u(24),
+          borderTopRightRadius: u(24),
           borderTop: '1px solid rgba(242, 240, 234, 0.08)',
         }}
       />
@@ -52,7 +52,7 @@ export function BustedSheet({
           right: 0,
           top: y(TOP + 18),
           textAlign: 'center',
-          fontSize: 17,
+          fontSize: u(17),
           fontWeight: 600,
           letterSpacing: '0.06em',
         }}
@@ -66,7 +66,7 @@ export function BustedSheet({
           right: 0,
           top: y(TOP + 52),
           textAlign: 'center',
-          fontSize: 13,
+          fontSize: u(13),
           color: 'var(--muted)',
         }}
       >
@@ -75,11 +75,11 @@ export function BustedSheet({
       <div
         style={{
           position: 'absolute',
-          left: 24,
-          right: 24,
+          left: u(24),
+          right: u(24),
           top: y(TOP + 88),
           display: 'flex',
-          gap: 12,
+          gap: u(12),
         }}
       >
         <RowButton label="リバイする" fontSize={15} tone="fill" onPress={onRevive} />

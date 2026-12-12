@@ -1,16 +1,21 @@
 import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
-import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
+import { beforeAll, describe, expect, it, vi } from 'vitest'
 import { RoomCode } from './RoomCode'
 
 const html = (open = false) => renderToStaticMarkup(createElement(RoomCode, { code: '7QF2', open }))
 
 // The sheet is opened with the room's address on it, and a markup render has no
-// browser to take the origin from.
+// browser to take the origin from. The drag that closes the sheet arrives as its
+// own module and listens on the window until it has — after the last test here —
+// so the stand-in stays for the file and takes the listeners nothing fires on.
 beforeAll(() => {
-  vi.stubGlobal('window', { location: { origin: 'https://palm.test' } })
+  vi.stubGlobal('window', {
+    location: { origin: 'https://palm.test' },
+    addEventListener: () => undefined,
+    removeEventListener: () => undefined,
+  })
 })
-afterAll(() => vi.unstubAllGlobals())
 
 /**
  * The room's four characters where a room has no dealer screen (designs/144 §2):

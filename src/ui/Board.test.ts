@@ -5,7 +5,7 @@ import { parseCards } from '../../game/testing'
 import { Board, rowOf } from './Board'
 import { DESIGN_W } from './design'
 
-const LIFT = 'translateY(-8px)'
+const LIFT = 'translateY(calc(var(--u) * -8))'
 
 /** A board drawn on a 390px phone, with the measure readable in the markup. */
 const board = (cards: string, used: number[] = []) =>

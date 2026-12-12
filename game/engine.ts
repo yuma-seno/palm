@@ -92,9 +92,9 @@ export interface Pot {
 }
 
 /**
- * How a table is run. A dealer's screen makes the two moves that wait for a
- * person — dealing a hand, and opening a street — and a dealerless table, which
- * is what a phone-only room is, makes them itself.
+ * How a table is run. A dealer's screen opens the street that waits for a person
+ * and starts the room's first hand; a dealerless table, which is what a
+ * phone-only room is, opens its streets itself.
  *
  * The mode is the word the table is created with, and it lands in `Game.dealer`:
  * a dealerless room has no dealer to be, and every branch that would wait for
@@ -108,9 +108,9 @@ export interface Game {
   /** How many seats this room has. Never more than `MAX_SEATS`. */
   seats: number
   /**
-   * The verified identity that opened the room. It deals each hand and opens
-   * each street, from its own screen or from a seat it took itself, and the
-   * button is `button`, not this. Null for a dealerless room, which deals and
+   * The verified identity that opened the room. It starts the room's first hand
+   * and opens each street, from its own screen or from a seat it took itself, and
+   * the button is `button`, not this. Null for a dealerless room, which deals and
    * opens itself — and for a room nobody created through the API, which has no
    * dealer for the same reason: nobody was named.
    */
@@ -120,8 +120,8 @@ export interface Game {
   /**
    * The hand that reached `showdown` was decided by comparing hands rather than
    * by a fold. `settle` is the only writer and `startHand` clears it, so it
-   * describes the hand just played: a room with a dealer leaves the next hand to
-   * the button after one of these, and deals it itself after any other.
+   * describes the hand just played: the room leaves the next hand to the seat
+   * that won this one, and deals it itself after any other.
    */
   wentToShowdown: boolean
   smallBlind: number
@@ -726,21 +726,21 @@ export interface ClientState {
    */
   taken: boolean[]
   /**
-   * Whether this room is run by a dealer: the table does not deal itself, so the
-   * next hand starts when that person deals it rather than on a timer. The
-   * showdown screen counts down to the next hand, which would count down to
-   * nothing here, so it is told. Who the dealer is stays out of this: the players
-   * need the fact, not the id.
+   * Whether this room is run by a dealer: its first hand is that account's to
+   * start, and a room with none draws the board on the phones instead. Who the
+   * dealer is stays out of this: the players need the fact, not the id.
    */
   hasDealer: boolean
   /**
    * The moves this connection may make by hand, or null when it makes none. The
-   * room's dealer is offered both; in a room with no dealer the first hand — the
-   * one the room does not deal itself — is offered to every seat, and the deal is
-   * the only half of them a seat is offered. The dealer may sit down, and the
-   * screen it plays on then offers what its other screen does. Both flags are
-   * public facts (whether a hand may be dealt, and whether a street waits to be
-   * opened), so no seat learns anything the table hides.
+   * room's dealer is offered the room's first hand and the street the betting
+   * closed; in a room with no dealer the first hand — the one the room does not
+   * deal itself — is offered to every seat, and the deal is the only half of them
+   * a seat is offered. The hand a showdown leaves standing is the winning seat's
+   * (`nextHandSeat`), and only there: the dealer's account is a player at the
+   * result like everybody else. Both flags are public facts (whether a hand may
+   * be dealt, and whether a street waits to be opened), so no seat learns
+   * anything the table hides.
    */
   dealer: { canDeal: boolean; canReveal: boolean } | null
   holeCards: Card[]
@@ -831,10 +831,10 @@ export interface ClientState {
   /**
    * The room's own wait to the next hand: `since` is the change it is measured
    * from and `at` the moment the room deals, both wall clock. Null when the next
-   * hand is a person's to start — a dealer's, or the seat that won the showdown —
-   * because a bar counting down to a hand nobody has promised is a promise the
-   * room does not keep. The showdown screen draws it, and its end is the very
-   * alarm the room deals on.
+   * hand is a person's to start — the seat that won the showdown — because a bar
+   * counting down to a hand nobody has promised is a promise the room does not
+   * keep. The showdown screen draws it, and its end is the very alarm the room
+   * deals on.
    */
   nextDeal: NextDeal | null
 }
@@ -870,8 +870,13 @@ export function viewFor(
   // first hand (`startsFirstHand`) and the hand a showdown left standing
   // (`nextHandSeat`) — and about nothing else.
   const dealing = player !== null && game.dealer !== null && player.playerId === game.dealer
+  // The first hand is a seat's — the dealer's account, or any seat of a room
+  // with none — and so is the hand a showdown leaves standing. Between hands the
+  // dealer's account holds no deal: the result screen offers that one to the seat
+  // that won it, and to nobody else.
   const starting = startsFirstHand(game, player)
   const advancing = player !== null && nextHandSeat(game) === player.seat
+  const mayDeal = starting || advancing || (dealing && game.hand === 0)
   return {
     roomId: game.roomId,
     // A showdown nobody can be dealt after is not a screen: the room is waiting
@@ -884,7 +889,7 @@ export function viewFor(
     hasDealer: game.dealer !== null,
     dealer:
       dealing || starting || advancing
-        ? { canDeal: canDeal(game), canReveal: dealing && game.awaitingReveal }
+        ? { canDeal: mayDeal && canDeal(game), canReveal: dealing && game.awaitingReveal }
         : null,
     holeCards: player === null ? [] : [...player.hole],
     community: [...game.community],
@@ -963,12 +968,15 @@ export interface DealerState {
   pots: Pot[]
   smallBlind: number
   bigBlind: number
-  /** Whether there is a hand to deal: what the dealer's "deal" is offered on. */
+  /**
+   * Whether a hand may be dealt: what the board's 配る — the waiting screen's,
+   * before the room's first hand — is offered on. No other deal is the board's.
+   */
   canDeal: boolean
   /**
-   * The hand on the table was decided by comparing hands. Every hand after a
-   * showdown is the dealer's to deal by hand, and every other one is dealt again
-   * by the room itself — beside the room's first, which nobody deals for it.
+   * The hand on the table was decided by comparing hands. The room leaves that
+   * one standing for the winning seat (`nextHandSeat`) rather than dealing over
+   * it, and deals a hand a fold settled itself.
    */
   wentToShowdown: boolean
   players: DealerSeat[]
