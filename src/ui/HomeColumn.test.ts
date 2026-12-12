@@ -1,13 +1,17 @@
 import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it } from 'vitest'
-import { CardSlot, HomeColumn } from './HomeColumn'
+import { CardSlot, HomeColumn, blockScale } from './HomeColumn'
+import { FrameContext } from './Stage'
 
 const markup = renderToStaticMarkup(
-  createElement(HomeColumn, null, [
-    createElement(CardSlot, { key: 'hero', height: 184, children: null }),
-    createElement(CardSlot, { key: 'card', height: 118, children: null }),
-  ]),
+  createElement(HomeColumn, {
+    heights: [184, 118],
+    children: [
+      createElement(CardSlot, { key: 'hero', height: 184, children: null }),
+      createElement(CardSlot, { key: 'card', height: 118, children: null }),
+    ],
+  }),
 )
 
 /** Every opening tag that carries an inline style, as React wrote it. */
@@ -59,9 +63,52 @@ describe('the column both home screens stack their cards in', () => {
     expect(column).toMatchObject({
       // The line under the header, which is also where the column is clipped.
       'padding-top': 'calc(var(--u) * 84)',
-      // The bar's 68, the 2 the mock-up leaves under it, and the safe area.
-      'padding-bottom': 'calc(var(--safe-bottom) + calc(var(--u) * 70))',
+      // The room ends where the bar begins — its 68, the 2 the mock-up leaves
+      // under it, and the safe area — so a block too tall for the frame scrolls
+      // in the room above the bar rather than behind it.
+      bottom: 'calc(var(--safe-bottom) + calc(var(--u) * 70))',
       'clip-path': 'inset(calc(var(--u) * 84) 0 0 0)',
     })
+    expect(column?.['padding-bottom']).toBeUndefined()
+  })
+})
+
+describe('the block giving way to the room it has', () => {
+  const DESIGN_ROOM = 785
+
+  it('draws at the unit the frame gives when the room holds the block', () => {
+    // The design's frame: 785 of room under the header, 322 of block, unit 1.
+    expect(blockScale(DESIGN_ROOM, 1, 322)).toBe(1)
+    // And a frame narrower than the design: the block shrinks with the frame,
+    // which is not this function's doing.
+    expect(blockScale(642, 0.82, 322)).toBe(1)
+  })
+
+  it('gives way as a whole when the room cannot hold the block', () => {
+    // 600x600 is a 361x541 frame at 0.926; the bar's foot takes 70 of it off
+    // the column, and 01m's block is 490 tall against the 398 left.
+    const unit = 361 / 390
+    const column = 541 - 70 * unit
+    const scale = blockScale(column, unit, 490)
+    expect(scale).toBeLessThan(0.9)
+    // What the block ends at is the foot of the room, not past it.
+    expect(490 * unit * scale).toBeCloseTo(column - 84 * unit, 6)
+  })
+
+  it('asks for no room until something has been measured', () => {
+    // A render with no layout — a static markup or a first frame — draws the
+    // block at the frame's unit rather than at a share of nothing.
+    expect(blockScale(0, 0.926, 490)).toBe(1)
+  })
+
+  it('hands the block the unit the frame gives, for the room to cut', () => {
+    const small = renderToStaticMarkup(
+      createElement(FrameContext.Provider, {
+        value: { width: 320, height: 509, turned: false },
+        children: createElement(HomeColumn, { heights: [184, 118], children: null }),
+      }),
+    )
+    const block = styled(small).find((part) => part['--u'] !== undefined)
+    expect(block?.['--u']).toBe(`${320 / 390}px`)
   })
 })

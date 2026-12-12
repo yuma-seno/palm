@@ -157,7 +157,10 @@ const words: Record<string, ReactNode> = {
 
 /** The part that only places the others, and draws no word of its own. */
 const layout: Record<string, ReactNode> = {
-  'the column': createElement(HomeColumn, null, createElement(CardSlot, { height: 184, children: null })),
+  'the column': createElement(HomeColumn, {
+    heights: [184],
+    children: createElement(CardSlot, { height: 184, children: null }),
+  }),
 }
 
 describe('one word’s size', () => {

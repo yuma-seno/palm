@@ -64,7 +64,7 @@ export function Me({
         </div>
       </div>
 
-      <HomeColumn>
+      <HomeColumn heights={[HERO, CARD, STATS]}>
         <CardSlot height={HERO}>
           <TableCard
             hero
