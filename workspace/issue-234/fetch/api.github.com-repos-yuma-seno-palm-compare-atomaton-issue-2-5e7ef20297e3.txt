@@ -1,0 +1,1096 @@
+{
+  "url": "https://api.github.com/repos/yuma-seno/palm/compare/atomaton/issue-234...main",
+  "html_url": "https://github.com/yuma-seno/palm/compare/atomaton/issue-234...main",
+  "permalink_url": "https://github.com/yuma-seno/palm/compare/yuma-seno:1afd742...yuma-seno:df19f83",
+  "diff_url": "https://github.com/yuma-seno/palm/compare/atomaton/issue-234...main.diff",
+  "patch_url": "https://github.com/yuma-seno/palm/compare/atomaton/issue-234...main.patch",
+  "base_commit": {
+    "sha": "1afd74226efc86f305ece8cb1e76c32c57ddd7a4",
+    "node_id": "C_kwDOWKToKdoAKDFhZmQ3NDIyNmVmYzg2ZjMwNWVjZThjYjFlNzZjMzJjNTdkZGQ3YTQ",
+    "commit": {
+      "author": {
+        "name": "atomaton-engineer",
+        "email": "atomaton-engineer@users.noreply.github.com",
+        "date": "2026-12-12T17:44:54Z"
+      },
+      "committer": {
+        "name": "atomaton-engineer",
+        "email": "atomaton-engineer@users.noreply.github.com",
+        "date": "2026-12-12T17:44:54Z"
+      },
+      "message": "下から開くシートを、ハンドルのスワイプと外側のタップで閉じられるようにした\n\n下から開くシートは、閉じるボタンを探すしかなかった。上部のハンドルを\n下にスワイプするとシートが指について下がり、80px に届かなければ元の\n位置に戻る。レイズシートには他のシートと同じ薄暗い面を敷き、外側を\nタップしても閉じられるようにした。\n\nジェスチャは useSheetDismiss にまとめた。動きを減らす設定ではスワイプ\nだけをやめ、ボタンと外側のタップは残す。ドラッグはハンドル上の帯から\n始めるので、レイズのトラックやボタンは指を取られない。シート本体を\nドラッグ対象にすると、横に引くトラックと同じ指を奪い合うため。",
+      "tree": {
+        "sha": "44b0e41e667a77682bda84f08a094f91996d6c9a",
+        "url": "https://api.github.com/repos/yuma-seno/palm/git/trees/44b0e41e667a77682bda84f08a094f91996d6c9a"
+      },
+      "url": "https://api.github.com/repos/yuma-seno/palm/git/commits/1afd74226efc86f305ece8cb1e76c32c57ddd7a4",
+      "comment_count": 0,
+      "verification": {
+        "verified": false,
+        "reason": "unsigned",
+        "signature": null,
+        "payload": null,
+        "verified_at": null
+      }
+    },
+    "url": "https://api.github.com/repos/yuma-seno/palm/commits/1afd74226efc86f305ece8cb1e76c32c57ddd7a4",
+    "html_url": "https://github.com/yuma-seno/palm/commit/1afd74226efc86f305ece8cb1e76c32c57ddd7a4",
+    "comments_url": "https://api.github.com/repos/yuma-seno/palm/commits/1afd74226efc86f305ece8cb1e76c32c57ddd7a4/comments",
+    "author": null,
+    "committer": null,
+    "parents": [
+      {
+        "sha": "d095dd22352f2e56743d14d416a6f7e8177d7b8b",
+        "url": "https://api.github.com/repos/yuma-seno/palm/commits/d095dd22352f2e56743d14d416a6f7e8177d7b8b",
+        "html_url": "https://github.com/yuma-seno/palm/commit/d095dd22352f2e56743d14d416a6f7e8177d7b8b"
+      }
+    ]
+  },
+  "merge_base_commit": {
+    "sha": "d095dd22352f2e56743d14d416a6f7e8177d7b8b",
+    "node_id": "C_kwDOWKToKdoAKGQwOTVkZDIyMzUyZjJlNTY3NDNkMTRkNDE2YTZmN2U4MTc3ZDdiOGI",
+    "commit": {
+      "author": {
+        "name": "github-actions[bot]",
+        "email": "41898282+github-actions[bot]@users.noreply.github.com",
+        "date": "2026-12-12T14:19:44Z"
+      },
+      "committer": {
+        "name": "GitHub",
+        "email": "noreply@github.com",
+        "date": "2026-12-12T14:19:44Z"
+      },
+      "message": "Merge pull request #218 from yuma-seno/atomaton/issue-196\n\nIssue #196 機能改善まとめ（後半）: 飛んだ席のリバイ/退出選択、待受画面の番号・QR・解散・人数表示",
+      "tree": {
+        "sha": "897c96a8e96857fdf6d384ce30b2b8d425ed91c8",
+        "url": "https://api.github.com/repos/yuma-seno/palm/git/trees/897c96a8e96857fdf6d384ce30b2b8d425ed91c8"
+      },
+      "url": "https://api.github.com/repos/yuma-seno/palm/git/commits/d095dd22352f2e56743d14d416a6f7e8177d7b8b",
+      "comment_count": 0,
+      "verification": {
+        "verified": true,
+        "reason": "valid",
+        "signature": "-----BEGIN PGP SIGNATURE-----\n\nwsFcBAABCAAQBQJrHVgACRC1aQ7uu5UhlAAANI0QACThewERm12ABNU3ApmvIvdM\nsj5zS9EUweIOg5VeJEe/BPX/EOdqYxnIPtWnnK8qpqbgwT9luYpsswUGHb6lJ7tg\n34TxuFia7uL0d64sKKOofCqmILt86k+7KkhmxMPwH5InN5km04+1V5LZt9sP9RiJ\ndzFVEtTV9EyWSQMO1I/z9kb0ufArX+putcPdou9KpP0Q/OerGGb5RbOgh0d2nwmY\n1jD2Szg+/CZgvuYaCIxngdarpYCNLi5XJi+Uxys1sal3FOOpAImqOrOoXfGDL5wr\nkLb2TFNUwIwsrdHpGn/ydhk8oCZaNv3H7xnKsOO/eGHnBbYBFI+FfHaYOGT6vYe7\nGNvN8ZqfeyP9hnvGI122CwjoQnlPm6alf3YR4DFrnr8fhp7v1
+Pr6IxrYdiwn5DtI\nbHNgAtocVHpnmpJVXdsNQhzpne5pbtJVwEPwsqZdDBC0qUW5Ql7OU44WJO3F62xE\n6hCQvAIFkpENWXV973W28NFXwROkP2lD75TJVdUDJ1oXbA4N8f6XzsV9gjCzS6CI\nfYVagXjg7m3Wkt6Ir0y0DerS0lLu2YiFcxxIIPfvqDuFlEu8fXOZZkoU62+PKHKs\nAgJnmSEgE17gIpdQQI9w2rlZg0D27lwS9G6UxU9O+MAZQSy/J5SLHNbkMOKYZEZX\n9xHtkHq9rGwjiHyjYmGL\n=v8Rr\n-----END PGP SIGNATURE-----\n",
+        "payload": "tree 897c96a8e96857fdf6d384ce30b2b8d425ed91c8\nparent 7558003cac0d9c2d613327119d338344e6e7a9f9\nparent 212876dff7856ab57bacb856403aa2ecff76ab7c\nauthor github-actions[bot] <41898282+github-actions[bot]@users.noreply.github.com> 1797085184 +0000\ncommitter GitHub <noreply@github.com> 1797085184 +0000\n\nMerge pull request #218 from yuma-seno/atomaton/issue-196\n\nIssue #196 機能改善まとめ（後半）: 飛んだ席のリバイ/退出選択、待受画面の番号・QR・解散・人数表示",
+        "verified_at": "2026-12-12T14:19:45Z"
+      }
+    },
+    "url": "https://api.github.com/repos/yuma-seno/palm/commits/d095dd22352f2e56743d14d416a6f7e8177d7b8b",
+    "html_url": "https://github.com/yuma-seno/palm/commit/d095dd22352f2e56743d14d416a6f7e8177d7b8b",
+    "comments_url": "https://api.github.com/repos/yuma-seno/palm/commits/d095dd22352f2e56743d14d416a6f7e8177d7b8b/comments",
+    "author": {
+      "login": "github-actions[bot]",
+      "id": 41898282,
+      "node_id": "MDM6Qm90NDE4OTgyODI=",
+      "avatar_url": "https://avatars.githubusercontent.com/in/15368?v=4",
+      "gravatar_id": "",
+      "url": "https://api.github.com/users/github-actions%5Bbot%5D",
+      "html_url": "https://github.com/apps/github-actions",
+      "followers_url": "https://api.github.com/users/github-actions%5Bbot%5D/followers",
+      "following_url": "https://api.github.com/users/github-actions%5Bbot%5D/following{/other_user}",
+      "gists_url": "https://api.github.com/users/github-actions%5Bbot%5D/gists{/gist_id}",
+      "starred_url": "https://api.github.com/users/github-actions%5Bbot%5D/starred{/owner}{/repo}",
+      "subscriptions_url": "https://api.github.com/users/github-actions%5Bbot%5D/subscriptions",
+      "organizations_url": "https://api.github.com/users/github-actions%5Bbot%5D/orgs",
+      "repos_url": "https://api.github.com/users/github-actions%5Bbot%5D/repos",
+      "events_url": "https://api.github.com/users/github-actions%5Bbot%5D/events{/privacy}",
+      "received_events_url": "https://api.github.com/users/github-actions%5Bbot%5D/received_events",
+      "type": "Bot",
+      "user_view_type": "public",
+      "site_admin": false
+    },
+    "committer": {
+      "login": "web-flow",
+      "id": 19864447,
+      "node_id": "MDQ6VXNlcjE5ODY0NDQ3",
+      "avatar_url": "https://avatars.githubusercontent.com/u/19864447?v=4",
+      "gravatar_id": "",
+      "url": "https://api.github.com/users/web-flow",
+      "html_url": "https://github.com/web-flow",
+      "followers_url": "https://api.github.com/users/web-flow/followers",
+      "following_url": "https://api.github.com/users/web-flow/following{/other_user}",
+      "gists_url": "https://api.github.com/users/web-flow/gists{/gist_id}",
+      "starred_url": "https://api.github.com/users/web-flow/starred{/owner}{/repo}",
+      "subscriptions_url": "https://api.github.com/users/web-flow/subscriptions",
+      "organizations_url": "https://api.github.com/users/web-flow/orgs",
+      "repos_url": "https://api.github.com/users/web-flow/repos",
+      "events_url": "https://api.github.com/users/web-flow/events{/privacy}",
+      "received_events_url": "https://api.github.com/users/web-flow/received_events",
+      "type": "User",
+      "user_view_type": "public",
+      "site_admin": false
+    },
+    "parents": [
+      {
+        "sha": "7558003cac0d9c2d613327119d338344e6e7a9f9",
+        "url": "https://api.github.com/repos/yuma-seno/palm/commits/7558003cac0d9c2d613327119d338344e6e7a9f9",
+        "html_url": "https://github.com/yuma-seno/palm/commit/7558003cac0d9c2d613327119d338344e6e7a9f9"
+      },
+      {
+        "sha": "212876dff7856ab57bacb856403aa2ecff76ab7c",
+        "url": "https://api.github.com/repos/yuma-seno/palm/commits/212876dff7856ab57bacb856403aa2ecff76ab7c",
+        "html_url": "https://github.com/yuma-seno/palm/commit/212876dff7856ab57bacb856403aa2ecff76ab7c"
+      }
+    ]
+  },
+  "status": "diverged",
+  "ahead_by": 7,
+  "behind_by": 1,
+  "total_commits": 7,
+  "commits": [
+    {
+      "sha": "01634fb0a467813d01b51f81898798d12b9dabeb",
+      "node_id": "C_kwDOWKToKdoAKDAxNjM0ZmIwYTQ2NzgxM2QwMWI1MWY4MTg5ODc5OGQxMmI5ZGFiZWI",
+      "commit": {
+        "author": {
+          "name": "GitHub Actions",
+          "email": "action@github.com",
+          "date": "2026-12-12T17:12:21Z"
+        },
+        "committer": {
+          "name": "GitHub Actions",
+          "email": "action@github.com",
+          "date": "2026-12-12T17:12:21Z"
+        },
+        "message": "Issue #226 演出の強化: ボードのオープン、チップ移動のカウントアップ、勝者の花吹雪\n\nボードのカードを1枚ずつ伏せで置き、フロップ・ターン・リバーごとに順にめくる\n（boardPlaceStyle / boardTurnAt）。ポット・ベット・スタック・ショーダウンの\n払い戻しは、数字が動いて新しい値に到達する（useCountUp）。勝った席には花吹雪が\n降る（Petals）。いずれも reduced motion では動かず、最終状態で描かれる。\n\n動画を撮るための開発ギャラリーのコマ（dealer-play / table-count）と、タイミング・\nカウント・花吹雪の単体テストを追加した。",
+        "tree": {
+          "sha": "a8bdd01b9002bf63e5faeea2334fddb482b800e0",
+          "url": "https://api.github.com/repos/yuma-seno/palm/git/trees/a8bdd01b9002bf63e5faeea2334fddb482b800e0"
+        },
+        "url": "https://api.github.com/repos/yuma-seno/palm/git/commits/01634fb0a467813d01b51f81898798d12b9dabeb",
+        "comment_count": 0,
+        "verification": {
+          "verified": false,
+          "reason": "unsigned",
+          "signature": null,
+          "payload": null,
+          "verified_at": null
+        }
+      },
+      "url": "https://api.github.com/repos/yuma-seno/palm/commits/01634fb0a467813d01b51f81898798d12b9dabeb",
+      "html_url": "https://github.com/yuma-seno/palm/commit/01634fb0a467813d01b51f81898798d12b9dabeb",
+      "comments_url": "https://api.github.com/repos/yuma-seno/palm/commits/01634fb0a467813d01b51f81898798d12b9dabeb/comments",
+      "author": {
+        "login": "actions-user",
+        "id": 65916846,
+        "node_id": "MDQ6VXNlcjY1OTE2ODQ2",
+        "avatar_url": "https://avatars.githubusercontent.com/u/65916846?v=4",
+        "gravatar_id": "",
+        "url": "https://api.github.com/users/actions-user",
+        "html_url": "https://github.com/actions-user",
+        "followers_url": "https://api.github.com/users/actions-user/followers",
+        "following_url": "https://api.github.com/users/actions-user/following{/other_user}",
+        "gists_url": "https://api.github.com/users/actions-user/gists{/gist_id}",
+        "starred_url": "https://api.github.com/users/actions-user/starred{/owner}{/repo}",
+        "subscriptions_url": "https://api.github.com/users/actions-user/subscriptions",
+        "organizations_url": "https://api.github.com/users/actions-user/orgs",
+        "repos_url": "https://api.github.com/users/actions-user/repos",
+        "events_url": "https://api.github.com/users/actions-user/events{/privacy}",
+        "received_events_url": "https://api.github.com/users/actions-user/received_events",
+        "type": "User",
+        "user_view_type": "public",
+        "site_admin": false
+      },
+      "committer": {
+        "login": "actions-user",
+        "id": 65916846,
+        "node_id": "MDQ6VXNlcjY1OTE2ODQ2",
+        "avatar_url": "https://avatars.githubusercontent.com/u/65916846?v=4",
+        "gravatar_id": "",
+        "url": "https://api.github.com/users/actions-user",
+        "html_url": "https://github.com/actions-user",
+        "followers_url": "https://api.github.com/users/actions-user/followers",
+        "following_url": "https://api.github.com/users/actions-user/following{/other_user}",
+        "gists_url": "https://api.github.com/users/actions-user/gists{/gist_id}",
+        "starred_url": "https://api.github.com/users/actions-user/starred{/owner}{/repo}",
+        "subscriptions_url": "https://api.github.com/users/actions-user/subscriptions",
+        "organizations_url": "https://api.github.com/users/actions-user/orgs",
+        "repos_url": "https://api.github.com/users/actions-user/repos",
+        "events_url": "https://api.github.com/users/actions-user/events{/privacy}",
+        "received_events_url": "https://api.github.com/users/actions-user/received_events",
+        "type": "User",
+        "user_view_type": "public",
+        "site_admin": false
+      },
+      "parents": [
+        {
+          "sha": "d095dd22352f2e56743d14d416a6f7e8177d7b8b",
+          "url": "https://api.github.com/repos/yuma-seno/palm/commits/d095dd22352f2e56743d14d416a6f7e8177d7b8b",
+          "html_url": "https://github.com/yuma-seno/palm/commit/d095dd22352f2e56743d14d416a6f7e8177d7b8b"
+        }
+      ]
+    },
+    {
+      "sha": "39cd802669dade737c487afd9e7b49b195da31da",
+      "node_id": "C_kwDOWKToKdoAKDM5Y2Q4MDI2NjlkYWRlNzM3YzQ4N2FmZDllN2I0OWIxOTVkYTMxZGE",
+      "commit": {
+        "author": {
+          "name": "atomaton-engineer",
+          "email": "atomaton-engineer@users.noreply.github.com",
+          "date": "2026-12-12T17:20:24Z"
+        },
+        "committer": {
+          "name": "atomaton-engineer",
+          "email": "atomaton-engineer@users.noreply.github.com",
+          "date": "2026-12-12T17:20:24Z"
+        },
+        "message": "全画面の要求をやめる\n\n席に着いたあとの最初のタップで document.documentElement.requestFullscreen を\n呼んでいた。Android Chrome のアドレスバーが消える代わりに、この要求が画面の\nちらつきと、タップのたびに起きる望まない全画面化という違和感のある挙動を\n生んでいた。アドレスバーが消える利点はその代償に見合わない。\n\nsrc/fullscreen.ts と src/fullscreenOnce.ts、そのテスト、Table / SeatWait /\nDealer / SeatSelect の 4 画面からの呼び出しを削除する。ホーム画面に追加した\nときの standalone 表示（index.html の apple-mobile-web-app-* と\nmanifest.webmanifest の display）は requestFullscreen とは別の経路なので\nそのまま残す。",
+        "tree": {
+          "sha": "ccf825a7d067955458c866d23eb1e3f6d50072a8",
+          "url": "https://api.github.com/repos/yuma-seno/palm/git/trees/ccf825a7d067955458c866d23eb1e3f6d50072a8"
+        },
+        "url": "https://api.github.com/repos/yuma-seno/palm/git/commits/39cd802669dade737c487afd9e7b49b195da31da",
+        "comment_count": 0,
+        "verification": {
+          "verified": false,
+          "reason": "unsigned",
+          "signature": null,
+          "payload": null,
+          "verified_at": null
+        }
+      },
+      "url": "https://api.github.com/repos/yuma-seno/palm/commits/39cd802669dade737c487afd9e7b49b195da31da",
+      "html_url": "https://github.com/yuma-seno/palm/commit/39cd802669dade737c487afd9e7b49b195da31da",
+      "comments_url": "https://api.github.com/repos/yuma-seno/palm/commits/39cd802669dade737c487afd9e7b49b195da31da/comments",
+      "author": null,
+      "committer": null,
+      "parents": [
+        {
+          "sha": "d095dd22352f2e56743d14d416a6f7e8177d7b8b",
+          "url": "https://api.github.com/repos/yuma-seno/palm/commits/d095dd22352f2e56743d14d416a6f7e8177d7b8b",
+          "html_url": "https://github.com/yuma-seno/palm/commit/d095dd22352f2e56743d14d416a6f7e8177d7b8b"
+        }
+      ]
+    },
+    {
+      "sha": "ad4981afe3fc65674ee9c43198bd972229d4d174",
+      "node_id": "C_kwDOWKToKdoAKGFkNDk4MWFmZTNmYzY1Njc0ZWU5YzQzMTk4YmQ5NzIyMjlkNGQxNzQ",
+      "commit": {
+        "author": {
+          "name": "atomaton-designer",
+          "email": "atomaton-designer@users.noreply.github.com",
+          "date": "2026-12-12T17:25:19Z"
+        },
+        "committer": {
+          "name": "atomaton-designer",
+          "email": "atomaton-designer@users.noreply.github.com",
+          "date": "2026-12-12T17:25:19Z"
+        },
+        "message": "Issue #226 配牌の1フレームを修正: 伏せる前の表向きが描かれないようにする\n\nuseDealt が伏せた状態を effect で入れていたため、届いたカードが伏せ札になる前の\n1フレームだけ表向きに描かれていた。状態を描画の前に置く（useBeforePaint）。\n\nどの effect を使うかは countUp と同じ判断なので、src/ui/useBeforePaint.ts に\nまとめ、countUp と Board の両方がそれを使う。",
+        "tree": {
+          "sha": "d2753d38eeabda193d66baaea74433894e028916",
+          "url": "https://api.github.com/repos/yuma-seno/palm/git/trees/d2753d38eeabda193d66baaea74433894e028916"
+        },
+        "url": "https://api.github.com/repos/yuma-seno/palm/git/commits/ad4981afe3fc65674ee9c43198bd972229d4d174",
+        "comment_count": 0,
+        "verification": {
+          "verified": false,
+          "reason": "unsigned",
+          "signature": null,
+          "payload": null,
+          "verified_at": null
+        }
+      },
+      "url": "https://api.github.com/repos/yuma-seno/palm/commits/ad4981afe3fc65674ee9c43198bd972229d4d174",
+      "html_url": "https://github.com/yuma-seno/palm/commit/ad4981afe3fc65674ee9c43198bd972229d4d174",
+      "comments_url": "https://api.github.com/repos/yuma-seno/palm/commits/ad4981afe3fc65674ee9c43198bd972229d4d174/comments",
+      "author": null,
+      "committer": null,
+      "parents": [
+        {
+          "sha": "01634fb0a467813d01b51f81898798d12b9dabeb",
+          "url": "https://api.github.com/repos/yuma-seno/palm/commits/01634fb0a467813d01b51f81898798d12b9dabeb",
+          "html_url": "https://github.com/yuma-seno/palm/commit/01634fb0a467813d01b51f81898798d12b9dabeb"
+        }
+      ]
+    },
+    {
+      "sha": "516df57533c0b363fbb775087b8a2d71f7021921",
+      "node_id": "C_kwDOWKToKdoAKDUxNmRmNTc1MzNjMGIzNjNmYmI3NzUwODdiOGEyZDcxZjcwMjE5MjE",
+      "commit": {
+        "author": {
+          "name": "github-actions[bot]",
+          "email": "41898282+github-actions[bot]@users.noreply.github.com",
+          "date": "2026-12-12T17:25:36Z"
+        },
+        "committer": {
+          "name": "GitHub",
+          "email": "noreply@github.com",
+          "date": "2026-12-12T17:25:36Z"
+        },
+        "message": "Merge pull request #232 from yuma-seno/atomaton/issue-220\n\n全画面の要求をやめる",
+        "tree": {
+          "sha": "ccf825a7d067955458c866d23eb1e3f6d50072a8",
+          "url": "https://api.github.com/repos/yuma-seno/palm/git/trees/ccf825a7d067955458c866d23eb1e3f6d50072a8"
+        },
+        "url": "https://api.github.com/repos/yuma-seno/palm/git/commits/516df57533c0b363fbb775087b8a2d71f7021921",
+        "comment_count": 0,
+        "verification": {
+          "verified": true,
+          "reason": "valid",
+          "signature": "-----BEGIN PGP SIGNATURE-----\n\nwsFcBAABCAAQBQJrHYOQCRC1aQ7uu5UhlAAAjoAQAIOCH156zrfYxsq3BDIKfSnR\ns+nGjG77qgYKHPMUkccAAa3QGS0Zs9pTDVZqu+H+kAiDzik2N+1D3FnGx+WTXSKN\nV0yGLrPdFJshcGa1QUXchcd5uuPmcxxm0Uu4XR7ugeYPePLVHUjRbBRvV3xK0PqP\npBZXzVbxdEl6ilxM9Xvd+lH08xHkUhCbSxSR0fxedUal3Qj74ndFdCSWjS01Ik44\nTT9b/Mu+lUPo8azRQm46emcClAKkeEAX8Ukl6aGUllfmoHEqV2EQPJ/G55+jNAep\niOB6kI+bSEAmIQDjJcKqgcjYI17IvLzsBqkSdz7doExHRYOUf/2eIWlvHzol4m0G\neRybfYALFyTjwZjIkkwXq/Waf5Pc0w9aAnsMIr/2Vz8nDRB
+QNK5OUFlD7+pmMpsc\nnprnC7HwIiKpg3itpcFf1UtQ2h0q9a1QUFnV+dQH2P2kmep5n9cV5wd4C4dwBB1a\nJOvytL7Vgi8bvkBHdmY/8/4sYXZcWl3qvulNX5k2qmGyqdQof3+Y+gymEYmfDIWY\nBkU4vebkOK744oP3WNd0/YtjvoUbPRx4rXL2vttyKDsT4/o2sei0UtLpAuDNkciU\n+2qp2nPrQTlZ8+QZd0t6rBW8vzN9j3O63IXxVmKht1W/rtARjpnD0vUk0rVUBDyy\nmgiCgoISr0UY4mO4A6Hq\n=kBHW\n-----END PGP SIGNATURE-----\n",
+          "payload": "tree ccf825a7d067955458c866d23eb1e3f6d50072a8\nparent d095dd22352f2e56743d14d416a6f7e8177d7b8b\nparent 39cd802669dade737c487afd9e7b49b195da31da\nauthor github-actions[bot] <41898282+github-actions[bot]@users.noreply.github.com> 1797096336 +0000\ncommitter GitHub <noreply@github.com> 1797096336 +0000\n\nMerge pull request #232 from yuma-seno/atomaton/issue-220\n\n全画面の要求をやめる",
+          "verified_at": "2026-12-12T17:25:36Z"
+        }
+      },
+      "url": "https://api.github.com/repos/yuma-seno/palm/commits/516df57533c0b363fbb775087b8a2d71f7021921",
+      "html_url": "https://github.com/yuma-seno/palm/commit/516df57533c0b363fbb775087b8a2d71f7021921",
+      "comments_url": "https://api.github.com/repos/yuma-seno/palm/commits/516df57533c0b363fbb775087b8a2d71f7021921/comments",
+      "author": {
+        "login": "github-actions[bot]",
+        "id": 41898282,
+        "node_id": "MDM6Qm90NDE4OTgyODI=",
+        "avatar_url": "https://avatars.githubusercontent.com/in/15368?v=4",
+        "gravatar_id": "",
+        "url": "https://api.github.com/users/github-actions%5Bbot%5D",
+        "html_url": "https://github.com/apps/github-actions",
+        "followers_url": "https://api.github.com/users/github-actions%5Bbot%5D/followers",
+        "following_url": "https://api.github.com/users/github-actions%5Bbot%5D/following{/other_user}",
+        "gists_url": "https://api.github.com/users/github-actions%5Bbot%5D/gists{/gist_id}",
+        "starred_url": "https://api.github.com/users/github-actions%5Bbot%5D/starred{/owner}{/repo}",
+        "subscriptions_url": "https://api.github.com/users/github-actions%5Bbot%5D/subscriptions",
+        "organizations_url": "https://api.github.com/users/github-actions%5Bbot%5D/orgs",
+        "repos_url": "https://api.github.com/users/github-actions%5Bbot%5D/repos",
+        "events_url": "https://api.github.com/users/github-actions%5Bbot%5D/events{/privacy}",
+        "received_events_url": "https://api.github.com/users/github-actions%5Bbot%5D/received_events",
+        "type": "Bot",
+        "user_view_type": "public",
+        "site_admin": false
+      },
+      "committer": {
+        "login": "web-flow",
+        "id": 19864447,
+        "node_id": "MDQ6VXNlcjE5ODY0NDQ3",
+        "avatar_url": "https://avatars.githubusercontent.com/u/19864447?v=4",
+        "gravatar_id": "",
+        "url": "https://api.github.com/users/web-flow",
+        "html_url": "https://github.com/web-flow",
+        "followers_url": "https://api.github.com/users/web-flow/followers",
+        "following_url": "https://api.github.com/users/web-flow/following{/other_user}",
+        "gists_url": "https://api.github.com/users/web-flow/gists{/gist_id}",
+        "starred_url": "https://api.github.com/users/web-flow/starred{/owner}{/repo}",
+        "subscriptions_url": "https://api.github.com/users/web-flow/subscriptions",
+        "organizations_url": "https://api.github.com/users/web-flow/orgs",
+        "repos_url": "https://api.github.com/users/web-flow/repos",
+        "events_url": "https://api.github.com/users/web-flow/events{/privacy}",
+        "received_events_url": "https://api.github.com/users/web-flow/received_events",
+        "type": "User",
+        "user_view_type": "public",
+        "site_admin": false
+      },
+      "parents": [
+        {
+          "sha": "d095dd22352f2e56743d14d416a6f7e8177d7b8b",
+          "url": "https://api.github.com/repos/yuma-seno/palm/commits/d095dd22352f2e56743d14d416a6f7e8177d7b8b",
+          "html_url": "https://github.com/yuma-seno/palm/commit/d095dd22352f2e56743d14d416a6f7e8177d7b8b"
+        },
+        {
+          "sha": "39cd802669dade737c487afd9e7b49b195da31da",
+          "url": "https://api.github.com/repos/yuma-seno/palm/commits/39cd802669dade737c487afd9e7b49b195da31da",
+          "html_url": "https://github.com/yuma-seno/palm/commit/39cd802669dade737c487afd9e7b49b195da31da"
+        }
+      ]
+    },
+    {
+      "sha": "06416a5dc04d9c1e7fabeb1129dc9eb03b7b70af",
+      "node_id": "C_kwDOWKToKdoAKDA2NDE2YTVkYzA0ZDljMWU3ZmFiZWIxMTI5ZGM5ZWIwM2I3YjcwYWY",
+      "commit": {
+        "author": {
+          "name": "github-actions[bot]",
+          "email": "41898282+github-actions[bot]@users.noreply.github.com",
+          "date": "2026-12-12T17:28:28Z"
+        },
+        "committer": {
+          "name": "GitHub",
+          "email": "noreply@github.com",
+          "date": "2026-12-12T17:28:28Z"
+        },
+        "message": "Merge pull request #229 from yuma-seno/atomaton/issue-226\n\nIssue #226 演出の強化: ボードのオープン、チップ移動のカウントアップ、勝者の花吹雪",
+        "tree": {
+          "sha": "9cbe91d366e8fbddcfbba35c8b6c708d5f6944ad",
+          "url": "https://api.github.com/repos/yuma-seno/palm/git/trees/9cbe91d366e8fbddcfbba35c8b6c708d5f6944ad"
+        },
+        "url": "https://api.github.com/repos/yuma-seno/palm/git/commits/06416a5dc04d9c1e7fabeb1129dc9eb03b7b70af",
+        "comment_count": 0,
+        "verification": {
+          "verified": true,
+          "reason": "valid",
+          "signature": "-----BEGIN PGP SIGNATURE-----\n\nwsFcBAABCAAQBQJrHYQ8CRC1aQ7uu5UhlAAAGR8QAFKyXZ29xnWeGavt92q9g0cB\nejynib3ynPw1QSbf3zbE6cGnvU85dUGYo7plA70CLtraHqCShNCC12BF/J+4OS3S\nLw+bs/tRyGEeO38TCKsoUpj5bG45KZdhiVraKcjb1U7kGnOeIkjyw3hH28LoNYEP\nIOY2kUELTR2276M/vg6DfA5vCTxZXNcZwhkRGhY/7GDu7bt7AzRWtzsdxjR6AW9e\n3IZ7uENvHtDmRdWXr4f9aF7Z0Eglrom+iFXQ9pDH1+DcCCmYnCUSEgRiS66TssPE\nFiEIOkkR8K23Fjtvh2yWwI5ShuR5wJU3sTIhw4e1FCtZUMA7Yan79p8aTTbEESfU\nC3SFEOk+1mnNw8hY2tUzZkqx4gwkjdCydHSv/35DJ5qKhww
+/nNbvaUMOJhvzIdhA\nigxH27QixOSF4LfgSls37MQcExdcuvoTbnaLEkDeSHszL6gic0KHZHjHZywoss8K\n0G/LA9bPG9cMauwUHI+ujnD06xVnRsJvJy/xCv1W1z0A3zbjAY74mk1ORpIczv4K\ngsZVinIuoxNjFxL1TJLLYVjSC5blLR6nBzELqJQvNEN0ABEd2stmglpmtbLRxIEK\ng6n9AQtR8iMYO5eE3HqO0BMicfttPXyS/xnQxVqnOSWXNndAI8ceOi7JnKwd+GiH\nmwCSlozYt0mYwyUVPTjI\n=KU8A\n-----END PGP SIGNATURE-----\n",
+          "payload": "tree 9cbe91d366e8fbddcfbba35c8b6c708d5f6944ad\nparent 516df57533c0b363fbb775087b8a2d71f7021921\nparent ad4981afe3fc65674ee9c43198bd972229d4d174\nauthor github-actions[bot] <41898282+github-actions[bot]@users.noreply.github.com> 1797096508 +0000\ncommitter GitHub <noreply@github.com> 1797096508 +0000\n\nMerge pull request #229 from yuma-seno/atomaton/issue-226\n\nIssue #226 演出の強化: ボードのオープン、チップ移動のカウントアップ、勝者の花吹雪",
+          "verified_at": "2026-12-12T17:28:29Z"
+        }
+      },
+      "url": "https://api.github.com/repos/yuma-seno/palm/commits/06416a5dc04d9c1e7fabeb1129dc9eb03b7b70af",
+      "html_url": "https://github.com/yuma-seno/palm/commit/06416a5dc04d9c1e7fabeb1129dc9eb03b7b70af",
+      "comments_url": "https://api.github.com/repos/yuma-seno/palm/commits/06416a5dc04d9c1e7fabeb1129dc9eb03b7b70af/comments",
+      "author": {
+        "login": "github-actions[bot]",
+        "id": 41898282,
+        "node_id": "MDM6Qm90NDE4OTgyODI=",
+        "avatar_url": "https://avatars.githubusercontent.com/in/15368?v=4",
+        "gravatar_id": "",
+        "url": "https://api.github.com/users/github-actions%5Bbot%5D",
+        "html_url": "https://github.com/apps/github-actions",
+        "followers_url": "https://api.github.com/users/github-actions%5Bbot%5D/followers",
+        "following_url": "https://api.github.com/users/github-actions%5Bbot%5D/following{/other_user}",
+        "gists_url": "https://api.github.com/users/github-actions%5Bbot%5D/gists{/gist_id}",
+        "starred_url": "https://api.github.com/users/github-actions%5Bbot%5D/starred{/owner}{/repo}",
+        "subscriptions_url": "https://api.github.com/users/github-actions%5Bbot%5D/subscriptions",
+        "organizations_url": "https://api.github.com/users/github-actions%5Bbot%5D/orgs",
+        "repos_url": "https://api.github.com/users/github-actions%5Bbot%5D/repos",
+        "events_url": "https://api.github.com/users/github-actions%5Bbot%5D/events{/privacy}",
+        "received_events_url": "https://api.github.com/users/github-actions%5Bbot%5D/received_events",
+        "type": "Bot",
+        "user_view_type": "public",
+        "site_admin": false
+      },
+      "committer": {
+        "login": "web-flow",
+        "id": 19864447,
+        "node_id": "MDQ6VXNlcjE5ODY0NDQ3",
+        "avatar_url": "https://avatars.githubusercontent.com/u/19864447?v=4",
+        "gravatar_id": "",
+        "url": "https://api.github.com/users/web-flow",
+        "html_url": "https://github.com/web-flow",
+        "followers_url": "https://api.github.com/users/web-flow/followers",
+        "following_url": "https://api.github.com/users/web-flow/following{/other_user}",
+        "gists_url": "https://api.github.com/users/web-flow/gists{/gist_id}",
+        "starred_url": "https://api.github.com/users/web-flow/starred{/owner}{/repo}",
+        "subscriptions_url": "https://api.github.com/users/web-flow/subscriptions",
+        "organizations_url": "https://api.github.com/users/web-flow/orgs",
+        "repos_url": "https://api.github.com/users/web-flow/repos",
+        "events_url": "https://api.github.com/users/web-flow/events{/privacy}",
+        "received_events_url": "https://api.github.com/users/web-flow/received_events",
+        "type": "User",
+        "user_view_type": "public",
+        "site_admin": false
+      },
+      "parents": [
+        {
+          "sha": "516df57533c0b363fbb775087b8a2d71f7021921",
+          "url": "https://api.github.com/repos/yuma-seno/palm/commits/516df57533c0b363fbb775087b8a2d71f7021921",
+          "html_url": "https://github.com/yuma-seno/palm/commit/516df57533c0b363fbb775087b8a2d71f7021921"
+        },
+        {
+          "sha": "ad4981afe3fc65674ee9c43198bd972229d4d174",
+          "url": "https://api.github.com/repos/yuma-seno/palm/commits/ad4981afe3fc65674ee9c43198bd972229d4d174",
+          "html_url": "https://github.com/yuma-seno/palm/commit/ad4981afe3fc65674ee9c43198bd972229d4d174"
+        }
+      ]
+    },
+    {
+      "sha": "e3578c66768323d7cfe98edbaa8a91bd8d824a28",
+      "node_id": "C_kwDOWKToKdoAKGUzNTc4YzY2NzY4MzIzZDdjZmU5OGVkYmFhOGE5MWJkOGQ4MjRhMjg",
+      "commit": {
+        "author": {
+          "name": "atomaton-engineer",
+          "email": "atomaton-engineer@users.noreply.github.com",
+          "date": "2026-12-12T17:42:32Z"
+        },
+        "committer": {
+          "name": "atomaton-engineer",
+          "email": "atomaton-engineer@users.noreply.github.com",
+          "date": "2026-12-12T17:42:32Z"
+        },
+        "message": "レイズシートの目盛りをベットとレイズで切り替える\n\nコール額が無いベット場面はポット比（1/2 ポット基準）のまま、コール額が\nあるレイズ場面は現在のサイズ（currentBet）に対する比（3 倍基準）に\n切り替える。どちらの場面も最後の目盛りが幅の 7 割で、そこから右は\nオールインまでという形は共通にした。\n\n#199 でシートをポット比に一本化したときに、#85/#88 が持っていた場面別の\n基準が落ちていた（issue #235）。額の意味は変えない: シートが確定するのは\nそのラウンドの合計額で、合法性はエンジンのまま。\n\n確定ボタンと行ボタンも場面の語彙（ベット / レイズ）に合わせ、シートの\n読み出しは分母の名前（ポット比 / サイズ比）を出す。",
+        "tree": {
+          "sha": "b8ea1560d54a42c0b15779db465d5688c39282c4",
+          "url": "https://api.github.com/repos/yuma-seno/palm/git/trees/b8ea1560d54a42c0b15779db465d5688c39282c4"
+        },
+        "url": "https://api.github.com/repos/yuma-seno/palm/git/commits/e3578c66768323d7cfe98edbaa8a91bd8d824a28",
+        "comment_count": 0,
+        "verification": {
+          "verified": false,
+          "reason": "unsigned",
+          "signature": null,
+          "payload": null,
+          "verified_at": null
+        }
+      },
+      "url": "https://api.github.com/repos/yuma-seno/palm/commits/e3578c66768323d7cfe98edbaa8a91bd8d824a28",
+      "html_url": "https://github.com/yuma-seno/palm/commit/e3578c66768323d7cfe98edbaa8a91bd8d824a28",
+      "comments_url": "https://api.github.com/repos/yuma-seno/palm/commits/e3578c66768323d7cfe98edbaa8a91bd8d824a28/comments",
+      "author": null,
+      "committer": null,
+      "parents": [
+        {
+          "sha": "06416a5dc04d9c1e7fabeb1129dc9eb03b7b70af",
+          "url": "https://api.github.com/repos/yuma-seno/palm/commits/06416a5dc04d9c1e7fabeb1129dc9eb03b7b70af",
+          "html_url": "https://github.com/yuma-seno/palm/commit/06416a5dc04d9c1e7fabeb1129dc9eb03b7b70af"
+        }
+      ]
+    },
+    {
+      "sha": "df19f83c61c37913b16d8ec9f30a5c989a13b415",
+      "node_id": "C_kwDOWKToKdoAKGRmMTlmODNjNjFjMzc5MTNiMTZkOGVjOWYzMGE1Yzk4OWExM2I0MTU",
+      "commit": {
+        "author": {
+          "name": "github-actions[bot]",
+          "email": "41898282+github-actions[bot]@users.noreply.github.com",
+          "date": "2026-12-12T17:48:01Z"
+        },
+        "committer": {
+          "name": "GitHub",
+          "email": "noreply@github.com",
+          "date": "2026-12-12T17:48:01Z"
+        },
+        "message": "Merge pull request #239 from yuma-seno/atomaton/issue-235\n\nレイズシートの目盛りをベット（ポット比）とレイズ（現在のサイズ比）で切り替える",
+        "tree": {
+          "sha": "b8ea1560d54a42c0b15779db465d5688c39282c4",
+          "url": "https://api.github.com/repos/yuma-seno/palm/git/trees/b8ea1560d54a42c0b15779db465d5688c39282c4"
+        },
+        "url": "https://api.github.com/repos/yuma-seno/palm/git/commits/df19f83c61c37913b16d8ec9f30a5c989a13b415",
+        "comment_count": 0,
+        "verification": {
+          "verified": true,
+          "reason": "valid",
+          "signature": "-----BEGIN PGP SIGNATURE-----\n\nwsFcBAABCAAQBQJrHYjRCRC1aQ7uu5UhlAAAth0QAFuvYemigbnKLHQR+cxJIVju\n643ziU9U3emsA74dnsBbEFmld2WcC8IKU0ya5yfrhiWKTYc30/YaneHSh4uyxU0O\nT4YloXY47oeUExW6RMyX0uyGTXpbfJxuJhYiChgn6UM0MowdWAqvRNMGFsQ6S9of\n5GMx6rY2P4Gxf1dO12thlr8q75i1IGthqba8swkLo07ikCfeWUQ0rXhWHR56fzst\ndenq4rvhsOrS22+cJL3XPmdEwmeO5NAbzqJNlj4JGVMjO3CihLbS+zwCRThHRfwG\njPm19BQO0oUrkcj1f/OXJuS0P/Sumn/qTDqL0wCs1i4DOPrAfXiK2S/XKPpXctmK\nniB6MfswiBH0edi2HVPnYhBp5a1CAv578US5koSDqubuRvc
+vEI49frLOITRtE0zp\nP96USAb0mFVOUGQPeXDjd+NoEXQ3cYUrKYaLCl2efrRUH+53QA07V+caJ4mIHC7y\ngUz2BUwRXPDS7zez6WOrSkz3TBSxel4SrhXdFj9LA+ao/3qzP9X7LbHSiqVmc9Cp\nwJ40fmgi6bLiYakAuLcyOhO7S5wnfuSrvcNoNFAGRS89+zNiFtjH6QSdLkzzN2RE\ny4vKkQ+zWJsRsrDkPA3Dr6TtDXEOORmC203keBhZQ1FDFvSDseNWD+BlVNLPanr6\nWhO1CqVHJ5QHfDOQmA1O\n=7q+e\n-----END PGP SIGNATURE-----\n",
+          "payload": "tree b8ea1560d54a42c0b15779db465d5688c39282c4\nparent 06416a5dc04d9c1e7fabeb1129dc9eb03b7b70af\nparent e3578c66768323d7cfe98edbaa8a91bd8d824a28\nauthor github-actions[bot] <41898282+github-actions[bot]@users.noreply.github.com> 1797097681 +0000\ncommitter GitHub <noreply@github.com> 1797097681 +0000\n\nMerge pull request #239 from yuma-seno/atomaton/issue-235\n\nレイズシートの目盛りをベット（ポット比）とレイズ（現在のサイズ比）で切り替える",
+          "verified_at": "2026-12-12T17:48:02Z"
+        }
+      },
+      "url": "https://api.github.com/repos/yuma-seno/palm/commits/df19f83c61c37913b16d8ec9f30a5c989a13b415",
+      "html_url": "https://github.com/yuma-seno/palm/commit/df19f83c61c37913b16d8ec9f30a5c989a13b415",
+      "comments_url": "https://api.github.com/repos/yuma-seno/palm/commits/df19f83c61c37913b16d8ec9f30a5c989a13b415/comments",
+      "author": {
+        "login": "github-actions[bot]",
+        "id": 41898282,
+        "node_id": "MDM6Qm90NDE4OTgyODI=",
+        "avatar_url": "https://avatars.githubusercontent.com/in/15368?v=4",
+        "gravatar_id": "",
+        "url": "https://api.github.com/users/github-actions%5Bbot%5D",
+        "html_url": "https://github.com/apps/github-actions",
+        "followers_url": "https://api.github.com/users/github-actions%5Bbot%5D/followers",
+        "following_url": "https://api.github.com/users/github-actions%5Bbot%5D/following{/other_user}",
+        "gists_url": "https://api.github.com/users/github-actions%5Bbot%5D/gists{/gist_id}",
+        "starred_url": "https://api.github.com/users/github-actions%5Bbot%5D/starred{/owner}{/repo}",
+        "subscriptions_url": "https://api.github.com/users/github-actions%5Bbot%5D/subscriptions",
+        "organizations_url": "https://api.github.com/users/github-actions%5Bbot%5D/orgs",
+        "repos_url": "https://api.github.com/users/github-actions%5Bbot%5D/repos",
+        "events_url": "https://api.github.com/users/github-actions%5Bbot%5D/events{/privacy}",
+        "received_events_url": "https://api.github.com/users/github-actions%5Bbot%5D/received_events",
+        "type": "Bot",
+        "user_view_type": "public",
+        "site_admin": false
+      },
+      "committer": {
+        "login": "web-flow",
+        "id": 19864447,
+        "node_id": "MDQ6VXNlcjE5ODY0NDQ3",
+        "avatar_url": "https://avatars.githubusercontent.com/u/19864447?v=4",
+        "gravatar_id": "",
+        "url": "https://api.github.com/users/web-flow",
+        "html_url": "https://github.com/web-flow",
+        "followers_url": "https://api.github.com/users/web-flow/followers",
+        "following_url": "https://api.github.com/users/web-flow/following{/other_user}",
+        "gists_url": "https://api.github.com/users/web-flow/gists{/gist_id}",
+        "starred_url": "https://api.github.com/users/web-flow/starred{/owner}{/repo}",
+        "subscriptions_url": "https://api.github.com/users/web-flow/subscriptions",
+        "organizations_url": "https://api.github.com/users/web-flow/orgs",
+        "repos_url": "https://api.github.com/users/web-flow/repos",
+        "events_url": "https://api.github.com/users/web-flow/events{/privacy}",
+        "received_events_url": "https://api.github.com/users/web-flow/received_events",
+        "type": "User",
+        "user_view_type": "public",
+        "site_admin": false
+      },
+      "parents": [
+        {
+          "sha": "06416a5dc04d9c1e7fabeb1129dc9eb03b7b70af",
+          "url": "https://api.github.com/repos/yuma-seno/palm/commits/06416a5dc04d9c1e7fabeb1129dc9eb03b7b70af",
+          "html_url": "https://github.com/yuma-seno/palm/commit/06416a5dc04d9c1e7fabeb1129dc9eb03b7b70af"
+        },
+        {
+          "sha": "e3578c66768323d7cfe98edbaa8a91bd8d824a28",
+          "url": "https://api.github.com/repos/yuma-seno/palm/commits/e3578c66768323d7cfe98edbaa8a91bd8d824a28",
+          "html_url": "https://github.com/yuma-seno/palm/commit/e3578c66768323d7cfe98edbaa8a91bd8d824a28"
+        }
+      ]
+    }
+  ],
+  "files": [
+    {
+      "sha": "59a4201c52fa5752e6ac6b3b386fd1b11767bd96",
+      "filename": "README.md",
+      "status": "modified",
+      "additions": 5,
+      "deletions": 5,
+      "changes": 10,
+      "blob_url": "https://github.com/yuma-seno/palm/blob/df19f83c61c37913b16d8ec9f30a5c989a13b415/README.md",
+      "raw_url": "https://github.com/yuma-seno/palm/raw/df19f83c61c37913b16d8ec9f30a5c989a13b415/README.md",
+      "contents_url": "https://api.github.com/repos/yuma-seno/palm/contents/README.md?ref=df19f83c61c37913b16d8ec9f30a5c989a13b415",
+      "patch": "@@ -66,14 +66,14 @@ npm run dev        # http://localhost:5173/\n | --- | --- |\n | 手札を押さえる | めくる。離すと戻る（160ms、札の上辺を軸に倒れる）。めくっているあいだ、役の確率が手札の左に出る |\n | フォールド / コール（チェック）を押す | そのまま送る。確認はありません |\n-| レイズを押す | レイズシートが下から上がる |\n-| 目盛りを横に払う | 額が動く。左端が最小レイズ、1/2 ポット（基準）が初期位置、2 ポットが幅の 7 割、右端がオールイン |\n+| ベット / レイズを押す | シートが下から上がる。コール額が無ければベット、あればレイズ |\n+| 目盛りを横に払う | 額が動く。左端が最小レイズ、基準（ベットは 1/2 ポット、レイズは現在のサイズの 3 倍）が初期位置、最後の目盛りが幅の 7 割、右端がオールイン |\n | −5 / −1 / +1 / +5 を押す | 額をチップ単位で刻む。最小レイズより下、オ
+ールインより上へは行きません |\n-| レイズ / 戻るを押す | その額を送る／シートを閉じる |\n+| ベット / レイズ / 戻るを押す | その額を送る／シートを閉じる |\n \n 卓そのものはドラッグを受けません。額を運ぶ操作も確定ラインもなく、指を離した場所で何かが決まることはありません（issue #121）。\n \n-レイズの額は `src/table/raise.ts` が持ちます。目盛りはポット比で、1/3・1/2（基準・初期位置）・1・1.5・2 ポットを並べ、2 ポットが幅の 7 割、そこから右はオールインまでのびます（`stepPosition` が位置、`raiseAmount` がその位置の額、`raiseReference` が基準）。割合はコール後のポット（中央のチップ＋コール額）に対する額で、最小レイズとスタック上限はそのまま守るので、割合がそこへ届かない場面では額がその端に留まり、浅いスタックではバー全体が最小レイズからオールインに縮みます。ポット比は`基準 750・ポット比 0.5`のようにシートに出すので、目盛りの数字を読まなくても意図
+した額かどうか分かります。\n+レイズの額は `src/table/raise.ts` が持ちます。目盛りは場面で 2 種類あり、どちらも最後の目盛りが幅の 7 割で、そこから右はオールインまでのびます（`stepPosition` が位置、`raiseAmount` がその位置の額、`raiseReference` が基準）。コール額が 0 のベット場面はポット比で、1/3・1/2（基準・初期位置）・1・1.5・2 ポットを並べます。コール額があるレイズ場面は「現在のサイズ」(`currentBet`) に対する比で、min（最小レイズ、左端）・2・3（基準・初期位置）・4・5 倍を並べます。額はどちらもそのラウンドで自分が置く合計額（ワイヤの `bet`）なので、500 に対する 3 倍のレイズは 1,500 です（500 を上乗せした 1,000 ではありません）。最小レイズとスタック上限はそのまま守るので、倍数がそこへ届かない場面では額がその端に留まり、浅いスタックではバー全体が最小レイズからオールインに縮みます。シートは `基準 750・ポット比 0.5` と `基準 1,5
+00・サイズ比 3` のように分母の名前つきで出すので、目盛りの数字を読まなくても意図した額かどうか分かります。\n \n 押したことは振動と音（`src/haptics.ts` / `src/sound.ts`）で返します。触覚は補助で、iOS では鳴りません。画面はルームから返ってきた state で書き換わるので、押した瞬間に手元で額が動くことはありません。\n \n@@ -191,7 +191,7 @@ Worker は検証に通ったリクエストへ `X-User-Id` ヘッダを付けて\n \n ### 開発用ギャラリー\n \n-`npm run dev` のあと `/dev/?s=05` を開くと、固定のデータで 1 画面ずつ出せます。使えるのは `01`・`01m`・`03`〜`09e`・`11`・`12`〜`12f`・`dealer`・`dealer-wait`・`dealer-reveal` で、`01m` はログイン後のトップ、`12` は成績（ハンドあり）、`12i` は i で開くシート、`12e` はその 0 ハンドの表示、`12f` は成績の読み込みに失敗した
+表示、`11` は対局後のアカウント誘導、`04a` は席を選ぶ画面、`04b` はBB待ちの着席待ち、`05` は対局画面（`06` は自分の番、`06n` はコール額 0 でチェックできる状態、`05a` は離席中の表示、`05f` はフォールドしたあと、`05m` は席の移動のシート、`05p` は移動を保留している対局画面、`05k` は離席を押せる対局画面、`05x` は飛んだ席の対局画面）、`07` は手札をめくったところ（`07s` はリバーでストレートフラッシュ）、`08` はレイズシート、`09a` は離席したままハンドが終わったショーダウン、`09c` はショーダウンの退出確認中、`09d` はディーラー付きの部屋のショーダウン（次のハンドを待つバーが出ない）、`09x` は飛んだ席のショーダウンです。`04c`・`04w` は退出の確認中（`04w` はゲストが対局中に出るときの一文つき）、`04d`・`05r`・`09e` はディーラーのアカウントが席に着いている画面（着席待ちの「配る」、場を開くの待ち、ショーダウンの「次のハンドを配る」）、`04e` はディー
+ラーのいないルームの着席待ちで最初のハンドの「配る」が出ている画面、`04f` は退出や離席で 1 人だけになった着席待ち、`04g` はその画面の離席中の席（リングの下が「復席」）、`04x` はその画面の飛んだ席（リバイするか抜けるか）、`dealer`・`dealer-wait`・`dealer-reveal` はディーラー画面の 3 状態（配ったあと、参加コードを出しているところ、場を開くの待ち）で、こちらは窓を横向きにすると出ます。開発ビルドにだけ入り、`vite build` の成果物には入りません。デザインのモックと同じセーフエリア（上 59px / 下 34px）を当ててあるので、スクリーンショットの比較に使えます。\n+`npm run dev` のあと `/dev/?s=05` を開くと、固定のデータで 1 画面ずつ出せます。使えるのは `01`・`01m`・`03`〜`09e`・`11`・`12`〜`12f`・`dealer`・`dealer-wait`・`dealer-reveal` で、`01m` はログイン後のトップ、`12` は成績（ハンドあり）、`12i
+` は i で開くシート、`12e` はその 0 ハンドの表示、`12f` は成績の読み込みに失敗した表示、`11` は対局後のアカウント誘導、`04a` は席を選ぶ画面、`04b` はBB待ちの着席待ち、`05` は対局画面（`06` は自分の番、`06n` はコール額 0 でチェックできる状態、`05a` は離席中の表示、`05f` はフォールドしたあと、`05m` は席の移動のシート、`05p` は移動を保留している対局画面、`05k` は離席を押せる対局画面、`05x` は飛んだ席の対局画面）、`07` は手札をめくったところ（`07s` はリバーでストレートフラッシュ）、`08` はレイズシート（`08n` はコール額 0 のベットシート）、`09a` は離席したままハンドが終わったショーダウン、`09c` はショーダウンの退出確認中、`09d` はディーラー付きの部屋のショーダウン（次のハンドを待つバーが出ない）、`09x` は飛んだ席のショーダウンです。`04c`・`04w` は退出の確認中（`04w` はゲストが対局中に出るときの一文つき）、`04d`・`05r`・`0
+9e` はディーラーのアカウントが席に着いている画面（着席待ちの「配る」、場を開くの待ち、ショーダウンの「次のハンドを配る」）、`04e` はディーラーのいないルームの着席待ちで最初のハンドの「配る」が出ている画面、`04f` は退出や離席で 1 人だけになった着席待ち、`04g` はその画面の離席中の席（リングの下が「復席」）、`04x` はその画面の飛んだ席（リバイするか抜けるか）、`dealer`・`dealer-wait`・`dealer-reveal` はディーラー画面の 3 状態（配ったあと、参加コードを出しているところ、場を開くの待ち）で、こちらは窓を横向きにすると出ます。開発ビルドにだけ入り、`vite build` の成果物には入りません。デザインのモックと同じセーフエリア（上 59px / 下 34px）を当ててあるので、スクリーンショットの比較に使えます。\n \n ### オフライン\n "
+    },
+    {
+      "sha": "b446906e27babde9cc7526d11ade5246b55b766b",
+      "filename": "src/app.css",
+      "status": "modified",
+      "additions": 41,
+      "deletions": 0,
+      "changes": 41,
+      "blob_url": "https://github.com/yuma-seno/palm/blob/df19f83c61c37913b16d8ec9f30a5c989a13b415/src%2Fapp.css",
+      "raw_url": "https://github.com/yuma-seno/palm/raw/df19f83c61c37913b16d8ec9f30a5c989a13b415/src%2Fapp.css",
+      "contents_url": "https://api.github.com/repos/yuma-seno/palm/contents/src%2Fapp.css?ref=df19f83c61c37913b16d8ec9f30a5c989a13b415",
+      "patch": "@@ -222,6 +222,47 @@ button {\n   }\n }\n \n+/* ボード (issue #226): a street's cards are laid on the table one at a time. The\n+   card comes down from just above the row — a card's own height and 24 of air,\n+   which is the same drop at 140px on the dealer's board and at 62 on a phone —\n+   and is paper rather than a hole by the time it is half way down. It is face\n+   down when it lands; the turn that follows is `flipStyle`'s. */\n+@keyframes board-deal {\n+  from {\n+    opac
+ity: 0;\n+    transform: translateY(calc(-100% - 24px)) scale(0.94);\n+  }\n+  55% {\n+    opacity: 1;\n+  }\n+}\n+\n+/* 花吹雪 (issue #226): a petal falls the whole height of the glass, so it passes\n+   the screen rather than landing on it, and drifts across the width on the way —\n+   out one way by the middle of the fall and back the other by the end, which is\n+   what tells two petals apart. The spin is the petal's own, so no two of them\n+   turn together. */\n+@keyframes petal {\n+  0% {\n+
+    opacity: 0;\n+    transform: translate3d(0, -14vh, 0) rotate(var(--spin));\n+  }\n+  10% {\n+    opacity: var(--o);\n+  }\n+  55% {\n+    opacity: var(--o);\n+    transform: translate3d(var(--drift), 46vh, 0) rotate(calc(var(--spin) + 190deg));\n+  }\n+  88% {\n+    opacity: var(--o);\n+  }\n+  100% {\n+    opacity: 0;\n+    transform: translate3d(calc(var(--drift) * -0.6), 112vh, 0) rotate(calc(var(--spin) + 400deg));\n+  }\n+}\n+\n @media (prefers-reduced-motion: reduce) {\n   *,\n   *::be
+fore,"
+    },
+    {
+      "sha": "26697e5197ee891b21b86fc1d384478dd9d2ecef",
+      "filename": "src/dev/Gallery.tsx",
+      "status": "modified",
+      "additions": 108,
+      "deletions": 7,
+      "changes": 115,
+      "blob_url": "https://github.com/yuma-seno/palm/blob/df19f83c61c37913b16d8ec9f30a5c989a13b415/src%2Fdev%2FGallery.tsx",
+      "raw_url": "https://github.com/yuma-seno/palm/raw/df19f83c61c37913b16d8ec9f30a5c989a13b415/src%2Fdev%2FGallery.tsx",
+      "contents_url": "https://api.github.com/repos/yuma-seno/palm/contents/src%2Fdev%2FGallery.tsx?ref=df19f83c61c37913b16d8ec9f30a5c989a13b415",
+      "patch": "@@ -1,4 +1,4 @@\n-import { useEffect, type ReactNode } from 'react'\n+import { useEffect, useState, type ReactNode } from 'react'\n import { AfterGame } from '../screens/AfterGame'\n import { Create } from '../screens/Create'\n import { Home } from '../screens/Home'\n@@ -20,10 +20,11 @@ import type { PlayerStats } from '../../game/stats'\n  *\n  * 07 is the hand lifted: the pair turned over, the odds panel in the room that\n  * opens beside it, and the felt above dimmed. `07s` is
+ 07 on a river that made a\n- * straight flush, which is the longest row the odds panel has to draw. 08 is the\n- * raise sheet, opened by its own prop (`raise`), so the gallery shows it\n- * without the sheet having to be swiped open. `06n` is 06 with nothing to call,\n- * which is the only state where the action row offers a check.\n+ * straight flush, which is the longest row the odds panel has to draw. 08 and 08n\n+ * are the sheet the row's third button opens, on a street with a bet to rais
+e and\n+ * on one with nothing bet yet — opened by its own prop (`raise`), so the gallery\n+ * shows it without the sheet having to be swiped open. `06n` is 06 with nothing\n+ * to call, which is the only state where the action row offers a check.\n  *\n  * 04a is the seat chooser, before anybody has sat down; 04 is the wait after it,\n  * with the ring's own seat marked. 05a is the seat that has stepped away: the\n@@ -248,6 +249,33 @@ const none: PlayerStats = {\n   won: { numerator: 0, denomin
+ator: 0 },\n }\n \n+/**\n+ * Dev only: a screen whose state changes under it, so a motion can be watched\n+ * without a room to play it in (issue #226). The steps are the snapshots the\n+ * room would send — a street opening, a call going in — one every `every` ms,\n+ * looping, because the thing being looked at is the change and not the state.\n+ *\n+ * The steps have to keep their type: a `Dealer` at index 2 is the same component\n+ * instance as the `Dealer` at index 1, so its board sees the 
+cards arrive rather\n+ * than being mounted with them already out (which is the one case that does not\n+ * animate: a screen opened mid-street draws its cards where they lie).\n+ */\n+function Playing({ steps, every }: { steps: ReactNode[]; every: number }) {\n+  const [step, setStep] = useState(0)\n+  useEffect(() => {\n+    const timer = window.setInterval(() => setStep((at) => (at + 1) % steps.length), every)\n+    return () => window.clearInterval(timer)\n+  }, [steps.length, every])\n+  re
+turn steps[step] ?? null\n+}\n+\n+/** The flop the dealer's board opens on, so the frames below share one street. */\n+const flop = [\n+  { rank: 12, suit: 's' as const },\n+  { rank: 9, suit: 'h' as const },\n+  { rank: 3, suit: 'h' as const },\n+]\n+\n const screens: Record<string, ReactNode> = {\n   '01': <Home busy={false} error={null} onContinue={noop} onJoin={noop} />,\n   '01m': <Me stats={played} onCreate={noop} onJoin={noop} onStats={noop} />,\n@@ -487,9 +515,19 @@ const screens: Record
+<string, ReactNode> = {\n       {...dealerMoves}\n     />\n   ),\n-  // 08 is the raise sheet: the one drag the design keeps, at the reference the\n-  // thumb starts on.\n+  // 08 is the raise sheet with something to call: the one drag the design keeps,\n+  // at the reference the thumb starts on, three times the size being raised.\n   '08': <Table state={{ ...idle, isTurn: true }} raise onAction={noop} {...dealerMoves} />,\n+  // 08n is the same sheet on a street nobody has bet yet: the track 
+counts the\n+  // pot instead of the size, and the button confirms a bet (issue 235).\n+  '08n': (\n+    <Table\n+      state={{ ...idle, isTurn: true, bet: 0, currentBet: 0, callAmount: 0, minBet: 10 }}\n+      raise\n+      onAction={noop}\n+      {...dealerMoves}\n+    />\n+  ),\n   // 09 is the winner's screen of a hand the showdown decided: the next hand is\n   // this seat's to start, so the deal is under the result and no bar runs — the\n   // room leaves the hand standing rather than dea
+ling over it.\n@@ -538,6 +576,69 @@ const screens: Record<string, ReactNode> = {\n       onLeave={noop}\n     />\n   ),\n+  // 配る / 場を開く with the cards actually arriving (issue #226): the dealer's\n+  // board is given the flop, then the turn, then the river, and each street is\n+  // laid one card at a time and turned over in order. The pot counts up with the\n+  // chips that went into it.\n+  'dealer-play': (\n+    <Playing\n+      every={2000}\n+      steps={[\n+        <Dealer\n+          c
+ode=\"7QF2\"\n+          state={{ ...board, phase: 'preflop', community: [], pot: 300, awaitingReveal: true }}\n+          connection=\"open\"\n+          error={null}\n+          onDeal={noop}\n+          onReveal={noop}\n+          onLeave={noop}\n+        />,\n+        <Dealer\n+          code=\"7QF2\"\n+          state={{ ...board, phase: 'flop', community: [...flop], pot: 1200 }}\n+          connection=\"open\"\n+          error={null}\n+          onDeal={noop}\n+          onReveal={noop}\n
++          onLeave={noop}\n+        />,\n+        <Dealer\n+          code=\"7QF2\"\n+          state={{ ...board, phase: 'turn', community: [...flop, { rank: 14, suit: 'c' }], pot: 2400 }}\n+          connection=\"open\"\n+          error={null}\n+          onDeal={noop}\n+          onReveal={noop}\n+          onLeave={noop}\n+        />,\n+        <Dealer\n+          code=\"7QF2\"\n+          state={{ ...board, phase: 'river', community: [...flop, { rank: 14, suit: 'c' }, { rank: 7, suit: 'd' 
+}], pot: 3600 }}\n+          connection=\"open\"\n+          error={null}\n+          onDeal={noop}\n+          onReveal={noop}\n+          onLeave={noop}\n+        />,\n+      ]}\n+    />\n+  ),\n+  // 06 counting up (issue #226): a raise goes in, so the bet travels from the big\n+  // blind to 130 and the stack comes down by the same 125 — one press, both\n+  // numbers the same movement. The step back is the next hand's blind.\n+  'table-count': (\n+    <Playing\n+      every={2000}\n+      s
+teps={[\n+        <Table state={{ ...playing, isTurn: true }} onAction={noop} {...dealerMoves} />,\n+        <Table\n+          state={{ ...playing, isTurn: false, bet: 130, stack: 1125, pot: 875 }}\n+          onAction={noop}\n+          {...dealerMoves}\n+        />,\n+      ]}\n+    />\n+  ),\n   'dealer-wait': (\n     <Dealer\n       code=\"7QF2\""
+    },
+    {
+      "sha": "9add4789c5f96578bebbdf3adfdeba37438eb748",
+      "filename": "src/fullscreen.ts",
+      "status": "removed",
+      "additions": 0,
+      "deletions": 22,
+      "changes": 22,
+      "blob_url": "https://github.com/yuma-seno/palm/blob/d095dd22352f2e56743d14d416a6f7e8177d7b8b/src%2Ffullscreen.ts",
+      "raw_url": "https://github.com/yuma-seno/palm/raw/d095dd22352f2e56743d14d416a6f7e8177d7b8b/src%2Ffullscreen.ts",
+      "contents_url": "https://api.github.com/repos/yuma-seno/palm/contents/src%2Ffullscreen.ts?ref=d095dd22352f2e56743d14d416a6f7e8177d7b8b",
+      "patch": "@@ -1,22 +0,0 @@\n-/**\n- * Take the whole screen, from a tap.\n- *\n- * A guest who scanned the QR never installed the app, so the browser's address\n- * bar is still there. Android Chrome will drop it, but only when the page asks\n- * from inside a gesture, which is why the asking happens on the first tap after\n- * a player sits down rather than on load.\n- *\n- * iOS Safari has no fullscreen outside video, and a browser can refuse the call\n- * or throw from it. Neither is a 
+failure worth showing: the screen is the one it\n- * already was, which is why the `apple-mobile-web-app` tags in index.html are\n- * still what covers a phone that has the app on its home screen.\n- */\n-export function enterFullscreen(): void {\n-  try {\n-    // A promise that rejects when the browser says no, and `requestFullscreen`\n-    // is missing entirely on the browsers that never say yes.\n-    void document.documentElement.requestFullscreen?.().catch(() => undefined)\n-  } catch {\n
+-    // Refused synchronously: nothing to do, and nothing to tell the player.\n-  }\n-}"
+    },
+    {
+      "sha": "c42933efb6f91bceff6a4a124b855af759789678",
+      "filename": "src/fullscreenOnce.test.ts",
+      "status": "removed",
+      "additions": 0,
+      "deletions": 62,
+      "changes": 62,
+      "blob_url": "https://github.com/yuma-seno/palm/blob/d095dd22352f2e56743d14d416a6f7e8177d7b8b/src%2FfullscreenOnce.test.ts",
+      "raw_url": "https://github.com/yuma-seno/palm/raw/d095dd22352f2e56743d14d416a6f7e8177d7b8b/src%2FfullscreenOnce.test.ts",
+      "contents_url": "https://api.github.com/repos/yuma-seno/palm/contents/src%2FfullscreenOnce.test.ts?ref=d095dd22352f2e56743d14d416a6f7e8177d7b8b",
+      "patch": "@@ -1,62 +0,0 @@\n-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'\n-\n-const request = vi.fn(async () => undefined)\n-\n-/**\n- * The module as a page load meets it. `asked` lives in the module, so a fresh\n- * instance is the only way to be a player who has not tapped yet.\n- */\n-async function freshAsk() {\n-  vi.resetModules()\n-  const { enterFullscreenOnce } = await import('./fullscreenOnce')\n-  return enterFullscreenOnce\n-}\n-\n-beforeEach(() =>
+ {\n-  request.mockClear()\n-  vi.stubGlobal('document', { documentElement: { requestFullscreen: request } })\n-})\n-\n-afterEach(() => {\n-  vi.unstubAllGlobals()\n-})\n-\n-describe('enterFullscreenOnce', () => {\n-  it('takes the whole screen on the first tap', async () => {\n-    const ask = await freshAsk()\n-\n-    ask()\n-\n-    expect(request).toHaveBeenCalledTimes(1)\n-  })\n-\n-  it('does not ask again, so the bar a player put back stays where it was put', async () => {\n-    const ask 
+= await freshAsk()\n-\n-    ask()\n-    ask()\n-    ask()\n-\n-    expect(request).toHaveBeenCalledTimes(1)\n-  })\n-\n-  it('does nothing on a browser that has no fullscreen to give', async () => {\n-    const ask = await freshAsk()\n-    vi.stubGlobal('document', { documentElement: {} })\n-\n-    expect(() => ask()).not.toThrow()\n-  })\n-\n-  it('says nothing to a browser that refuses the ask', async () => {\n-    const ask = await freshAsk()\n-    vi.stubGlobal('document', {\n-      document
+Element: { requestFullscreen: () => Promise.reject(new Error('refused')) },\n-    })\n-\n-    expect(() => ask()).not.toThrow()\n-    // The rejection is swallowed in `enterFullscreen`, so it must not surface as\n-    // an unhandled one once the microtask queue drains.\n-    await Promise.resolve()\n-    await Promise.resolve()\n-  })\n-})"
+    },
+    {
+      "sha": "d108e53eb5d3c81583bf9343f62d119b4ac3332d",
+      "filename": "src/fullscreenOnce.ts",
+      "status": "removed",
+      "additions": 0,
+      "deletions": 23,
+      "changes": 23,
+      "blob_url": "https://github.com/yuma-seno/palm/blob/d095dd22352f2e56743d14d416a6f7e8177d7b8b/src%2FfullscreenOnce.ts",
+      "raw_url": "https://github.com/yuma-seno/palm/raw/d095dd22352f2e56743d14d416a6f7e8177d7b8b/src%2FfullscreenOnce.ts",
+      "contents_url": "https://api.github.com/repos/yuma-seno/palm/contents/src%2FfullscreenOnce.ts?ref=d095dd22352f2e56743d14d416a6f7e8177d7b8b",
+      "patch": "@@ -1,23 +0,0 @@\n-import { enterFullscreen } from './fullscreen'\n-\n-/** Whether this page load has already asked. One page load, not one mount. */\n-let asked = false\n-\n-/**\n- * The whole screen, asked for once, from the first tap on the table.\n- *\n- * Once, and never again after that: a player who put the bar back is telling us\n- * they want it, and pulling them into fullscreen again on every tap would be\n- * overruling them. The flag outlives the screen for the same r
+eason — the table\n- * unmounts for the showdown between hands, and a new hand is not a new player.\n- *\n- * The memory is one page load's rather than something stored. A reload drops\n- * fullscreen along with the page, so a flag kept in storage would leave whoever\n- * reloaded no way back to the whole screen for the rest of the tab's life; kept\n- * here, the first tap after a reload asks again, which is the one moment it can.\n- */\n-export function enterFullscreenOnce(): void {\n-  if (ask
+ed) return\n-  asked = true\n-  enterFullscreen()\n-}"
+    },
+    {
+      "sha": "2a65efad81e1a17e80c0ded3091b45f0b98788b9",
+      "filename": "src/screens/Dealer.tsx",
+      "status": "modified",
+      "additions": 20,
+      "deletions": 20,
+      "changes": 40,
+      "blob_url": "https://github.com/yuma-seno/palm/blob/df19f83c61c37913b16d8ec9f30a5c989a13b415/src%2Fscreens%2FDealer.tsx",
+      "raw_url": "https://github.com/yuma-seno/palm/raw/df19f83c61c37913b16d8ec9f30a5c989a13b415/src%2Fscreens%2FDealer.tsx",
+      "contents_url": "https://api.github.com/repos/yuma-seno/palm/contents/src%2Fscreens%2FDealer.tsx?ref=df19f83c61c37913b16d8ec9f30a5c989a13b415",
+      "patch": "@@ -2,13 +2,13 @@ import { useEffect, useState } from 'react'\n import type { CSSProperties } from 'react'\n import { boardBox, type BoardBox } from '../dealerBoard'\n import { dealerMove } from '../dealerMove'\n-import { enterFullscreenOnce } from '../fullscreenOnce'\n import { formatAmount, type DealerState } from '../game'\n import { path } from '../routes'\n import { Board } from '../ui/Board'\n import { LeaveConfirm } from '../ui/LeaveConfirm'\n import { Pill } from '../ui/P
+ill'\n import { Qr } from '../ui/Qr'\n+import { useCountUp } from '../ui/countUp'\n import type { Connection } from '../room'\n \n /**\n@@ -91,8 +91,9 @@ export function Dealer({\n   const waiting = state === null || state.phase === 'waiting'\n   const roomId = state?.roomId ?? code\n   // The engine's figure, the same one a player is sent: the seats carry bets,\n-  // and the ante is none of them.\n-  const pot = state === null ? 0 : state.pot\n+  // and the ante is none of them. Chips going in
+ are counted rather than\n+  // announced, so the number travels to what the room now holds (issue #226).\n+  const pot = useCountUp(state === null ? 0 : state.pot)\n   const url = `${window.location.origin}${path.room(roomId)}`\n   const trouble = connection === 'lost' ? '接続しています' : error\n   // The room deals and opens a street on its own timer too, so the board offers\n@@ -108,11 +109,7 @@ export function Dealer({\n         )\n \n   return (\n-    <div\n-      className=\"screen glass gesture
+\"\n-      style={boardStyle(board)}\n-      onPointerDown={enterFullscreenOnce}\n-    >\n+    <div className=\"screen glass gesture\" style={boardStyle(board)}>\n       {waiting ? (\n         <>\n           <div\n@@ -213,6 +210,21 @@ export function Dealer({\n             <Qr text={url} size={CORNER_CODE} />\n           </div>\n \n+          {/* The row is drawn before the pot, so a card on its way down to it\n+              passes behind the number rather than across it: the pot is what the\n+
+              chips are counted in, and it is never the thing obscured. The\n+              measure is this screen's own — a share of the box the board lies in\n+              rather than of a phone held upright. Nothing stands out of the row\n+              here: the room tells this screen the board and no cards\n+              (`DealerState`), so there is no hand for a card of it to belong\n+              to. */}\n+          <Board\n+            cards={state.community}\n+            width={CAR
+D_W}\n+            top={by(CARD_Y)}\n+            place={(index) => bx(BOARD_X + index * (CARD_W + CARD_GAP))}\n+          />\n+\n           {/* The pot is at the top of the box rather than a third of the way\n               down it: the height it holds is the band the cards take (see\n               `CARD_Y`), and the room's code and the QR share that top line. */}\n@@ -246,18 +258,6 @@ export function Dealer({\n             {formatAmount(pot)}\n           </div>\n \n-          {/* The same boa
+rd row a player's phone draws, in this screen's own\n-              measure: a share of the box it lies in rather than of a phone held\n-              upright. Nothing stands out of the row here: the room tells this\n-              screen the board and no cards (`DealerState`), so there is no hand\n-              on this screen for a card of the board to be part of. */}\n-          <Board\n-            cards={state.community}\n-            width={CARD_W}\n-            top={by(CARD_Y)}\n-        
+    place={(index) => bx(BOARD_X + index * (CARD_W + CARD_GAP))}\n-          />\n-\n           {move !== null && (\n             <Pill\n               primary"
+    },
+    {
+      "sha": "7bb930d23da8bf655c99506423612daa6e68cf32",
+      "filename": "src/screens/SeatSelect.tsx",
+      "status": "modified",
+      "additions": 1,
+      "deletions": 2,
+      "changes": 3,
+      "blob_url": "https://github.com/yuma-seno/palm/blob/df19f83c61c37913b16d8ec9f30a5c989a13b415/src%2Fscreens%2FSeatSelect.tsx",
+      "raw_url": "https://github.com/yuma-seno/palm/raw/df19f83c61c37913b16d8ec9f30a5c989a13b415/src%2Fscreens%2FSeatSelect.tsx",
+      "contents_url": "https://api.github.com/repos/yuma-seno/palm/contents/src%2Fscreens%2FSeatSelect.tsx?ref=df19f83c61c37913b16d8ec9f30a5c989a13b415",
+      "patch": "@@ -4,7 +4,6 @@ import { LeaveConfirm } from '../ui/LeaveConfirm'\n import { LiveEdge } from '../ui/LiveEdge'\n import { RoomCode } from '../ui/RoomCode'\n import { x, y } from '../ui/design'\n-import { enterFullscreenOnce } from '../fullscreenOnce'\n import { formatAmount, type TableState } from '../game'\n \n /**\n@@ -43,7 +42,7 @@ export function SeatSelect({\n   const full = state.taken.every(Boolean)\n \n   return (\n-    <div className=\"screen\" onPointerDown={enterFullscr
+eenOnce}>\n+    <div className=\"screen\">\n       <LiveEdge on={false} />\n \n       <div"
+    },
+    {
+      "sha": "b5f48583ea44d75f846d16712137273e9be8f5ed",
+      "filename": "src/screens/SeatWait.tsx",
+      "status": "modified",
+      "additions": 1,
+      "deletions": 5,
+      "changes": 6,
+      "blob_url": "https://github.com/yuma-seno/palm/blob/df19f83c61c37913b16d8ec9f30a5c989a13b415/src%2Fscreens%2FSeatWait.tsx",
+      "raw_url": "https://github.com/yuma-seno/palm/raw/df19f83c61c37913b16d8ec9f30a5c989a13b415/src%2Fscreens%2FSeatWait.tsx",
+      "contents_url": "https://api.github.com/repos/yuma-seno/palm/contents/src%2Fscreens%2FSeatWait.tsx?ref=df19f83c61c37913b16d8ec9f30a5c989a13b415",
+      "patch": "@@ -1,6 +1,5 @@\n import { BustedSheet } from '../table/BustedSheet'\n import { SeatMap } from '../table/SeatMap'\n-import { enterFullscreen } from '../fullscreen'\n import { LeaveConfirm } from '../ui/LeaveConfirm'\n import { LiveEdge } from '../ui/LiveEdge'\n import { Pill } from '../ui/Pill'\n@@ -75,10 +74,7 @@ export function SeatWait({\n   const seated = state.seat\n   const count = state.taken.filter(Boolean).length\n   return (\n-    // The first tap a seated player makes.
+ It is the one moment a browser will\n-    // grant fullscreen, and a guest is the one who needs it: no app installed,\n-    // so an address bar otherwise stays on the screen for the whole game.\n-    <div className=\"screen\" onPointerDown={enterFullscreen}>\n+    <div className=\"screen\">\n       <LiveEdge on={move !== null} />\n \n       <div"
+    },
+    {
+      "sha": "2810fe5d4db0cda4ceffca3303398927fbb35b0c",
+      "filename": "src/screens/Showdown.tsx",
+      "status": "modified",
+      "additions": 15,
+      "deletions": 2,
+      "changes": 17,
+      "blob_url": "https://github.com/yuma-seno/palm/blob/df19f83c61c37913b16d8ec9f30a5c989a13b415/src%2Fscreens%2FShowdown.tsx",
+      "raw_url": "https://github.com/yuma-seno/palm/raw/df19f83c61c37913b16d8ec9f30a5c989a13b415/src%2Fscreens%2FShowdown.tsx",
+      "contents_url": "https://api.github.com/repos/yuma-seno/palm/contents/src%2Fscreens%2FShowdown.tsx?ref=df19f83c61c37913b16d8ec9f30a5c989a13b415",
+      "patch": "@@ -2,13 +2,15 @@ import { motion } from 'motion/react'\n import { usedOnBoard } from '../dealerBoard'\n import { CardRow } from '../table/Cards'\n import { BustedSheet } from '../table/BustedSheet'\n+import { Petals } from '../table/Petals'\n import { Board, useBoardRow } from '../ui/Board'\n import { LeaveConfirm } from '../ui/LeaveConfirm'\n import { LiveEdge } from '../ui/LiveEdge'\n import { Pill } from '../ui/Pill'\n import { x, y } from '../ui/design'\n import { countdownF
+raction } from '../countdown'\n import { dealerMove, type DealerAction, type DealerMove } from '../dealerMove'\n+import { useCountUp } from '../ui/countUp'\n import { formatAmount, formatSigned, MIN_PLAYERS, type NextDeal, type TableState } from '../game'\n \n /**\n@@ -120,6 +122,11 @@ export function Showdown({\n   armed?: boolean\n }) {\n   const delta = state.delta\n+  // Both of these are chips that moved in the hand this screen is about: what it\n+  // paid is counted up from nothing, and t
+he stack it left is counted from the\n+  // stack it was dealt to, so the two ends of the hand are the same movement.\n+  const paid = useCountUp(delta, 0)\n+  const stack = useCountUp(state.stack, state.stack - delta)\n   // Who starts the next hand. The room waits for a person after a showdown, and\n   // in a room with no dealer that person is the seat that won it — the room sends\n   // it the deal the same way it sends the dealer's.\n@@ -210,7 +217,7 @@ export function Showdown({\n         
+  color: delta >= 0 ? 'var(--acc)' : 'var(--fg-64)',\n         }}\n       >\n-        {formatSigned(delta)}\n+        {formatSigned(paid)}\n       </div>\n \n       <div\n@@ -224,9 +231,15 @@ export function Showdown({\n           color: 'var(--muted)',\n         }}\n       >\n-        スタック {formatAmount(state.stack)}\n+        スタック {formatAmount(stack)}\n       </div>\n \n+      {/* 花吹雪 on the phone that won it (issue #226). It is laid in after the\n+          result so the petals cross it, and
+ before the board and the buttons so\n+          neither the cards the hand was read on nor the press that deals the next\n+          one is ever behind them. */}\n+      {delta > 0 && <Petals />}\n+\n       {/* The room the row has to share: the screen less its two margins. */}\n       <div\n         ref={band}"
+    },
+    {
+      "sha": "0e190d7394fc4e8ae9d7dc4d622ae95b2dcbdb5b",
+      "filename": "src/screens/Table.test.ts",
+      "status": "modified",
+      "additions": 28,
+      "deletions": 6,
+      "changes": 34,
+      "blob_url": "https://github.com/yuma-seno/palm/blob/df19f83c61c37913b16d8ec9f30a5c989a13b415/src%2Fscreens%2FTable.test.ts",
+      "raw_url": "https://github.com/yuma-seno/palm/raw/df19f83c61c37913b16d8ec9f30a5c989a13b415/src%2Fscreens%2FTable.test.ts",
+      "contents_url": "https://api.github.com/repos/yuma-seno/palm/contents/src%2Fscreens%2FTable.test.ts?ref=df19f83c61c37913b16d8ec9f30a5c989a13b415",
+      "patch": "@@ -242,16 +242,17 @@ describe('a seat that is not to act', () => {\n })\n \n describe('the row of actions', () => {\n-  it('offers check and raise, and no fold, when there is nothing to call', () => {\n+  it('offers check and bet, and no fold, when there is nothing to call', () => {\n     // designs/111, rule 16: with nothing to call there is nothing to fold to, so\n-    // the choice is two rather than three — not a fold that greys out.\n+    // the choice is two rather than th
+ree — not a fold that greys out. The third\n+    // button is a bet: nobody has bet the street, so there is nothing to raise.\n     const markup = html({ ...dealt, isTurn: true, callAmount: 0, bet: 0, currentBet: 0 })\n     expect(markup).toContain('チェック')\n-    expect(markup).toContain('レイズ')\n+    expect(markup).toContain('ベット')\n     expect(markup).not.toContain('フォールド')\n   })\n \n-  it('keeps the fold when there is a call to make', () => {\n+  it('keeps the fold and the raise when there is 
+a call to make', () => {\n     const markup = html({ ...dealt, isTurn: true, callAmount: 250 })\n     expect(markup).toContain('フォールド')\n     expect(markup).toContain('コール 250')\n@@ -267,6 +268,25 @@ describe('the row of actions', () => {\n   })\n })\n \n+describe('the sheet the row opens', () => {\n+  it('sizes a bet against the pot and a raise against the size to match', () => {\n+    // Nothing to call: the pot is the axis, half of 600 is the reference.\n+    const betting = html(\n+      { .
+..dealt, isTurn: true, pot: 600, bet: 0, currentBet: 0, callAmount: 0, minBet: 10, stack: 2000 },\n+      { raise: true },\n+    )\n+    expect(betting).toContain('基準 300・ポット比 0.5')\n+\n+    // Something to call: the axis is the 500 the round costs to match, and three\n+    // times it is the reference — not three times the pot in the middle.\n+    const raising = html(\n+      { ...dealt, isTurn: true, pot: 600, bet: 0, currentBet: 500, callAmount: 500, minBet: 1000, stack: 2000 },\n+      { ra
+ise: true },\n+    )\n+    expect(raising).toContain('基準 1,500・サイズ比 3')\n+  })\n+})\n+\n describe('the pair of cards', () => {\n   it('keeps the left card over the right, so its corner is not covered', () => {\n     // designs/111, rule 18: the rank and the pip are read in the bottom-right\n@@ -339,13 +359,15 @@ describe('the board a dealerless room deals to every phone', () => {\n   it('writes the pot in 朱 above the board, because a call is priced against it', () => {\n     // A room with no de
+aler has no screen that draws the pot, and the call and\n     // the raise are both sized against it: it sits on the band, under the words\n-    // that name it and over the cards that were dealt into it.\n+    // that name it. It is drawn after the cards rather than before them, so a\n+    // card on its way down to the row passes behind the number instead of across\n+    // it (issue #226): the row is what is being dealt, the pot is what is read.\n     const markup = html({ ...flop, pot: 1250 
+})\n     expect(markup).toContain(potValue)\n     expect(markup).toContain('font-size:28px')\n     expect(markup).toContain('1,250')\n     expect(markup.indexOf('ポット')).toBeLessThan(markup.indexOf('1,250'))\n-    expect(markup.indexOf('1,250')).toBeLessThan(markup.indexOf(slot))\n+    expect(markup.indexOf(slot)).toBeLessThan(markup.indexOf('1,250'))\n   })\n \n   it('draws no band at all in a room with a dealer', () => {"
+    },
+    {
+      "sha": "20d76c1845a562c746a18de54f21a37667681c3c",
+      "filename": "src/screens/Table.tsx",
+      "status": "modified",
+      "additions": 21,
+      "deletions": 13,
+      "changes": 34,
+      "blob_url": "https://github.com/yuma-seno/palm/blob/df19f83c61c37913b16d8ec9f30a5c989a13b415/src%2Fscreens%2FTable.tsx",
+      "raw_url": "https://github.com/yuma-seno/palm/raw/df19f83c61c37913b16d8ec9f30a5c989a13b415/src%2Fscreens%2FTable.tsx",
+      "contents_url": "https://api.github.com/repos/yuma-seno/palm/contents/src%2Fscreens%2FTable.tsx?ref=df19f83c61c37913b16d8ec9f30a5c989a13b415",
+      "patch": "@@ -15,8 +15,8 @@ import { LiveEdge } from '../ui/LiveEdge'\n import { Pill } from '../ui/Pill'\n import { x, y } from '../ui/design'\n import { usePrefersReducedMotion } from '../ui/usePrefersReducedMotion'\n+import { useCountUp } from '../ui/countUp'\n import { dealerMove, type DealerAction } from '../dealerMove'\n-import { enterFullscreenOnce } from '../fullscreenOnce'\n import { vibrate } from '../haptics'\n import { sound } from '../sound'\n import { atLeastOdds, handOdds } 
+from '../../game/odds'\n@@ -111,6 +111,7 @@ export function Table({\n   // The blind this seat posted comes forward in the design's 240ms beat, and the\n   // ante is not part of it: the number is the bet the room sent (palm-motion).\n   const still = usePrefersReducedMotion()\n+  const pot = useCountUp(state.pot)\n   const arrive: CSSProperties | undefined =\n     state.post === 'small' || state.post === 'big' ? blindStyle(state.post, timings(still)) : undefined\n \n@@ -148,7 +149,7 @@ export f
+unction Table({\n   const canCheck = state.callAmount === 0\n \n   return (\n-    <div className=\"screen\" onPointerDown={enterFullscreenOnce}>\n+    <div className=\"screen\">\n       {/* The line at the top is this seat's turn and nothing else: waiting for\n           it is not a dimmed line, it is none (rule 15). */}\n       {(state.isTurn || move !== null) && <LiveEdge on />}\n@@ -301,7 +302,7 @@ export function Table({\n               tone=\"fill\"\n               onPress={() => press(stat
+e.callAmount > 0 ? 'call' : 'check')}\n             />\n-            <RowButton label=\"レイズ\" fontSize={canCheck ? 14 : 13} onPress={raise} />\n+            <RowButton label={canCheck ? 'ベット' : 'レイズ'} fontSize={canCheck ? 14 : 13} onPress={raise} />\n           </div>\n         )\n       )}\n@@ -328,6 +329,15 @@ export function Table({\n             ref={band}\n             style={{ position: 'absolute', left: x(BOARD.left), right: x(BOARD.left), top: 0, height: 0 }}\n           />\n+          {
+/* The row is drawn before the pot, so a card on its way down to it\n+              passes behind the number rather than across it: the pot is what the\n+              chips are counted in, and it is never the thing obscured. */}\n+          <Board\n+            cards={state.community}\n+            width={row.card}\n+            top={y(BOARD.top)}\n+            place={(index) => `calc(${x(BOARD.left)} + ${index * row.step}px)`}\n+          />\n           <span\n             className=\"cap\"\n 
+            style={{\n@@ -360,14 +370,8 @@ export function Table({\n               color: 'var(--acc)',\n             }}\n           >\n-            {formatAmount(state.pot)}\n+            {formatAmount(pot)}\n           </span>\n-          <Board\n-            cards={state.community}\n-            width={row.card}\n-            top={y(BOARD.top)}\n-            place={(index) => `calc(${x(BOARD.left)} + ${index * row.step}px)`}\n-          />\n         </>\n       )}\n \n@@ -386,9 +390,13 @@ exp
+ort function Table({\n       {raising && (\n         <RaiseSheet\n           track={{\n-            // The pot after calling: the middle plus the chips it takes to\n-            // call, which is what a fraction of the pot is measured against.\n-            pot: state.pot + state.callAmount,\n+            // Nothing to call is a bet, sized against the pot the middle holds;\n+            // anything to call is a raise, sized against what it takes to match\n+            // the round (`currentBet`)
+, of which this seat's own bet is already\n+            // part. Either way the two ends are the engine's: the smallest legal\n+            // total, and the whole stack.\n+            kind: canCheck ? 'bet' : 'raise',\n+            basis: canCheck ? state.pot : state.currentBet,\n             min: state.minBet,\n             max: state.stack + state.bet,\n           }}"
+    },
+    {
+      "sha": "335bd6807d60a194c3e1c6eb34c0e8669989ee92",
+      "filename": "src/table/Hand.tsx",
+      "status": "modified",
+      "additions": 1,
+      "deletions": 1,
+      "changes": 2,
+      "blob_url": "https://github.com/yuma-seno/palm/blob/df19f83c61c37913b16d8ec9f30a5c989a13b415/src%2Ftable%2FHand.tsx",
+      "raw_url": "https://github.com/yuma-seno/palm/raw/df19f83c61c37913b16d8ec9f30a5c989a13b415/src%2Ftable%2FHand.tsx",
+      "contents_url": "https://api.github.com/repos/yuma-seno/palm/contents/src%2Ftable%2FHand.tsx?ref=df19f83c61c37913b16d8ec9f30a5c989a13b415",
+      "patch": "@@ -116,7 +116,7 @@ export function Hand({\n     onPeek(false)\n   }\n \n-  const flip = flipStyle(peeking, m)\n+  const flip = flipStyle(peeking, m.flip.half)\n \n   return (\n     <div"
+    },
+    {
+      "sha": "0af425836bf6f9b99aed5ec6f2ab5f30fa4d9b39",
+      "filename": "src/table/Numbers.tsx",
+      "status": "modified",
+      "additions": 11,
+      "deletions": 2,
+      "changes": 13,
+      "blob_url": "https://github.com/yuma-seno/palm/blob/df19f83c61c37913b16d8ec9f30a5c989a13b415/src%2Ftable%2FNumbers.tsx",
+      "raw_url": "https://github.com/yuma-seno/palm/raw/df19f83c61c37913b16d8ec9f30a5c989a13b415/src%2Ftable%2FNumbers.tsx",
+      "contents_url": "https://api.github.com/repos/yuma-seno/palm/contents/src%2Ftable%2FNumbers.tsx?ref=df19f83c61c37913b16d8ec9f30a5c989a13b415",
+      "patch": "@@ -1,5 +1,6 @@\n import { useLayoutEffect, useRef, useState } from 'react'\n import type { CSSProperties } from 'react'\n+import { useCountUp } from '../ui/countUp'\n import { x, y } from '../ui/design'\n import { BAND, fitTier, formatCompact, TIERS } from './numbers'\n \n@@ -33,6 +34,14 @@ export function Numbers({\n    */\n   arrive?: CSSProperties\n }) {\n+  // The two numbers travel to what the room now holds rather than being\n+  // replaced by it: a call is chips out of th
+e stack and into the bet, and the\n+  // figures are the only place that is said (issue #226).\n+  const shownBet = useCountUp(bet)\n+  const shownStack = useCountUp(stack)\n+  // The tier is chosen from the figures the room sent, not from the ones\n+  // counting towards them: a size that changed with every frame would make the\n+  // band breathe, and nothing below it is allowed to move.\n   const betText = formatCompact(bet)\n   const stackText = formatCompact(stack)\n   const band = useRef<H
+TMLDivElement>(null)\n@@ -81,10 +90,10 @@ export function Numbers({\n             ...arrive,\n           }}\n         >\n-          {betText}\n+          {formatCompact(shownBet)}\n         </span>\n         <span className=\"num cap\" style={{ fontSize: size.stack, lineHeight: 1 }}>\n-          {stackText}\n+          {formatCompact(shownStack)}\n         </span>\n       </div>\n     </div>"
+    },
+    {
+      "sha": "b90653091aa3961bbb886c37d23165545c198633",
+      "filename": "src/table/Petals.test.ts",
+      "status": "added",
+      "additions": 43,
+      "deletions": 0,
+      "changes": 43,
+      "blob_url": "https://github.com/yuma-seno/palm/blob/df19f83c61c37913b16d8ec9f30a5c989a13b415/src%2Ftable%2FPetals.test.ts",
+      "raw_url": "https://github.com/yuma-seno/palm/raw/df19f83c61c37913b16d8ec9f30a5c989a13b415/src%2Ftable%2FPetals.test.ts",
+      "contents_url": "https://api.github.com/repos/yuma-seno/palm/contents/src%2Ftable%2FPetals.test.ts?ref=df19f83c61c37913b16d8ec9f30a5c989a13b415",
+      "patch": "@@ -0,0 +1,43 @@\n+import { createElement } from 'react'\n+import { renderToStaticMarkup } from 'react-dom/server'\n+import { describe, expect, it } from 'vitest'\n+import { MOTION } from './motion'\n+import { Petals } from './Petals'\n+\n+/** The layer as it first paints: every petal is let go, none has moved yet. */\n+const markup = renderToStaticMarkup(createElement(Petals))\n+\n+describe('花吹雪 on the phone that won the hand', () => {\n+  it('is a flurry of petals rather than a
+ screen of confetti', () => {\n+    expect(markup.match(/<svg/g)).toHaveLength(MOTION.petal.count)\n+    expect(MOTION.petal.count).toBe(26)\n+  })\n+\n+  it('is drawn in the palette, and in nothing else', () => {\n+    // 朱 for most of them and paper for the rest: two colours the screen already\n+    // has, so the flurry is the hand's, not a new thing arriving on the felt.\n+    expect(markup).toContain('fill:var(--acc)')\n+    expect(markup).toContain('fill:var(--fg)')\n+    expect(markup).no
+t.toMatch(/(fill|stroke):#[0-9a-f]{3,6}/i)\n+  })\n+\n+  it('is the same flurry every time, so a re-render is not a reshuffle', () => {\n+    expect(renderToStaticMarkup(createElement(Petals))).toBe(markup)\n+  })\n+\n+  it('starts every petal inside the beat, and is over in under four seconds', () => {\n+    const delays = [...markup.matchAll(/animation-delay:([\\d.]+)ms/g)].map((match) => Number(match[1]))\n+    expect(delays).toHaveLength(MOTION.petal.count)\n+    expect(Math.max(...delays)).
+toBeLessThanOrEqual(MOTION.petal.gap)\n+    // Past this the layer is gone: a fall that is still going when the next hand\n+    // is dealt is a screen that will never be still.\n+    expect(MOTION.petal.fall + MOTION.petal.gap).toBe(3400)\n+  })\n+\n+  it('is not in front of anything that is pressed', () => {\n+    // The layer is `pointer-events: none` (app.css, `.layer`), and it holds no\n+    // button of its own: the petals fall across the screen, not over its answer.\n+    expect(markup).n
+ot.toContain('<button')\n+    expect(markup).toContain('class=\"layer\"')\n+  })\n+})"
+    },
+    {
+      "sha": "d665df990e391ab9a8ff00a9d5f4131f9048ad40",
+      "filename": "src/table/Petals.tsx",
+      "status": "added",
+      "additions": 84,
+      "deletions": 0,
+      "changes": 84,
+      "blob_url": "https://github.com/yuma-seno/palm/blob/df19f83c61c37913b16d8ec9f30a5c989a13b415/src%2Ftable%2FPetals.tsx",
+      "raw_url": "https://github.com/yuma-seno/palm/raw/df19f83c61c37913b16d8ec9f30a5c989a13b415/src%2Ftable%2FPetals.tsx",
+      "contents_url": "https://api.github.com/repos/yuma-seno/palm/contents/src%2Ftable%2FPetals.tsx?ref=df19f83c61c37913b16d8ec9f30a5c989a13b415",
+      "patch": "@@ -0,0 +1,84 @@\n+import { useEffect, useState } from 'react'\n+import type { CSSProperties } from 'react'\n+import { MOTION } from './motion'\n+import { usePrefersReducedMotion } from '../ui/usePrefersReducedMotion'\n+\n+/**\n+ * A petal's own shape, in a 24 box: two shoulders, a notch where the two of them\n+ * meet, and a point at the tip. The notch is the whole of it — a petal without one\n+ * is a confetti rectangle at 12px, and 12px is the size this is read at.\n+ */\n+con
+st PETAL =\n+  'M12 23 C5 19 1.5 13 1.5 8.5 C1.5 4.5 5 1.4 8.4 2.6 C10 3.2 11.2 4.3 12 5.6 C12.8 4.3 14 3.2 15.6 2.6 C19 1.4 22.5 4.5 22.5 8.5 C22.5 13 19 19 12 23 Z'\n+\n+/**\n+ * The one place a petal's numbers come from: the same petal is drawn twice is a\n+ * petal, and the same petal drawn at random twice is a pattern nobody notices\n+ * arriving again. `salt` picks the property, the index picks the petal, and what\n+ * comes back is 0–1 — the petals are laid out by where they are in the or
+der\n+ * rather than by `Math.random`, so the screen is the same screen every time.\n+ */\n+function spread(index: number, salt: number): number {\n+  const raw = Math.sin((index + 1) * 12.9898 + salt * 78.233) * 43758.5453\n+  return raw - Math.floor(raw)\n+}\n+\n+/**\n+ * 花吹雪 — the winner's phone (issue #226). Petals of 朱 and paper let go above\n+ * the glass and fall past everything on it, so the number the hand paid is read\n+ * through them: the ground is 墨, and a colour that is not already
+ the palette's\n+ * would be the only thing on this screen nobody had seen before.\n+ *\n+ * It is not a loop. A hand is won once, so the drift is over in three seconds and\n+ * the layer is gone — an animation that is still going when the player presses\n+ * the next hand is a screen that will never be still. A phone that asked for no\n+ * movement is given nothing at all: the result is the whole of what it was owed.\n+ */\n+export function Petals() {\n+  const still = usePrefersReducedMotion()
+\n+  const [done, setDone] = useState(false)\n+  const { count, fall, gap } = MOTION.petal\n+\n+  useEffect(() => {\n+    const over = window.setTimeout(() => setDone(true), fall + gap)\n+    return () => window.clearTimeout(over)\n+  }, [fall, gap])\n+\n+  if (still || done) return null\n+\n+  return (\n+    <div className=\"layer\" aria-hidden=\"true\" style={{ overflow: 'hidden' }}>\n+      {Array.from({ length: count }, (_, index) => {\n+        const size = 14 + spread(index, 2) * 10\n+    
+    return (\n+          <svg\n+            key={index}\n+            viewBox=\"0 0 24 24\"\n+            style={\n+              {\n+                position: 'absolute',\n+                left: `${3 + spread(index, 1) * 94}%`,\n+                top: 0,\n+                width: size,\n+                height: size,\n+                // 朱 for most of them, paper for the rest: the same two colours\n+                // the result and the cards it was made of are drawn in.\n+                fill: i
+ndex % 3 === 0 ? 'var(--fg)' : 'var(--acc)',\n+                '--drift': `${spread(index, 3) * 140 - 70}px`,\n+                '--spin': `${spread(index, 4) * 360}deg`,\n+                '--o': 0.45 + spread(index, 5) * 0.5,\n+                animationName: 'petal',\n+                animationDuration: `${fall * (0.7 + spread(index, 6) * 0.4)}ms`,\n+                animationDelay: `${spread(index, 7) * gap}ms`,\n+                animationTimingFunction: 'linear',\n+                animationFill
+Mode: 'both',\n+              } as CSSProperties\n+            }\n+          >\n+            <path d={PETAL} />\n+          </svg>\n+        )\n+      })}\n+    </div>\n+  )\n+}"
+    },
+    {
+      "sha": "0bbe55fb267c5e0f50399658d121a1c7e19cbd50",
+      "filename": "src/table/RaiseSheet.test.ts",
+      "status": "modified",
+      "additions": 50,
+      "deletions": 12,
+      "changes": 62,
+      "blob_url": "https://github.com/yuma-seno/palm/blob/df19f83c61c37913b16d8ec9f30a5c989a13b415/src%2Ftable%2FRaiseSheet.test.ts",
+      "raw_url": "https://github.com/yuma-seno/palm/raw/df19f83c61c37913b16d8ec9f30a5c989a13b415/src%2Ftable%2FRaiseSheet.test.ts",
+      "contents_url": "https://api.github.com/repos/yuma-seno/palm/contents/src%2Ftable%2FRaiseSheet.test.ts?ref=df19f83c61c37913b16d8ec9f30a5c989a13b415",
+      "patch": "@@ -2,41 +2,79 @@ import { createElement } from 'react'\n import { renderToStaticMarkup } from 'react-dom/server'\n import { describe, expect, it } from 'vitest'\n import { RaiseSheet } from './RaiseSheet'\n+import type { RaiseTrack } from './raise'\n \n /**\n- * The sizes the sheet offers, as a player reads them: fractions of the pot, and\n- * the amount it opens on (issue 199).\n+ * The sizes the sheet offers, as a player reads them: fractions of the pot on a\n+ * bet, multiple
+s of the size to match on a raise, and the amount it opens on\n+ * (issues 199, 235).\n  */\n-const sheet = (track = { pot: 600, min: 100, max: 2000 }) =>\n+const sheet = (track: RaiseTrack) =>\n   renderToStaticMarkup(\n     createElement(RaiseSheet, { track, onConfirm: () => undefined, onClose: () => undefined }),\n   )\n \n+/** Nothing to call: a pot of 600, the smallest bet 100, a stack of 2,000. */\n+const bet: RaiseTrack = { kind: 'bet', basis: 600, min: 100, max: 2000 }\n+\n+/** 500 to ma
+tch, a raise to 1,000, and a stack that reaches 3,000. */\n+const raise: RaiseTrack = { kind: 'raise', basis: 500, min: 1000, max: 3000 }\n+\n describe('the raise sheet', () => {\n-  it('labels the track in fractions of the pot, with an all-in at the right', () => {\n-    const markup = sheet()\n+  it('labels a bet in fractions of the pot, with an all-in at the right', () => {\n+    const markup = sheet(bet)\n     for (const label of ['1/3', '1/2', '1', '1.5', '2']) {\n       expect(markup).toCo
+ntain(`>${label}<`)\n     }\n     expect(markup).toContain('オールイン')\n+    // The left end of a bet's track is the smallest bet, which no fraction\n+    // spells: it carries no label there.\n+    expect(markup).not.toContain('>min<')\n   })\n \n-  it('opens on half the pot', () => {\n-    // 300 of a 600 pot: the amount is on the sheet, and the readout says where\n-    // it sits against the pot.\n-    const markup = sheet()\n+  it('opens a bet on half the pot, and calls it a bet', () => {\n+   
+ // 300 of a 600 pot: the amount is on the sheet, the readout says where it\n+    // sits against the pot, and the button names what confirming it does.\n+    const markup = sheet(bet)\n     expect(markup).toContain('>300<')\n     expect(markup).toContain('基準 300・ポット比 0.5')\n+    expect(markup).toContain('>ベット<')\n+  })\n+\n+  it('labels a raise in multiples of the size to match, from the smallest raise', () => {\n+    const markup = sheet(raise)\n+    for (const label of ['min', '2', '3', '4', 
+'5']) {\n+      expect(markup).toContain(`>${label}<`)\n+    }\n+    expect(markup).toContain('オールイン')\n+  })\n+\n+  it('opens a raise on three times the size, and calls it a raise', () => {\n+    // Three times the 500 to match, not three times the pot: the readout names\n+    // the size it is read against so the two bars cannot be confused.\n+    const markup = sheet(raise)\n+    expect(markup).toContain('>1,500<')\n+    expect(markup).toContain('基準 1,500・サイズ比 3')\n+    expect(markup).toConta
+in('>レイズ<')\n   })\n \n   it('keeps all five marks where the table cannot pay the small ones', () => {\n-    // A raised preflop: half of 875 is under the smallest raise, so the sheet\n-    // opens on the smallest raise — and every size still has its mark.\n-    const markup = sheet({ pot: 875, min: 500, max: 1375 })\n+    // A raised preflop: half of 875 is under the smallest bet, so the sheet\n+    // opens on the smallest bet — and every size still has its mark.\n+    const markup = sheet({ 
+...bet, basis: 875, min: 500, max: 1375 })\n     for (const label of ['1/3', '1/2', '1', '1.5', '2']) {\n       expect(markup).toContain(`>${label}<`)\n     }\n     expect(markup).toContain('>500<')\n     expect(markup).toContain('基準 500・ポット比 0.6')\n   })\n+\n+  it('opens a raise on the stack where three times the size is more than it', () => {\n+    // 500 to match and a stack of 1,200: the reference is 1,500, which the\n+    // table cannot pay, so the sheet opens on the all-in and reads the a
+mount\n+    // against the 500 it would have raised.\n+    const markup = sheet({ ...raise, max: 1200 })\n+    expect(markup).toContain('基準 1,200・サイズ比 2.4')\n+    expect(markup).toContain('オールイン')\n+  })\n })"
+    },
+    {
+      "sha": "bbacc3cc0852df42a168882db906976f19d5bffb",
+      "filename": "src/table/RaiseSheet.tsx",
+      "status": "modified",
+      "additions": 33,
+      "deletions": 12,
+      "changes": 45,
+      "blob_url": "https://github.com/yuma-seno/palm/blob/df19f83c61c37913b16d8ec9f30a5c989a13b415/src%2Ftable%2FRaiseSheet.tsx",
+      "raw_url": "https://github.com/yuma-seno/palm/raw/df19f83c61c37913b16d8ec9f30a5c989a13b415/src%2Ftable%2FRaiseSheet.tsx",
+      "contents_url": "https://api.github.com/repos/yuma-seno/palm/contents/src%2Ftable%2FRaiseSheet.tsx?ref=df19f83c61c37913b16d8ec9f30a5c989a13b415",
+      "patch": "@@ -4,7 +4,7 @@ import { formatAmount, formatMultiple } from '../game'\n import { y } from '../ui/design'\n import { usePrefersReducedMotion } from '../ui/usePrefersReducedMotion'\n import {\n-  POT_STEPS,\n+  TRACKS,\n   raiseAmount,\n   raisePosition,\n   raiseReference,\n@@ -26,9 +26,12 @@ const SHEET = 400\n  * the button. It covers the table while it is up, because the amount is the only\n  * thing being decided and the felt behind it is dimmed like a thing put down.\n  *\n-
+ * The track counts in fractions of the pot: a third of it at the left, half of\n- * it — the reference — where the thumb starts, twice the pot at seven tenths,\n- * and the whole stack at the right end.\n+ * The track counts what the scene makes it count (issue 235): with nothing to\n+ * call it is fractions of the pot — a third at the left, half of it where the\n+ * thumb starts — and with something to call it is multiples of the size being\n+ * raised, three times it where the thumb starts. E
+ither way the largest label\n+ * sits at seven tenths and the whole stack at the right end, and the button\n+ * names the scene the same way the row behind it does.\n  */\n export function RaiseSheet({\n   track,\n@@ -46,6 +49,8 @@ export function RaiseSheet({\n   const reference = raiseReference(track)\n   const allIn = amount >= track.max\n   const position = raisePosition(amount, track)\n+  const scale = TRACKS[track.kind]\n+  const isBet = track.kind === 'bet'\n \n   const slide = (event: Re
+act.PointerEvent) => {\n     const rect = bar.current?.getBoundingClientRect()\n@@ -136,8 +141,8 @@ export function RaiseSheet({\n           color: 'var(--muted)',\n         }}\n       >\n-        {`基準 ${formatAmount(reference)}・ポット比 ${\n-          track.pot > 0 ? formatMultiple(amount / track.pot) : '0'\n+        {`基準 ${formatAmount(reference)}・${isBet ? 'ポット' : 'サイズ'}比 ${\n+          track.basis > 0 ? formatMultiple(amount / track.basis) : '0'\n         }`}\n       </div>\n \n@@ -171,12 +176,1
+2 @@ export function RaiseSheet({\n             background: 'rgba(246, 244, 238, 0.18)',\n           }}\n         />\n-        {POT_STEPS.map(({ fraction }) => (\n+        {scale.steps.map(({ multiple }) => (\n           <div\n-            key={fraction}\n+            key={multiple}\n             style={{\n               position: 'absolute',\n-              left: `${stepPosition(fraction) * 100}%`,\n+              left: `${stepPosition(track.kind, multiple) * 100}%`,\n               top: '50%',
+\n               width: 1,\n               height: 12,\n@@ -200,12 +205,12 @@ export function RaiseSheet({\n         />\n       </div>\n \n-      {POT_STEPS.map(({ fraction, label }) => (\n+      {scale.steps.map(({ multiple, label }) => (\n         <span\n           key={label}\n           style={{\n             position: 'absolute',\n-            left: `calc(24px + (100% - 48px) * ${stepPosition(fraction)})`,\n+            left: `calc(24px + (100% - 48px) * ${stepPosition(track.kind, multiple)
+})`,\n             top: 264,\n             transform: 'translateX(-50%)',\n             fontSize: 11,\n@@ -216,6 +221,22 @@ export function RaiseSheet({\n           {label}\n         </span>\n       ))}\n+      {/* A raise's left end is the smallest raise, which no multiple spells: it\n+          is labelled rather than left as the bar's own beginning. */}\n+      {!isBet && (\n+        <span\n+          style={{\n+            position: 'absolute',\n+            left: 24,\n+            top: 264,
+\n+            transform: 'translateX(-50%)',\n+            fontSize: 11,\n+            color: 'var(--muted)',\n+          }}\n+        >\n+          min\n+        </span>\n+      )}\n       <span style={{ position: 'absolute', right: 24, top: 264, fontSize: 11, color: 'var(--muted)' }}>\n         オールイン\n       </span>\n@@ -242,7 +263,7 @@ export function RaiseSheet({\n             fontSize: 17,\n           }}\n         >\n-          {allIn ? 'オールイン' : 'レイズ'}\n+          {allIn ? 'オールイン' : isBet
+ ? 'ベット' : 'レイズ'}\n         </button>\n         <button\n           type=\"button\""
+    },
+    {
+      "sha": "da2ad522fcd78b961846cf0dceb2bb0aae815b21",
+      "filename": "src/table/motion.test.ts",
+      "status": "modified",
+      "additions": 43,
+      "deletions": 4,
+      "changes": 47,
+      "blob_url": "https://github.com/yuma-seno/palm/blob/df19f83c61c37913b16d8ec9f30a5c989a13b415/src%2Ftable%2Fmotion.test.ts",
+      "raw_url": "https://github.com/yuma-seno/palm/raw/df19f83c61c37913b16d8ec9f30a5c989a13b415/src%2Ftable%2Fmotion.test.ts",
+      "contents_url": "https://api.github.com/repos/yuma-seno/palm/contents/src%2Ftable%2Fmotion.test.ts?ref=df19f83c61c37913b16d8ec9f30a5c989a13b415",
+      "patch": "@@ -1,11 +1,50 @@\n import { describe, expect, it } from 'vitest'\n-import { blindStyle, dealStyle, DECK_CY, flipStyle, MOTION, timings } from './motion'\n+import { blindStyle, boardPlaceStyle, boardTurnAt, dealStyle, DECK_CY, flipStyle, MOTION, timings } from './motion'\n \n /** The motions as a phone with no preference set plays them. */\n const play = timings(false)\n /** The same, for a phone that asked for no movement (prefers-reduced-motion). */\n const still = timings(true
+)\n \n+describe('a street laid on the board', () => {\n+  it('lays every card of the street down before the first turns over', () => {\n+    // A flop is three cards placed one at a time and then three turns: a card\n+    // that turned while another was still on its way down would be two things\n+    // moving at once (issue #226, and palm-motion's one thing at a time).\n+    const flopDown = play.board.placeGap * 2 + play.board.place\n+    const firstTurned = boardTurnAt(0, play, 3)\n+    cons
+t lastTurned = boardTurnAt(2, play, 3)\n+    expect(flopDown).toBe(440)\n+    expect(firstTurned.startsAt).toBe(flopDown + play.board.hold)\n+    expect(lastTurned.startsAt).toBeGreaterThan(firstTurned.startsAt)\n+  })\n+\n+  it('turns the cards in the order they were laid, a beat apart', () => {\n+    const [first, second, third] = [0, 1, 2].map((order) => boardTurnAt(order, play, 3))\n+    expect(second.startsAt - first.startsAt).toBe(play.board.turnGap)\n+    expect(third.startsAt - second.st
+artsAt).toBe(play.board.turnGap)\n+    // The turns overlap, as the deal's own cards do: a street turns as one\n+    // cascade, and the last of it is over in 1040ms from the first card leaving.\n+    expect(first.endsAt).toBeGreaterThan(second.startsAt)\n+    expect(third.endsAt).toBe(1040)\n+  })\n+\n+  it('lays the card down from above the row, a card\\u2019s height away', () => {\n+    expect(boardPlaceStyle(0, play)?.animationDelay).toBe('0ms')\n+    expect(boardPlaceStyle(2, play)?.animati
+onDelay).toBe('180ms')\n+    expect(boardPlaceStyle(0, play)?.animationName).toBe('board-deal')\n+    // The distance is in the keyframe, so one style serves a 140px card on the\n+    // dealer's board and a 62px one on a phone.\n+    expect(boardPlaceStyle(0, play)).not.toHaveProperty('--deal-from')\n+  })\n+\n+  it('is already on the table when the phone asked for no movement', () => {\n+    expect(still.board).toEqual({ place: 0, placeGap: 0, hold: 0, turn: 0, turnGap: 0 })\n+    expect(board
+PlaceStyle(0, still)).toBeUndefined()\n+    expect(boardTurnAt(0, still)).toEqual({ startsAt: 0, endsAt: 0 })\n+  })\n+})\n+\n /** Where the hand sits, in design px from the top, as `Hand` places it. */\n const HAND_CY = 712\n \n@@ -55,13 +94,13 @@ describe('the motions of the design refresh', () => {\n   it('turns the face over about the top edge in two halves', () => {\n     expect(play.flip.half * 2).toBe(MOTION.flip.total)\n     // Opening: the back folds away first, then the face is laid do
+wn.\n-    const opening = flipStyle(true, play)\n+    const opening = flipStyle(true, play.flip.half)\n     expect(opening.back.transform).toBe('rotateX(90deg)')\n     expect(opening.face.transform).toBe('none')\n     expect(opening.back.transition).toBe('transform 80ms var(--ease-out) 0ms')\n     expect(opening.face.transition).toBe('transform 80ms var(--ease-out) 80ms')\n     // Closing runs the other way round, so the back is what comes back.\n-    const closing = flipStyle(false, play)\n+   
+ const closing = flipStyle(false, play.flip.half)\n     expect(closing.face.transition).toBe('transform 80ms var(--ease-out) 0ms')\n     expect(closing.back.transition).toBe('transform 80ms var(--ease-out) 80ms')\n     // The hinge is the card's own top edge, which is what makes the corner the\n@@ -83,7 +122,7 @@ describe('a phone that asked for no movement', () => {\n     // turn: the card is simply face down until it is turned over.\n     expect(blindStyle('big', still)).toBeUndefined()\n     
+expect(dealStyle(0, still, HAND_CY - DECK_CY)).toBeUndefined()\n-    const turn = flipStyle(true, still)\n+    const turn = flipStyle(true, still.flip.half)\n     expect(turn.back.transition).toBeUndefined()\n     expect(turn.face.transition).toBeUndefined()\n     expect(turn.back.transform).toBe('rotateX(90deg)')"
+    },
+    {
+      "sha": "51abe5650a91dd41e3eb92c51665c580d36f96ba",
+      "filename": "src/table/motion.ts",
+      "status": "modified",
+      "additions": 74,
+      "deletions": 6,
+      "changes": 80,
+      "blob_url": "https://github.com/yuma-seno/palm/blob/df19f83c61c37913b16d8ec9f30a5c989a13b415/src%2Ftable%2Fmotion.ts",
+      "raw_url": "https://github.com/yuma-seno/palm/raw/df19f83c61c37913b16d8ec9f30a5c989a13b415/src%2Ftable%2Fmotion.ts",
+      "contents_url": "https://api.github.com/repos/yuma-seno/palm/contents/src%2Ftable%2Fmotion.ts?ref=df19f83c61c37913b16d8ec9f30a5c989a13b415",
+      "patch": "@@ -24,6 +24,35 @@ export const MOTION = {\n    * the moment the face starts coming down rather than when it has arrived.\n    */\n   flip: { total: 160 },\n+  /**\n+   * ボード — a street laid on the table and then turned over (issue #226). This\n+   * is the dealer's screen, which is read from across the table rather than from\n+   * a hand, so every beat here is longer than the hand's own: a card is placed in\n+   * 260ms, the next leaves 90ms later, and the street is turned only
+ once every\n+   * card of it is down — 140ms of nothing, then one card every 110. A card's turn\n+   * is 240 rather than the hand's 160: the back folds for 120 and the face lays\n+   * for 120, which is the same two halves, seen from further away.\n+   *\n+   * The order is the design's rule for the whole app: two things moving at once\n+   * and nobody knows which to watch (palm-motion). It is why the deal of a street\n+   * comes before its turn, and why the turn is one card at a time.\n+   
+*/\n+  board: { place: 260, placeGap: 90, hold: 140, turn: 240, turnGap: 110 },\n+  /**\n+   * 花吹雪 — the winner's screen (issue #226). 26 petals of 朱 and paper are let\n+   * go over 2.6s, the last of them starting 0.8s in, so the flurry has an end and\n+   * the screen is still again before the next hand is dealt. They are 14–24px,\n+   * which is a petal at arm's length on a 390 phone rather than a speck.\n+   */\n+  petal: { count: 26, fall: 2600, gap: 800 },\n+  /**\n+   * 数字が動く — chips move
+d, so the number that counts them travels to its new\n+   * value instead of being replaced by it (issue #226). One 朱 figure at a time\n+   * is what the eye follows, so the count is over before the next press: 640ms,\n+   * two thirds of it in the first third, and the last digits are the ones that\n+   * settle.\n+   */\n+  count: { ms: 640 },\n } as const\n \n /** Where the deck sits: the middle of the design, in design px from the top. */\n@@ -33,6 +62,7 @@ export type Timings = {\n   blind: 
+{ beat: number; travel: number; lands: { small: number; big: number } }\n   deal: { card: number; gap: number; startsAt: number }\n   flip: { total: number; half: number }\n+  board: { place: number; placeGap: number; hold: number; turn: number; turnGap: number }\n }\n \n /**\n@@ -46,11 +76,48 @@ export function timings(still: boolean): Timings {\n       blind: { beat: 0, travel: 0, lands: { small: 0, big: 0 } },\n       deal: { card: 0, gap: 0, startsAt: 0 },\n       flip: { total: 0, half: 0 }
+,\n+      board: { place: 0, placeGap: 0, hold: 0, turn: 0, turnGap: 0 },\n     }\n   return {\n     blind: MOTION.blind,\n     deal: { ...MOTION.deal, startsAt: MOTION.blind.beat },\n     flip: { total: MOTION.flip.total, half: MOTION.flip.total / 2 },\n+    board: MOTION.board,\n+  }\n+}\n+\n+/**\n+ * When the card `order` of a `street`-card street starts turning and when its\n+ * turn is over. The whole street is down first — `hold` counts from the last\n+ * card's landing, not from this one'
+s — so a flop is three cards laid and then\n+ * three turns, never a card turning over one still on its way down.\n+ *\n+ * The turns themselves overlap, one starting 110ms after the last: a card takes\n+ * 240 to turn, so two of them are edge-on at once for a moment. That is the same\n+ * overlap the deal's own cards have (a card leaves 60ms after the one before it\n+ * and each travels 120), and it is what makes a flop read as one cascade rather\n+ * than three separate turns with nothing betw
+een them.\n+ */\n+export function boardTurnAt(order: number, m: Timings, street = 1): { startsAt: number; endsAt: number } {\n+  const lands = m.board.placeGap * (street - 1) + m.board.place\n+  const startsAt = lands + m.board.hold + m.board.turnGap * order\n+  return { startsAt, endsAt: startsAt + m.board.turn }\n+}\n+\n+/**\n+ * A card being laid on the board: it comes down from above the row — from the\n+ * deck, rather than appearing out of nothing — and fades up as it lands. The\n+ * dista
+nce is the card's own height plus a 24 gap (the `board-deal` keyframe in\n+ * app.css), so one style serves the dealer's 140px card and a phone's 62px one.\n+ */\n+export function boardPlaceStyle(order: number, m: Timings): CSSProperties | undefined {\n+  if (m.board.place === 0) return undefined\n+  return {\n+    animationName: 'board-deal',\n+    animationDuration: `${m.board.place}ms`,\n+    animationTimingFunction: 'var(--ease-out)',\n+    animationDelay: `${m.board.placeGap * order}ms`,\n+
+    animationFillMode: 'both',\n   }\n }\n \n@@ -78,13 +145,14 @@ export function dealStyle(index: number, m: Timings, fall: number): CSSPropertie\n \n /**\n  * The turn, as the two faces of one card. The back folds away over the card's top\n- * edge and the face is laid down in its place: the design's 160ms is 80ms each\n- * way, and the strip has the card edge-on halfway through, which is the moment\n- * the two swap. Closing runs the other way — the face leaves first, so the back\n- * is what
+ comes back.\n+ * edge and the face is laid down in its place: 80ms each way for the hand, 120\n+ * each way for a board the table reads from across it, and the card is edge-on\n+ * halfway through, which is the moment the two swap. Closing runs the other way —\n+ * the face leaves first, so the back is what comes back.\n+ *\n+ * `half` is one half of the turn, so the whole turn is twice it.\n  */\n-export function flipStyle(peeking: boolean, m: Timings): { back: CSSProperties; face: CSSProperti
+es } {\n-  const half = m.flip.half\n+export function flipStyle(peeking: boolean, half: number): { back: CSSProperties; face: CSSProperties } {\n   const moving = (wait: number) => (half === 0 ? undefined : `transform ${half}ms var(--ease-out) ${wait}ms`)\n   return {\n     back: {"
+    },
+    {
+      "sha": "b9e5ce48e943e10d279bf09f9d4592294b3d5397",
+      "filename": "src/table/raise.test.ts",
+      "status": "modified",
+      "additions": 122,
+      "deletions": 73,
+      "changes": 195,
+      "blob_url": "https://github.com/yuma-seno/palm/blob/df19f83c61c37913b16d8ec9f30a5c989a13b415/src%2Ftable%2Fraise.test.ts",
+      "raw_url": "https://github.com/yuma-seno/palm/raw/df19f83c61c37913b16d8ec9f30a5c989a13b415/src%2Ftable%2Fraise.test.ts",
+      "contents_url": "https://api.github.com/repos/yuma-seno/palm/contents/src%2Ftable%2Fraise.test.ts?ref=df19f83c61c37913b16d8ec9f30a5c989a13b415",
+      "patch": "@@ -1,117 +1,166 @@\n import { describe, expect, it } from 'vitest'\n-import { POT_STEPS, raiseAmount, raisePosition, raiseReference, stepPosition } from './raise'\n+import {\n+  LABEL_POSITION,\n+  TRACKS,\n+  raiseAmount,\n+  raisePosition,\n+  raiseReference,\n+  stepPosition,\n+  type RaiseTrack,\n+} from './raise'\n \n /**\n- * The sheet's own numbers: a pot of 600 the fractions are read against, the\n- * smallest legal raise 100, and a stack of 2,000 to climb to.\n+ * The t
+wo tracks, in chips: a bet read against a pot of 600 with the smallest bet\n+ * 100 and a stack of 2,000 to climb to, and a raise read against the 500 the\n+ * round costs to match, with a raise to 1,000 and a stack of 3,000.\n  */\n-const track = { pot: 600, min: 100, max: 2000 }\n+const bet: RaiseTrack = { kind: 'bet', basis: 600, min: 100, max: 2000 }\n+const raise: RaiseTrack = { kind: 'raise', basis: 500, min: 1000, max: 3000 }\n \n describe('the raise track', () => {\n-  it('reads a third 
+of the pot, half of it, the pot, one and a half, two', () => {\n-    expect(POT_STEPS.map((step) => step.fraction)).toEqual([1 / 3, 1 / 2, 1, 1.5, 2])\n-    expect(POT_STEPS.map((step) => step.label)).toEqual(['1/3', '1/2', '1', '1.5', '2'])\n+  it('labels a bet in fractions of the pot and a raise in multiples of the size', () => {\n+    expect(TRACKS.bet.steps.map((step) => step.multiple)).toEqual([1 / 3, 1 / 2, 1, 1.5, 2])\n+    expect(TRACKS.bet.steps.map((step) => step.label)).toEqual(['1/3'
+, '1/2', '1', '1.5', '2'])\n+    expect(TRACKS.raise.steps.map((step) => step.multiple)).toEqual([2, 3, 4, 5])\n+    expect(TRACKS.raise.steps.map((step) => step.label)).toEqual(['2', '3', '4', '5'])\n   })\n \n-  it('puts those fractions where the design draws them', () => {\n-    // 2 pots at seven tenths, and the five stand along the first 70% by value.\n-    expect(stepPosition(2)).toBeCloseTo(0.7)\n-    expect(stepPosition(1)).toBeCloseTo(0.35)\n-    expect(stepPosition(1 / 2)).toBeCloseTo(
+0.175)\n-    expect(stepPosition(1 / 3)).toBeCloseTo(0.7 / 6)\n+  it('puts those multiples where the design draws them', () => {\n+    // The largest label of each track sits at seven tenths, and the rest stand\n+    // along the first 70% by value.\n+    expect(stepPosition('bet', 2)).toBeCloseTo(LABEL_POSITION)\n+    expect(stepPosition('bet', 1)).toBeCloseTo(0.35)\n+    expect(stepPosition('bet', 1 / 2)).toBeCloseTo(0.175)\n+    expect(stepPosition('bet', 1 / 3)).toBeCloseTo(LABEL_POSITION / 
+6)\n+    expect(stepPosition('raise', 5)).toBeCloseTo(LABEL_POSITION)\n+    expect(stepPosition('raise', 4)).toBeCloseTo(LABEL_POSITION * (4 / 5))\n+    expect(stepPosition('raise', 3)).toBeCloseTo(LABEL_POSITION * (3 / 5))\n+    expect(stepPosition('raise', 2)).toBeCloseTo(LABEL_POSITION * (2 / 5))\n   })\n \n-  it('asks for that fraction of the pot at each of those positions', () => {\n-    expect(raiseAmount(stepPosition(1 / 3), track)).toBe(200)\n-    expect(raiseAmount(stepPosition(1 / 2), 
+track)).toBe(300)\n-    expect(raiseAmount(stepPosition(1), track)).toBe(600)\n-    expect(raiseAmount(stepPosition(1.5), track)).toBe(900)\n-    expect(raiseAmount(stepPosition(2), track)).toBe(1200)\n+  it('asks for that fraction of the pot at each of a bet’s marks', () => {\n+    expect(raiseAmount(stepPosition('bet', 1 / 3), bet)).toBe(200)\n+    expect(raiseAmount(stepPosition('bet', 1 / 2), bet)).toBe(300)\n+    expect(raiseAmount(stepPosition('bet', 1), bet)).toBe(600)\n+    expect(raiseA
+mount(stepPosition('bet', 1.5), bet)).toBe(900)\n+    expect(raiseAmount(stepPosition('bet', 2), bet)).toBe(1200)\n   })\n \n-  it('asks for the fraction it names, or for the end it cannot reach', () => {\n+  it('asks for that multiple of the size to match at each of a raise’s marks', () => {\n+    // 500 to match: 2× is 1,000, the reference 3× is 1,500, 5× is 2,500 — the\n+    // round's total either way, not the chips on top of the 500.\n+    expect(raiseAmount(stepPosition('raise', 2), raise)
+).toBe(1000)\n+    expect(raiseAmount(stepPosition('raise', 3), raise)).toBe(1500)\n+    expect(raiseAmount(stepPosition('raise', 4), raise)).toBe(2000)\n+    expect(raiseAmount(stepPosition('raise', 5), raise)).toBe(2500)\n+  })\n+\n+  it('asks for the multiple it names, or for the end it cannot reach', () => {\n     // A size the table cannot pay is never turned into some other size: it asks\n     // for the smallest raise or for the stack. A short stack, a raised preflop\n-    // and a pot ov
+er the stack are the three ways that happens.\n-    const tracks = [\n-      track,\n-      { pot: 600, min: 100, max: 900 },\n-      { pot: 875, min: 500, max: 1375 },\n-      { pot: 25, min: 20, max: 2000 },\n+    // and a call bigger than the stack are the ways that happens.\n+    const tracks: RaiseTrack[] = [\n+      bet,\n+      { ...bet, max: 900 },\n+      { ...bet, basis: 875, min: 500, max: 1375 },\n+      { ...bet, basis: 25, min: 20, max: 2000 },\n+      raise,\n+      { ...raise, ma
+x: 1200 },\n+      { ...raise, basis: 2000, min: 2500, max: 6000 },\n     ]\n     for (const one of tracks) {\n-      for (const { fraction } of POT_STEPS) {\n-        const amount = raiseAmount(stepPosition(fraction), one)\n-        // A mark asks for its own fraction of the pot — to the chip, since a\n-        // position is a float and half of an odd pot is not a whole one — or\n-        // for the end it falls outside of.\n+      for (const { multiple } of TRACKS[one.kind].steps) {\n+       
+ const amount = raiseAmount(stepPosition(one.kind, multiple), one)\n+        // A mark asks for its own multiple of what the track counts — to the\n+        // chip, since a position is a float — or for the end it falls outside of.\n         if (amount === one.min || amount === one.max) continue\n-        expect(Math.abs(amount - Math.round(fraction * one.pot))).toBeLessThanOrEqual(1)\n+        expect(Math.abs(amount - Math.round(multiple * one.basis))).toBeLessThanOrEqual(1)\n       }\n     }\n
+   })\n \n-  it('starts on half the pot', () => {\n-    expect(raiseReference(track)).toBe(300)\n-    expect(raisePosition(raiseReference(track), track)).toBeCloseTo(stepPosition(1 / 2))\n+  it('opens on half the pot for a bet, and on three times the size for a raise', () => {\n+    expect(raiseReference(bet)).toBe(300)\n+    expect(raisePosition(raiseReference(bet), bet)).toBeCloseTo(stepPosition('bet', 1 / 2))\n+    expect(raiseReference(raise)).toBe(1500)\n+    expect(raisePosition(raiseRefer
+ence(raise), raise)).toBeCloseTo(stepPosition('raise', 3))\n   })\n \n-  it('climbs from twice the pot to the stack, so a bigger size is still reachable', () => {\n-    // The far end is not 2 pots: it is the whole stack, and everything between\n-    // is a fraction of the way from one to the other.\n-    expect(raiseAmount(0.85, track)).toBe(1600)\n-    expect(raiseAmount(stepPosition(2) + 0.1, track)).toBeGreaterThan(2 * track.pot)\n-    const amounts = Array.from({ length: 21 }, (_, index) =
+> raiseAmount(index / 20, track))\n-    expect(amounts).toEqual([...amounts].sort((a, b) => a - b))\n+  it('climbs from the largest label to the stack, so a bigger size is still reachable', () => {\n+    // The far end is not the last label: it is the whole stack, and everything\n+    // between is a fraction of the way from one to the other.\n+    expect(raiseAmount(0.85, bet)).toBe(1600)\n+    expect(raiseAmount(stepPosition('bet', 2) + 0.1, bet)).toBeGreaterThan(2 * bet.basis)\n+    expect(ra
+iseAmount(0.85, raise)).toBe(2750)\n+    expect(raiseAmount(stepPosition('raise', 5) + 0.1, raise)).toBeGreaterThan(5 * raise.basis)\n+    for (const one of [bet, raise]) {\n+      const amounts = Array.from({ length: 21 }, (_, index) => raiseAmount(index / 20, one))\n+      expect(amounts).toEqual([...amounts].sort((a, b) => a - b))\n+    }\n   })\n \n   it('draws the two ends where the smallest raise and the all-in are', () => {\n-    // The left end is the smallest legal raise and the right e
+nd is the stack,\n+    // The left end is the smallest legal total and the right end is the stack,\n     // so the thumb is on the end when the amount is, whichever way it moved.\n-    expect(raiseAmount(0, track)).toBe(track.min)\n-    expect(raisePosition(track.min, track)).toBe(0)\n-    expect(raiseAmount(1, track)).toBe(track.max)\n-    expect(raisePosition(track.max, track)).toBe(1)\n-    expect(raisePosition(raiseAmount(0, track), track)).toBe(0)\n-    expect(raisePosition(raiseAmount(1, t
+rack), track)).toBe(1)\n+    for (const one of [bet, raise]) {\n+      expect(raiseAmount(0, one)).toBe(one.min)\n+      expect(raisePosition(one.min, one)).toBe(0)\n+      expect(raiseAmount(1, one)).toBe(one.max)\n+      expect(raisePosition(one.max, one)).toBe(1)\n+      expect(raisePosition(raiseAmount(0, one), one)).toBe(0)\n+      expect(raisePosition(raiseAmount(1, one), one)).toBe(1)\n+    }\n   })\n \n   it('draws the thumb where a stepper put the amount', () => {\n-    expect(raisePosi
+tion(200, track)).toBeCloseTo(stepPosition(1 / 3))\n-    expect(raisePosition(900, track)).toBeCloseTo(stepPosition(1.5))\n-    expect(raisePosition(1200, track)).toBeCloseTo(stepPosition(2))\n-    expect(raisePosition(raiseAmount(0.42, track), track)).toBeCloseTo(0.42)\n+    expect(raisePosition(200, bet)).toBeCloseTo(stepPosition('bet', 1 / 3))\n+    expect(raisePosition(1200, bet)).toBeCloseTo(stepPosition('bet', 2))\n+    expect(raisePosition(1500, raise)).toBeCloseTo(stepPosition('raise', 3
+))\n+    expect(raisePosition(2000, raise)).toBeCloseTo(stepPosition('raise', 4))\n+    for (const one of [bet, raise]) {\n+      expect(raisePosition(raiseAmount(0.42, one), one)).toBeCloseTo(0.42)\n+    }\n   })\n \n-  it('never asks for less than the smallest legal raise, or more than the stack', () => {\n-    for (const at of [-1, 0, 0.05, 0.1, 0.5, 0.7, 0.75, 1, 2]) {\n-      const amount = raiseAmount(at, track)\n-      expect(amount).toBeGreaterThanOrEqual(track.min)\n-      expect(amount
+).toBeLessThanOrEqual(track.max)\n+  it('never asks for less than the smallest legal total, or more than the stack', () => {\n+    for (const one of [bet, raise]) {\n+      for (const at of [-1, 0, 0.05, 0.1, 0.5, 0.7, 0.75, 1, 2]) {\n+        const amount = raiseAmount(at, one)\n+        expect(amount).toBeGreaterThanOrEqual(one.min)\n+        expect(amount).toBeLessThanOrEqual(one.max)\n+      }\n     }\n   })\n \n   it('opens on the smallest raise where half the pot is under one', () => {\n- 
+   // Preflop, half of what a caller sees is short of a full raise: the marks\n-    // stay where they are and ask for the smallest raise, and the thumb sits on\n-    // the left end with them.\n-    const preflop = { pot: 100, min: 100, max: 2000 }\n-    expect(raiseAmount(stepPosition(1 / 3), preflop)).toBe(100)\n-    expect(raiseAmount(stepPosition(1 / 2), preflop)).toBe(100)\n-    expect(raiseAmount(stepPosition(1), preflop)).toBe(100)\n-    expect(raiseAmount(stepPosition(1.5), preflop)).to
+Be(150)\n+    // Preflop, half of what a caller sees is short of a full bet: the marks stay\n+    // where they are and ask for the smallest bet, and the thumb sits on the\n+    // left end with them.\n+    const preflop = { ...bet, basis: 100, min: 100 }\n+    expect(raiseAmount(stepPosition('bet', 1 / 3), preflop)).toBe(100)\n+    expect(raiseAmount(stepPosition('bet', 1 / 2), preflop)).toBe(100)\n+    expect(raiseAmount(stepPosition('bet', 1), preflop)).toBe(100)\n+    expect(raiseAmount(step
+Position('bet', 1.5), preflop)).toBe(150)\n     expect(raiseReference(preflop)).toBe(100)\n   })\n \n-  it('keeps every size honest on a stack too short for twice the pot', () => {\n+  it('opens on the stack where three times the size is more than it', () => {\n+    // 500 to match and a stack that reaches 1,200: three times the size is\n+    // 1,500, which the table cannot pay, so the sheet opens on the all-in.\n+    const shallow = { ...raise, max: 1200 }\n+    expect(raiseReference(shallow))
+.toBe(1200)\n+    expect(raisePosition(raiseReference(shallow), shallow)).toBe(1)\n+  })\n+\n+  it('keeps every size honest on a stack too short for the largest label', () => {\n     // 900 is a pot and a half: the sizes under it still ask for their fraction,\n     // and only the part the stack cannot reach lands on the all-in.\n-    const short = { pot: 600, min: 100, max: 900 }\n-    expect(raiseAmount(stepPosition(1 / 3), short)).toBe(200)\n-    expect(raiseAmount(stepPosition(1 / 2), short)
+).toBe(300)\n-    expect(raiseAmount(stepPosition(1), short)).toBe(600)\n-    expect(raiseAmount(stepPosition(1.5), short)).toBe(900)\n-    expect(raiseAmount(stepPosition(2), short)).toBe(900)\n+    const short = { ...bet, max: 900 }\n+    expect(raiseAmount(stepPosition('bet', 1 / 3), short)).toBe(200)\n+    expect(raiseAmount(stepPosition('bet', 1 / 2), short)).toBe(300)\n+    expect(raiseAmount(stepPosition('bet', 1), short)).toBe(600)\n+    expect(raiseAmount(stepPosition('bet', 1.5), short
+)).toBe(900)\n+    expect(raiseAmount(stepPosition('bet', 2), short)).toBe(900)\n     expect(raisePosition(900, short)).toBe(1)\n   })\n })"
+    },
+    {
+      "sha": "8a9e0d6be601a0a8bcbb3cbf5a5a00654ea71106",
+      "filename": "src/table/raise.ts",
+      "status": "modified",
+      "additions": 83,
+      "deletions": 44,
+      "changes": 127,
+      "blob_url": "https://github.com/yuma-seno/palm/blob/df19f83c61c37913b16d8ec9f30a5c989a13b415/src%2Ftable%2Fraise.ts",
+      "raw_url": "https://github.com/yuma-seno/palm/raw/df19f83c61c37913b16d8ec9f30a5c989a13b415/src%2Ftable%2Fraise.ts",
+      "contents_url": "https://api.github.com/repos/yuma-seno/palm/contents/src%2Ftable%2Fraise.ts?ref=df19f83c61c37913b16d8ec9f30a5c989a13b415",
+      "patch": "@@ -1,73 +1,112 @@\n /**\n- * Where a bet sits on its track (designs/111, palm-table-raise; issue 199).\n+ * Where a size sits on its track (designs/111, palm-table-raise; issues 199, 235).\n  *\n- * The track counts in fractions of the pot: a third of it, half of it, the pot\n- * itself, one and a half, twice. Twice the pot sits seven tenths along, and what\n- * is left of the track climbs from there to the whole stack, so a size above\n- * twice the pot is still reachable witho
+ut a label of its own.\n+ * Two scenes on two tracks of one shape. The labels share the first seven tenths\n+ * of the bar and what is left of it climbs to the whole stack, so the biggest\n+ * labelled size is never the all-in. What changes is what a label counts:\n  *\n- * The fractions are the axis and the chips are not: a fraction is a different\n- * amount on every street, and a track drawn in chips would put half the pot a\n- * few pixels from an all-in once the pot grew.\n+ * - A bet, with
+ nothing to call, is sized against the pot: a third of it, half —\n+ *   the reference — the pot itself, one and a half, twice.\n+ * - A raise, with something to call, is sized against the size it raises — the\n+ *   total the round costs to match (`currentBet`): twice it, three times — the\n+ *   reference — four, five.\n  *\n- * A fraction is read against the pot a caller is looking at — the middle of the\n- * table plus the chips it costs to call (`RaiseTrack.pot`) — and picks a total\n- * fo
+r the round, which is what a `bet` carries on the wire. The two ends belong\n- * to the engine and are the two answers a fraction cannot give: the smallest\n- * legal raise at the left, the whole stack at the right. A fraction the table\n- * cannot pay asks for the end it falls outside of rather than for an amount the\n- * engine would refuse, and the thumb parks on that end with it. Nothing here\n- * judges legality; that stays the engine's alone.\n+ * Multiples are the axis and the chips are n
+ot: a multiple is a different amount\n+ * on every street, and a track drawn in chips would put half the pot a few\n+ * pixels from an all-in once the pot grew.\n+ *\n+ * A multiple is read against what the track counts (`RaiseTrack.basis`) and\n+ * picks a total for the round, which is what a `bet` carries on the wire: three\n+ * times a bet of 500 asks for 1500, not for 1000 on top of it. The two ends\n+ * belong to the engine and are the two answers a multiple cannot give: the\n+ * smallest l
+egal raise at the left, the whole stack at the right. A multiple the\n+ * table cannot pay asks for the end it falls outside of rather than for an\n+ * amount the engine would refuse, and the thumb parks on that end with it.\n+ * Nothing here judges legality; that stays the engine's alone.\n  */\n \n-/** The sizes the track labels, left to right, and the fraction of the pot each asks for. */\n-export const POT_STEPS = [\n-  { fraction: 1 / 3, label: '1/3' },\n-  { fraction: 1 / 2, label: '1/2' }
+,\n-  { fraction: 1, label: '1' },\n-  { fraction: 1.5, label: '1.5' },\n-  { fraction: 2, label: '2' },\n+/** What a track counts: the pot with nothing to call, the size to raise with something to call. */\n+export type RaiseKind = 'bet' | 'raise'\n+\n+/** The bet track's labels, left to right, and the fraction of the pot each asks for. */\n+export const BET_STEPS = [\n+  { multiple: 1 / 3, label: '1/3' },\n+  { multiple: 1 / 2, label: '1/2' },\n+  { multiple: 1, label: '1' },\n+  { multiple: 1
+.5, label: '1.5' },\n+  { multiple: 2, label: '2' },\n ] as const\n \n+/** The raise track's: multiples of the size being raised, from twice it up. */\n+export const RAISE_STEPS = [\n+  { multiple: 2, label: '2' },\n+  { multiple: 3, label: '3' },\n+  { multiple: 4, label: '4' },\n+  { multiple: 5, label: '5' },\n+] as const\n+\n+/** One scene's track: the multiples it labels, and the one the thumb starts on. */\n+export interface RaiseScale {\n+  steps: readonly { multiple: number; label: strin
+g }[]\n+  /** The reference: half the pot, or three times the size being raised. */\n+  reference: number\n+}\n+\n+/** The two tracks. The last label of each is its largest, and it divides the rest. */\n+export const TRACKS: Record<RaiseKind, RaiseScale> = {\n+  bet: { steps: BET_STEPS, reference: 1 / 2 },\n+  raise: { steps: RAISE_STEPS, reference: 3 },\n+}\n+\n /**\n- * Where twice the pot sits: seven tenths along, not six. A third of the pot and\n- * half of it are a sixth apart, and those tw
+o labels need that much width to\n- * stand beside each other rather than on each other.\n+ * Where a track's largest label sits: seven tenths along, not six. On the bet\n+ * track a third of the pot and half of it are a sixth apart, and those two\n+ * labels need that much width to stand beside each other rather than on each\n+ * other.\n  */\n-export const TWO_POTS_POSITION = 0.7\n+export const LABEL_POSITION = 0.7\n \n const clamp = (value: number, low: number, high: number) =>\n   Math.min(h
+igh, Math.max(low, value))\n \n-/** What the track is drawn against: the pot it counts, and the chips at either end. */\n+/** The largest multiple a track labels, which is what the others are read against. */\n+function largest(kind: RaiseKind): number {\n+  const { steps } = TRACKS[kind]\n+  return steps[steps.length - 1].multiple\n+}\n+\n+/** What the track is drawn against: what its multiples count, and the chips at either end. */\n export interface RaiseTrack {\n-  /** The pot the fractions 
+are read against: the middle of the table plus the chips to call. */\n-  pot: number\n+  /** Which scene: a bet sized against the pot, or a raise against the size it raises. */\n+  kind: RaiseKind\n+  /** What the multiples count: the pot for a bet, the size to raise for a raise. */\n+  basis: number\n   /** The smallest legal total for the round. */\n   min: number\n   /** The whole stack, once this round's chips are added to it. */\n   max: number\n }\n \n-/** Where a fraction of the pot sits 
+along the track, 0 to 1. */\n-export function stepPosition(fraction: number): number {\n-  return clamp((fraction / 2) * TWO_POTS_POSITION, 0, TWO_POTS_POSITION)\n+/** Where a multiple sits along the track, 0 to 1. */\n+export function stepPosition(kind: RaiseKind, multiple: number): number {\n+  return clamp((multiple / largest(kind)) * LABEL_POSITION, 0, LABEL_POSITION)\n }\n \n-/** The chips at either end of the track, and twice the pot, which divides it. */\n+/** The chips at either end of t
+he track, and the amount its largest label asks for. */\n function ends(track: RaiseTrack) {\n   const max = Math.max(track.max, 1)\n   const min = clamp(track.min, Math.min(1, max), max)\n-  return { low: Math.max(1, Math.min(min, max)), max, two: Math.max(track.pot, 0) * 2 }\n+  const largestAmount = Math.max(track.basis, 0) * largest(track.kind)\n+  return { low: Math.max(1, Math.min(min, max)), max, largest: largestAmount }\n }\n \n /** The amount the track asks for at `position`, kept insid
+e what the table pays. */\n export function raiseAmount(position: number, track: RaiseTrack): number {\n-  const { low, max, two } = ends(track)\n-  if (position <= TWO_POTS_POSITION) {\n-    return clamp(Math.round((position / TWO_POTS_POSITION) * two), low, max)\n+  const { low, max, largest } = ends(track)\n+  if (position <= LABEL_POSITION) {\n+    return clamp(Math.round((position / LABEL_POSITION) * largest), low, max)\n   }\n-  const climbed = two + ((position - TWO_POTS_POSITION) / (1 - 
+TWO_POTS_POSITION)) * (max - two)\n+  const climbed = largest + ((position - LABEL_POSITION) / (1 - LABEL_POSITION)) * (max - largest)\n   return clamp(Math.round(climbed), low, max)\n }\n \n@@ -78,15 +117,15 @@ export function raiseAmount(position: number, track: RaiseTrack): number {\n  * the smallest raise and the all-in are drawn.\n  */\n export function raisePosition(amount: number, track: RaiseTrack): number {\n-  const { low, max, two } = ends(track)\n+  const { low, max, largest } = ends
+(track)\n   if (amount <= low) return 0\n   if (amount >= max) return 1\n-  if (amount <= two) return (amount / two) * TWO_POTS_POSITION\n-  return TWO_POTS_POSITION + ((amount - two) / (max - two)) * (1 - TWO_POTS_POSITION)\n+  if (amount <= largest) return (amount / largest) * LABEL_POSITION\n+  return LABEL_POSITION + ((amount - largest) / (max - largest)) * (1 - LABEL_POSITION)\n }\n \n-/** The reference: half the pot, where the thumb starts, kept inside what the table pays. */\n+/** The ref
+erence, where the thumb starts, kept inside what the table pays. */\n export function raiseReference(track: RaiseTrack): number {\n   const { low, max } = ends(track)\n-  return clamp(Math.round(track.pot / 2), low, max)\n+  return clamp(Math.round(track.basis * TRACKS[track.kind].reference), low, max)\n }"
+    },
+    {
+      "sha": "eb2babb34c4e4cb412d1a6ea189306baeb7fd834",
+      "filename": "src/ui/Board.tsx",
+      "status": "modified",
+      "additions": 121,
+      "deletions": 4,
+      "changes": 125,
+      "blob_url": "https://github.com/yuma-seno/palm/blob/df19f83c61c37913b16d8ec9f30a5c989a13b415/src%2Fui%2FBoard.tsx",
+      "raw_url": "https://github.com/yuma-seno/palm/raw/df19f83c61c37913b16d8ec9f30a5c989a13b415/src%2Fui%2FBoard.tsx",
+      "contents_url": "https://api.github.com/repos/yuma-seno/palm/contents/src%2Fui%2FBoard.tsx?ref=df19f83c61c37913b16d8ec9f30a5c989a13b415",
+      "patch": "@@ -1,8 +1,11 @@\n-import { useLayoutEffect, useRef, useState } from 'react'\n+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'\n import type { CSSProperties, RefObject } from 'react'\n import { CARD_RATIO, SLOTS, USED_LIFT } from '../dealerBoard'\n import type { Card } from '../game'\n-import { CardFace } from './Card'\n+import { boardPlaceStyle, boardTurnAt, flipStyle, timings, type Timings } from '../table/motion'\n+import { CardBack, CardFace } fr
+om './Card'\n+import { useBeforePaint } from './useBeforePaint'\n+import { usePrefersReducedMotion } from './usePrefersReducedMotion'\n \n /**\n  * The row of five in the room it is given: the card's width, and the distance\n@@ -52,11 +55,94 @@ export function useBoardRow(design: { width: number; gap: number }): {\n   }\n }\n \n+/** Where a card of a street that has just arrived is in its own beat. */\n+type Turn = {\n+  /** `down` while it is being laid; `turning` once its face is coming over. 
+*/\n+  at: 'down' | 'turning'\n+  /** Its place in the street, which is the beat it waits for. */\n+  order: number\n+}\n+\n+/**\n+ * The cards that arrived since the last render, and whereabouts each is in the\n+ * deal (issue #226). A board already on the table when the screen opened is not\n+ * in here at all: a phone that joins mid-street draws its cards where they lie\n+ * rather than replaying a deal nobody saw.\n+ *\n+ * The beat itself is `boardTurnAt`'s — every card of the street is dow
+n before\n+ * the first turns — and the two delays it hands back are the only timers here.\n+ * With the phone asking for no movement there is nothing to schedule: the cards\n+ * are simply on the table, face up, from the first paint.\n+ *\n+ * The card that has just arrived has to be in its beat before the frame is drawn\n+ * (`useBeforePaint`): an effect would let the browser paint the new card as a\n+ * face for one frame — the card is a face unless `held` says otherwise — and it\n+ * would t
+hen disappear and be dealt again. It is the same one-frame window the\n+ * number in `countUp` is kept out of.\n+ */\n+function useDealt(count: number, m: Timings): Record<number, Turn> {\n+  const [held, setHeld] = useState<Record<number, Turn>>({})\n+  const seen = useRef(count)\n+  const timers = useRef<number[]>([])\n+  // Which hand is on the table. A hand that is over before the last one has\n+  // finished turning leaves its timers behind, and a timer from the last hand\n+  // may not tur
+n a card of this one.\n+  const hand = useRef(0)\n+  useEffect(() => () => timers.current.forEach((timer) => window.clearTimeout(timer)), [])\n+\n+  useBeforePaint(() => {\n+    const was = seen.current\n+    if (count === was) return\n+    seen.current = count\n+    // The board swept for a new hand: nothing of the last one is still turning.\n+    if (count < was) {\n+      hand.current++\n+      return setHeld({})\n+    }\n+    if (m.board.place === 0) return\n+\n+    const street = Array.from
+({ length: count - was }, (_, i) => was + i)\n+    const down: Record<number, Turn> = {}\n+    street.forEach((index, order) => {\n+      down[index] = { at: 'down', order }\n+    })\n+    setHeld((cards) => ({ ...cards, ...down }))\n+\n+    const mine = hand.current\n+    street.forEach((index, order) => {\n+      const { startsAt, endsAt } = boardTurnAt(order, m, street.length)\n+      timers.current.push(\n+        window.setTimeout(() => {\n+          if (hand.current !== mine) return\n+    
+      setHeld((cards) => (cards[index] === undefined ? cards : { ...cards, [index]: { at: 'turning', order } }))\n+        }, startsAt),\n+        // Turned: from here the card is a face like any other on the row, and\n+        // nothing about it is still moving.\n+        window.setTimeout(() => {\n+          if (hand.current !== mine) return\n+          setHeld((cards) => {\n+            const next = { ...cards }\n+            delete next[index]\n+            return next\n+          })\n+    
+    }, endsAt),\n+      )\n+    })\n+  }, [count, m])\n+\n+  return held\n+}\n+\n /**\n  * The board, drawn one way everywhere it appears: five slots from the first\n  * street, so the row never moves as the cards come, and the cards a hand used\n  * standing out of it.\n  *\n+ * A card that has just been dealt is placed face down and then turned over, one\n+ * at a time (issue #226): the row is the same five slots, and what the deal adds\n+ * is the street's own order — the room's cards arrive 
+as a state, and the screen\n+ * is what says they were laid one by one.\n+ *\n  * A design px is a share of the box it is drawn on — the dealer's landscape one,\n  * a phone's screen — and those boxes have no common scale, so each screen places\n  * the row itself. Position and width have to come from one measure: placed by a\n@@ -79,6 +165,10 @@ export function Board({\n   /** The left edge of the slot `index` from the left, as the screen measures it. */\n   place: (index: number) => string\n }
+) {\n+  const still = usePrefersReducedMotion()\n+  const m = useMemo(() => timings(still), [still])\n+  const dealt = useDealt(cards.length, m)\n+\n   return (\n     <>\n       {Array.from({ length: SLOTS }, (_, index) => {\n@@ -100,15 +190,42 @@ export function Board({\n             />\n           )\n         }\n+        const turn = dealt[index]\n+        if (turn === undefined) {\n+          return (\n+            <div\n+              key={index}\n+              style={{\n+                ..
+.at,\n+                transform: used.includes(index) ? `translateY(-${USED_LIFT}px)` : undefined,\n+              }}\n+            >\n+              <CardFace rank={card.rank} suit={card.suit} width={width} />\n+            </div>\n+          )\n+        }\n+        // The same two faces the hand turns over, about the card's top edge: a\n+        // board card is read from across the table, so the halves are the\n+        // board's own (240ms) rather than the hand's 160.\n+        const flip 
+= flipStyle(turn.at === 'turning', m.board.turn / 2)\n         return (\n           <div\n             key={index}\n             style={{\n               ...at,\n-              transform: used.includes(index) ? `translateY(-${USED_LIFT}px)` : undefined,\n+              width,\n+              height: width * CARD_RATIO,\n+              // It stands up as the back goes rather than shrinking flat.\n+              perspective: 900,\n+              ...(turn.at === 'down' ? boardPlaceStyle(turn.order,
+ m) : undefined),\n             }}\n           >\n-            <CardFace rank={card.rank} suit={card.suit} width={width} />\n+            <div style={flip.back}>\n+              <CardBack width={width} />\n+            </div>\n+            <div style={flip.face}>\n+              <CardFace rank={card.rank} suit={card.suit} width={width} />\n+            </div>\n           </div>\n         )\n       })}"
+    },
+    {
+      "sha": "f374b617ab10a19676169509cb3a201e43007c00",
+      "filename": "src/ui/countUp.test.ts",
+      "status": "added",
+      "additions": 32,
+      "deletions": 0,
+      "changes": 32,
+      "blob_url": "https://github.com/yuma-seno/palm/blob/df19f83c61c37913b16d8ec9f30a5c989a13b415/src%2Fui%2FcountUp.test.ts",
+      "raw_url": "https://github.com/yuma-seno/palm/raw/df19f83c61c37913b16d8ec9f30a5c989a13b415/src%2Fui%2FcountUp.test.ts",
+      "contents_url": "https://api.github.com/repos/yuma-seno/palm/contents/src%2Fui%2FcountUp.test.ts?ref=df19f83c61c37913b16d8ec9f30a5c989a13b415",
+      "patch": "@@ -0,0 +1,32 @@\n+import { describe, expect, it } from 'vitest'\n+import { countUp } from './countUp'\n+\n+describe('a number counting to what the chips did', () => {\n+  it('starts from the figure that was on the screen', () => {\n+    expect(countUp(750, 1500, 0, 640)).toBe(750)\n+  })\n+\n+  it('lands exactly on the new figure, and stays there', () => {\n+    expect(countUp(0, 375, 640, 640)).toBe(375)\n+    expect(countUp(1250, 875, 900, 640)).toBe(875)\n+  })\n+\n+  it('run
+s out of the old figure and settles onto the new one', () => {\n+    // Out-quad: half the time is three quarters of the distance, and every step\n+    // after that is shorter than the one before it — the digits that matter are\n+    // the last ones, and they are the ones given the time (issue #226).\n+    expect(countUp(0, 1000, 320, 640)).toBe(750)\n+    expect(countUp(0, 1000, 160, 640)).toBe(438)\n+    expect(countUp(0, 1000, 480, 640)).toBe(938)\n+  })\n+\n+  it('counts back down as readi
+ly as it counts up', () => {\n+    expect(countUp(1500, 750, 320, 640)).toBe(938)\n+    expect(countUp(375, 0, 160, 640)).toBe(211)\n+  })\n+\n+  it('is the figure itself when there is no time to count in', () => {\n+    // A phone that asked for no movement is handed the number, not a count.\n+    expect(countUp(0, 375, 0, 0)).toBe(375)\n+  })\n+})"
+    },
+    {
+      "sha": "44a068cfb4f2a14afa93fa054bd12fd0b5f63467",
+      "filename": "src/ui/countUp.ts",
+      "status": "added",
+      "additions": 66,
+      "deletions": 0,
+      "changes": 66,
+      "blob_url": "https://github.com/yuma-seno/palm/blob/df19f83c61c37913b16d8ec9f30a5c989a13b415/src%2Fui%2FcountUp.ts",
+      "raw_url": "https://github.com/yuma-seno/palm/raw/df19f83c61c37913b16d8ec9f30a5c989a13b415/src%2Fui%2FcountUp.ts",
+      "contents_url": "https://api.github.com/repos/yuma-seno/palm/contents/src%2Fui%2FcountUp.ts?ref=df19f83c61c37913b16d8ec9f30a5c989a13b415",
+      "patch": "@@ -0,0 +1,66 @@\n+import { useEffect, useRef, useState } from 'react'\n+import { MOTION } from '../table/motion'\n+import { useBeforePaint } from './useBeforePaint'\n+import { usePrefersReducedMotion } from './usePrefersReducedMotion'\n+\n+/**\n+ * A number on its way to a new value: where it has got to at `elapsed` of `ms`\n+ * (issue #226). The curve is out-quad, so the count leaves the old figure quickly\n+ * and settles onto the new one: at half the time it has three quarter
+s of the\n+ * distance behind it, which is what makes the last digits the ones that are read\n+ * rather than the ones that flash past.\n+ */\n+export function countUp(from: number, to: number, elapsed: number, ms: number): number {\n+  if (ms <= 0 || elapsed >= ms) return to\n+  const left = 1 - Math.max(elapsed, 0) / ms\n+  return Math.round(to + (from - to) * left ** 2)\n+}\n+\n+/**\n+ * The number to draw: `value` until it changes, and then the same number\n+ * travelling to it. Chips moving
+ is what the number is for, so it counts rather\n+ * than being replaced (issue #226). A phone that asked for no movement is handed\n+ * the value itself, as it was before any of this.\n+ *\n+ * `from` is where a number counts from when its screen opens: a hand's result\n+ * counts up from nothing, and the stack it left counts from the stack it was\n+ * dealt to. Without it the screen draws the number it was given, and only later\n+ * changes travel.\n+ */\n+export function useCountUp(value: num
+ber, from?: number): number {\n+  const still = usePrefersReducedMotion()\n+  const [shown, setShown] = useState(value)\n+  // The number that is on the screen, which a count that is interrupted carries\n+  // on from rather than jumping back to where its own count began.\n+  const held = useRef(value)\n+  const opened = useRef(false)\n+\n+  useBeforePaint(() => {\n+    if (opened.current) return\n+    opened.current = true\n+    if (from === undefined || still) return\n+    held.current = from\
+n+    setShown(from)\n+  }, [])\n+\n+  useEffect(() => {\n+    if (still) {\n+      held.current = value\n+      setShown(value)\n+      return\n+    }\n+    const start = held.current\n+    if (start === value) return\n+    const began = performance.now()\n+    let frame = 0\n+    const step = (now: number) => {\n+      held.current = countUp(start, value, now - began, MOTION.count.ms)\n+      setShown(held.current)\n+      if (held.current !== value) frame = requestAnimationFrame(step)\n+    }
+\n+    frame = requestAnimationFrame(step)\n+    return () => cancelAnimationFrame(frame)\n+  }, [value, still])\n+\n+  return shown\n+}"
+    },
+    {
+      "sha": "738e5eddf35313f03c7f0a704e22bf8bfb5c73ca",
+      "filename": "src/ui/useBeforePaint.ts",
+      "status": "added",
+      "additions": 16,
+      "deletions": 0,
+      "changes": 16,
+      "blob_url": "https://github.com/yuma-seno/palm/blob/df19f83c61c37913b16d8ec9f30a5c989a13b415/src%2Fui%2FuseBeforePaint.ts",
+      "raw_url": "https://github.com/yuma-seno/palm/raw/df19f83c61c37913b16d8ec9f30a5c989a13b415/src%2Fui%2FuseBeforePaint.ts",
+      "contents_url": "https://api.github.com/repos/yuma-seno/palm/contents/src%2Fui%2FuseBeforePaint.ts?ref=df19f83c61c37913b16d8ec9f30a5c989a13b415",
+      "patch": "@@ -0,0 +1,16 @@\n+import { useEffect, useLayoutEffect } from 'react'\n+\n+/**\n+ * An effect that has to be in place before the paint rather than after it.\n+ *\n+ * A layout effect runs between the change and the frame the browser draws, so a\n+ * state it sets is the state that is drawn; an effect runs afterwards, so the\n+ * same state is one frame late and the frame in between is the one that shows\n+ * what the change was not meant to show — a number before it started count
+ing,\n+ * a card's face before it was dealt. Two screens here need that order.\n+ *\n+ * The module picks one when it loads rather than at each render: a screen written\n+ * out as markup — which is how the tests read a screen — has no layout at all,\n+ * and there the effect is the only one that exists.\n+ */\n+export const useBeforePaint = typeof window === 'undefined' ? useEffect : useLayoutEffect"
+    }
+  ]
+}
