@@ -35,6 +35,7 @@ const choosing: TableState = {
   away: false,
   waitingForBigBlind: false,
   canAway: true,
+  busted: false,
   moveTo: null,
   nextDeal: null,
 }

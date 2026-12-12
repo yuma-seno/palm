@@ -40,6 +40,7 @@ const waiting: TableState = {
   away: false,
   waitingForBigBlind: false,
   canAway: true,
+  busted: false,
   moveTo: null,
   nextDeal: null,
 }
@@ -53,6 +54,7 @@ const html = (state: TableState, sheet = false) =>
       onLeave: () => undefined,
       onClose: () => undefined,
       onAway: () => undefined,
+      onRevive: () => undefined,
       sheet,
     }),
   )
@@ -155,6 +157,19 @@ describe('waiting for the deal', () => {
     expect(away).toContain('復席')
     // The seat's own condition, rather than the room's: what it has to do first.
     expect(away).not.toContain('人からはじめられます')
+  })
+
+  it('asks a cleaned-out seat the question the fallback would otherwise bury', () => {
+    // The hand that took this seat's chips is the one that took the room down to
+    // one player to deal to, so the room is on the wait — and neither the table
+    // nor the showdown, which ask this question, is drawn on it. A seat with
+    // nothing to buy back is not asked, and the room's own code stays above it.
+    expect(html(waiting)).not.toContain('リバイする')
+    const busted = html({ ...waiting, stack: 0, busted: true })
+    expect(busted).toContain('チップが無くなりました')
+    expect(busted).toContain('リバイする')
+    expect(busted).toContain('抜ける')
+    expect(busted).toContain('部屋コード 7QF2')
   })
 
   it('offers to disband the room beside the way out of the seat', () => {

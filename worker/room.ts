@@ -13,10 +13,10 @@ import {
   playerById,
   requestMove,
   revealStreet,
+  reviveSeat,
   setAway,
   startHand,
   startsFirstHand,
-  vacateSeat,
   viewFor,
   waitingForPlayers,
   type ActionType,
@@ -255,6 +255,7 @@ export class Room extends DurableObject<Env> {
     if (payload.type === 'move') return this.move(room, socket, payload.seat)
     if (payload.type === 'action') return this.take(room, socket, payload.action, payload.amount)
     if (payload.type === 'away') return this.away(room, socket, payload.away)
+    if (payload.type === 'revive') return this.revive(room, socket)
     if (payload.type === 'dealer') return this.dealer(room, socket, payload.action)
     if (payload.type === 'leave') return this.leave(room, socket)
     return this.fail(socket, 'invalid_message')
@@ -356,25 +357,24 @@ export class Room extends DurableObject<Env> {
     // not free yet either: either would leave a socket holding a seat that is
     // about to vanish, so the next seat round the table is the answer.
     if (occupant !== null && occupant.left) return this.fail(socket, 'seat_taken')
-    // A socket that closed leaves its seat behind. Only the player who holds it
-    // may take it back: anyone else asking for that seat would be handed the
-    // cards in it, which is the one thing this server must never do.
+    // A socket that closed leaves its seat behind, and so does a seat whose chips
+    // are gone. Only the player who holds it may take it back: anyone else asking
+    // for that seat would be handed the cards in it, which is the one thing this
+    // server must never do.
     const mine = occupant !== null && occupant.playerId === attachment.playerId
     let game = room.game
 
-    if (occupant === null || occupant.stack === 0) {
-      // An empty seat, or one whose player busted out, takes a new stack.
-      if (occupant !== null) {
-        const vacated = vacateSeat(game, requested)
-        if (!vacated.ok) return this.fail(socket, vacated.code)
-        game = vacated.game
-      }
+    if (occupant === null) {
+      // An empty seat takes a new stack: that is what sitting down buys.
       const joined = joinSeat(game, requested, attachment.playerId)
       if (!joined.ok) return this.fail(socket, joined.code)
       game = joined.game
     } else if (!mine) {
       return this.fail(socket, 'seat_taken')
     }
+    // A seat that is already held is left exactly as it is, even when its chips
+    // are gone: refilling it would be an answer to the question such a seat is
+    // waiting on, and a lost connection is not one of the two (`revive`, `leave`).
 
     room.game = game
     socket.serializeAttachment({ ...attachment, seat: requested } satisfies Attachment)
@@ -468,6 +468,23 @@ export class Room extends DurableObject<Env> {
     if (typeof away !== 'boolean') return this.fail(socket, 'invalid_message')
 
     const outcome = setAway(room.game, seat, away)
+    if (!outcome.ok) return this.fail(socket, outcome.code)
+    room.game = outcome.game
+
+    await this.persist()
+    this.broadcast()
+  }
+
+  /**
+   * Buy back in after being cleaned out. The seat is the connection's own, so
+   * there is nobody to name: the rules refuse a seat with chips on it, and one
+   * whose chips are in a hand that may still pay it back.
+   */
+  private async revive(room: Stored, socket: WebSocket): Promise<void> {
+    const seat = this.attachmentOf(socket).seat
+    if (seat === null) return this.fail(socket, 'not_seated')
+
+    const outcome = reviveSeat(room.game, seat)
     if (!outcome.ok) return this.fail(socket, outcome.code)
     room.game = outcome.game
 

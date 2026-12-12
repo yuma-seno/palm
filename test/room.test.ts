@@ -1127,6 +1127,135 @@ test('a player who leaves gives the seat up at once', async () => {
   expect((await until(second, (m) => m.state?.seat === 0)).state).toMatchObject({ seat: 0 })
 })
 
+/**
+ * A two-seat room whose blinds are the whole stack, dealt one hand: heads-up both
+ * seats are all-in, so the hand cleans exactly one of them out and leaves it
+ * waiting on the choice between buying back in and giving the seat up.
+ */
+async function cleanedOutRoom(): Promise<{
+  code: string
+  /** The seat that lost the hand: its connection, its account, its number and the
+   * state the room settled it on. */
+  loser: { client: Client; token: string; seat: number; state: WireState }
+}> {
+  const host = await register('Host')
+  const code = await newRoom(host.body.token, {
+    smallBlind: 1000,
+    bigBlind: 2000,
+    seats: 2,
+    mode: 'dealerless',
+  })
+  const guests = await Promise.all([guest(), guest()])
+  const table: Client[] = []
+  for (const [seat, player] of guests.entries()) {
+    const client = await open(player.token, code)
+    await until(client, (m) => m.type === 'state')
+    client.send({ type: 'join', seat })
+    await until(client, (m) => m.state?.seat === seat)
+    table.push(client)
+  }
+
+  // The first hand of a room with no dealer is one of its seats' to start it.
+  // Heads-up the button is the small blind, so seat 0 is the one seat left with
+  // a decision once the other has posted its whole stack.
+  table[0].send({ type: 'dealer', action: 'deal' })
+  const dealt = await Promise.all(
+    table.map((client) => until(client, (m) => m.state?.phase === 'preflop')),
+  )
+  expect(dealt.map((message) => message.state?.isTurn)).toEqual([true, false])
+
+  // Both are all-in, so the room deals the board out itself and settles the hand.
+  // One seat is left with chips and the other with none, which is one player to
+  // deal to: the room is on its wait, the screen the cleaned-out seat is asked on.
+  // The mark is taken before the call, because the answer to it can already be the
+  // hand's end.
+  const marks = table.map((client) => client.log.length)
+  await act(table[0], { action: 'call' })
+  const settledStates = await Promise.all(
+    table.map((client, seat) => until(client, (m) => m.state?.phase === 'waiting', marks[seat])),
+  )
+  const cleanedAt = settledStates.findIndex((message) => message.state?.stack === 0)
+  expect(cleanedAt).toBeGreaterThanOrEqual(0)
+  const seat = settledStates[cleanedAt].state?.seat as number
+  expect(settledStates[cleanedAt].state).toMatchObject({ busted: true, stack: 0 })
+  expect(settledStates[1 - cleanedAt].state?.busted).toBe(false)
+
+  return {
+    code,
+    loser: {
+      client: table[cleanedAt],
+      token: guests[cleanedAt].token,
+      seat,
+      state: settledStates[cleanedAt].state as WireState,
+    },
+  }
+}
+
+test('a cleaned-out seat is asked on the waiting screen, and buying back in fills the table', async () => {
+  const { loser } = await cleanedOutRoom()
+
+  // The hand that took this seat's chips is the one that took the room down to a
+  // single player to deal to, so the room fell back to the wait — and this seat is
+  // one of the people it is waiting for. The choice it is asked there is the one
+  // the table and the showdown ask; without it the room would wait for a seat
+  // nobody had asked anything.
+  expect(loser.state).toMatchObject({ phase: 'waiting', busted: true, stack: 0 })
+
+  const mark = loser.client.log.length
+  loser.client.send({ type: 'revive' })
+  const back = await until(loser.client, (m) => m.state?.busted === false, mark)
+  // Two players to deal to again, so the room is no longer waiting for people: it
+  // is back on the hand it settled, with this seat's stack bought back in.
+  expect(back.state).toMatchObject({ phase: 'showdown', stack: 2000 })
+})
+
+test('a seat that has been cleaned out buys back in for the room’s own stack', async () => {
+  const { loser } = await cleanedOutRoom()
+
+  // The choice is the seat's own, and this is one of its two answers.
+  const mark = loser.client.log.length
+  loser.client.send({ type: 'revive' })
+  const revived = await until(loser.client, (m) => m.state?.busted === false, mark)
+  // The stack is the one the room seats everybody with, and the seat is in the
+  // rotation again but dealt nothing until the big blind reaches it.
+  expect(revived.state).toMatchObject({
+    seat: loser.seat,
+    stack: 2000,
+    busted: false,
+    waitingForBigBlind: true,
+  })
+})
+
+test('a cleaned-out seat is kept for its player, who gives it up by leaving', async () => {
+  const { code, loser } = await cleanedOutRoom()
+
+  // A dropped phone comes back to the seat it holds — and is not handed a stack
+  // for it: the room does not answer the question the seat is waiting on.
+  loser.client.socket.close()
+  await settled()
+  const back = await open(loser.token, code)
+  await until(back, (m) => m.type === 'state')
+  back.send({ type: 'join', seat: loser.seat })
+  expect((await until(back, (m) => m.state?.seat === loser.seat)).state).toMatchObject({
+    busted: true,
+    stack: 0,
+  })
+
+  // Leaving is the other answer: the seat goes back to the table.
+  const mark = back.log.length
+  back.send({ type: 'leave' })
+  expect((await until(back, (m) => m.state?.seat === null, mark)).state?.seat).toBeNull()
+
+  const next = await guest()
+  const arriving = await open(next.token, code)
+  await until(arriving, (m) => m.type === 'state')
+  arriving.send({ type: 'join', seat: loser.seat })
+  expect((await until(arriving, (m) => m.state?.seat === loser.seat)).state).toMatchObject({
+    seat: loser.seat,
+    stack: 2000,
+  })
+})
+
 test('the dealer closing the table tells every player and ends the room', async () => {
   const host = await register('Host')
   const code = await newRoom(host.body.token, { smallBlind: 5, bigBlind: 10, seats: 2 })

@@ -28,6 +28,7 @@ export type ErrorCode =
   | 'cannot_check'
   | 'not_enough_chips'
   | 'nothing_to_reveal'
+  | 'nothing_to_revive'
 
 export interface ActionResult {
   action: ActionType
@@ -409,17 +410,6 @@ export function cancelMove(game: Game, seat: number): Outcome {
   return { ok: true, game: next }
 }
 
-/** Empty a seat, refusing while a hand is in progress with the player in it. */
-export function vacateSeat(game: Game, seat: number): Outcome {
-  if (game.phase !== 'waiting' && game.phase !== 'showdown') {
-    return { ok: false, code: 'wrong_phase' }
-  }
-  if (playerAt(game, seat) === null) return { ok: true, game: clone(game) }
-  const next = clone(game)
-  next.players = next.players.filter((player) => player.seat !== seat)
-  return { ok: true, game: next }
-}
-
 /**
  * A player leaving the table of their own accord. Between hands the seat goes at
  * once; inside a hand the chips already committed cannot be handed back, so the
@@ -482,6 +472,33 @@ export function setAway(game: Game, seat: number, away: boolean): Outcome {
 }
 
 /**
+ * Buy back in after being cleaned out: the seat takes a fresh `startingStack` and
+ * comes into the rotation the way a seat back from a step away does — in the ring
+ * at once, and dealt nothing until the big blind reaches it — so the buy-in lands
+ * between hands rather than in the middle of one.
+ *
+ * A seat with chips on it has nothing to buy back, and a stack of nothing inside a
+ * hand is an all-in the pot may still pay: neither is a seat to put chips on. The
+ * phase is not the question here — a cleaned-out seat is dealt nothing while the
+ * others play, and its player may take the choice at any point of that hand.
+ */
+export function reviveSeat(game: Game, seat: number): Outcome {
+  const player = playerAt(game, seat)
+  if (player === null) return { ok: false, code: 'not_seated' }
+  if (player.stack > 0) return { ok: false, code: 'nothing_to_revive' }
+  if (!bustedOut(game, player)) return { ok: false, code: 'in_hand' }
+
+  const next = clone(game)
+  const target = playerAt(next, seat) as Player
+  target.stack = next.startingStack
+  // The buy-in is not what the hand in progress did to this stack: measuring the
+  // hand's `delta` from it keeps the result the seat is shown at zero.
+  target.stackAtStart = next.startingStack
+  target.waitingForBigBlind = true
+  return { ok: true, game: next }
+}
+
+/**
  * Whether the hand in progress is this player's to play, so that stepping away
  * would cost them a hand nobody folded for them. Between hands there is no such
  * hand: the one on the table is settled.
@@ -489,6 +506,20 @@ export function setAway(game: Game, seat: number, away: boolean): Outcome {
 function holdingHand(game: Game, player: Player): boolean {
   if (game.phase === 'waiting' || game.phase === 'showdown') return false
   return player.inHand && !player.folded && !player.allIn
+}
+
+/**
+ * Whether this seat has been cleaned out with nothing coming to it: no chips and
+ * no hand in the pot that might pay it back. The deals go on without it — `ring`
+ * in `startHand` reads the stack — and the seat sits there until its player
+ * chooses between buying back in and giving it up.
+ *
+ * A stack of nothing inside a hand is an all-in, which is not this: the pot may
+ * still return it.
+ */
+function bustedOut(game: Game, player: Player): boolean {
+  if (game.phase === 'waiting' || game.phase === 'showdown') return player.stack === 0
+  return player.stack === 0 && !player.inHand
 }
 
 /**
@@ -787,6 +818,12 @@ export interface ClientState {
   /** Whether this player may step away now: not while they hold a hand to play. */
   canAway: boolean
   /**
+   * Whether this seat has been cleaned out and is waiting on the one choice that
+   * follows: buy back in, or give the seat up. The seat is held either way, and
+   * the deals go on without it, so nothing is dealt here until the choice is made.
+   */
+  busted: boolean
+  /**
    * The seat this player asked to move to, waiting for the next deal; null when
    * nothing is pending. The seat they are in stays theirs until then.
    */
@@ -885,6 +922,7 @@ export function viewFor(
     away: player === null ? false : player.away,
     waitingForBigBlind: player !== null && player.waitingForBigBlind,
     canAway: player !== null && !player.away && !holdingHand(game, player),
+    busted: player !== null && bustedOut(game, player),
     moveTo: player === null ? null : player.moveTo,
     nextDeal,
   }

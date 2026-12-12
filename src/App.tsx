@@ -240,6 +240,7 @@ function RoomRoute({ code, session }: { code: string; session: Session | null })
     join,
     act,
     setAway,
+    revive,
     move,
     notice,
     leave: leaveRoom,
@@ -327,6 +328,7 @@ function RoomRoute({ code, session }: { code: string; session: Session | null })
         onLeave={leave}
         onClose={closeRoom}
         onAway={setAway}
+        onRevive={revive}
         warnLostSeat={seatNotComingBack}
       />
     )
@@ -337,6 +339,7 @@ function RoomRoute({ code, session }: { code: string; session: Session | null })
         onDealerMove={dealerAction}
         onLeave={leave}
         onAway={setAway}
+        onRevive={revive}
         warnLostSeat={seatNotComingBack}
       />
     )
@@ -348,6 +351,8 @@ function RoomRoute({ code, session }: { code: string; session: Session | null })
       onAway={setAway}
       onMove={move}
       onDealerMove={dealerAction}
+      onRevive={revive}
+      onLeave={leave}
       notice={notice}
     />
   )

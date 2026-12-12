@@ -106,12 +106,19 @@ export function useRoom(code: string, token: string | null) {
   const setAway = useCallback((away: boolean) => socket.current?.away(away), [])
 
   /**
+   * Buy back in after being cleaned out. What the seat holds after it is the
+   * room's answer, not this screen's: the next snapshot says whether the stack is
+   * back and the big blind is still to come.
+   */
+  const revive = useCallback(() => socket.current?.revive(), [])
+
+  /**
    * Ask for another seat, or `null` to take the request back. A hand in progress
    * makes the room hold it for the deal.
    */
   const move = useCallback((seat: number | null) => socket.current?.move(seat), [])
 
-  return { state, connection, error, closed, join, act, setAway, move, notice, leave, deal, reveal, close }
+  return { state, connection, error, closed, join, act, setAway, revive, move, notice, leave, deal, reveal, close }
 }
 
 /** The widest table a room may be made with, which the chooser also assumes. */

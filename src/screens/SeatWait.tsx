@@ -1,3 +1,4 @@
+import { BustedSheet } from '../table/BustedSheet'
 import { SeatMap } from '../table/SeatMap'
 import { enterFullscreen } from '../fullscreen'
 import { LeaveConfirm } from '../ui/LeaveConfirm'
@@ -30,6 +31,12 @@ import { MIN_PLAYERS, type TableState } from '../game'
  * that is where a seat that stepped away is waiting too: the table and the
  * showdown are the screens that offer 復席, and neither is drawn on this phase, so
  * the line under the ring carries it (`onAway`).
+ *
+ * A seat that was cleaned out is the other one the fallback can strand: the hand
+ * that took its chips is what took the room down to one player to deal to, and a
+ * seat with nothing on it is dealt nothing until it answers — so the wait asks the
+ * same question the table and the showdown ask (`BustedSheet`). Without it the
+ * room would wait for a player who is not being asked anything.
  */
 export function SeatWait({
   state,
@@ -38,6 +45,7 @@ export function SeatWait({
   onLeave,
   onClose,
   onAway,
+  onRevive,
   warnLostSeat = false,
   armed = false,
   sheet = false,
@@ -55,6 +63,8 @@ export function SeatWait({
    * and the showdown — the two screens that carry 復席 — are not drawn here.
    */
   onAway: (away: boolean) => void
+  /** Buy back in after being cleaned out: the two answers `BustedSheet` offers. */
+  onRevive: () => void
   warnLostSeat?: boolean
   /** Dev gallery only: show the way out already asking. */
   armed?: boolean
@@ -194,6 +204,12 @@ export function SeatWait({
         style={{ left: x(24), right: 'auto' }}
       />
       <LeaveConfirm closing onLeave={onClose} style={{ left: 'auto', right: x(24) }} />
+
+      {/* Last, so it covers both ways out: a cleaned-out seat's two answers are the
+          sheet's own, and the quiet 退出する under a リバイする would be the same
+          answer said twice. The room's code and QR stay above it — the room is
+          waiting for people, and this seat is one of the people it waits for. */}
+      {state.busted && <BustedSheet onRevive={onRevive} onLeave={onLeave} />}
     </div>
   )
 }
