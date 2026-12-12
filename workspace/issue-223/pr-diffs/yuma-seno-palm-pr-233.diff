@@ -1,5 +1,5 @@
 diff --git a/README.md b/README.md
-index 59a4201c..81fa80ae 100644
+index 98515078..170817d7 100644
 --- a/README.md
 +++ b/README.md
 @@ -117,7 +117,9 @@ npm run dev        # http://localhost:5173/
@@ -17,8 +17,8 @@ index 59a4201c..81fa80ae 100644
  - 退室は `{"type":"leave"}`。socket をただ閉じるのは切断で、席は再接続のために残りますが、`leave` は席を返します。ハンドの途中で退室するとフォールド扱いになり、すでにポットへ入れたチップは残り、ハンドが決着したところで席が消えます。着席者が 1 人だけの卓には次のハンドが配られません
  - 不正なアクションには `{"type":"error","code":"..."}` が返り、状態は変わりません
  - 状態が変わるたび、各クライアントへ自分用に絞ったスナップショットが届きます。プレイヤーに他人の手札が届くことはありません。盤面（コミュニティカード）は卓で全員が読める公開情報なので、プレイヤーの state にも**開いた分だけ**が載り、ディーラーの `dealer_state` も同じく開いた分だけを運びます（開かれていないカードは誰にも届きません）
--- state は画面がそのまま描くのに要るものを運びます。`smallBlind`・`bigBlind` はルームの設定、`seats` は席数、`hand` はこのルームが配ったハンドの数（最初のハンドまで 0。`phase` だけでは、ハンドを重ねた部屋とまだ 1 手も配っていない部屋のどちらも「人を待っている」に見えるので、退室した人にアカウントの案内を出すかどうかはこの値で決めます）、`hasDealer` はこの部屋にディーラーがいるかどうか、`phase` は画面の待受を決める値で、ハンドが終わったあとに配れる人数（チップの残った、離席していない席）が 2 に満たないときは `showdown` ではなく `waiting` になります（`waitingForPlayers`。ルームの内部の phase は `showdown` のままで、統計はその決着から書かれます）。`dealer` はその接続が手で動かせる手が入り（無ければ `null`）— ルームのディーラー、ディーラーがいないルームで最初のハンドを配れる着席者、そして役で勝負した手を勝ち取った席（同点ならボタンに一番近い席）です、`minBet` はこのラウンドで出せる最小の合計額、`handName` はショーダウンでの自分の役、`delta` はそのハンドで自分のスタックがどう動いたか、`away` は自分が離席中かどうか、`waitingForBigBlind` は復席してビッグブラインドを待っているかどうか、`canAway` はいま離席できるかどうか、`busted` はチップを失ってリバイか退出かを待っている席かどうか、`moveTo` は保留中の移動先（なければ `null`）、`nextDeal` はルームが自分で次のハンドを配るときの待ち時間の両端（`since` は測り始めた変化の時刻、`at` は配る時刻。人が配るなら `null`）です。`dealer_state` はそれに加えて `hand`・`awaitingReveal`（開くのを待っている）・`canDeal`（配れる人数がそろっている）・`wentToShowdown`（そのハンドが役で勝負して終わったか）・各席の `stack`/`bet`/`totalBet` を運びます
-+- state は画面がそのまま描くのに要るものを運びます。`smallBlind`・`bigBlind` はルームの設定、`seats` は席数、`hand` はこのルームが配ったハンドの数（最初のハンドまで 0。`phase` だけでは、ハンドを重ねた部屋とまだ 1 手も配っていない部屋のどちらも「人を待っている」に見えるので、退室した人にアカウントの案内を出すかどうかはこの値で決めます）、`hasDealer` はこの部屋にディーラーがいるかどうか、`phase` は画面の待受を決める値で、ハンドが終わったあとに配れる人数（チップの残った、離席していない席）が 2 に満たないときは `showdown` ではなく `waiting` になります（`waitingForPlayers`。ルームの内部の phase は `showdown` のままで、統計はその決着から書かれます）。`dealer` はその接続が手で動かせる手が入り（無ければ `null`）— ルームのディーラー、ディーラーがいないルームで最初のハンドを配れる着席者、そして役で勝負した手を勝ち取った席（同点ならボタンに一番近い席）です、`minBet` はこのラウンドで出せる最小の合計額、`handName` はショーダウンでの自分の役、`delta` はそのハンドで自分のスタックがどう動いたか、`away` は自分が離席中かどうか、`waitingForBigBlind` は復席してビッグブラインドを待っているかどうか、`canAway` はいま離席できるかどうか、`busted` はチップを失ってリバイか退出かを待っている席かどうか、`moveTo` は保留中の移動先（なければ `null`）、`nextDeal` はルームが自分で次のハンドを配るときの待ち時間の両端（`since` は測り始めた変化の時刻、`at` は配る時刻。人が配るなら `null`）です。`dealer_state` はそれに加えて `hand`・`awaitingReveal`（開くのを待っている）・`canDeal`（配れる人数がそろっている）・`wentToShowdown`（そのハンドが役で勝負して終わったか）・`used`（ショーダウンで勝者の役が使ったボードの添字。ホールカードそのものは運びません）・各席の `stack`/`bet`/`totalBet` を運びます
+-- state は画面がそのまま描くのに要るものを運びます。`smallBlind`・`bigBlind` はルームの設定、`seats` は席数、`hand` はこのルームが配ったハンドの数（最初のハンドまで 0。`phase` だけでは、ハンドを重ねた部屋とまだ 1 手も配っていない部屋のどちらも「人を待っている」に見えるので、退室した人にアカウントの案内を出すかどうかはこの値で決めます）、`hasDealer` はこの部屋にディーラーがいるかどうか、`phase` は画面の待受を決める値で、ハンドが終わったあとに配れる人数（チップの残った、離席していない席）が 2 に満たないときは `showdown` ではなく `waiting` になります（`waitingForPlayers`。ルームの内部の phase は `showdown` のままで、統計はその決着から書かれます）。`dealer` はその接続が手で動かせる手が入り（無ければ `null`）— ルームのディーラー（最初のハンドの「配る」と「場を開く」）、ディーラーがいないルームで最初のハンドを配れる着席者、そして役で勝負した手を勝ち取った席（同点ならボタンに一番近い席）です、`minBet` はこのラウンドで出せる最小の合計額、`handName` はショーダウンでの自分の役、`delta` はそのハンドで自分のスタックがどう動いたか、`away` は自分が離席中かどうか、`waitingForBigBlind` は復席してビッグブラインドを待っているかどうか、`canAway` はいま離席できるかどうか、`busted` はチップを失ってリバイか退出かを待っている席かどうか、`moveTo` は保留中の移動先（なければ `null`）、`nextDeal` はルームが自分で次のハンドを配るときの待ち時間の両端（`since` は測り始めた変化の時刻、`at` は配る時刻。人が配るなら `null`）です。`dealer_state` はそれに加えて `hand`・`awaitingReveal`（開くのを待っている）・`canDeal`（配れる人数がそろっている）・`wentToShowdown`（そのハンドが役で勝負して終わったか）・各席の `stack`/`bet`/`totalBet` を運びます
++- state は画面がそのまま描くのに要るものを運びます。`smallBlind`・`bigBlind` はルームの設定、`seats` は席数、`hand` はこのルームが配ったハンドの数（最初のハンドまで 0。`phase` だけでは、ハンドを重ねた部屋とまだ 1 手も配っていない部屋のどちらも「人を待っている」に見えるので、退室した人にアカウントの案内を出すかどうかはこの値で決めます）、`hasDealer` はこの部屋にディーラーがいるかどうか、`phase` は画面の待受を決める値で、ハンドが終わったあとに配れる人数（チップの残った、離席していない席）が 2 に満たないときは `showdown` ではなく `waiting` になります（`waitingForPlayers`。ルームの内部の phase は `showdown` のままで、統計はその決着から書かれます）。`dealer` はその接続が手で動かせる手が入り（無ければ `null`）— ルームのディーラー（最初のハンドの「配る」と「場を開く」）、ディーラーがいないルームで最初のハンドを配れる着席者、そして役で勝負した手を勝ち取った席（同点ならボタンに一番近い席）です、`minBet` はこのラウンドで出せる最小の合計額、`handName` はショーダウンでの自分の役、`delta` はそのハンドで自分のスタックがどう動いたか、`away` は自分が離席中かどうか、`waitingForBigBlind` は復席してビッグブラインドを待っているかどうか、`canAway` はいま離席できるかどうか、`busted` はチップを失ってリバイか退出かを待っている席かどうか、`moveTo` は保留中の移動先（なければ `null`）、`nextDeal` はルームが自分で次のハンドを配るときの待ち時間の両端（`since` は測り始めた変化の時刻、`at` は配る時刻。人が配るなら `null`）です。`dealer_state` はそれに加えて `hand`・`awaitingReveal`（開くのを待っている）・`canDeal`（配れる人数がそろっている）・`wentToShowdown`（そのハンドが役で勝負して終わったか）・`used`（ショーダウンで勝者の役が使ったボードの添字。ホールカードそのものは運びません）・各席の `stack`/`bet`/`totalBet` を運びます
  
  ```js
  // ブラウザのコンソールで（token は /api/auth/*/verify が返したもの）
@@ -26,13 +26,13 @@ index 59a4201c..81fa80ae 100644
  
  ### 開発用ギャラリー
  
--`npm run dev` のあと `/dev/?s=05` を開くと、固定のデータで 1 画面ずつ出せます。使えるのは `01`・`01m`・`03`〜`09e`・`11`・`12`〜`12f`・`dealer`・`dealer-wait`・`dealer-reveal` で、`01m` はログイン後のトップ、`12` は成績（ハンドあり）、`12i` は i で開くシート、`12e` はその 0 ハンドの表示、`12f` は成績の読み込みに失敗した表示、`11` は対局後のアカウント誘導、`04a` は席を選ぶ画面、`04b` はBB待ちの着席待ち、`05` は対局画面（`06` は自分の番、`06n` はコール額 0 でチェックできる状態、`05a` は離席中の表示、`05f` はフォールドしたあと、`05m` は席の移動のシート、`05p` は移動を保留している対局画面、`05k` は離席を押せる対局画面、`05x` は飛んだ席の対局画面）、`07` は手札をめくったところ（`07s` はリバーでストレートフラッシュ）、`08` はレイズシート（`08n` はコール額 0 のベットシート）、`09a` は離席したままハンドが終わったショーダウン、`09c` はショーダウンの退出確認中、`09d` はディーラー付きの部屋のショーダウン（次のハンドを待つバーが出ない）、`09x` は飛んだ席のショーダウンです。`04c`・`04w` は退出の確認中（`04w` はゲストが対局中に出るときの一文つき）、`04d`・`05r`・`09e` はディーラーのアカウントが席に着いている画面（着席待ちの「配る」、場を開くの待ち、ショーダウンの「次のハンドを配る」）、`04e` はディーラーのいないルームの着席待ちで最初のハンドの「配る」が出ている画面、`04f` は退出や離席で 1 人だけになった着席待ち、`04g` はその画面の離席中の席（リングの下が「復席」）、`04x` はその画面の飛んだ席（リバイするか抜けるか）、`dealer`・`dealer-wait`・`dealer-reveal` はディーラー画面の 3 状態（配ったあと、参加コードを出しているところ、場を開くの待ち）で、こちらは窓を横向きにすると出ます。開発ビルドにだけ入り、`vite build` の成果物には入りません。デザインのモックと同じセーフエリア（上 59px / 下 34px）を当ててあるので、スクリーンショットの比較に使えます。
-+`npm run dev` のあと `/dev/?s=05` を開くと、固定のデータで 1 画面ずつ出せます。使えるのは `01`・`01m`・`03`〜`09e`・`11`・`12`〜`12f`・`dealer`・`dealer-wait`・`dealer-reveal`・`dealer-showdown` で、`01m` はログイン後のトップ、`12` は成績（ハンドあり）、`12i` は i で開くシート、`12e` はその 0 ハンドの表示、`12f` は成績の読み込みに失敗した表示、`11` は対局後のアカウント誘導、`04a` は席を選ぶ画面、`04b` はBB待ちの着席待ち、`05` は対局画面（`06` は自分の番、`06n` はコール額 0 でチェックできる状態、`05a` は離席中の表示、`05f` はフォールドしたあと、`05m` は席の移動のシート、`05p` は移動を保留している対局画面、`05k` は離席を押せる対局画面、`05x` は飛んだ席の対局画面）、`07` は手札をめくったところ（`07s` はリバーでストレートフラッシュ）、`08` はレイズシート（`08n` はコール額 0 のベットシート）、`09a` は離席したままハンドが終わったショーダウン、`09c` はショーダウンの退出確認中、`09d` はディーラー付きの部屋のショーダウン（次のハンドを待つバーが出ない）、`09x` は飛んだ席のショーダウンです。`04c`・`04w` は退出の確認中（`04w` はゲストが対局中に出るときの一文つき）、`04d`・`05r`・`09e` はディーラーのアカウントが席に着いている画面（着席待ちの「配る」、場を開くの待ち、ショーダウンの「次のハンドを配る」）、`04e` はディーラーのいないルームの着席待ちで最初のハンドの「配る」が出ている画面、`04f` は退出や離席で 1 人だけになった着席待ち、`04g` はその画面の離席中の席（リングの下が「復席」）、`04x` はその画面の飛んだ席（リバイするか抜けるか）、`dealer`・`dealer-wait`・`dealer-reveal`・`dealer-showdown` はディーラー画面の 4 状態（配ったあと、参加コードを出しているところ、場を開くの待ち、ショーダウンで勝者の役のカードが浮いているところ）で、こちらは窓を横向きにすると出ます。開発ビルドにだけ入り、`vite build` の成果物には入りません。デザインのモックと同じセーフエリア（上 59px / 下 34px）を当ててあるので、スクリーンショットの比較に使えます。
+-`npm run dev` のあと `/dev/?s=05` を開くと、固定のデータで 1 画面ずつ出せます。使えるのは `01`・`01m`・`03`〜`09e`・`11`・`12`〜`12f`・`dealer`・`dealer-wait`・`dealer-reveal` で、`01m` はログイン後のトップ、`12` は成績（ハンドあり）、`12i` は i で開くシート、`12e` はその 0 ハンドの表示、`12f` は成績の読み込みに失敗した表示、`11` は対局後のアカウント誘導、`04a` は席を選ぶ画面、`04b` はBB待ちの着席待ち、`05` は対局画面（`06` は自分の番、`06n` はコール額 0 でチェックできる状態、`05a` は離席中の表示、`05f` はフォールドしたあと、`05m` は席の移動のシート、`05p` は移動を保留している対局画面、`05k` は離席を押せる対局画面、`05x` は飛んだ席の対局画面）、`07` は手札をめくったところ（`07s` はリバーでストレートフラッシュ）、`08` はレイズシート（`08n` はコール額 0 のベットシート）、`09a` は離席したままハンドが終わったショーダウン、`09c` はショーダウンの退出確認中、`09d` はディーラー付きの部屋のショーダウン（次のハンドを待つバーが出ない）、`09x` は飛んだ席のショーダウンです。`04c`・`04w` は退出の確認中（`04w` はゲストが対局中に出るときの一文つき）、`04d`・`05r` はディーラーのアカウントが席に着いている画面（着席待ちの「配る」、場を開くの待ち）で、`09e` はそのアカウントのショーダウン（配るのは勝った席なので、ボタンは出ない）、`04e` はディーラーのいないルームの着席待ちで最初のハンドの「配る」が出ている画面、`04f` は退出や離席で 1 人だけになった着席待ち、`04g` はその画面の離席中の席（リングの下が「復席」）、`04x` はその画面の飛んだ席（リバイするか抜けるか）、`dealer`・`dealer-wait`・`dealer-reveal` はディーラー画面の 3 状態（配ったあと、参加コードを出しているところ、場を開くの待ち）で、こちらは窓を横向きにすると出ます。開発ビルドにだけ入り、`vite build` の成果物には入りません。デザインのモックと同じセーフエリア（上 59px / 下 34px）を当ててあるので、スクリーンショットの比較に使えます。
++`npm run dev` のあと `/dev/?s=05` を開くと、固定のデータで 1 画面ずつ出せます。使えるのは `01`・`01m`・`03`〜`09e`・`11`・`12`〜`12f`・`dealer`・`dealer-wait`・`dealer-reveal`・`dealer-showdown` で、`01m` はログイン後のトップ、`12` は成績（ハンドあり）、`12i` は i で開くシート、`12e` はその 0 ハンドの表示、`12f` は成績の読み込みに失敗した表示、`11` は対局後のアカウント誘導、`04a` は席を選ぶ画面、`04b` はBB待ちの着席待ち、`05` は対局画面（`06` は自分の番、`06n` はコール額 0 でチェックできる状態、`05a` は離席中の表示、`05f` はフォールドしたあと、`05m` は席の移動のシート、`05p` は移動を保留している対局画面、`05k` は離席を押せる対局画面、`05x` は飛んだ席の対局画面）、`07` は手札をめくったところ（`07s` はリバーでストレートフラッシュ）、`08` はレイズシート（`08n` はコール額 0 のベットシート）、`09a` は離席したままハンドが終わったショーダウン、`09c` はショーダウンの退出確認中、`09d` はディーラー付きの部屋のショーダウン（次のハンドを待つバーが出ない）、`09x` は飛んだ席のショーダウンです。`04c`・`04w` は退出の確認中（`04w` はゲストが対局中に出るときの一文つき）、`04d`・`05r` はディーラーのアカウントが席に着いている画面（着席待ちの「配る」、場を開くの待ち）で、`09e` はそのアカウントのショーダウン（配るのは勝った席なので、ボタンは出ない）、`04e` はディーラーのいないルームの着席待ちで最初のハンドの「配る」が出ている画面、`04f` は退出や離席で 1 人だけになった着席待ち、`04g` はその画面の離席中の席（リングの下が「復席」）、`04x` はその画面の飛んだ席（リバイするか抜けるか）、`dealer`・`dealer-wait`・`dealer-reveal`・`dealer-showdown` はディーラー画面の 4 状態（配ったあと、参加コードを出しているところ、場を開くの待ち、ショーダウンで勝者の役のカードが浮いているところ）で、こちらは窓を横向きにすると出ます。開発ビルドにだけ入り、`vite build` の成果物には入りません。デザインのモックと同じセーフエリア（上 59px / 下 34px）を当ててあるので、スクリーンショットの比較に使えます。
  
  ### オフライン
  
 diff --git a/game/engine.ts b/game/engine.ts
-index 75bec3f5..dfb3cad0 100644
+index 7013b1d4..5c77fdc8 100644
 --- a/game/engine.ts
 +++ b/game/engine.ts
 @@ -1,5 +1,5 @@
@@ -42,7 +42,7 @@ index 75bec3f5..dfb3cad0 100644
  
  /**
   * No-limit Texas hold'em for 2–9 players, as a pure module: no socket, no clock,
-@@ -943,6 +943,14 @@ export interface DealerState {
+@@ -948,6 +948,14 @@ export interface DealerState {
    button: number | null
    /** The board as far as it has been opened. */
    community: Card[]
@@ -57,7 +57,7 @@ index 75bec3f5..dfb3cad0 100644
    awaitingReveal: boolean
    /** Chips to match in the current round. */
    currentBet: number
-@@ -982,6 +990,27 @@ export interface DealerSeat {
+@@ -990,6 +998,27 @@ export interface DealerSeat {
    handName: string | null
  }
  
@@ -85,7 +85,7 @@ index 75bec3f5..dfb3cad0 100644
  /** Build the snapshot for the dealer. See `DealerState`: the public table, and no hand. */
  export function dealerViewFor(game: Game): DealerState {
    return {
-@@ -991,6 +1020,7 @@ export function dealerViewFor(game: Game): DealerState {
+@@ -999,6 +1028,7 @@ export function dealerViewFor(game: Game): DealerState {
      hand: game.hand,
      button: game.button,
      community: [...game.community],
@@ -164,10 +164,10 @@ index d9689756..89d5646a 100644
    if (cards.length < 5) throw new Error('a hand needs at least five cards')
    let best: { value: HandValue; indices: number[] } | null = null
 diff --git a/game/view.test.ts b/game/view.test.ts
-index 2776b13d..df23d564 100644
+index c0ef1754..da279d36 100644
 --- a/game/view.test.ts
 +++ b/game/view.test.ts
-@@ -438,6 +438,7 @@ describe('the state the dealer is sent', () => {
+@@ -463,6 +463,7 @@ describe('the state the dealer is sent', () => {
        'roomId',
        'seats',
        'smallBlind',
@@ -175,7 +175,7 @@ index 2776b13d..df23d564 100644
        'wentToShowdown',
      ])
      expect(Object.keys(view.players[0]).sort()).toEqual([
-@@ -477,6 +478,8 @@ describe('the state the dealer is sent', () => {
+@@ -502,6 +503,8 @@ describe('the state the dealer is sent', () => {
      const after = dealerViewFor(game)
      expect(after.community).toEqual(game.community)
      expect(after.community).toHaveLength(3)
@@ -184,7 +184,7 @@ index 2776b13d..df23d564 100644
      for (const signature of holeCards) expect(JSON.stringify(after)).not.toContain(signature)
    })
  
-@@ -500,3 +503,41 @@ describe('the state the dealer is sent', () => {
+@@ -525,3 +528,41 @@ describe('the state the dealer is sent', () => {
      expect(view.pots.flatMap((pot) => pot.winners)).toEqual([1])
    })
  })
@@ -297,7 +297,7 @@ index adfbb36f..941ee995 100644
 -    .map((index) => index - hole.length)
 -}
 diff --git a/src/dev/Gallery.tsx b/src/dev/Gallery.tsx
-index 9ec868c5..6bef6e04 100644
+index 06abf858..8fc2a131 100644
 --- a/src/dev/Gallery.tsx
 +++ b/src/dev/Gallery.tsx
 @@ -123,6 +123,7 @@ const board: DealerState = {
@@ -308,7 +308,7 @@ index 9ec868c5..6bef6e04 100644
    awaitingReveal: true,
    currentBet: 250,
    lastRaise: 250,
-@@ -662,6 +663,35 @@ const screens: Record<string, ReactNode> = {
+@@ -663,6 +664,35 @@ const screens: Record<string, ReactNode> = {
        onLeave={noop}
      />
    ),
@@ -345,7 +345,7 @@ index 9ec868c5..6bef6e04 100644
  
  export function Gallery() {
 diff --git a/src/screens/Dealer.test.ts b/src/screens/Dealer.test.ts
-index f28f8802..991e8ae6 100644
+index 0ec296df..0262ea3f 100644
 --- a/src/screens/Dealer.test.ts
 +++ b/src/screens/Dealer.test.ts
 @@ -24,6 +24,7 @@ const state: DealerState = {
@@ -391,10 +391,10 @@ index f28f8802..991e8ae6 100644
  
  /**
 diff --git a/src/screens/Dealer.tsx b/src/screens/Dealer.tsx
-index b3066c66..62ab0510 100644
+index 927bde36..24cdfbc8 100644
 --- a/src/screens/Dealer.tsx
 +++ b/src/screens/Dealer.tsx
-@@ -223,11 +223,13 @@ export function Dealer({
+@@ -221,11 +221,13 @@ export function Dealer({
                rather than of a phone held upright. The box keeps the design's
                844 x 390 (`boardBox`), so the frame's unit is the board's own
                design px and a card is the same width as the slot it is placed in.
@@ -412,7 +412,7 @@ index b3066c66..62ab0510 100644
              top={by(CARD_Y)}
              place={(index) => bx(BOARD_X + index * (CARD_W + CARD_GAP))}
 diff --git a/src/screens/Showdown.test.ts b/src/screens/Showdown.test.ts
-index 4fa391a7..a87709b3 100644
+index 46e19e15..b042eda2 100644
 --- a/src/screens/Showdown.test.ts
 +++ b/src/screens/Showdown.test.ts
 @@ -102,10 +102,12 @@ describe('the showdown of a seat that has been cleaned out', () => {
@@ -477,7 +477,7 @@ index 4fa391a7..a87709b3 100644
   * The same hand in a room that deals itself, waiting on nothing: a fold settled
   * it, so the room's own alarm deals the next one five seconds after the change.
 diff --git a/src/screens/Showdown.tsx b/src/screens/Showdown.tsx
-index 2810fe5d..35d47aea 100644
+index 5e0c5682..a548936e 100644
 --- a/src/screens/Showdown.tsx
 +++ b/src/screens/Showdown.tsx
 @@ -1,5 +1,5 @@
@@ -487,7 +487,7 @@ index 2810fe5d..35d47aea 100644
  import { CardRow } from '../table/Cards'
  import { BustedSheet } from '../table/BustedSheet'
  import { Petals } from '../table/Petals'
-@@ -24,6 +24,9 @@ import { formatAmount, formatSigned, MIN_PLAYERS, type NextDeal, type TableState
+@@ -24,6 +24,9 @@ import { formatAmount, formatSigned, type NextDeal, type TableState } from '../g
   */
  const BOARD = { left: 24, width: 62, gap: 8, top: 306 }
  
@@ -497,9 +497,9 @@ index 2810fe5d..35d47aea 100644
  /**
   * Where 「スタック」 is written. The cards the hand used stand out of the band by
   * eight, so the line above it moved up to keep clear of them; the number above
-@@ -131,13 +134,15 @@ export function Showdown({
-   // in a room with no dealer that person is the seat that won it — the room sends
-   // it the deal the same way it sends the dealer's.
+@@ -130,13 +133,15 @@ export function Showdown({
+   // in one without alike. The room hands that seat the deal the way it hands the
+   // dealer the street it opens.
    const move = dealerMove(state.dealer, state.phase)
 +  // A room with a dealer keeps its board on the dealer's screen, and this one
 +  // draws no band and no cards at all rather than a second copy of a board the
@@ -517,7 +517,7 @@ index 2810fe5d..35d47aea 100644
    const { band, row } = useBoardRow(BOARD)
    return (
      <div className="screen">
-@@ -241,20 +246,24 @@ export function Showdown({
+@@ -240,20 +245,24 @@ export function Showdown({
        {delta > 0 && <Petals />}
  
        {/* The room the row has to share: the screen less its two margins. */}
@@ -555,7 +555,7 @@ index 2810fe5d..35d47aea 100644
  
        <div
          style={{
-@@ -269,7 +278,7 @@ export function Showdown({
+@@ -268,7 +277,7 @@ export function Showdown({
          {/* A hand is turned up here only when it reached the showdown. A pot
              won by folds was settled with nothing shown, and the screen that says
              the hand is over does not show it after the fact. */}
