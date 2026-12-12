@@ -118,7 +118,7 @@ export function MoveSheet({
           right: 0,
           top: y(756),
           height: u(28),
-          lineHeight: '28px',
+          lineHeight: u(28),
           textAlign: 'center',
           fontSize: u(14),
           fontWeight: 500,

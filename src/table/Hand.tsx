@@ -112,7 +112,7 @@ export function Hand({
         left: '50%',
         // The pair slides over to make room for the odds while the face turns,
         // in the same 160ms, so the screen moves as one thing.
-        marginLeft: (hand.left - DESIGN_W / 2) * unit,
+        marginLeft: u(hand.left - DESIGN_W / 2),
         transition: still ? undefined : `margin-left ${SLIDE}ms cubic-bezier(0.2, 0, 0, 1)`,
         top: y(hand.top),
         width: hand.total * unit,

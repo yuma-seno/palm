@@ -1,5 +1,5 @@
 import type { CSSProperties } from 'react'
-import { boardBox, type BoardBox } from '../dealerBoard'
+import { BOARD_H, BOARD_W, boardBox, type BoardBox } from '../dealerBoard'
 import { dealerMove } from '../dealerMove'
 import { enterFullscreenOnce } from '../fullscreenOnce'
 import { formatAmount, type DealerState } from '../game'
@@ -30,9 +30,9 @@ import type { Connection } from '../room'
  * px of it, so the board lies the same at every size.
  */
 
-/** The box the design draws the board in. */
-const DW = 844
-const DH = 390
+/** The box the design draws the board in (`dealerBoard`). */
+const DW = BOARD_W
+const DH = BOARD_H
 
 const bx = (px: number) => `calc(100% / ${DW} * ${px})`
 const by = (px: number) => `calc(100% / ${DH} * ${px})`
@@ -254,9 +254,12 @@ export function Dealer({
 
           {/* The same board row a player's phone draws, in this screen's own
               measure: a share of the box it lies in rather than of a phone held
-              upright. Nothing stands out of the row here: the room tells this
-              screen the board and no cards (`DealerState`), so there is no hand
-              on this screen for a card of the board to be part of. */}
+              upright. The box keeps the design's 844 x 390 (`boardBox`), so the
+              frame's unit is the board's own design px and a card is the same
+              width as the slot it is placed in. Nothing stands out of the row
+              here: the room tells this screen the board and no cards
+              (`DealerState`), so there is no hand on this screen for a card of the
+              board to be part of. */}
           <Board
             cards={state.community}
             width={CARD_W * unit}

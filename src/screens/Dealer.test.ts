@@ -2,7 +2,7 @@ import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it } from 'vitest'
 import { BOARD_X, CARD_GAP, CARD_W, CARD_Y, Dealer } from './Dealer'
-import { CARD_RATIO } from '../dealerBoard'
+import { BOARD_W, CARD_RATIO, boardBox } from '../dealerBoard'
 import { FrameContext } from '../ui/Stage'
 import { DESIGN_FRAME, appFrame, frameUnit } from '../ui/frame'
 import type { Frame } from '../ui/frame'
@@ -101,10 +101,15 @@ describe('the room the cards have', () => {
     expect(CARD_Y).toBeGreaterThanOrEqual(56 + 58)
   })
 
-  it('draws a card at the frame’s own scale, so the row keeps its bed', () => {
-    // A design px of the board is a design px of the frame: on a smaller frame
-    // the five are smaller and the gaps between them are too.
+  it('draws a card and its slot in the same design px, on any frame', () => {
+    // The board's box keeps the design's 844 x 390, so the frame's unit is the
+    // board's own design px: a card is CARD_W of them wide and its slot is placed
+    // CARD_W + CARD_GAP from the last in the same measure. A box stretched to the
+    // frame would put the two on different scales — 152 apart with cards 118.8
+    // wide on a 331x844 frame, gaps of 33 where the design has 12.
     const small = appFrame(320, 568)
+    const box = boardBox(small.width, small.height)
+    expect(box.width / BOARD_W).toBeCloseTo(frameUnit(small))
     expect(render(state, small)).toContain(`<svg width="${CARD_W * frameUnit(small)}"`)
   })
 })
@@ -184,13 +189,28 @@ describe('the card the code is drawn on', () => {
  * every size and in either orientation. A px left in would be a part that does
  * not move when the rest of the screen does.
  */
+/**
+ * A length the screen sets in CSS px rather than as a multiple of the frame's
+ * design px. A font size is only the one that is easiest to notice: a gap, a
+ * padding and a line box are lengths too, and a line box left at 28 sits its word
+ * low in a box that has shrunk.
+ *
+ * Widths and heights are left out: the two that are px by construction are the
+ * box the board lies in, which is the frame's own two sides, and the slot of an
+ * empty one, which is the measured card — the card's own size is asserted above,
+ * and the QR plate's own in `SeatWait.test.ts`.
+ */
+const FIXED_PX = /(?:font-size|line-height|gap|padding|margin|letter-spacing)[a-z-]*:[^;"]*\dpx/
+
 describe('the sizes on the dealer’s screen', () => {
   it('are all multiples of one design px of the frame', () => {
-    // No word on the screen is given a size in px. The card faces draw their rank
-    // in the units of their own viewBox, which is the card's size, not the
-    // screen's; the dashes round an empty slot are a hairline and stay one.
+    // Nothing on the screen is a length in px — not a word, not a card, not a gap.
+    // The card faces draw their rank in the units of their own viewBox, which is
+    // the card's size, not the screen's; a border is a hairline and stays one; and
+    // the box the board is drawn in is the frame's own two sides, which is px in
+    // the frame's own measure (`the box the board lies in` above).
     for (const markup of [render(state), render(null)]) {
-      expect(markup).not.toMatch(/font-size:\d/)
+      expect(markup).not.toMatch(FIXED_PX)
     }
     // The code the room is joined by on the waiting screen, and the pot on the
     // board: the two numbers this screen is read for, both a multiple of it.

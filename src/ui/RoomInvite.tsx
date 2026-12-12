@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { path } from '../routes'
 import { Qr } from './Qr'
 import { RoomCodeSheet } from './RoomCodeSheet'
+import { useUnit } from './Stage'
 import { u, y } from './design'
 
 /**
@@ -24,12 +25,18 @@ import { u, y } from './design'
  * The plate the QR is drawn on, in design px. 88 of ink is a module just over 3px
  * for a room's address, and the 12 round it is the four-module margin a camera
  * needs (`RoomCodeSheet` draws its own at the same ratio, bigger).
+ *
+ * Design px, so the plate and the ink on it are multiplied by the frame's unit
+ * like the code beside them: a plate left in glass px grows against its
+ * neighbours on a frame smaller than the design, and the band a camera needs
+ * becomes the wrong share of it.
  */
 const QR_INK = 88
 const QR_BAND = 12
 const QR_CARD = QR_INK + QR_BAND * 2
 
 export function RoomInvite({ code, open = false }: { code: string; open?: boolean }) {
+  const unit = useUnit()
   const [asked, setAsked] = useState(open)
   const url = `${window.location.origin}${path.room(code)}`
 
@@ -49,7 +56,7 @@ export function RoomInvite({ code, open = false }: { code: string; open?: boolea
         type="button"
         onClick={() => setAsked(true)}
         aria-label={`部屋コード ${code} の QR を出す`}
-        style={{ display: 'flex', alignItems: 'center', gap: 20 }}
+        style={{ display: 'flex', alignItems: 'center', gap: u(20) }}
       >
         <span style={{ display: 'flex', flexDirection: 'column' }}>
           <span
@@ -79,8 +86,8 @@ export function RoomInvite({ code, open = false }: { code: string; open?: boolea
         </span>
         <span
           style={{
-            width: QR_CARD,
-            height: QR_CARD,
+            width: QR_CARD * unit,
+            height: QR_CARD * unit,
             borderRadius: u(16),
             background: 'var(--fg)',
             display: 'flex',
@@ -88,7 +95,7 @@ export function RoomInvite({ code, open = false }: { code: string; open?: boolea
             justifyContent: 'center',
           }}
         >
-          <Qr text={url} size={QR_INK} />
+          <Qr text={url} size={QR_INK * unit} />
         </span>
       </button>
       <div style={{ marginTop: u(12), fontSize: u(11), lineHeight: 1, color: 'var(--muted)' }}>

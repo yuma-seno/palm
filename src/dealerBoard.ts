@@ -4,9 +4,9 @@ import type { Card } from './game'
 /**
  * The dealer's board lies landscape, while the phone in the dealer's hand is
  * usually upright. Rather than ask for the phone to be turned, the board is
- * turned into the screen: it is drawn in a box with the viewport's two sides
- * swapped, and that box is centred and rotated a quarter turn, so the board lies
- * landscape on a phone that was never turned.
+ * turned into the screen: it is drawn in a landscape box, and that box is
+ * centred and rotated a quarter turn, so the board lies landscape on a phone that
+ * was never turned.
  *
  * Swapping the sides rather than rotating the screen is what keeps the board's
  * own layout untouched — every position on it is a share of its box, and the box
@@ -14,9 +14,30 @@ import type { Card } from './game'
  */
 export type BoardBox = { turned: boolean; width: number; height: number }
 
-/** The box to draw the board in, and whether it has to be turned to lie in it. */
+/** The box the design draws the board in (designs/111). */
+export const BOARD_W = 844
+export const BOARD_H = 390
+
+/**
+ * The box to draw the board in, and whether it has to be turned to lie in it:
+ * the largest box of the design's own 844 x 390 that fits in what it is given.
+ *
+ * A box that does not keep that shape puts the board's two axes on two scales.
+ * Its positions are shares of the box, so x and y each stretch to fill their own
+ * side — but a card's width comes from x and its height from its own 1.44, so on
+ * a box squarer than the design the cards stand taller than the row's band and
+ * into the pill under them, and on a wider one they leave the design's 12
+ * between them for a gap of 33. Keeping the design's shape costs a band of felt
+ * at two edges, the same price the frame pays on a glass that is not the
+ * design's own (ui/frame.ts).
+ */
 export function boardBox(width: number, height: number): BoardBox {
-  return width < height ? { turned: true, width: height, height: width } : { turned: false, width, height }
+  const turned = width < height
+  // The side the board's 844 lies along, and the side its 390 has to fit across.
+  const along = turned ? height : width
+  const across = turned ? width : height
+  const wide = Math.min(along, across * (BOARD_W / BOARD_H))
+  return { turned, width: wide, height: wide * (BOARD_H / BOARD_W) }
 }
 
 /**

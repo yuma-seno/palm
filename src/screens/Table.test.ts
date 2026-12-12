@@ -436,18 +436,32 @@ function awayButton(markup: string): string {
  * table on any glass, in either orientation, rather than a layout that holds
  * still while its parts do not.
  */
+/**
+ * A length the screen sets in CSS px rather than as a multiple of the frame's
+ * design px. A font size is only the one that is easiest to notice: a gap, a
+ * padding and a line box are lengths too, and a line box left at 28 sits its word
+ * low in a box that has shrunk.
+ */
+const FIXED_PX = /(?:font-size|line-height|gap|padding|margin|letter-spacing)[a-z-]*:[^;"]*\dpx/
+
 describe('the sizes on the table', () => {
   it('are all multiples of one design px of the frame', () => {
-    // A fixed px here would be a part that does not move when the rest does. The
-    // cards draw their rank in the units of their own viewBox — the card's size,
-    // which is itself a share of the frame — and a border is a hairline.
+    // A length in px here would be a part that does not move when the rest does —
+    // a box, a gap, a line box as much as a word. The cards draw their rank in the
+    // units of their own viewBox — the card's size, which is itself a share of the
+    // frame — and a border is a hairline.
     const streets: TableState[] = [
       dealt,
       { ...dealt, isTurn: true },
       { ...dealt, isTurn: true, community: [{ rank: 12, suit: 's' }, { rank: 9, suit: 'h' }, { rank: 3, suit: 'h' }] },
     ]
     for (const state of streets) {
-      expect(html(state)).not.toMatch(/font-size:\d/)
+      expect(html(state)).not.toMatch(FIXED_PX)
+    }
+    // …and every sheet a street can lay over it: the raise's, the move's, and the
+    // bust that takes the table away.
+    for (const props of [{ sheet: true }, { sheet: true, moveTo: 7 }, { busted: true }]) {
+      expect(html({ ...dealt, moveTo: props.moveTo ?? null }, props)).not.toMatch(FIXED_PX)
     }
   })
 
