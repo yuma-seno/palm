@@ -67,8 +67,12 @@ import type { PlayerStats } from '../../game/stats'
  *
  * The state below is the Room's own `ClientState`: a screen added here cannot be
  * given a field the server does not send.
+ *
+ * The four states are exported because the tests that sweep every screen draw the
+ * same phone the gallery does: a screen laid out on one state and read on another
+ * is two pictures, and only one of them was looked at.
  */
-const idle: TableState = {
+export const idle: TableState = {
   roomId: '7QF2',
   phase: 'preflop',
   seat: 3,
@@ -114,7 +118,7 @@ const idle: TableState = {
  * opened with the window wider than it is tall: in portrait the board asks for
  * the turn instead of drawing itself.
  */
-const board: DealerState = {
+export const board: DealerState = {
   roomId: '7QF2',
   phase: 'turn',
   seats: 6,
@@ -210,7 +214,7 @@ const river: TableState = {
  * flush was read on. Three of the five cards made it — the queen, the jack and
  * the 9 — so those are the three that stand out of the row.
  */
-const shown: TableState = {
+export const shown: TableState = {
   ...idle,
   phase: 'showdown',
   holeCards: [
@@ -234,7 +238,7 @@ const shown: TableState = {
 }
 
 /** 128 hands as a player's statistics read once they add up. */
-const played: PlayerStats = {
+export const played: PlayerStats = {
   hands: 128,
   vpip: { numerator: 31, denominator: 128 },
   pfr: { numerator: 25, denominator: 128 },

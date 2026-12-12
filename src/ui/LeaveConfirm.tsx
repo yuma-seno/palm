@@ -1,9 +1,13 @@
 import type { CSSProperties } from 'react'
 import { useState } from 'react'
-import { u } from './design'
+import { t, u } from './design'
 
-/** The second line under a question: what the next tap does, or what it costs. */
-const NOTE: CSSProperties = { fontSize: u(11), letterSpacing: '0.02em', color: 'var(--fg-50)' }
+/**
+ * The second line under a question: what the next tap does, or what it costs.
+ * 11 where the label is 13, said as a share of it, so the two are one size and
+ * the screen that draws this button at another size draws both.
+ */
+const NOTE: CSSProperties = { fontSize: '0.85em', letterSpacing: '0.02em', color: 'var(--fg-50)' }
 
 /**
  * The way out of a room, in one place: 04 offers it, 09 offers it, and so does
@@ -15,6 +19,11 @@ const NOTE: CSSProperties = { fontSize: u(11), letterSpacing: '0.02em', color: '
  * weight the text scale has: always there, never asking to be pressed. The
  * question takes the label's place rather than opening a modal, so nothing
  * covers the table for a decision about leaving it.
+ *
+ * The button's word is the screen's, not the picture's: 13 is the design's size
+ * and the largest it is drawn at (`t()` in design.ts). The one screen this is
+ * offered on that is drawn wholly in the frame's unit — the dealer's board —
+ * passes the picture's size in `style`, which is spread over this.
  */
 export function LeaveConfirm({
   onLeave,
@@ -37,10 +46,11 @@ export function LeaveConfirm({
   /** What the button says before it asks: the play screens say 退出する. */
   label?: string
   /**
-   * Where the question sits along the bottom edge. Centred is the default: every
-   * screen that offers it is a phone held upright, and the way out belongs under
-   * the thumb. The dealer's board is landscape and its one button owns the
-   * middle of that edge, so the question moves to the corner there.
+   * Where the question sits along the bottom edge, and how large its word is.
+   * Centred is the default: every screen that offers it is a phone held upright,
+   * and the way out belongs under the thumb. The dealer's board is landscape and
+   * its one button owns the middle of that edge, so the question moves to the
+   * corner there, with the word at the board's own size.
    */
   style?: CSSProperties
 }) {
@@ -56,6 +66,7 @@ export function LeaveConfirm({
         bottom: 'var(--safe-bottom)',
         display: 'flex',
         justifyContent: 'center',
+        fontSize: t(13),
         ...style,
       }}
     >
@@ -71,7 +82,6 @@ export function LeaveConfirm({
           alignItems: 'center',
           justifyContent: 'center',
           gap: u(2),
-          fontSize: u(13),
           lineHeight: 1.5,
           letterSpacing: '0.04em',
           color: asking ? 'var(--fg-64)' : 'var(--fg-50)',

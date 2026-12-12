@@ -1,4 +1,5 @@
-import { x, y } from '../ui/design'
+import { useUnit } from '../ui/Stage'
+import { x, y, u, t } from '../ui/design'
 import { CardMark } from '../ui/Card'
 
 /**
@@ -6,6 +7,7 @@ import { CardMark } from '../ui/Card'
  * the wordmark under it, at the numbers design 01 draws them with.
  */
 export function Brand() {
+  const unit = useUnit()
   return (
     <>
       <div
@@ -13,10 +15,10 @@ export function Brand() {
           position: 'absolute',
           left: x(195),
           top: y(300),
-          width: 156,
-          height: 156,
-          marginLeft: -78,
-          marginTop: -78,
+          width: u(156),
+          height: u(156),
+          marginLeft: u(-78),
+          marginTop: u(-78),
           borderRadius: '50%',
           background: 'rgba(241,241,239,0.05)',
         }}
@@ -26,11 +28,11 @@ export function Brand() {
           position: 'absolute',
           left: x(195),
           top: y(300),
-          marginLeft: -62,
-          marginTop: -62,
+          marginLeft: u(-62),
+          marginTop: u(-62),
         }}
       >
-        <CardMark size={124} />
+        <CardMark size={124 * unit} />
       </div>
 
       <div
@@ -40,7 +42,7 @@ export function Brand() {
           right: 0,
           top: y(432),
           textAlign: 'center',
-          fontSize: 13,
+          fontSize: t(13),
           fontWeight: 600,
           letterSpacing: '0.34em',
           textIndent: '0.34em',

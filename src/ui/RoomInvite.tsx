@@ -3,7 +3,7 @@ import { path } from '../routes'
 import { Qr } from './Qr'
 import { RoomCodeSheet } from './RoomCodeSheet'
 import { useUnit } from './Stage'
-import { u, y } from './design'
+import { u, y, t } from './design'
 
 /**
  * The room as the table shows it while it waits (designs/144, designs/111).
@@ -61,7 +61,7 @@ export function RoomInvite({ code, open = false }: { code: string; open?: boolea
         <span style={{ display: 'flex', flexDirection: 'column' }}>
           <span
             style={{
-              fontSize: u(9.5),
+              fontSize: t(9.5),
               fontWeight: 600,
               lineHeight: 1,
               letterSpacing: '0.2em',
@@ -74,7 +74,7 @@ export function RoomInvite({ code, open = false }: { code: string; open?: boolea
             className="num"
             style={{
               marginTop: u(10),
-              fontSize: u(36),
+              fontSize: t(36),
               lineHeight: 1,
               // The tracking is the gap to the plate: the letter-space is paid
               // after the last character too, and there it reads as one.
@@ -98,7 +98,7 @@ export function RoomInvite({ code, open = false }: { code: string; open?: boolea
           <Qr text={url} size={QR_INK * unit} />
         </span>
       </button>
-      <div style={{ marginTop: u(12), fontSize: u(11), lineHeight: 1, color: 'var(--muted)' }}>
+      <div style={{ marginTop: u(12), fontSize: t(11), lineHeight: 1, color: 'var(--muted)' }}>
         QR か、4文字のコードで参加
       </div>
       {asked && <RoomCodeSheet code={code} onClose={() => setAsked(false)} />}

@@ -46,8 +46,20 @@ function styled(markup: string): Record<string, string>[] {
   }))
 }
 
+/**
+ * A length as the design px it is drawn from. Every size on the screen is a
+ * multiple of the frame's own design px (`u()` in ui/design.ts), and a screen
+ * rendered with no glass round it is drawn at one design px to the px — so the
+ * figures below are the ones the mock-up drew.
+ */
+function designPx(length: string | undefined): number | undefined {
+  if (length === undefined) return undefined
+  return Number(/\*\s*(-?[\d.]+)\)/.exec(length)?.[1] ?? /^-?[\d.]+/.exec(length)?.[0])
+}
+
 const parts = styled(markup)
-const find = (style: (part: Record<string, string>) => boolean) => parts.find(style)
+/** The one part that matches, or nothing: a part that is not there fails below. */
+const find = (style: (part: Record<string, string>) => boolean) => parts.find(style) ?? {}
 
 /**
  * How palm-stats is drawn: three cards of fixed height in one column, the column
@@ -67,22 +79,22 @@ describe('the column the statistics cards stack in', () => {
       inset: '0',
       display: 'flex',
       'flex-direction': 'column',
-      // The design's own air: the first card at 96, 16 between the cards, and
-      // 72 under the fold card — which at 844 is the whole screen.
-      'padding-top': '96px',
-      gap: '16px',
-      'padding-bottom': '72px',
-      // The title's box ends at 84, and the column is clipped there so a card
-      // never travels through the word on a screen short enough to scroll.
-      'clip-path': 'inset(84px 0 0 0)',
     })
+    // The design's own air: the first card at 96, 16 between the cards, and 72
+    // under the fold card — which at 844 is the whole screen.
+    expect(designPx(column['padding-top'])).toBe(96)
+    expect(designPx(column.gap)).toBe(16)
+    expect(designPx(column['padding-bottom'])).toBe(72)
+    // The title's box ends at 84, and the column is clipped there so a card
+    // never travels through the word on a screen short enough to scroll.
+    expect(column['clip-path']).toBe('inset(calc(var(--u) * 84) 0 0 0)')
   })
 
   it('gives each card its own height and lets the column squeeze none of them', () => {
     const cards = parts.filter((part) => part['flex-shrink'] === '0')
     // The ring row takes the height of the three cards in it; the other two are
     // the design's fixed heights.
-    expect(cards.map((card) => card.height)).toEqual([undefined, '344px', '156px'])
+    expect(cards.map((card) => designPx(card.height))).toEqual([undefined, 344, 156])
     for (const card of cards) {
       expect(card.top).toBeUndefined()
       expect(card.position).not.toBe('absolute')

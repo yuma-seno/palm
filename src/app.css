@@ -210,8 +210,8 @@ button {
    scales its viewBox, so the smaller tier is this rule rather than a second
    number passed to it. */
 .room-code-qr {
-  --plate: 216px;
-  --qr: 168px;
+  --plate: calc(var(--u) * 216);
+  --qr: calc(var(--u) * 168);
 }
 
 .room-code-qr > svg {
@@ -221,8 +221,8 @@ button {
 
 @media (max-height: 700px) {
   .room-code-qr {
-    --plate: 184px;
-    --qr: 144px;
+    --plate: calc(var(--u) * 184);
+    --qr: calc(var(--u) * 144);
   }
 }
 

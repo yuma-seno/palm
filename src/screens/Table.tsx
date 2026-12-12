@@ -270,7 +270,13 @@ export function Table({
           button where a street is waiting to be opened. It cannot be both: a
           street that has closed has no bet to fold to. */}
       {move !== null ? (
-        <Pill primary onPress={() => onDealerMove(move.move)} style={{ top: y(468) }}>
+        <Pill
+          primary
+          onPress={() => onDealerMove(move.move)}
+          // The pill's word is part of the picture here (design.ts: `t()` is for
+          // the screens a reader reads, not for the table).
+          style={{ top: y(468), fontSize: u(17) }}
+        >
           {move.label}
         </Pill>
       ) : (

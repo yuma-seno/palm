@@ -47,7 +47,7 @@ describe('the sheet behind the room code', () => {
     const markup = sheet()
     expect(markup).toMatch(/role="dialog" aria-modal="true" aria-label="友達を呼ぶ"/)
     expect(markup).toContain('aria-label="閉じる"')
-    expect(button(markup, '閉じる')).toContain('height:44')
+    expect(button(markup, '閉じる')).toContain('height:calc(var(--u) * 44)')
   })
 
   it('is let go by a swipe down from the strip over its handle', () => {
