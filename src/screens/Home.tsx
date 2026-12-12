@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { CardMark } from '../ui/Card'
 import { CardSlot, HomeColumn } from '../ui/HomeColumn'
 import { InstallBar } from '../ui/Install'
+import { PasskeySheet } from '../ui/PasskeySheet'
 import { TableCard } from '../ui/TableCard'
 
 /** The heights palm-home draws the two cards at. The column places them. */
@@ -16,6 +17,11 @@ const CARD = 118
  * There is no line under the word any more. A sentence about what the app is
  * says nothing a first-time visitor can act on; the two cards name the two
  * actions, and the bar at the foot names the third.
+ *
+ * 卓を開く is the one card this screen cannot deliver: opening a table is an
+ * account's. It answers with the sheet that says what a passkey would do rather
+ * than with a line of print under the cards, and the sheet's own way on is the
+ * sign-in the header offers.
  */
 export function Home({
   busy,
@@ -84,7 +90,7 @@ export function Home({
             onPress={onJoin}
           />
         </CardSlot>
-        <CardSlot height={CARD} gap={20}>
+        <CardSlot height={CARD}>
           <TableCard
             title="卓を開く"
             sub="友達に QR を見せる"
@@ -95,23 +101,33 @@ export function Home({
           />
         </CardSlot>
 
-        {(needsAccount || error !== null) && (
+        {error !== null && (
           <div
             style={{
-              margin: '20px 24px 0',
+              margin: '0 24px',
               flexShrink: 0,
               textAlign: 'center',
               fontSize: 12,
               lineHeight: 1.6,
-              color: error === null ? 'var(--muted)' : 'var(--acc)',
+              color: 'var(--acc)',
             }}
           >
-            {error ?? '卓を開くには、パスキーで続けてください'}
+            {error}
           </div>
         )}
       </HomeColumn>
 
       <InstallBar />
+
+      {needsAccount && (
+        <PasskeySheet
+          onContinue={() => {
+            setNeedsAccount(false)
+            onContinue()
+          }}
+          onClose={() => setNeedsAccount(false)}
+        />
+      )}
     </div>
   )
 }
