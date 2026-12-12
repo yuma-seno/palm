@@ -128,6 +128,7 @@ describe('the state a client is sent', () => {
       'taken',
       'toAct',
       'waitingForBigBlind',
+      'wentToShowdown',
     ])
   })
 
@@ -183,6 +184,7 @@ describe('the state a client is sent', () => {
       post: null,
       actionResult: null,
       handName: null,
+      wentToShowdown: false,
       delta: 0,
       away: false,
       waitingForBigBlind: false,
@@ -348,6 +350,19 @@ describe('the showdown a client is sent', () => {
     expect(viewFor(game, 1).handName).toBeNull()
     expect(viewFor(game, 0).delta).toBe(-10)
     expect(viewFor(game, 1).delta).toBe(10)
+  })
+
+  it('says whether the hand reached the showdown, so the result knows whether to turn it up', () => {
+    // The hands were compared: the cards were shown at the table, and the result
+    // repeats them.
+    expect(viewFor(toShowdown(), 0).wentToShowdown).toBe(true)
+
+    // A pot won by folds was settled with nothing turned up, and every seat is
+    // told so.
+    const folded = play(startHand(table([0, 1]), lowRandom), 0, { action: 'fold' })
+    expect(folded.phase).toBe('showdown')
+    expect(viewFor(folded, 1).wentToShowdown).toBe(false)
+    expect(viewFor(folded, 0).wentToShowdown).toBe(false)
   })
 
   it('carries the room’s own wait, and none when the next hand is a person’s', () => {
