@@ -6,7 +6,7 @@
     },
     {
       "role": "user",
-      "content": "Issue #182: 実行環境に日本語フォントが無く、SVG とスクリーンショットの日本語が描けない\n\ndesigner の run で、日本語を含む SVG の PNG 化と dev gallery のスクリーンショットが毎回豆腐（□）になった。原因は環境に CJK フォントが 1 つも入っていないこと。\n\n```\n$ fc-list :lang=ja | wc -l\n0\n```\n\n`src/app.css` の `--font` は `\"Noto Sans JP\", -apple-system, \"Hiragino Sans\", ...` なので、日本語フォントの無いこのイメージでは chromium がすべての和文を描けない。絵を見て判断する仕事（designer）はこれで止まる。\n\nいまの回避策:\n\n```\nnpm i @expo-google-fonts/noto-sans-jp\ncp node_modules/@expo-google-fonts/noto-sans-jp/*/NotoSansJP_*.ttf /tmp/font-ttf/fonts/\n# /tmp/font.conf で fontconfig の dir を /tmp/font-ttf/fonts にし、\n# FONTCONFIG_FILE=/tmp/font.conf chromium ... で撮る\n```\n\nただし /tmp は run をまたぐと消え、今回は同じ run の中でも消えた（作成から約 7 分後に `/tmp/font-ttf` ごと無くなり、以降の撮影が豆腐になった）。復旧のたびに上の 2 コマンドが要る。フォント一式は 50MB あるので `/tmp/atomaton-workspace`（5MB / 200 ファイル）には置けない。\n\n本筋の直しは `environment.setup_commands` に和文フォントの導入を足すこと（designer の権限外なので手を付けていない）:\n\n```\nsudo apt-get install -y fonts-noto-cjk\n```\n\nこれが入れば、designer の run は「描いて、見て、直す」を追加のセットアップ無しで回せる。`/tmp` が run の途中で消える件は別の話だが、この回避策を成り立たなくしているので併せて書いておく。",
+      "content": "Issue #182: 実行環境に日本語フォントが無く、SVG とスクリーンショットの日本語が描けない\n**Labels:** atomaton/in-progress\n\ndesigner の run で、日本語を含む SVG の PNG 化と dev gallery のスクリーンショットが毎回豆腐（□）になった。原因は環境に CJK フォントが 1 つも入っていないこと。\n\n```\n$ fc-list :lang=ja | wc -l\n0\n```\n\n`src/app.css` の `--font` は `\"Noto Sans JP\", -apple-system, \"Hiragino Sans\", ...` なので、日本語フォントの無いこのイメージでは chromium がすべての和文を描けない。絵を見て判断する仕事（designer）はこれで止まる。\n\nいまの回避策:\n\n```\nnpm i @expo-google-fonts/noto-sans-jp\ncp node_modules/@expo-google-fonts/noto-sans-jp/*/NotoSansJP_*.ttf /tmp/font-ttf/fonts/\n# /tmp/font.conf で fontconfig の dir を /tmp/font-ttf/fonts にし、\n# FONTCONFIG_FILE=/tmp/font.conf chromium ... で撮る\n```\n\nただし /tmp は run をまたぐと消え、今回は同じ run の中でも消えた（作成から約 7 分後に `/tmp/font-ttf` ごと無くなり、以降の撮影が豆腐になった）。復旧のたびに上の 2 コマンドが要る。フォント一式は 50MB あるので `/tmp/atomaton-workspace`（5MB / 200 ファイル）には置けない。\n\n本筋の直しは `environment.setup_commands` に和文フォントの導入を足すこと（designer の権限外なので手を付けていない）:\n\n```\nsudo apt-get install -y fonts-noto-cjk\n```\n\nこれが入れば、designer の run は「描いて、見て、直す」を追加のセットアップ無しで回せる。`/tmp` が run の途中で消える件は別の話だが、この回避策を成り立たなくしているので併せて書いておく。",
       "atoma_metadata": {
         "author": "github-actions[bot]",
         "created_at": "2026-12-12T09:01:37Z",
@@ -18,7 +18,7 @@
     },
     {
       "role": "user",
-      "content": "\n@yuma-seno `atomaton` is asked to take up this issue.\n\nThe machinery put this report here during a run, and no person asked for a run on it.\nReported from #179 by `designer` (https://github.com/yuma-seno/palm/actions/runs/48954740786).\n\nStart with the reproduction. If it no longer reproduces, or the defect is already fixed, comment the evidence and propose closing — the decision to close is the notifying person's. Otherwise take it as a normal run: investigate, fix, open a pull request, and let the reviewer judge it.",
+      "content": "\n@yuma-seno `atomaton` is asked to take up this issue.\n\nThe machinery put this report here during a run, and no person asked for a run on it.\nReported from #179 by `designer` (https://github.com/yuma-seno/palm/actions/runs/48954740786).\n\nStart with the reproduction. If it no longer reproduces, or the defect is already fixed, comment the evidence and propose closing — the decision to close is the notifying person's. Otherwise take it as a normal run: investigate, fix, open a pull request, and let the reviewer judge it.\n",
       "atoma_metadata": {
         "author": "github-actions[bot]",
         "created_at": "2026-12-12T09:01:38Z",
@@ -558,16 +558,132 @@
       "role": "tool",
       "content": "{\"number\":183,\"url\":\"https://github.com/yuma-seno/palm/pull/183\",\"base\":\"\",\"validation_dispatched\":true}",
       "tool_call_id": "call_81617f13ec3749a9be059739"
+    },
+    {
+      "role": "user",
+      "content": "PR #183: Install fonts-noto-cjk in the run environment (#182)\n**Linked Issue:** #182\n\nPart of #182\n## Problem\n\n`designer` runs cannot render Japanese: `fc-list :lang=ja | wc -l` returns 0 in this image, so every SVG rasterisation and dev-gallery screenshot containing Japanese came out tofu (□). The workaround (fetching Noto Sans JP TTFs into `/tmp` and pointing `FONTCONFIG_FILE` at them) does not survive the run — and in the reporting run it was deleted from `/tmp` mid-run ~7 minutes after creation, breaking later captures.\n\n## Fix\n\nAdd `sudo apt-get install -y fonts-noto-cjk` to `environment.setup_commands` in `.github/atomaton/config.yaml`, with a comment naming why. `fonts-noto-cjk` is available in the runner image's apt index (candidate `1:20240730+repack1-1build1`); setup_commands is the one place a run's environment is built from, so this puts the font where every designer/reviewer run gets it before any rendering starts.\n\n## Verified\n\n- Reproduction confirmed: `fc-list :lang=ja | wc -l` → 0 on this run's environment.\n- Per-run fallback reproduced and rendered correctly (9 ja fonts registered via the /tmp fontconfig, headless Chrome drew 「テスト日本語」 without tofu) — confirming the diagnosis was the missing CJK font, not the render path.\n- The setup_commands line itself cannot be exercised by this PR's CI (it runs as the privileged setup step after merge); a person can verify after merge with `fc-list :lang=ja | wc -l` → non-zero.\n\nPart of #182.\n---\n_Opened by [`atomaton`](https://github.com/yuma-seno/palm/actions/runs/48955416027)_\n",
+      "atoma_metadata": {
+        "author": "github-actions[bot]",
+        "created_at": "2026-12-12T09:04:56Z",
+        "event_type": "pr_opened",
+        "id": "pr-183",
+        "layer": "github-context",
+        "source": "github"
+      }
+    },
+    {
+      "role": "user",
+      "content": "@yuma-seno This pull request was opened by `atomaton` with no reviewer named and nobody mentioned, so nothing is scheduled to look at it. CI still runs and its result stands. Comment `/reviewer` to have it reviewed, or take it from here.",
+      "atoma_metadata": {
+        "author": "github-actions[bot]",
+        "created_at": "2026-12-12T09:05:01Z",
+        "event_type": "pr_comment",
+        "id": 7648838242,
+        "layer": "github-context",
+        "source": "github"
+      }
+    },
+    {
+      "role": "user",
+      "content": "/reviewer",
+      "atoma_metadata": {
+        "author": "yuma-seno",
+        "created_at": "2026-12-12T09:09:56Z",
+        "event_type": "pr_comment",
+        "id": 7648905993,
+        "layer": "github-context",
+        "source": "github"
+      }
+    },
+    {
+      "role": "user",
+      "content": "マージを止める欠陥は見つかりませんでした。残るブロッカーは `governance-change` ひとつだけで、`.github/atomaton/config.yaml` が `merge.governed_paths` の `.github/**` に当たるため、マージは人が行うことになります。\n\n変更はその1ファイルだけで、`setup_commands` の `npm ci` は消えていません（1行のインライン配列が2項目のブロック配列になっただけです）。セットアップは各コマンドを `bash -c` で順に実行し、最初の失敗で run を止めます。つまりこの行が落ちるとチェックもデプロイもエージェントの run も止まりますが、`sudo` は setup の段で使えます（同じ job の他ステップが `sudo setfacl` を実行しています）。追加された行は、このリポジトリの環境スキルが例として示している形と同じです。customer-doc スキル側も `/usr/share/fonts/opentype/noto` の存在を見て自分の取得をスキップするので、二重に取りに行くことはありません。\n\n和文が実際に描けるかについては、`src/app.css:37` が指す `\"Noto Sans JP\"` と `fonts-noto-cjk` が入れる `\"Noto Sans CJK JP\"` は別のファミリ名です。chromium は字形ごとに fontconfig のフォールバックを使うので和文は描けますが、これは PR 本文の「/tmp の fontconfig 経由で headless Chrome が豆腐なしで描けた」という報告からの判断で、私自身が描いて確かめたものではありません。\n\nCI は head `52e7fcb` で `atomaton-check` が success です。ただし `setup_commands` は default branch から読まれるので、この PR の CI はこの行を一度も実行していません。同じ理由で、この YAML も構文を目で読んだだけで、パーサに通した検証はありません（ブロック配列として妥当な形です）。マージ後の確認は `fc-list :lang=ja | wc -l` が 0 でないことになります。\n\nマージする人が知っておくべきコストは、この行が cold runner のセットアップごとに走る点です。チェックの job・デプロイ・エージェント run のそれぞれで、フォント一式（issue の計測で約 50MB）のダウンロードが増えます。\n\nissue が併記している「run の途中で `/tmp` が消える」件はこの PR の範囲外で、どこにも issue が立っていません。#182 が閉じると記録が閉じた issue に残るだけになり、同じ `/tmp` を前提にした作業（`/tmp/atomaton-workspace` の受け渡しを含む）が同じように壊れるので、別 issue にする価値があります。\n\n<details><summary>根拠に読んだ箇所</summary>\n\n- `.github/atomaton/config.yaml:20-27` — 変更後の2項目。`npm ci` は残っています。\n- `.github/atomaton-runtime/scripts/run-environment-setup.ts:826-832` — 1コマンドずつ `bash -c`、失敗で `process.exit`。セットアップはチェック・デプロイ・エージェント run の全 job で走ります（同ファイル `:821`）。\n- `.github/workflows/atomaton-runner.yml:636` — 同じ job の中で `sudo setfacl` が動いており、パスワード無しの `sudo` が使えることの根拠です。\n- `.github/atomaton/skills/engineering/environment/SKILL.md:36-41` — `sudo apt-get install -y libpq-dev` という同じ形の例。\n- `.github/atomaton/skills/docs/customer-doc/scripts/deps.mjs:196-199` — システムに `/usr/share/fonts/opentype/noto` があれば `system` としてスキップ。\n- `src/app.css:37` — `--font` の先頭は `\"Noto Sans JP\"`。\n\nレビューはこの1巡目です（提出レビューとコメントはどちらも0件）。\n</details>\n\n@yuma-seno マージの判断をお願いします。\n\n\n---\n_Tokens: 817088 total (799661 prompt + 17427 completion, 762153 of the prompt cached)_\n_run by [reviewer](https://github.com/yuma-seno/palm/actions/runs/48956204682) · [metrics](https://github.com/yuma-seno/palm/blob/atomaton-data/metrics/report.md)_",
+      "atoma_metadata": {
+        "author": "github-actions[bot]",
+        "created_at": "2026-12-12T09:13:45Z",
+        "event_type": "pr_comment",
+        "id": 7648958021,
+        "layer": "github-context",
+        "source": "github"
+      }
+    },
+    {
+      "role": "user",
+      "content": "\nAtomaton: the pull request for this issue merged. Decide whether what merged satisfies what this issue asked for. Say which acceptance criteria are met and which are not; conclude the issue when they are met, and carry on with the work when they are not.",
+      "atoma_metadata": {
+        "author": "github-actions[bot]",
+        "created_at": "2026-12-12T09:14:58Z",
+        "event_type": "issue_comment",
+        "id": 7648974371,
+        "layer": "github-context",
+        "source": "github"
+      }
+    },
+    {
+      "role": "user",
+      "content": "```diff\ndiff --git a/.github/atomaton/config.yaml b/.github/atomaton/config.yaml\nindex 5a33cb7a..b0259e33 100644\n--- a/.github/atomaton/config.yaml\n+++ b/.github/atomaton/config.yaml\n@@ -17,7 +17,14 @@ base_branch: \"\"\n \n # Run before checks, before deployments, and before an agent starts.\n environment:\n-  setup_commands: [\"npm ci\"]\n+  setup_commands:\n+    - \"npm ci\"\n+    # Japanese text must render for anything a run looks at -- designer's SVG\n+    # rasterising and reviewer's screenshots both draw tofu (□) without a CJK\n+    # font, and this image ships none (`fc-list :lang=ja` is empty). Installed\n+    # here rather than fetched per-run because fontconfig needs a system dir and\n+    # per-run fetches land in /tmp, which does not survive a run. yuma-seno/palm#182.\n+    - \"sudo apt-get install -y fonts-noto-cjk\"\n   # Rebuilds of the environment one piece of work may ask for. The refusal goes\n   # to the agent, which carries on -- unlike the counters under `chain`.\n   max_reloads: 3\n```",
+      "atoma_metadata": {
+        "author": "github",
+        "created_at": "2026-12-12T09:15:00Z",
+        "event_type": "pr_diff",
+        "id": "pr-183-diff",
+        "layer": "github-context",
+        "sha": "52e7fcb1",
+        "source": "github"
+      }
+    },
+    {
+      "role": "user",
+      "content": "The people you may call in your closing message: @yuma-seno. @yuma-seno is the one this work belongs to.\n\nA closing message calls at most one thing: one agent, as a line holding nothing but `/name`; or one of those people, as a single `@login`; or nobody, and the machinery tells the person this work belongs to. A mention of one of them is a call — write one only when you are handing the work to them. Two calls, an agent and a person or two of either, are refused: the message is posted with its mentions left as text, nothing in it is started, and the machinery makes the call itself."
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "call_d980ec8dfacf4b2bb5eb8244",
+          "type": "function",
+          "function": {
+            "name": "bash",
+            "arguments": "{\"command\":\"fc-list :lang=ja | wc -l\"}"
+          }
+        }
+      ],
+      "finish_reason": "tool_calls"
+    },
+    {
+      "role": "tool",
+      "content": "{\"status\":\"completed\",\"exit_code\":0,\"working_directory\":\"/home/runner/work/palm/palm\",\"stdout\":\"30\\n\",\"stderr\":\"\",\"output_truncated\":false,\"execution_time_ms\":215}",
+      "tool_call_id": "call_d980ec8dfacf4b2bb5eb8244"
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "call_0cf91c92efaf421ea1e620ba",
+          "type": "function",
+          "function": {
+            "name": "request_close_issue",
+            "arguments": "{\"summary\":\"PR #183 merged (`.github/atomaton/config.yaml` に `sudo apt-get install -y fonts-noto-cjk` を追加) で、issue の要求は満たされました。\\n\\n- マージ後のこの run の環境で `fc-list :lang=ja | wc -l` が **30** を返しました（修正前は 0）。setup_commands は default branch から読まれるので、これはマージされた行が実際に走った証拠です。designer は追加セットアップ無しで「描いて、見て、直す」を回せるようになります。\\n- 家族名の違い（`\\\"Noto Sans JP\\\"` vs `\\\"Noto Sans CJK JP\\\"`、`src/app.css:37`）は reviewer も指摘しましたが、chromium が fontconfig のフォールバックで和文を描けるため描画は機能します。後日 `--font` を `\\\"Noto Sans CJK JP\\\"` も指すように直すと、指定どおりの書体で確実に描かれます（別件、影響は見た目のみ）。\\n- issue に併記の「run の途中で `/tmp` が消える」件は本 issue の本筋の直しの妨げではなくなったため範囲外として残しました。`/tmp` を前提にする作業が今後も壊れるので、別 issue で追跡する価値があります。\"}"
+          }
+        }
+      ],
+      "reasoning_content": "Environment rebuilt with setup_commands — 30 ja fonts now. The issue's ask is met. /tmp wipe is out of scope but worth noting. Close.",
+      "finish_reason": "tool_calls"
+    },
+    {
+      "role": "tool",
+      "content": "Issue #182 is concluded: your conclusion is on the issue. #182 is not a tracked sub-issue; nothing to aggregate. Nothing else is yours to do here.",
+      "tool_call_id": "call_0cf91c92efaf421ea1e620ba"
     }
   ],
   "metadata": {
     "github_context": {
       "agent": "atomaton",
-      "event_count": 2,
-      "snapshot_hash": "499b20865740c60606ec450fa8cbc327e66bdb36656c4ba27838b43ab64c3049",
-      "version": 1,
+      "event_count": 8,
+      "session_number": "182",
+      "snapshot_hash": "22f0a2ac5feaf7e66834eb0f254f6cf9819c8ed60621b18dfc3e47235ae2ac69",
       "type": "issue",
-      "session_number": "182"
+      "version": 1
     }
   },
   "atoma_runs": [
@@ -594,6 +710,24 @@
         }
       },
       "started": "2026-12-12T09:02:32Z"
+    },
+    {
+      "compactions": 0,
+      "ended": "2026-12-12T09:16:17Z",
+      "ended_because": "completed",
+      "iterations": 2,
+      "loop_recoveries": 0,
+      "messages": 69,
+      "seconds": 16,
+      "server_calls": {
+        "atomaton": {
+          "request_close_issue": 1
+        },
+        "shell": {
+          "bash": 1
+        }
+      },
+      "started": "2026-12-12T09:16:01Z"
     }
   ]
 }
