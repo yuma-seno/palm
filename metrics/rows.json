@@ -6502,8 +6502,8 @@
   {
     "path": "sessions/issue-141/engineer.json",
     "agent": "engineer",
-    "messages": 178,
-    "calls": 88,
+    "messages": 183,
+    "calls": 89,
     "failed": 7,
     "refused": 0,
     "skills": [
@@ -6518,7 +6518,7 @@
       "commit_and_push": 4,
       "publish_draft": 1,
       "create_pr": 1,
-      "update_pr": 2,
+      "update_pr": 3,
       "check_merge_readiness": 1,
       "get_issue": 1
     },
@@ -6608,6 +6608,21 @@
         "seconds": 10,
         "server_calls": {},
         "started": "2026-12-12T06:37:55Z"
+      },
+      {
+        "compactions": 0,
+        "ended": "2026-12-12T06:52:15Z",
+        "ended_because": "completed",
+        "iterations": 2,
+        "loop_recoveries": 0,
+        "messages": 183,
+        "seconds": 28,
+        "server_calls": {
+          "github": {
+            "update_pr": 1
+          }
+        },
+        "started": "2026-12-12T06:51:47Z"
       }
     ]
   },
