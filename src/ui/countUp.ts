@@ -1,5 +1,6 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { MOTION } from '../table/motion'
+import { useBeforePaint } from './useBeforePaint'
 import { usePrefersReducedMotion } from './usePrefersReducedMotion'
 
 /**
@@ -14,15 +15,6 @@ export function countUp(from: number, to: number, elapsed: number, ms: number): 
   const left = 1 - Math.max(elapsed, 0) / ms
   return Math.round(to + (from - to) * left ** 2)
 }
-
-/**
- * A layout effect is before the paint and an effect is after it, and only the
- * first one is somewhere to start a count from nothing. The module picks one when
- * it loads: a screen written out as markup — which is how the tests read a screen
- * — has no layout at all, and there the number it was given is the number it
- * draws.
- */
-const useBeforePaint = typeof window === 'undefined' ? useEffect : useLayoutEffect
 
 /**
  * The number to draw: `value` until it changes, and then the same number

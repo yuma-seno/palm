@@ -4,6 +4,7 @@ import { CARD_RATIO, SLOTS, USED_LIFT } from '../dealerBoard'
 import type { Card } from '../game'
 import { boardPlaceStyle, boardTurnAt, flipStyle, timings, type Timings } from '../table/motion'
 import { CardBack, CardFace } from './Card'
+import { useBeforePaint } from './useBeforePaint'
 import { usePrefersReducedMotion } from './usePrefersReducedMotion'
 
 /**
@@ -72,6 +73,12 @@ type Turn = {
  * the first turns — and the two delays it hands back are the only timers here.
  * With the phone asking for no movement there is nothing to schedule: the cards
  * are simply on the table, face up, from the first paint.
+ *
+ * The card that has just arrived has to be in its beat before the frame is drawn
+ * (`useBeforePaint`): an effect would let the browser paint the new card as a
+ * face for one frame — the card is a face unless `held` says otherwise — and it
+ * would then disappear and be dealt again. It is the same one-frame window the
+ * number in `countUp` is kept out of.
  */
 function useDealt(count: number, m: Timings): Record<number, Turn> {
   const [held, setHeld] = useState<Record<number, Turn>>({})
@@ -83,7 +90,7 @@ function useDealt(count: number, m: Timings): Record<number, Turn> {
   const hand = useRef(0)
   useEffect(() => () => timers.current.forEach((timer) => window.clearTimeout(timer)), [])
 
-  useEffect(() => {
+  useBeforePaint(() => {
     const was = seen.current
     if (count === was) return
     seen.current = count
