@@ -1840,10 +1840,36 @@
     {
       "role": "assistant",
       "content": "このIssueの目的は、あなたが親Issue（#196）に書いたこの一文です。\n\n> 「最後まで行ってオープンして役を見せ合う状況にならない限り、カードをオープンしないでほしい。」\n\nこれをそのまま実装しようとしてつまずいています。質問は1つだけです。\n\n現在のアプリでは、プリフロップのベットが終わったあと、ボードにフロップの3枚が表になり、そこからターン、リバーとカードがめくれていきます。これは普通のポーカーと同じで、プレイヤーはボードを見ながらベットを判断しています。\n\nそのうえで、「カードをオープンしない」には2つの解釈があります。\n\n**解釈A**：ベット中のボードは今どおりめくれてよい。直したいのは「降りた人の手」で、フォールドで手が終わったときのリザルト画面に出る手札やボードのこと。\n\n**解釈B**：ベット中もボードは一切表にならない。全員がオールインするなどして最後まで行ったときに、初めてボードと手札が全部表になる。ただしこれはフロップを見て判断する普通のポーカーではなくなります。\n\n私の推測では、日常で起きた不満は「降りた手なのに、途中までめくれたボードや手札がリザルトに出て見えてしまう」ことではないかと思うので、Aではないかと考えています。しかし元の文章はBのようにも読めます。\n\n@yuma-seno\n202 は「フォールドで終わった手の結果画面でカードが見えないようにする（A）」で合っていますか。それとも「ベット中もボードをめくらない、最後に一括オープン（B）」ですか。",
+      "atoma_metadata": {
+        "agent": "atomaton",
+        "github_comment_id": 7651102615
+      },
       "reasoning_content": "The user has forgotten what this issue is about. Explain simply, from the original request on #196: 「最後まで行ってオープンして役を見せ合う状況にならない限り、カードをオープンしないでほしい。」Explain plainly, and ask the concrete question in plain movement terms again, simpler.",
+      "finish_reason": "stop"
+    },
+    {
+      "role": "user",
+      "content": "/atomaton\nいや、言いたかったのはオープンする場面まで行ってないのにリザルトでバンドを見られるのが嫌だっていうこと。\nボードは別に見えていいよ。",
+      "atoma_metadata": {
+        "author": "yuma-seno",
+        "created_at": "2026-12-12T12:17:38Z",
+        "event_type": "issue_comment",
+        "id": 7651427866,
+        "layer": "github-context",
+        "source": "github"
+      }
+    },
+    {
+      "role": "user",
+      "content": "The people you may call in your closing message: @yuma-seno. @yuma-seno is the one this work belongs to.\n\nA closing message calls at most one thing: one agent, as a line holding nothing but `/name`; or one of those people, as a single `@login`; or nobody, and the machinery tells the person this work belongs to. A mention of one of them is a call — write one only when you are handing the work to them. Two calls, an agent and a person or two of either, are refused: the message is posted with its mentions left as text, nothing in it is started, and the machinery makes the call itself."
+    },
+    {
+      "role": "assistant",
+      "content": "意図が確認できました。フォールドで終わった手のリザルト画面で手札が表になるのを止める変更で、ボードは今どおりでよい、というものです。これは1つのPRで済む葉タスクなので `engineer` に渡します。\n\n/engineer\nissue #202 の修正：ショーダウンまで行かずに終わった手（フォールドで決着した手）のリザルト画面で、プレイヤーの手札を表で表示しない。\n\n背景と調べた範囲:\n- いまは手が終わると必ず `phase: 'showdown'` になり、フォールド明けでも `src/screens/Showdown.tsx:203` の `CardRow` で手札が表で出る。\n- エンジンにはすでに区別のフラグがある: `game.wentToShowdown`（`game/engine.ts:1014`、フォールド明けは false、役を見せ合った手は true）。`ClientState`（`game/view.ts` ではなく `game/viewFor`、`game/engine.ts:706`）にはこのフラグが載っていない。\n- ボード（`community`）は変更不要と本人が確認済み。役名（`handName`）はフォールド明けでは null なので、そのままでよい。\n\n実装方針:\n1. `viewFor` の返す `ClientState` に、フォールド明けかどうかが画面で分かる情報を足す。`wentToShowdown` をそのまま載せるか、`holeCards` をフォールド明けで空にするかは実装側で選んでよいが、リザルト画面で「カードなし」を自然に描ける形にすること。\n2. `src/screens/Showdown.tsx` で、ショーダウンまで行っていない手では `CardRow`（手札）を出さない。ボード表示は現状維持。\n3. テスト: `game/engine.test.ts` に「フォールド明けの `viewFor` は手札を運ばない（運ぶなら wentToShowdown: false）」を、`src/screens/Showdown.test.ts` に「フォールド明け（役名なし）のリザルトでカードの表が描かれない」を追加。既存のショーダウン表示テストは壊さないこと。\n\n受け入れ条件:\n- フォールドで終わった手のリザルト画面に、自分の手札の表が表示されない。\n- 役を見せ合って終わった手は、今どおり手札が表で表示される。\n- `npm test` が通ること。\n\n制約:\n- ワイヤ形式（`ClientState`）を変えたら `test/room.test.ts` や `game/view.test.ts` の型整合を通すこと。\n- 無闇な後方互換用の分岐を足さないこと。`wentToShowdown` は既存のフィールドなので載せるだけなら最小です。\n\n検証: 上記テストの追加と `npm test` 全件。",
+      "reasoning_content": "Clear: interpretation A — hide hole cards on the result screen when hand ended without showdown. Board is fine. This is an engineer-ready leaf. Hand off to /engineer with scope.",
       "finish_reason": "stop",
       "atoma_metadata": {
-        "github_comment_id": 7651102615,
+        "github_comment_id": 7651452063,
         "agent": "atomaton"
       }
     }
@@ -1851,9 +1877,9 @@
   "metadata": {
     "github_context": {
       "agent": "atomaton",
-      "event_count": 3,
+      "event_count": 4,
       "session_number": "202",
-      "snapshot_hash": "aa80ac9ae3ed272c7f9c96ad55d874ae33767a7126e257efc0ce1b507f6dca7b",
+      "snapshot_hash": "d3fc6fb990c571a4a99afccb1bfa05a65be3cb6acd04fd15f2b1a1dccfe100de",
       "type": "issue",
       "version": 1
     }
@@ -1908,6 +1934,17 @@
       "seconds": 13,
       "server_calls": {},
       "started": "2026-12-12T11:54:01Z"
+    },
+    {
+      "compactions": 0,
+      "ended": "2026-12-12T12:19:18Z",
+      "ended_because": "completed",
+      "iterations": 1,
+      "loop_recoveries": 0,
+      "messages": 196,
+      "seconds": 17,
+      "server_calls": {},
+      "started": "2026-12-12T12:19:01Z"
     }
   ]
 }
