@@ -1,0 +1,48 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 390 844" font-family="Noto Sans JP, Hiragino Sans, Yu Gothic, sans-serif">
+  <rect x="0" y="0" width="390" height="844" fill="#070708"/>
+  <defs><linearGradient id="live" x1="0" y1="0" x2="0" y2="1">
+    <stop offset="0%" stop-color="#ee5a3c" stop-opacity="0.22"/>
+    <stop offset="100%" stop-color="#ee5a3c" stop-opacity="0"/>
+  </linearGradient></defs><rect width="390" height="16" fill="url(#live)"/>
+  <text x="24" y="43" font-size="13" fill="#9a999e" letter-spacing="0.06em">7QF2</text>
+  <text x="195" y="43" font-size="13" fill="#9a999e" text-anchor="middle">2/5 ・ アンティ 5</text>
+  <rect x="310" y="28" width="56" height="34" rx="17" fill="#1c1c1f"/>
+  <text x="322" y="50" font-size="13" fill="#f6f4ee">3番</text>
+  <path d="M350 43 l4 4 l4 -4" fill="none" stroke="#9a999e" stroke-width="1.4" stroke-linecap="round"/>
+  <rect x="310" y="74" width="56" height="28" rx="14" fill="#121214" opacity="1"/>
+  <text x="338" y="92" font-size="11" fill="#9a999e" text-anchor="middle" opacity="1">離席</text>
+  <rect x="24" y="68" width="92" height="48" rx="24" fill="#ee5a3c"/>
+  <text x="70" y="100" font-size="21" font-weight="500" fill="#070708" text-anchor="middle">BTN</text>
+  <text x="140" y="100" font-size="21" fill="#ee5a3c">あなたの番</text>
+  <text x="24" y="161" font-size="11" font-weight="500" fill="#9a999e" letter-spacing="0.12em">ベット</text>
+  <text x="366" y="161" font-size="11" font-weight="500" fill="#9a999e" text-anchor="end" letter-spacing="0.12em">スタック</text>
+  <text x="24" y="261" font-size="132" font-weight="300" fill="#ee5a3c" letter-spacing="-0.035em" style="font-variant-numeric:tabular-nums">5</text>
+  <text x="366" y="261" font-size="60" font-weight="300" fill="#f6f4ee" text-anchor="end" letter-spacing="-0.035em" style="font-variant-numeric:tabular-nums">1,250</text>
+  <g><text x="24" y="322" font-size="11" font-weight="500" fill="#9a999e" letter-spacing="0.12em">ボード</text>
+  <rect x="24" y="330" width="62" height="89.28" rx="6.82" fill="#f6f4ee"/>
+  <text x="74.84" y="399.64" font-size="22.32" font-weight="500" fill="#101013" text-anchor="end" letter-spacing="-0.02em">Q</text>
+  <g transform="translate(65.85 403.21) scale(0.1302)" fill="#101013"><path d="M50 8 C46 34 17 47 17 64 c0 11 8 19 18 19 3 0 6-1 8-3 l-5 16 h24 l-5-16 c2 2 5 3 8 3 10 0 18-8 18-19 0-17-29-30-33-56Z"/></g>
+  <rect x="94" y="330" width="62" height="89.28" rx="6.82" fill="#f6f4ee"/>
+  <text x="144.84" y="399.64" font-size="22.32" font-weight="500" fill="#ee5a3c" text-anchor="end" letter-spacing="-0.02em">9</text>
+  <g transform="translate(135.85 403.21) scale(0.1302)" fill="#ee5a3c"><path d="M50 92 C20 69 8 53 8 35 8 20 19 9 32 9 c9 0 15 4 18 11 3-7 9-11 18-11 13 0 24 11 24 26 0 18-12 34-42 57Z"/></g>
+  <rect x="164" y="330" width="62" height="89.28" rx="6.82" fill="#f6f4ee"/>
+  <text x="214.84" y="399.64" font-size="22.32" font-weight="500" fill="#ee5a3c" text-anchor="end" letter-spacing="-0.02em">3</text>
+  <g transform="translate(205.85 403.21) scale(0.1302)" fill="#ee5a3c"><path d="M50 92 C20 69 8 53 8 35 8 20 19 9 32 9 c9 0 15 4 18 11 3-7 9-11 18-11 13 0 24 11 24 26 0 18-12 34-42 57Z"/></g>
+  <rect x="234" y="330" width="62" height="89.28" rx="6.82" fill="#f6f4ee"/>
+  <text x="284.84" y="399.64" font-size="22.32" font-weight="500" fill="#101013" text-anchor="end" letter-spacing="-0.02em">7</text>
+  <g transform="translate(275.85 403.21) scale(0.1302)" fill="#101013"><path d="M50 8 C46 34 17 47 17 64 c0 11 8 19 18 19 3 0 6-1 8-3 l-5 16 h24 l-5-16 c2 2 5 3 8 3 10 0 18-8 18-19 0-17-29-30-33-56Z"/></g>
+  <rect x="304" y="330" width="62" height="89.28" rx="6.82" fill="#f6f4ee"/>
+  <text x="354.84" y="399.64" font-size="17.36" font-weight="500" fill="#ee5a3c" text-anchor="end" letter-spacing="-0.02em">10</text>
+  <g transform="translate(345.85 403.21) scale(0.1302)" fill="#ee5a3c"><path d="M50 6 L87 50 L50 94 L13 50Z"/></g></g>
+  <rect x="24.5" y="468" width="108" height="50" rx="25" fill="none" stroke="rgba(246,244,238,0.18)" stroke-width="1"/>
+  <text x="78.5" y="497.5" font-size="12" fill="#f6f4ee" text-anchor="middle">フォールド</text><rect x="141.5" y="468" width="108" height="50" rx="25" fill="#f6f4ee"/>
+  <text x="195.5" y="497.5" font-size="14" fill="#070708" text-anchor="middle">コール 5</text><rect x="258.5" y="468" width="108" height="50" rx="25" fill="none" stroke="rgba(246,244,238,0.18)" stroke-width="1"/>
+  <text x="312.5" y="497.5" font-size="13" fill="#f6f4ee" text-anchor="middle">レイズ</text>
+  <defs><filter id="lift" x="-40%" y="-30%" width="180%" height="170%"><feDropShadow dx="0" dy="8" stdDeviation="9" flood-color="#000000" flood-opacity="0.55"/></filter></defs><g filter="url(#lift)"><rect x="71.5" y="611.2" width="140" height="201.6" rx="14" fill="#1c1c1f"/>
+  <rect x="83.4" y="623.1" width="116.2" height="177.8" rx="8.4" fill="none" stroke="#f6f4ee" stroke-width="1" opacity="0.3"/>
+  <rect x="91.1" y="630.8" width="100.8" height="162.4" rx="6.3" fill="none" stroke="#f6f4ee" stroke-width="1" opacity="0.12"/>
+  <g transform="translate(115.74 681.2) scale(0.56)" fill="#f6f4ee" opacity="0.42"><path d="M12 22 a12 12 0 0 1 12 -12 h32 l24 24 v54 a12 12 0 0 1 -12 12 h-44 a12 12 0 0 1 -12 -12 Z"/><path d="M56 10 l24 24 h-14 a10 10 0 0 1 -10 -10 Z"/></g></g><g filter="url(#lift)"><rect x="178.5" y="611.2" width="140" height="201.6" rx="14" fill="#1c1c1f"/>
+  <rect x="190.4" y="623.1" width="116.2" height="177.8" rx="8.4" fill="none" stroke="#f6f4ee" stroke-width="1" opacity="0.3"/>
+  <rect x="198.1" y="630.8" width="100.8" height="162.4" rx="6.3" fill="none" stroke="#f6f4ee" stroke-width="1" opacity="0.12"/>
+  <g transform="translate(222.74 681.2) scale(0.56)" fill="#f6f4ee" opacity="0.42"><path d="M12 22 a12 12 0 0 1 12 -12 h32 l24 24 v54 a12 12 0 0 1 -12 12 h-44 a12 12 0 0 1 -12 -12 Z"/><path d="M56 10 l24 24 h-14 a10 10 0 0 1 -10 -10 Z"/></g></g>
+</svg>
