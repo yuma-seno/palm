@@ -10,10 +10,10 @@ A session appears in a dated window only if it recorded when its runs ended. Ses
 
 | window | runs | gave up | median seconds | longest | median round trips | median seconds each |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| Last 7 days | 657 | 1.5% | 134 | 5,040 | 12 | 9.8 |
-| Last 30 days | 657 | 1.5% | 134 | 5,040 | 12 | 9.8 |
-| Last year | 657 | 1.5% | 134 | 5,040 | 12 | 9.8 |
-| All time | 657 | 1.5% | 134 | 5,040 | 12 | 9.8 |
+| Last 7 days | 658 | 1.5% | 134 | 5,040 | 12 | 9.8 |
+| Last 30 days | 658 | 1.5% | 134 | 5,040 | 12 | 9.8 |
+| Last year | 658 | 1.5% | 134 | 5,040 | 12 | 9.8 |
+| All time | 658 | 1.5% | 134 | 5,040 | 12 | 9.8 |
 
 **Gave up** is every ending that is not `completed` — a ceiling reached, a person asking, a provider hanging up, a loop cut short. Each one is a mechanism deciding the run should not continue, which is worth watching whether or not it was right.
 
@@ -21,7 +21,7 @@ What is left over is not the same as work delivered. `completed` is the core say
 
 | ended because | runs |
 | --- | ---: |
-| `completed` | 647 |
+| `completed` | 648 |
 | `stopped` | 6 |
 | `failed` | 4 |
 
@@ -38,7 +38,7 @@ What is left over is not the same as work delivered. `completed` is the core say
 | | p50 | p90 | p99 | max | total |
 | --- | ---: | ---: | ---: | ---: | ---: |
 | tokens per run | 1,316,695 | 4,988,728 | 14,247,195 | 68,943,594 | 577,072,483 |
-| messages per session | 111 | 243 | 419 | 715 | 27,420 |
+| messages per session | 111 | 243 | 422 | 715 | 27,425 |
 
 | agent | sessions | share |
 | --- | ---: | ---: |
@@ -68,7 +68,7 @@ What is left over is not the same as work delivered. `completed` is the core say
 | `load_skill` | 154 | 0 | 0 | 0% |
 | `get_branch` | 122 | 0 | 0 | 0% |
 | `get_pr_diff` | 118 | 0 | 0 | 0% |
-| `create_pr` | 113 | 21 | 0 | 18.6% |
+| `create_pr` | 114 | 21 | 0 | 18.4% |
 | `get_pr_reviews` | 91 | 0 | 0 | 0% |
 | `glob` | 82 | 0 | 0 | 0% |
 | `merge_pr` | 70 | 2 | 0 | 2.9% |
@@ -126,7 +126,7 @@ What the agents do when they reach for a shell. `search` without a matching `ope
 | | p50 | p90 | p99 | max | total |
 | --- | ---: | ---: | ---: | ---: | ---: |
 | tokens per run | 1,316,695 | 4,988,728 | 14,247,195 | 68,943,594 | 577,072,483 |
-| messages per session | 111 | 243 | 419 | 715 | 27,420 |
+| messages per session | 111 | 243 | 422 | 715 | 27,425 |
 
 | agent | sessions | share |
 | --- | ---: | ---: |
@@ -156,7 +156,7 @@ What the agents do when they reach for a shell. `search` without a matching `ope
 | `load_skill` | 154 | 0 | 0 | 0% |
 | `get_branch` | 122 | 0 | 0 | 0% |
 | `get_pr_diff` | 118 | 0 | 0 | 0% |
-| `create_pr` | 113 | 21 | 0 | 18.6% |
+| `create_pr` | 114 | 21 | 0 | 18.4% |
 | `get_pr_reviews` | 91 | 0 | 0 | 0% |
 | `glob` | 82 | 0 | 0 | 0% |
 | `merge_pr` | 70 | 2 | 0 | 2.9% |
@@ -214,7 +214,7 @@ What the agents do when they reach for a shell. `search` without a matching `ope
 | | p50 | p90 | p99 | max | total |
 | --- | ---: | ---: | ---: | ---: | ---: |
 | tokens per run | 1,316,695 | 4,988,728 | 14,247,195 | 68,943,594 | 577,072,483 |
-| messages per session | 111 | 243 | 419 | 715 | 27,420 |
+| messages per session | 111 | 243 | 422 | 715 | 27,425 |
 
 | agent | sessions | share |
 | --- | ---: | ---: |
@@ -244,7 +244,7 @@ What the agents do when they reach for a shell. `search` without a matching `ope
 | `load_skill` | 154 | 0 | 0 | 0% |
 | `get_branch` | 122 | 0 | 0 | 0% |
 | `get_pr_diff` | 118 | 0 | 0 | 0% |
-| `create_pr` | 113 | 21 | 0 | 18.6% |
+| `create_pr` | 114 | 21 | 0 | 18.4% |
 | `get_pr_reviews` | 91 | 0 | 0 | 0% |
 | `glob` | 82 | 0 | 0 | 0% |
 | `merge_pr` | 70 | 2 | 0 | 2.9% |
@@ -304,7 +304,7 @@ Neither figure covers 9 sessions with no run record at all — without one, neit
 | | p50 | p90 | p99 | max | total |
 | --- | ---: | ---: | ---: | ---: | ---: |
 | tokens per run | 1,316,695 | 4,988,728 | 14,247,195 | 68,943,594 | 577,072,483 |
-| messages per session | 107 | 241 | 419 | 715 | 27,488 |
+| messages per session | 107 | 241 | 422 | 715 | 27,493 |
 
 | agent | sessions | share |
 | --- | ---: | ---: |
@@ -334,7 +334,7 @@ Neither figure covers 9 sessions with no run record at all — without one, neit
 | `load_skill` | 154 | 0 | 0 | 0% |
 | `get_branch` | 122 | 0 | 0 | 0% |
 | `get_pr_diff` | 118 | 0 | 0 | 0% |
-| `create_pr` | 113 | 21 | 0 | 18.6% |
+| `create_pr` | 114 | 21 | 0 | 18.4% |
 | `get_pr_reviews` | 91 | 0 | 0 | 0% |
 | `glob` | 82 | 0 | 0 | 0% |
 | `merge_pr` | 70 | 2 | 0 | 2.9% |
