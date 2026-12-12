@@ -6,7 +6,7 @@
     },
     {
       "role": "user",
-      "content": "Issue #142: ディーラー端末なしで遊べるようにする\n**Labels:** atomaton/in-progress\n\nスマホだけでも遊べるように、ボードを各プレイヤーの画面のアクション選択ボタンとベット・スタックの間に表示する機能が欲しい。\nルームを作る際にその端末をディーラー画面にするか、ディーラー画面なしでプレイするか選択できるイメージ。",
+      "content": "Issue #142: ディーラー端末なしで遊べるようにする\n**Labels:** atomaton/waiting-for-person\n\nスマホだけでも遊べるように、ボードを各プレイヤーの画面のアクション選択ボタンとベット・スタックの間に表示する機能が欲しい。\nルームを作る際にその端末をディーラー画面にするか、ディーラー画面なしでプレイするか選択できるイメージ。",
       "atoma_metadata": {
         "author": "yuma-seno",
         "created_at": "2026-12-12T05:20:16Z",
@@ -945,7 +945,7 @@
       ],
       "atoma_metadata": {
         "agent": "atomaton",
-        "github_comment_id": 7647936636
+        "github_comment_id": 7650180121
       },
       "finish_reason": "tool_calls"
     },
@@ -1279,7 +1279,7 @@
     },
     {
       "role": "user",
-      "content": "PR #178: ディーラー端末なしで遊べる部屋を作る\n**Labels:** atomaton/in-progress\n**Linked Issue:** #142\n\n/reviewer\n\nPart of #142\nPart of #142\n\nディーラー端末なしで遊べる部屋を、端から端まで入れました。サーバー基盤(PR #146)、デザイン(designs/142、#157)、ショーダウンとディーラー画面の役カードの浮き(PR #165)、プレイヤー画面へのボード帯とルーム作成のモード選択(PR #176)を、このブランチに順に積んでいます。\n\n`POST /api/rooms` に `mode: 'dealer' | 'dealerless'` が渡り、dealerless の部屋はディーラーを名乗る相手を持たず、配る・開く・次のハンドを配るのを部屋自身が行います。dealerless の卓では各プレイヤーの画面のアクション行とベット・スタックのあいだにボードの帯が出ます(designs/142 の寸法)。dealer の部屋では出ません。作成画面の2択で行き先も分かれます。\n\nこのブランチへの main の取り込みで2回衝突し、どちらも解消済みです:\n\n1. `src/dev/Gallery.tsx` — main の `playing` フィクスチャ(#141 のチップ値)とこちらの `shown` フィクスチャ(#160 のショーダウン)を両方残しました。\n2. `src/screens/SeatWait.tsx` / `Table.tsx` と各テスト — main の `AwayButton`・移動通知・`waitingForBigBlind` と、こちらの dealerless の文面・ボード帯・モード選択を統合しました。SeatWait の文面は main の BB待ちを先に見て、次に dealerless の自動開始、最後に dealer の待ち、という優先順位にしました。AwayButton の遷移が `120ms var(--ease-out)` になったため、該当する1件のアサーションを追従させています。\n\n検証: typecheck 成功、44ファイル401件のテスト pass、build 成功(衝突解消後のこの木で実行)。/dev ギャラリーの 05b(dealerless の対局画面)は #176 の PR で390×844 の撮影済みです。\n\n確かめられていないこと: dealerless の部屋を実サーバーと実端末で通した観測はまだです。サーバー側は #146 の統合テスト、クライアント側はマージ後 HEAD の描画とテストで確認しています。\n---\n_Opened by [`atomaton`](https://github.com/yuma-seno/palm/actions/runs/48949636715)_\n",
+      "content": "PR #178: ディーラー端末なしで遊べる部屋を作る\n**Linked Issue:** #142\n\n/reviewer\n\nPart of #142\nPart of #142\n\nディーラー端末なしで遊べる部屋を、端から端まで入れました。サーバー基盤(PR #146)、デザイン(designs/142、#157)、ショーダウンとディーラー画面の役カードの浮き(PR #165)、プレイヤー画面へのボード帯とルーム作成のモード選択(PR #176)を、このブランチに順に積んでいます。\n\n`POST /api/rooms` に `mode: 'dealer' | 'dealerless'` が渡り、dealerless の部屋はディーラーを名乗る相手を持たず、配る・開く・次のハンドを配るのを部屋自身が行います。dealerless の卓では各プレイヤーの画面のアクション行とベット・スタックのあいだにボードの帯が出ます(designs/142 の寸法)。dealer の部屋では出ません。作成画面の2択で行き先も分かれます。\n\nこのブランチへの main の取り込みで2回衝突し、どちらも解消済みです:\n\n1. `src/dev/Gallery.tsx` — main の `playing` フィクスチャ(#141 のチップ値)とこちらの `shown` フィクスチャ(#160 のショーダウン)を両方残しました。\n2. `src/screens/SeatWait.tsx` / `Table.tsx` と各テスト — main の `AwayButton`・移動通知・`waitingForBigBlind` と、こちらの dealerless の文面・ボード帯・モード選択を統合しました。SeatWait の文面は main の BB待ちを先に見て、次に dealerless の自動開始、最後に dealer の待ち、という優先順位にしました。AwayButton の遷移が `120ms var(--ease-out)` になったため、該当する1件のアサーションを追従させています。\n\n検証: typecheck 成功、44ファイル401件のテスト pass、build 成功(衝突解消後のこの木で実行)。/dev ギャラリーの 05b(dealerless の対局画面)は #176 の PR で390×844 の撮影済みです。\n\n確かめられていないこと: dealerless の部屋を実サーバーと実端末で通した観測はまだです。サーバー側は #146 の統合テスト、クライアント側はマージ後 HEAD の描画とテストで確認しています。\n---\n_Opened by [`atomaton`](https://github.com/yuma-seno/palm/actions/runs/48949636715)_\n",
       "atoma_metadata": {
         "author": "github-actions[bot]",
         "created_at": "2026-12-12T08:02:40Z",
@@ -1291,7 +1291,7 @@
     },
     {
       "role": "user",
-      "content": "\nAtomaton: the pull request for this issue merged. Decide whether what merged satisfies what this issue asked for. Say which acceptance criteria are met and which are not; conclude the issue when they are met, and carry on with the work when they are not.",
+      "content": "\nAtomaton: the pull request for this issue merged. Decide whether what merged satisfies what this issue asked for. Say which acceptance criteria are met and which are not; conclude the issue when they are met, and carry on with the work when they are not.\n",
       "atoma_metadata": {
         "author": "github-actions[bot]",
         "created_at": "2026-12-12T08:09:03Z",
@@ -1318,7 +1318,7 @@
       "content": "```diff\ndiff --git a/README.md b/README.md\nindex b3ef4e4a..f0d89f2d 100644\n--- a/README.md\n+++ b/README.md\n@@ -43,7 +43,7 @@ npm run dev        # http://localhost:5173/\n | 04 着席待ち | `src/screens/SeatWait.tsx` | 席に着くまでの待ち。同じ卓の形で、自分の席が朱 |\n | 05〜08 対局 | `src/screens/Table.tsx` | ベット・スタック・バッジ・手札・アクションを 1 枚で兼ねる。離席は自分の数字の下 |\n | ディーラー（ボード） | `src/screens/Dealer.tsx` | 参加コードと QR、場のカードとポット。卓を立てるとここが開く。横向きに置いて使う |\n-| 09 ショーダウン | `src/screens/Showdown.tsx` | 役・収支・スタック・手札、退室する（ディーラーは「次のハンドを配る」） |\n+| 09 ショーダウン | `src/screens/Showdown.tsx` | 役・収支・スタック・ボード・手札、退室する（ディーラーは「次のハンドを配る」） |\n | 11 アカウントの誘導 | `src/screens/AfterGame.tsx` | 対局のあとに出すパスキー登録の案内 |\n \n ### トップ\n@@ -99,6 +99,12 @@ npm run dev        # http://localhost:5173/\n \n 離席は自分の `state` にだけ載ります。プレイヤー画面は自分の情報だけを描いて他人の席を並べないので、他の席に「離席中」は出ません。ディーラー画面も同じで、離席は見えません（その席は次のハンドに配られず、`dealer_state` では `inHand` が false の席として見えます）。\n \n+### ボード\n+\n+コミュニティカードは、ディーラー画面とショーダウン画面で同じ並びにします（`src/ui/Board.tsx`）: 5 枠を等間隔で、重ねず、配られる前から破線で置くので、ストリートが進んでも帯の高さもカードの位置も動きません。\n+\n+ショーダウン画面では、自分の役に使われたボードのカードが 8px 浮きます。2 枚の手札と合わせて 5 枚になる札を `game/hand.ts` の `bestFive` が選び、ボードの何枚目かを `src/dealerBoard.ts` の `usedOnBoard` が返します。フォールドで終わったハンドは役を読んでいないので、ボードは浮きません。ディーラー画面は各席の手札を受け取らない（`DealerState`）ので、ボードのどのカードが役に使われたかは分からず、浮くカードはありません。\n+\n ### 認証\n \n 認証はパスキーだけで、パスワードもメールアドレスも持ちません。資格情報は D1 の `users` と `passkey_credentials` に保存します（`migrations/0001_auth.sql`）。確認が通ったあとは HMAC で署名したトークンを返し、サーバー側にセッションは保存しません。\ndiff --git a/game/engine.test.ts b/game/engine.test.ts\nindex 728f8b33..6ed1e975 100644\n--- a/game/engine.test.ts\n+++ b/game/engine.test.ts\n@@ -468,6 +468,35 @@ describe('the dealer', () => {\n     expect(game.community).toHaveLength(3)\n     expect(game.awaitingReveal).toBe(false)\n   })\n+\n+  it('makes a dealerless table one with no dealer to be, whoever created it', () => {\n+    // The account that asked for the room is named beside the mode, and is not\n+    // its dealer: the mode decides that, and `dealer` is the one fact the deal\n+    // and the streets branch on.\n+    const game = createGame({ roomId: 'room', mode: 'dealerless', dealer: 'host' })\n+    expect(game.dealer).toBeNull()\n+\n+    // The creator still sits at its own table like anybody else.\n+    const host = joinSeat(game, 0, 'host')\n+    if (!host.ok) throw new Error(host.code)\n+    const player = joinSeat(host.game, 1, 'player-1')\n+    if (!player.ok) throw new Error(player.code)\n+\n+    // With no dealer, nobody has to ask for the deal or for the next street: the\n+    // hand runs to its showdown on the players' own actions.\n+    let played = startHand(player.game, lowRandom)\n+    played = play(played, 0, { action: 'call' })\n+    played = play(played, 1, { action: 'check' })\n+    expect(played).toMatchObject({ phase: 'flop', awaitingReveal: false })\n+    for (const street of ['turn', 'river', 'showdown'] as const) {\n+      played = play(played, 1, { action: 'check' })\n+      played = play(played, 0, { action: 'check' })\n+      expect(played.phase).toBe(street)\n+    }\n+    // A dealer's table leaves the hand a showdown decided standing; this one has\n+    // nobody to wait for, so it is ready to deal again.\n+    expect(canDeal(played)).toBe(true)\n+  })\n })\n \n describe('leaving the table', () => {\ndiff --git a/game/engine.ts b/game/engine.ts\nindex f7182cf4..4b2fe470 100644\n--- a/game/engine.ts\n+++ b/game/engine.ts\n@@ -90,6 +90,18 @@ export interface Pot {\n   winners: number[]\n }\n \n+/**\n+ * How a table is run. A dealer's screen makes the two moves that wait for a\n+ * person — dealing a hand, and opening a street — and a dealerless table, which\n+ * is what a phone-only room is, makes them itself.\n+ *\n+ * The mode is the word the table is created with, and it lands in `Game.dealer`:\n+ * a dealerless room has no dealer to be, and every branch that would wait for\n+ * one — `advance`, the room's own alarm, the board's connection — already reads\n+ * that one fact. A field of its own would be a second copy of it to keep in step.\n+ */\n+export type RoomMode = 'dealer' | 'dealerless'\n+\n export interface Game {\n   roomId: string\n   /** How many seats this room has. Never more than `MAX_SEATS`. */\n@@ -97,8 +109,9 @@ export interface Game {\n   /**\n    * The verified identity that opened the room. It deals each hand and opens\n    * each street, from its own screen or from a seat it took itself, and the\n-   * button is `button`, not this. Null for a room nobody owns, which deals and\n-   * opens itself.\n+   * button is `button`, not this. Null for a dealerless room, which deals and\n+   * opens itself — and for a room nobody created through the API, which has no\n+   * dealer for the same reason: nobody was named.\n    */\n   dealer: string | null\n   /** Betting has closed and the next street waits for the dealer to open it. */\n@@ -159,6 +172,13 @@ export interface RoomConfig {\n   roomId: string\n   /** The table's size, decided when the room is created. Defaults to every seat. */\n   seats?: number\n+  /**\n+   * How the table is run. Omitted: a dealer runs it, which is the one mode a room\n+   * could be created in before this key existed. A dealerless room keeps no\n+   * dealer, whatever identity the caller names beside it, so nothing waits for a\n+   * screen that is not there.\n+   */\n+  mode?: RoomMode\n   /** The created room's owner, who deals and opens the board. Omitted: the room runs itself. */\n   dealer?: string\n   smallBlind?: number\n@@ -176,7 +196,7 @@ export function createGame(config: RoomConfig): Game {\n   return {\n     roomId: config.roomId,\n     seats: config.seats ?? MAX_SEATS,\n-    dealer: config.dealer ?? null,\n+    dealer: config.mode === 'dealerless' ? null : config.dealer ?? null,\n     awaitingReveal: false,\n     wentToShowdown: false,\n     smallBlind,\ndiff --git a/game/hand.test.ts b/game/hand.test.ts\nindex 515f0aa1..62532b16 100644\n--- a/game/hand.test.ts\n+++ b/game/hand.test.ts\n@@ -1,5 +1,6 @@\n import { describe, expect, it } from 'vitest'\n import {\n+  bestFive,\n   compare,\n   evaluate,\n   FLUSH,\n@@ -15,6 +16,7 @@ import {\n import { parseCards } from './testing'\n \n const value = (text: string) => evaluate(parseCards(text))\n+const five = (text: string) => bestFive(parseCards(text))\n \n describe('evaluate', () => {\n   it('names every category from seven cards', () => {\n@@ -61,3 +63,24 @@ describe('evaluate', () => {\n     expect(compare(value('9h 8h 7h 6h 5h'), value('Ah Ad Ac As 2h'))).toBeGreaterThan(0)\n   })\n })\n+\n+describe('bestFive', () => {\n+  it('names the five cards of the hand, not the first five dealt', () => {\n+    // The ace-high flush: the two hearts held and three of the board's.\n+    expect(five('Ah Kh Qh 9h 2c 3d 4h')).toEqual([0, 1, 2, 3, 6])\n+  })\n+\n+  it('leaves out a card that would only make a smaller hand of the same kind', () => {\n+    // Six hearts: the best five are the top five, so the 3 is not one of them.\n+    expect(five('Ah Kh Qh 9h 4h 3h 2c')).toEqual([0, 1, 2, 3, 4])\n+  })\n+\n+  it('takes the board alone when the cards held do not improve it', () => {\n+    // A royal flush out: the two held make nothing better and take no part.\n+    expect(five('2c 3d As Ks Qs Js Ts')).toEqual([2, 3, 4, 5, 6])\n+  })\n+\n+  it('refuses fewer than five cards, the same as evaluate', () => {\n+    expect(() => five('Ah Kh')).toThrow('a hand needs at least five cards')\n+  })\n+})\ndiff --git a/game/hand.ts b/game/hand.ts\nindex 6a217930..d9689756 100644\n--- a/game/hand.ts\n+++ b/game/hand.ts\n@@ -42,13 +42,32 @@ export function categoryName(category: number): string {\n \n /** The best five-card hand in `cards` (5, 6 or 7 of them — seven at a showdown). */\n export function evaluate(cards: readonly Card[]): HandValue {\n+  return bestOf(cards).value\n+}\n+\n+/**\n+ * Which of `cards` make the hand, as the five indices it used — `evaluate` is the\n+ * same search without them. A player's hand is five of the seven cards they can\n+ * see, so a board can stand out the cards of itself the hand took and leave the\n+ * rest.\n+ *\n+ * Where two fives are equally good — four to a flush on the board and the fifth\n+ * in hand, say — the first found wins, and the walk starts from the cards as they\n+ * were given, so the held cards are preferred to the board's: the hand is read as\n+ * the player's, not as the table's.\n+ */\n+export function bestFive(cards: readonly Card[]): number[] {\n+  return bestOf(cards).indices\n+}\n+\n+function bestOf(cards: readonly Card[]): { value: HandValue; indices: number[] } {\n   if (cards.length < 5) throw new Error('a hand needs at least five cards')\n-  let best: HandValue | null = null\n-  for (const five of combinations(cards, 5)) {\n-    const value = evaluateFive(five)\n-    if (best === null || compare(value, best) > 0) best = value\n+  let best: { value: HandValue; indices: number[] } | null = null\n+  for (const indices of combinations(cards.length, 5)) {\n+    const value = evaluateFive(indices.map((index) => cards[index]))\n+    if (best === null || compare(value, best.value) > 0) best = { value, indices }\n   }\n-  return best as HandValue\n+  return best as { value: HandValue; indices: number[] }\n }\n \n /** Negative when `a` loses to `b`, zero when they are the same hand. */\n@@ -99,16 +118,17 @@ function straightHighCard(ranks: readonly number[]): number | null {\n   return null\n }\n \n-function combinations(cards: readonly Card[], size: number): Card[][] {\n-  const result: Card[][] = []\n-  const chosen: Card[] = []\n+/** Every `size`-long increasing run of card indices, from `count` cards. */\n+function combinations(count: number, size: number): number[][] {\n+  const result: number[][] = []\n+  const chosen: number[] = []\n   const walk = (start: number): void => {\n     if (chosen.length === size) {\n       result.push([...chosen])\n       return\n     }\n-    for (let i = start; i < cards.length; i += 1) {\n-      chosen.push(cards[i])\n+    for (let i = start; i < count; i += 1) {\n+      chosen.push(i)\n       walk(i + 1)\n       chosen.pop()\n     }\ndiff --git a/game/view.test.ts b/game/view.test.ts\nindex 98a6e9f4..586e8364 100644\n--- a/game/view.test.ts\n+++ b/game/view.test.ts\n@@ -250,6 +250,19 @@ describe('the state a client is sent', () => {\n     expect(body).not.toContain('host')\n   })\n \n+  it('offers no dealer’s moves at a dealerless table, even to the identity that made it', () => {\n+    // The creator of a dealerless room sits down like anybody else, and its\n+    // phone is offered nothing: the room has no dealer to be one.\n+    const game = createGame({ roomId: 'room', mode: 'dealerless', dealer: 'host' })\n+    const host = joinSeat(game, 0, 'host')\n+    if (!host.ok) throw new Error(host.code)\n+    const player = joinSeat(host.game, 1, 'player-1')\n+    if (!player.ok) throw new Error(player.code)\n+\n+    expect(viewFor(player.game, 0)).toMatchObject({ hasDealer: false, dealer: null })\n+    expect(viewFor(player.game, 1).dealer).toBeNull()\n+  })\n+\n   it('offers the dealer’s moves to the dealer’s own seat and to no other', () => {\n     const seated = dealerSeated()\n     // Nothing is dealt and two players are seated, so the hand can start; the\ndiff --git a/src/App.tsx b/src/App.tsx\nindex dc03b9c9..f2bac422 100644\n--- a/src/App.tsx\n+++ b/src/App.tsx\n@@ -3,13 +3,14 @@ import { createRoom, fetchStats, ApiError } from './api'\n import { afterGamePending, clearAfterGame, markAfterGame } from './afterGame'\n import { usePlayerToken } from './player'\n import { go, useRoomBackGuard, useRoute } from './router'\n-import { path } from './routes'\n+import { afterCreate, path } from './routes'\n import { clearSession, loadSession, type Session } from './session'\n import { useSignIn } from './useSignIn'\n import { useDealer } from './useDealer'\n import { rememberedSeat, useRoom } from './useRoom'\n import type { PlayerStats } from '../game/stats'\n import { AfterGame } from './screens/AfterGame'\n+import { Create } from './screens/Create'\n import { Dealer } from './screens/Dealer'\n import { Home } from './screens/Home'\n import { JoinScan } from './screens/JoinScan'\n@@ -22,7 +23,7 @@ import { Stats } from './screens/Stats'\n import { Table } from './screens/Table'\n import { LeaveConfirm } from './ui/LeaveConfirm'\n import { LiveEdge } from './ui/LiveEdge'\n-import { SEATS, type Action } from './game'\n+import { SEATS, type Action, type RoomMode } from './game'\n import type { DealerAction } from './dealerMove'\n \n export default function App() {\n@@ -32,8 +33,9 @@ export default function App() {\n   // The one failure a passkey tap repairs, and what dropping the session means:\n   // every route below shows the sign-in top whenever there is none, and signing\n   // in there is the tap that replaces a token the Worker will not take. Keeping\n-  // the URL is deliberate — `/new` falls back to the sign-in top, so the room is\n-  // made as soon as the token is renewed instead of the player starting over.\n+  // the URL is deliberate — `/new` falls back to the sign-in top and comes back\n+  // with its choice still unanswered, so the room is made after that tap rather\n+  // than half-made before it.\n   const signOut = useCallback(() => {\n     clearSession()\n     setSession(null)\n@@ -170,20 +172,27 @@ function TopRoute({ onSession }: { onSession: (session: Session) => void }) {\n }\n \n /**\n- * 02 — opening a table. The room's own screen is the dealer's board, so this\n- * route has none of its own: it makes the room and lands on it. What it shows\n- * while the Worker answers is the wait, and what it shows if the answer is no is\n- * the refusal — the board is not a place to explain either.\n+ * 02 — opening a table (designs/142 §4). One thing about a room cannot be\n+ * changed once it is made — whether a dealer's screen runs it or the phones do —\n+ * so the route asks before it makes one, and the answer travels in the request.\n+ * What follows differs only on the way out: a room with a dealer lands on that\n+ * screen, because this device is the board; a dealerless room lands the maker on\n+ * the seat they are about to take.\n  */\n function CreateRoute({ session, onSignOut }: { session: Session; onSignOut: () => void }) {\n   const [error, setError] = useState<string | null>(null)\n+  const [busy, setBusy] = useState(false)\n \n-  useEffect(() => {\n+  const make = (mode: RoomMode) => {\n+    if (busy) return\n+    setBusy(true)\n+    setError(null)\n     // The table the design draws: 2/5 with the big blind's ante of 5, and the\n     // ten seats the seat ring is sized for.\n-    createRoom({ smallBlind: 2, bigBlind: 5, ante: 5, seats: SEATS }, session.token)\n-      .then((room) => go(path.dealer(room.code)))\n+    createRoom({ smallBlind: 2, bigBlind: 5, ante: 5, seats: SEATS, mode }, session.token)\n+      .then((room) => go(afterCreate(mode, room.code)))\n       .catch((failure: unknown) => {\n+        setBusy(false)\n         // 401 is the token being refused, not the room: it expired, or it was\n         // signed with a secret this deployment no longer has. The tap that\n         // replaces it is on the sign-in top, so this screen steps aside for it.\n@@ -192,43 +201,9 @@ function CreateRoute({ session, onSignOut }: { session: Session; onSignOut: () =\n         if (failure instanceof ApiError && failure.status === 401) onSignOut()\n         else setError('卓を開けませんでした')\n       })\n-  }, [session.token, onSignOut])\n+  }\n \n-  return (\n-    <div className=\"screen\">\n-      <div\n-        style={{\n-          position: 'absolute',\n-          left: 0,\n-          right: 0,\n-          top: '50%',\n-          transform: 'translateY(-50%)',\n-          textAlign: 'center',\n-          fontSize: 13,\n-          color: 'var(--fg-50)',\n-        }}\n-      >\n-        {error ?? '卓を作っています…'}\n-      </div>\n-      {error !== null && (\n-        <button\n-          type=\"button\"\n-          onClick={() => go(path.home)}\n-          style={{\n-            position: 'absolute',\n-            left: 0,\n-            right: 0,\n-            bottom: 'calc(var(--safe-bottom) + 24px)',\n-            textAlign: 'center',\n-            fontSize: 13,\n-            color: 'var(--fg-64)',\n-          }}\n-        >\n-          トップへ\n-        </button>\n-      )}\n-    </div>\n-  )\n+  return <Create busy={busy} error={error} onCreate={make} onHome={() => go(path.home)} />\n }\n \n /** The board on the creator's device: the same room, seen as the whole table. */\ndiff --git a/src/api.ts b/src/api.ts\nindex a9594f09..a885d773 100644\n--- a/src/api.ts\n+++ b/src/api.ts\n@@ -7,6 +7,7 @@\n  * is then the room's own state, not a second copy kept on this side.\n  */\n import { startAuthentication, startRegistration } from '@simplewebauthn/browser'\n+import type { RoomMode } from '../game/engine'\n import type { PlayerStats } from '../game/stats'\n import type { GuestToken, Session } from './session'\n \n@@ -103,7 +104,18 @@ export interface Room {\n }\n \n export async function createRoom(\n-  settings: { smallBlind: number; bigBlind: number; seats: number; ante?: number },\n+  settings: {\n+    smallBlind: number\n+    bigBlind: number\n+    seats: number\n+    ante?: number\n+    /**\n+     * Who runs the table. Omitted: this account does, and it is handed the\n+     * dealer's board. `dealerless` is the phone-only room, which deals itself and\n+     * has no board to open.\n+     */\n+    mode?: RoomMode\n+  },\n   token: string,\n ): Promise<Room> {\n   const response = await post('/api/rooms', settings, token)\ndiff --git a/src/dealerBoard.test.ts b/src/dealerBoard.test.ts\nindex 1784f5da..eb5d9b62 100644\n--- a/src/dealerBoard.test.ts\n+++ b/src/dealerBoard.test.ts\n@@ -1,5 +1,6 @@\n import { describe, expect, it } from 'vitest'\n-import { boardBox } from './dealerBoard'\n+import { parseCards } from '../game/testing'\n+import { boardBox, usedOnBoard } from './dealerBoard'\n \n describe('boardBox', () => {\n   it('turns the board on the spot for a phone held upright', () => {\n@@ -14,3 +15,25 @@ describe('boardBox', () => {\n     expect(boardBox(500, 500)).toEqual({ turned: false, width: 500, height: 500 })\n   })\n })\n+\n+describe('usedOnBoard', () => {\n+  it('names the board cards of the hand the two cards held made', () => {\n+    // A♠ K♠ held, Q♠ J♠ 2♥ 9♠ 3♦ out: the flush is A K Q J 9, so the heart and\n+    // the 3 are not part of it.\n+    expect(usedOnBoard(parseCards('As Ks'), parseCards('Qs Js 2h 9s 3d'))).toEqual([0, 1, 3])\n+  })\n+\n+  it('uses the whole board when the board is the hand', () => {\n+    expect(usedOnBoard(parseCards('2c 3d'), parseCards('As Ks Qs Js Ts'))).toEqual([0, 1, 2, 3, 4])\n+  })\n+\n+  it('uses every card out when five are all there is', () => {\n+    expect(usedOnBoard(parseCards('As Ks'), parseCards('Qs Js 2h'))).toEqual([0, 1, 2])\n+  })\n+\n+  it('uses nothing before there is a board to read', () => {\n+    expect(usedOnBoard(parseCards('As Ks'), [])).toEqual([])\n+    expect(usedOnBoard(parseCards('As Ks'), parseCards('Qs Js'))).toEqual([])\n+    expect(usedOnBoard(parseCards('As'), parseCards('Qs Js 2h'))).toEqual([])\n+  })\n+})\ndiff --git a/src/dealerBoard.ts b/src/dealerBoard.ts\nindex 8de8ab16..78f81839 100644\n--- a/src/dealerBoard.ts\n+++ b/src/dealerBoard.ts\n@@ -1,3 +1,6 @@\n+import { bestFive } from '../game/hand'\n+import type { Card } from './game'\n+\n /**\n  * The dealer's board lies landscape, while the phone in the dealer's hand is\n  * usually upright. Rather than ask for the phone to be turned, the board is\n@@ -15,3 +18,38 @@ export type BoardBox = { turned: boolean; width: number; height: number }\n export function boardBox(width: number, height: number): BoardBox {\n   return width < height ? { turned: true, width: height, height: width } : { turned: false, width, height }\n }\n+\n+/**\n+ * The board is five slots wherever it is drawn: empty ones are dashed from the\n+ * first street, so a card opening never moves the row. Both boards — the\n+ * player's phone and the dealer's landscape screen — take these from here, and\n+ * differ only in how many of their own pixels one design px is.\n+ */\n+export const SLOTS = 5\n+\n+/** A card's height as a share of its width: the face's own ratio (`CardFace`). */\n+export const CARD_RATIO = 1.44\n+\n+/**\n+ * How far out of the row a card the hand used sits. The board lies flat on the\n+ * felt, so the cards of a hand stand up out of it and nothing else on the board\n+ * does — the same rule that lifts the two cards in hand (designs/111, rule 3).\n+ */\n+export const USED_LIFT = 8\n+\n+/**\n+ * Which of the board's cards the hand used, as indices into `community`. A hand\n+ * is five of the seven cards a player can see, so between two and five of them\n+ * are the board's: the ones named here are the ones to stand out of the row.\n+ *\n+ * Nothing is used while the hand cannot be read yet — a board of fewer than\n+ * three cards with two in hand is not five cards, and neither is an empty one.\n+ * A board the showdown filled is read like any other: when the five cards out\n+ * are the hand themselves, all five come back.\n+ */\n+export function usedOnBoard(hole: readonly Card[], community: readonly Card[]): number[] {\n+  if (hole.length !== 2 || community.length < 3) return []\n+  return bestFive([...hole, ...community])\n+    .filter((index) => index >= hole.length)\n+    .map((index) => index - hole.length)\n+}\ndiff --git a/src/dev/Gallery.tsx b/src/dev/Gallery.tsx\nindex 991e873f..0fcdcaf6 100644\n--- a/src/dev/Gallery.tsx\n+++ b/src/dev/Gallery.tsx\n@@ -1,5 +1,6 @@\n import { useEffect, type ReactNode } from 'react'\n import { AfterGame } from '../screens/AfterGame'\n+import { Create } from '../screens/Create'\n import { Home } from '../screens/Home'\n import { Me } from '../screens/Me'\n import { JoinScan } from '../screens/JoinScan'\n@@ -40,6 +41,12 @@ import type { PlayerStats } from '../../game/stats'\n  * account in the seat, which is the one case the deal and the reveal are shown\n  * in at all.\n  *\n+ * 02 and 02b are making a room (designs/142 §4): the two ways a table is run,\n+ * once with the phone-only room chosen and once with the dealer's screen. 05b and\n+ * 07b are a dealerless room's board — on the river between the numbers and the\n+ * row of actions, and on the turn with the cards lifted — and 05d is that river\n+ * in a room with a dealer, which draws no band on a player's phone.\n+ *\n  * `dealer` is the room creator's board — the one screen that is not a phone\n  * held upright, so it needs a window wider than it is tall.\n  *\n@@ -132,6 +139,48 @@ const dealerMoves = { onDealerMove: noop, onAway: noop, onMove: noop }\n  */\n const playing: TableState = { ...idle, bet: 5, currentBet: 5, callAmount: 5 }\n \n+/**\n+ * The river of a dealerless room (designs/142): five cards of the board, on the\n+ * phone of a seat that is to act. The board is the design's own, and the room\n+ * has no dealer, so the band is the one place the cards are read from.\n+ */\n+const river: TableState = {\n+  ...playing,\n+  phase: 'river',\n+  community: [\n+    { rank: 12, suit: 's' },\n+    { rank: 9, suit: 'h' },\n+    { rank: 3, suit: 'h' },\n+    { rank: 7, suit: 's' },\n+    { rank: 10, suit: 'd' },\n+  ],\n+  isTurn: true,\n+}\n+\n+/**\n+ * The showdown the 09 frames are drawn on: A♠ K♠ in the seat and the board the\n+ * flush was read on. Three of the five cards made it — the queen, the jack and\n+ * the 9 — so those are the three that stand out of the row.\n+ */\n+const shown: TableState = {\n+  ...idle,\n+  phase: 'showdown',\n+  holeCards: [\n+    { rank: 14, suit: 's' },\n+    { rank: 13, suit: 's' },\n+  ],\n+  community: [\n+    { rank: 12, suit: 's' },\n+    { rank: 11, suit: 's' },\n+    { rank: 2, suit: 'h' },\n+    { rank: 9, suit: 's' },\n+    { rank: 3, suit: 'd' },\n+  ],\n+  stack: 1875,\n+  handName: 'フラッシュ',\n+  delta: 375,\n+}\n+\n /** 128 hands as a player's statistics read once they add up. */\n const played: PlayerStats = {\n   hands: 128,\n@@ -172,6 +221,12 @@ const none: PlayerStats = {\n const screens: Record<string, ReactNode> = {\n   '01': <Home busy={false} error={null} onContinue={noop} onJoin={noop} />,\n   '01m': <Me stats={played} onCreate={noop} onJoin={noop} onStats={noop} />,\n+  // 02 is making a room (designs/142 §4): the two ways a table is run, with the\n+  // phone-only one chosen — the design's recommendation — and 02b is the same\n+  // screen with the dealer's card chosen, where the second line changes and the\n+  // grey card in front goes back to being a choice.\n+  '02': <Create onCreate={noop} onHome={noop} />,\n+  '02b': <Create onCreate={noop} onHome={noop} initial=\"dealer\" />,\n   '03': <JoinScan onJoin={noop} onClose={noop} />,\n   // 04a is the chooser: the ring the room sends before anybody sits down, with\n   // this device's remembered seat already under the finger.\n@@ -262,6 +317,12 @@ const screens: Record<string, ReactNode> = {\n       {...dealerMoves}\n     />\n   ),\n+  // 05b is 05 on a river of a dealerless room: the board sits between the\n+  // numbers and the row of actions, in the room the design leaves empty.\n+  '05b': <Table state={river} onAction={noop} {...dealerMoves} />,\n+  // 05d is the same river in a room with a dealer: that screen carries the\n+  // board, so this one draws no band and the middle stays as it was.\n+  '05d': <Table state={{ ...river, hasDealer: true }} onAction={noop} {...dealerMoves} />,\n   '06': <Table state={{ ...playing, isTurn: true }} onAction={noop} {...dealerMoves} />,\n   // 06n is the street nobody has bet on: nothing to call, nothing to fold to,\n   // and a bet of 0 drawn as the no-bet it is (rule 16).\n@@ -275,6 +336,18 @@ const screens: Record<string, ReactNode> = {\n   // 07 is the hand lifted: the cards turn over and slide right, and the odds\n   // take the room that opens on the left.\n   '07': <Table state={{ ...playing, isTurn: true }} peek onAction={noop} {...dealerMoves} />,\n+  // 07b is 07 on a turn of a dealerless room: the board stays opaque over the\n+  // veil, because the odds beside the lifted cards are counted on it, and the way\n+  // out is gone. The turn rather than the river because the odds of a board that\n+  // is already complete are none at all.\n+  '07b': (\n+    <Table\n+      state={{ ...river, phase: 'turn', community: river.community.slice(0, 4) }}\n+      peek\n+      onAction={noop}\n+      {...dealerMoves}\n+    />\n+  ),\n   // 07s is 07 on a river that made a straight flush: the strongest row the odds\n   // panel ever draws, beside the cards it must not touch.\n   '07s': (\n@@ -303,64 +376,20 @@ const screens: Record<string, ReactNode> = {\n   // 08 is the raise sheet: the one drag the design keeps, at the reference the\n   // thumb starts on.\n   '08': <Table state={{ ...idle, isTurn: true }} raise onAction={noop} {...dealerMoves} />,\n-  '09': (\n-    <Showdown\n-      onLeave={noop}\n-      {...dealerMoves}\n-      state={{\n-        ...idle,\n-        phase: 'showdown',\n-        stack: 1875,\n-        handName: 'フラッシュ',\n-        delta: 375,\n-      }}\n-    />\n-  ),\n+  '09': <Showdown onLeave={noop} {...dealerMoves} state={shown} />,\n   // 09a is 09 for a seat that is still away: the hand ended while it was gone,\n   // and the way back is here rather than only on the table the next hand starts on.\n   '09a': (\n-    <Showdown\n-      onLeave={noop}\n-      {...dealerMoves}\n-      state={{\n-        ...idle,\n-        phase: 'showdown',\n-        away: true,\n-        stack: 1875,\n-        handName: 'フラッシュ',\n-        delta: 375,\n-      }}\n-    />\n-  ),\n-  '09c': (\n-    <Showdown\n-      onLeave={noop}\n-      armed\n-      {...dealerMoves}\n-      state={{\n-        ...idle,\n-        phase: 'showdown',\n-        stack: 1875,\n-        handName: 'フラッシュ',\n-        delta: 375,\n-      }}\n-    />\n+    <Showdown onLeave={noop} {...dealerMoves} state={{ ...shown, away: true }} />\n   ),\n+  '09c': <Showdown onLeave={noop} armed {...dealerMoves} state={shown} />,\n   // 09d is 09 in a room with a dealer: the next hand begins when that person\n   // deals it, so the line says so and no countdown bar runs under it.\n   '09d': (\n     <Showdown\n       onLeave={noop}\n       {...dealerMoves}\n-      state={{\n-        ...idle,\n-        phase: 'showdown',\n-        hasDealer: true,\n-        dealer: null,\n-        stack: 1875,\n-        handName: 'フラッシュ',\n-        delta: 375,\n-      }}\n+      state={{ ...shown, hasDealer: true, dealer: null }}\n     />\n   ),\n   // 09e is the same showdown on the dealer's own phone: the line hands the deal\n@@ -369,15 +398,7 @@ const screens: Record<string, ReactNode> = {\n     <Showdown\n       onLeave={noop}\n       {...dealerMoves}\n-      state={{\n-        ...idle,\n-        phase: 'showdown',\n-        hasDealer: true,\n-        dealer: { canDeal: true, canReveal: false },\n-        stack: 1875,\n-        handName: 'フラッシュ',\n-        delta: 375,\n-      }}\n+      state={{ ...shown, hasDealer: true, dealer: { canDeal: true, canReveal: false } }}\n     />\n   ),\n   '11': <AfterGame busy={false} error={null} onContinue={noop} onLater={noop} />,\ndiff --git a/src/game.ts b/src/game.ts\nindex 6072edcd..812f4a2a 100644\n--- a/src/game.ts\n+++ b/src/game.ts\n@@ -21,6 +21,7 @@ export type {\n   DealerSeat,\n   DealerState,\n   Phase,\n+  RoomMode,\n } from '../game/engine'\n export type { Card, Suit } from '../game/cards'\n \ndiff --git a/src/routes.ts b/src/routes.ts\nindex e4b67ddb..3b343db3 100644\n--- a/src/routes.ts\n+++ b/src/routes.ts\n@@ -1,8 +1,10 @@\n /**\n- * The URL grammar, kept apart from the browser: which path is which screen, and\n- * how a QR's payload becomes a room code. Nothing here touches `window`, so the\n- * rules can be tested where the poker rules are.\n+ * The URL grammar, kept apart from the browser: which path is which screen, how\n+ * a QR's payload becomes a room code, and which screen a made room opens. Nothing\n+ * here touches `window`, so the rules can be tested where the poker rules are.\n  */\n+import type { RoomMode } from '../game/engine'\n+\n export type Route =\n   | { name: 'home' }\n   | { name: 'me' }\n@@ -23,6 +25,17 @@ export const path = {\n   dealer: (code: string) => `/r/${code}/dealer`,\n }\n \n+/**\n+ * Where the maker of a room lands once it exists: on the board if this device is\n+ * the dealer's screen, and on the room's own link otherwise. A room with no\n+ * dealer has no board screen to open, so nothing may send its maker to one — the\n+ * two answers are the two kinds of room, and pic\n```\n\n*[Diff truncated at 30000 characters due to size]*",
       "atoma_metadata": {
         "author": "github",
-        "created_at": "2026-12-12T08:09:26Z",
+        "created_at": "2026-12-12T08:10:01Z",
         "event_type": "pr_diff",
         "id": "pr-178-diff",
         "layer": "github-context",
@@ -1349,14 +1349,234 @@
       "role": "tool",
       "content": "Issue #142 is concluded: your conclusion is on the issue. Nothing else is yours to do here.",
       "tool_call_id": "call_01d8138a8c6840cbafa85bcf"
+    },
+    {
+      "role": "user",
+      "content": "<details><summary>Report</summary>\n\n**Sub-issue #144**\n\n#144 の受け入れ基準は `atomaton/issue-142` の HEAD `7187766` で満たされています。子の #190（ポット帯）と #191（行の幅）が入り、親ブランチをベースへ運ぶ PR のマージで #144 のクローズ条件も満たされます。\n\n- **ディーラーなしで、場のカードがアクション行とベット・スタックの間に出る**: `src/screens/Table.tsx:118` の帯が y346 にカード、その上にポット。実測（chromium、390×844）で 数字の下端 332.1 → ポット値 311.6–332.1 → カード 346–440.3 → アクション行 470 で、重なりなし。\n- **ディーラーありは従来どおり**: 帯は `!state.hasDealer` の内側だけで、ディーラー画面の行は変更前と同じ式（`bx(BOARD_X + i×(CARD_W + CARD_GAP))`）。`Table.test.ts` がディーラーありで帯もポットも出ないことを固定。\n- **モード選択がサーバーに届く**: `src/screens/Create.tsx` が2択（既定は「ディーラーなし」= 決定どおり）、`onCreate(mode)` → `worker/rooms.ts:82` の `readSettings` が `mode` を受け、`'dealer' | 'dealerless'` 以外は 400。`hasDealer` は `game/engine.ts` の `viewFor` 経由で全席に届く。\n- **テスト・ビルド**: `1822648` の `atomaton-check` は success（reviewer 確認）。手元でも typecheck / 416 tests / build が通る。\n\n幅の規則も実測で確認済みです（`Board` は実測した帯から `place` を組み立てる）。360/375/390/428 で左右余白が一致（22.14 / 23.06 / 24 / 26.34）し、隙間は 8、5枚目は画面内。\n\n**縦の収まり**は今回あらためて測りました。390×844、428×926、375×647（SE のステータスバー20px込み）、360×640、320×548 のいずれでも要素は重なりません。ただし 320×548 ではポット値の下端とカードが 1.8px、カードとアクション行が 4.0px しか空きません。短い画面での余裕の作り方（カードを縮める／帯を詰める）は設計に規則がないので、必要になったら別途決める話です。\n\n**残る欠陥が1つあります（このissueのスコープ外、reviewer も指摘）**: ディーラー画面 `src/screens/Dealer.tsx:226` は位置を `bx()`（画面幅に対する割合）で置き、カード幅を 118px 固定のままなので、780 の枠で測ると隙間が 2.1px（設計は 12）、行が中央寄せの原点を約 9px 超えます。今回の変更前からある挙動で、プレイヤー画面側の受け入れ基準には影響しません。直すなら別issueで、`place` に幅と同じ measure を渡す形にしてください。\n\n確かめていないのは実機のみです（クリップボード・OS 共有・カメラでの QR 読み取りは #179/#184/#185 の範囲）。描画はヘッドレスの chromium で、固定サイズの枠に画面を入れて測っています。\n\nLinked pull requests:\n- #190 ディーラーなしのボード帯にポットを出す（designs/142 §4） (done)\n- #191 ボードの5枚を左右マージンの間で分ける（designs/142 §1） (done)\n\n</details>",
+      "atoma_metadata": {
+        "author": "github-actions[bot]",
+        "created_at": "2026-12-12T10:42:34Z",
+        "event_type": "issue_comment",
+        "id": 7650133069,
+        "layer": "github-context",
+        "source": "github"
+      }
+    },
+    {
+      "role": "user",
+      "content": "Atomaton: All sub-tasks completed (last: #144). Re-invoking the parent's agent for aggregation.",
+      "atoma_metadata": {
+        "author": "github-actions[bot]",
+        "created_at": "2026-12-12T10:42:35Z",
+        "event_type": "issue_comment",
+        "id": 7650133457,
+        "layer": "github-context",
+        "source": "github"
+      }
+    },
+    {
+      "role": "user",
+      "content": "The people you may call in your closing message: @yuma-seno. @yuma-seno is the one this work belongs to.\n\nA closing message calls at most one thing: one agent, as a line holding nothing but `/name`; or one of those people, as a single `@login`; or nobody, and the machinery tells the person this work belongs to. A mention of one of them is a call — write one only when you are handing the work to them. Two calls, an agent and a person or two of either, are refused: the message is posted with its mentions left as text, nothing in it is started, and the machinery makes the call itself."
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "call_65f7d670d2ea4c81916b81b5",
+          "type": "function",
+          "function": {
+            "name": "get_issue",
+            "arguments": "{\"issue_number\":142}"
+          }
+        }
+      ],
+      "finish_reason": "tool_calls"
+    },
+    {
+      "role": "tool",
+      "content": "{\"kind\":\"issue\",\"closedAt\":null,\"createdAt\":\"2026-12-12T05:20:16Z\",\"labels\":[{\"id\":\"LA_kwDOWKToKc8AAAADHXq2Mg\",\"name\":\"atomaton/in-progress\",\"description\":\"Issue is being worked on by an Atomaton agent\",\"color\":\"0366d6\"}],\"number\":142,\"state\":\"OPEN\",\"title\":\"ディーラー端末なしで遊べるようにする\",\"body\":\"スマホだけでも遊べるように、ボードを各プレイヤーの画面のアクション選択ボタンとベット・スタックの間に表示する機能が欲しい。\\nルームを作る際にその端末をディーラー画面にするか、ディーラー画面なしでプレイするか選択できるイメージ。\",\"total_comments\":23,\"children\":[{\"number\":143,\"title\":\"ディーラーなしモードの基盤(ルーム作成フラグと自動進行: engine / worker)\",\"state\":\"done\"},{\"number\":144,\"title\":\"プレイヤー画面へのボード表示とルーム作成UIのモード選択(クライアント)\",\"state\":\"done\"},{\"number\":157,\"title\":\"ボードのプレイヤー画面埋め込みとルーム作成モード選択のデザイン（designs/142）\",\"state\":\"done\"},{\"number\":160,\"title\":\"ショーダウン画面とディーラー画面のボードに役カードの表現を足す\",\"state\":\"done\"},{\"number\":170,\"title\":\"ボードのプレイヤー画面埋め込みとルーム作成モード選択の実装（クライアント）\",\"state\":\"done\"}],\"pull_requests\":[{\"number\":178,\"title\":\"ディーラー端末なしで遊べる部屋を作る\",\"state\":\"done\"}]}",
+      "tool_call_id": "call_65f7d670d2ea4c81916b81b5"
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "call_b9e35d1222714046bca03003",
+          "type": "function",
+          "function": {
+            "name": "get_pr",
+            "arguments": "{\"pull_number\":190}"
+          }
+        }
+      ],
+      "reasoning_content": "#142 already concluded via PR #178 merged. Late reports #190/#191/#144 landed after. Nothing new to deliver — the follow-up work (#190, #191) was merged into the parent branch... but #142 is closed? No, #142 still open (state OPEN). But we called request_close_issue earlier — it said concluded. The late sub-issue report arrives; children are all done. Should I deliver #190/#191? They were PRs into atomaton/issue-142, which was merged via #178. The late children's PRs — \"親ブランチをベースへ運ぶ PR のマージ\" — check if #144 has a PR to main? The report says children PRs are done. These follow-up PRs (#190/#191) targeted the parent branch — but that branch's PR #178 already merged to main. So the #190/#191 work may not be on main. Check.",
+      "finish_reason": "tool_calls"
+    },
+    {
+      "role": "tool",
+      "content": "{\"baseRefName\":\"atomaton/issue-142\",\"createdAt\":\"2026-12-12T09:52:36Z\",\"headRefName\":\"atomaton/issue-144\",\"number\":190,\"state\":\"MERGED\",\"title\":\"ディーラーなしのボード帯にポットを出す（designs/142 §4）\",\"body\":\"/reviewer\\n\\nPart of #144\\n## 何が変わるか\\n\\nディーラーなしのルームで、プレイヤー画面のボード帯の上にポットが出ます。ディーラーありのルームは帯ごと描かない今の挙動のままです。\\n\\nディーラーなしのルームでは、ポットを出す画面がどこにもありませんでした（ディーラー画面だけが出す）。コール額とレイズ額はポットに対して決めるので、打つ前に読めない数字でした。`state.pot` は `viewFor` が全席に届けているので、データは既にあります。\\n\\n`src/screens/Table.tsx` の帯を案Bに置き換えました。\\n\\n- ラベル「ポット」11px・500・`--muted`・中央、ベースライン y300 → 配置は cap を引いた 292\\n- 値 28px・300（`.num`）・朱 `var(--acc)`・中央、ベースライン y332 → 配置は 311.6\\n- カードは y330 → y346（下端 435.3、アクション行まで 32.7）。x・幅・間隔は現行のまま\\n- 「ボード」ラベルは削除（ポットが帯の名を兼ねる）\\n\\n帯は幕（`Table.tsx` の `className=\\\"layer\\\"`）より後ろのままです。peek 中はポットもボードも幕の上に不透明で残り、オッズの根拠が読めます。\\n\\n`src/screens/Table.test.ts` の帯テストを案Bに合わせ、ポットの追加テストを1本足しました。\\n\\n## 検証\\n\\n- `npm run typecheck` / `npm test`（413 passed）/ `npm run build`: 通る\\n- dev ギャラリーを 390×844・2倍で chromium ヘッドレスに描いて目視:\\n  - `05b`（リバー、ディーラーなし）: ポットがボードの上に朱、ボードは数字とアクション行の間、重なりなし\\n  - `06`（プリフロップ、ディーラーなし）: 破線5枠の上にポット、位置は動かない\\n  - `07b`（peek）: ポットとボードが幕の上に残り、ベット・スタック・ボタンは沈む\\n  - `05d`（ディーラーあり）: 帯もポットも出ない\\n\\n実機と 360 幅は見ていません（ギャラリーは `--safe-top: 59px` を入れるので、設計の 844 とは縦の比率がわずかに違います）。\\n\\n## 補足\\n\\n`designs/142` の §4 はカード幅を画面幅から測る規則も書いていますが、この PR では現行の 62 固定のままにしています（依頼の範囲を「帯を案Bに替える」に限ったため）。360 幅でのはみ出しは案Aから続く既知の差です。\\n\\n---\\n_Opened by [`engineer`](https://github.com/yuma-seno/palm/actions/runs/48959556035)_\\n\"}",
+      "tool_call_id": "call_b9e35d1222714046bca03003"
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "call_57b5c2c26de444fb8f4590e7",
+          "type": "function",
+          "function": {
+            "name": "get_pr",
+            "arguments": "{\"pull_number\":191}"
+          }
+        }
+      ],
+      "finish_reason": "tool_calls"
+    },
+    {
+      "role": "tool",
+      "content": "{\"baseRefName\":\"atomaton/issue-142\",\"createdAt\":\"2026-12-12T10:16:51Z\",\"headRefName\":\"atomaton/issue-144\",\"number\":191,\"state\":\"MERGED\",\"title\":\"ボードの5枚を左右マージンの間で分ける（designs/142 §1）\",\"body\":\"/reviewer\\n\\nPart of #144\\n## 何が変わるか\\n\\nディーラーなしのボード帯で、行の**位置と幅を同じ座標系**で置くようにしました。390以外の幅で崩れていたのは、位置が `x()`（画面幅に対する割合）で、カード幅が px で置かれていたためです。390幅でだけ両者が一致し、他の幅では:\\n\\n- 360幅: カード間の隙間 2.6px、左余白 22.14 に対して右余白 17.39\\n- 375幅: 隙間 5.3px、左 23.06 に対し右 20.70\\n- 428幅: 隙間 14.8px、左 26.33 に対し右 32.39\\n\\n修正後は、行を置くのは画面側にしました。`Board` は `place(index)`（その枠の左端をどう測るか）を受け取り、テーブルは実測した帯から余白と「カード＋隙間」を px で置きます。ディーラー画面は今までどおり設計px の式をそのまま渡すので、行は動きません。\\n\\n## 検証\\n\\nchromium に実際に組ませ、固定幅の枠の中で5枚の左端・幅を `getBoundingClientRect()` で測りました（帯の幅ではなく、カードの実位置）:\\n\\n| 画面幅 | カード | 左余白 | 右余白 | 隙間 | 5枚目の右端 |\\n| --- | --- | --- | --- | --- | --- |\\n| 360 | 56.73 | 22.14 | 22.14 | 8.0 | 337.86（画面内） |\\n| 375 | 59.38 | 23.06 | 23.06 | 8.0 | 351.94 |\\n| 390 | 62 | 24 | 24 | 8.0 | 366（設計どおり） |\\n| 428 | 68.66 | 26.34 | 26.34 | 8.0 | 401.66（画面内） |\\n\\n- `npm run typecheck` / `npm test`（416 passed）/ `npm run build`: 通る\\n- `src/ui/Board.test.ts` に、360 と 428 で**各スロットの左端**・左右余白の一致・隙間8を検証するテストを追加（`rowOf` を通した数値で、`Table` の置き方と同じ計算）\\n- `src/screens/Table.test.ts` は、行が「余白は `x(24)`、そこから先は px」で置かれることを検証する形に更新\\n- ディーラー画面: 新しい呼び出しで描いて行を実測（780の枠で左端 95.19/215.33/335.47/455.61/575.75、カード幅118）。渡している式は変更前と同じ `bx(BOARD_X + i×(CARD_W + CARD_GAP))`\\n\\n## 前の本文の数値について\\n\\n「360幅で5枚目が右端を4px越える」「375幅で右余白が10」と書きましたが、どちらも誤りでした。固定62は行を画面外に出しておらず、縮んでいたのはカード間の隙間で、左右の余白が揃っていませんでした。上の表が実測値です。\\n\\n## 確かめていないこと\\n\\n- 実機では見ていません。ヘッドレス chromium は版面を500幅で組むため、幅ごとの検証は固定幅の枠に画面を入れて行いました（縦は 100dvh のままで、縦の収まりはこの方法では見ていません）。\\n- ディーラー画面は「変更前のコードで描いた同じ画面」との数値比較までは取れていません（渡す式が同一であることは差分で確認しています）。\\n\\n---\\n_Opened by [`engineer`](https://github.com/yuma-seno/palm/actions/runs/48960532160)_\\n\"}",
+      "tool_call_id": "call_57b5c2c26de444fb8f4590e7"
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "call_943a007e70514eafbff39869",
+          "type": "function",
+          "function": {
+            "name": "sync_branch",
+            "arguments": "{\"branch\":\"atomaton/issue-142\"}"
+          }
+        }
+      ],
+      "reasoning_content": "Both PRs merged into `atomaton/issue-142` (parent branch). Issue #142 itself: PR #178 already merged to main, and I concluded #142 last time... but the issue shows still OPEN. Now #144 children landed after. Need to deliver #144's work to main? #142's PR already merged; new commits on atomaton/issue-142 need a new PR to main. Merge base into branch first (fast-forward main's additions), then create a delivery PR for the follow-ups (#190/#191, #179/#184/#185 work mentioned?). Report mentions #179/#184/#185 as other scope (QR clipboard etc.) — separate threads. Focus: deliver merged #190/#191 to main.",
+      "finish_reason": "tool_calls"
+    },
+    {
+      "role": "tool",
+      "content": "{\"branch\":\"atomaton/issue-142\",\"status\":\"up_to_date\",\"ahead\":0,\"behind\":0}",
+      "tool_call_id": "call_943a007e70514eafbff39869"
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "call_848ff2456f774e5faa7c954e",
+          "type": "function",
+          "function": {
+            "name": "merge_base_into_branch",
+            "arguments": "{}"
+          }
+        }
+      ],
+      "finish_reason": "tool_calls"
+    },
+    {
+      "role": "tool",
+      "content": "{\"status\":\"up_to_date\",\"branch\":\"atomaton/issue-142\",\"base\":\"main\",\"base_sha\":\"2b1ad610b4b390fb0d2a39734ac82961d6a422ff\"}",
+      "tool_call_id": "call_848ff2456f774e5faa7c954e"
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "call_e443b73eab0d48c38fbad419",
+          "type": "function",
+          "function": {
+            "name": "bash",
+            "arguments": "{\"command\":\"cd /home/runner/work/palm/palm && git log --oneline -5 && git status --short\"}"
+          }
+        }
+      ],
+      "finish_reason": "tool_calls"
+    },
+    {
+      "role": "tool",
+      "content": "{\"status\":\"completed\",\"exit_code\":0,\"working_directory\":\"/home/runner/work/palm/palm\",\"stdout\":\"7187766 Merge pull request #191 from yuma-seno/atomaton/issue-144\\n1822648 Place the board's row in one measure, so its air is eight at every width\\n5697699 Let the board's five cards share the room between the margins (designs/142 §1)\\n5dc2114 Merge pull request #190 from yuma-seno/atomaton/issue-144\\n81c40ea Show the pot above the board band of a dealerless table (designs/142 §4)\\n\",\"stderr\":\"\",\"output_truncated\":false,\"execution_time_ms\":155}",
+      "tool_call_id": "call_e443b73eab0d48c38fbad419"
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "call_d8762de38d9946f6befaff0b",
+          "type": "function",
+          "function": {
+            "name": "bash",
+            "arguments": "{\"command\":\"cd /home/runner/work/palm/palm && npm run typecheck && npm run test 2>&1 | tail -4 && npm run build 2>&1 | tail -2\",\"timeout_seconds\":900}"
+          }
+        }
+      ],
+      "finish_reason": "tool_calls"
+    },
+    {
+      "role": "tool",
+      "content": "{\"status\":\"completed\",\"exit_code\":0,\"working_directory\":\"/home/runner/work/palm/palm\",\"stdout\":\"\\n> palm-poker@0.0.0 typecheck\\n> tsc --noEmit -p tsconfig.app.json && tsc --noEmit -p tsconfig.worker.json && tsc --noEmit -p tsconfig.game.json && tsc --noEmit -p tsconfig.node.json\\n\\n\\u001b[2m      Tests \\u001b[22m \\u001b[1m\\u001b[32m416 passed\\u001b[39m\\u001b[22m\\u001b[90m (416)\\u001b[39m\\n\\u001b[2m   Start at \\u001b[22m 10:44:35\\n\\u001b[2m   Duration \\u001b[22m 70.35s\\u001b[2m (transform 3.14s, setup 28.93s, import 8.77s, tests 72.93s, environment 4ms)\\u001b[22m\\n\\n\\n✓ built in 144ms\\n\",\"stderr\":\"npm notice\\nnpm notice New major version of npm available! 11.19.1 -> 12.2.3\\nnpm notice Changelog: https://github.com/npm/cli/releases/tag/v12.2.3\\nnpm notice To update run: npm install -g npm@12.2.3\\nnpm notice\\n\",\"output_truncated\":false,\"execution_time_ms\":73255}",
+      "tool_call_id": "call_d8762de38d9946f6befaff0b"
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "call_f9a8af8a554a480fa4cbd9e9",
+          "type": "function",
+          "function": {
+            "name": "bash",
+            "arguments": "{\"command\":\"cd /home/runner/work/palm/palm && git push origin atomaton/issue-142 && git log --oneline origin/main -3 2>/dev/null | head -3\"}"
+          }
+        }
+      ],
+      "finish_reason": "tool_calls"
+    },
+    {
+      "role": "tool",
+      "content": "Error: Tool blocked by hook '/home/runner/work/_temp/atomaton-machinery/.github/atomaton-runtime/tools/hooks/shell-guard.ts': Command blocked by shell guard: Raw 'git push' is disabled. Use the github tools for Git mutations and branch synchronization. (attempted: cd /home/runner/work/palm/palm && git push origin atomaton/issue-142 && git log --oneline origin/main -3 2>/dev/null | h)",
+      "tool_call_id": "call_f9a8af8a554a480fa4cbd9e9"
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "call_cd81d0e6ab8f4d25b45c725f",
+          "type": "function",
+          "function": {
+            "name": "get_branch",
+            "arguments": "{\"branch\":\"atomaton/issue-142\"}"
+          }
+        }
+      ],
+      "finish_reason": "tool_calls"
+    },
+    {
+      "role": "tool",
+      "content": "{\"branch\":\"atomaton/issue-142\",\"exists\":true,\"sha\":\"71877664db4ede0e212834e2282cbf1c50a1fbfb\",\"protected\":false}",
+      "tool_call_id": "call_cd81d0e6ab8f4d25b45c725f"
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "call_ca1110e5b34843eb83348f48",
+          "type": "function",
+          "function": {
+            "name": "create_pr",
+            "arguments": "{\"body\":\"Part of #144\\n\\n#144 の仕上げの2本(PR #190・#191)が `atomaton/issue-142` にマージ済みで、この PR はその枝を main へ運びます。\\n\\n- **ポット帯**(designs/142 §4): dealerless のルームでは、プレイヤー画面のボード帯の上にポットが朱で出ます。ディーラーありでは帯ごと描かれません。`「ボード」ラベル` は消え、ポットが帯の名を兼ねます。peek 中もポットとボードは幕の上に残り、オッズの根拠が読めます。\\n- **ボードの行を1つの座標系で置く**(designs/142 §1): 行の位置とカード幅を同じ測り方にし、360/375/390/428 のどの幅でも左右余白が一致、隙間は 8、5枚目は画面内(実測は PR #191 の表)。\\n\\n`atomaton/issue-142` の頭 `7187766` で typecheck・416件のテスト・build が通ることをこの run の木で確認済みです。\\n\\n確かめられていないこと: 実機での観測はまだです。短い画面(320×548)ではポット値とカードのあいだが 1.8px しか空かず、短い画面用の余裕の作り方は設計に規則がないため決めていない話です。ディーラー画面の `bx()` 位置と 118px 固定幅の混在(780 枠で隙間 2.1px)は今回の変更前からの挙動で、別issueでの対応が適切です。\",\"reviewer\":\"reviewer\",\"title\":\"ボード帯にポットを出し、ボードの行をどの幅でも揃える\"}"
+          }
+        }
+      ],
+      "finish_reason": "tool_calls"
+    },
+    {
+      "role": "tool",
+      "content": "{\"number\":192,\"url\":\"https://github.com/yuma-seno/palm/pull/192\",\"base\":\"\",\"validation_dispatched\":true}",
+      "tool_call_id": "call_ca1110e5b34843eb83348f48"
     }
   ],
   "metadata": {
     "github_context": {
       "agent": "atomaton",
-      "event_count": 15,
+      "event_count": 17,
       "session_number": "142",
-      "snapshot_hash": "f3bfd3d8da439582b962d80785a82a238871b49c33a4368993d14cfe2f4330f5",
+      "snapshot_hash": "87f00cb2d49459842fb2edbae3f96588abb5fdc81440b24517d934dd8fdd240c",
       "type": "issue",
       "version": 1
     }
@@ -1522,6 +1742,29 @@
         }
       },
       "started": "2026-12-12T08:10:03Z"
+    },
+    {
+      "compactions": 0,
+      "ended": "2026-12-12T10:46:11Z",
+      "ended_because": "completed",
+      "iterations": 10,
+      "loop_recoveries": 0,
+      "messages": 162,
+      "seconds": 133,
+      "server_calls": {
+        "github": {
+          "create_pr": 1,
+          "get_branch": 1,
+          "get_issue": 1,
+          "get_pr": 2,
+          "merge_base_into_branch": 1,
+          "sync_branch": 1
+        },
+        "shell": {
+          "bash": 3
+        }
+      },
+      "started": "2026-12-12T10:43:58Z"
     }
   ]
 }
