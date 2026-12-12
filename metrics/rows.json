@@ -12208,25 +12208,30 @@
   {
     "path": "sessions/issue-199/engineer.json",
     "agent": "engineer",
-    "messages": 144,
-    "calls": 75,
+    "messages": 158,
+    "calls": 81,
     "failed": 0,
     "refused": 1,
-    "skills": [],
-    "reported": true,
+    "skills": [
+      "japanese"
+    ],
+    "reported": false,
     "tools": {
       "read": 10,
       "bash": 32,
       "get_issue": 1,
       "write": 5,
       "edit": 15,
-      "get_branch": 3,
+      "get_branch": 4,
       "commit_and_push": 2,
       "create_pr": 1,
       "update_pr": 1,
       "check_merge_readiness": 1,
       "get_check_runs": 3,
-      "get_pr": 1
+      "get_pr": 2,
+      "fetch": 2,
+      "load_skill": 1,
+      "request_close_issue": 1
     },
     "acts": {
       "other": 29,
@@ -12285,6 +12290,28 @@
           }
         },
         "started": "2026-12-12T11:36:05Z"
+      },
+      {
+        "compactions": 0,
+        "ended": "2026-12-12T11:51:50Z",
+        "ended_because": "completed",
+        "iterations": 5,
+        "loop_recoveries": 0,
+        "messages": 158,
+        "seconds": 52,
+        "server_calls": {
+          "atomaton_env": {
+            "request_close_issue": 1
+          },
+          "github": {
+            "get_branch": 1,
+            "get_pr": 1
+          },
+          "web": {
+            "fetch": 2
+          }
+        },
+        "started": "2026-12-12T11:50:58Z"
       }
     ]
   },
@@ -24823,6 +24850,60 @@
           }
         },
         "started": "2026-12-12T09:59:13Z"
+      }
+    ]
+  },
+  {
+    "path": "sessions/pr-212/archive/engineer-1.json",
+    "agent": "engineer",
+    "messages": 191,
+    "calls": 97,
+    "failed": 1,
+    "refused": 0,
+    "skills": [],
+    "reported": false,
+    "tools": {
+      "read": 17,
+      "bash": 63,
+      "edit": 13,
+      "write": 2,
+      "commit_and_push": 1,
+      "create_pr": 1
+    },
+    "acts": {
+      "search": 7,
+      "open": 4,
+      "other": 40,
+      "edit": 12
+    },
+    "runs": [
+      {
+        "compactions": 1,
+        "ended": "2026-12-12T11:39:10Z",
+        "ended_because": "completed",
+        "iterations": 99,
+        "loop_recoveries": 0,
+        "messages": 184,
+        "seconds": 709,
+        "server_calls": {
+          "files": {
+            "edit": 13,
+            "grep": 2,
+            "list": 1,
+            "read": 33,
+            "write": 2
+          },
+          "github": {
+            "commit_and_push": 1,
+            "create_pr": 1,
+            "get_issue": 3,
+            "get_issue_comments": 1
+          },
+          "shell": {
+            "bash": 71
+          }
+        },
+        "started": "2026-12-12T11:27:21Z"
       }
     ]
   },
