@@ -1,0 +1,32 @@
+{
+  "messages": [
+    {
+      "role": "user",
+      "content": "Issue #149: 対局: 出し分け・上揃え・覗きの再設計\n**Labels:** atomaton/sub-issue, atomaton/launched\n**Sub-issue of:** #111\n\n**Sub-issue of:** #111\n\n# 対局: アクションの出し分け・ベット/スタックの上揃え・覗きの再設計\n\ndesigns/111 改訂（`palm-table.png` / `palm-table-check.png` / `palm-table-wait.png` / `palm-table-peek.png`、規則 15〜18）の実装。`src/screens/Table.tsx` と `src/ui/OddsPanel`（該当するもの）。\n\n## スコープ\n\n1. **自分の番でないとき**: アクションボタンを出さない、上端の朱の線を出さない、薄くもしない。ボタンの場所は空けておき、番が来ても手札と数字が動かないこと。**「4番の番」を灰色（`#9A999E`）で出す** — 「あなたの番」と同じ位置・同じ大きさ（20px・字間 0.14em、中央寄せ (195, 100)）、色だけ違う。`toAct` は ClientState に既にある。\n2. **チェックできる場面**（`callAmount === 0`）: フォールドを出さない。チェック（紙色の塗り）とレイズ（輪郭）の 2 ボタンを 165×58 で x24・x201 に並べる。フォールドはチェックできない場面でのみ 3 ボタン構成。\n3. **ベットとスタックの上揃え**: 数字の上端を 172 で揃える。ベット 132px はベースライン 268（x26）、スタック 60px はベースライン 216（右端 366）。既存の下揃え（baseline align）をやめて top align に。ラベルとの距離は design どおり（スタックは自分のラベルから 14 下で始まる）。\n4. **覗き（手札を押している間）**:\n   - 重なりを逆に: **左のカードを上**に（現在は右が上で左の右下マークが隠れる）。重なり 22px。\n   - 手札の幅は残り幅から決める: 確率カード 152（x12・y606・152×188、7 行は 656 から 20 間隔、値は右端 148）を引いた残り。手札 1 枚 108 幅・y622、右のカードが x258・左が x172。カード幅は「画面幅 − 確率カード − 余白」から計算（固定 150 をやめる）。\n   - 押している間だけ右へずれる動きは既存のまま。\n\n## 検収\n\n- dev ギャラリー `?s=05`（番待ち）/ `?s=06`（自分の番）/ `?s=06n`（チェック）/ `?s=07`（覗き）で、designs/111 と一致すること（390×844 描画で比較、±4px）。\n- 番待ちで「N番の番」が灰色で出て、ボタンと朱の線が出ないこと。番が来ても手札の位置が変わらないこと。\n- 覗きで左のカードの右下マークが右のカードに隠れないこと。\n- `npm run typecheck` / `npm run test` / `npm run build` が通ること。既存の Table 関連テスト（`src/screens/Table.test.ts` など）を必要に応じて更新。\n\n## クローズ条件\n\n親ブランチへの PR がマージされ CI が緑であること。4 状態の描画比較を PR 本文に記載すること。",
+      "atoma_metadata": {
+        "source": "github",
+        "layer": "github-context",
+        "event_type": "issue_opened",
+        "id": "issue-149",
+        "author": "github-actions[bot]",
+        "created_at": "2026-12-12T05:43:30Z"
+      }
+    },
+    {
+      "role": "user",
+      "content": "The people you may call in your closing message: @yuma-seno. @yuma-seno is the one this work belongs to.\n\nA closing message calls at most one thing: one agent, as a line holding nothing but `/name`; or one of those people, as a single `@login`; or nobody, and the machinery tells the person this work belongs to. A mention of one of them is a call — write one only when you are handing the work to them. Two calls, an agent and a person or two of either, are refused: the message is posted with its mentions left as text, nothing in it is started, and the machinery makes the call itself."
+    },
+    {
+      "role": "user",
+      "content": "This run was started by the `atomaton` agent, which is waiting on your result. When you finish, report back to it: end your response with a line holding nothing but `/atomaton`, followed by what you concluded and what it should do next. Do not end with a plain comment and no such line -- the agent that started you would never be told the work is done."
+    }
+  ],
+  "metadata": {
+    "github_context": {
+      "version": 1,
+      "snapshot_hash": "5ad34f042028a0bff491f4c8fc730a06cd0f0a842b1ba2e169d0666452174d4f",
+      "event_count": 1,
+      "agent": "engineer"
+    }
+  }
+}
