@@ -1,8 +1,26 @@
+import { useId } from 'react'
 import { motion } from 'motion/react'
 import { usePrefersReducedMotion } from './usePrefersReducedMotion'
 
-/** How far the sheet travels as it rises, which is its own height at the design's 844. */
-const SHEET = 333
+/**
+ * Where a passkey is explained: Google's own account of it, in Japanese.
+ *
+ * The words are theirs. A description of a passkey written here would be a
+ * second copy of something the platform already explains, in a place nobody
+ * looks when it changes.
+ */
+const HELP_URL = 'https://safety.google/intl/ja_ALL/safety/authentication/passkey/'
+
+/**
+ * The row's press: a tab of the browser's own, not a route this app pushes.
+ *
+ * The page is another origin, so the way back is the browser's — an app
+ * navigation would put a page the app does not own on its back button. The
+ * named tab with `noopener,noreferrer` keeps that page from holding the opener.
+ */
+export function openPasskeyHelp(): void {
+  window.open(HELP_URL, '_blank', 'noopener,noreferrer')
+}
 
 /**
  * What opening a table asks for, on the one screen that cannot yet do it
@@ -14,6 +32,11 @@ const SHEET = 333
  * saying what it would do. The two lines here say what a passkey buys — this
  * device opens tables, and a friend only reads the QR — before the tap that
  * makes one.
+ *
+ * `パスキーとは` is the design's row between the words and the button, and it is
+ * the way out of the sheet rather than a way on: it opens Google's page in a
+ * browser, and the sheet is still here when that tab is closed. The line under
+ * it says so, since a chevron alone cannot say a press leaves the app.
  *
  * `パスキーで続ける` is the sign-in the header offers, so it takes the same way on
  * (the whole sheet closes first: the passkey prompt is the platform's own, and
@@ -28,6 +51,7 @@ export function PasskeySheet({
   onClose: () => void
 }) {
   const still = usePrefersReducedMotion()
+  const help = useId()
 
   return (
     <div style={{ position: 'absolute', inset: 0, zIndex: 2 }}>
@@ -41,8 +65,8 @@ export function PasskeySheet({
         role="dialog"
         aria-modal="true"
         aria-label="卓を開くには"
-        initial={{ y: still ? 0 : SHEET }}
-        animate={{ y: 0 }}
+        initial={{ y: still ? '0%' : '100%' }}
+        animate={{ y: '0%' }}
         transition={{ duration: still ? 0 : 0.24, ease: [0.2, 0, 0, 1] }}
         style={{
           position: 'absolute',
@@ -79,6 +103,35 @@ export function PasskeySheet({
           この端末にパスキーを作ります。
           <br />
           友達は QR を読み取るだけで入れます。
+        </div>
+        <button
+          type="button"
+          onClick={openPasskeyHelp}
+          aria-describedby={help}
+          style={{
+            marginTop: 24,
+            width: '100%',
+            height: 56,
+            padding: '0 16px 0 18px',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            borderRadius: 28,
+            background: 'var(--bg-700)',
+            fontSize: 14,
+            fontWeight: 500,
+            color: 'var(--muted)',
+          }}
+        >
+          パスキーとは
+          {/* The design's own mark. It says nothing a reader needs read out: the
+              row is a button, and the caption under it says where it goes. */}
+          <span aria-hidden="true" style={{ fontSize: 18, lineHeight: 1 }}>
+            ›
+          </span>
+        </button>
+        <div id={help} style={{ marginTop: 8, fontSize: 12, lineHeight: 1.5, color: 'var(--muted)' }}>
+          ブラウザで Google 安全センターを開きます
         </div>
         <button
           type="button"

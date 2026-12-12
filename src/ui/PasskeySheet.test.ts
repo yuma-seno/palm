@@ -1,7 +1,7 @@
 import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
-import { describe, expect, it } from 'vitest'
-import { PasskeySheet } from './PasskeySheet'
+import { describe, expect, it, vi } from 'vitest'
+import { openPasskeyHelp, PasskeySheet } from './PasskeySheet'
 
 const noop = () => {}
 const markup = renderToStaticMarkup(createElement(PasskeySheet, { onContinue: noop, onClose: noop }))
@@ -30,5 +30,44 @@ describe('the sheet that explains a passkey', () => {
     // backdrop closes it, so a press outside is the same close as あとで.
     expect(markup).toMatch(/role="dialog" aria-modal="true" aria-label="卓を開くには"/)
     expect(markup).toContain('aria-label="閉じる"')
+  })
+})
+
+/**
+ * The design's row between the words and the button: パスキーとは ›. It is not a
+ * way on — it leaves the app for Google's own account of what a passkey is, so
+ * that the sheet carries no description of its own to keep true.
+ */
+describe('the row that explains what a passkey is', () => {
+  it('is a row of the sheet, with the design\'s mark at its right', () => {
+    expect(markup).toContain('パスキーとは')
+    expect(markup).toMatch(/パスキーとは\s*<span aria-hidden="true"[^>]*>\s*›\s*<\/span>/)
+  })
+
+  it('says, under it, that the press leaves for Google\'s page', () => {
+    expect(markup).toContain('ブラウザで Google 安全センターを開きます')
+  })
+
+  it('reads the line under it as its own description', () => {
+    // The caption is outside the button, so a screen reader would otherwise say
+    // only `パスキーとは` and leave out where the press goes.
+    const caption = /aria-describedby="([^"]+)"/.exec(markup)?.[1]
+    expect(caption).toBeDefined()
+    expect(markup).toContain(`id="${caption}"`)
+  })
+
+  it('opens Google\'s page in a tab of the browser\'s own', () => {
+    const open = vi.fn()
+    vi.stubGlobal('window', { open })
+    try {
+      openPasskeyHelp()
+    } finally {
+      vi.unstubAllGlobals()
+    }
+    expect(open).toHaveBeenCalledWith(
+      'https://safety.google/intl/ja_ALL/safety/authentication/passkey/',
+      '_blank',
+      'noopener,noreferrer',
+    )
   })
 })
