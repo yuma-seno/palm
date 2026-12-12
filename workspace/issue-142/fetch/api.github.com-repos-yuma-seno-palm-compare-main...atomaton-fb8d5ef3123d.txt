@@ -1,0 +1,363 @@
+{
+  "url": "https://api.github.com/repos/yuma-seno/palm/compare/main...atomaton/issue-142",
+  "html_url": "https://github.com/yuma-seno/palm/compare/main...atomaton/issue-142",
+  "permalink_url": "https://github.com/yuma-seno/palm/compare/yuma-seno:2b1ad61...yuma-seno:5dc2114",
+  "diff_url": "https://github.com/yuma-seno/palm/compare/main...atomaton/issue-142.diff",
+  "patch_url": "https://github.com/yuma-seno/palm/compare/main...atomaton/issue-142.patch",
+  "base_commit": {
+    "sha": "2b1ad610b4b390fb0d2a39734ac82961d6a422ff",
+    "node_id": "C_kwDOWKToKdoAKDJiMWFkNjEwYjRiMzkwZmIwZDJhMzk3MzRhYzgyOTYxZDZhNDIyZmY",
+    "commit": {
+      "author": {
+        "name": "github-actions[bot]",
+        "email": "41898282+github-actions[bot]@users.noreply.github.com",
+        "date": "2026-12-12T09:43:14Z"
+      },
+      "committer": {
+        "name": "GitHub",
+        "email": "noreply@github.com",
+        "date": "2026-12-12T09:43:14Z"
+      },
+      "message": "Merge pull request #189 from yuma-seno/atomaton/issue-179\n\n部屋コードの QR シートとノッチ余白（designs/144）",
+      "tree": {
+        "sha": "320faa8d7d7c52b1aa82d1eb561ec62896c8e1a7",
+        "url": "https://api.github.com/repos/yuma-seno/palm/git/trees/320faa8d7d7c52b1aa82d1eb561ec62896c8e1a7"
+      },
+      "url": "https://api.github.com/repos/yuma-seno/palm/git/commits/2b1ad610b4b390fb0d2a39734ac82961d6a422ff",
+      "comment_count": 0,
+      "verification": {
+        "verified": true,
+        "reason": "valid",
+        "signature": "-----BEGIN PGP SIGNATURE-----\n\nwsFcBAABCAAQBQJrHRcyCRC1aQ7uu5UhlAAAMkoQAHyBbYaSDoWKic+0ib3jHFZs\nw78FFuV9N1NdhhfwBvsFWwEVRz/bSJJODyYgykijN3ntgOnQZ4UKb82A7xNCAgMP\n9fyzbIrrXzwbaTraNmafVR/uXjQGLWmT2WEpVwItsZwQnXbRAPmZ3yIFqDck3+0w\n6rSRhKWSFgFTBHO4B9vdpQDcgKTATKbOdKFWoQaCRBIHLF/27dXHbVY/Z5xklghL\n//dvzUarPBMi3uX4mJS5hWY/9kRoAOtw45HKlMQUTpZuXfRacjGZzgYn42VXguao\n87MmkEDI8ORNsljBqH36aKN9Wh/LfByGP6Lqs7URQbOAbVptqgqiBsdRwO60OUdH\nd6YicbrZdFvZjIjvMiDeAeMNkNJv6Dtip3NFrNZmGN1N4Uv0A
+gxvdAYY8EPXGHsp\nM1F5mcoaD2sWBxUPuWU9EBhkZNFwo1B93pn3McfrSzfl92fZZPJNQjZWSSO6TAuJ\nN8E7vGg4vTo4zIMSw0GOxYHZ2Lei2j6vB4G9/wp+eYqThisK8bTUDriLQHCAhwI0\nh47TEI9QPIAl445as16sUz8k/55WsiaGwqnwctDcqC5tojMQpQUEbxvjKlFC+j7G\nZr4wlYU64hbh567U/i2l+XIEk8TzE5UGL9JFwo1CwQfZr9s5t1hKGAGBWvC10s/S\nP3SJMuzARzHSLoHElhu1\n=MW7K\n-----END PGP SIGNATURE-----\n",
+        "payload": "tree 320faa8d7d7c52b1aa82d1eb561ec62896c8e1a7\nparent da29942180cabed24675bf15f2f5050a3eba35f8\nparent 6d22afc5b0c0d8642126f320665672649c34ac7f\nauthor github-actions[bot] <41898282+github-actions[bot]@users.noreply.github.com> 1797068594 +0000\ncommitter GitHub <noreply@github.com> 1797068594 +0000\n\nMerge pull request #189 from yuma-seno/atomaton/issue-179\n\n部屋コードの QR シートとノッチ余白（designs/144）",
+        "verified_at": "2026-12-12T09:43:14Z"
+      }
+    },
+    "url": "https://api.github.com/repos/yuma-seno/palm/commits/2b1ad610b4b390fb0d2a39734ac82961d6a422ff",
+    "html_url": "https://github.com/yuma-seno/palm/commit/2b1ad610b4b390fb0d2a39734ac82961d6a422ff",
+    "comments_url": "https://api.github.com/repos/yuma-seno/palm/commits/2b1ad610b4b390fb0d2a39734ac82961d6a422ff/comments",
+    "author": {
+      "login": "github-actions[bot]",
+      "id": 41898282,
+      "node_id": "MDM6Qm90NDE4OTgyODI=",
+      "avatar_url": "https://avatars.githubusercontent.com/in/15368?v=4",
+      "gravatar_id": "",
+      "url": "https://api.github.com/users/github-actions%5Bbot%5D",
+      "html_url": "https://github.com/apps/github-actions",
+      "followers_url": "https://api.github.com/users/github-actions%5Bbot%5D/followers",
+      "following_url": "https://api.github.com/users/github-actions%5Bbot%5D/following{/other_user}",
+      "gists_url": "https://api.github.com/users/github-actions%5Bbot%5D/gists{/gist_id}",
+      "starred_url": "https://api.github.com/users/github-actions%5Bbot%5D/starred{/owner}{/repo}",
+      "subscriptions_url": "https://api.github.com/users/github-actions%5Bbot%5D/subscriptions",
+      "organizations_url": "https://api.github.com/users/github-actions%5Bbot%5D/orgs",
+      "repos_url": "https://api.github.com/users/github-actions%5Bbot%5D/repos",
+      "events_url": "https://api.github.com/users/github-actions%5Bbot%5D/events{/privacy}",
+      "received_events_url": "https://api.github.com/users/github-actions%5Bbot%5D/received_events",
+      "type": "Bot",
+      "user_view_type": "public",
+      "site_admin": false
+    },
+    "committer": {
+      "login": "web-flow",
+      "id": 19864447,
+      "node_id": "MDQ6VXNlcjE5ODY0NDQ3",
+      "avatar_url": "https://avatars.githubusercontent.com/u/19864447?v=4",
+      "gravatar_id": "",
+      "url": "https://api.github.com/users/web-flow",
+      "html_url": "https://github.com/web-flow",
+      "followers_url": "https://api.github.com/users/web-flow/followers",
+      "following_url": "https://api.github.com/users/web-flow/following{/other_user}",
+      "gists_url": "https://api.github.com/users/web-flow/gists{/gist_id}",
+      "starred_url": "https://api.github.com/users/web-flow/starred{/owner}{/repo}",
+      "subscriptions_url": "https://api.github.com/users/web-flow/subscriptions",
+      "organizations_url": "https://api.github.com/users/web-flow/orgs",
+      "repos_url": "https://api.github.com/users/web-flow/repos",
+      "events_url": "https://api.github.com/users/web-flow/events{/privacy}",
+      "received_events_url": "https://api.github.com/users/web-flow/received_events",
+      "type": "User",
+      "user_view_type": "public",
+      "site_admin": false
+    },
+    "parents": [
+      {
+        "sha": "da29942180cabed24675bf15f2f5050a3eba35f8",
+        "url": "https://api.github.com/repos/yuma-seno/palm/commits/da29942180cabed24675bf15f2f5050a3eba35f8",
+        "html_url": "https://github.com/yuma-seno/palm/commit/da29942180cabed24675bf15f2f5050a3eba35f8"
+      },
+      {
+        "sha": "6d22afc5b0c0d8642126f320665672649c34ac7f",
+        "url": "https://api.github.com/repos/yuma-seno/palm/commits/6d22afc5b0c0d8642126f320665672649c34ac7f",
+        "html_url": "https://github.com/yuma-seno/palm/commit/6d22afc5b0c0d8642126f320665672649c34ac7f"
+      }
+    ]
+  },
+  "merge_base_commit": {
+    "sha": "2b1ad610b4b390fb0d2a39734ac82961d6a422ff",
+    "node_id": "C_kwDOWKToKdoAKDJiMWFkNjEwYjRiMzkwZmIwZDJhMzk3MzRhYzgyOTYxZDZhNDIyZmY",
+    "commit": {
+      "author": {
+        "name": "github-actions[bot]",
+        "email": "41898282+github-actions[bot]@users.noreply.github.com",
+        "date": "2026-12-12T09:43:14Z"
+      },
+      "committer": {
+        "name": "GitHub",
+        "email": "noreply@github.com",
+        "date": "2026-12-12T09:43:14Z"
+      },
+      "message": "Merge pull request #189 from yuma-seno/atomaton/issue-179\n\n部屋コードの QR シートとノッチ余白（designs/144）",
+      "tree": {
+        "sha": "320faa8d7d7c52b1aa82d1eb561ec62896c8e1a7",
+        "url": "https://api.github.com/repos/yuma-seno/palm/git/trees/320faa8d7d7c52b1aa82d1eb561ec62896c8e1a7"
+      },
+      "url": "https://api.github.com/repos/yuma-seno/palm/git/commits/2b1ad610b4b390fb0d2a39734ac82961d6a422ff",
+      "comment_count": 0,
+      "verification": {
+        "verified": true,
+        "reason": "valid",
+        "signature": "-----BEGIN PGP SIGNATURE-----\n\nwsFcBAABCAAQBQJrHRcyCRC1aQ7uu5UhlAAAMkoQAHyBbYaSDoWKic+0ib3jHFZs\nw78FFuV9N1NdhhfwBvsFWwEVRz/bSJJODyYgykijN3ntgOnQZ4UKb82A7xNCAgMP\n9fyzbIrrXzwbaTraNmafVR/uXjQGLWmT2WEpVwItsZwQnXbRAPmZ3yIFqDck3+0w\n6rSRhKWSFgFTBHO4B9vdpQDcgKTATKbOdKFWoQaCRBIHLF/27dXHbVY/Z5xklghL\n//dvzUarPBMi3uX4mJS5hWY/9kRoAOtw45HKlMQUTpZuXfRacjGZzgYn42VXguao\n87MmkEDI8ORNsljBqH36aKN9Wh/LfByGP6Lqs7URQbOAbVptqgqiBsdRwO60OUdH\nd6YicbrZdFvZjIjvMiDeAeMNkNJv6Dtip3NFrNZmGN1N4Uv0A
+gxvdAYY8EPXGHsp\nM1F5mcoaD2sWBxUPuWU9EBhkZNFwo1B93pn3McfrSzfl92fZZPJNQjZWSSO6TAuJ\nN8E7vGg4vTo4zIMSw0GOxYHZ2Lei2j6vB4G9/wp+eYqThisK8bTUDriLQHCAhwI0\nh47TEI9QPIAl445as16sUz8k/55WsiaGwqnwctDcqC5tojMQpQUEbxvjKlFC+j7G\nZr4wlYU64hbh567U/i2l+XIEk8TzE5UGL9JFwo1CwQfZr9s5t1hKGAGBWvC10s/S\nP3SJMuzARzHSLoHElhu1\n=MW7K\n-----END PGP SIGNATURE-----\n",
+        "payload": "tree 320faa8d7d7c52b1aa82d1eb561ec62896c8e1a7\nparent da29942180cabed24675bf15f2f5050a3eba35f8\nparent 6d22afc5b0c0d8642126f320665672649c34ac7f\nauthor github-actions[bot] <41898282+github-actions[bot]@users.noreply.github.com> 1797068594 +0000\ncommitter GitHub <noreply@github.com> 1797068594 +0000\n\nMerge pull request #189 from yuma-seno/atomaton/issue-179\n\n部屋コードの QR シートとノッチ余白（designs/144）",
+        "verified_at": "2026-12-12T09:43:14Z"
+      }
+    },
+    "url": "https://api.github.com/repos/yuma-seno/palm/commits/2b1ad610b4b390fb0d2a39734ac82961d6a422ff",
+    "html_url": "https://github.com/yuma-seno/palm/commit/2b1ad610b4b390fb0d2a39734ac82961d6a422ff",
+    "comments_url": "https://api.github.com/repos/yuma-seno/palm/commits/2b1ad610b4b390fb0d2a39734ac82961d6a422ff/comments",
+    "author": {
+      "login": "github-actions[bot]",
+      "id": 41898282,
+      "node_id": "MDM6Qm90NDE4OTgyODI=",
+      "avatar_url": "https://avatars.githubusercontent.com/in/15368?v=4",
+      "gravatar_id": "",
+      "url": "https://api.github.com/users/github-actions%5Bbot%5D",
+      "html_url": "https://github.com/apps/github-actions",
+      "followers_url": "https://api.github.com/users/github-actions%5Bbot%5D/followers",
+      "following_url": "https://api.github.com/users/github-actions%5Bbot%5D/following{/other_user}",
+      "gists_url": "https://api.github.com/users/github-actions%5Bbot%5D/gists{/gist_id}",
+      "starred_url": "https://api.github.com/users/github-actions%5Bbot%5D/starred{/owner}{/repo}",
+      "subscriptions_url": "https://api.github.com/users/github-actions%5Bbot%5D/subscriptions",
+      "organizations_url": "https://api.github.com/users/github-actions%5Bbot%5D/orgs",
+      "repos_url": "https://api.github.com/users/github-actions%5Bbot%5D/repos",
+      "events_url": "https://api.github.com/users/github-actions%5Bbot%5D/events{/privacy}",
+      "received_events_url": "https://api.github.com/users/github-actions%5Bbot%5D/received_events",
+      "type": "Bot",
+      "user_view_type": "public",
+      "site_admin": false
+    },
+    "committer": {
+      "login": "web-flow",
+      "id": 19864447,
+      "node_id": "MDQ6VXNlcjE5ODY0NDQ3",
+      "avatar_url": "https://avatars.githubusercontent.com/u/19864447?v=4",
+      "gravatar_id": "",
+      "url": "https://api.github.com/users/web-flow",
+      "html_url": "https://github.com/web-flow",
+      "followers_url": "https://api.github.com/users/web-flow/followers",
+      "following_url": "https://api.github.com/users/web-flow/following{/other_user}",
+      "gists_url": "https://api.github.com/users/web-flow/gists{/gist_id}",
+      "starred_url": "https://api.github.com/users/web-flow/starred{/owner}{/repo}",
+      "subscriptions_url": "https://api.github.com/users/web-flow/subscriptions",
+      "organizations_url": "https://api.github.com/users/web-flow/orgs",
+      "repos_url": "https://api.github.com/users/web-flow/repos",
+      "events_url": "https://api.github.com/users/web-flow/events{/privacy}",
+      "received_events_url": "https://api.github.com/users/web-flow/received_events",
+      "type": "User",
+      "user_view_type": "public",
+      "site_admin": false
+    },
+    "parents": [
+      {
+        "sha": "da29942180cabed24675bf15f2f5050a3eba35f8",
+        "url": "https://api.github.com/repos/yuma-seno/palm/commits/da29942180cabed24675bf15f2f5050a3eba35f8",
+        "html_url": "https://github.com/yuma-seno/palm/commit/da29942180cabed24675bf15f2f5050a3eba35f8"
+      },
+      {
+        "sha": "6d22afc5b0c0d8642126f320665672649c34ac7f",
+        "url": "https://api.github.com/repos/yuma-seno/palm/commits/6d22afc5b0c0d8642126f320665672649c34ac7f",
+        "html_url": "https://github.com/yuma-seno/palm/commit/6d22afc5b0c0d8642126f320665672649c34ac7f"
+      }
+    ]
+  },
+  "status": "ahead",
+  "ahead_by": 2,
+  "behind_by": 0,
+  "total_commits": 2,
+  "commits": [
+    {
+      "sha": "81c40eab8c6d95c58ba649f521eb0056a141cb6e",
+      "node_id": "C_kwDOWKToKdoAKDgxYzQwZWFiOGM2ZDk1YzU4YmE2NDlmNTIxZWIwMDU2YTE0MWNiNmU",
+      "commit": {
+        "author": {
+          "name": "atomaton-engineer",
+          "email": "atomaton-engineer@users.noreply.github.com",
+          "date": "2026-12-12T09:52:23Z"
+        },
+        "committer": {
+          "name": "atomaton-engineer",
+          "email": "atomaton-engineer@users.noreply.github.com",
+          "date": "2026-12-12T09:52:23Z"
+        },
+        "message": "Show the pot above the board band of a dealerless table (designs/142 §4)\n\nA room with no dealer draws the board on every player's phone, and nothing\non those screens showed the pot: the dealer's screen does, and such a room\nhas no dealer's screen. A call and a raise are both sized against the pot,\nso it was a number the player could not read before acting.\n\nThe band now carries it — label ポット at the design's 300 baseline, the\namount at 28px in 朱 on 332, the cards move
+d down to 346 (was 330). The\npot is also what names the band, so the ボード label is gone. The cards'\nx, width and gap are unchanged, and a room with a dealer still draws no\nband at all.\n\ndesigns/142 §4; the label and the value are placed at their baselines less\ntheir cap (8 at 11px, 20.4 at 28), the way the rest of the screen trims.",
+        "tree": {
+          "sha": "88bd2066f774ef50971599335c83461fd46d74ab",
+          "url": "https://api.github.com/repos/yuma-seno/palm/git/trees/88bd2066f774ef50971599335c83461fd46d74ab"
+        },
+        "url": "https://api.github.com/repos/yuma-seno/palm/git/commits/81c40eab8c6d95c58ba649f521eb0056a141cb6e",
+        "comment_count": 0,
+        "verification": {
+          "verified": false,
+          "reason": "unsigned",
+          "signature": null,
+          "payload": null,
+          "verified_at": null
+        }
+      },
+      "url": "https://api.github.com/repos/yuma-seno/palm/commits/81c40eab8c6d95c58ba649f521eb0056a141cb6e",
+      "html_url": "https://github.com/yuma-seno/palm/commit/81c40eab8c6d95c58ba649f521eb0056a141cb6e",
+      "comments_url": "https://api.github.com/repos/yuma-seno/palm/commits/81c40eab8c6d95c58ba649f521eb0056a141cb6e/comments",
+      "author": null,
+      "committer": null,
+      "parents": [
+        {
+          "sha": "2b1ad610b4b390fb0d2a39734ac82961d6a422ff",
+          "url": "https://api.github.com/repos/yuma-seno/palm/commits/2b1ad610b4b390fb0d2a39734ac82961d6a422ff",
+          "html_url": "https://github.com/yuma-seno/palm/commit/2b1ad610b4b390fb0d2a39734ac82961d6a422ff"
+        }
+      ]
+    },
+    {
+      "sha": "5dc2114df13687cab26998eb0f60ed5fe9544fb2",
+      "node_id": "C_kwDOWKToKdoAKDVkYzIxMTRkZjEzNjg3Y2FiMjY5OThlYjBmNjBlZDVmZTk1NDRmYjI",
+      "commit": {
+        "author": {
+          "name": "github-actions[bot]",
+          "email": "41898282+github-actions[bot]@users.noreply.github.com",
+          "date": "2026-12-12T09:57:57Z"
+        },
+        "committer": {
+          "name": "GitHub",
+          "email": "noreply@github.com",
+          "date": "2026-12-12T09:57:57Z"
+        },
+        "message": "Merge pull request #190 from yuma-seno/atomaton/issue-144\n\nディーラーなしのボード帯にポットを出す（designs/142 §4）",
+        "tree": {
+          "sha": "88bd2066f774ef50971599335c83461fd46d74ab",
+          "url": "https://api.github.com/repos/yuma-seno/palm/git/trees/88bd2066f774ef50971599335c83461fd46d74ab"
+        },
+        "url": "https://api.github.com/repos/yuma-seno/palm/git/commits/5dc2114df13687cab26998eb0f60ed5fe9544fb2",
+        "comment_count": 0,
+        "verification": {
+          "verified": true,
+          "reason": "valid",
+          "signature": "-----BEGIN PGP SIGNATURE-----\n\nwsFcBAABCAAQBQJrHRqlCRC1aQ7uu5UhlAAAZGcQAKLg7CHvL87HPd0XDkUIaaNp\n6xq2nzdjTKhIPWRjAu9zqNc1xUgWVeZCNQ+B/JaeavxJH8so3kEM4Po9O5Hk0wod\nHEtQpWMJhdFPGBYMTN76oOHJ0ENba3kaoLJeEI87OIn8JCMbZCBo79hHLjJcGy+B\nYA7lRb2x8RNSjUF8PsMNtL37jcCgpNp6U8Z/T7NicCoy3KSD92IgTheSNDC2SBYG\n5Ec3heGOfwbiPWOwXMjBlGPN8fyxoZ1j/GM3q1uHUGjmTomnPuKKr0//OABI7fic\nGmWGsItQ000fRSJvF/2S3DTzpvBLbWl8hJNw0mqLAsK/67SbO2uD8lg97B3mK+aB\n6805rsrlkDhWwJOzxgxAzpJuQR7ztP0wLmJn7QEmbqWxkeE
+OIk5CHBLxD97xKQ83\nZ3fztOa32EVHDq1C7qNwxmaLXCP8ArTTlnroWWrBVODiaRoxT29JeTUI19VVS3Ez\nOARmJDywxBSYaxRr0h8eM4/rJQY+hxlpqfN2r/fJNKLDbW7DZ7zBUn4uhKviMdzP\nrOl322EOjmG0j1ONdyfyalglDrwTCb3flfDTfV+RNtUoqKNlwAQQx4+t7JrLqlKL\nhzonvmTPh5DZUjXjb2p+z8pEuO16C1sF7gSgKRjnrvBtu4C2JjkY7gPbJkKYsJ/Z\nOird3QlUi+FB0Z3PONEM\n=FRud\n-----END PGP SIGNATURE-----\n",
+          "payload": "tree 88bd2066f774ef50971599335c83461fd46d74ab\nparent 2b1ad610b4b390fb0d2a39734ac82961d6a422ff\nparent 81c40eab8c6d95c58ba649f521eb0056a141cb6e\nauthor github-actions[bot] <41898282+github-actions[bot]@users.noreply.github.com> 1797069477 +0000\ncommitter GitHub <noreply@github.com> 1797069477 +0000\n\nMerge pull request #190 from yuma-seno/atomaton/issue-144\n\nディーラーなしのボード帯にポットを出す（designs/142 §4）",
+          "verified_at": "2026-12-12T09:57:57Z"
+        }
+      },
+      "url": "https://api.github.com/repos/yuma-seno/palm/commits/5dc2114df13687cab26998eb0f60ed5fe9544fb2",
+      "html_url": "https://github.com/yuma-seno/palm/commit/5dc2114df13687cab26998eb0f60ed5fe9544fb2",
+      "comments_url": "https://api.github.com/repos/yuma-seno/palm/commits/5dc2114df13687cab26998eb0f60ed5fe9544fb2/comments",
+      "author": {
+        "login": "github-actions[bot]",
+        "id": 41898282,
+        "node_id": "MDM6Qm90NDE4OTgyODI=",
+        "avatar_url": "https://avatars.githubusercontent.com/in/15368?v=4",
+        "gravatar_id": "",
+        "url": "https://api.github.com/users/github-actions%5Bbot%5D",
+        "html_url": "https://github.com/apps/github-actions",
+        "followers_url": "https://api.github.com/users/github-actions%5Bbot%5D/followers",
+        "following_url": "https://api.github.com/users/github-actions%5Bbot%5D/following{/other_user}",
+        "gists_url": "https://api.github.com/users/github-actions%5Bbot%5D/gists{/gist_id}",
+        "starred_url": "https://api.github.com/users/github-actions%5Bbot%5D/starred{/owner}{/repo}",
+        "subscriptions_url": "https://api.github.com/users/github-actions%5Bbot%5D/subscriptions",
+        "organizations_url": "https://api.github.com/users/github-actions%5Bbot%5D/orgs",
+        "repos_url": "https://api.github.com/users/github-actions%5Bbot%5D/repos",
+        "events_url": "https://api.github.com/users/github-actions%5Bbot%5D/events{/privacy}",
+        "received_events_url": "https://api.github.com/users/github-actions%5Bbot%5D/received_events",
+        "type": "Bot",
+        "user_view_type": "public",
+        "site_admin": false
+      },
+      "committer": {
+        "login": "web-flow",
+        "id": 19864447,
+        "node_id": "MDQ6VXNlcjE5ODY0NDQ3",
+        "avatar_url": "https://avatars.githubusercontent.com/u/19864447?v=4",
+        "gravatar_id": "",
+        "url": "https://api.github.com/users/web-flow",
+        "html_url": "https://github.com/web-flow",
+        "followers_url": "https://api.github.com/users/web-flow/followers",
+        "following_url": "https://api.github.com/users/web-flow/following{/other_user}",
+        "gists_url": "https://api.github.com/users/web-flow/gists{/gist_id}",
+        "starred_url": "https://api.github.com/users/web-flow/starred{/owner}{/repo}",
+        "subscriptions_url": "https://api.github.com/users/web-flow/subscriptions",
+        "organizations_url": "https://api.github.com/users/web-flow/orgs",
+        "repos_url": "https://api.github.com/users/web-flow/repos",
+        "events_url": "https://api.github.com/users/web-flow/events{/privacy}",
+        "received_events_url": "https://api.github.com/users/web-flow/received_events",
+        "type": "User",
+        "user_view_type": "public",
+        "site_admin": false
+      },
+      "parents": [
+        {
+          "sha": "2b1ad610b4b390fb0d2a39734ac82961d6a422ff",
+          "url": "https://api.github.com/repos/yuma-seno/palm/commits/2b1ad610b4b390fb0d2a39734ac82961d6a422ff",
+          "html_url": "https://github.com/yuma-seno/palm/commit/2b1ad610b4b390fb0d2a39734ac82961d6a422ff"
+        },
+        {
+          "sha": "81c40eab8c6d95c58ba649f521eb0056a141cb6e",
+          "url": "https://api.github.com/repos/yuma-seno/palm/commits/81c40eab8c6d95c58ba649f521eb0056a141cb6e",
+          "html_url": "https://github.com/yuma-seno/palm/commit/81c40eab8c6d95c58ba649f521eb0056a141cb6e"
+        }
+      ]
+    }
+  ],
+  "files": [
+    {
+      "sha": "191330ea883fa4140e80bf11be95346b01c69463",
+      "filename": "src/screens/Table.test.ts",
+      "status": "modified",
+      "additions": 34,
+      "deletions": 13,
+      "changes": 47,
+      "blob_url": "https://github.com/yuma-seno/palm/blob/5dc2114df13687cab26998eb0f60ed5fe9544fb2/src%2Fscreens%2FTable.test.ts",
+      "raw_url": "https://github.com/yuma-seno/palm/raw/5dc2114df13687cab26998eb0f60ed5fe9544fb2/src%2Fscreens%2FTable.test.ts",
+      "contents_url": "https://api.github.com/repos/yuma-seno/palm/contents/src%2Fscreens%2FTable.test.ts?ref=5dc2114df13687cab26998eb0f60ed5fe9544fb2",
+      "patch": "@@ -294,25 +294,30 @@ describe('the board a dealerless room deals to every phone', () => {\n     isTurn: true,\n   }\n   /** One slot of the band, card or dashed: five of these are the row. */\n-  const slot = 'calc(100% / 844 * 330)'\n+  const slot = 'calc(100% / 844 * 346)'\n+  /** The pot's label and its value, from the design's 300 and 332 baselines. */\n+  const potLabel = 'calc(100% / 844 * 292)'\n+  const potValue = 'calc(100% / 844 * 311.6)'\n \n   it('takes the five slot
+s before the flop, so the row never moves as the streets come', () => {\n     // designs/142 §2: an empty board is five dashed slots, not nothing — the\n-    // cards are dealt into the boxes they will be read in.\n+    // cards are dealt into the boxes they will be read in. §4 puts the pot above\n+    // them, and the pot is the band's name, so there is no second label.\n     const markup = html(dealt)\n     expect(times(markup, slot)).toBe(5)\n     expect(times(markup, '1px dashed')).toBe(5)\n
+-    expect(markup).toContain('ボード')\n+    expect(markup).toContain('ポット')\n+    expect(markup).toContain(potLabel)\n+    expect(markup).not.toContain('ボード')\n   })\n \n   it('shows the cards that have been opened, in the design’s band', () => {\n-    // Flop: three faces at y330 and the two slots still to come, dashed. The\n-    // band is the room between the numbers and the row of actions, and the label\n-    // above it is the design's 322 baseline trimmed to its cap (11px).\n+    // Flop: t
+hree faces at y346 and the two slots still to come, dashed. The\n+    // band is the room between the numbers and the row of actions, and the cards\n+    // start below the pot rather than at the design's old 330.\n     const markup = html(flop)\n     expect(times(markup, slot)).toBe(5)\n     expect(times(markup, '1px dashed')).toBe(2)\n-    expect(markup).toContain('calc(100% / 844 * 314)')\n     // The row is 62-wide cards eight apart from the 24 margin: the second slot\n     // starts at 94 a
+nd the last ends flush with the right margin at 366.\n     expect(markup).toContain('left:calc(100% / 390 * 94)')\n@@ -321,21 +326,37 @@ describe('the board a dealerless room deals to every phone', () => {\n     expect(times(markup, 'width:62px')).toBe(2)\n   })\n \n+  it('writes the pot in 朱 above the board, because a call is priced against it', () => {\n+    // A room with no dealer has no screen that draws the pot, and the call and\n+    // the raise are both sized against it: it sits on the 
+band, under the words\n+    // that name it and over the cards that were dealt into it.\n+    const markup = html({ ...flop, pot: 1250 })\n+    expect(markup).toContain(potValue)\n+    expect(markup).toContain('font-size:28px')\n+    expect(markup).toContain('1,250')\n+    expect(markup.indexOf('ポット')).toBeLessThan(markup.indexOf('1,250'))\n+    expect(markup.indexOf('1,250')).toBeLessThan(markup.indexOf(slot))\n+  })\n+\n   it('draws no band at all in a room with a dealer', () => {\n-    // The
+ dealer's screen is the board in that room (designs/142 §1): a second\n-    // copy on every player's phone would be the same cards twice.\n+    // The dealer's screen is the board in that room (designs/142 §1), and the\n+    // pot it draws there is the same one: a second copy on every player's phone\n+    // would be the same cards and the same chips twice.\n     const markup = html({ ...flop, hasDealer: true })\n     expect(times(markup, slot)).toBe(0)\n-    expect(markup).not.toContain('ボード'
+)\n+    expect(markup).not.toContain('ポット')\n   })\n \n   it('stays lit while the cards are lifted, because the odds are counted on it', () => {\n     // designs/142 §3: the veil goes back over the felt and takes the numbers,\n     // the buttons and the badge with it, but the board is what the two cards in\n-    // hand are read against. In a screen of absolutely placed parts it is the\n-    // document order that decides which of them the veil covers.\n+    // hand are read against — and the p
+ot is what the raise is sized against. In\n+    // a screen of absolutely placed parts it is the document order that decides\n+    // which of them the veil covers.\n     const markup = html(flop, { peek: true })\n-    expect(markup.indexOf('ボード')).toBeGreaterThan(markup.indexOf('class=\"layer\"'))\n+    const veil = markup.indexOf('class=\"layer\"')\n+    expect(markup.indexOf('ポット')).toBeGreaterThan(veil)\n+    expect(markup.indexOf(slot)).toBeGreaterThan(veil)\n   })\n \n   it('takes the way 
+out with it, in the design’s 120ms', () => {"
+    },
+    {
+      "sha": "cd637c7cd19e1cb522a2f8b7ce76f4ba4e21114a",
+      "filename": "src/screens/Table.tsx",
+      "status": "modified",
+      "additions": 44,
+      "deletions": 15,
+      "changes": 59,
+      "blob_url": "https://github.com/yuma-seno/palm/blob/5dc2114df13687cab26998eb0f60ed5fe9544fb2/src%2Fscreens%2FTable.tsx",
+      "raw_url": "https://github.com/yuma-seno/palm/raw/5dc2114df13687cab26998eb0f60ed5fe9544fb2/src%2Fscreens%2FTable.tsx",
+      "contents_url": "https://api.github.com/repos/yuma-seno/palm/contents/src%2Fscreens%2FTable.tsx?ref=5dc2114df13687cab26998eb0f60ed5fe9544fb2",
+      "patch": "@@ -27,13 +27,20 @@ const ACTIONS = { left: 24, top: 470, gap: { three: 9, two: 12 } }\n const TURN = { top: 85.5 }\n \n /**\n- * The board band of a room with no dealer (designs/142): five 62-wide slots,\n- * eight apart from the 24 margin, in the room between the numbers and the row of\n- * actions. The design gives the label's baseline at 322 and the cards at 330; a\n- * cap is trimmed to its baseline rather than to its box, so the label is placed\n- * at 322 less the 11px cap
+ that ends on it.\n+ * The board band of a room with no dealer (designs/142 §4): the pot, then five\n+ * 62-wide slots eight apart from the 24 margin, in the room between the numbers\n+ * and the row of actions.\n+ *\n+ * The pot is here because nothing else in such a room shows it: the dealer's\n+ * screen does, and a room without one has no such screen, so a call and a raise\n+ * would both be sized against a figure nobody can read. It also names the band —\n+ * a second word over the cards sa
+ys nothing the pot has not already said.\n+ *\n+ * The design gives the pot's label its baseline at 300 and its value at 332, and\n+ * the cards at 346. A cap is trimmed to its baseline rather than to its box, so\n+ * each line is placed at its baseline less its cap: 8 at 11px, 20.4 at 28.\n  */\n-const BOARD = { left: 24, width: 62, gap: 8, top: 330, label: 314 }\n+const BOARD = { left: 24, width: 62, gap: 8, top: 346, potLabel: 292, potValue: 311.6, potSize: 28 }\n \n /**\n  * 05, 06 and 08 — 
+the table (designs/111, palm-table).\n@@ -287,30 +294,52 @@ export function Table({\n           buttons, the badge. Only the hand and its odds stay lit. */}\n       {peeking && <div className=\"layer\" style={{ background: 'rgba(7, 7, 8, 0.55)' }} />}\n \n-      {/* A room with no dealer deals the board to every phone in it (designs/142):\n-          the same five slots the dealer's screen draws, between the numbers above\n-          and the row of actions below. A room with a dealer keeps its b
+oard on\n-          that screen, so this one draws no band at all rather than a second copy\n-          of the cards the table already has in front of it.\n+      {/* A room with no dealer deals the board to every phone in it (designs/142\n+          §4): the pot, then the same five slots the dealer's screen draws,\n+          between the numbers above and the row of actions below. A room with a\n+          dealer keeps its board on that screen, so this one draws no band at all\n+          rathe
+r than a second copy of the cards the table already has in front\n+          of it — and its pot stays there too, where the whole table reads it.\n \n           It comes after the veil on purpose: the lifted cards are read against\n           these, and the odds beside them are counted on these, so a board left\n-          under the veil would leave the numbers without their grounds. */}\n+          under the veil would leave the numbers without their grounds. The pot\n+          is the other ha
+lf of that count and stays lit with them. */}\n       {!state.hasDealer && (\n         <>\n           <span\n             className=\"cap\"\n             style={{\n               position: 'absolute',\n-              left: x(BOARD.left),\n-              top: y(BOARD.label),\n+              left: 0,\n+              right: 0,\n+              top: y(BOARD.potLabel),\n+              textAlign: 'center',\n               fontSize: 11,\n               fontWeight: 500,\n               letterSpacing: '0.
+12em',\n               color: 'var(--muted)',\n             }}\n           >\n-            ボード\n+            ポット\n+          </span>\n+          {/* 朱, as the bet above is: this is chips that have gone in. It is the\n+              size of a caption next to a 132 bet, so the two numbers that turn a\n+              hand never read as one. */}\n+          <span\n+            className=\"num cap\"\n+            style={{\n+              position: 'absolute',\n+              left: 0,\n+              
+right: 0,\n+              top: y(BOARD.potValue),\n+              textAlign: 'center',\n+              fontSize: BOARD.potSize,\n+              lineHeight: 1,\n+              color: 'var(--acc)',\n+            }}\n+          >\n+            {formatAmount(state.pot)}\n           </span>\n           <Board\n             cards={state.community}"
+    }
+  ]
+}

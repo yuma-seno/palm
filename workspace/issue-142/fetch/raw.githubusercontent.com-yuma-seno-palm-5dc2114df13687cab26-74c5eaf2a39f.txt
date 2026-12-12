@@ -1,0 +1,385 @@
+import { createElement } from 'react'
+import { renderToStaticMarkup } from 'react-dom/server'
+import { describe, expect, it } from 'vitest'
+import { Table } from './Table'
+import type { TableState } from '../game'
+
+/**
+ * The table a hand starts on, for one seat: the state the room sends once the
+ * ante and the blinds have been posted and two cards dealt (issue #123).
+ */
+const dealt: TableState = {
+  roomId: '7QF2',
+  phase: 'preflop',
+  seat: 3,
+  seats: 10,
+  taken: [false, false, false, true, false, false, false, false, false, false],
+  hasDealer: false,
+  dealer: null,
+  holeCards: [
+    { rank: 14, suit: 'h' },
+    { rank: 13, suit: 's' },
+  ],
+  community: [],
+  stack: 1000,
+  // The big blind's own bet: the ante it paid first is in the pot, not here.
+  bet: 5,
+  pot: 12,
+  currentBet: 5,
+  isTurn: false,
+  toAct: 5,
+  callAmount: 0,
+  minBet: 10,
+  smallBlind: 2,
+  bigBlind: 5,
+  ante: 5,
+  post: 'big',
+  actionResult: null,
+  handName: null,
+  delta: 0,
+  away: false,
+  waitingForBigBlind: false,
+  canAway: true,
+  moveTo: null,
+}
+
+const html = (state: TableState, props: Record<string, unknown> = {}) =>
+  renderToStaticMarkup(
+    createElement(Table, {
+      state,
+      ...props,
+      onAction: () => undefined,
+      onAway: () => undefined,
+      onMove: () => undefined,
+      onDealerMove: () => undefined,
+      ...props,
+    }),
+  )
+
+const times = (markup: string, needle: string) => markup.split(needle).length - 1
+
+/** The opening tag that carries `needle`, as the browser would receive it. */
+function tagFor(markup: string, needle: string): string {
+  const at = markup.indexOf(needle)
+  return markup.slice(markup.lastIndexOf('<', at), markup.indexOf('>', at) + 1)
+}
+
+describe('the hand being dealt on the table', () => {
+  it('shows the blind this seat posted, with the ante kept out of it', () => {
+    // palm-motion, strip A: アンティ 5 は BB の数字に足さずポットへ. The number
+    // beside the badge is the bet, so the big blind reads 5 and not 10.
+    const markup = html(dealt)
+    expect(markup).toContain('>BB 5<')
+    expect(markup).toContain('>5<')
+    expect(markup).not.toContain('>10<')
+  })
+
+  it('brings the blind forward, and the big blind lands after the small one', () => {
+    // Both the badge and the number it sits beside travel, 80ms each.
+    expect(times(html(dealt), 'animation-name:blind')).toBe(2)
+    expect(times(html(dealt), 'animation-delay:80ms')).toBe(2)
+    expect(times(html({ ...dealt, post: 'small', bet: 2 }), 'animation-name:blind')).toBe(2)
+    expect(times(html({ ...dealt, post: 'small', bet: 2 }), 'animation-delay:0ms')).toBe(2)
+    // The button is a marker, not chips: it is simply on its seat.
+    expect(times(html({ ...dealt, post: 'button' }), 'animation-name:blind')).toBe(0)
+  })
+
+  it('deals both cards from the middle of the table, one after the other', () => {
+    // 120ms a card, the second leaving 60ms after the first, and the pair
+    // waiting for the blinds' 240ms beat to finish before either moves.
+    const markup = html(dealt)
+    expect(times(markup, 'animation-name:deal')).toBe(2)
+    expect(times(markup, 'animation-duration:120ms')).toBe(2)
+    expect(times(markup, '--deal-from:calc(100dvh / 844 * -286)')).toBe(2)
+    expect(times(markup, 'animation-delay:240ms')).toBe(1)
+    expect(times(markup, 'animation-delay:300ms')).toBe(1)
+  })
+
+  it('turns a face over about the card’s top edge', () => {
+    // The card is face down on the first paint, and the face is waiting edge-on
+    // for the back to fold away (palm-motion, strip C).
+    const markup = html(dealt)
+    expect(times(markup, 'transform-origin:top')).toBe(4)
+    expect(times(markup, 'transform:rotateX(90deg)')).toBe(2)
+    // With no thumb on it the turn is a back-to-face one, so it is the back that
+    // waits its half: 80ms to fold the face away, then 80ms for the back.
+    expect(times(markup, 'transition:transform 80ms var(--ease-out) 0ms')).toBe(2)
+    expect(times(markup, 'transition:transform 80ms var(--ease-out) 80ms')).toBe(2)
+  })
+})
+
+/**
+ * The two controls designs/134 moves and adds: the seat number becomes the way
+ * into the move sheet, and 離席 sits at the right end of the badge row with four
+ * states of its own.
+ */
+describe('the seat button', () => {
+  it('is the seat this device holds, 30 tall on the top line’s right end', () => {
+    // 〔4番 ⌄〕 at the position the plain number used to have (designs/134,
+    // palm-away-states): right 24, 30 tall, fully rounded, with the chevron
+    // drawn rather than typed.
+    const chip = tagFor(html(dealt), 'aria-label="4番から席を移動"')
+    expect(chip).toContain('right:calc(100% / 390 * 24)')
+    expect(chip).toContain('top:calc(100% / 844 * 33)')
+    expect(chip).toContain('height:30px')
+    expect(chip).toContain('border-radius:15px')
+  })
+
+  it('says where the seat is going without moving the number it holds', () => {
+    // 〔4番 → 7番〕 while the request waits: which seat this is stays the room's
+    // to move, and it does not move until the deal does.
+    const waiting = html({ ...dealt, moveTo: 6 })
+    expect(waiting).toContain('>4番<')
+    expect(waiting).toContain('>7番<')
+    // The arrow is a path, not a glyph: no font on the phone can decide whether
+    // the screen has one.
+    expect(waiting).toContain('M0.75 4H12.25M8.5 1 11.5 4 8.5 7')
+  })
+
+  it('is not drawn as a change of seat when no move is waiting', () => {
+    expect(html(dealt)).not.toContain('M0.75 4H12.25M8.5 1 11.5 4 8.5 7')
+  })
+})
+
+describe('the away button', () => {
+  it('sits at the right end of the badge row', () => {
+    const button = tagFor(html(dealt), 'top:calc(100% / 844 * 74)')
+    expect(button).toContain('right:calc(100% / 390 * 24)')
+    expect(button).toContain('height:36px')
+    expect(button).toContain('border-radius:18px')
+  })
+
+  it('is pressable while this seat holds no hand', () => {
+    const button = tagFor(html({ ...dealt, canAway: true, isTurn: false }), 'top:calc(100% / 844 * 74)')
+    expect(button).toContain('opacity:1')
+    expect(button).not.toContain('disabled')
+  })
+
+  it('drops to 40% while this seat holds a hand', () => {
+    // The room refuses a step away from a hand, so the button says so before it
+    // is pressed rather than after.
+    const button = tagFor(html({ ...dealt, canAway: false }), 'top:calc(100% / 844 * 74)')
+    expect(button).toContain('opacity:0.4')
+    expect(button).toContain('disabled')
+  })
+
+  it('says 復席 for a seat that stepped away, and is pressable again', () => {
+    const away = html({ ...dealt, away: true, canAway: false })
+    expect(away).toContain('>復席<')
+    const button = tagFor(away, 'top:calc(100% / 844 * 74)')
+    expect(button).toContain('opacity:1')
+    expect(button).toContain('font-weight:600')
+  })
+
+  it('leaves the screen while the cards are lifted', () => {
+    // designs/134, palm-table-peek: the peeked screen carries no away button, so
+    // what is under the thumb is the cards and nothing else. It fades rather
+    // than vanishing, which is why it is drawn at 0.
+    const peeking = html(dealt, { peek: true })
+    const button = tagFor(peeking, 'top:calc(100% / 844 * 74)')
+    expect(button).toContain('opacity:0')
+    expect(button).toContain('pointer-events:none')
+  })
+})
+
+describe('the word for whose turn it is', () => {
+  it('says BB待ち for a seat that is back and waiting for the big blind', () => {
+    expect(html({ ...dealt, waitingForBigBlind: true, toAct: 5 })).toContain('>BB待ち<')
+    // It outranks the seat that is to act: the wait is this seat's own news.
+    expect(html({ ...dealt, waitingForBigBlind: true, toAct: 5 })).not.toContain('>6番の番<')
+  })
+})
+
+describe('a move the deal dropped', () => {
+  it('is said in a line of its own above the bet', () => {
+    expect(html(dealt, { notice: '7番は埋まりました' })).toContain('7番は埋まりました')
+    expect(html(dealt)).not.toContain('埋まりました')
+  })
+})
+
+describe('a seat that is not to act', () => {
+  const waiting = { ...dealt, isTurn: false, toAct: 3 }
+
+  it('is offered no action at all, rather than a hand of dead buttons', () => {
+    // designs/111, rule 15: the row is not dimmed, it is not there. The place it
+    // would take is kept, so nothing above or below it moves.
+    const markup = html(waiting)
+    expect(markup).not.toContain('フォールド')
+    expect(markup).not.toContain('コール')
+    expect(markup).not.toContain('レイズ')
+    expect(markup).not.toContain('チェック')
+  })
+
+  it('says whose turn it is where your own turn is said, in grey', () => {
+    // Same place, same size, colour only: 朱 is this seat's turn and nothing
+    // else, so somebody else's is not a second size of word.
+    const mine = html({ ...dealt, isTurn: true })
+    expect(mine).toContain('あなたの番')
+    expect(mine).toContain('color:var(--acc)')
+
+    const theirs = html(waiting)
+    expect(theirs).toContain('4番の番')
+    expect(theirs).toContain('color:var(--muted)')
+    expect(times(mine, 'font-size:20px')).toBe(1)
+    expect(times(theirs, 'font-size:20px')).toBe(1)
+  })
+
+  it('keeps the bet and the stack where the turn found them', () => {
+    // The bet is dimmed by what is in it, not by whose turn it is: a bet of 5 is
+    // the chips in front of you whether or not you may move them, and it does
+    // not brighten when the turn arrives (rule 15).
+    expect(html({ ...dealt, bet: 5, isTurn: false })).not.toContain('opacity:0.45')
+    expect(html({ ...dealt, bet: 5, isTurn: true })).not.toContain('opacity:0.45')
+    // A bet of nothing, though, is not a bet to read.
+    expect(times(html({ ...dealt, bet: 0, isTurn: true }), 'opacity:0.45')).toBe(1)
+  })
+})
+
+describe('the row of actions', () => {
+  it('offers check and raise, and no fold, when there is nothing to call', () => {
+    // designs/111, rule 16: with nothing to call there is nothing to fold to, so
+    // the choice is two rather than three — not a fold that greys out.
+    const markup = html({ ...dealt, isTurn: true, callAmount: 0, bet: 0, currentBet: 0 })
+    expect(markup).toContain('チェック')
+    expect(markup).toContain('レイズ')
+    expect(markup).not.toContain('フォールド')
+  })
+
+  it('keeps the fold when there is a call to make', () => {
+    const markup = html({ ...dealt, isTurn: true, callAmount: 250 })
+    expect(markup).toContain('フォールド')
+    expect(markup).toContain('コール 250')
+    expect(markup).toContain('レイズ')
+  })
+
+  it('lays the two choices out in the design’s 165, and the three in its 108', () => {
+    // Both rows span the 342 between the margins: 165 + 12 + 165, and
+    // 108 + 9 + 108 + 9 + 108. The buttons are 58 tall either way.
+    expect(html({ ...dealt, isTurn: true, callAmount: 0, bet: 0 })).toContain('gap:12px')
+    expect(html({ ...dealt, isTurn: true, callAmount: 250 })).toContain('gap:9px')
+    expect(times(html({ ...dealt, isTurn: true, callAmount: 250 }), 'height:58px')).toBe(3)
+  })
+})
+
+describe('the pair of cards', () => {
+  it('keeps the left card over the right, so its corner is not covered', () => {
+    // designs/111, rule 18: the rank and the pip are read in the bottom-right
+    // corner, which is the edge the next card covers.
+    const markup = html(dealt)
+    expect(markup).toContain('z-index:2')
+    expect(markup).toContain('z-index:1')
+    expect(markup.indexOf('z-index:2')).toBeLessThan(markup.indexOf('z-index:1'))
+  })
+
+  it('is the design’s 150 wide while it is face down', () => {
+    expect(html(dealt)).toContain('width:150px')
+  })
+
+  it('keeps its own stacking context, so the raise sheet can cover it', () => {
+    // The cards' left-over-right z-index otherwise escapes the hand and paints
+    // the pair over the raise sheet laid down after it (issue #175).
+    expect(html(dealt)).toContain('isolation:isolate')
+  })
+})
+
+describe('the board a dealerless room deals to every phone', () => {
+  const flop: TableState = {
+    ...dealt,
+    phase: 'flop',
+    community: [
+      { rank: 12, suit: 's' },
+      { rank: 9, suit: 'h' },
+      { rank: 3, suit: 'h' },
+    ],
+    isTurn: true,
+  }
+  /** One slot of the band, card or dashed: five of these are the row. */
+  const slot = 'calc(100% / 844 * 346)'
+  /** The pot's label and its value, from the design's 300 and 332 baselines. */
+  const potLabel = 'calc(100% / 844 * 292)'
+  const potValue = 'calc(100% / 844 * 311.6)'
+
+  it('takes the five slots before the flop, so the row never moves as the streets come', () => {
+    // designs/142 §2: an empty board is five dashed slots, not nothing — the
+    // cards are dealt into the boxes they will be read in. §4 puts the pot above
+    // them, and the pot is the band's name, so there is no second label.
+    const markup = html(dealt)
+    expect(times(markup, slot)).toBe(5)
+    expect(times(markup, '1px dashed')).toBe(5)
+    expect(markup).toContain('ポット')
+    expect(markup).toContain(potLabel)
+    expect(markup).not.toContain('ボード')
+  })
+
+  it('shows the cards that have been opened, in the design’s band', () => {
+    // Flop: three faces at y346 and the two slots still to come, dashed. The
+    // band is the room between the numbers and the row of actions, and the cards
+    // start below the pot rather than at the design's old 330.
+    const markup = html(flop)
+    expect(times(markup, slot)).toBe(5)
+    expect(times(markup, '1px dashed')).toBe(2)
+    // The row is 62-wide cards eight apart from the 24 margin: the second slot
+    // starts at 94 and the last ends flush with the right margin at 366.
+    expect(markup).toContain('left:calc(100% / 390 * 94)')
+    // Three faces 62 wide and two empty boxes the same size.
+    expect(times(markup, '<svg width="62" height="89.28"')).toBe(3)
+    expect(times(markup, 'width:62px')).toBe(2)
+  })
+
+  it('writes the pot in 朱 above the board, because a call is priced against it', () => {
+    // A room with no dealer has no screen that draws the pot, and the call and
+    // the raise are both sized against it: it sits on the band, under the words
+    // that name it and over the cards that were dealt into it.
+    const markup = html({ ...flop, pot: 1250 })
+    expect(markup).toContain(potValue)
+    expect(markup).toContain('font-size:28px')
+    expect(markup).toContain('1,250')
+    expect(markup.indexOf('ポット')).toBeLessThan(markup.indexOf('1,250'))
+    expect(markup.indexOf('1,250')).toBeLessThan(markup.indexOf(slot))
+  })
+
+  it('draws no band at all in a room with a dealer', () => {
+    // The dealer's screen is the board in that room (designs/142 §1), and the
+    // pot it draws there is the same one: a second copy on every player's phone
+    // would be the same cards and the same chips twice.
+    const markup = html({ ...flop, hasDealer: true })
+    expect(times(markup, slot)).toBe(0)
+    expect(markup).not.toContain('ポット')
+  })
+
+  it('stays lit while the cards are lifted, because the odds are counted on it', () => {
+    // designs/142 §3: the veil goes back over the felt and takes the numbers,
+    // the buttons and the badge with it, but the board is what the two cards in
+    // hand are read against — and the pot is what the raise is sized against. In
+    // a screen of absolutely placed parts it is the document order that decides
+    // which of them the veil covers.
+    const markup = html(flop, { peek: true })
+    const veil = markup.indexOf('class="layer"')
+    expect(markup.indexOf('ポット')).toBeGreaterThan(veil)
+    expect(markup.indexOf(slot)).toBeGreaterThan(veil)
+  })
+
+  it('takes the way out with it, in the design’s 120ms', () => {
+    const lifted = awayButton(html(flop, { peek: true }))
+    expect(lifted).toContain('opacity:0')
+    expect(lifted).toContain('pointer-events:none')
+    expect(lifted).toContain('transition:opacity 120ms var(--ease-out)')
+
+    const resting = awayButton(html(flop))
+    expect(resting).toContain('opacity:1')
+    expect(resting).toContain('transition:opacity 120ms var(--ease-out)')
+  })
+
+  it('keeps the way out off the band the board takes', () => {
+    // designs/142 draws it under the seat's number at the top right (#141's
+    // placement), which is the strip the board's five cards need.
+    const away = awayButton(html(flop))
+    expect(away).toContain('top:calc(100% / 844 * 74)')
+  })
+})
+
+/** The way-out button's own tag, from where it is written on the screen. */
+function awayButton(markup: string): string {
+  const end = markup.indexOf('離席')
+  return markup.slice(markup.lastIndexOf('<button', end), end)
+}
