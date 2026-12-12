@@ -214,16 +214,64 @@
       "role": "tool",
       "content": "{\"dispatched\":[\"#140→engineer\"],\"failed\":[],\"complete\":true,\"note\":\"Every sub-agent is running. This session ends here, and resumes when all sub-issues are closed.\"}",
       "tool_call_id": "call_ce7908dcc63649c488ca0a32"
+    },
+    {
+      "role": "user",
+      "content": "<details><summary>Report</summary>\n\n**Sub-issue #140**\n\n#140 のサーバー実装は PR #145（head `73efa00`）として `atomaton/issue-134` にマージされ、issue が求めた検証はすべて満たされています。\n\n- ハンド中の移動が次のハンドから効く — `game/engine.test.ts` が保留 → ハンド終了 → `startHand` で `seat` が変わることを確認。\n- スタックが引き継がれる — 同じテストで `stackAtStart: 700`。`joinSeat` の初期スタックで埋め直さない。\n- 保留中に席を取られたら取りやめ — エンジン1本とルームの `move_cancelled`（`code: seat_taken`）1本。二人が同じ席を頼んだらどちらにも渡さない。\n- BB待ちが次の回転でBBを受け取る — 3人卓で2ハンド待ち、`blinds: {small: 0, big: 1}` のハンドで配られ `waitingForBigBlind` が false になる。\n- 2人卓でBB待ちがいてもハンドが進む — 1人しか配れないときは待ちを切り上げて両方配る。理由と代償（戻った直後の1ハンドは SB を払って入る）は PR 本文に記載。\n- ハンド中の人の離席が拒否される — `in_hand` で断り、状態が変わらないことをエンジンとルームの両方で確認。\n- インターフェース — `move`／`move_applied`／`move_cancelled` と `state` の `moveTo`・`canAway`・`waitingForBigBlind` を PR 本文に一覧で載せ、README の「席の移動」とプロトコルの節にも反映。\n- 検証コマンド — head `73efa00` の作業ツリーで `npm run test`（297件・32ファイル）、`npm run typecheck`（4 tsconfig）、`npm run build` が通り、その head の `atomaton-check` も success。\n\nレビューの2巡目で指摘された3点（デッドボタンのハンドの `position`、即時適用時の `move_applied`、`reseat` 後の席順）も head `73efa00` で直り、レビュー承認を得てのマージです。UI（#141）はこの issue の外で、追加した `state` のフィールドとメッセージをそのまま使えます。\n\n確かめていないこと: この checkout は `main` で `atomaton/issue-134` のオブジェクトを持たないため、ローカルでの祖先確認はできていません（`git merge-base --is-ancestor` が `Not a valid object name 73efa00` で失敗）。マージの事実は `get_pr` の `state: MERGED` と base が `atomaton/issue-134` であることにもとづきます。\n\nLinked pull requests:\n- #145 席の移動と、ハンド中の離席の拒否・復席の BB 待ち (done)\n\n</details>",
+      "atoma_metadata": {
+        "author": "github-actions[bot]",
+        "created_at": "2026-12-12T05:52:43Z",
+        "event_type": "issue_comment",
+        "id": 7645782223,
+        "layer": "github-context",
+        "source": "github"
+      }
+    },
+    {
+      "role": "user",
+      "content": "Atomaton: All sub-tasks completed (last: #140). Re-invoking the parent's agent for aggregation.",
+      "atoma_metadata": {
+        "author": "github-actions[bot]",
+        "created_at": "2026-12-12T05:52:46Z",
+        "event_type": "issue_comment",
+        "id": 7645782995,
+        "layer": "github-context",
+        "source": "github"
+      }
+    },
+    {
+      "role": "user",
+      "content": "The people you may call in your closing message: @yuma-seno. @yuma-seno is the one this work belongs to.\n\nA closing message calls at most one thing: one agent, as a line holding nothing but `/name`; or one of those people, as a single `@login`; or nobody, and the machinery tells the person this work belongs to. A mention of one of them is a call — write one only when you are handing the work to them. Two calls, an agent and a person or two of either, are refused: the message is posted with its mentions left as text, nothing in it is started, and the machinery makes the call itself."
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "call_170b0b51760d488a876c0e5e",
+          "type": "function",
+          "function": {
+            "name": "launch_sub_agent",
+            "arguments": "{\"tasks\":[{\"agent\": \"engineer\", \"issue\": 141}]}"
+          }
+        }
+      ],
+      "reasoning_content": "Child #141 still pending (UI). Launch it now — dependency #140 satisfied.",
+      "finish_reason": "tool_calls"
+    },
+    {
+      "role": "tool",
+      "content": "{\"dispatched\":[\"#141→engineer\"],\"failed\":[],\"complete\":true,\"note\":\"Every sub-agent is running. This session ends here, and resumes when all sub-issues are closed.\"}",
+      "tool_call_id": "call_170b0b51760d488a876c0e5e"
     }
   ],
   "metadata": {
     "github_context": {
       "agent": "atomaton",
-      "event_count": 8,
-      "snapshot_hash": "73d3de5aee0c44e91dc71b654b74be4be832a09485f6888b98fa319cea4e622c",
-      "version": 1,
+      "event_count": 10,
+      "session_number": "134",
+      "snapshot_hash": "2ea5cb4013206a1721e64089e3adcf3c65f9163d0a0d8c0823e15ec829d7cdf7",
       "type": "issue",
-      "session_number": "134"
+      "version": 1
     }
   },
   "atoma_runs": [
@@ -249,6 +297,21 @@
         }
       },
       "started": "2026-12-12T05:12:50Z"
+    },
+    {
+      "compactions": 0,
+      "ended": "2026-12-12T05:54:04Z",
+      "ended_because": "completed",
+      "iterations": 1,
+      "loop_recoveries": 0,
+      "messages": 26,
+      "seconds": 9,
+      "server_calls": {
+        "atomaton": {
+          "launch_sub_agent": 1
+        }
+      },
+      "started": "2026-12-12T05:53:55Z"
     }
   ]
 }
