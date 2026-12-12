@@ -18139,7 +18139,10 @@ async function fetchUrl(a) {
     throw new Error(`HTTP ${response.status} ${response.statusText} from ${a.url}; nothing was read.`);
   }
   const declared = (response.headers.get("content-type") ?? "").toLowerCase();
-  if (declared.startsWith("image/")) {
+  // `image/svg+xml` is text: sniffMimeType reads magic bytes and SVG has none, so
+  // treating it as an image would throw for every SVG URL (#153) instead of
+  // reaching the text branch below.
+  if (declared.startsWith("image/") && !declared.includes("svg")) {
     const bytes = new Uint8Array(await response.arrayBuffer());
     const mimeType = sniffMimeType(bytes);
     if (!mimeType)
