@@ -1,0 +1,407 @@
+diff --git a/README.md b/README.md
+index 8748e60..d27c768 100644
+--- a/README.md
++++ b/README.md
+@@ -85,6 +85,8 @@ npm run dev        # http://localhost:5173/
+ 
+ 保留中の移動は占有ではありません。移動先は空席のまま扱うので、そのあいだに他の人が座れます。座られたら次のハンドの境目で移動を取りやめ、元の席に残ります。二人が同じ席を頼んだときは、どちらにも渡しません。ハンドが終わるときに `hand_players` へ `seat` と `position` を書くので、席はハンドの途中では動かしません（`worker/room.ts`）。
+ 
++保留中の移動は自分で取りやめられます。対局画面で席を開き、いま頼んでいる席をもう一度選ぶと、確定のピルが「移動をやめる」になり、押すと要求が消えます（`src/table/move.ts`）。
++
+ ### 離席
+ 
+ 対局画面の自分の数字の下に「離席」があります。押すとすぐに離席し、確認はありません（席もチップもそのまま残るので、聞くことがありません）。離席した席は、そのあいだに配られるハンドから外れます。
+@@ -143,6 +145,7 @@ printf 'AUTH_SECRET=%s\n' "$(openssl rand -hex 32)" > .dev.vars
+ - アクションは `{"type":"action","action":"check|call|bet|fold|allin","amount":n}`。レイズは `bet` で、`amount` はそのラウンドで自分が置く合計額（例: 20 がベット済みのところで 60 に上げるなら `amount: 60`）
+ - 離席と復席は `{"type":"away","away":true}` と `{"type":"away","away":false}` です。席とチップはそのまま残り、離席中に配られるハンドには配られません。離席できるのは手を持っていないとき（配られていない・フォールドした・オールイン）だけで、手を持ったまま送ると `in_hand` で断られます。復席した席はビッグブラインドが回ってくるまで配られず、そのあいだ `state` の `waitingForBigBlind` が `true` です。離席中に `action` を送ると `not_your_turn` で断られます（ルール側でも、離席した席の番は来ません）
+ - 席の移動は `{"type":"move","seat":3}` です。空席ならいつでも受け付け、ハンドが動いていないあいだはその場で移り、動いていれば次のハンドを配る直前に移ります。受付の答えは本人に `{"type":"move","status":"applied"|"pending","from":0,"to":3}` で届き、適用されたことは全員に `{"type":"move_applied","from":0,"to":3}`、保留が取りやめになったことは本人に `{"type":"move_cancelled","from":0,"to":3,"code":"seat_taken"}` が届きます。埋まっている席は `seat_taken`、範囲外は `seat_out_of_range` で断ります
++- 保留中の移動は `{"type":"move","seat":null}` で取りやめます。seat を省いた場合は範囲外として断るので、取りやめは `null` を明示します。取りやめは席を動かさないので、全員に状態が送り直されるだけです（`state` の `moveTo` が `null` になる）。保留が無いときに送っても断りません
+ - ディーラーの操作は 3 つです。`{"type":"dealer","action":"deal"}` でハンドを配り、`{"type":"dealer","action":"reveal"}` でベットが締まったストリート（フロップ・ターン・リバー）を開き、`{"type":"dealer","action":"close"}` で卓をお開きにします。お開きでは全員に `{"type":"room_closed"}` が届いたあと接続が閉じ、そのコードはもうルームになりません（同じコードへの接続にも `room_closed` が返ります）。権限は接続ではなくアカウントで決まるので、席に着いたディーラーの接続からも送れます。ディーラーありのルームは deal と reveal を自分でも行うので（下記）、手で送るのは役で勝負した手のあとの `deal` だけです。ディーラー以外が送ると `{"type":"error","code":"not_dealer"}` で、状態は変わりません
+ - 退室は `{"type":"leave"}`。socket をただ閉じるのは切断で、席は再接続のために残りますが、`leave` は席を返します。ハンドの途中で退室するとフォールド扱いになり、すでにポットへ入れたチップは残り、ハンドが決着したところで席が消えます。着席者が 1 人だけの卓には次のハンドが配られません
+ - 不正なアクションには `{"type":"error","code":"..."}` が返り、状態は変わりません
+diff --git a/game/engine.test.ts b/game/engine.test.ts
+index bc62d83..728f8b3 100644
+--- a/game/engine.test.ts
++++ b/game/engine.test.ts
+@@ -1,6 +1,7 @@
+ import { describe, expect, it } from 'vitest'
+ import {
+   act,
++  cancelMove,
+   canDeal,
+   createGame,
+   DEFAULT_BIG_BLIND,
+@@ -75,6 +76,13 @@ function moveTo(
+   return { game: outcome.game, status: outcome.status }
+ }
+ 
++/** Take back the seat a player asked for, and hand back the game it leaves. */
++function takeBack(game: Game, seat: number): Game {
++  const outcome = cancelMove(game, seat)
++  if (!outcome.ok) throw new Error(`seat ${seat} take back: ${outcome.code}`)
++  return outcome.game
++}
++
+ function reject(
+   game: Game,
+   seat: number,
+@@ -757,6 +765,40 @@ describe('moving seats', () => {
+     expect(playerAt(game, 0)!.moveTo).toBeNull()
+     expect(playerAt(game, 1)!.moveTo).toBeNull()
+   })
++
++  it('takes back a request made during a hand, and the next deal leaves the seat there', () => {
++    let game = moveTo(startHand(table([0, 1, 2]), lowRandom), 0, 4).game
++    game = takeBack(game, 0)
++
++    // The request is the whole of what a cancel undoes: the seat is still the one
++    // the hand is being played in, and nothing about the hand changed.
++    expect(playerAt(game, 0)).toMatchObject({ seat: 0, moveTo: null, inHand: true })
++    expect(viewFor(game, 0).moveTo).toBeNull()
++
++    game = play(game, 0, { action: 'fold' })
++    game = play(game, 1, { action: 'fold' })
++    game = startHand(game, lowRandom)
++    expect(playerAt(game, 0)).toMatchObject({ seat: 0, moveTo: null })
++    expect(playerAt(game, 4)).toBeNull()
++  })
++
++  it('answers a seat with nothing waiting the same way, and refuses one nobody is in', () => {
++    const game = table([0, 1])
++    const nothing = takeBack(game, 0)
++    // Nothing was asked for, which is what a cancel asks for: not an error, so a
++    // screen that pressed twice has nothing to handle.
++    expect(playerAt(nothing, 0)).toMatchObject({ seat: 0, moveTo: null })
++    expect(cancelMove(game, 5)).toEqual({ ok: false, code: 'not_seated' })
++  })
++
++  it('replaces the request when a second seat is asked for', () => {
++    let game = moveTo(startHand(table([0, 1, 2]), lowRandom), 0, 4).game
++    game = moveTo(game, 0, 5).game
++    // One request per player: the seat asked for last is the one the deal reads.
++    expect(playerAt(game, 0)!.moveTo).toBe(5)
++    expect(playerAt(game, 4)).toBeNull()
++    expect(playerAt(game, 5)).toBeNull()
++  })
+ })
+ 
+ describe('the big blind ante', () => {
+diff --git a/game/engine.ts b/game/engine.ts
+index ef0d31b..0b42ade 100644
+--- a/game/engine.ts
++++ b/game/engine.ts
+@@ -289,6 +289,24 @@ export function requestMove(game: Game, seat: number, target: number): MoveResul
+   return { ok: true, game: next, status: 'pending' }
+ }
+ 
++/**
++ * Take back the seat this player asked for. Nothing had moved yet — the request
++ * is made at the next deal — so there is nothing to undo but the request: the
++ * hand in progress goes on in the seat they hold, and the next deal leaves them
++ * there.
++ *
++ * A player with nothing waiting is answered the same way, because what a cancel
++ * asks for is already true. It is not a refusal: the request is either waiting or
++ * it is not, and there is no third answer a screen could do anything with.
++ */
++export function cancelMove(game: Game, seat: number): Outcome {
++  if (playerAt(game, seat) === null) return { ok: false, code: 'not_seated' }
++  const next = clone(game)
++  const player = playerAt(next, seat) as Player
++  player.moveTo = null
++  return { ok: true, game: next }
++}
++
+ /** Empty a seat, refusing while a hand is in progress with the player in it. */
+ export function vacateSeat(game: Game, seat: number): Outcome {
+   if (game.phase !== 'waiting' && game.phase !== 'showdown') {
+diff --git a/src/room.test.ts b/src/room.test.ts
+index c1b0c56..4dcf215 100644
+--- a/src/room.test.ts
++++ b/src/room.test.ts
+@@ -12,6 +12,11 @@ describe('the seat being moved', () => {
+     expect(encode({ type: 'move', seat: 3 })).toBe('{"type":"move","seat":3}')
+   })
+ 
++  it('is taken back by asking for no seat', () => {
++    // The cancel rides on the same message as the request: a seat, or none.
++    expect(encode({ type: 'move', seat: null })).toBe('{"type":"move","seat":null}')
++  })
++
+   it('says which seat it wanted when the deal dropped it', () => {
+     expect(decode('{"type":"move_cancelled","from":0,"to":6,"code":"seat_taken"}')).toEqual({
+       type: 'move_cancelled',
+diff --git a/src/room.ts b/src/room.ts
+index 1807476..5716997 100644
+--- a/src/room.ts
++++ b/src/room.ts
+@@ -20,8 +20,11 @@ export type DealerAction = 'deal' | 'reveal' | 'close'
+ 
+ export type ClientMessage =
+   | { type: 'join'; seat: number }
+-  /** Another seat at the same table: the chips and the account come along. */
+-  | { type: 'move'; seat: number }
++  /**
++   * Another seat at the same table, or `null` to take back the request already
++   * waiting: the chips and the account come along.
++   */
++  | { type: 'move'; seat: number | null }
+   | { type: 'action'; action: Action; amount?: number }
+   | { type: 'away'; away: boolean }
+   | { type: 'dealer'; action: DealerAction }
+@@ -117,11 +120,12 @@ export class RoomSocket {
+   }
+ 
+   /**
+-   * Ask for another seat. The room answers whether the move is made now or waits
+-   * for the next deal, and the snapshot that follows carries which — a request is
+-   * the game's own state, so a phone that drops has not lost it.
++   * Ask for another seat, or pass `null` to take the request back. The room
++   * answers whether the move is made now or waits for the next deal, and the
++   * snapshot that follows carries which — a request is the game's own state, so a
++   * phone that drops has not lost it.
+    */
+-  move(seat: number) {
++  move(seat: number | null) {
+     this.sendMessage({ type: 'move', seat })
+   }
+ 
+diff --git a/src/screens/Table.tsx b/src/screens/Table.tsx
+index 4b9a47a..f71313f 100644
+--- a/src/screens/Table.tsx
++++ b/src/screens/Table.tsx
+@@ -50,8 +50,11 @@ export function Table({
+   onAction: (action: Action, amount?: number) => void
+   /** Step away from the table, or come back to it. The room keeps the seat. */
+   onAway: (away: boolean) => void
+-  /** Ask for another seat. A hand in progress makes the room hold it for the deal. */
+-  onMove: (seat: number) => void
++  /**
++   * Ask for another seat, or `null` to take the request back. A hand in progress
++   * makes the room hold it for the deal.
++   */
++  onMove: (seat: number | null) => void
+   onDealerMove: (move: DealerAction) => void
+   /** A line the room said about this table, such as a move it had to drop. */
+   notice?: string | null
+diff --git a/src/table/MoveSheet.tsx b/src/table/MoveSheet.tsx
+index aa5fe90..d9880f3 100644
+--- a/src/table/MoveSheet.tsx
++++ b/src/table/MoveSheet.tsx
+@@ -30,7 +30,8 @@ export function MoveSheet({
+   moveTo: number | null
+   /** This seat is the one to act: the note says so before the move is asked for. */
+   isTurn: boolean
+-  onMove: (seat: number) => void
++  /** Ask for a seat, or `null` to take back the request already waiting. */
++  onMove: (seat: number | null) => void
+   onClose: () => void
+ }) {
+   // Opening on the request that is already waiting says what the next deal will
+@@ -102,7 +103,7 @@ export function MoveSheet({
+         primary={words.enabled}
+         quiet={!words.enabled}
+         disabled={!words.enabled}
+-        onPress={() => onMove(chosen)}
++        onPress={() => onMove(words.withdraw ? null : chosen)}
+         style={{ top: y(660), height: 62, borderRadius: 31, fontSize: 18, letterSpacing: 0 }}
+       >
+         {words.label}
+diff --git a/src/table/move.test.ts b/src/table/move.test.ts
+index 63a9038..9ebb883 100644
+--- a/src/table/move.test.ts
++++ b/src/table/move.test.ts
+@@ -40,10 +40,22 @@ describe('the move sheet', () => {
+     expect(words(4).noteAccent).toBe(false)
+   })
+ 
+-  it('does not ask again for the seat a move is already waiting for', () => {
+-    // There is no way to take a waiting request back yet, so the pill says what
+-    // is waiting rather than offering a press that would change nothing.
+-    expect(words(4, { pending: 4 })).toMatchObject({ label: '5番へ移動', enabled: false })
+-    expect(words(5, { pending: 4 })).toMatchObject({ label: '6番へ移動', enabled: true })
++  it('takes the waiting request back from the seat it is asking for', () => {
++    // Asking for that seat again would change nothing, so the pill there is the
++    // way out of it: the seat under the finger is the one the request named.
++    expect(words(4, { pending: 4 })).toMatchObject({
++      label: '移動をやめる',
++      enabled: true,
++      withdraw: true,
++    })
++  })
++
++  it('asks for any other seat while one is waiting', () => {
++    // A second seat replaces the request rather than waiting beside it.
++    expect(words(5, { pending: 4 })).toMatchObject({
++      label: '6番へ移動',
++      enabled: true,
++      withdraw: false,
++    })
+   })
+ })
+diff --git a/src/table/move.ts b/src/table/move.ts
+index 1f21d25..c57ebba 100644
+--- a/src/table/move.ts
++++ b/src/table/move.ts
+@@ -16,6 +16,11 @@ export interface MoveWords {
+   note: string
+   /** That line is 朱 when it is not the plain answer. */
+   noteAccent: boolean
++  /**
++   * The pill takes back the request already waiting rather than asking for a
++   * seat — the one press the sheet has on the seat it opened on.
++   */
++  withdraw: boolean
+ }
+ 
+ export function moveWords({
+@@ -38,14 +43,21 @@ export function moveWords({
+ }): MoveWords {
+   const staying = chosen === seat
+   const occupied = !staying && taken[chosen] === true
+-  // The room has no way to take a waiting request back, so asking for the same
+-  // seat again would change nothing: the pill says what is waiting and stays
+-  // where it is until the request can be withdrawn.
++  // Asking for the seat that is already waiting changes nothing, so the pill
++  // there is the way out of the request instead: the seat under the finger is the
++  // one it would be asking for a second time.
+   const asked = !staying && !occupied && chosen === pending
+   return {
+-    label: staying ? '今の席です' : occupied ? 'その席は埋まっています' : `${chosen + 1}番へ移動`,
+-    enabled: !staying && !occupied && !asked,
++    label: staying
++      ? '今の席です'
++      : occupied
++        ? 'その席は埋まっています'
++        : asked
++          ? '移動をやめる'
++          : `${chosen + 1}番へ移動`,
++    enabled: !staying && !occupied,
+     note: isTurn ? 'あなたの番です' : occupied ? 'その席は埋まっています' : '次のハンドから',
+     noteAccent: isTurn || occupied,
++    withdraw: asked,
+   }
+ }
+diff --git a/src/useRoom.ts b/src/useRoom.ts
+index 22b4544..6c12829 100644
+--- a/src/useRoom.ts
++++ b/src/useRoom.ts
+@@ -102,8 +102,11 @@ export function useRoom(code: string, token: string | null) {
+   /** Away is the room's state, not this screen's: it comes back in the next snapshot. */
+   const setAway = useCallback((away: boolean) => socket.current?.away(away), [])
+ 
+-  /** Ask for another seat. A hand in progress makes the room hold it for the deal. */
+-  const move = useCallback((seat: number) => socket.current?.move(seat), [])
++  /**
++   * Ask for another seat, or `null` to take the request back. A hand in progress
++   * makes the room hold it for the deal.
++   */
++  const move = useCallback((seat: number | null) => socket.current?.move(seat), [])
+ 
+   return { state, connection, error, closed, join, act, setAway, move, notice, leave, deal, reveal }
+ }
+diff --git a/test/room.test.ts b/test/room.test.ts
+index 6062c27..3c0add2 100644
+--- a/test/room.test.ts
++++ b/test/room.test.ts
+@@ -729,6 +729,42 @@ test(
+   30_000,
+ )
+ 
++test(
++  'a move taken back before the deal is not made, and every seat is sent the state again',
++  async () => {
++    const { dealer, table } = await dealerTable(3, 4)
++    await until(dealer, (m) => m.state?.canDeal === true)
++    dealer.send({ type: 'dealer', action: 'deal' })
++    await until(table[0], (m) => m.state?.phase === 'preflop')
++
++    // Seat 0 asks for a seat that waits for the deal, then takes it back: the
++    // same message with no seat in it.
++    table[0].send({ type: 'move', seat: 3 })
++    await until(table[0], (m) => m.state?.moveTo === 3)
++
++    const asked = table[0].log.length
++    const theirs = table[1].log.length
++    table[0].send({ type: 'move', seat: null })
++    expect((await until(table[0], (m) => m.state?.moveTo === null, asked)).state).toMatchObject({
++      seat: 0,
++    })
++    // The request is the room's own state, so every seat is sent its own again
++    // rather than only the one that asked being answered.
++    await until(table[1], (m) => m.type === 'state', theirs)
++
++    // The deal is where the move would have been made, and the seat it would have
++    // left stays its own.
++    await act(table[0], { action: 'fold' })
++    await act(table[1], { action: 'fold' })
++    const mark = table[0].log.length
++    dealer.send({ type: 'dealer', action: 'deal' })
++    const dealt = await until(table[0], (m) => m.state?.phase === 'preflop', mark)
++    expect(dealt.state).toMatchObject({ seat: 0, moveTo: null })
++    expect(dealt.state?.holeCards).toHaveLength(2)
++  },
++  30_000,
++)
++
+ test(
+   'a move that waited is cancelled when somebody takes the seat',
+   async () => {
+diff --git a/worker/room.ts b/worker/room.ts
+index ec02962..308f3b9 100644
+--- a/worker/room.ts
++++ b/worker/room.ts
+@@ -1,6 +1,7 @@
+ import { DurableObject } from 'cloudflare:workers'
+ import {
+   act,
++  cancelMove,
+   canDeal,
+   createGame,
+   dealerViewFor,
+@@ -393,15 +394,18 @@ export class Room extends DurableObject<Env> {
+   }
+ 
+   /**
+-   * Ask to sit in another seat. Nothing is dealt or opened here: the rules decide
+-   * whether the move is made now — nothing is running, so there is nothing to wait
+-   * for — or waits for the next deal, and the answer says which. A request that
+-   * waits is the game's own state, so a phone that drops and comes back has not
+-   * lost it.
++   * Ask to sit in another seat, or — with no seat — take back the request already
++   * waiting. Nothing is dealt or opened here: the rules decide whether the move is
++   * made now — nothing is running, so there is nothing to wait for — or waits for
++   * the next deal, and the answer says which. A request that waits is the game's
++   * own state, so a phone that drops and comes back has not lost it.
+    */
+   private async move(room: Stored, socket: WebSocket, target: unknown): Promise<void> {
+     const attachment = this.attachmentOf(socket)
+     if (attachment.seat === null) return this.fail(socket, 'not_seated')
++    // One message carries both halves of the question, the way `away` does: the
++    // seat asked for, or null for none.
++    if (target === null) return this.takeBack(room, socket, attachment.seat)
+     if (typeof target !== 'number') return this.fail(socket, 'seat_out_of_range')
+ 
+     const outcome = requestMove(room.game, attachment.seat, target)
+@@ -424,6 +428,21 @@ export class Room extends DurableObject<Env> {
+     this.broadcast()
+   }
+ 
++  /**
++   * Take back the move this connection asked for. A chair does not change, so
++   * there is no news for the table to hear: the request is in the snapshot —
++   * every seat is sent its own again, the one that asked included — and the
++   * request being gone is in it too (`moveTo`).
++   */
++  private async takeBack(room: Stored, socket: WebSocket, seat: number): Promise<void> {
++    const outcome = cancelMove(room.game, seat)
++    if (!outcome.ok) return this.fail(socket, outcome.code)
++    room.game = outcome.game
++
++    await this.persist()
++    this.broadcast()
++  }
++
+   /**
+    * Step away from the table, or come back to it. Unlike a join or a dealer's
+    * move this has no phase to be in — the seat and the chips on it are kept
