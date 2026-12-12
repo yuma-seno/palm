@@ -3,6 +3,7 @@ import type { CSSProperties, RefObject } from 'react'
 import { CARD_RATIO, SLOTS, USED_LIFT } from '../dealerBoard'
 import type { Card } from '../game'
 import { CardFace } from './Card'
+import { DESIGN_H } from './design'
 
 /**
  * The row of five in the room it is given: the card's width, and the distance
@@ -50,6 +51,32 @@ export function useBoardRow(design: { width: number; gap: number }): {
     band,
     row: room === null ? { card: design.width, step: design.width + design.gap } : rowOf(room, design.gap),
   }
+}
+
+/**
+ * How far under the board's cards a row of cards under it starts. The drawing
+ * puts the pair at the screen's 400 and the board's cards end at 306 + 62 × 1.44
+ * — 4.7 of air — so 4 is that air kept as the least, and the drawing's own 400
+ * still stands on the 390×844 frame it was drawn in.
+ */
+const ROW_AIR = 4
+
+/**
+ * Where a row of cards below the board starts: the design's `at`, or the board's
+ * bottom plus a line of air when the board's cards reach past it.
+ *
+ * The board's top is a share of the screen while its cards are a px measure, so a
+ * screen shorter than the design's 844 gives a row that ends below where the next
+ * one was drawn: on a 375×667 phone the pair's 400 came to 316, and the board's
+ * 59.4 cards ended at 327. Both ends here are shares of the same screen plus the
+ * cards' own px, so the browser settles which of the two is lower without a
+ * second measure of the screen.
+ */
+export function belowBoard(at: number, boardTop: number, card: number): string {
+  // `y()` writes each share as a calc() of its own; two of them summed into one
+  // calc need the share itself, and they share the height they are measured in.
+  const share = (px: number) => `100% / ${DESIGN_H} * ${px}`
+  return `max(calc(${share(at)}), calc(${share(boardTop)} + ${card * CARD_RATIO + ROW_AIR}px))`
 }
 
 /**

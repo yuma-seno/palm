@@ -1,8 +1,8 @@
 import { motion } from 'motion/react'
-import { usedOnBoard } from '../dealerBoard'
+import { usedOnBoard } from '../../game/hand'
 import { CardRow } from '../table/Cards'
 import { BustedSheet } from '../table/BustedSheet'
-import { Board, useBoardRow } from '../ui/Board'
+import { Board, belowBoard, useBoardRow } from '../ui/Board'
 import { LeaveConfirm } from '../ui/LeaveConfirm'
 import { LiveEdge } from '../ui/LiveEdge'
 import { Pill } from '../ui/Pill'
@@ -21,6 +21,14 @@ import { formatAmount, formatSigned, MIN_PLAYERS, type NextDeal, type TableState
  * stands in for that measure until the first paint.
  */
 const BOARD = { left: 24, width: 62, gap: 8, top: 306 }
+
+/**
+ * Where the seat's own two cards are drawn. They are the near side of the screen
+ * and the board is the middle of it, so the pair moves down rather than sitting
+ * over the board's cards when a screen shorter than the design's gives the row
+ * more height than the drawing left for it — see `belowBoard`.
+ */
+const HAND_TOP = 400
 
 /**
  * Where 「スタック」 is written. The cards the hand used stand out of the band by
@@ -124,14 +132,24 @@ export function Showdown({
   // in a room with no dealer that person is the seat that won it — the room sends
   // it the deal the same way it sends the dealer's.
   const move = dealerMove(state.dealer, state.phase)
+  // A room with a dealer keeps its board on the dealer's screen, and this one
+  // draws no band and no cards at all rather than a second copy of a board the
+  // table already has in front of it — the rule the table itself reads with
+  // `hasDealer`. A room with none deals the board to every phone in it.
+  const showBoard = !state.hasDealer
   // The board cards this hand was made of. The room names a hand only at the
   // showdown it read, so a pot won by folds — a board and no 役 — has nothing on
   // the board to point at.
-  const used = state.handName === null ? [] : usedOnBoard(state.holeCards, state.community)
+  const used = showBoard && state.handName !== null ? usedOnBoard(state.holeCards, state.community) : []
   // The same row the table's band draws, measured from the same width: a 62 card
   // placed by a share of the screen left the last one past the right margin on a
   // 375 phone and the cards overlapping on a 320 one.
   const { band, row } = useBoardRow(BOARD)
+  // The pair starts clear of the board rather than at the drawing's 400 in the
+  // room it is drawn under: the board's top is a share of the screen and its
+  // cards are a px measure, so on anything shorter than the design's 844 the row
+  // ends below where this one was drawn.
+  const handTop = showBoard ? belowBoard(HAND_TOP, BOARD.top, row.card) : y(HAND_TOP)
   return (
     <div className="screen">
       <LiveEdge on={move !== null} />
@@ -228,27 +246,31 @@ export function Showdown({
       </div>
 
       {/* The room the row has to share: the screen less its two margins. */}
-      <div
-        ref={band}
-        style={{ position: 'absolute', left: x(BOARD.left), right: x(BOARD.left), top: 0, height: 0 }}
-      />
+      {showBoard && (
+        <>
+          <div
+            ref={band}
+            style={{ position: 'absolute', left: x(BOARD.left), right: x(BOARD.left), top: 0, height: 0 }}
+          />
 
-      {/* The board the hand was read on: the same row a player's phone draws on
-          the table, and the cards of it this hand took standing out of it. */}
-      <Board
-        cards={state.community}
-        used={used}
-        width={row.card}
-        top={y(BOARD.top)}
-        place={(index) => `calc(${x(BOARD.left)} + ${index * row.step}px)`}
-      />
+          {/* The board the hand was read on: the same row a player's phone draws on
+              the table, and the cards of it this hand took standing out of it. */}
+          <Board
+            cards={state.community}
+            used={used}
+            width={row.card}
+            top={y(BOARD.top)}
+            place={(index) => `calc(${x(BOARD.left)} + ${index * row.step}px)`}
+          />
+        </>
+      )}
 
       <div
         style={{
           position: 'absolute',
           left: 0,
           right: 0,
-          top: y(400),
+          top: handTop,
           display: 'flex',
           justifyContent: 'center',
         }}

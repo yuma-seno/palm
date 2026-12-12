@@ -2,8 +2,9 @@ import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it } from 'vitest'
 import { parseCards } from '../../game/testing'
-import { Board, rowOf } from './Board'
-import { DESIGN_W } from './design'
+import { CARD_RATIO } from '../dealerBoard'
+import { Board, belowBoard, rowOf } from './Board'
+import { DESIGN_H, DESIGN_W } from './design'
 
 const LIFT = 'translateY(-8px)'
 
@@ -81,5 +82,63 @@ describe('the row of five on a phone', () => {
     expect(slots[4] + card).toBeCloseTo(428 - margin, 6)
     // Pinned at the design's 62 and placed by a share of the screen, a 428 phone
     // spaced the five 14.8 apart and left 32.4 on the right against 26.3 left.
+  })
+})
+
+/**
+ * The board's top is a share of the screen while its cards are sized from the
+ * band's own measure, so the row ends at a share plus a px — and the pair under
+ * it was drawn at a share. On a screen shorter than the design's 844 the two
+ * meet, which is the pair sitting over the board.
+ */
+describe('the row under the board', () => {
+  /** The px a `top` drawn by `belowBoard` comes to on a screen `height` tall. */
+  const resolve = (css: string, height: number): number =>
+    Math.max(
+      ...(css.match(/calc\([^)]*\)/g) ?? []).map((term) => {
+        const [, design, px] = term.match(/100% \/ \d+ \* ([\d.]+)(?: \+ ([\d.]+)px)?/) ?? []
+        return (height * Number(design)) / DESIGN_H + Number(px ?? 0)
+      }),
+    )
+
+  /** Where the pair starts on a viewport, with the row measured as the screen measures it. */
+  const pairTop = (width: number, height: number): number => {
+    const margin = (width * 24) / DESIGN_W
+    const { card } = rowOf(width - margin * 2, 8)
+    return resolve(belowBoard(400, 306, card), height)
+  }
+
+  /** The bottom of the board's cards on the same viewport. */
+  const boardBottom = (width: number, height: number): number => {
+    const margin = (width * 24) / DESIGN_W
+    const { card } = rowOf(width - margin * 2, 8)
+    return (height * 306) / DESIGN_H + card * CARD_RATIO
+  }
+
+  it('stands where the drawing puts it on the phone it was drawn for', () => {
+    // A 390×844 phone: 62 cards ending at 395.3, and the pair drawn at 400.
+    expect(pairTop(390, 844)).toBe(400)
+  })
+
+  it('starts under the board on a phone the drawn 400 sits over', () => {
+    // 375×667: 59.4 cards ending at 327.3, under a pair drawn at 316.
+    expect(pairTop(375, 667)).toBeCloseTo(331.32, 1)
+    // 320×480: 49.7 cards ending at 245.6, under a pair drawn at 227.5.
+    expect(pairTop(320, 480)).toBeCloseTo(249.63, 1)
+    // 844×390: 141.6 cards ending at 345.3, under a pair drawn at 184.8.
+    expect(pairTop(844, 390)).toBeCloseTo(349.34, 1)
+  })
+
+  it('never leaves the pair over the board', () => {
+    for (const [width, height] of [
+      [320, 480],
+      [360, 640],
+      [375, 667],
+      [390, 844],
+      [428, 926],
+      [844, 390],
+    ]) {
+      expect(pairTop(width, height)).toBeGreaterThanOrEqual(boardBottom(width, height))
+    }
   })
 })

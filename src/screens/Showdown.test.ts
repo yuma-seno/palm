@@ -102,10 +102,12 @@ describe('the showdown of a seat that has been cleaned out', () => {
 /**
  * The same hand read on a board: A♠ K♠ in the seat, Q♠ J♠ 2♥ 9♠ 3♦ out. The
  * flush is A K Q J 9, so three of the five board cards made it and the heart and
- * the 3 did not.
+ * the 3 did not. A room with no dealer deals the board to the phones in it, which
+ * is the room this screen draws one for.
  */
 const read: TableState = {
   ...ended,
+  hasDealer: false,
   holeCards: [
     { rank: 14, suit: 's' },
     { rank: 13, suit: 's' },
@@ -160,6 +162,16 @@ describe('the showdown board', () => {
     expect(markup.match(/<svg width="62"/g)).toHaveLength(5)
     expect(markup).not.toContain('left:calc(100% / 390 * 304)')
   })
+
+  it('starts the pair under the board, not only where the drawing puts it', () => {
+    // The board's top is a share of the screen and its cards are sized in px, so
+    // the pair is placed under where the cards end: on a phone shorter than the
+    // design's 844 the drawn 400 sits over them. Board.test.ts works the two
+    // numbers out on the viewports a phone has.
+    expect(render(read)).toContain(
+      'top:max(calc(100% / 844 * 400), calc(100% / 844 * 306 + 93.28px))',
+    )
+  })
 })
 
 describe('the cards the result turns up', () => {
@@ -173,6 +185,33 @@ describe('the cards the result turns up', () => {
     const markup = render(folded)
     expect(turnedUp(markup)).toBe(0)
     expect(markup.match(/<svg width="62"/g)).toHaveLength(5)
+  })
+})
+
+/**
+ * A room with a dealer keeps its board on the dealer's screen, which lies on the
+ * table where everybody reads it: the result screen of the seats in that room has
+ * no board to draw, and draws none — not the cards, and not the band they sit in.
+ */
+describe('the board of a room with a dealer', () => {
+  const hosted: TableState = { ...read, hasDealer: true }
+
+  it('draws no board card at all', () => {
+    const markup = render(hosted)
+    expect(markup.match(/<svg width="62"/g)).toBeNull()
+    expect(markup).not.toContain('border:1px dashed')
+    expect(markup).not.toContain(LIFT)
+  })
+
+  it('still turns the seat’s own two cards up', () => {
+    // The hand was compared, and this screen is the seat's own record of it: only
+    // the board is the dealer's screen's.
+    expect(turnedUp(render(hosted))).toBe(2)
+  })
+
+  it('keeps the pair where the drawing puts it, with no board under it to clear', () => {
+    expect(render(hosted)).toContain('top:calc(100% / 844 * 400)')
+    expect(render(hosted)).not.toContain('max(')
   })
 })
 
