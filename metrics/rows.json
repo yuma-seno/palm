@@ -17188,23 +17188,27 @@
   {
     "path": "sessions/issue-238/engineer.json",
     "agent": "engineer",
-    "messages": 242,
-    "calls": 129,
-    "failed": 8,
+    "messages": 146,
+    "calls": 72,
+    "failed": 10,
     "refused": 0,
     "skills": [],
-    "reported": false,
+    "reported": true,
     "tools": {
-      "bash": 80,
-      "read": 23,
-      "edit": 24,
-      "commit_and_push": 1,
-      "create_pr": 1
+      "bash": 53,
+      "read": 6,
+      "edit": 1,
+      "commit_and_push": 3,
+      "create_pr": 1,
+      "update_pr": 2,
+      "get_pr": 1,
+      "get_check_runs": 1,
+      "check_merge_readiness": 3,
+      "merge_base_into_branch": 1
     },
     "acts": {
-      "other": 70,
-      "edit": 9,
-      "open": 1
+      "other": 44,
+      "edit": 9
     },
     "runs": [
       {
@@ -17229,6 +17233,32 @@
           }
         },
         "started": "2026-12-12T18:04:54Z"
+      },
+      {
+        "compactions": 1,
+        "ended": "2026-12-12T18:37:26Z",
+        "ended_because": "completed",
+        "iterations": 53,
+        "loop_recoveries": 0,
+        "messages": 146,
+        "seconds": 665,
+        "server_calls": {
+          "files": {
+            "read": 4
+          },
+          "github": {
+            "check_merge_readiness": 3,
+            "commit_and_push": 2,
+            "get_check_runs": 1,
+            "get_pr": 1,
+            "merge_base_into_branch": 1,
+            "update_pr": 2
+          },
+          "shell": {
+            "bash": 42
+          }
+        },
+        "started": "2026-12-12T18:26:21Z"
       }
     ]
   },
@@ -17292,6 +17322,19 @@
   },
   {
     "path": "sessions/issue-241/archive/engineer-1.json",
+    "agent": "engineer",
+    "messages": 3,
+    "calls": 0,
+    "failed": 0,
+    "refused": 0,
+    "skills": [],
+    "reported": false,
+    "tools": {},
+    "acts": {},
+    "runs": []
+  },
+  {
+    "path": "sessions/issue-241/archive/engineer-2.json",
     "agent": "engineer",
     "messages": 3,
     "calls": 0,
