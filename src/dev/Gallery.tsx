@@ -1,5 +1,6 @@
 import { useEffect, type ReactNode } from 'react'
 import { AfterGame } from '../screens/AfterGame'
+import { Create } from '../screens/Create'
 import { Home } from '../screens/Home'
 import { Me } from '../screens/Me'
 import { JoinScan } from '../screens/JoinScan'
@@ -39,6 +40,12 @@ import type { PlayerStats } from '../../game/stats'
  * 04d, 05r and 09e are the dealer's own phone: the same screens with the room's
  * account in the seat, which is the one case the deal and the reveal are shown
  * in at all.
+ *
+ * 02 and 02b are making a room (designs/142 §4): the two ways a table is run,
+ * once with the phone-only room chosen and once with the dealer's screen. 05b and
+ * 07b are a dealerless room's board — on the river between the numbers and the
+ * row of actions, and on the turn with the cards lifted — and 05d is that river
+ * in a room with a dealer, which draws no band on a player's phone.
  *
  * `dealer` is the room creator's board — the one screen that is not a phone
  * held upright, so it needs a window wider than it is tall.
@@ -129,6 +136,24 @@ const dealerMoves = { onDealerMove: noop, onAway: noop }
 const playing: TableState = { ...idle, bet: 5, currentBet: 5, callAmount: 5 }
 
 /**
+ * The river of a dealerless room (designs/142): five cards of the board, on the
+ * phone of a seat that is to act. The board is the design's own, and the room
+ * has no dealer, so the band is the one place the cards are read from.
+ */
+const river: TableState = {
+  ...playing,
+  phase: 'river',
+  community: [
+    { rank: 12, suit: 's' },
+    { rank: 9, suit: 'h' },
+    { rank: 3, suit: 'h' },
+    { rank: 7, suit: 's' },
+    { rank: 10, suit: 'd' },
+  ],
+  isTurn: true,
+}
+
+/**
  * The showdown the 09 frames are drawn on: A♠ K♠ in the seat and the board the
  * flush was read on. Three of the five cards made it — the queen, the jack and
  * the 9 — so those are the three that stand out of the row.
@@ -192,6 +217,12 @@ const none: PlayerStats = {
 const screens: Record<string, ReactNode> = {
   '01': <Home busy={false} error={null} onContinue={noop} onJoin={noop} />,
   '01m': <Me stats={played} onCreate={noop} onJoin={noop} onStats={noop} />,
+  // 02 is making a room (designs/142 §4): the two ways a table is run, with the
+  // phone-only one chosen — the design's recommendation — and 02b is the same
+  // screen with the dealer's card chosen, where the second line changes and the
+  // grey card in front goes back to being a choice.
+  '02': <Create onCreate={noop} />,
+  '02b': <Create onCreate={noop} initial="dealer" />,
   '03': <JoinScan onJoin={noop} onClose={noop} />,
   // 04a is the chooser: the ring the room sends before anybody sits down, with
   // this device's remembered seat already under the finger.
@@ -261,6 +292,12 @@ const screens: Record<string, ReactNode> = {
       {...dealerMoves}
     />
   ),
+  // 05b is 05 on a river of a dealerless room: the board sits between the
+  // numbers and the row of actions, in the room the design leaves empty.
+  '05b': <Table state={river} onAction={noop} {...dealerMoves} />,
+  // 05d is the same river in a room with a dealer: that screen carries the
+  // board, so this one draws no band and the middle stays as it was.
+  '05d': <Table state={{ ...river, hasDealer: true }} onAction={noop} {...dealerMoves} />,
   '06': <Table state={{ ...playing, isTurn: true }} onAction={noop} {...dealerMoves} />,
   // 06n is the street nobody has bet on: nothing to call, nothing to fold to,
   // and a bet of 0 drawn as the no-bet it is (rule 16).
@@ -274,6 +311,18 @@ const screens: Record<string, ReactNode> = {
   // 07 is the hand lifted: the cards turn over and slide right, and the odds
   // take the room that opens on the left.
   '07': <Table state={{ ...playing, isTurn: true }} peek onAction={noop} {...dealerMoves} />,
+  // 07b is 07 on a turn of a dealerless room: the board stays opaque over the
+  // veil, because the odds beside the lifted cards are counted on it, and the way
+  // out is gone. The turn rather than the river because the odds of a board that
+  // is already complete are none at all.
+  '07b': (
+    <Table
+      state={{ ...river, phase: 'turn', community: river.community.slice(0, 4) }}
+      peek
+      onAction={noop}
+      {...dealerMoves}
+    />
+  ),
   // 07s is 07 on a river that made a straight flush: the strongest row the odds
   // panel ever draws, beside the cards it must not touch.
   '07s': (

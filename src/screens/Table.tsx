@@ -5,6 +5,7 @@ import { Numbers } from '../table/Numbers'
 import { OddsPanel } from '../table/OddsPanel'
 import { RaiseSheet } from '../table/RaiseSheet'
 import { blindStyle, timings } from '../table/motion'
+import { Board } from '../ui/Board'
 import { LiveEdge } from '../ui/LiveEdge'
 import { Pill } from '../ui/Pill'
 import { x, y } from '../ui/design'
@@ -21,6 +22,30 @@ const ACTIONS = { left: 24, top: 470, gap: { three: 9, two: 12 } }
 
 /** Where 「あなたの番」 is written: the design's 100 baseline at 20px, trimmed to its cap. */
 const TURN = { top: 85.5 }
+
+/**
+ * The board band of a room with no dealer (designs/142): five 62-wide slots,
+ * eight apart from the 24 margin, in the room between the numbers and the row of
+ * actions. The design gives the label's baseline at 322 and the cards at 330; a
+ * cap is trimmed to its baseline rather than to its box, so the label is placed
+ * at 322 less the 11px cap that ends on it.
+ */
+const BOARD = { left: 24, width: 62, gap: 8, top: 330, label: 314 }
+
+/**
+ * Where the way out sits: under the seat's own number at the top right, in the
+ * row the badge is read from. The band the board takes is the strip of the
+ * screen it used to sit in, and designs/142 keeps the board's five cards where
+ * the screen's controls are not.
+ */
+const AWAY = { top: 74 }
+
+/**
+ * How long the way out takes to go while the cards are lifted (designs/142 §3):
+ * the 120ms linear the seat's own furniture moves in, and none of it when the
+ * phone asks for less movement.
+ */
+const AWAY_FADE = 120
 
 /**
  * 05, 06 and 08 — the table (designs/111, palm-table).
@@ -178,18 +203,26 @@ export function Table({
 
       {/* Stepping away sits under the seat's own number, out of the lane the bet
           and the stack own: it is what a player reaches for when putting the
-          phone down, not something to catch on the way to a raise. */}
+          phone down, not something to catch on the way to a raise. Lifting the
+          cards puts it back as well — the two cards and the board are what the
+          thumb is on, and this is the one control it would land on by accident —
+          in the same fade the rest of the seat's furniture moves in. */}
       <button
         type="button"
         onClick={() => onAway(!state.away)}
+        tabIndex={peeking ? -1 : undefined}
+        aria-hidden={peeking}
         style={{
           position: 'absolute',
           right: x(24),
-          top: y(320),
+          top: y(AWAY.top),
           padding: '8px 0 8px 12px',
           fontSize: 11,
           letterSpacing: '0.08em',
           color: state.away ? 'var(--fg)' : 'var(--fg-50)',
+          opacity: peeking ? 0 : 1,
+          pointerEvents: peeking ? 'none' : undefined,
+          transition: still ? undefined : `opacity ${AWAY_FADE}ms linear`,
         }}
       >
         {state.away ? '復席' : '離席'}
@@ -241,6 +274,42 @@ export function Table({
       {/* Lifting the cards puts everything above them back: the bet, the
           buttons, the badge. Only the hand and its odds stay lit. */}
       {peeking && <div className="layer" style={{ background: 'rgba(7, 7, 8, 0.55)' }} />}
+
+      {/* A room with no dealer deals the board to every phone in it (designs/142):
+          the same five slots the dealer's screen draws, between the numbers above
+          and the row of actions below. A room with a dealer keeps its board on
+          that screen, so this one draws no band at all rather than a second copy
+          of the cards the table already has in front of it.
+
+          It comes after the veil on purpose: the lifted cards are read against
+          these, and the odds beside them are counted on these, so a board left
+          under the veil would leave the numbers without their grounds. */}
+      {!state.hasDealer && (
+        <>
+          <span
+            className="cap"
+            style={{
+              position: 'absolute',
+              left: x(BOARD.left),
+              top: y(BOARD.label),
+              fontSize: 11,
+              fontWeight: 500,
+              letterSpacing: '0.12em',
+              color: 'var(--muted)',
+            }}
+          >
+            ボード
+          </span>
+          <Board
+            cards={state.community}
+            width={BOARD.width}
+            gap={BOARD.gap}
+            left={BOARD.left}
+            top={y(BOARD.top)}
+            unit={x}
+          />
+        </>
+      )}
 
       {state.holeCards.length > 0 && (
         <Hand

@@ -21,6 +21,7 @@ export type {
   DealerSeat,
   DealerState,
   Phase,
+  RoomMode,
 } from '../game/engine'
 export type { Card, Suit } from '../game/cards'
 

@@ -3,13 +3,14 @@ import { createRoom, fetchStats, ApiError } from './api'
 import { afterGamePending, clearAfterGame, markAfterGame } from './afterGame'
 import { usePlayerToken } from './player'
 import { go, useRoomBackGuard, useRoute } from './router'
-import { path } from './routes'
+import { afterCreate, path } from './routes'
 import { clearSession, loadSession, type Session } from './session'
 import { useSignIn } from './useSignIn'
 import { useDealer } from './useDealer'
 import { rememberedSeat, useRoom } from './useRoom'
 import type { PlayerStats } from '../game/stats'
 import { AfterGame } from './screens/AfterGame'
+import { Create } from './screens/Create'
 import { Dealer } from './screens/Dealer'
 import { Home } from './screens/Home'
 import { JoinScan } from './screens/JoinScan'
@@ -22,7 +23,7 @@ import { Stats } from './screens/Stats'
 import { Table } from './screens/Table'
 import { LeaveConfirm } from './ui/LeaveConfirm'
 import { LiveEdge } from './ui/LiveEdge'
-import { SEATS, type Action } from './game'
+import { SEATS, type Action, type RoomMode } from './game'
 import type { DealerAction } from './dealerMove'
 
 export default function App() {
@@ -170,20 +171,27 @@ function TopRoute({ onSession }: { onSession: (session: Session) => void }) {
 }
 
 /**
- * 02 — opening a table. The room's own screen is the dealer's board, so this
- * route has none of its own: it makes the room and lands on it. What it shows
- * while the Worker answers is the wait, and what it shows if the answer is no is
- * the refusal — the board is not a place to explain either.
+ * 02 — opening a table (designs/142 §4). One thing about a room cannot be
+ * changed once it is made — whether a dealer's screen runs it or the phones do —
+ * so the route asks before it makes one, and the answer travels in the request.
+ * What follows differs only on the way out: a room with a dealer lands on that
+ * screen, because this device is the board; a dealerless room lands the maker on
+ * the seat they are about to take.
  */
 function CreateRoute({ session, onSignOut }: { session: Session; onSignOut: () => void }) {
   const [error, setError] = useState<string | null>(null)
+  const [busy, setBusy] = useState(false)
 
-  useEffect(() => {
+  const make = (mode: RoomMode) => {
+    if (busy) return
+    setBusy(true)
+    setError(null)
     // The table the design draws: 2/5 with the big blind's ante of 5, and the
     // ten seats the seat ring is sized for.
-    createRoom({ smallBlind: 2, bigBlind: 5, ante: 5, seats: SEATS }, session.token)
-      .then((room) => go(path.dealer(room.code)))
+    createRoom({ smallBlind: 2, bigBlind: 5, ante: 5, seats: SEATS, mode }, session.token)
+      .then((room) => go(afterCreate(mode, room.code)))
       .catch((failure: unknown) => {
+        setBusy(false)
         // 401 is the token being refused, not the room: it expired, or it was
         // signed with a secret this deployment no longer has. The tap that
         // replaces it is on the sign-in top, so this screen steps aside for it.
@@ -192,43 +200,9 @@ function CreateRoute({ session, onSignOut }: { session: Session; onSignOut: () =
         if (failure instanceof ApiError && failure.status === 401) onSignOut()
         else setError('卓を開けませんでした')
       })
-  }, [session.token, onSignOut])
+  }
 
-  return (
-    <div className="screen">
-      <div
-        style={{
-          position: 'absolute',
-          left: 0,
-          right: 0,
-          top: '50%',
-          transform: 'translateY(-50%)',
-          textAlign: 'center',
-          fontSize: 13,
-          color: 'var(--fg-50)',
-        }}
-      >
-        {error ?? '卓を作っています…'}
-      </div>
-      {error !== null && (
-        <button
-          type="button"
-          onClick={() => go(path.home)}
-          style={{
-            position: 'absolute',
-            left: 0,
-            right: 0,
-            bottom: 'calc(var(--safe-bottom) + 24px)',
-            textAlign: 'center',
-            fontSize: 13,
-            color: 'var(--fg-64)',
-          }}
-        >
-          トップへ
-        </button>
-      )}
-    </div>
-  )
+  return <Create busy={busy} error={error} onCreate={make} />
 }
 
 /** The board on the creator's device: the same room, seen as the whole table. */

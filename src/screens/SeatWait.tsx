@@ -77,6 +77,9 @@ export function SeatWait({
       >
         {seated === null ? '' : `${seated + 1}番に着席しました`}
       </div>
+      {/* A room with no dealer has nobody to wait for: the room deals itself once
+          the seats are filled, so the line says that instead of naming someone
+          who is not there (designs/142 §4). */}
       <div
         style={{
           position: 'absolute',
@@ -88,11 +91,13 @@ export function SeatWait({
           color: 'var(--fg-64)',
         }}
       >
-        {state.dealer === null
-          ? 'ディーラーがはじめるのを待っています'
-          : move !== null
-            ? 'あなたが配ります'
-            : `${MIN_PLAYERS} 人からはじめられます`}
+        {!state.hasDealer
+          ? '全員そろうと自動ではじまります'
+          : state.dealer === null
+            ? 'ディーラーがはじめるのを待っています'
+            : move !== null
+              ? 'あなたが配ります'
+              : `${MIN_PLAYERS} 人からはじめられます`}
       </div>
       <div
         style={{
