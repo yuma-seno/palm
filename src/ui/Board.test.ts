@@ -2,11 +2,10 @@ import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it } from 'vitest'
 import { parseCards } from '../../game/testing'
-import { CARD_RATIO } from '../dealerBoard'
-import { Board, rowOf, stackedRows } from './Board'
-import { DESIGN_H, DESIGN_W } from './design'
+import { Board, rowOf } from './Board'
+import { DESIGN_W } from './design'
 
-const LIFT = 'translateY(-8px)'
+const LIFT = 'translateY(calc(var(--u) * -8))'
 
 /** A board drawn on a 390px phone, with the measure readable in the markup. */
 const board = (cards: string, used: number[] = []) =>
@@ -85,93 +84,3 @@ describe('the row of five on a phone', () => {
   })
 })
 
-/**
- * The two rows the showdown stacks — the board and the seat's own pair under it —
- * are a px measure hanging on shares of the screen, so the drawing alone puts
- * them into each other on anything shorter than the 390×844 frame it was drawn
- * on. The rows are sized to the screen they are drawn on instead: what is pinned
- * here is that both are on it, on the phones a phone has, and that the drawing
- * stands where it can.
- */
-describe('the rows the showdown stacks', () => {
-  /** The grid the showdown draws: the board at 306, the pair at 400, 148 across. */
-  const GRID = { top: 306, below: 400, wide: 148, width: 62, gap: 8 }
-
-  /** The room the 24 margins leave on a screen `width` px wide. */
-  const roomOn = (width: number) => width - 2 * ((width * 24) / DESIGN_W)
-
-  /** The px the browser computes from the share `belowBoard` writes. */
-  const resolved = (css: string, height: number): number =>
-    Math.max(
-      ...(css.match(/calc\([^)]*\)/g) ?? []).map((term) => {
-        const [, design, px] = term.match(/100% \/ \d+ \* ([\d.]+)(?: \+ ([\d.]+)px)?/) ?? []
-        return (height * Number(design)) / DESIGN_H + Number(px ?? 0)
-      }),
-    )
-
-  /** The rows on a `width`×`height` screen, and where each of them ends. */
-  const rowsOn = (width: number, height: number) => {
-    const rows = stackedRows({ room: roomOn(width), height }, GRID)
-    return {
-      ...rows,
-      pairTop: resolved(rows.pair.top, height),
-      boardBottom: (height * GRID.top) / DESIGN_H + rows.board.card * CARD_RATIO,
-      pairBottom: resolved(rows.pair.top, height) + rows.pair.card * CARD_RATIO,
-    }
-  }
-
-  const PHONES = [
-    [320, 480],
-    [360, 640],
-    [375, 667],
-    [390, 844],
-    [428, 926],
-    [844, 390],
-  ]
-
-  it('draws the frame it was drawn on as it was drawn', () => {
-    const rows = rowsOn(390, 844)
-    expect(rows.board.card).toBe(62)
-    expect(rows.board.offset).toBe(0)
-    expect(rows.pair.card).toBe(148)
-    expect(rows.pairTop).toBe(400)
-  })
-
-  it('keeps the drawing where the screen has room for it', () => {
-    // A 375×667 phone: the board's 59.4 cards end at 327.3, under the pair's
-    // drawn 400 — and the pair keeps its 148 there.
-    const rows = rowsOn(375, 667)
-    expect(rows.board.card).toBeCloseTo(59.37, 2)
-    expect(rows.pairTop).toBeCloseTo(331.32, 1)
-    expect(rows.pair.card).toBe(148)
-    expect(rows.pairBottom).toBeCloseTo(544.44, 1)
-  })
-
-  it('puts both rows on a phone lying sideways', () => {
-    // 844×390: the width's 141.6 cards would be 203.9 tall, and the pair drawn
-    // under them would end 172 past the screen. The board comes down to what is
-    // left above the pair, and the pair takes the width the rest of the screen
-    // has: 184.8 to 390, which is 142.5 across.
-    const rows = rowsOn(844, 390)
-    expect(rows.board.card).toBeCloseTo(21.86, 1)
-    expect(rows.pairTop).toBeCloseTo(184.83, 1)
-    expect(rows.pair.card).toBeCloseTo(142.48, 1)
-    expect(rows.pairBottom).toBeCloseTo(390, 1)
-  })
-
-  it('centres the board when the height takes its width', () => {
-    // A card sized by the room the margins give is the whole room; one that has
-    // come down is narrower, and it is placed in the middle of it.
-    expect(rowsOn(390, 844).board.offset).toBe(0)
-    expect(rowsOn(844, 390).board.offset).toBeGreaterThan(0)
-  })
-
-  it('never puts the pair over the board, and never off the screen', () => {
-    for (const [width, height] of PHONES) {
-      const rows = rowsOn(width, height)
-      expect(rows.board.card).toBeGreaterThan(0)
-      expect(rows.pairTop).toBeGreaterThanOrEqual(rows.boardBottom)
-      expect(rows.pairBottom).toBeLessThanOrEqual(height + 0.001)
-    }
-  })
-})

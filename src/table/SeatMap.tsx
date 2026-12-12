@@ -1,5 +1,5 @@
 import { SEAT_RING, seatPoint, type Ring } from './seats'
-import { x, y } from '../ui/design'
+import { u, x, y } from '../ui/design'
 
 /**
  * The table as the seats see it (designs/111, palm-seat): a stadium — a long
@@ -98,17 +98,17 @@ export function SeatMap({
               position: 'absolute',
               left: x(point.x),
               top: y(point.y),
-              width: 44,
-              height: 44,
-              marginLeft: -22,
-              marginTop: -22,
+              width: u(44),
+              height: u(44),
+              marginLeft: u(-22),
+              marginTop: u(-22),
               borderRadius: '50%',
               display: 'grid',
               placeItems: 'center',
               fontVariantNumeric: 'tabular-nums',
               cursor: pressable ? 'pointer' : 'default',
               ...(isMine
-                ? { background: 'var(--fg)', color: 'var(--ink-on-paper)', fontSize: 13, fontWeight: 700 }
+                ? { background: 'var(--fg)', color: 'var(--ink-on-paper)', fontSize: u(13), fontWeight: 700 }
                 : isChosen
                   ? {
                       // A ring and a 28% halo, never a disc: the seat being asked
@@ -117,18 +117,18 @@ export function SeatMap({
                       // frames the ring instead of becoming a second disc.
                       background: 'transparent',
                       color: 'var(--acc)',
-                      fontSize: 13,
+                      fontSize: u(13),
                       fontWeight: 700,
                       border: '2px solid var(--acc)',
                       outline: '1px solid rgba(238, 90, 60, 0.28)',
-                      outlineOffset: 7,
+                      outlineOffset: u(7),
                     }
                   : held
-                    ? { background: 'var(--bg-600)', color: 'var(--fg)', fontSize: 11, fontWeight: 600 }
+                    ? { background: 'var(--bg-600)', color: 'var(--fg)', fontSize: u(11), fontWeight: 600 }
                     : {
                         background: 'transparent',
                         color: 'var(--muted)',
-                        fontSize: 11,
+                        fontSize: u(11),
                         fontWeight: 500,
                         border: '1px solid rgba(246, 244, 238, 0.22)',
                       }),

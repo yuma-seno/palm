@@ -3,7 +3,7 @@ import { usedOnBoard } from '../../game/hand'
 import { CardRow } from '../table/Cards'
 import { BustedSheet } from '../table/BustedSheet'
 import { Petals } from '../table/Petals'
-import { Board, stackedRows, useBoardRow } from '../ui/Board'
+import { Board, useBoardRow } from '../ui/Board'
 import { LeaveConfirm } from '../ui/LeaveConfirm'
 import { LiveEdge } from '../ui/LiveEdge'
 import { Pill } from '../ui/Pill'
@@ -24,28 +24,8 @@ import { formatAmount, formatSigned, MIN_PLAYERS, type NextDeal, type TableState
  */
 const BOARD = { left: 24, width: 62, gap: 8, top: 306 }
 
-/**
- * Where the seat's own two cards are drawn, and the width the drawing gives them.
- * They are the near side of the screen and the board is the middle of it, so the
- * pair is placed under the board's cards rather than at this 400 whenever a
- * screen shorter than the design's gives the row more height than the drawing
- * left for it — and on a phone lying sideways it gives up width to stay on the
- * screen at all. See `stackedRows`.
- */
-const HAND_TOP = 400
+/** Where the seat's own two cards are drawn, and the width the drawing gives them. */
 const PAIR_W = 148
-
-/** The two rows this screen stacks, in the design px they are drawn at. */
-const ROWS = {
-  top: BOARD.top,
-  below: HAND_TOP,
-  wide: PAIR_W,
-  width: BOARD.width,
-  gap: BOARD.gap,
-}
-
-/** The pair on its own: a room with a dealer has no board on this screen to clear. */
-const PAIR_ONLY = { card: PAIR_W, top: y(HAND_TOP) }
 
 /**
  * Where 「スタック」 is written. The cards the hand used stand out of the band by
@@ -163,12 +143,7 @@ export function Showdown({
   // showdown it read, so a pot won by folds — a board and no 役 — has nothing on
   // the board to point at.
   const used = showBoard && state.handName !== null ? usedOnBoard(state.holeCards, state.community) : []
-  // The two rows as the screen has room for them: the board keeps the width the
-  // band measures unless it is the room under it that is short, and the pair is
-  // placed under the board and sized to what is left of the screen.
-  const { band, box } = useBoardRow(BOARD)
-  const rows = stackedRows(box, ROWS)
-  const pair = showBoard ? rows.pair : PAIR_ONLY
+  const { band, row } = useBoardRow(BOARD)
   return (
     <div className="screen">
       <LiveEdge on={move !== null} />
@@ -283,9 +258,9 @@ export function Showdown({
           <Board
             cards={state.community}
             used={used}
-            width={rows.board.card}
+            width={row.card}
             top={y(BOARD.top)}
-            place={(index) => `calc(${x(BOARD.left)} + ${rows.board.offset + index * rows.board.step}px)`}
+            place={(index) => `calc(${x(BOARD.left)} + ${index * row.step}px)`}
           />
         </>
       )}
@@ -295,7 +270,7 @@ export function Showdown({
           position: 'absolute',
           left: 0,
           right: 0,
-          top: pair.top,
+          top: y(400),
           display: 'flex',
           justifyContent: 'center',
         }}
@@ -303,7 +278,7 @@ export function Showdown({
         {/* A hand is turned up here only when it reached the showdown. A pot
             won by folds was settled with nothing shown, and the screen that says
             the hand is over does not show it after the fact. */}
-        {state.wentToShowdown && <CardRow cards={state.holeCards} width={pair.card} />}
+        {state.wentToShowdown && <CardRow cards={state.holeCards} width={PAIR_W} />}
       </div>
 
       <div

@@ -1,7 +1,8 @@
 import { useLayoutEffect, useRef, useState } from 'react'
 import type { CSSProperties } from 'react'
+import { useUnit } from '../ui/Stage'
+import { u, x, y } from '../ui/design'
 import { useCountUp } from '../ui/countUp'
-import { x, y } from '../ui/design'
 import { BAND, fitTier, formatCompact, TIERS } from './numbers'
 
 /**
@@ -45,12 +46,17 @@ export function Numbers({
   const betText = formatCompact(bet)
   const stackText = formatCompact(stack)
   const band = useRef<HTMLDivElement>(null)
+  // The band's room in design px: the tiers are the design's sizes, so what the
+  // two numbers are fitted into has to be measured in the same unit. It is the
+  // element's own width rather than its bounding box, which a screen turned
+  // inside a landscape glass would report the wrong way round.
+  const unit = useUnit()
   const [room, setRoom] = useState(342)
 
   useLayoutEffect(() => {
-    const measured = band.current?.getBoundingClientRect().width
-    if (measured !== undefined && measured > 0) setRoom(measured)
-  }, [])
+    const measured = band.current?.offsetWidth
+    if (measured !== undefined && measured > 0) setRoom(measured / unit)
+  }, [unit])
 
   const tier = fitTier(betText, stackText, room)
   const size = TIERS[tier]
@@ -76,13 +82,13 @@ export function Numbers({
           display: 'flex',
           alignItems: 'flex-start',
           justifyContent: 'space-between',
-          marginTop: BAND.gap,
+          marginTop: u(BAND.gap),
         }}
       >
         <span
           className="num cap"
           style={{
-            fontSize: size.bet,
+            fontSize: u(size.bet),
             lineHeight: 1,
             // 朱 is a bet: a bet of nothing is paper, and a dim one at that.
             color: nothing ? 'var(--fg)' : 'var(--acc)',
@@ -92,7 +98,7 @@ export function Numbers({
         >
           {formatCompact(shownBet)}
         </span>
-        <span className="num cap" style={{ fontSize: size.stack, lineHeight: 1 }}>
+        <span className="num cap" style={{ fontSize: u(size.stack), lineHeight: 1 }}>
           {formatCompact(shownStack)}
         </span>
       </div>
@@ -101,7 +107,7 @@ export function Numbers({
 }
 
 const label = {
-  fontSize: 15,
+  fontSize: u(15),
   fontWeight: 600,
   letterSpacing: '0.12em',
   color: 'var(--fg-50)',

@@ -124,7 +124,7 @@ const read: TableState = {
 /** The same board, and a hand a fold settled: no 役 was read on it. */
 const folded: TableState = { ...read, handName: null, wentToShowdown: false }
 
-const LIFT = 'translateY(-8px)'
+const LIFT = 'translateY(calc(var(--u) * -8))'
 
 /** How many board cards the screen draws standing out of the row. */
 const lifted = (markup: string) => markup.split(LIFT).length - 1
@@ -163,14 +163,11 @@ describe('the showdown board', () => {
     expect(markup).not.toContain('left:calc(100% / 390 * 304)')
   })
 
-  it('starts the pair under the board, not only where the drawing puts it', () => {
-    // The board's top is a share of the screen and its cards are sized in px, so
-    // the pair is placed under where the cards end: on a phone shorter than the
-    // design's 844 the drawn 400 sits over them. Board.test.ts works the two
-    // numbers out on the viewports a phone has.
-    expect(render(read)).toContain(
-      'top:max(calc(100% / 844 * 400), calc(100% / 844 * 306 + 93.28px))',
-    )
+  it('turns the pair up where the drawing puts it', () => {
+    // The frame is always the design's 390×844 shape (ui/frame.ts), so the drawn
+    // 400 is always under the board's cards — 306 + 62 × 1.44 = 395.3 — and the
+    // drawing needs no answer to the screen it lands on.
+    expect(render(read)).toContain('top:calc(100% / 844 * 400)')
   })
 })
 
@@ -211,7 +208,6 @@ describe('the board of a room with a dealer', () => {
 
   it('keeps the pair where the drawing puts it, with no board under it to clear', () => {
     expect(render(hosted)).toContain('top:calc(100% / 844 * 400)')
-    expect(render(hosted)).not.toContain('max(')
   })
 })
 

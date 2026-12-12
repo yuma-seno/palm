@@ -1,4 +1,5 @@
 import type { CSSProperties, ReactNode } from 'react'
+import { u } from './design'
 
 /**
  * The app's only button (design 01). `quiet` is the state it has before the
@@ -30,10 +31,10 @@ export function Pill({
       className="pill"
       style={{
         position: 'absolute',
-        left: 24,
-        right: 24,
-        height: 58,
-        borderRadius: 29,
+        left: u(24),
+        right: u(24),
+        height: u(58),
+        borderRadius: u(29),
         background: quiet ? 'rgba(246,244,238,0.05)' : primary ? 'var(--fg)' : 'var(--bg-700)',
         border: quiet
           ? '1px solid rgba(246,244,238,0.12)'
@@ -41,7 +42,7 @@ export function Pill({
             ? 'none'
             : '1px solid rgba(246,244,238,0.45)',
         color: quiet ? 'var(--fg-50)' : primary ? 'var(--ink-on-paper)' : 'var(--fg)',
-        fontSize: 17,
+        fontSize: u(17),
         letterSpacing: '0.04em',
         ...style,
       }}
