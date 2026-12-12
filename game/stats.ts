@@ -293,8 +293,9 @@ function emptyActions(): StreetActions {
 function seatsFromButton(seats: readonly number[], button: number | null): number[] {
   const ordered = [...seats].sort((a, b) => a - b)
   const at = button === null ? -1 : ordered.indexOf(button)
-  // A button at the lowest seat is no rotation at all; a game with no button in
-  // its dealt-in seats has not dealt a hand, and its seat order is the best it has.
+  // A button at the lowest seat is no rotation at all; a button on a seat that is
+  // not dealt in — a seat waiting for the big blind can hold it for a hand — has
+  // no dealt-in seat to count from, and the seat order is the best it has.
   if (at <= 0) return ordered
   return [...ordered.slice(at), ...ordered.slice(0, at)]
 }

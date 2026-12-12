@@ -23,6 +23,7 @@ export type ErrorCode =
   | 'seat_out_of_range'
   | 'wrong_phase'
   | 'not_your_turn'
+  | 'in_hand'
   | 'nothing_to_call'
   | 'cannot_check'
   | 'not_enough_chips'
@@ -43,11 +44,22 @@ export interface Player {
   /** Dealt into the hand in progress. A player who sat down mid-hand waits for the next. */
   inHand: boolean
   /**
-   * Stepped away from the table: the seat and the chips on it are kept, but a
-   * hand in progress folded them out of it and the next one is dealt without
-   * them until they are back.
+   * Stepped away from the table: the seat and the chips on it are kept, and the
+   * hands dealt while the seat is away are dealt without it.
    */
   away: boolean
+  /**
+   * Come back from a step away, and the big blind has not reached the seat since:
+   * the seat is in the ring the button and the blinds walk — that is what brings
+   * the big blind round to it — but it is dealt nothing until it posts one.
+   */
+  waitingForBigBlind: boolean
+  /**
+   * The seat this player asked to move to, waiting for the next deal to make the
+   * move. A request is not a player at that seat: it can be taken from under the
+   * request, which is what cancels the move.
+   */
+  moveTo: number | null
   hole: Card[]
   /** Chips committed in the current betting round. */
   bet: number
@@ -207,7 +219,9 @@ export function playerById(game: Game, playerId: string): Player | null {
  * Whether a hand may be dealt: at least two players at the table with chips, and
  * no hand running. A seat that is away is not in the next hand, so it does not
  * count towards the two — a table where everybody else has stepped away waits
- * rather than dealing a hand nobody can play.
+ * rather than dealing a hand nobody can play. A seat that has come back from a
+ * step away does count: it is at the table, and `startHand` deals it rather than
+ * leave a table of two short.
  */
 export function canDeal(game: Game): boolean {
   if (game.phase !== 'waiting' && game.phase !== 'showdown') return false
@@ -227,6 +241,8 @@ export function joinSeat(game: Game, seat: number, playerId: string | null): Out
     stackAtStart: next.startingStack,
     inHand: false,
     away: false,
+    waitingForBigBlind: false,
+    moveTo: null,
     hole: [],
     bet: 0,
     totalBet: 0,
@@ -239,6 +255,38 @@ export function joinSeat(game: Game, seat: number, playerId: string | null): Out
   })
   next.players.sort((a, b) => a.seat - b.seat)
   return { ok: true, game: next }
+}
+
+/** What asking to move to another seat did, or why it was refused. */
+export type MoveResult =
+  | { ok: true; game: Game; status: 'applied' | 'pending' }
+  | { ok: false; code: ErrorCode }
+
+/**
+ * Ask to sit in another seat. The player keeps their stack and their account —
+ * only the chair changes — and may ask at any time: nothing is running between
+ * hands, so the move is made at once, and a hand in progress makes it wait for
+ * the next deal. A seat somebody holds is refused; a seat another player has
+ * only asked for is not, because a request is not a player sitting there, and the
+ * deal settles which of the two requests the seat goes to.
+ */
+export function requestMove(game: Game, seat: number, target: number): MoveResult {
+  const player = playerAt(game, seat)
+  if (player === null) return { ok: false, code: 'not_seated' }
+  if (!Number.isInteger(target) || target < 0 || target >= game.seats) {
+    return { ok: false, code: 'seat_out_of_range' }
+  }
+  // The seat this player is in is held by them, so a move is to another chair.
+  if (playerAt(game, target) !== null) return { ok: false, code: 'seat_taken' }
+
+  const next = clone(game)
+  if (next.phase === 'waiting' || next.phase === 'showdown') {
+    reseat(next, seat, target)
+    return { ok: true, game: next, status: 'applied' }
+  }
+  const mover = playerAt(next, seat) as Player
+  mover.moveTo = target
+  return { ok: true, game: next, status: 'pending' }
 }
 
 /** Empty a seat, refusing while a hand is in progress with the player in it. */
@@ -286,58 +334,56 @@ export function leaveSeat(game: Game, seat: number): Game {
 }
 
 /**
- * Step away from the table, or come back to it. The seat is kept — this is a
- * flag, not `vacateSeat` and not `leaveSeat` — but the hand in progress does not
- * wait for a player who is not there: going away folds them out of it, and the
- * chips they already committed stay in the pot. A hand dealt while they are away
- * is dealt without them, so the turn never comes round to a seat that is not at
- * the table.
+ * Step away from the table, or come back to it. The seat is kept — this is a flag,
+ * not `vacateSeat` and not `leaveSeat` — and a hand dealt while the seat is away
+ * is dealt without it, so the turn never comes round to a seat that is not at the
+ * table.
+ *
+ * Only a player with no hand to play may step away. A hand in progress is not one
+ * to fold somebody out of on their behalf: a folded seat has nothing left to wait
+ * for, and an all-in seat has no decision to make, so those are free to go, and
+ * the chips they already committed stay in the pot.
+ *
+ * Coming back is the flag and the wait for the big blind. The seat is in the ring
+ * again at once, which is what brings the big blind round to it, and the deal
+ * skips it until then.
  */
 export function setAway(game: Game, seat: number, away: boolean): Outcome {
   const player = playerAt(game, seat)
   if (player === null) return { ok: false, code: 'not_seated' }
   if (player.away === away) return { ok: true, game: clone(game) }
+  if (away && holdingHand(game, player)) return { ok: false, code: 'in_hand' }
 
   const next = clone(game)
   const target = playerAt(next, seat) as Player
   target.away = away
-
-  // Coming back clears the flag and nothing else: the hand they left is over for
-  // them, and the next one is the one they are dealt into.
-  if (!away) return { ok: true, game: next }
-  // Nothing to fold outside a betting street, or for a player dealt no cards, or
-  // for one whose chips are already all in — an all-in player has no decision to
-  // make, and stepping away must not cost them the share of the pot they can win.
-  if (next.phase === 'waiting' || next.phase === 'showdown') return { ok: true, game: next }
-  if (!target.inHand || target.folded || target.allIn) return { ok: true, game: next }
-
-  target.folded = true
-  target.result = { action: 'fold', amount: 0 }
-  const live = next.players.filter((player) => player.inHand && !player.folded)
-  // The fold can be the one that ends the hand, whether the street is open or is
-  // still waiting in the deck for its opening.
-  if (live.length <= 1) {
-    settle(next, live)
-    return { ok: true, game: next }
-  }
-  // Only the fold that takes the turn moves it on. `advance` walks the order from
-  // the seat that just acted, so running it for a seat anywhere else would hand
-  // the turn to whoever sits left of that seat and pass over the player whose
-  // turn it is. A street waiting to be opened has no turn to move either: it is
-  // opened from `awaitingReveal`, and the folded seat is skipped then.
-  if (next.toAct === seat) advance(next, seat)
+  if (!away) target.waitingForBigBlind = true
   return { ok: true, game: next }
 }
 
 /**
- * Deal a hand: move the button, post the blinds, hand out two cards each and let
- * the first player act. Returns the game unchanged when there is nobody to deal
- * to — the caller asks `canDeal` first.
+ * Whether the hand in progress is this player's to play, so that stepping away
+ * would cost them a hand nobody folded for them. Between hands there is no such
+ * hand: the one on the table is settled.
+ */
+function holdingHand(game: Game, player: Player): boolean {
+  if (game.phase === 'waiting' || game.phase === 'showdown') return false
+  return player.inHand && !player.folded && !player.allIn
+}
+
+/**
+ * Deal a hand: make the moves that waited for it, move the button, post the
+ * blinds, hand out two cards each and let the first player act. Returns the game
+ * unchanged when there is nobody to deal to — the caller asks `canDeal` first.
  */
 export function startHand(game: Game, random: Random = cryptoRandom): Game {
   if (!canDeal(game)) return clone(game)
 
   const next = clone(game)
+  // The moves that waited for this deal are made before anything is read off the
+  // seats: the button, the blinds and the order of the deal are all positions,
+  // and a seat that changes afterwards would be read twice.
+  makeMoves(next)
   next.hand += 1
   next.phase = 'preflop'
   next.community = []
@@ -351,7 +397,7 @@ export function startHand(game: Game, random: Random = cryptoRandom): Game {
   next.antePaid = 0
 
   for (const player of next.players) {
-    player.inHand = player.stack > 0 && !player.away
+    player.inHand = false
     player.stackAtStart = player.stack
     player.hole = []
     player.bet = 0
@@ -363,12 +409,34 @@ export function startHand(game: Game, random: Random = cryptoRandom): Game {
     player.handName = null
   }
 
-  const seated = next.players.filter((player) => player.inHand)
-  const seats = seated.map((player) => player.seat)
+  // The ring the button and the blinds walk: every seat with chips that has not
+  // stepped away. A seat that has come back from a step away is in it before it
+  // is dealt anything — walking it is what brings the big blind round to that
+  // seat, which is the hand its wait ends on.
+  const ring = next.players.filter((player) => player.stack > 0 && !player.away)
+  const live = ring.map((player) => player.seat)
   // The first hand starts at the lowest seat; after that the button moves one
   // live seat each hand, so a player who busted does not hold it.
   next.button =
-    next.hand === 1 ? seats[0] : nextSeat(next, next.button ?? seats[seats.length - 1], seats)
+    next.hand === 1 ? live[0] : nextSeat(next, next.button ?? live[live.length - 1], live)
+
+  // Heads-up the button is the small blind and acts first before the flop.
+  const headsUp = live.length === 2
+  const smallBlindSeat = headsUp ? next.button : nextSeat(next, next.button, live)
+  const bigBlindSeat = nextSeat(next, smallBlindSeat, live)
+  next.blinds = { small: smallBlindSeat, big: bigBlindSeat }
+
+  // Who is dealt: the ring, less the seats waiting for the big blind — but the
+  // seat the big blind lands on this hand is dealt, which is where that wait ends.
+  // A ring that would deal to one player takes everybody: the button only moves
+  // when a hand is dealt, so the big blind a seat is waiting for could never
+  // arrive, and a table of two would be stuck waiting on itself.
+  let dealt = ring.filter((player) => !player.waitingForBigBlind || player.seat === bigBlindSeat)
+  if (dealt.length < MIN_PLAYERS) dealt = ring
+  for (const player of dealt) {
+    player.inHand = true
+    player.waitingForBigBlind = false
+  }
 
   for (let round = 0; round < 2; round += 1) {
     for (const seat of seatsAfter(next, next.button)) {
@@ -377,11 +445,6 @@ export function startHand(game: Game, random: Random = cryptoRandom): Game {
     }
   }
 
-  // Heads-up the button is the small blind and acts first before the flop.
-  const headsUp = seats.length === 2
-  const smallBlindSeat = headsUp ? next.button : nextSeat(next, next.button, seats)
-  const bigBlindSeat = nextSeat(next, smallBlindSeat, seats)
-  next.blinds = { small: smallBlindSeat, big: bigBlindSeat }
   // The ante comes out of the big blind's stack before the blinds do, and it is
   // not a bet: it is in the pot, and the price to call is still the big blind.
   postAnte(next, bigBlindSeat, next.ante)
@@ -570,10 +633,22 @@ export interface ClientState {
   delta: number
   /**
    * Whether this player has stepped away. The seat is held and the chips on it
-   * are, but the hand in progress folded them out of it and the next one is
-   * dealt without them — so there is no turn for them to take until they are back.
+   * are, and the hands dealt while the seat is away are dealt without it — so
+   * there is no turn for them to take until they are back.
    */
   away: boolean
+  /**
+   * Come back to the seat, and the big blind has not reached it since: the seat is
+   * in the rotation again and is dealt nothing until it posts one.
+   */
+  waitingForBigBlind: boolean
+  /** Whether this player may step away now: not while they hold a hand to play. */
+  canAway: boolean
+  /**
+   * The seat this player asked to move to, waiting for the next deal; null when
+   * nothing is pending. The seat they are in stays theirs until then.
+   */
+  moveTo: number | null
 }
 
 /**
@@ -636,6 +711,9 @@ export function viewFor(game: Game, seat: number | null): ClientState {
     handName: player === null ? null : player.handName,
     delta: player === null ? 0 : player.stack - player.stackAtStart,
     away: player === null ? false : player.away,
+    waitingForBigBlind: player !== null && player.waitingForBigBlind,
+    canAway: player !== null && !player.away && !holdingHand(game, player),
+    moveTo: player === null ? null : player.moveTo,
   }
 }
 
@@ -729,9 +807,50 @@ function clone(game: Game): Game {
   return structuredClone(game)
 }
 
+/**
+ * Put a player in another seat. The stack, the account and everything the hand
+ * has done to them stay as they are: a move is a chair, not a seat taken — the
+ * seat is neither emptied nor paid into, so nothing of `joinSeat` applies here.
+ */
+function reseat(game: Game, from: number, to: number): void {
+  const player = playerAt(game, from)
+  if (player === null) return
+  player.seat = to
+  player.moveTo = null
+}
+
+/**
+ * Make the moves that asked for another seat during the hand just played, as one
+ * step, and drop the requests that can no longer be kept.
+ *
+ * A request named a seat that was empty when it was made, and nothing holds a
+ * seat for it meanwhile: somebody may have sat down there, or another player may
+ * have asked for the same one. A seat taken is a move dropped, and a seat two
+ * players asked for is theirs to neither — there is nothing in the request that
+ * says which of them asked first, and picking by seat number would be a rule
+ * nobody could read off the table.
+ */
+function makeMoves(game: Game): void {
+  const movers = game.players.filter((player) => player.moveTo !== null)
+  if (movers.length === 0) return
+  const asked = new Map<number, number>()
+  for (const mover of movers) {
+    const target = mover.moveTo as number
+    asked.set(target, (asked.get(target) ?? 0) + 1)
+  }
+  for (const mover of movers) {
+    const target = mover.moveTo as number
+    if (asked.get(target) === 1 && playerAt(game, target) === null) reseat(game, mover.seat, target)
+    else mover.moveTo = null
+  }
+  game.players.sort((a, b) => a.seat - b.seat)
+}
+
 function postBlind(game: Game, seat: number, blind: number): void {
   const player = playerAt(game, seat)
-  if (player === null) return
+  // The seat the blind falls on is in the ring but may be waiting for its own big
+  // blind: that seat is not in this hand, so it posts nothing.
+  if (player === null || !player.inHand) return
   commit(player, Math.min(blind, player.stack))
 }
 
@@ -742,7 +861,7 @@ function postBlind(game: Game, seat: number, blind: number): void {
  */
 function postAnte(game: Game, seat: number, ante: number): void {
   const player = playerAt(game, seat)
-  if (player === null || ante <= 0) return
+  if (player === null || !player.inHand || ante <= 0) return
   const paid = Math.min(ante, player.stack)
   player.stack -= paid
   // Into the pot, not into `totalBet`: see `Game.antePaid` for what putting it

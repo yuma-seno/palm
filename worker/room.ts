@@ -8,6 +8,7 @@ import {
   leaveSeat,
   playerAt,
   playerById,
+  requestMove,
   revealStreet,
   setAway,
   startHand,
@@ -118,9 +119,10 @@ export class Room extends DurableObject<Env> {
     ctx.blockConcurrencyWhile(async () => {
       const stored = (await ctx.storage.get<Stored>('room')) ?? null
       this.closed = (await ctx.storage.get<boolean>('closed')) ?? false
-      // A room stored before the action log or the dealer existed reads back
-      // without one, and `undefined` would read as a dealer being present, a
-      // street waiting to be opened, or a hand decided by comparing hands.
+      // A room stored before the action log, the dealer, the big-blind wait or
+      // the move between seats existed reads back without one, and `undefined`
+      // would read as a dealer being present, a street waiting to be opened, a
+      // hand decided by comparing hands, or a move waiting for the next deal.
       this.room =
         stored === null
           ? null
@@ -136,6 +138,8 @@ export class Room extends DurableObject<Env> {
                 players: (stored.game.players ?? []).map((player) => ({
                   ...player,
                   away: player.away ?? false,
+                  waitingForBigBlind: player.waitingForBigBlind ?? false,
+                  moveTo: player.moveTo ?? null,
                 })),
               },
             }
@@ -180,17 +184,16 @@ export class Room extends DurableObject<Env> {
     const view: View =
       new URL(request.url).searchParams.get('view') === 'dealer' ? 'dealer' : 'player'
     const attachment: Attachment = { seat: null, playerId, view }
-    if (!this.isBoard(attachment)) {
-      // A player who left mid-hand is still in the game — the chips in the pot keep
-      // the seat until the hand settles — but it is not theirs to reconnect into.
-      const held = playerById(game, playerId)
-      attachment.seat = held === null || held.left ? null : held.seat
-    }
     pair[1].serializeAttachment(attachment)
-    if (this.isBoard(attachment)) {
+    // The seat a connection holds is the game's, not this request's: it is read
+    // back after the attachment exists so that the one rule covers a reconnect, a
+    // seat given up mid-hand, and a player who moved at the deal.
+    this.followSeats()
+    const held = this.attachmentOf(pair[1])
+    if (this.isBoard(held)) {
       this.sendDealer(pair[1], dealerViewFor(game))
     } else {
-      this.send(pair[1], viewFor(game, attachment.seat))
+      this.send(pair[1], viewFor(game, held.seat))
     }
 
     return new Response(null, { status: 101, webSocket: pair[0] })
@@ -237,6 +240,7 @@ export class Room extends DurableObject<Env> {
     if (payload === null || room === null) return this.fail(socket, 'invalid_message')
 
     if (payload.type === 'join') return this.join(room, socket, payload.seat)
+    if (payload.type === 'move') return this.move(room, socket, payload.seat)
     if (payload.type === 'action') return this.take(room, socket, payload.action, payload.amount)
     if (payload.type === 'away') return this.away(room, socket, payload.away)
     if (payload.type === 'dealer') return this.dealer(room, socket, payload.action)
@@ -389,34 +393,48 @@ export class Room extends DurableObject<Env> {
   }
 
   /**
+   * Ask to sit in another seat. Nothing is dealt or opened here: the rules decide
+   * whether the move is made now — nothing is running, so there is nothing to wait
+   * for — or waits for the next deal, and the answer says which. A request that
+   * waits is the game's own state, so a phone that drops and comes back has not
+   * lost it.
+   */
+  private async move(room: Stored, socket: WebSocket, target: unknown): Promise<void> {
+    const attachment = this.attachmentOf(socket)
+    if (attachment.seat === null) return this.fail(socket, 'not_seated')
+    if (typeof target !== 'number') return this.fail(socket, 'seat_out_of_range')
+
+    const outcome = requestMove(room.game, attachment.seat, target)
+    if (!outcome.ok) return this.fail(socket, outcome.code)
+
+    room.game = outcome.game
+    // A move made now is a seat this connection holds: without this the next
+    // snapshot would be built for the seat the player has just left.
+    this.followSeats()
+    await this.persist()
+    this.announce(
+      { type: 'move', status: outcome.status, from: attachment.seat, to: target },
+      attachment.playerId,
+    )
+    this.broadcast()
+  }
+
+  /**
    * Step away from the table, or come back to it. Unlike a join or a dealer's
-   * move this has no phase to be in: the seat and the chips on it are kept
-   * whatever the table is doing, and the room answers at any time.
-   *
-   * What it costs is the hand in progress — an away player is folded out of it —
-   * and that fold is written to the action log, which is where the hand is
-   * counted from. `foldedOn` then says which street they left, and the fold rates
-   * come out as they would for a fold anyone tapped rather than standing out as a
-   * second kind of event.
+   * move this has no phase to be in — the seat and the chips on it are kept
+   * whatever the table is doing — but a seat holding a hand is refused: stepping
+   * away is not a fold somebody else's hand makes for them.
    */
   private async away(room: Stored, socket: WebSocket, away: unknown): Promise<void> {
     const seat = this.attachmentOf(socket).seat
     if (seat === null) return this.fail(socket, 'not_seated')
     if (typeof away !== 'boolean') return this.fail(socket, 'invalid_message')
 
-    const before = room.game
-    const outcome = setAway(before, seat, away)
+    const outcome = setAway(room.game, seat, away)
     if (!outcome.ok) return this.fail(socket, outcome.code)
     room.game = outcome.game
-    if (playerAt(before, seat)?.folded === false && playerAt(room.game, seat)?.folded === true) {
-      room.actions.push(loggedAction(before, room.game, seat, 'fold'))
-    }
 
     await this.persist()
-    // Stepping away can be the fold that ends the hand, and the statistics of a
-    // settled hand are written on the change that settles it — the room may be
-    // sent `away` again after the hand is over, and a hand is written once.
-    if (before.phase !== 'showdown' && room.game.phase === 'showdown') await this.record(room)
     this.broadcast()
   }
 
@@ -483,12 +501,41 @@ export class Room extends DurableObject<Env> {
    */
   private async deal(room: Stored): Promise<boolean> {
     if (!canDeal(room.game)) return false
+    // The deal is where the moves asked for during the last hand are made or
+    // dropped, and the game keeps no record of which: the seat each of them asked
+    // for is read here, and the seat that player holds after the deal says what
+    // became of it.
+    const pending = room.game.players
+      .filter((player) => player.moveTo !== null && player.playerId !== null)
+      .map((player) => ({
+        playerId: player.playerId as string,
+        from: player.seat,
+        to: player.moveTo as number,
+      }))
     room.game = startHand(room.game)
     room.actions = []
+    // The seats are new, so every connection follows its account to the seat it
+    // holds now before anything is sent: a snapshot built for the seat somebody
+    // has just left would be another player's.
+    this.followSeats()
     await this.persist()
     // The blinds alone can put everyone all in, which settles the hand before
     // anybody has acted.
     await this.record(room)
+    for (const asked of pending) {
+      const player = playerById(room.game, asked.playerId)
+      if (player !== null && player.seat === asked.to) {
+        // A seat changing is the table's own news: it is read across the felt.
+        this.announce({ type: 'move_applied', from: asked.from, to: asked.to })
+      } else {
+        // A request that did not happen is the player's: the seat it wanted is
+        // somebody else's now, and nobody else needs to read that off a phone.
+        this.announce(
+          { type: 'move_cancelled', from: asked.from, to: asked.to, code: 'seat_taken' },
+          asked.playerId,
+        )
+      }
+    }
     this.broadcast()
     return true
   }
@@ -619,6 +666,31 @@ export class Room extends DurableObject<Env> {
     }
   }
 
+  /**
+   * Point every connection at the seat its account holds. The seat on an
+   * attachment is a cache of the game's, and it is written by three things that
+   * move a player: sitting down, a move made at the deal, and a leave — so it is
+   * read back from the game whenever the game's seats may have changed, rather
+   * than patched at each of them. A player who left mid-hand still holds the seat
+   * until the pots are paid, and it is not theirs to reconnect into.
+   */
+  private followSeats(): void {
+    const game = this.room?.game
+    if (game === undefined || game === null) return
+    for (const socket of this.ctx.getWebSockets()) {
+      try {
+        const attachment = this.attachmentOf(socket)
+        // The board holds no seat, whatever account it carries.
+        if (this.isBoard(attachment)) continue
+        const held = playerById(game, attachment.playerId)
+        const seat = held === null || held.left ? null : held.seat
+        if (seat !== attachment.seat) socket.serializeAttachment({ ...attachment, seat })
+      } catch {
+        continue
+      }
+    }
+  }
+
   private broadcast(): void {
     const room = this.room
     if (room === null) return
@@ -641,6 +713,23 @@ export class Room extends DurableObject<Env> {
 
   private sendDealer(socket: WebSocket, state: DealerState): void {
     socket.send(JSON.stringify({ type: 'dealer_state', state }))
+  }
+
+  /**
+   * One of the room's own messages — not a snapshot — to every connection, or to
+   * the connections of one account. A socket that closed between the change and
+   * this loop has nothing to be told and must not cost the ones after it theirs.
+   */
+  private announce(message: unknown, playerId?: string): void {
+    const body = JSON.stringify(message)
+    for (const socket of this.ctx.getWebSockets()) {
+      try {
+        if (playerId !== undefined && this.attachmentOf(socket).playerId !== playerId) continue
+        socket.send(body)
+      } catch {
+        continue
+      }
+    }
   }
 
   /** The room's owner: the one identity that may deal and open a street. */

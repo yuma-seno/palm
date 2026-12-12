@@ -38,6 +38,9 @@ const dealt: TableState = {
   handName: null,
   delta: 0,
   away: false,
+  waitingForBigBlind: false,
+  canAway: true,
+  moveTo: null,
 }
 
 const html = (state: TableState) =>
