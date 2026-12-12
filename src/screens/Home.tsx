@@ -1,8 +1,12 @@
 import { useState } from 'react'
-import { y } from '../ui/design'
 import { CardMark } from '../ui/Card'
+import { CardSlot, HomeColumn } from '../ui/HomeColumn'
 import { InstallBar } from '../ui/Install'
 import { TableCard } from '../ui/TableCard'
+
+/** The heights palm-home draws the two cards at. The column places them. */
+const HERO = 184
+const CARD = 118
 
 /**
  * 01 — the top without an account (palm-home). The header is the whole of the
@@ -27,74 +31,82 @@ export function Home({
   const [needsAccount, setNeedsAccount] = useState(false)
   return (
     <div className="screen">
-      <div style={{ position: 'absolute', left: 24, top: 40 }}>
-        <CardMark size={27} />
-      </div>
-      <div
-        style={{
-          position: 'absolute',
-          left: 84,
-          top: 66,
-          fontSize: 13,
-          fontWeight: 700,
-          lineHeight: 1,
-          letterSpacing: '0.22em',
-        }}
-      >
-        PALM POKER
-      </div>
-      <button
-        type="button"
-        onClick={onContinue}
-        disabled={busy}
-        style={{
-          position: 'absolute',
-          right: 24,
-          top: 52,
-          minHeight: 44,
-          padding: '0 0 0 12px',
-          display: 'flex',
-          alignItems: 'center',
-          fontSize: 15,
-          color: 'var(--muted)',
-        }}
-      >
-        {busy ? '接続しています…' : 'ログイン'}
-      </button>
-
-      <TableCard
-        hero
-        title="卓に入る"
-        sub="QR か 4 文字のコード"
-        top={226}
-        height={184}
-        onPress={onJoin}
-      />
-      <TableCard
-        title="卓を開く"
-        sub="友達に QR を見せる"
-        trailing="パスキー"
-        top={430}
-        height={118}
-        onPress={() => setNeedsAccount(true)}
-      />
-
-      {(needsAccount || error !== null) && (
+      {/* The top of the stack. The column is a full-screen scroll area, and the
+          login button reaches below the line it is clipped at. */}
+      <div style={{ position: 'absolute', left: 0, right: 0, top: 0, zIndex: 1 }}>
+        <div style={{ position: 'absolute', left: 24, top: 40 }}>
+          <CardMark size={27} />
+        </div>
         <div
           style={{
             position: 'absolute',
-            left: 24,
-            right: 24,
-            top: y(568),
-            textAlign: 'center',
-            fontSize: 12,
-            lineHeight: 1.6,
-            color: error === null ? 'var(--muted)' : 'var(--acc)',
+            left: 84,
+            top: 66,
+            fontSize: 13,
+            fontWeight: 700,
+            lineHeight: 1,
+            letterSpacing: '0.22em',
           }}
         >
-          {error ?? '卓を開くには、パスキーで続けてください'}
+          PALM POKER
         </div>
-      )}
+        <button
+          type="button"
+          onClick={onContinue}
+          disabled={busy}
+          style={{
+            position: 'absolute',
+            right: 24,
+            top: 52,
+            minHeight: 44,
+            padding: '0 0 0 12px',
+            display: 'flex',
+            alignItems: 'center',
+            fontSize: 15,
+            color: 'var(--muted)',
+          }}
+        >
+          {busy ? '接続しています…' : 'ログイン'}
+        </button>
+      </div>
+
+      <HomeColumn>
+        <CardSlot height={HERO}>
+          <TableCard
+            hero
+            title="卓に入る"
+            sub="QR か 4 文字のコード"
+            top={0}
+            height={HERO}
+            onPress={onJoin}
+          />
+        </CardSlot>
+        <CardSlot height={CARD} gap={20}>
+          <TableCard
+            title="卓を開く"
+            sub="友達に QR を見せる"
+            trailing="パスキー"
+            top={0}
+            height={CARD}
+            onPress={() => setNeedsAccount(true)}
+          />
+        </CardSlot>
+
+        {(needsAccount || error !== null) && (
+          <div
+            style={{
+              margin: '20px 24px 0',
+              flexShrink: 0,
+              textAlign: 'center',
+              fontSize: 12,
+              lineHeight: 1.6,
+              color: error === null ? 'var(--muted)' : 'var(--acc)',
+            }}
+          >
+            {error ?? '卓を開くには、パスキーで続けてください'}
+          </div>
+        )}
+      </HomeColumn>
 
       <InstallBar />
     </div>
