@@ -1,0 +1,32 @@
+{
+  "messages": [
+    {
+      "role": "user",
+      "content": "Issue #222: 画面の向き・縦横比非依存のレイアウトと、待ち受け/対局画面の比率ベースサイズ計算\n**Labels:** atomaton/sub-issue, atomaton/launched\n**Sub-issue of:** #221\n\n**Sub-issue of:** #221\n\n## 目的\n画面の向き・縦横比に関わらず UI が崩れないようにする。\n\n1. **向き非依存**: 横長画面でも崩れない。長い方を縦として扱い、想定 (390×844) より正方形に近い縦横比のときは、UI が想定の縦横比の枠に収まるようにする (レターボックス的な収まり)。\n2. **比率ベースのサイズ計算**: 待ち受け画面 (`src/screens/Dealer.tsx`) と対局画面 (`src/screens/Table.tsx`) は、画面サイズに関わらず、画面との比で全パーツと文字サイズを計算する。\n\n## 現状の仕組み\n- `src/ui/design.ts`: モックアップは 390×844。`x(px)` / `y(px)` が幅・高さの比で位置を出す。フォント・カードなどは固定 px。\n- `src/screens/Dealer.tsx`: ボードは 844×390 のボックスに `bx()`/`by()` で配置。QR カードやコードは固定 px。\n- 待ち受け (Dealer / SeatWait の QR) と対局画面 (Table) の各パーツ・文字が px 固定の箇所を比率計算に置き換える。\n\n## 制約・方針\n- 既存の `x()`/`y()`/`bx()`/`by()` の設計思想は踏襲しつつ、「縦横比の上限」の判定を一箇所にまとめること (各画面でバラバラに実装しない)。\n- 既存テスト (`src/screens/*.test.ts` など、静的 HTML 文字列のアサーション) が壊れたら、仕様変更に応じて更新してよい。ただしテストの意図は保つ。\n- CJK フォントは環境にインストール済み (`fonts-noto-cjk`)。\n\n## スクリーンショット\n試しに修正して、複数パターン (最低でも: 縦長 390×844、横長 844×390、正方形 600×600 程度、狭い縦 320×568 程度) のスクリーンショットを撮って添付/公開すること。手順の目安:\n- `npm run dev` (vite) でローカル起動し、`npx playwright install chromium` (必要なら) + Playwright/Puppeteer でビューポートを変えて撮影。\n- 撮った画像は `publish_draft` で公開し、コメントに `![alt](raw_url)` で貼ること。\n- ブラウザのダウンロードが環境上不可能だった場合は、無理をせず事実を報告すること (代案として CSS の数値検証とテストで代替)。\n\n## Acceptance criteria\n- 横長ビューポート (例 844×390) で、待ち受け画面と対局画面のレイアウトが崩れない (要素の重なり・はみ出しがない)。\n- 正方形に近いビューポートで UI が想定縦横比内に収まる。\n- 待ち受け・対局画面のパーツと文字サイズが画面比で決まる (固定 px が残っていないことを diff で確認)。\n- 既存テスト + 追加テストが通る。\n- スクリーンショットが複数パターン公開されている (または撮影不可の事実報告)。\n\n## Close condition\nこの issue のブランチ上のマージ済み PR のヘッドで、上記 acceptance criteria が確認でき、かつ CI (secrets チェック) が通っていること。engineer が PR を出し、reviewer が問題なくマージした時点で、atomaton が PR の内容とスクリーンショットを照合してクローズする。",
+      "atoma_metadata": {
+        "source": "github",
+        "layer": "github-context",
+        "event_type": "issue_opened",
+        "id": "issue-222",
+        "author": "github-actions[bot]",
+        "created_at": "2026-12-12T16:49:02Z"
+      }
+    },
+    {
+      "role": "user",
+      "content": "The people you may call in your closing message: @yuma-seno. @yuma-seno is the one this work belongs to.\n\nA closing message calls at most one thing: one agent, as a line holding nothing but `/name`; or one of those people, as a single `@login`; or nobody, and the machinery tells the person this work belongs to. A mention of one of them is a call — write one only when you are handing the work to them. Two calls, an agent and a person or two of either, are refused: the message is posted with its mentions left as text, nothing in it is started, and the machinery makes the call itself."
+    },
+    {
+      "role": "user",
+      "content": "This run was started by the `atomaton` agent, which is waiting on your result. When you finish, report back to it: end your response with a line holding nothing but `/atomaton`, followed by what you concluded and what it should do next. Do not end with a plain comment and no such line -- the agent that started you would never be told the work is done."
+    }
+  ],
+  "metadata": {
+    "github_context": {
+      "version": 1,
+      "snapshot_hash": "f8a4f7d1477d55db634e001ff7692dc4f7d6443ce33a6419ff588a82c09f7845",
+      "event_count": 1,
+      "agent": "engineer"
+    }
+  }
+}
