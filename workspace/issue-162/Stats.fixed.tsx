@@ -1,0 +1,635 @@
+import type { CSSProperties } from 'react'
+import { useState } from 'react'
+import type { PlayerStats, Ratio } from '../../game/stats'
+import { x, y } from '../ui/design'
+import { RateBar, rate } from '../ui/RateBar'
+
+/**
+ * 12 — the statistics screen (palm-stats). The three numbers checked first are
+ * rings, because an arc against two ticks is read before the digits beside it;
+ * the six that follow are lines, because they are read one against another; and
+ * the three folds are bars side by side, because they are one measure on three
+ * streets and the shape is the point.
+ *
+ * Each group is one card (rule 19): a face laid on the black with 20 of padding
+ * inside, so nine numbers are read as three things. The values stay paper and
+ * only the arcs and the bars sit back at 72%, which leaves the digits the
+ * brightest mark on the card. The band a good rate sits in is the paper at 85%
+ * and lives on the bars alone — a ring has no scale to read a tick against.
+ *
+ * Nothing here is red. 朱 means a bet, a turn, or the dealer button (rule 4),
+ * and none of these numbers is any of those.
+ *
+ * Every name carries an i: the definition and the band a good one sits in, from
+ * the wording this screen already had, on the sheet the app already uses.
+ */
+
+/** What each rate counts, and the band a good one sits in. */
+const DEFS: Record<string, { definition: string; ideal: string }> = {
+  VPIP: {
+    definition: 'プリフロップでブラインド以外のチップを出したハンドの割合',
+    ideal: '理想 20〜30%（25% 前後）',
+  },
+  PFR: {
+    definition: 'プリフロップでレイズしたハンドの割合',
+    ideal: '理想 16〜24%（20% 前後）・VPIP との差が 2〜6pt だと収まります',
+  },
+  勝率: {
+    definition: '参加したハンドのうち勝った割合',
+    ideal: '目安はなし（人数で変わるため）。記録はログイン後のハンドだけです',
+  },
+  ATS: {
+    definition: '自分の前に全員フォールドした状態で CO・BTN・SB からレイズした割合',
+    ideal: '理想 35〜50%',
+  },
+  '3-BET': {
+    definition: 'プリフロップで再レイズした割合',
+    ideal: '理想 5〜8%',
+  },
+  WTSD: {
+    definition: 'フロップを見たハンドのうち、ショーダウンまで行った割合',
+    ideal: '理想 25〜30%',
+  },
+  WSD: {
+    definition: 'ショーダウンまで行ったハンドのうち勝った割合',
+    ideal: '理想 50〜60%',
+  },
+  WWSF: {
+    definition: 'フロップを見たハンドのうち勝った割合',
+    ideal: '理想 30〜35%・上の WSD と並べて見ます',
+  },
+  ストリート別フォールド: {
+    definition: 'フロップ・ターン・リバーのそれぞれでフォールドした割合',
+    ideal: '理想 10〜20% → 10〜15% → 5〜10%（下流ほど下がる）',
+  },
+  アグレッション: {
+    definition: 'フォールド以外のアクションのうち bet・all-in の割合（check も分母）',
+    ideal: '理想 50〜60%',
+  },
+}
+
+/** The bands the bars mark: the range a good rate sits in. */
+const BAND = {
+  vpip: [0.2, 0.3],
+  pfr: [0.16, 0.24],
+  ats: [0.35, 0.5],
+  threeBet: [0.05, 0.08],
+  wtsd: [0.25, 0.3],
+  wsd: [0.5, 0.6],
+  wwsf: [0.3, 0.35],
+  aggression: [0.5, 0.6],
+} as const
+
+function percent(ratio: Ratio): string {
+  if (ratio.denominator === 0) return '—'
+  return `${Math.round((ratio.numerator / ratio.denominator) * 100)}%`
+}
+
+/** The three at the top, in the order they are read. */
+const RINGED = [
+  { name: 'VPIP', key: 'vpip' },
+  { name: 'PFR', key: 'pfr' },
+  { name: '勝率', key: 'won' },
+] as const
+
+const ROWED = [
+  { name: 'ATS', key: 'ats' },
+  { name: '3-BET', key: 'threeBet' },
+  { name: 'WTSD', key: 'wtsd' },
+  { name: 'WSD', key: 'wsd' },
+  { name: 'WWSF', key: 'wwsf' },
+  { name: 'アグレッション', key: 'aggression' },
+] as const
+
+const STREETS = [
+  { name: 'フロップ', key: 'flop' },
+  { name: 'ターン', key: 'turn' },
+  { name: 'リバー', key: 'river' },
+] as const
+
+/** A face on the black, the ground of one group. */
+const FACE: CSSProperties = { background: 'var(--bg-800)' }
+
+/**
+ * Where the three cards sit on the 844 the design was drawn at, and the heights
+ * it draws them at. The row of rings starts 96 under the top, every pair of
+ * cards keeps the same 16, and 96 + 144 + 16 + 344 + 16 + 156 leaves the
+ * design's own 72 under the fold card — which is the whole screen, neither more
+ * nor less. The heights stay px: only where a card sits depends on the screen.
+ */
+const CARD_TOP = 96
+const CARD_GAP = 16
+const FOOT = 72
+const ROWS_H = 344
+const FOLDS_H = 156
+
+/**
+ * The line under the title: the 44-high box the word is drawn in ends at 84, and
+ * the column is clipped here so that a card travelling up on a short screen does
+ * not pass through the word, which has no ground of its own to pass behind.
+ */
+const HEADER_BOTTOM = 84
+
+const INFO: CSSProperties = {
+  display: 'flex',
+  alignItems: 'center',
+  justifyContent: 'center',
+  width: 44,
+  height: 44,
+  marginLeft: -5,
+  marginRight: -13,
+}
+
+/** The i beside a name; pressing it opens the definition. */
+function InfoButton({ onPress, label }: { onPress: () => void; label: string }) {
+  return (
+    <button type="button" onClick={onPress} aria-label={`${label} の説明`} style={INFO}>
+      <svg width={14} height={14} viewBox="0 0 14 14" aria-hidden="true">
+        <circle cx={7} cy={7} r={6.5} fill="none" stroke="var(--fg)" strokeOpacity={0.34} />
+        <text x={7} y={10.2} fontSize={9.5} fontWeight={600} fill="var(--muted)" textAnchor="middle">
+          i
+        </text>
+      </svg>
+    </button>
+  )
+}
+
+/** The square a ring is drawn in, and the arc inside it. */
+const RING = 72
+const RING_R = 30
+const RING_W = 5.5
+
+/**
+ * One ring: the groove, and the arc the value draws. No band marks: a ring has
+ * no ends to read a tick between, so the range a good rate sits in is shown on
+ * the bars, where the scale is a line.
+ */
+function Ring({ value }: { value: number | null }) {
+  const c = RING / 2
+  const share = value ?? 0
+  const arc =
+    share <= 0.01
+      ? null
+      : (() => {
+          const a = -Math.PI / 2 + share * 2 * Math.PI
+          return [c + RING_R * Math.cos(a), c + RING_R * Math.sin(a)]
+        })()
+  return (
+    <svg width={RING} height={RING} viewBox={`0 0 ${RING} ${RING}`} aria-hidden="true">
+      <circle
+        cx={c}
+        cy={c}
+        r={RING_R}
+        fill="none"
+        stroke="var(--fg)"
+        strokeOpacity={0.06}
+        strokeWidth={RING_W}
+      />
+      {arc !== null && (
+        <path
+          d={`M${c} ${c - RING_R} A${RING_R} ${RING_R} 0 ${share > 0.5 ? 1 : 0} 1 ${arc[0]} ${arc[1]}`}
+          fill="none"
+          stroke="var(--fg)"
+          strokeOpacity={0.72}
+          strokeWidth={RING_W}
+          strokeLinecap="butt"
+        />
+      )}
+    </svg>
+  )
+}
+
+export function Stats({
+  stats,
+  failed,
+  onBack,
+  onRetry,
+  defaultOpen,
+}: {
+  stats: PlayerStats | null
+  failed: boolean
+  onBack: () => void
+  onRetry: () => void
+  /** Dev gallery only: the sheet already open, without a tap. */
+  defaultOpen?: string
+}) {
+  const [open, setOpen] = useState<string | null>(defaultOpen ?? null)
+
+  if (stats === null || stats.hands === 0) {
+    return (
+      <div className="screen">
+        <Title onBack={onBack} />
+        <div
+          style={{
+            position: 'absolute',
+            left: 32,
+            right: 32,
+            top: y(340),
+            textAlign: 'center',
+            fontSize: 13,
+            lineHeight: 1.9,
+            color: 'var(--fg-64)',
+          }}
+        >
+          {failed
+            ? '成績を読めませんでした'
+            : stats === null
+              ? '集計しています…'
+              : 'まだデータがありません'}
+          {failed && (
+            <button
+              type="button"
+              onClick={onRetry}
+              style={{
+                minWidth: 44,
+                minHeight: 44,
+                marginTop: 6,
+                padding: '0 20px',
+                fontSize: 13,
+                letterSpacing: '0.03em',
+                color: 'var(--fg-64)',
+              }}
+            >
+              開き直す
+            </button>
+          )}
+          {!failed && stats !== null && (
+            <div style={{ paddingTop: 10, fontSize: 11, color: 'var(--fg-50)' }}>
+              ログインしてから打ったハンドが、ここに貯まります
+            </div>
+          )}
+        </div>
+      </div>
+    )
+  }
+
+  const sheet = open === null ? null : DEFS[open]
+
+  return (
+    <div className="screen">
+      {/* Before the column, not after: this is the way back, so it comes first in
+          the tab order and the reading order. The column is clipped above 84 by
+          its clip-path, so drawing it later would put nothing over the word. */}
+      <Title onBack={onBack} hands={stats.hands} />
+
+      {/* The three cards laid in flow in one column, the shape both home screens
+          took (src/ui/HomeColumn.tsx). Each card used to keep an absolute y — a
+          share of a screen 844 tall — while its height stayed px, so on anything
+          shorter the cards moved up and the fold card landed on the six rows:
+          below about 806 the two overlapped, and at 667 the last row was under
+          it. In flow a card follows the card above it, so the screen's height
+          decides only whether the column scrolls — and at 844 the cards land on
+          the design's own y, 96, 256 and 616, with nothing to scroll. */}
+      <div
+        style={{
+          position: 'absolute',
+          inset: 0,
+          display: 'flex',
+          flexDirection: 'column',
+          gap: CARD_GAP,
+          overflowY: 'auto',
+          clipPath: `inset(${HEADER_BOTTOM}px 0 0 0)`,
+          paddingTop: CARD_TOP,
+          // The design's 72 under the fold card is also what keeps the last card
+          // clear of the home indicator once the column scrolls.
+          paddingBottom: FOOT,
+          // Both cards are inset 24 by the design, and the rings' row with them.
+          paddingLeft: x(24),
+          paddingRight: x(24),
+        }}
+      >
+        {/* Three cards, one number each: the ring sits 56 below the card's top,
+            and the name and the count under it are read as the caption. */}
+        <div style={{ display: 'flex', justifyContent: 'space-between', flexShrink: 0 }}>
+          {RINGED.map((ring) => {
+            const ratio = stats[ring.key]
+            return (
+              <div
+                key={ring.key}
+                style={{
+                  position: 'relative',
+                  width: 106,
+                  height: 144,
+                  borderRadius: 22,
+                  ...FACE,
+                }}
+              >
+                <div style={{ position: 'absolute', left: 17, top: 20, width: RING, height: RING }}>
+                  <Ring value={rate(ratio)} />
+                  <div
+                    className="num"
+                    style={{
+                      position: 'absolute',
+                      inset: 0,
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      fontSize: 18,
+                      fontWeight: 600,
+                      pointerEvents: 'none',
+                    }}
+                  >
+                    {percent(ratio)}
+                  </div>
+                </div>
+                <div
+                  style={{
+                    position: 'absolute',
+                    left: 14,
+                    top: 95,
+                    height: 20,
+                    display: 'flex',
+                    alignItems: 'center',
+                    whiteSpace: 'nowrap',
+                    fontSize: 12,
+                    lineHeight: 1,
+                    fontWeight: 500,
+                  }}
+                >
+                  {ring.name}
+                  <InfoButton onPress={() => setOpen(ring.name)} label={ring.name} />
+                </div>
+                <div
+                  style={{
+                    position: 'absolute',
+                    left: 14,
+                    top: 121,
+                    whiteSpace: 'nowrap',
+                    fontSize: 10,
+                    lineHeight: 1,
+                    color: 'var(--fg-50)',
+                  }}
+                >
+                  {ring.key === 'won'
+                    ? `${ratio.numerator} 勝`
+                    : `${ratio.numerator} / ${ratio.denominator}`}
+                </div>
+              </div>
+            )
+          })}
+        </div>
+
+        {/* The six lines, one card, a row every 56: the name and the number on
+            the row above the bar they belong to. */}
+        <div
+          style={{
+            position: 'relative',
+            height: ROWS_H,
+            borderRadius: 24,
+            flexShrink: 0,
+            ...FACE,
+          }}
+        >
+          {ROWED.map((row, index) => {
+            const ratio = stats[row.key]
+            return (
+              <div key={row.key} style={{ position: 'absolute', left: 20, right: 20, top: 2 + index * 56 }}>
+                <div
+                  style={{
+                    height: 44,
+                    display: 'flex',
+                    alignItems: 'center',
+                    fontSize: 13,
+                    lineHeight: 1,
+                    fontWeight: 500,
+                  }}
+                >
+                  {row.name}
+                  <InfoButton onPress={() => setOpen(row.name)} label={row.name} />
+                  <span className="num" style={{ marginLeft: 'auto', fontSize: 15, fontWeight: 600 }}>
+                    {percent(ratio)}
+                  </span>
+                </div>
+                <RateBar value={rate(ratio)} band={BAND[row.key]} height={4} style={{ left: 0, right: 0, top: 38 }} />
+              </div>
+            )
+          })}
+        </div>
+
+        {/* The three folds, on their own card: one scale for the three streets, so
+            the bars share a floor and the numbers above them say where each fell. */}
+        <div
+          style={{
+            position: 'relative',
+            height: FOLDS_H,
+            borderRadius: 24,
+            flexShrink: 0,
+            ...FACE,
+          }}
+        >
+          <div
+            style={{
+              position: 'absolute',
+              left: 20,
+              top: 5,
+              height: 44,
+              display: 'flex',
+              alignItems: 'center',
+              fontSize: 13,
+              lineHeight: 1,
+              fontWeight: 500,
+              color: 'var(--muted)',
+            }}
+          >
+            ストリート別フォールド
+            <InfoButton onPress={() => setOpen('ストリート別フォールド')} label="ストリート別フォールド" />
+          </div>
+          <div
+            style={{
+              position: 'absolute',
+              left: 36,
+              right: 36,
+              top: 0,
+              bottom: 17,
+              display: 'flex',
+              alignItems: 'flex-end',
+              justifyContent: 'space-between',
+            }}
+          >
+            {STREETS.map((street) => {
+              const ratio = stats.folds[street.key]
+              // The column is the scale, so a rate past 15% fills it and stops
+              // rather than climbing into the row above. The number beside it
+              // still says which side of the scale it fell on.
+              const height = Math.min(1, (rate(ratio) ?? 0) / 0.14) * 46
+              return (
+                <div
+                  key={street.key}
+                  style={{ width: 64, display: 'flex', flexDirection: 'column', alignItems: 'center' }}
+                >
+                  <div style={{ fontSize: 12, lineHeight: 1, fontWeight: 600, marginBottom: 8 }}>
+                    {percent(ratio)}
+                  </div>
+                  <div style={{ width: 64, height, borderRadius: 4, background: 'var(--fg)', opacity: 0.72 }} />
+                  <div style={{ fontSize: 11, lineHeight: 1, fontWeight: 500, color: 'var(--fg-50)', marginTop: 14 }}>
+                    {street.name}
+                  </div>
+                </div>
+              )
+            })}
+          </div>
+        </div>
+      </div>
+
+      {sheet !== undefined && sheet !== null && open !== null && (
+        <InfoSheet
+          name={open}
+          value={valueOf(stats, open)}
+          definition={sheet.definition}
+          ideal={sheet.ideal}
+          onClose={() => setOpen(null)}
+        />
+      )}
+    </div>
+  )
+}
+
+/** The title, which is also the way back: the design has no room for a button. */
+function Title({ onBack, hands }: { onBack: () => void; hands?: number }) {
+  return (
+    <>
+      <button
+        type="button"
+        onClick={onBack}
+        style={{
+          position: 'absolute',
+          left: 0,
+          top: y(40),
+          minHeight: 44,
+          padding: '0 24px',
+          display: 'flex',
+          alignItems: 'center',
+          fontSize: 30,
+          fontWeight: 500,
+          letterSpacing: '-0.01em',
+        }}
+      >
+        成績
+      </button>
+      {hands !== undefined && (
+        <div
+          className="num"
+          style={{
+            position: 'absolute',
+            right: 24,
+            top: y(59),
+            fontSize: 13,
+            fontWeight: 500,
+            color: 'var(--fg-50)',
+          }}
+        >
+          {hands.toLocaleString('en-US')} ハンド
+        </div>
+      )}
+    </>
+  )
+}
+
+/** The number the i was pressed beside, as the sheet's right-hand side. */
+function valueOf(stats: PlayerStats, name: string): string {
+  if (name === '勝率') return percent(stats.won)
+  const ring = RINGED.find((r) => r.name === name)
+  if (ring !== undefined) return percent(stats[ring.key])
+  const row = ROWED.find((r) => r.name === name)
+  if (row !== undefined) return percent(stats[row.key])
+  return ''
+}
+
+/**
+ * What the i opens: the name, the value, what it counts, and the band.
+ *
+ * The sheet is as tall as what it holds. The body is laid out first and the
+ * button follows it — 36 under the body, 48 above the bottom of the screen — so
+ * a definition that wraps to three lines carries the sheet up instead of
+ * running under the button.
+ */
+function InfoSheet({
+  name,
+  value,
+  definition,
+  ideal,
+  onClose,
+}: {
+  name: string
+  value: string
+  definition: string
+  ideal: string
+  onClose: () => void
+}) {
+  return (
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-label={name}
+      style={{ position: 'absolute', inset: 0, zIndex: 1 }}
+    >
+      <button
+        type="button"
+        onClick={onClose}
+        aria-label="閉じる"
+        style={{
+          position: 'absolute',
+          inset: 0,
+          background: '#000000',
+          opacity: 0.58,
+        }}
+      />
+      <div
+        style={{
+          position: 'absolute',
+          left: 0,
+          right: 0,
+          bottom: 0,
+          display: 'flex',
+          flexDirection: 'column',
+          padding: '16px 24px 48px',
+          borderTopLeftRadius: 28,
+          borderTopRightRadius: 28,
+          ...FACE,
+        }}
+      >
+        <div
+          style={{
+            width: 40,
+            height: 4,
+            borderRadius: 2,
+            background: 'var(--fg)',
+            opacity: 0.16,
+            margin: '0 auto',
+          }}
+        />
+        <div
+          style={{
+            marginTop: 32,
+            display: 'flex',
+            alignItems: 'baseline',
+            justifyContent: 'space-between',
+            lineHeight: '30px',
+          }}
+        >
+          <div style={{ fontSize: 24, fontWeight: 600 }}>{name}</div>
+          <div className="num" style={{ fontSize: 26 }}>
+            {value}
+          </div>
+        </div>
+        <div style={{ marginTop: 20, fontSize: 15, lineHeight: '30px' }}>{definition}</div>
+        <div style={{ marginTop: 22, fontSize: 13, lineHeight: 1, color: 'var(--muted)' }}>{ideal}</div>
+        <button
+          type="button"
+          onClick={onClose}
+          style={{
+            marginTop: 36,
+            height: 56,
+            borderRadius: 28,
+            background: 'var(--fg)',
+            color: 'var(--ink-on-paper)',
+            fontSize: 17,
+            fontWeight: 600,
+          }}
+        >
+          閉じる
+        </button>
+      </div>
+    </div>
+  )
+}
