@@ -173,4 +173,10 @@ describe('the pair of cards', () => {
   it('is the design’s 150 wide while it is face down', () => {
     expect(html(dealt)).toContain('width:150px')
   })
+
+  it('keeps its own stacking context, so the raise sheet can cover it', () => {
+    // The cards' left-over-right z-index otherwise escapes the hand and paints
+    // the pair over the raise sheet laid down after it (issue #175).
+    expect(html(dealt)).toContain('isolation:isolate')
+  })
 })
