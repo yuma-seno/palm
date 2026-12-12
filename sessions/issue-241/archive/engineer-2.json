@@ -1,0 +1,32 @@
+{
+  "messages": [
+    {
+      "role": "user",
+      "content": "Issue #241: 枠の縦横比を上限・下限でクランプし、残りの画面の文字サイズは上限固定・小さい枠で縮む\n**Labels:** atomaton/sub-issue, atomaton/launched\n**Sub-issue of:** #221\n\n**Sub-issue of:** #221 (reopen work; supersedes the closed #236, whose scope this expands)\n\n## 目的\n\n#221 でマージ済みの実装 (PR #237, head `20c2a8c`) に対する仕様変更 2 件。\n\n### 1. 枠の縦横比をクランプする (`src/ui/frame.ts`)\n\n現在はデザイン比 (390:844) より正方形に近いガラスでレターボックスし、縦長すぎるガラスはそのまま伸びている。これを**上限・下限の比でクランプ**する:\n\n- スマホの UI として許容できる縦横比の範囲を決め、その範囲内では**画面比をそのまま使う** (画面比を無理にデザイン比へ固定しない)。\n- 範囲外 (過度に正方形、または過度に縦長) の場合のみ、上限・下限の比でカットする。\n\n比の値 (上限・下限を何にするか) は既存のデザイン (390×844 ≈ 1:2.16) と一般的なスマホの範囲から一つに決めて `frame.ts` に定数として置くこと。判定は `frame.ts` の 1 箇所だけ、という #222 の制約は引き続き守る。\n\n### 2. 待ち受け・対局以外の画面: 文字サイズは上限固定・下限追従\n\n待ち受け (`Dealer.tsx`) と対局 (`Table.tsx`) は、特性上、すべての文字サイズが画面比で固定のままでよい (#237 どおり)。\n\n**それ以外の画面** (Home / Me / Create / JoinScan / SeatSelect / Showdown / Stats / AfterGame / RoomClosed、および `TableCard` / `HomeColumn` / `Install` / `PasskeySheet` / `RoomCodeSheet` 等の部品) は:\n\n- 各文字サイズに**上限を決めて固定** — 基本的にはそのサイズで描く (ちょうどいい大きさは画面が大きくても大きくしない)。\n- 画面 (枠) が小さくて表示が崩れるときだけ、**枠の unit に合わせて縮む**。\n\n実装の目安: `min(固定px, u(px))` の形 (CSS なら `min()`、あるいは unit 比較) で書けるはず。方式は既存の `u()` / `frameUnit` の設計に合わせて一箇所にまとめること (各画面で個別に判定を書かない)。境界値 (どこから崩れるか) は、既存コメント (`TableCard.tsx` の「340 幅を切るとグリフがタイトルに当たる」など) と #230/#237 のスクリーンショットの破綻例から決めること。\n\n## 受け入れ基準\n\n- `appFrame` が、範囲内のガラス比ではその比を返し、範囲外ではクランプした比を返すことのテスト。\n- 対象の各画面・部品について、文字サイズが「上限以下では固定、小さい枠では unit に従って縮む」ことを示すテスト (既存の `FIXED_PX` スイープの考え方を広げる形でよい)。\n- 待ち受け・対局画面は従来どおりすべて `u()` で動くこと (後戻りしていないこと)。\n- 390×844 / 844×390 / 600×600 / 320×568 に加え、クランプの上限・下限の境界をまたぐビューポート (例: 500×800、375×1024 など、決めた値に合わせる) のスクリーンショットで重なり・はみ出しがないこと。`publish_draft` で公開して本文に貼る。\n- typecheck・全テスト・build が通ること。\n\n## Close condition\nこの issue のブランチにマージされた PR のヘッドで上記が確認でき、CI が通っていること。atomaton が PR の内容とスクリーンショットを照合してクローズする。",
+      "atoma_metadata": {
+        "source": "github",
+        "layer": "github-context",
+        "event_type": "issue_opened",
+        "id": "issue-241",
+        "author": "github-actions[bot]",
+        "created_at": "2026-12-12T18:14:10Z"
+      }
+    },
+    {
+      "role": "user",
+      "content": "The people you may call in your closing message: @yuma-seno. @yuma-seno is the one this work belongs to.\n\nA closing message calls at most one thing: one agent, as a line holding nothing but `/name`; or one of those people, as a single `@login`; or nobody, and the machinery tells the person this work belongs to. A mention of one of them is a call — write one only when you are handing the work to them. Two calls, an agent and a person or two of either, are refused: the message is posted with its mentions left as text, nothing in it is started, and the machinery makes the call itself."
+    },
+    {
+      "role": "user",
+      "content": "This run was started by the `atomaton` agent, which is waiting on your result. When you finish, report back to it: end your response with a line holding nothing but `/atomaton`, followed by what you concluded and what it should do next. Do not end with a plain comment and no such line -- the agent that started you would never be told the work is done."
+    }
+  ],
+  "metadata": {
+    "github_context": {
+      "version": 1,
+      "snapshot_hash": "eb31ca20f22c8663635d02502803131ac6e8fd628554940e2b1de50feb882776",
+      "event_count": 1,
+      "agent": "engineer"
+    }
+  }
+}
