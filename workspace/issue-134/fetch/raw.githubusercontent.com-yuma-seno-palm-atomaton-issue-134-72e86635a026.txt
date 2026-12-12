@@ -1,0 +1,428 @@
+import { useEffect, type ReactNode } from 'react'
+import { AfterGame } from '../screens/AfterGame'
+import { Home } from '../screens/Home'
+import { Me } from '../screens/Me'
+import { JoinScan } from '../screens/JoinScan'
+import { SeatSelect } from '../screens/SeatSelect'
+import { SeatWait } from '../screens/SeatWait'
+import { Showdown } from '../screens/Showdown'
+import { Stats } from '../screens/Stats'
+import { Table } from '../screens/Table'
+import { Dealer } from '../screens/Dealer'
+import type { DealerState, TableState } from '../game'
+import type { PlayerStats } from '../../game/stats'
+
+/**
+ * Dev only: one screen at a time with fixed data, so each can be laid against
+ * the design's SVG at 390x844 (issue #13's verification). `?s=05` picks one.
+ *
+ * 07 is the hand lifted: the pair turned over, the odds panel in the room that
+ * opens beside it, and the felt above dimmed. `07s` is 07 on a river that made a
+ * straight flush, which is the longest row the odds panel has to draw. 08 is the
+ * raise sheet, opened by its own prop (`raise`), so the gallery shows it
+ * without the sheet having to be swiped open. `06n` is 06 with nothing to call,
+ * which is the only state where the action row offers a check.
+ *
+ * 04a is the seat chooser, before anybody has sat down; 04 is the wait after it,
+ * with the ring's own seat marked. 05a is the seat that has stepped away: the
+ * word at the top says 離席中 in the place the turn would take, and the only
+ * control left on the felt is the way back. The room keeps the seat, so nothing
+ * else about the screen changes.
+ * 09a is the same seat one screen later, on the showdown a hand ended on while
+ * it was away: the way back is the only thing the screen adds for it.
+ *
+ * 04c, 04w, 09c and 12f are the states issue #68 holds open: the way out of a
+ * room while it is asking, the same question with the guest's warning under it,
+ * the showdown's, and the statistics screen after the read failed. They are
+ * injected (`armed`, `failed`), not tapped, for the same reason.
+ *
+ * 04d, 05r and 09e are the dealer's own phone: the same screens with the room's
+ * account in the seat, which is the one case the deal and the reveal are shown
+ * in at all.
+ *
+ * `dealer` is the room creator's board — the one screen that is not a phone
+ * held upright, so it needs a window wider than it is tall.
+ *
+ * The state below is the Room's own `ClientState`: a screen added here cannot be
+ * given a field the server does not send.
+ */
+const idle: TableState = {
+  roomId: '7QF2',
+  phase: 'preflop',
+  seat: 3,
+  seats: 10,
+  taken: [false, false, true, true, false, false, false, false, false, false],
+  hasDealer: false,
+  dealer: null,
+  holeCards: [
+    { rank: 14, suit: 's' },
+    { rank: 13, suit: 'h' },
+  ],
+  community: [],
+  stack: 1250,
+  bet: 125,
+  pot: 750,
+  currentBet: 250,
+  isTurn: false,
+  toAct: 1,
+  callAmount: 250,
+  minBet: 500,
+  smallBlind: 2,
+  bigBlind: 5,
+  ante: 5,
+  post: 'button',
+  actionResult: null,
+  handName: null,
+  delta: 0,
+  away: false,
+  // A hand is running, so this seat cannot step away: the button sits at 40%.
+  waitingForBigBlind: false,
+  canAway: false,
+  moveTo: null,
+}
+
+/**
+ * The dealer's board. It has no design number — it is not one of the phone
+ * screens the mock-ups draw — so its key is the word `dealer`, and it has to be
+ * opened with the window wider than it is tall: in portrait the board asks for
+ * the turn instead of drawing itself.
+ */
+const board: DealerState = {
+  roomId: '7QF2',
+  phase: 'turn',
+  seats: 6,
+  hand: 12,
+  button: 2,
+  community: [
+    { rank: 10, suit: 's' },
+    { rank: 11, suit: 'h' },
+    { rank: 2, suit: 'd' },
+    { rank: 14, suit: 'c' },
+  ],
+  awaitingReveal: true,
+  currentBet: 250,
+  lastRaise: 250,
+  // The seats' totalBet above, which is what the board shows (no ante at 25/50).
+  pot: 4300,
+  pots: [],
+  smallBlind: 25,
+  bigBlind: 50,
+  canDeal: false,
+  wentToShowdown: false,
+  players: [
+    { seat: 0, stack: 900, bet: 250, totalBet: 750, inHand: true, folded: false, allIn: false, result: null, handName: null },
+    { seat: 1, stack: 1200, bet: 0, totalBet: 150, inHand: true, folded: true, allIn: false, result: null, handName: null },
+    { seat: 2, stack: 0, bet: 500, totalBet: 1500, inHand: true, folded: false, allIn: true, result: null, handName: null },
+    { seat: 3, stack: 1875, bet: 250, totalBet: 750, inHand: true, folded: false, allIn: false, result: null, handName: null },
+    { seat: 4, stack: 640, bet: 250, totalBet: 750, inHand: true, folded: false, allIn: false, result: null, handName: null },
+    { seat: 5, stack: 2200, bet: 250, totalBet: 400, inHand: true, folded: false, allIn: false, result: null, handName: null },
+  ],
+}
+
+const noop = () => undefined
+
+/** The dealer's moves in a gallery frame: nothing is connected, so they do nothing. */
+const dealerMoves = { onDealerMove: noop, onAway: noop, onMove: noop }
+
+/** 128 hands as a player's statistics read once they add up. */
+const played: PlayerStats = {
+  hands: 128,
+  vpip: { numerator: 31, denominator: 128 },
+  pfr: { numerator: 25, denominator: 128 },
+  ats: { numerator: 14, denominator: 38 },
+  threeBet: { numerator: 6, denominator: 84 },
+  wtsd: { numerator: 22, denominator: 84 },
+  wsd: { numerator: 12, denominator: 22 },
+  wwsf: { numerator: 26, denominator: 84 },
+  folds: {
+    flop: { numerator: 12, denominator: 84 },
+    turn: { numerator: 6, denominator: 61 },
+    river: { numerator: 3, denominator: 44 },
+  },
+  aggression: { numerator: 96, denominator: 180 },
+  won: { numerator: 46, denominator: 128 },
+}
+
+const none: PlayerStats = {
+  hands: 0,
+  vpip: { numerator: 0, denominator: 0 },
+  pfr: { numerator: 0, denominator: 0 },
+  ats: { numerator: 0, denominator: 0 },
+  threeBet: { numerator: 0, denominator: 0 },
+  wtsd: { numerator: 0, denominator: 0 },
+  wsd: { numerator: 0, denominator: 0 },
+  wwsf: { numerator: 0, denominator: 0 },
+  folds: {
+    flop: { numerator: 0, denominator: 0 },
+    turn: { numerator: 0, denominator: 0 },
+    river: { numerator: 0, denominator: 0 },
+  },
+  aggression: { numerator: 0, denominator: 0 },
+  won: { numerator: 0, denominator: 0 },
+}
+
+const screens: Record<string, ReactNode> = {
+  '01': <Home busy={false} error={null} onContinue={noop} onJoin={noop} />,
+  '01m': <Me stats={played} onCreate={noop} onJoin={noop} onStats={noop} />,
+  '03': <JoinScan onJoin={noop} onClose={noop} />,
+  // 04a is the chooser: the ring the room sends before anybody sits down, with
+  // this device's remembered seat already under the finger.
+  '04a': (
+    <SeatSelect
+      state={{
+        ...idle,
+        seat: null,
+        post: null,
+        toAct: null,
+        taken: [false, true, false, false, false, false, false, false, true, false],
+      }}
+      preferred={2}
+      error={null}
+      onSit={noop}
+      onLeave={noop}
+    />
+  ),
+  '04': <SeatWait state={{ ...idle, phase: 'waiting', post: null, toAct: null }} {...dealerMoves} onLeave={noop} />,
+  // 04b is the wait for a seat that came back and is waiting for the big blind:
+  // the ring holds it, and the line under it says when it is dealt again.
+  '04b': (
+    <SeatWait
+      state={{ ...idle, phase: 'waiting', post: null, toAct: null, waitingForBigBlind: true }}
+      {...dealerMoves}
+      onLeave={noop}
+    />
+  ),
+  '04c': (
+    <SeatWait state={{ ...idle, phase: 'waiting', post: null, toAct: null }} {...dealerMoves} armed onLeave={noop} />
+  ),
+  '04w': (
+    <SeatWait
+      state={{ ...idle, phase: 'waiting', post: null, toAct: null }}
+      {...dealerMoves}
+      armed
+      warnLostSeat
+      onLeave={noop}
+    />
+  ),
+  // 04d is 04 on the dealer's own phone: the seat holds the room's account, so
+  // the deal is offered here rather than waited for.
+  '04d': (
+    <SeatWait
+      state={{
+        ...idle,
+        phase: 'waiting',
+        post: null,
+        toAct: null,
+        dealer: { canDeal: true, canReveal: false },
+      }}
+      {...dealerMoves}
+      onLeave={noop}
+    />
+  ),
+  '05': <Table state={idle} onAction={noop} {...dealerMoves} />,
+  // 05m is the sheet a seat is moved from (designs/134, palm-seat-move): the
+  // ring with the seat held as paper, the one asked for in 朱, and the one pill
+  // under them. It opens on the request when one is waiting, which is what the
+  // mock draws.
+  '05m': <Table state={{ ...idle, moveTo: 7 }} sheet onAction={noop} {...dealerMoves} />,
+  // 05p is that request waiting for the deal: the chip reads 3番 → 7番, and the
+  // seat number beside it does not move until the seat does.
+  '05p': <Table state={{ ...idle, moveTo: 7 }} onAction={noop} {...dealerMoves} />,
+  // 05k is a seat with no hand in it, which is the only time the way out is
+  // pressable: the button is at full strength and says 離席.
+  '05k': <Table state={{ ...idle, canAway: true }} onAction={noop} {...dealerMoves} />,
+  // 05a is the seat that has stepped away: the far side says so and the one
+  // control it offers is the way back. The room keeps the seat and the chips.
+  '05a': <Table state={{ ...idle, away: true }} onAction={noop} {...dealerMoves} />,
+  // 05r is 05 while a street waits to be opened, on the dealer's own phone: the
+  // one button the playing screens ever show.
+  '05r': (
+    <Table
+      state={{ ...idle, dealer: { canDeal: false, canReveal: true } }}
+      onAction={noop}
+      onDealerMove={noop}
+      onAway={noop}
+      onMove={noop}
+    />
+  ),
+  // 05f is the hand already folded: the cards are gone and the word is what the
+  // other seats see for the rest of the hand.
+  '05f': (
+    <Table
+      state={{ ...idle, isTurn: false, actionResult: { action: 'fold', amount: 0 } }}
+      onAction={noop}
+      {...dealerMoves}
+    />
+  ),
+  '06': <Table state={{ ...idle, isTurn: true }} onAction={noop} {...dealerMoves} />,
+  '06n': (
+    <Table
+      state={{ ...idle, isTurn: true, callAmount: 0, minBet: 10 }}
+      onAction={noop}
+      {...dealerMoves}
+    />
+  ),
+  // 07 is the hand lifted: the cards turn over and slide right, and the odds
+  // take the room that opens on the left.
+  '07': <Table state={{ ...idle, isTurn: true }} peek onAction={noop} {...dealerMoves} />,
+  // 07s is 07 on a river that made a straight flush: the strongest row the odds
+  // panel ever draws, beside the cards it must not touch.
+  '07s': (
+    <Table
+      state={{
+        ...idle,
+        phase: 'river',
+        holeCards: [
+          { rank: 5, suit: 's' },
+          { rank: 6, suit: 's' },
+        ],
+        community: [
+          { rank: 7, suit: 's' },
+          { rank: 8, suit: 's' },
+          { rank: 2, suit: 'c' },
+          { rank: 13, suit: 'd' },
+          { rank: 9, suit: 's' },
+        ],
+        isTurn: true,
+      }}
+      peek
+      onAction={noop}
+      {...dealerMoves}
+    />
+  ),
+  // 08 is the raise sheet: the one drag the design keeps, at the reference the
+  // thumb starts on.
+  '08': <Table state={{ ...idle, isTurn: true }} raise onAction={noop} {...dealerMoves} />,
+  '09': (
+    <Showdown
+      onLeave={noop}
+      {...dealerMoves}
+      state={{
+        ...idle,
+        phase: 'showdown',
+        stack: 1875,
+        handName: 'フラッシュ',
+        delta: 375,
+      }}
+    />
+  ),
+  // 09a is 09 for a seat that is still away: the hand ended while it was gone,
+  // and the way back is here rather than only on the table the next hand starts on.
+  '09a': (
+    <Showdown
+      onLeave={noop}
+      {...dealerMoves}
+      state={{
+        ...idle,
+        phase: 'showdown',
+        away: true,
+        stack: 1875,
+        handName: 'フラッシュ',
+        delta: 375,
+      }}
+    />
+  ),
+  '09c': (
+    <Showdown
+      onLeave={noop}
+      armed
+      {...dealerMoves}
+      state={{
+        ...idle,
+        phase: 'showdown',
+        stack: 1875,
+        handName: 'フラッシュ',
+        delta: 375,
+      }}
+    />
+  ),
+  // 09d is 09 in a room with a dealer: the next hand begins when that person
+  // deals it, so the line says so and no countdown bar runs under it.
+  '09d': (
+    <Showdown
+      onLeave={noop}
+      {...dealerMoves}
+      state={{
+        ...idle,
+        phase: 'showdown',
+        hasDealer: true,
+        dealer: null,
+        stack: 1875,
+        handName: 'フラッシュ',
+        delta: 375,
+      }}
+    />
+  ),
+  // 09e is the same showdown on the dealer's own phone: the line hands the deal
+  // to the player holding it, and the deal button is under the result.
+  '09e': (
+    <Showdown
+      onLeave={noop}
+      {...dealerMoves}
+      state={{
+        ...idle,
+        phase: 'showdown',
+        hasDealer: true,
+        dealer: { canDeal: true, canReveal: false },
+        stack: 1875,
+        handName: 'フラッシュ',
+        delta: 375,
+      }}
+    />
+  ),
+  '11': <AfterGame busy={false} error={null} onContinue={noop} onLater={noop} />,
+  '12': <Stats stats={played} failed={false} onBack={noop} onRetry={noop} />,
+  // 12i is the sheet an i opens: the definition, the band, and the one button.
+  '12i': <Stats stats={played} failed={false} onBack={noop} onRetry={noop} defaultOpen="WTSD" />,
+  '12e': <Stats stats={none} failed={false} onBack={noop} onRetry={noop} />,
+  '12f': <Stats stats={null} failed onBack={noop} onRetry={noop} />,
+  // The two states of the board: the wait, where the code and the QR are what the
+  // screen is for, and the hand, where the pot and the cards are.
+  dealer: (
+    <Dealer
+      code="7QF2"
+      state={board}
+      connection="open"
+      error={null}
+      onDeal={noop}
+      onReveal={noop}
+      onLeave={noop}
+    />
+  ),
+  'dealer-wait': (
+    <Dealer
+      code="7QF2"
+      state={{ ...board, phase: 'waiting', hand: 0, community: [], canDeal: true, players: [] }}
+      connection="open"
+      error={null}
+      onDeal={noop}
+      onReveal={noop}
+      onLeave={noop}
+    />
+  ),
+  'dealer-reveal': (
+    <Dealer
+      code="7QF2"
+      state={{ ...board, awaitingReveal: true }}
+      connection="open"
+      error={null}
+      onDeal={noop}
+      onReveal={noop}
+      onLeave={noop}
+    />
+  ),
+}
+
+export function Gallery() {
+  const wanted = new URLSearchParams(window.location.search).get('s') ?? '01'
+
+  useEffect(() => {
+    // The mock-ups draw the iOS status bar and home indicator, so the frame
+    // being reproduced is a phone whose insets are 59 and 34.
+    const style = document.documentElement.style
+    style.setProperty('--safe-top', '59px')
+    style.setProperty('--safe-bottom', '34px')
+  }, [])
+
+  return screens[wanted] ?? screens['01']
+}
