@@ -452,5 +452,3 @@ function Badge({
     </span>
   )
 }
-
-/** One of the actions: a pill wide enough for the longest word, and pressable. */

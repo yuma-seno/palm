@@ -445,7 +445,7 @@ export function leaveSeat(game: Game, seat: number): Game {
 
 /**
  * Step away from the table, or come back to it. The seat is kept — this is a flag,
- * not `vacateSeat` and not `leaveSeat` — and a hand dealt while the seat is away
+ * not a `leaveSeat` — and a hand dealt while the seat is away
  * is dealt without it, so the turn never comes round to a seat that is not at the
  * table.
  *
