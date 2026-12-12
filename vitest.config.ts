@@ -24,5 +24,11 @@ export default defineConfig({
   test: {
     include: ['game/**/*.test.ts', 'src/**/*.test.ts', 'test/**/*.test.ts', 'test/**/*.test.mjs'],
     setupFiles: ['./test/setup.ts'],
+    // The room tests drive real WebSocket round trips in the Workers runtime, and
+    // a parallel CI runner can push one past the 5s default (`a cleaned-out seat…`
+    // timed out on a loaded runner while passing at ~170ms in isolation — the same
+    // flake landed on a different room test on the next run). 30s keeps the flake
+    // off CI without loosening any assertion.
+    testTimeout: 30_000,
   },
 })
