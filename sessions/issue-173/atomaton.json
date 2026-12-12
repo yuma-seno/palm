@@ -287,10 +287,36 @@
     {
       "role": "assistant",
       "content": "賛成です。この設計では消していいと思います。\n\n理由は、カードの出し分けの条件が「インストール済みなら出さない」に一本化されるからです。今のコードは standalone 判定とスヌーズの二重管理になっていて、今回の不具合はまさにその二重管理が生んだものです（インストールをやめた人の状態を localStorage が持ち続ける）。スヌーズを消すと、`dismissInstall`・`dismissedAt`・`SNOOZE_MS`・`DISMISS_KEY` とそのテストが丸ごと刪れ、`installState()` は「standalone なら出さない、iOS なら手順、それ以外は prompt があれば出す」の3行になります。\n\n×ボタンを消すことの代償は、ブラウザで開いている間はカードが常に下端に居続けることです。ただカードは小さく、インストールすれば消えるので、常駐の害は小さいと読みます。手順シートの「あとで」ボタンも不要になります（シートを閉じたらカードに戻るだけでいい）。\n\n一つだけ決めどころがあります: Chrome のネイティブプロンプト（`promptInstall`）を**閉じて拒否した人**にも、以後カードを出し続けるかどうかです。Android では `userChoice` が `dismissed` を返すので、それを検知して以後出さない、という残し方は可能です（API があるので iOS のような二重管理になりません）。出し続けるなら完全に一本化、拒否は尊重するならこの1条件だけ残ります。個人的には「拒否したら以後出さない」を残すほうが押しつけがましくないと思います。\n\nどちらにするか言ってもらえれば、その仕様で `/engineer` に渡します。\n\n@yuma-seno",
+      "atoma_metadata": {
+        "agent": "atomaton",
+        "github_comment_id": 7647850344
+      },
       "reasoning_content": "User asks opinion (\"どうかな？\"). Answer as judgement. Consider: bar appears on home screens (Home + Me), installed detection hides it in standalone. Removing dismiss removes snooze concept entirely — bar always shows in browser until installed. That's actually simple and coherent: the bar's purpose is to get installed; once installed it disappears. Share sheet closes → after closing steps, bar remains? They said remove close button and snooze. My opinion: reasonable, simplifies code (delete dismissInstall, dismissedAt, SNOOZE_MS, DISMISS_KEY, tests). One caveat: bar occupies screen space permanently in browser; but card is small and bottom; acceptable. Also the ShareSheet \"あとで\" button becomes obsolete — sheet close returns to bar still showing; fine. This is a question, answer and end. Also note the change is small but behavior change — offer to dispatch engineer? Person asked \"どうかな？\" — answer opinion; they decide. End with mention? Asking their decision back — just give answer; the thread reply starts next run. Per role: opinion ask → answer is the deliverable, leave open, no dispatch.",
+      "finish_reason": "stop"
+    },
+    {
+      "role": "user",
+      "content": "/atomaton\n出し続ける形で完全に一本化しましょう。",
+      "atoma_metadata": {
+        "author": "yuma-seno",
+        "created_at": "2026-12-12T08:39:09Z",
+        "event_type": "issue_comment",
+        "id": 7648439989,
+        "layer": "github-context",
+        "source": "github"
+      }
+    },
+    {
+      "role": "user",
+      "content": "The people you may call in your closing message: @yuma-seno. @yuma-seno is the one this work belongs to.\n\nA closing message calls at most one thing: one agent, as a line holding nothing but `/name`; or one of those people, as a single `@login`; or nobody, and the machinery tells the person this work belongs to. A mention of one of them is a call — write one only when you are handing the work to them. Two calls, an agent and a person or two of either, are refused: the message is posted with its mentions left as text, nothing in it is started, and the machinery makes the call itself."
+    },
+    {
+      "role": "assistant",
+      "content": "`/engineer`\nインストール案内カードを出し続ける形に一本化する:×ボタンとスヌーズの概念を削除する。\n\n仕様\n- カードは「standalone で開いていない間、常に表示」。インストール済み（standalone 起動、または `appinstalled` 直後）なら非表示。それ以外は iOS なら手順シート、iOS 以外で `beforeinstallprompt` 保持中ならネイティブプロンプト、prompt がなければ非表示。\n- Chrome のネイティブプロンプトを拒否（`userChoice: 'dismissed'`）した場合も、カードは出続ける。拒否の記録はしない。\n- ×ボタン（閉じる）を UI から削除。手順シートの「あとで」ボタンも削除し、シートを閉じたらカードに戻る。シートを閉じてもスヌーズを書かない。\n- `src/install.ts` から `SNOOZE_MS`・`DISMISS_KEY`・`dismissInstall`・`dismissedAt`・`InstallSignals.dismissedAt` を削除（`installState()` のスヌーズ分岐も）。既存の localStorage キーは読み捨てでよい（クリーンアップ不要、新コードは参照しない）。\n- 既存の呼び出し側は `src/ui/Install.tsx` のみ。テストは `src/install.test.ts` と `src/screens/header.test.ts`（Install をモック、`INSTALL_BAR_H` は維持）。\n\n受け入れ基準\n- `installState` のテストが新仕様を言い表すこと: standalone→none、iOS→steps、prompt あり→prompt、prompt なし→none、dismissedAt のケースは全削除。\n- 全テスト pass、型チェック pass。\n\n検証\n- `npx vitest run` と型チェックを通す。\n\n<details><summary>背景（issue #173）</summary>\niPadOS でインストール→アンインストールすると、手順シートを閉じたときに書かれた `palm.install.dismissed` が7日間残り、カードが出ないのが不具合の原因だった。スヌーズの二重管理ごと削除する決定をした（拒否の尊重はしない、と本人が決定済み）。\n</details>",
+      "reasoning_content": "Decision made; hand to engineer. Should I create sub-issue? Per dispatch workflow: engineer-ready leaf → hand to /engineer directly. Current issue is the leaf. End with /engineer line and request on following lines, grounds in details.",
       "finish_reason": "stop",
       "atoma_metadata": {
-        "github_comment_id": 7647850344,
+        "github_comment_id": 7648469418,
         "agent": "atomaton"
       }
     }
@@ -298,9 +324,9 @@
   "metadata": {
     "github_context": {
       "agent": "atomaton",
-      "event_count": 3,
+      "event_count": 4,
       "session_number": "173",
-      "snapshot_hash": "2e4b218d5724f26b523644ae7180dd642835c96feeb807e4ff9f91b3ddca2137",
+      "snapshot_hash": "a03cdd2b3e42e696b6d768468a6c7df5312cab7a015d20cdf23769db6ccc7d9c",
       "type": "issue",
       "version": 1
     }
@@ -361,6 +387,17 @@
       "seconds": 17,
       "server_calls": {},
       "started": "2026-12-12T08:04:52Z"
+    },
+    {
+      "compactions": 0,
+      "ended": "2026-12-12T08:40:34Z",
+      "ended_because": "completed",
+      "iterations": 1,
+      "loop_recoveries": 0,
+      "messages": 35,
+      "seconds": 14,
+      "server_calls": {},
+      "started": "2026-12-12T08:40:20Z"
     }
   ]
 }
