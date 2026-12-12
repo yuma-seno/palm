@@ -185,9 +185,28 @@ test(
     const settled = await until(table[0], (m) => m.state?.phase === 'showdown')
     expect(settled.state?.community).toHaveLength(5)
 
-    // This is the hand a dealer's table leaves standing until its button deals
-    // it. Nobody presses anything here, and the next hand is dealt anyway.
+    // The hands were compared, so this is a hand no timer touches: the room
+    // leaves it standing and the next one is the winning seat's to start. There
+    // is nothing to count down to — the room's next wake is its idle TTL, not a
+    // deal — and one seat only holds the right.
+    expect(settled.state?.nextDeal).toBeNull()
+    expect((await armedAt(code)) - Date.now()).toBeGreaterThan(60_000)
+    const read = table.map(
+      (client) => client.log.filter((m) => m.state?.phase === 'showdown').at(-1)?.state,
+    )
+    const winner = read.findIndex((state) => state?.dealer?.canDeal === true)
+    expect(read.filter((state) => state?.dealer?.canDeal === true)).toHaveLength(1)
+    const other = 1 - winner
+    const refused = table[other].log.length
+    table[other].send({ type: 'dealer', action: 'deal' })
+    expect(await until(table[other], (m) => m.type === 'error', refused)).toEqual({
+      type: 'error',
+      code: 'not_dealer',
+    })
+
+    // The winning seat presses, and that press is what deals the next hand.
     const settledMark = table[0].log.length
+    table[winner].send({ type: 'dealer', action: 'deal' })
     const next = await until(
       table[0],
       (m) => m.state?.phase === 'preflop' && m.state.community.length === 0,
@@ -199,6 +218,41 @@ test(
     for (const client of table) {
       expect(JSON.stringify(client.log)).not.toContain('dealer_state')
     }
+  },
+  30000,
+)
+
+test(
+  'the bar on the result screen ends when the room deals the next hand',
+  async () => {
+    const alice = await register('Alice')
+    const bob = await register('Bob')
+    const table: Client[] = []
+    for (const [seat, account] of [alice, bob].entries()) {
+      const client = await open(account.body.token, 'countdown')
+      await until(client, (m) => m.type === 'state')
+      client.send({ type: 'join', seat })
+      await until(client, (m) => m.state?.seat === seat)
+      table.push(client)
+    }
+
+    // The room deals no first hand itself: a seat starts it. This one is won on a
+    // fold, so the room deals the next hand on its own — and says when: the two
+    // ends of that wait ride on the state every phone is sent.
+    table[0].send({ type: 'dealer', action: 'deal' })
+    await until(table[0], (m) => m.state?.phase === 'preflop')
+    const folded = await act(table[0], { action: 'fold' })
+    const wait = folded.nextDeal as { since: number; at: number } | null
+    if (wait === null) throw new Error('the room sent no wait to the next hand')
+    expect(wait.at).toBeGreaterThan(wait.since)
+
+    // The end of the bar is the alarm the room deals on: the screen and the table
+    // read one clock, so the hand cannot arrive with the bar still half full.
+    expect(await armedAt('countdown')).toBe(wait.at)
+    const mark = table[0].log.length
+    const next = await until(table[0], (m) => m.state?.phase === 'preflop', mark)
+    expect(next.state?.holeCards).toHaveLength(2)
+    expect(Date.now()).toBeGreaterThanOrEqual(wait.at)
   },
   30000,
 )

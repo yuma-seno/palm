@@ -41,6 +41,7 @@ const dealt: TableState = {
   waitingForBigBlind: false,
   canAway: true,
   moveTo: null,
+  nextDeal: null,
 }
 
 const html = (state: TableState, props: Record<string, unknown> = {}) =>

@@ -5,7 +5,10 @@
  * that may make them (`screens/SeatWait`, `Showdown` and `Table`), and the wire
  * (`room.ts` sends the same two names). They have to agree — it is the same hand
  * being dealt from a smaller screen — so the choice of move and its label are
- * made here rather than in each of them.
+ * made here rather than in each of them. The screens ask this of whatever moves
+ * the connection holds, which is the dealer's on the board and on its own phone,
+ * a seat's first deal in a room with no dealer, and the deal of the hand a
+ * showdown left standing, which belongs to the seat that won it.
  */
 import type { Phase } from './game'
 import type { DealerAction } from './room'

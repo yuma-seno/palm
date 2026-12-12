@@ -116,6 +116,7 @@ describe('the state a client is sent', () => {
       'isTurn',
       'minBet',
       'moveTo',
+      'nextDeal',
       'phase',
       'post',
       'pot',
@@ -187,6 +188,7 @@ describe('the state a client is sent', () => {
       waitingForBigBlind: false,
       canAway: false,
       moveTo: null,
+      nextDeal: null,
     })
 
     const joined = joinSeat(game, 2, null)
@@ -327,6 +329,17 @@ describe('the showdown a client is sent', () => {
     expect(viewFor(game, 0).stack).toBe(2020)
   })
 
+  it('hands the next hand to the seat that won it, and to nobody else', () => {
+    const game = toShowdown()
+    // A seat flushes the board and the other holds a pair: one winner, and the
+    // next hand waits on that seat's press — the room sends it the deal the way
+    // it sends the dealer's, and tells no other seat about one.
+    expect(viewFor(game, 0).dealer).toEqual({ canDeal: true, canReveal: false })
+    expect(viewFor(game, 1).dealer).toBeNull()
+    // A spectator holds no seat, so it is offered nothing to press.
+    expect(viewFor(game, null).dealer).toBeNull()
+  })
+
   it('has no hand to name when everyone else folded', () => {
     let game = startHand(table([0, 1]), lowRandom)
     game = play(game, 0, { action: 'fold' })
@@ -335,6 +348,18 @@ describe('the showdown a client is sent', () => {
     expect(viewFor(game, 1).handName).toBeNull()
     expect(viewFor(game, 0).delta).toBe(-10)
     expect(viewFor(game, 1).delta).toBe(10)
+  })
+
+  it('carries the room’s own wait, and none when the next hand is a person’s', () => {
+    // The room decides when it deals; the client is handed the two ends of that
+    // wait rather than a length of its own, and the screen draws between them.
+    const folded = play(startHand(table([0, 1]), lowRandom), 0, { action: 'fold' })
+    const wait = { since: 1_000, at: 6_000 }
+    expect(viewFor(folded, 0, wait).nextDeal).toEqual(wait)
+
+    // A hand the showdown decided waits on a seat, not a timer, so there is
+    // nothing for a bar to count down to.
+    expect(viewFor(toShowdown(), 0, null).nextDeal).toBeNull()
   })
 })
 

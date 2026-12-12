@@ -93,6 +93,8 @@ const idle: TableState = {
   waitingForBigBlind: false,
   canAway: false,
   moveTo: null,
+  // A hand is on the felt, so the room runs no countdown to the next one.
+  nextDeal: null,
 }
 
 /**
@@ -186,6 +188,9 @@ const shown: TableState = {
   stack: 1875,
   handName: 'フラッシュ',
   delta: 375,
+  // The seat that won it: the next hand waits on this phone's button, and the
+  // room's own timer stays out of the way (no bar under the result).
+  dealer: { canDeal: true, canReveal: false },
 }
 
 /** 128 hands as a player's statistics read once they add up. */
@@ -406,6 +411,9 @@ const screens: Record<string, ReactNode> = {
   // 08 is the raise sheet: the one drag the design keeps, at the reference the
   // thumb starts on.
   '08': <Table state={{ ...idle, isTurn: true }} raise onAction={noop} {...dealerMoves} />,
+  // 09 is the winner's screen of a hand the showdown decided: the next hand is
+  // this seat's to start, so the deal is under the result and no bar runs — the
+  // room leaves the hand standing rather than dealing over it.
   '09': <Showdown onLeave={noop} {...dealerMoves} state={shown} />,
   // 09a is 09 for a seat that is still away: the hand ended while it was gone,
   // and the way back is here rather than only on the table the next hand starts on.
@@ -413,8 +421,8 @@ const screens: Record<string, ReactNode> = {
     <Showdown onLeave={noop} {...dealerMoves} state={{ ...shown, away: true }} />
   ),
   '09c': <Showdown onLeave={noop} armed {...dealerMoves} state={shown} />,
-  // 09d is 09 in a room with a dealer: the next hand begins when that person
-  // deals it, so the line says so and no countdown bar runs under it.
+  // 09d is 09 in a room with a dealer: the hand is the winner's to deal too, and
+  // no countdown bar runs under it either.
   '09d': (
     <Showdown
       onLeave={noop}
