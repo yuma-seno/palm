@@ -152,10 +152,19 @@ describe('waiting for the deal', () => {
     expect(html(waiting, true)).toContain('友達を呼ぶ')
   })
 
-  it('leaves the count to the ring instead of saying it under it', () => {
+  it('leaves the count to the ring, and gives the ring its name', () => {
     // The ring draws every seat the room sent as taken, so a line under it
-    // counting the same seats said the same thing twice (issue #231).
-    expect(html(waiting)).not.toContain('人が着席')
+    // counting the same seats said the same thing twice (issue #231). What a
+    // face says to the eye has to be said to a reader too: a seat is named by
+    // its number and a taken seat only by `disabled`, so the count is the ring's
+    // own name.
+    const markup = html(waiting)
+    expect(markup).toContain('role="group"')
+    expect(markup).toContain('aria-label="1人が着席"')
+    expect(markup).not.toMatch(/>1人が着席</)
+    expect(html({ ...waiting, taken: [true, true, true, ...waiting.taken.slice(3)] })).toContain(
+      'aria-label="3人が着席"',
+    )
   })
 
   it('brings a seat that stepped away back, on the one screen the room draws', () => {

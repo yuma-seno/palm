@@ -34,6 +34,7 @@ export function SeatMap({
   onChoose,
   plate = false,
   stayPressable = false,
+  label,
 }: {
   seats: number
   taken: boolean[]
@@ -51,6 +52,12 @@ export function SeatMap({
    * something that is dropped without an answer.
    */
   stayPressable?: boolean
+  /**
+   * What the ring is, where the screen knows a number the picture carries: it is
+   * the ring the seats sit in, so a reader that cannot see a face is told how
+   * many there are once rather than ten times.
+   */
+  label?: string
 }) {
   const oval = plate ? PLATE : TABLE
   return (
@@ -78,66 +85,68 @@ export function SeatMap({
           border: '1px solid rgba(246, 244, 238, 0.05)',
         }}
       />
-      {Array.from({ length: seats }, (_, seat) => {
-        const point = seatPoint(seat, seats)
-        const isMine = mine === seat
-        const isChosen = chosen === seat
-        const held = taken[seat] === true
-        // The seat this device already holds is pressable only where pressing it
-        // means "stay": a move to the seat you are in is refused by the room.
-        const pressable = onChoose !== undefined && (!held || (isMine && stayPressable))
-        return (
-          <button
-            key={seat}
-            type="button"
-            disabled={!pressable}
-            aria-label={`${seat + 1}番`}
-            aria-pressed={isMine || isChosen}
-            onPointerDown={() => onChoose?.(seat)}
-            style={{
-              position: 'absolute',
-              left: x(point.x),
-              top: y(point.y),
-              width: u(44),
-              height: u(44),
-              marginLeft: u(-22),
-              marginTop: u(-22),
-              borderRadius: '50%',
-              display: 'grid',
-              placeItems: 'center',
-              fontVariantNumeric: 'tabular-nums',
-              cursor: pressable ? 'pointer' : 'default',
-              ...(isMine
-                ? { background: 'var(--fg)', color: 'var(--ink-on-paper)', fontSize: u(13), fontWeight: 700 }
-                : isChosen
-                  ? {
-                      // A ring and a 28% halo, never a disc: the seat being asked
-                      // for must not read as the seat already held. The halo is a
-                      // hairline at r30 — the seat's 22 plus 7px of offset — so it
-                      // frames the ring instead of becoming a second disc.
-                      background: 'transparent',
-                      color: 'var(--acc)',
-                      fontSize: u(13),
-                      fontWeight: 700,
-                      border: '2px solid var(--acc)',
-                      outline: '1px solid rgba(238, 90, 60, 0.28)',
-                      outlineOffset: u(7),
-                    }
-                  : held
-                    ? { background: 'var(--bg-600)', color: 'var(--fg)', fontSize: u(11), fontWeight: 600 }
-                    : {
+      <div role="group" aria-label={label}>
+        {Array.from({ length: seats }, (_, seat) => {
+          const point = seatPoint(seat, seats)
+          const isMine = mine === seat
+          const isChosen = chosen === seat
+          const held = taken[seat] === true
+          // The seat this device already holds is pressable only where pressing it
+          // means "stay": a move to the seat you are in is refused by the room.
+          const pressable = onChoose !== undefined && (!held || (isMine && stayPressable))
+          return (
+            <button
+              key={seat}
+              type="button"
+              disabled={!pressable}
+              aria-label={`${seat + 1}番`}
+              aria-pressed={isMine || isChosen}
+              onPointerDown={() => onChoose?.(seat)}
+              style={{
+                position: 'absolute',
+                left: x(point.x),
+                top: y(point.y),
+                width: u(44),
+                height: u(44),
+                marginLeft: u(-22),
+                marginTop: u(-22),
+                borderRadius: '50%',
+                display: 'grid',
+                placeItems: 'center',
+                fontVariantNumeric: 'tabular-nums',
+                cursor: pressable ? 'pointer' : 'default',
+                ...(isMine
+                  ? { background: 'var(--fg)', color: 'var(--ink-on-paper)', fontSize: u(13), fontWeight: 700 }
+                  : isChosen
+                    ? {
+                        // A ring and a 28% halo, never a disc: the seat being asked
+                        // for must not read as the seat already held. The halo is a
+                        // hairline at r30 — the seat's 22 plus 7px of offset — so it
+                        // frames the ring instead of becoming a second disc.
                         background: 'transparent',
-                        color: 'var(--muted)',
-                        fontSize: u(11),
-                        fontWeight: 500,
-                        border: '1px solid rgba(246, 244, 238, 0.22)',
-                      }),
-            }}
-          >
-            {seat + 1}
-          </button>
-        )
-      })}
+                        color: 'var(--acc)',
+                        fontSize: u(13),
+                        fontWeight: 700,
+                        border: '2px solid var(--acc)',
+                        outline: '1px solid rgba(238, 90, 60, 0.28)',
+                        outlineOffset: u(7),
+                      }
+                    : held
+                      ? { background: 'var(--bg-600)', color: 'var(--fg)', fontSize: u(11), fontWeight: 600 }
+                      : {
+                          background: 'transparent',
+                          color: 'var(--muted)',
+                          fontSize: u(11),
+                          fontWeight: 500,
+                          border: '1px solid rgba(246, 244, 238, 0.22)',
+                        }),
+              }}
+            >
+              {seat + 1}
+            </button>
+          )
+        })}
+      </div>
     </>
   )
 }

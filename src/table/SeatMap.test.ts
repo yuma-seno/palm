@@ -74,6 +74,14 @@ describe('the seat ring', () => {
     expect(seatTag(ring, 1)).not.toContain('disabled')
   })
 
+  it('carries the name a screen gives the ring, and nothing when it gives none', () => {
+    // A seat's name is only its number and a taken seat is told as `disabled`, so
+    // how many are filled is drawn as a face and told as the ring's own name.
+    // The screen that knows the count passes it; the chooser does not have one.
+    expect(markup({ label: '2人が着席' })).toContain('role="group" aria-label="2人が着席"')
+    expect(markup()).not.toContain('人が着席')
+  })
+
   it('draws the move sheet’s plate on the seat ring and filled', () => {
     // The sheet's oval is the seats' own (designs/134), and it is a surface
     // rather than the table seen from above.
