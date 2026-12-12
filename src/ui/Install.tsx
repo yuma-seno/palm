@@ -1,7 +1,6 @@
 import { useState, useSyncExternalStore } from 'react'
 import { installSnapshot, promptInstall, subscribeInstall } from '../install'
 import { CardMark } from './Card'
-import { Pill } from './Pill'
 
 /** The bar's height, as palm-home draws it. The home column keeps this clear. */
 export const INSTALL_BAR_H = 68
@@ -19,8 +18,8 @@ export const INSTALL_BAR_H = 68
  * this puts the bar's top edge on the design's own 740.
  *
  * The browser's prompt is used when Chrome has given us one. iOS has no such
- * event, so the button opens the steps instead, ending in the share sheet — the
- * only place iOS installs from, and one it opens solely from a tap.
+ * event, so the button opens the steps instead, which end at Safari's own share
+ * sheet — the only place iOS installs from.
  */
 export function InstallBar() {
   const state = useSyncExternalStore(subscribeInstall, installSnapshot)
@@ -86,27 +85,20 @@ export function InstallBar() {
   )
 }
 
-function ShareSheet({ onClose }: { onClose: () => void }) {
-  // Where the share sheet does not exist the steps still read, without a
-  // button that would do nothing.
-  const canShare = typeof (navigator as { share?: unknown }).share === 'function'
-
-  const share = () => {
-    navigator
-      .share({ title: 'Palm Poker', url: window.location.origin })
-      .catch(() => undefined)
-    // What happens in the sheet is the platform's; the steps have been read.
-    onClose()
-  }
-
+/**
+ * The steps iOS installs by. They are read rather than acted on from here: the
+ * row that installs lives in the sheet Safari's own share button raises, and a
+ * sheet raised from the page (`navigator.share`) does not carry it, so there is
+ * nothing here to press.
+ */
+export function ShareSheet({ onClose }: { onClose: () => void }) {
   return (
     <div
       role="dialog"
       aria-modal="true"
       aria-label="ホーム画面に追加"
       // The steps ask for nothing to be agreed to, so there is no way to refuse
-      // them: tapping off the column is the way back to the bar, and it is the
-      // only one a browser without `share` leaves.
+      // them: tapping off the column is the way back to the bar.
       onClick={onClose}
       style={{
         position: 'absolute',
@@ -137,27 +129,23 @@ function ShareSheet({ onClose }: { onClose: () => void }) {
         </div>
 
         <div style={{ marginTop: 24, fontSize: 13, lineHeight: 1.9, color: 'var(--fg-64)' }}>
-          共有をタップして、下へスクロール。
+          ツールバーの共有をタップ。
           <br />
-          「ホーム画面に追加」を選びます。
+          下へスクロールして「ホーム画面に追加」。
         </div>
 
-        {canShare && (
-          <Pill
-            onPress={share}
-            style={{ position: 'static', width: '100%', maxWidth: 280, height: 54, marginTop: 28 }}
-          >
-            共有を開く
-          </Pill>
-        )}
+        <div style={{ marginTop: 18, fontSize: 12, lineHeight: 1.8, color: 'var(--fg-50)' }}>
+          「ウェブアプリとして開く」をオンにすると全画面のアプリ、オフだとタブを開くショートカットになります。
+        </div>
       </div>
     </div>
   )
 }
 
 /**
- * The two taps iOS asks for: the share icon in Safari, then the row the sheet
- * hides below the fold. Drawn rather than captured so it follows the palette.
+ * The two taps iOS asks for: the share icon in Safari's toolbar, then the row
+ * the sheet hides below the fold. Drawn rather than captured so it follows the
+ * palette.
  */
 function ShareDiagram() {
   return (
