@@ -275,7 +275,7 @@ describe('the sheet the row opens', () => {
       { ...dealt, isTurn: true, pot: 600, bet: 0, currentBet: 0, callAmount: 0, minBet: 10, stack: 2000 },
       { raise: true },
     )
-    expect(betting).toContain('基準 300・ポット比 0.5')
+    expect(betting).toContain('基準 300 ・ ポット比 0.5')
 
     // Something to call: the axis is the 500 the round costs to match, and three
     // times it is the reference — not three times the pot in the middle.
@@ -283,7 +283,7 @@ describe('the sheet the row opens', () => {
       { ...dealt, isTurn: true, pot: 600, bet: 0, currentBet: 500, callAmount: 500, minBet: 1000, stack: 2000 },
       { raise: true },
     )
-    expect(raising).toContain('基準 1,500・サイズ比 3')
+    expect(raising).toContain('基準 1,500 ・ サイズ比 3')
   })
 })
 
