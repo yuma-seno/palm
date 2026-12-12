@@ -2574,7 +2574,7 @@
     },
     {
       "role": "user",
-      "content": "Issue #111: デザインの刷新\n**Labels:** atomaton/waiting-for-person\n\n/designer\n全体的にデザインが AI チックでしょぼい。\nもっとモダンで洗練されたデザインにしたいな。\n参考として、offsuitっていうポーカーのアプリがあるんだけど、調べて画像を見れる？",
+      "content": "Issue #111: デザインの刷新\n**Labels:** atomaton/in-progress\n\n/designer\n全体的にデザインが AI チックでしょぼい。\nもっとモダンで洗練されたデザインにしたいな。\n参考として、offsuitっていうポーカーのアプリがあるんだけど、調べて画像を見れる？",
       "atoma_metadata": {
         "author": "yuma-seno",
         "created_at": "2026-12-11T15:09:29Z",
@@ -3532,7 +3532,7 @@
       "content": "@yuma-seno PR #137 は修正済み（`c8a3fd3` push 済み）で、CI 待ちのうえ merge readiness は `governance-change` のみを残しています。パッチを読み込むエントリを実測で確認済み（`web-patched.ts` の 18142 行がパッチ後の条件になっていることを実測）、`fetch` の実呼び出しの確認だけマージ後に残っています。マージするかどうか、および構成の妥当性判断は、起票した #138 と PR の diff でご判断ください。",
       "atoma_metadata": {
         "agent": "atomaton",
-        "github_comment_id": 7646599806
+        "github_comment_id": 7646884646
       },
       "finish_reason": "stop"
     },
@@ -4124,14 +4124,61 @@
       "role": "tool",
       "content": "{\"dispatched\":[\"#158→engineer\"],\"failed\":[],\"complete\":true,\"note\":\"Every sub-agent is running. This session ends here, and resumes when all sub-issues are closed.\"}",
       "tool_call_id": "call_0f42ee92be9244cda00e7cfc"
+    },
+    {
+      "role": "user",
+      "content": "<details><summary>Report</summary>\n\n**Sub-issue #158**\n\n#158 の検収は 4 点すべて満たされました。PR #159 が `atomaton/issue-111` にマージされ、head `4f33f0c` の `atomaton-check`（secrets / typecheck / test / build）は success です。\n\n| 検収項目 | 結果 |\n| --- | --- |\n| 390×844 の `?s=12` が現行の見た目と一致し `scrollHeight === clientHeight` | 満たす。測定は 844 / 844、スクロール量 0。カードは top 96 / 256 / 616、左 24・右 366 で design 座標どおり。変更前とのピクセル比較は 329,160 中 396 ピクセル差（0.12%）で、差はフォールドカード見出しの文字上下端のみ（絶対 y が 615.984375px、flow が 616px ちょうど、という 1/64px の丸め差） |\n| 375×667 でフォールドカードまでスクロールして到達でき、重ならない | 満たす。`scrollHeight 844 / clientHeight 667`、最大スクロール 177px。末尾でフォールドカードは 439–595 に全高が入り、下に 72 の余白。カード間は −16px（重なりなし） |\n| `npm run typecheck` / `npm run test` / `npm run build` | 満たす。typecheck 通過、36 ファイル / 304 テスト通過、build 通過 |\n| クローズ条件（親ブランチへの PR マージと CI 緑） | 満たす。PR #159 → `atomaton/issue-111`、CI success |\n| 844 と 667 の実測値を PR 本文に記載 | 満たす（PR #159 本文の表） |\n\n未達の検収項目はありません。\n\n**この run で私が判断して残したもの**: レビューで非ブロック指摘のあった「戻るタイトルがタブ順・読み上げ順で最後になる」件は、#158 の検収には影響しないため、この issue では直さず #162 に切り出しました（`Title` を列の前に戻す 1 行の移動で、表示も当たり判定も変わらないことを実測済み）。\n\n**実機での確認が残ります**: 実機 iOS Safari のスクロール感とセーフエリア下端の見え方です。ギャラリーの測定は `--safe-bottom: 34px` を与えた headless Chromium での値で、実機は測っていません。また対局画面の手札が 667px で下端を約 23px 超える件（#111 の申し送り 2 件目）は #158 のスコープ外で、未着手のままです。\n\n<details><summary>確認に使った内容（測定方法と検証の詳細）</summary>\n\n- 測定は dev ギャラリー `?s=12` を headless Chromium（`--hide-scrollbars`、deviceScaleFactor 1）で開き、CDP の `Emulation.setDeviceMetricsOverride` で 390×844 / 375×667 を与えて `getBoundingClientRect()` と `scrollHeight` / `clientHeight` を取得しました。\n- i のシート（`?s=12i`）は列の子ではないこと（`inColumn: false`）と、列を 177px スクロールしてもシートの下端が 667 のまま動かないことを測っています。\n- 追加した `src/screens/Stats.test.ts` は、変更前の `Stats.tsx` に差し替えると 3 テストとも落ちることを確認済みです（再発を招く構造＝比例 y の再導入を固定しています）。\n\n</details>\n\nLinked pull requests:\n- #159 成績: カードを縦列にして短い画面でスクロール可能にする (done)\n\n</details>",
+      "atoma_metadata": {
+        "author": "github-actions[bot]",
+        "created_at": "2026-12-12T07:01:23Z",
+        "event_type": "issue_comment",
+        "id": 7646857677,
+        "layer": "github-context",
+        "source": "github"
+      }
+    },
+    {
+      "role": "user",
+      "content": "Atomaton: All sub-tasks completed (last: #158). Re-invoking the parent's agent for aggregation.",
+      "atoma_metadata": {
+        "author": "github-actions[bot]",
+        "created_at": "2026-12-12T07:01:26Z",
+        "event_type": "issue_comment",
+        "id": 7646858365,
+        "layer": "github-context",
+        "source": "github"
+      }
+    },
+    {
+      "role": "user",
+      "content": "The people you may call in your closing message: @yuma-seno. @yuma-seno is the one this work belongs to.\n\nA closing message calls at most one thing: one agent, as a line holding nothing but `/name`; or one of those people, as a single `@login`; or nobody, and the machinery tells the person this work belongs to. A mention of one of them is a call — write one only when you are handing the work to them. Two calls, an agent and a person or two of either, are refused: the message is posted with its mentions left as text, nothing in it is started, and the machinery makes the call itself."
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "call_671948205d274bd19af2bf4e",
+          "type": "function",
+          "function": {
+            "name": "create_pr",
+            "arguments": "{\"body\":\"# 成績画面を短い画面でスクロール可能にする（#158）\\n\\n`Stats.tsx` を縦スクロール列に組み替えました。390×844 では現行と同じ見た目・スクロール 0、375×667（iPhone SE 相当）ではフォールドカードまでスクロールして到達でき、カード同士は重なりません。\\n\\n- 844: `scrollHeight 844 / clientHeight 844`、カードは design 座標どおり（変更前とのピクセル差 0.12%、フォールド見出しの 1/64px 丸めのみ）。\\n- 667: `scrollHeight 844 / clientHeight 667`、最大スクロール 177px、末尾に 72px の余白。i のシートは列の外で下端に固定。\\n- 再発防止として、比例 y の再導入で落ちるテスト（`src/screens/Stats.test.ts` 3 件）を追加。\\n\\n実機での確認が残ります: iOS Safari のスクロール感とセーフエリア下端。対局画面の手札が 667px で下端を約 23px 超える件（申し送り 2 件目）はこの PR には含まれていません。\",\"reviewer\":\"reviewer\",\"title\":\"成績: 短い画面でスクロール可能にする\"}"
+          }
+        }
+      ],
+      "finish_reason": "tool_calls"
+    },
+    {
+      "role": "tool",
+      "content": "{\"number\":163,\"url\":\"https://github.com/yuma-seno/palm/pull/163\",\"base\":\"\",\"validation_dispatched\":true}",
+      "tool_call_id": "call_671948205d274bd19af2bf4e"
     }
   ],
   "metadata": {
     "github_context": {
       "agent": "atomaton",
-      "event_count": 77,
+      "event_count": 79,
       "session_number": "111",
-      "snapshot_hash": "8a974eb5270b59000fc30515af65db524e2f3e692b9ed96d7cee6030057fcdbc",
+      "snapshot_hash": "7bdf37b898c24e07a5956c06f1e23bdd510e2f70e89758c5596fdc7c8e1faa48",
       "type": "issue",
       "version": 1
     }
@@ -4558,6 +4605,21 @@
         }
       },
       "started": "2026-12-12T06:43:32Z"
+    },
+    {
+      "compactions": 0,
+      "ended": "2026-12-12T07:03:11Z",
+      "ended_because": "completed",
+      "iterations": 1,
+      "loop_recoveries": 0,
+      "messages": 422,
+      "seconds": 19,
+      "server_calls": {
+        "github": {
+          "create_pr": 1
+        }
+      },
+      "started": "2026-12-12T07:02:52Z"
     }
   ]
 }
