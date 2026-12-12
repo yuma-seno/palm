@@ -40,6 +40,23 @@ const CARD_Y = 160
 /** The five slots centred in the box, wherever the box's edges are. */
 const BOARD_X = DW / 2 - (5 * CARD_W + 4 * CARD_GAP) / 2
 
+/**
+ * The white card a code is drawn on: the code, plus the band of card round it
+ * twice over — 14 a side round 参加コード's, 6 round the corner's. `qrCard`
+ * rather than `card`, because the cards this screen deals are the other kind.
+ *
+ * The card and the code on it are the design's pixels rather than a share of the
+ * board, like the code this screen prints at 64 and the button under it. A card
+ * taken from that share goes wrong both ways: narrower than the code it carries,
+ * the code hangs out of the card, and wider, the band round the code grows with
+ * it.
+ */
+const qrCard = (code: number, band: number) => code + band * 2
+const WAIT_CODE = 122
+const WAIT_BAND = 14
+const CORNER_CODE = 44
+const CORNER_BAND = 6
+
 /** The corner the way out sits in, per state. */
 const CORNER: CSSProperties = { left: 'auto', right: 4, bottom: 0 }
 const TOP_CORNER: CSSProperties = { left: 'auto', right: 4, top: 0, bottom: 'auto' }
@@ -134,8 +151,8 @@ export function Dealer({
               position: 'absolute',
               left: bx(574),
               top: by(112),
-              width: bx(150),
-              height: bx(150),
+              width: qrCard(WAIT_CODE, WAIT_BAND),
+              height: qrCard(WAIT_CODE, WAIT_BAND),
               borderRadius: 18,
               background: 'var(--fg)',
               display: 'flex',
@@ -143,7 +160,7 @@ export function Dealer({
               justifyContent: 'center',
             }}
           >
-            <Qr text={url} size={122} />
+            <Qr text={url} size={WAIT_CODE} />
           </div>
           <Pill
             primary
@@ -176,8 +193,8 @@ export function Dealer({
               position: 'absolute',
               left: bx(756),
               top: by(24),
-              width: 56,
-              height: 56,
+              width: qrCard(CORNER_CODE, CORNER_BAND),
+              height: qrCard(CORNER_CODE, CORNER_BAND),
               borderRadius: 7,
               background: 'var(--fg)',
               display: 'flex',
@@ -185,7 +202,7 @@ export function Dealer({
               justifyContent: 'center',
             }}
           >
-            <Qr text={url} size={44} />
+            <Qr text={url} size={CORNER_CODE} />
           </div>
 
           <div

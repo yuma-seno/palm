@@ -34,7 +34,7 @@ const state: DealerState = {
 
 const noop = () => undefined
 
-const render = (dealer: DealerState) =>
+const render = (dealer: DealerState | null) =>
   renderToStaticMarkup(
     createElement(Dealer, {
       code: '7QF2',
@@ -103,5 +103,35 @@ describe('the box the board lies in', () => {
     } finally {
       vi.stubGlobal('window', landscape)
     }
+  })
+})
+
+/**
+ * The card the code is drawn on is the code plus a fixed band round it — 150
+ * round 参加コード's 122, 56 round the 44 in the hand's corner — rather than a
+ * share of the board, which comes out narrower than the 122 on a small phone and
+ * wider than the design's band on a large screen.
+ */
+describe('the card the code is drawn on', () => {
+  const waitAt = (width: number, height: number) => {
+    vi.stubGlobal('window', { ...landscape, innerWidth: width, innerHeight: height })
+    try {
+      return render(null)
+    } finally {
+      vi.stubGlobal('window', landscape)
+    }
+  }
+
+  it('keeps the code inside it on a phone too small for the design’s box', () => {
+    // Upright, and turned into a box 667 wide where the design drew 844.
+    expect(waitAt(375, 667)).toContain('width:150px;height:150px')
+  })
+
+  it('adds no more than that band on a screen larger than the design’s box', () => {
+    expect(waitAt(1280, 720)).toContain('width:150px;height:150px')
+  })
+
+  it('leaves the hand’s corner card the same band round its code', () => {
+    expect(render(state)).toContain('width:56px;height:56px')
   })
 })
