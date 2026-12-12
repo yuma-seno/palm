@@ -73,7 +73,7 @@ export function Me({
             onPress={onCreate}
           />
         </CardSlot>
-        <CardSlot height={CARD} gap={20}>
+        <CardSlot height={CARD}>
           <TableCard
             title="卓に入る"
             sub="QR か 4 文字のコード"
@@ -83,15 +83,12 @@ export function Me({
           />
         </CardSlot>
 
-        {/* The mock-up leaves 6 between this card and the row above: the two read
-            as one block, which is why it is closer than the 20 between the
-            others. */}
         <button
           type="button"
           onClick={onStats}
           style={{
             position: 'relative',
-            margin: '6px 24px 0',
+            margin: '0 24px',
             flexShrink: 0,
             height: STATS,
             borderRadius: 26,
