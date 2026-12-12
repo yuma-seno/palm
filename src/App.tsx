@@ -33,8 +33,9 @@ export default function App() {
   // The one failure a passkey tap repairs, and what dropping the session means:
   // every route below shows the sign-in top whenever there is none, and signing
   // in there is the tap that replaces a token the Worker will not take. Keeping
-  // the URL is deliberate — `/new` falls back to the sign-in top, so the room is
-  // made as soon as the token is renewed instead of the player starting over.
+  // the URL is deliberate — `/new` falls back to the sign-in top and comes back
+  // with its choice still unanswered, so the room is made after that tap rather
+  // than half-made before it.
   const signOut = useCallback(() => {
     clearSession()
     setSession(null)
@@ -202,7 +203,7 @@ function CreateRoute({ session, onSignOut }: { session: Session; onSignOut: () =
       })
   }
 
-  return <Create busy={busy} error={error} onCreate={make} />
+  return <Create busy={busy} error={error} onCreate={make} onHome={() => go(path.home)} />
 }
 
 /** The board on the creator's device: the same room, seen as the whole table. */

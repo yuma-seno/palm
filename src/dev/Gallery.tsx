@@ -221,8 +221,8 @@ const screens: Record<string, ReactNode> = {
   // phone-only one chosen — the design's recommendation — and 02b is the same
   // screen with the dealer's card chosen, where the second line changes and the
   // grey card in front goes back to being a choice.
-  '02': <Create onCreate={noop} />,
-  '02b': <Create onCreate={noop} initial="dealer" />,
+  '02': <Create onCreate={noop} onHome={noop} />,
+  '02b': <Create onCreate={noop} onHome={noop} initial="dealer" />,
   '03': <JoinScan onJoin={noop} onClose={noop} />,
   // 04a is the chooser: the ring the room sends before anybody sits down, with
   // this device's remembered seat already under the finger.

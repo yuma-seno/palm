@@ -77,9 +77,11 @@ export function SeatWait({
       >
         {seated === null ? '' : `${seated + 1}番に着席しました`}
       </div>
-      {/* A room with no dealer has nobody to wait for: the room deals itself once
-          the seats are filled, so the line says that instead of naming someone
-          who is not there (designs/142 §4). */}
+      {/* A room with no dealer has nobody to wait for, so the line names the
+          room's own condition rather than a person who is not there (designs/142
+          §4): it deals itself as soon as two seats hold someone with chips who has
+          not stepped away — `canDeal` in game/engine.ts — and not when every one
+          of the ten is filled. */}
       <div
         style={{
           position: 'absolute',
@@ -92,7 +94,7 @@ export function SeatWait({
         }}
       >
         {!state.hasDealer
-          ? '全員そろうと自動ではじまります'
+          ? `${MIN_PLAYERS} 人そろうと自動ではじまります`
           : state.dealer === null
             ? 'ディーラーがはじめるのを待っています'
             : move !== null

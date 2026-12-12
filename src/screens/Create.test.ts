@@ -4,13 +4,14 @@ import { describe, expect, it } from 'vitest'
 import { Create } from './Create'
 import type { RoomMode } from '../game'
 
-const html = (initial?: RoomMode, busy = false) =>
+const html = (initial?: RoomMode, busy = false, error: string | null = null) =>
   renderToStaticMarkup(
     createElement(Create, {
       onCreate: () => undefined,
+      onHome: () => undefined,
       initial,
       busy,
-      error: null,
+      error,
     }),
   )
 
@@ -57,6 +58,21 @@ describe('the screen a room is made on', () => {
     expect(markup).toContain('この端末がディーラー画面になります。')
     expect(markup).toContain('作ったあと、この端末で開きます。')
     expect(markup).not.toContain('ディーラー画面はありません')
+  })
+
+  it('carries the way out to the top, whether or not a room came of it', () => {
+    // The route this screen replaced offered a way out only once it had failed.
+    // An app opened from the home screen has no browser back, so a person who
+    // changes their mind has the same need as one whose room was refused.
+    expect(html()).toContain('aria-label="トップへ戻る"')
+    expect(html(undefined, false, '卓を開けませんでした')).toContain('aria-label="トップへ戻る"')
+  })
+
+  it('says a room could not be made, and leaves the choice as it was', () => {
+    const markup = html('dealer', false, '卓を開けませんでした')
+    expect(markup).toContain('卓を開けませんでした')
+    expect(card(markup, 'ディーラー端末を使う')).toContain('aria-pressed="true"')
+    expect(card(markup, '卓を作る')).not.toContain('disabled')
   })
 
   it('says the room is being made rather than letting it be asked for twice', () => {

@@ -38,11 +38,14 @@ const html = (state: TableState) =>
   )
 
 describe('the wait for the first hand', () => {
-  it('says the room starts itself when there is no dealer to wait for', () => {
+  it('says when the room starts itself, and it is not when every seat is filled', () => {
     // designs/142 §4: a dealerless room has nobody to wait on, so naming one
-    // would be a promise the room does not keep.
+    // would be a promise the room does not keep. The promise it does keep is the
+    // engine's own — two seats with someone in them — and this room has ten, so a
+    // line that waited for all ten would never come true.
     const markup = html({ ...seated, hasDealer: false })
-    expect(markup).toContain('全員そろうと自動ではじまります')
+    expect(markup).toContain('2 人そろうと自動ではじまります')
+    expect(markup).not.toContain('全員そろうと')
     expect(markup).not.toContain('ディーラーがはじめるのを待っています')
   })
 

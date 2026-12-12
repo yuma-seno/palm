@@ -54,11 +54,14 @@ const MARK = { top: 43, right: 25, size: 18 }
  */
 export function Create({
   onCreate,
+  onHome,
   busy = false,
   error = null,
   initial = 'dealerless',
 }: {
   onCreate: (mode: RoomMode) => void
+  /** The way out to the top, carried by the title as it is on the 成績 screen. */
+  onHome: () => void
   /** The room is being made: the choice is answered and the button says so. */
   busy?: boolean
   error?: string | null
@@ -70,19 +73,32 @@ export function Create({
 
   return (
     <div className="screen">
-      <span
-        className="cap"
+      {/* The title is the way back, the way the 成績 screen's is: designs/142 §4
+          draws no button for it, and a person is not left with the one button
+          that failed — an installed app has no browser back at all. */}
+      <button
+        type="button"
+        onClick={onHome}
+        aria-label="トップへ戻る"
         style={{
           position: 'absolute',
           left: x(24),
           top: y(57),
+          // A thumb's height, hung from the top: a button centres its content in
+          // its box, and the heading's cap has to stay on the design's 57.
+          minHeight: 44,
+          display: 'flex',
+          alignItems: 'flex-start',
+          textAlign: 'left',
           fontSize: 26,
           fontWeight: 600,
           letterSpacing: '-0.01em',
         }}
       >
-        卓を開く
-      </span>
+        <span className="cap" style={{ display: 'block' }}>
+          卓を開く
+        </span>
+      </button>
       <span
         className="cap"
         style={{
