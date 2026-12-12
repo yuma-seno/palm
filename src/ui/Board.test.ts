@@ -63,6 +63,17 @@ describe('the row of five on a phone', () => {
     expect(slots[4] + card).toBeCloseTo(360 - margin, 6)
   })
 
+  it('keeps the two margins equal and the air at eight on a 375 phone', () => {
+    // The width the showdown drew its board at until it took this measure: a 62
+    // card placed by a share of the screen put the last one 2.4px past the right
+    // margin, and two of them 4.6px into each other at 320.
+    const { card, step, slots, margin } = rowOn(375)
+    expect(card).toBeCloseTo(59.37, 2)
+    expect(step - card).toBeCloseTo(8, 6)
+    expect(slots[4] + card).toBeCloseTo(375 - margin, 6)
+    expect((375 / DESIGN_W) * 304 + 62).toBeGreaterThan(375 - margin)
+  })
+
   it('keeps the air at eight on a 428 phone as well', () => {
     const { card, step, slots, margin } = rowOn(428)
     expect(card).toBeCloseTo(68.66, 2)

@@ -96,4 +96,23 @@ describe('the showdown board', () => {
   it('points at nothing when the pot was won without a hand being read', () => {
     expect(lifted(render({ ...read, handName: null }))).toBe(0)
   })
+
+  it('draws the row in the room between its margins, as the table’s band does', () => {
+    // Five slots of one measure, from the band the screen measures, so the two
+    // screens agree whatever the phone: the cards a 390 width gives are 62 and
+    // 70 (Board.test.ts measures the row at 360, 375 and 428 too). Drawn at a
+    // fixed 62 from a position that scaled with the screen, the row left the
+    // right margin short of the left on a 375 phone and the cards overlapped on
+    // a 320 one.
+    const markup = render(read)
+    // The measure: the screen less its two margins, and nothing else.
+    expect(markup).toContain('left:calc(100% / 390 * 24);right:calc(100% / 390 * 24);top:0;height:0')
+    // The row: from the left margin, 70 of card and air in px. The last slot
+    // ends where the right margin begins — 24 + 4×70 + 62 = 366.
+    for (const at of [0, 70, 140, 210, 280]) {
+      expect(markup).toContain(`left:calc(calc(100% / 390 * 24) + ${at}px)`)
+    }
+    expect(markup.match(/<svg width="62"/g)).toHaveLength(5)
+    expect(markup).not.toContain('left:calc(100% / 390 * 304)')
+  })
 })
