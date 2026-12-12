@@ -137,7 +137,11 @@ export class RoomSocket {
     this.sendMessage(amount === undefined ? { type: 'action', action } : { type: 'action', action, amount })
   }
 
-  /** The dealer's moves. A socket the room does not treat as the dealer is refused. */
+  /**
+   * The dealer's moves, and the one of them a seat may ask for: the deal of the
+   * hand a showdown left standing belongs to the seat that won it, and a socket
+   * the room has given neither right is refused.
+   */
   dealer(action: DealerAction) {
     this.sendMessage({ type: 'dealer', action })
   }

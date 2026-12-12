@@ -1,6 +1,6 @@
 import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { Showdown } from './Showdown'
 import type { TableState } from '../game'
 
@@ -40,6 +40,8 @@ const ended: TableState = {
   waitingForBigBlind: false,
   canAway: true,
   moveTo: null,
+  nextDeal: null,
+  canAdvance: false,
 }
 
 const render = (state: TableState) =>
@@ -114,5 +116,61 @@ describe('the showdown board', () => {
     }
     expect(markup.match(/<svg width="62"/g)).toHaveLength(5)
     expect(markup).not.toContain('left:calc(100% / 390 * 304)')
+  })
+})
+
+/**
+ * The same hand in a room that deals itself, waiting on nothing: a fold settled
+ * it, so the room's own alarm deals the next one five seconds after the change.
+ */
+const counting: TableState = {
+  ...ended,
+  hasDealer: false,
+  nextDeal: { since: 1_000, at: 6_000 },
+}
+
+afterEach(() => {
+  vi.useRealTimers()
+})
+
+/** The bar's fill, as the width the screen draws it at. */
+function fill(markup: string): string | null {
+  return markup.match(/background:var\(--fg-64\);width:([0-9.]+%)/)?.[1] ?? null
+}
+
+describe('the wait to the next hand the room deals', () => {
+  it('reaches its end when the room deals, not on a length of its own', () => {
+    // The room sent the two ends of its own wait. Half of it has run at the
+    // midpoint, and the bar is full at the moment the alarm deals: a bar with a
+    // length of its own is still half full when the room deals.
+    vi.useFakeTimers()
+    for (const [now, drawn] of [
+      [1_000, '0%'],
+      [3_500, '50%'],
+      [6_000, '100%'],
+    ] as const) {
+      vi.setSystemTime(now)
+      expect(fill(render(counting))).toBe(drawn)
+    }
+  })
+
+  it('draws nothing when the next hand waits on a person', () => {
+    // A hand the showdown decided is not the room's to deal: there is no alarm to
+    // count down to, and a bar filling to nothing is a promise nobody keeps.
+    expect(fill(render(ended))).toBeNull()
+  })
+})
+
+describe('the hand a showdown leaves standing', () => {
+  it('offers the next hand to the seat that won it', () => {
+    const markup = render({ ...ended, hasDealer: false, canAdvance: true })
+    expect(markup).toContain('あなたが次のハンドを配ります')
+    expect(markup).toContain('次のハンドを配る')
+  })
+
+  it('offers it to nobody else at the table', () => {
+    const markup = render({ ...ended, hasDealer: false })
+    expect(markup).toContain('勝った人が次のハンドを配ります')
+    expect(markup).not.toContain('次のハンドを配る')
   })
 })

@@ -4,12 +4,14 @@ import {
   cancelMove,
   canDeal,
   createGame,
+  dealsItself,
   DEFAULT_BIG_BLIND,
   DEFAULT_SMALL_BLIND,
   DEFAULT_STACK,
   joinSeat,
   leaveSeat,
   MAX_SEATS,
+  nextHandSeat,
   playerAt,
   requestMove,
   revealStreet,
@@ -931,5 +933,73 @@ describe('the big blind ante', () => {
     const game = startHand(table([0, 1, 2]), lowRandom)
     expect(game.ante).toBe(0)
     expect(game.players.reduce((sum, other) => sum + other.totalBet, 0)).toBe(30)
+  })
+})
+
+describe('the next hand the table waits on', () => {
+  /** Three seats, every street checked out: the hands are compared. */
+  function showdown(): Game {
+    let game = startHand(table([0, 1, 2]), lowRandom)
+    game = play(game, 0, { action: 'call' })
+    game = play(game, 1, { action: 'call' })
+    game = play(game, 2, { action: 'check' })
+    for (const phase of ['flop', 'turn', 'river'] as const) {
+      expect(game.phase).toBe(phase)
+      for (const seat of [1, 2, 0]) game = play(game, seat, { action: 'check' })
+    }
+    return game
+  }
+
+  it('is the seat that won the hand', () => {
+    const game = showdown()
+    const winners = game.pots[0].winners
+    expect(winners.length).toBeGreaterThan(0)
+    expect(winners).toContain(nextHandSeat(game))
+    expect(game.pots[0].amount).toBeGreaterThan(0)
+  })
+
+  it('is the best position among the seats that split the pot', () => {
+    let game = startHand(table([0, 1, 2]), lowRandom)
+    // A royal flush on the board: no hole card improves it, so every seat still
+    // in plays it and the pot is split. Popped from the end: Ts Js Qs, Ks, As.
+    game.deck = parseCards('As Ks Qs Js Ts')
+    playerAt(game, 0)!.hole = parseCards('2c 3d')
+    playerAt(game, 1)!.hole = parseCards('2d 3c')
+    playerAt(game, 2)!.hole = parseCards('2h 3s')
+    game = play(game, 0, { action: 'call' })
+    game = play(game, 1, { action: 'call' })
+    game = play(game, 2, { action: 'check' })
+    for (const phase of ['flop', 'turn', 'river'] as const) {
+      expect(game.phase).toBe(phase)
+      for (const seat of [1, 2, 0]) game = play(game, seat, { action: 'check' })
+    }
+
+    expect(game.pots[0].winners.slice().sort()).toEqual([0, 1, 2])
+    // The button is the position that acts last, so it is the one the split is
+    // left to: going back from it, no other seat comes first.
+    expect(nextHandSeat(game)).toBe(game.button)
+  })
+
+  it('is the room’s to deal when a fold settled the hand', () => {
+    const folded = play(startHand(table([0, 1]), lowRandom), 0, { action: 'fold' })
+    expect(folded.wentToShowdown).toBe(false)
+    expect(nextHandSeat(folded)).toBeNull()
+    expect(dealsItself(folded)).toBe(true)
+  })
+
+  it('falls to the rest of the table when every winner has left', () => {
+    // A settled hand is on the felt with nobody to clear it, which is a table
+    // that can never deal again: the right is a seat's, so it passes on.
+    const game = showdown()
+    const winner = nextHandSeat(game) as number
+    const after = leaveSeat(game, winner)
+    const next = nextHandSeat(after)
+    expect(next).not.toBe(winner)
+    expect(after.players.map((player) => player.seat)).toContain(next)
+  })
+
+  it('stays with the hand while it is being played', () => {
+    expect(nextHandSeat(startHand(table([0, 1]), lowRandom))).toBeNull()
+    expect(dealsItself(startHand(table([0, 1]), lowRandom))).toBe(false)
   })
 })

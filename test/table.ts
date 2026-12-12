@@ -1,6 +1,6 @@
 import { SELF } from 'cloudflare:test'
 import { expect } from 'vitest'
-import type { RoomMode } from '../game/engine'
+import type { NextDeal, RoomMode } from '../game/engine'
 import { ORIGIN } from './account'
 
 /** The snapshot a room sends a player. Only the fields a test reads back are named. */
@@ -29,6 +29,10 @@ export interface WireState {
   dealer: { canDeal: boolean; canReveal: boolean } | null
   /** Whether the room is run by a dealer: false for the table that deals itself. */
   hasDealer: boolean
+  /** The room's own wait to the next hand, or null when a person starts it. */
+  nextDeal: NextDeal | null
+  /** Whether this seat is the one that deals the next hand. */
+  canAdvance: boolean
 }
 
 /**

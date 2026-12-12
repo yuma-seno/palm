@@ -248,6 +248,51 @@ export function canDeal(game: Game): boolean {
   return game.players.filter((player) => player.stack > 0 && !player.away).length >= MIN_PLAYERS
 }
 
+/**
+ * Whether the room deals the next hand by itself. A hand the showdown decided is
+ * not one of them: its result is what every screen is reading, and a timer that
+ * dealt over it takes the button out of the winner's hand and the result off the
+ * table before anybody has said they are done with it. Every other hand settles
+ * into a screen with no hand to read, so the room deals those itself.
+ */
+export function dealsItself(game: Game): boolean {
+  return canDeal(game) && !game.wentToShowdown
+}
+
+/**
+ * The two ends of the wait a room runs to a hand it deals itself: the change it
+ * is measured from, and the moment it deals. Wall clock, because two machines
+ * read it — the room's alarm and the phone's bar.
+ */
+export interface NextDeal {
+  since: number
+  at: number
+}
+
+/**
+ * The seat that starts the next hand: the main pot's winner, or — when the pot
+ * was split — the best position among the seats that took a share of it, which
+ * is the first one reached going back from the button. Null for a hand that is
+ * still running, and for one nobody won by comparing hands: the room deals those,
+ * or the dealer does.
+ *
+ * The right is a seat's and not a player's, so a winner who leaves takes nothing
+ * with them: with every winner gone, the rest of the table deals in the same
+ * order rather than a settled hand standing on the felt that nobody may clear.
+ */
+export function nextHandSeat(game: Game): number | null {
+  if (game.phase !== 'showdown' || !game.wentToShowdown) return null
+  const seated = game.players.map((player) => player.seat)
+  const winners = (game.pots[0]?.winners ?? []).filter((seat) => seated.includes(seat))
+  return bestPosition(game, winners.length > 0 ? winners : seated)
+}
+
+/** The best position among `seats`: the button first, then the seat before it, and so on. */
+function bestPosition(game: Game, seats: number[]): number | null {
+  const order = seatsAfter(game, game.button ?? -1).reverse()
+  return order.find((seat) => seats.includes(seat)) ?? null
+}
+
 export function joinSeat(game: Game, seat: number, playerId: string | null): Outcome {
   if (!Number.isInteger(seat) || seat < 0 || seat >= game.seats) {
     return { ok: false, code: 'seat_out_of_range' }
@@ -688,6 +733,22 @@ export interface ClientState {
    * nothing is pending. The seat they are in stays theirs until then.
    */
   moveTo: number | null
+  /**
+   * The room's own wait to the next hand: `since` is the change it is measured
+   * from and `at` the moment the room deals, both wall clock. Null when the next
+   * hand is a person's to start — a dealer's, or the seat that won the showdown —
+   * because a bar counting down to a hand nobody has promised is a promise the
+   * room does not keep. The showdown screen draws it, and its end is the very
+   * alarm the room deals on.
+   */
+  nextDeal: NextDeal | null
+  /**
+   * Whether this seat is the one that starts the next hand: the winner of the
+   * hand the showdown read, or the best position among the seats that split it.
+   * Whose turn it is to deal is read across the table like the button, so this
+   * tells no seat anything the table cannot see.
+   */
+  canAdvance: boolean
 }
 
 /**
@@ -702,8 +763,17 @@ export interface ClientState {
  * everybody — and they are what the screen sizes a carried bet against.
  * `dealerViewFor` is the dealer's snapshot, which adds the move that opens the
  * next street.
+ *
+ * `nextDeal` is the room's own clock rather than the game's: the caller knows
+ * when the last change was and how long the room waits, so it hands the two
+ * numbers in and this function does not have to know them. The bar on the result
+ * screen is drawn from them and reaches its end when the room deals.
  */
-export function viewFor(game: Game, seat: number | null): ClientState {
+export function viewFor(
+  game: Game,
+  seat: number | null,
+  nextDeal: NextDeal | null = null,
+): ClientState {
   const player = seat === null ? null : playerAt(game, seat)
   // The deal waits for a person in a room with a dealer, and that person may be
   // in one of the seats: the seat holding the dealer's account is the one told
@@ -753,6 +823,8 @@ export function viewFor(game: Game, seat: number | null): ClientState {
     waitingForBigBlind: player !== null && player.waitingForBigBlind,
     canAway: player !== null && !player.away && !holdingHand(game, player),
     moveTo: player === null ? null : player.moveTo,
+    nextDeal,
+    canAdvance: player !== null && canDeal(game) && nextHandSeat(game) === player.seat,
   }
 }
 

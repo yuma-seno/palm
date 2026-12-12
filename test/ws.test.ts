@@ -61,6 +61,8 @@ test('a signed-in player reaches the room with the token in the query string', a
       waitingForBigBlind: false,
       canAway: false,
       moveTo: null,
+      nextDeal: null,
+      canAdvance: false,
     },
   })
 })

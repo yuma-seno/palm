@@ -20,6 +20,7 @@ export type {
   ClientState as TableState,
   DealerSeat,
   DealerState,
+  NextDeal,
   Phase,
   RoomMode,
 } from '../game/engine'

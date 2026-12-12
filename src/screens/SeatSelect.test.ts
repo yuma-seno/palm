@@ -34,6 +34,8 @@ const choosing: TableState = {
   waitingForBigBlind: false,
   canAway: true,
   moveTo: null,
+  nextDeal: null,
+  canAdvance: false,
 }
 
 const html = renderToStaticMarkup(
