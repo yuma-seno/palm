@@ -182,7 +182,7 @@ def with_turn_word(body, word, lit=False):
 
 
 def table_screen(*, turn, lit, chip, away, row_dim=1.0, hand='cards', hand_dim=1.0,
-                 slot='bottom'):
+                 slot='corner'):
     """A table screen. `hand='folded'` is what src/table/Hand.tsx draws once you
     have folded: the cards go and one word stands where they were."""
     assert SEAT_NUMBER in TABLE
@@ -200,15 +200,18 @@ def table_screen(*, turn, lit, chip, away, row_dim=1.0, hand='cards', hand_dim=1
 
 
 def away_control(state, slot):
-    """Three candidate homes for 離席, plus the one the last round used."""
+    """Where 離席 sits. 'corner' is the one chosen: the right end of the badge row,
+    under the seat button. None means the screen does not carry the control at all
+    (the move sheet, where it would be a modal's stray button)."""
+    if slot is None:
+        return ''
+    # The two rejected candidates are kept so designs/134/palm-away-above and
+    # -toprow can still be regenerated.
     if slot == 'above':
         return away_button(state, right=366, top=404, height=40, size=13, pad=34)
     if slot == 'toprow':
-        # left of the seat chip, in the chip's own material and height
         return away_button(state, right=300, top=33, height=30, size=12, pad=18)
-    if slot == 'badgerow':
-        return away_button(state, right=366, top=74, height=36, size=13, pad=32)
-    return away_button(state, right=366, top=540, height=44)
+    return away_button(state, right=366, top=74, height=36, size=13, pad=32)
 
 
 def peek_screen():

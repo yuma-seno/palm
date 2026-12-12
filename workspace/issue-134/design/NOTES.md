@@ -33,7 +33,15 @@ PNG のバイト列は2回描いても一致する（再現する）。
 - palm-table-move / -move-pending / -folded / -peek / palm-seat-move / palm-away-states（v2 一式）
 - palm-away-above / -toprow / -corner / -corner-away（離席ボタンの置き場所の候補3つ＋復席）
 
-## 未決
-離席ボタンの置き場所。v2 は右下（アクション行の下）だったが「気持ち悪い」と言われ、
-候補3つを出した：アクション行の上 / 上段の行（ブラインドと席ボタンの間、窮屈） / 右上の角（推奨）。
-決まったら `build2.py` の `away_control()` の既定を差し替えて全画面を再生成する。
+## 決着（2025-12-12）
+離席ボタンは **右上の角（席番号の下）** に決定（@yuma-seno）。`away_control()` の既定が
+右24 / 上74 / 高さ36 になった。move / pending / folded を再生成して差し替え済み。
+シート表示中と覗き中は離席ボタンを出さない（シートの絵には入っていない）。
+
+開発は atomaton に移譲済み。実装に渡した要件はコメント（issue #134）に書いた。
+実装が入ったら、デザインとの差分（席の印の色、40%の disabled、BB待ちの語）を確認する。
+
+## 注意
+- `palm-table-folded.png` は raw.githubusercontent が古い版（右下ボタンの時代）を返し続けた。
+  ブランチ上の SVG は新しい版と一致するので、コミットは正しい。CDNキャッシュの疑い。
+- 生成物は `build2.py` から決定的に再生成できる（out2 の SVG は容量が大きいので消してよい）。
