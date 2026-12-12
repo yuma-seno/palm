@@ -6,7 +6,7 @@
     },
     {
       "role": "user",
-      "content": "Issue #184: 部屋コードタップで QR・参加 URL・共有・コピーのシートを開く（SeatWait / SeatSelect）\n**Labels:** atomaton/sub-issue, atomaton/launched\n**Sub-issue of:** #179\n\ndesigns/144 承認済み（#144 スレッド、3版目）。部屋コードをタップすると QR・参加 URL・共有・コピーを出すシートを開く実装。\n\n## 仕様（designs/144/README.md §3, §7 を読むこと）\n- **対象画面**: `src/screens/SeatWait.tsx` と `src/screens/SeatSelect.tsx` の上段の部屋コード（`letterSpacing 0.06em` の4文字）。両画面とも押せる（承認済み）。印（チップ）は出さない（承認で撤去決定）。押せることは見た目に出さず、当たり判定 48×44 を `inset: -13px -8px` の絶対配置の子で確保（上段は `alignItems: 'baseline'` の flex なので `minHeight` は使わない）。\n- **シート**: 下から出す（既存モーダル文法 `PasskeySheet`/`Install`/`MoveSheet`/`RaiseSheet` に合わせる）。中身は上から QR（既存 `src/ui/Qr.tsx` を再利用、QR 描画を新規に作らない）、部屋コード、参加 URL、共有、コピー、閉じる。トークンは designs/111 の6色のみ。朱は使わない（賭け金と手番の色のため）。\n- **QR サイズ**: 390×844 では台 233px・QR 205px。360×640 では QR 144・台 184 に一段下げる（静穏帯 4.03 モジュール維持）。数値は README §3 の表。\n- **参加 URL**: `window.location.origin + path.room(code)`（`Dealer.tsx:71` と同じ作り方）。表示だけ `https://` を落とす。\n- **共有**: `navigator.share({ title, text: '部屋コード XXXX で卓に入れます', url })`。`navigator.canShare` が false なら共有ボタンを描かず、コピーを紙の主ボタン（紙・墨 17px・600）に上げる。共有は OS のシートが開くだけで戻り値を描かない（キャンセル・失敗は何も描かずに戻す、承認済み）。\n- **コピー**: `navigator.clipboard.writeText(url)`。resolve 後にラベルを「コピーしました」に変え、墨のチェックを付ける。朱は使わない。シートを閉じるまで元に戻さない。リポジトリに clipboard の前例はない（grep 済み）。失敗時は「コピーできませんでした」を表示。押しても何も起きない状態は作らない。\n- **シートの幕**: `position: fixed` で全面を覆う（`.screen` が `--safe-top` 分下がるため、幾何上 fixed が必要）。\n- 戻る（backGuard）で閉じるかは実装時に決めて、決めた理由を PR に書くこと。シートはルートではないので backGuard 対象外のはず。\n- `Dealer.tsx` は独自 QR を持つので触らない。\n\n## 受け入れ基準\n- `SeatWait` / `SeatSelect` で部屋コードをタップするとシートが開き、QR が描かれる。\n- 共有ボタン（canShare 環境）とコピー操作が動き、コピーの成否が表示で分かる。\n- 閉じて元の画面に戻れる。\n- 360×640 でシートが `--safe-bottom` 込みで収まる（583.84）。\n- 既存テスト・typecheck・build が通る。\n\n## クローズ条件\nこの issue の PR が親ブランチ `atomaton/issue-142` にマージされ、マージ後の HEAD で上記が観測できたとき。",
+      "content": "Issue #184: 部屋コードタップで QR・参加 URL・共有・コピーのシートを開く（SeatWait / SeatSelect）\n**Labels:** atomaton/in-progress, atomaton/sub-issue, atomaton/launched\n**Sub-issue of:** #179\n\ndesigns/144 承認済み（#144 スレッド、3版目）。部屋コードをタップすると QR・参加 URL・共有・コピーを出すシートを開く実装。\n\n## 仕様（designs/144/README.md §3, §7 を読むこと）\n- **対象画面**: `src/screens/SeatWait.tsx` と `src/screens/SeatSelect.tsx` の上段の部屋コード（`letterSpacing 0.06em` の4文字）。両画面とも押せる（承認済み）。印（チップ）は出さない（承認で撤去決定）。押せることは見た目に出さず、当たり判定 48×44 を `inset: -13px -8px` の絶対配置の子で確保（上段は `alignItems: 'baseline'` の flex なので `minHeight` は使わない）。\n- **シート**: 下から出す（既存モーダル文法 `PasskeySheet`/`Install`/`MoveSheet`/`RaiseSheet` に合わせる）。中身は上から QR（既存 `src/ui/Qr.tsx` を再利用、QR 描画を新規に作らない）、部屋コード、参加 URL、共有、コピー、閉じる。トークンは designs/111 の6色のみ。朱は使わない（賭け金と手番の色のため）。\n- **QR サイズ**: 390×844 では台 233px・QR 205px。360×640 では QR 144・台 184 に一段下げる（静穏帯 4.03 モジュール維持）。数値は README §3 の表。\n- **参加 URL**: `window.location.origin + path.room(code)`（`Dealer.tsx:71` と同じ作り方）。表示だけ `https://` を落とす。\n- **共有**: `navigator.share({ title, text: '部屋コード XXXX で卓に入れます', url })`。`navigator.canShare` が false なら共有ボタンを描かず、コピーを紙の主ボタン（紙・墨 17px・600）に上げる。共有は OS のシートが開くだけで戻り値を描かない（キャンセル・失敗は何も描かずに戻す、承認済み）。\n- **コピー**: `navigator.clipboard.writeText(url)`。resolve 後にラベルを「コピーしました」に変え、墨のチェックを付ける。朱は使わない。シートを閉じるまで元に戻さない。リポジトリに clipboard の前例はない（grep 済み）。失敗時は「コピーできませんでした」を表示。押しても何も起きない状態は作らない。\n- **シートの幕**: `position: fixed` で全面を覆う（`.screen` が `--safe-top` 分下がるため、幾何上 fixed が必要）。\n- 戻る（backGuard）で閉じるかは実装時に決めて、決めた理由を PR に書くこと。シートはルートではないので backGuard 対象外のはず。\n- `Dealer.tsx` は独自 QR を持つので触らない。\n\n## 受け入れ基準\n- `SeatWait` / `SeatSelect` で部屋コードをタップするとシートが開き、QR が描かれる。\n- 共有ボタン（canShare 環境）とコピー操作が動き、コピーの成否が表示で分かる。\n- 閉じて元の画面に戻れる。\n- 360×640 でシートが `--safe-bottom` 込みで収まる（583.84）。\n- 既存テスト・typecheck・build が通る。\n\n## クローズ条件\nこの issue の PR が親ブランチ `atomaton/issue-142` にマージされ、マージ後の HEAD で上記が観測できたとき。",
       "atoma_metadata": {
         "author": "github-actions[bot]",
         "created_at": "2026-12-12T09:14:32Z",
@@ -1601,11 +1601,11 @@
           }
         }
       ],
-      "finish_reason": "stop",
       "atoma_metadata": {
-        "github_comment_id": 7649104306,
-        "agent": "engineer"
-      }
+        "agent": "engineer",
+        "github_comment_id": 7649104306
+      },
+      "finish_reason": "stop"
     },
     {
       "role": "tool",
@@ -2714,16 +2714,278 @@
       "role": "tool",
       "content": "{\"number\":188,\"url\":\"https://github.com/yuma-seno/palm/pull/188\",\"base\":\"atomaton/issue-179\",\"validation_dispatched\":true}",
       "tool_call_id": "chatcmpl-tool-92c933658d4b5e08"
+    },
+    {
+      "role": "user",
+      "content": "PR #188: 部屋コードから QR と参加 URL のシートを開く（designs/144）\n**Labels:** atomaton/in-progress\n**Linked Issue:** #184\n\n/reviewer\n\nPart of #184\n部屋コードを押すと、QR・部屋コード・参加 URL・共有・コピー・閉じるを下から出すシートが開きます（designs/144 の承認済み 3 版目）。ディーラー端末のない部屋には QR を出す画面がディーラー画面しかないため、着席待ちと席選びの上段の 4 文字がその入口になります。\n\n## 何が変わったか\n\n- `src/ui/RoomCode.tsx` — 上段の 4 文字を包むボタン。書体・字間・色はそのまま、印も足さず、`inset: -13px -8px` の空の子で当たり判定 48×44 だけを広げます。`minHeight` を使わないのは上段が `alignItems: 'baseline'` の flex だからで、ボタンに高さを持たせると行の文字が揃わなくなります。`SeatWait` と `SeatSelect` の両方がこの部品を使うので、押せることもシートの開き方も 2 画面で同じです。\n- `src/ui/RoomCodeSheet.tsx` — 下から出るシート。`PasskeySheet` と同じ文法（幕・上角丸 28・240ms `cubic-bezier(0.2,0,0,1)`・`prefers-reduced-motion` で 0）で、中身は上から QR（既存 `src/ui/Qr.tsx` をそのまま）、部屋コード、参加 URL、共有、コピー、閉じる。トークンは designs/111 の 6 色のみで、朱は使っていません。\n- 幕は `position: fixed` の全面。`.screen` が `--safe-top` の分だけ下がっても、ノッチの帯まで覆います。\n- `src/app.css` — QR の台と大きさを 2 段に。216/168、`max-height: 700px` 以下で 184/144。`Qr` は 1 つの大きさを受け取って viewBox で拡縮するので、2 段目はこの規則で作り、寸法を渡す場所を 2 つにしていません。700 で切るのは、シート自身の 649.84（ホームインジケータ込み）が上に幕の帯を残さなくなる高さだからです。\n- dev gallery に `04q`（着席待ち＋シート、このブラウザは共有なしなのでコピーが紙）と `04r`（共有がある端末の見た目）を足しました。390×844 と 360×640 で実寸を比べられます。\n\n共有・コピーの中身は仕様どおりです。`canShare` が false の環境では共有ボタンを描かず、コピーを紙の主ボタン（墨 17px・600）に上げます。共有は OS のシートに渡すだけで、取り消しも失敗も描かずに戻します（アプリ側に返事を描く場所がないため）。コピーは `navigator.clipboard.writeText(url)` の resolve で「コピーしました」と墨のチェック、失敗で「コピーできませんでした」。戻すのはシートを閉じたときだけです。\n\n## 決めたこと\n\n**戻る（backGuard）ではシートを閉じません。** シートはルートではなく、部屋の `backGuard`（`src/backGuard.ts`）が戻るを部屋の中に留めているので、シートを履歴に載せると「戻る」の意味が部屋から出るのかシートを閉じるのかに割れます。既存の `PasskeySheet` / `MoveSheet` / `RaiseSheet` も履歴に触っていません。閉じる手段はシート自身の「閉じる」と幕の 2 つです。\n\n**コピーできたときの見出しは、チェックと文字をまとめて中央に置いています。** モックの `palm-room-code-copied.svg` は 125 から始まる手置きの位置ですが、文字数が変わっても崩れないよう、13 のチェック＋9 の間隔＋文字をひと組にして中央に置きました（実測でチェックの左端は 125 と同じ、組の中心は 194）。部屋コードの字間は末尾にも入るので、`paddingLeft: 0.18em` で中央寄せの 3px の寄りを戻しています（designs/144 §8 が示している任意の修正）。\n\n## 確かめたこと\n\n`npm run typecheck`、`npm run build`、`npx vitest run`（47 ファイル・407 テスト）が通ります。追加したテストは `RoomCode`（当たり判定・押すまでシートを出さない）、`RoomCodeSheet`（コードと scheme を落とした URL・共有あり/なしのボタンの格・閉じる）、`SeatWait` と `SeatSelect`（どちらの上段も「部屋コード 7QF2 の QR を出す」ボタンである）です。\n\ndev gallery をヘッドレス chromium で撮って画素を測りました（designs/144 と同じ方法）。\n\n<details><summary>実測値</summary>\n\n**390×844**（`--safe-bottom: 34` を入れた状態、共有なし＝コピーが紙）: 台 216×216 が x87〜302・y367〜582、QR は 168 で静穏帯 24（= 4.14 モジュール、29 モジュール・1 モジュール 5.79px）。コピーのボタンは y694〜749 の 56、シート上端は 258.16。シートの高さは 585.84 で、共有ボタンを描かない分だけ承認済みの 649.84 より 64 低く、上の要素の位置はモックと 1px 以内で一致しました。\n\n**360×640**: 台 184（x88〜271・y195〜378）、QR は 144 で静穏帯 20（= 4.03 モジュール、1 モジュール 4.97px）、シート上端 86.16。360 でもシートは `--safe-bottom` 込みで収まります。\n\n**上段の見た目は変わっていません**: `RoomCode` を入れる前と後で 04 の画面を撮って比べ、全画素が一致しました（文字の墨の範囲 x25〜56・y35〜46、ブラインド y35〜45、席番 y35〜46 も同じ）。当たり判定を広げても baseline 揃えの行は動いていません。\n\n**押すと開くこと**: gallery に一時的に「部屋コードをクリックする」1 行を入れて撮り、シートが開いて QR が描かれることを確かめたあと、その行は戻しました（作業ツリーに残っていません）。コピー済み・失敗の見た目も、初期値を一時的に変えて撮って確かめたあと戻しています。\n</details>\n\n## 確かめていないこと\n\n- **クリップボードへの書き込みと OS の共有シートは、実際には動かしていません。** ヘッドレスに `navigator.share` がなく、クリップボードの許可も無いので、シートの見た目とボタンの出し分けまでは見ていますが、`writeText` が成功して「コピーしました」に変わること、共有シートが開くことは実機で見ていません。このテスト群には DOM が無く、押した結果はどのテストでも動かせません（`renderToStaticMarkup` のみ）。\n- iOS Safari のクリップボード許可の流れ、暗い部屋で 360×640 の QR が実際に読めるか（designs/144 §10 が「見ていない」としている点）は、この PR でも確かめていません。\n- `@media (max-height: 700px)` は viewport の高さで判定するので、iPhone でツールバーが出ているときの見え方（`dvh` との差）は実機で見ていません。\n\n`Dealer.tsx` は独自の QR を持っているので触っていません。`.screen` の `--safe-top` は #185 の担当なので、この PR には入れていません。\n\n---\n_Opened by [`engineer`](https://github.com/yuma-seno/palm/actions/runs/48956595552)_\n",
+      "atoma_metadata": {
+        "author": "github-actions[bot]",
+        "created_at": "2026-12-12T09:24:48Z",
+        "event_type": "pr_opened",
+        "id": "pr-188",
+        "layer": "github-context",
+        "source": "github"
+      }
+    },
+    {
+      "role": "user",
+      "content": "\nAtomaton: the pull request for this issue merged. Decide whether what merged satisfies what this issue asked for. Say which acceptance criteria are met and which are not; conclude the issue when they are met, and carry on with the work when they are not.",
+      "atoma_metadata": {
+        "author": "github-actions[bot]",
+        "created_at": "2026-12-12T09:33:11Z",
+        "event_type": "issue_comment",
+        "id": 7649213813,
+        "layer": "github-context",
+        "source": "github"
+      }
+    },
+    {
+      "role": "user",
+      "content": "```diff\ndiff --git a/src/app.css b/src/app.css\nindex 51c8c17..2b7991f 100644\n--- a/src/app.css\n+++ b/src/app.css\n@@ -161,6 +161,29 @@ button {\n   box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.45);\n }\n \n+/* The QR on the room-code sheet, at the two sizes designs/144 §6 draws it: 216 of\n+   paper round a 168 code, and a step down where a full sheet would not stand. The\n+   cut is at 700 because that is where the sheet's own 649.84 — home indicator\n+   included — stops leaving a band of dim above it. `Qr` is given one size and\n+   scales its viewBox, so the smaller tier is this rule rather than a second\n+   number passed to it. */\n+.room-code-qr {\n+  --plate: 216px;\n+  --qr: 168px;\n+}\n+\n+.room-code-qr > svg {\n+  width: var(--qr);\n+  height: var(--qr);\n+}\n+\n+@media (max-height: 700px) {\n+  .room-code-qr {\n+    --plate: 184px;\n+    --qr: 144px;\n+  }\n+}\n+\n /* 配る (designs/111, palm-motion): a card falls from the middle of the table\n    straight down to the hand. It does not turn and does not bounce, so the only\n    thing the keyframe says is where it starts — `--deal-from` is the distance,\ndiff --git a/src/dev/Gallery.tsx b/src/dev/Gallery.tsx\nindex 0fcdcaf..7bd6170 100644\n--- a/src/dev/Gallery.tsx\n+++ b/src/dev/Gallery.tsx\n@@ -10,6 +10,7 @@ import { Showdown } from '../screens/Showdown'\n import { Stats } from '../screens/Stats'\n import { Table } from '../screens/Table'\n import { Dealer } from '../screens/Dealer'\n+import { RoomCodeSheet } from '../ui/RoomCodeSheet'\n import type { DealerState, TableState } from '../game'\n import type { PlayerStats } from '../../game/stats'\n \n@@ -47,6 +48,11 @@ import type { PlayerStats } from '../../game/stats'\n  * row of actions, and on the turn with the cards lifted — and 05d is that river\n  * in a room with a dealer, which draws no band on a player's phone.\n  *\n+ * 04q is the room-code sheet (designs/144) over the wait screen: a dealerless\n+ * room has no screen that draws its QR, so the four characters at the top open\n+ * one. 04r is the same sheet where the platform offers to share it — this browser\n+ * has no `navigator.share`, so 04q is the one with nothing but コピー.\n+ *\n  * `dealer` is the room creator's board — the one screen that is not a phone\n  * held upright, so it needs a window wider than it is tall.\n  *\n@@ -246,6 +252,13 @@ const screens: Record<string, ReactNode> = {\n     />\n   ),\n   '04': <SeatWait state={{ ...idle, phase: 'waiting', post: null, toAct: null }} {...dealerMoves} onLeave={noop} />,\n+  // 04q is 04 with the code pressed: the QR, the code, the address and the way to\n+  // pass it on (designs/144). The page has no `navigator.share`, so this is the\n+  // sheet with コピー on the paper; 04r is the one a phone draws.\n+  '04q': (\n+    <SeatWait state={{ ...idle, phase: 'waiting', post: null, toAct: null }} {...dealerMoves} sheet onLeave={noop} />\n+  ),\n+  '04r': <RoomCodeSheet code=\"7QF2\" shareable onClose={noop} />,\n   // 04b is the wait for a seat that came back and is waiting for the big blind:\n   // the ring holds it, and the line under it says when it is dealt again.\n   '04b': (\ndiff --git a/src/screens/SeatSelect.test.ts b/src/screens/SeatSelect.test.ts\nnew file mode 100644\nindex 0000000..581d66e\n--- /dev/null\n+++ b/src/screens/SeatSelect.test.ts\n@@ -0,0 +1,62 @@\n+import { createElement } from 'react'\n+import { renderToStaticMarkup } from 'react-dom/server'\n+import { describe, expect, it } from 'vitest'\n+import { SeatSelect } from './SeatSelect'\n+import type { TableState } from '../game'\n+\n+/** 04a — the ring before anybody sits down, with this device's seat remembered. */\n+const choosing: TableState = {\n+  roomId: '7QF2',\n+  phase: 'waiting',\n+  seat: null,\n+  seats: 10,\n+  taken: [false, true, false, false, false, false, false, false, true, false],\n+  hasDealer: false,\n+  dealer: null,\n+  holeCards: [],\n+  community: [],\n+  stack: 1000,\n+  bet: 0,\n+  pot: 0,\n+  currentBet: 0,\n+  isTurn: false,\n+  toAct: null,\n+  callAmount: 0,\n+  minBet: 5,\n+  smallBlind: 2,\n+  bigBlind: 5,\n+  ante: 5,\n+  post: null,\n+  actionResult: null,\n+  handName: null,\n+  delta: 0,\n+  away: false,\n+  waitingForBigBlind: false,\n+  canAway: true,\n+  moveTo: null,\n+}\n+\n+const html = renderToStaticMarkup(\n+  createElement(SeatSelect, {\n+    state: choosing,\n+    preferred: 2,\n+    error: null,\n+    onSit: () => undefined,\n+    onLeave: () => undefined,\n+  }),\n+)\n+\n+/**\n+ * 04a is the same room as the wait, one step earlier, so the code at the top of\n+ * it is the same way to let a friend in (designs/144 v3 keeps both screens\n+ * pressable: the earlier version had taken this one out).\n+ */\n+describe('choosing a seat', () => {\n+  it('opens the room’s own QR from the code at the top', () => {\n+    expect(html).toContain('aria-label=\"部屋コード 7QF2 の QR を出す\"')\n+  })\n+\n+  it('still sits the device down, and says which seat that is', () => {\n+    expect(html).toContain('3番に座る')\n+  })\n+})\ndiff --git a/src/screens/SeatSelect.tsx b/src/screens/SeatSelect.tsx\nindex bf7dc71..c29d714 100644\n--- a/src/screens/SeatSelect.tsx\n+++ b/src/screens/SeatSelect.tsx\n@@ -2,6 +2,7 @@ import { useState } from 'react'\n import { SeatMap } from '../table/SeatMap'\n import { LeaveConfirm } from '../ui/LeaveConfirm'\n import { LiveEdge } from '../ui/LiveEdge'\n+import { RoomCode } from '../ui/RoomCode'\n import { x, y } from '../ui/design'\n import { enterFullscreenOnce } from '../fullscreenOnce'\n import { formatAmount, type TableState } from '../game'\n@@ -23,6 +24,7 @@ export function SeatSelect({\n   onLeave,\n   warnLostSeat = false,\n   armed = false,\n+  sheet = false,\n }: {\n   state: TableState\n   /** The seat this device held last time, clamped to this table. */\n@@ -33,6 +35,8 @@ export function SeatSelect({\n   warnLostSeat?: boolean\n   /** Dev gallery only: show the way out already asking. */\n   armed?: boolean\n+  /** Dev gallery only: show the room-code sheet already open (designs/144). */\n+  sheet?: boolean\n }) {\n   const [chosen, setChosen] = useState(preferred)\n   const held = state.taken[chosen] === true\n@@ -55,7 +59,7 @@ export function SeatSelect({\n           color: 'var(--muted)',\n         }}\n       >\n-        <span style={{ letterSpacing: '0.06em' }}>{state.roomId}</span>\n+        <RoomCode code={state.roomId} open={sheet} />\n         <span>\n           {state.smallBlind}/{state.bigBlind}\n           {state.ante > 0 ? ` ・ アンティ ${formatAmount(state.ante)}` : ''}\ndiff --git a/src/screens/SeatWait.test.ts b/src/screens/SeatWait.test.ts\nindex 3cd242c..0651045 100644\n--- a/src/screens/SeatWait.test.ts\n+++ b/src/screens/SeatWait.test.ts\n@@ -99,4 +99,10 @@ describe('waiting for the deal', () => {\n       'あなたが配ります',\n     )\n   })\n+\n+  it('opens the room’s own QR from the code at the top', () => {\n+    // designs/144: a room with no dealer screen has no QR on it anywhere, so the\n+    // code a late friend would type is also the way to hand them one.\n+    expect(html(waiting)).toContain('aria-label=\"部屋コード 7QF2 の QR を出す\"')\n+  })\n })\ndiff --git a/src/screens/SeatWait.tsx b/src/screens/SeatWait.tsx\nindex 5a3ac79..fa1fc8d 100644\n--- a/src/screens/SeatWait.tsx\n+++ b/src/screens/SeatWait.tsx\n@@ -3,6 +3,7 @@ import { enterFullscreen } from '../fullscreen'\n import { LeaveConfirm } from '../ui/LeaveConfirm'\n import { LiveEdge } from '../ui/LiveEdge'\n import { Pill } from '../ui/Pill'\n+import { RoomCode } from '../ui/RoomCode'\n import { x, y } from '../ui/design'\n import { dealerMove, type DealerAction } from '../dealerMove'\n import { MIN_PLAYERS, type TableState } from '../game'\n@@ -23,6 +24,7 @@ export function SeatWait({\n   onLeave,\n   warnLostSeat = false,\n   armed = false,\n+  sheet = false,\n }: {\n   state: TableState\n   /** Ask for another seat: here every empty seat on the ring is one press away. */\n@@ -32,6 +34,8 @@ export function SeatWait({\n   warnLostSeat?: boolean\n   /** Dev gallery only: show the way out already asking. */\n   armed?: boolean\n+  /** Dev gallery only: show the room-code sheet already open (designs/144). */\n+  sheet?: boolean\n }) {\n   const move = dealerMove(state.dealer, 'waiting')\n   const seated = state.seat\n@@ -56,7 +60,7 @@ export function SeatWait({\n           color: 'var(--muted)',\n         }}\n       >\n-        <span style={{ letterSpacing: '0.06em' }}>{state.roomId}</span>\n+        <RoomCode code={state.roomId} open={sheet} />\n         <span>\n           {state.smallBlind}/{state.bigBlind}\n           {state.ante > 0 ? ` ・ アンティ ${state.ante}` : ''}\ndiff --git a/src/ui/RoomCode.test.ts b/src/ui/RoomCode.test.ts\nnew file mode 100644\nindex 0000000..d467ded\n--- /dev/null\n+++ b/src/ui/RoomCode.test.ts\n@@ -0,0 +1,40 @@\n+import { createElement } from 'react'\n+import { renderToStaticMarkup } from 'react-dom/server'\n+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'\n+import { RoomCode } from './RoomCode'\n+\n+const html = (open = false) => renderToStaticMarkup(createElement(RoomCode, { code: '7QF2', open }))\n+\n+// The sheet is opened with the room's address on it, and a markup render has no\n+// browser to take the origin from.\n+beforeAll(() => {\n+  vi.stubGlobal('window', { location: { origin: 'https://palm.test' } })\n+})\n+afterAll(() => vi.unstubAllGlobals())\n+\n+/**\n+ * The room's four characters where a room has no dealer screen (designs/144 §2):\n+ * the type is untouched and the press has no mark, so what is here is the target\n+ * around it and the sheet it opens.\n+ */\n+describe('the room code', () => {\n+  it('is pressable, and says what pressing it does', () => {\n+    const markup = html()\n+    expect(markup).toContain('aria-label=\"部屋コード 7QF2 の QR を出す\"')\n+    expect(markup).toContain('letter-spacing:0.06em')\n+  })\n+\n+  it('grows the target past the type rather than the row it sits on', () => {\n+    // The top row is a baseline-aligned flex row, so a button that carried a\n+    // height of its own would move every word on it. What is hit is an empty\n+    // child, 13 and 8 past the type on each side.\n+    const markup = html()\n+    expect(markup).toContain('position:absolute;inset:-13px -8px')\n+    expect(markup).not.toContain('min-height')\n+  })\n+\n+  it('opens the sheet with the code on it, and nothing until it is pressed', () => {\n+    expect(html()).not.toContain('友達を呼ぶ')\n+    expect(html(true)).toContain('友達を呼ぶ')\n+  })\n+})\ndiff --git a/src/ui/RoomCode.tsx b/src/ui/RoomCode.tsx\nnew file mode 100644\nindex 0000000..f7a8a3d\n--- /dev/null\n+++ b/src/ui/RoomCode.tsx\n@@ -0,0 +1,41 @@\n+import { useState } from 'react'\n+import { RoomCodeSheet } from './RoomCodeSheet'\n+\n+/**\n+ * The room's four characters on the two screens that show them before a hand\n+ * (designs/144 §2, `SeatWait.tsx` and `SeatSelect.tsx`).\n+ *\n+ * It looks exactly as it did: 13px, `--muted`, `0.06em`, and no mark. What it\n+ * does is the sheet's — a late friend is let in from here. So the press has no\n+ * sign at all, and the only thing added is the target it can be hit in: 48×44,\n+ * grown past the type by an empty child.\n+ *\n+ * The child is absolute rather than the button's own height, because the row it\n+ * sits in is a baseline-aligned flex row: a button that brought a height of its\n+ * own would move every word on the row off the line it was drawn on.\n+ */\n+export function RoomCode({\n+  code,\n+  open = false,\n+}: {\n+  code: string\n+  /** Dev gallery only: draw the sheet already open. */\n+  open?: boolean\n+}) {\n+  const [asked, setAsked] = useState(open)\n+\n+  return (\n+    <>\n+      <button\n+        type=\"button\"\n+        onClick={() => setAsked(true)}\n+        aria-label={`部屋コード ${code} の QR を出す`}\n+        style={{ position: 'relative', letterSpacing: '0.06em' }}\n+      >\n+        {code}\n+        <span aria-hidden=\"true\" style={{ position: 'absolute', inset: '-13px -8px' }} />\n+      </button>\n+      {asked && <RoomCodeSheet code={code} onClose={() => setAsked(false)} />}\n+    </>\n+  )\n+}\ndiff --git a/src/ui/RoomCodeSheet.test.ts b/src/ui/RoomCodeSheet.test.ts\nnew file mode 100644\nindex 0000000..01b3776\n--- /dev/null\n+++ b/src/ui/RoomCodeSheet.test.ts\n@@ -0,0 +1,63 @@\n+import { createElement } from 'react'\n+import { renderToStaticMarkup } from 'react-dom/server'\n+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'\n+import { RoomCodeSheet } from './RoomCodeSheet'\n+\n+const noop = () => undefined\n+\n+const sheet = (shareable?: boolean) =>\n+  renderToStaticMarkup(createElement(RoomCodeSheet, { code: '7QF2', onClose: noop, shareable }))\n+\n+/** The button a word is written on: its opening tag and what it holds. */\n+const button = (markup: string, label: string) => {\n+  const at = markup.indexOf(`>${label}</button>`)\n+  return markup.slice(markup.lastIndexOf('<button', at), at)\n+}\n+\n+// The address is the browser's, and a screen written out as markup has no\n+// browser: this is the origin a phone would open the room on.\n+beforeAll(() => {\n+  vi.stubGlobal('window', { location: { origin: 'https://palm.test' } })\n+})\n+afterAll(() => vi.unstubAllGlobals())\n+\n+/**\n+ * 友達を呼ぶ — what the room's four characters open (designs/144). A dealerless\n+ * room has no screen that draws its QR, so the sheet is the only place a friend\n+ * arriving late is handed one.\n+ */\n+describe('the sheet behind the room code', () => {\n+  it('puts the code and the address a friend needs on it', () => {\n+    const markup = sheet()\n+    expect(markup).toContain('友達を呼ぶ')\n+    expect(markup).toContain('7QF2')\n+    // The whole address is what gets copied; what is read drops the scheme, the\n+    // way the address bar does.\n+    expect(markup).toContain('palm.test/r/7QF2')\n+    expect(markup).not.toContain('https://')\n+  })\n+\n+  it('is a sheet from the foot of the screen, and can be closed', () => {\n+    const markup = sheet()\n+    expect(markup).toMatch(/role=\"dialog\" aria-modal=\"true\" aria-label=\"友達を呼ぶ\"/)\n+    expect(markup).toContain('aria-label=\"閉じる\"')\n+    expect(button(markup, '閉じる')).toContain('height:44')\n+  })\n+\n+  it('copies on the paper where there is no share sheet to hand the link to', () => {\n+    // Node has no `navigator.share`, which is the same position a desktop browser\n+    // is in: with only one way to pass the link on, it takes the paper.\n+    const markup = sheet()\n+    expect(markup).not.toContain('リンクを共有')\n+    expect(button(markup, 'リンクをコピー')).toContain('background:var(--fg)')\n+  })\n+\n+  it('offers the platform sheet first and the copy under it where it can', () => {\n+    const markup = sheet(true)\n+    expect(button(markup, 'リンクを共有')).toContain('background:var(--fg)')\n+    expect(button(markup, 'リンクをコピー')).toContain('background:var(--bg-700)')\n+    // The copy is not the answer to a failed share: both are there at once, and\n+    // the one that is not pressed does not change.\n+    expect(markup).not.toContain('コピーしました')\n+  })\n+})\ndiff --git a/src/ui/RoomCodeSheet.tsx b/src/ui/RoomCodeSheet.tsx\nnew file mode 100644\nindex 0000000..988e80b\n--- /dev/null\n+++ b/src/ui/RoomCodeSheet.tsx\n@@ -0,0 +1,225 @@\n+import { useState } from 'react'\n+import { motion } from 'motion/react'\n+import { path } from '../routes'\n+import { Qr } from './Qr'\n+import { usePrefersReducedMotion } from './usePrefersReducedMotion'\n+\n+/**\n+ * 友達を呼ぶ — what the room's four characters open (designs/144).\n+ *\n+ * A room with no dealer screen has nowhere that draws its QR: the dealer's board\n+ * is the only screen that does, and that room has none. So the code a late friend\n+ * would type is also the way to hand them the room without reading it out — the\n+ * code is pressed, and this sheet puts the QR, the address, and the two ways to\n+ * pass it on under the thumb.\n+ *\n+ * The order is the order a friend needs it in: the QR largest, because a camera\n+ * 20cm away in a dark room is the one thing that has to work; the code under it,\n+ * for someone typing; the address for someone reading; and the ways to send it\n+ * last, where the thumb already is.\n+ *\n+ * 共有 is the paper button and コピー the one under it: what a seated player does\n+ * with a link is send it in a message, and the platform's own sheet gets there in\n+ * one press. A browser without `share` would be left with no way to pass the link\n+ * on at all, so there コピー takes the paper and 共有 is not drawn.\n+ */\n+export function RoomCodeSheet({\n+  code,\n+  onClose,\n+  shareable,\n+}: {\n+  /** The room's own characters, as the room gave them. */\n+  code: string\n+  onClose: () => void\n+  /** Dev gallery only: draw the OS-share button this browser does not offer. */\n+  shareable?: boolean\n+}) {\n+  const still = usePrefersReducedMotion()\n+  const [copied, setCopied] = useState<'idle' | 'done' | 'failed'>('idle')\n+  const url = `${window.location.origin}${path.room(code)}`\n+  const data = { title: 'Palm Poker', text: `部屋コード ${code} で卓に入れます`, url }\n+  const shares = shareable ?? platformShares(data)\n+\n+  const share = () => {\n+    // The platform's sheet is the whole answer, and what happens in it is the\n+    // platform's: a cancel and a failure both come back as a rejected promise,\n+    // and neither is something this side of the sheet can act on or draw.\n+    void navigator.share(data).catch(() => undefined)\n+  }\n+\n+  const copy = () => {\n+    // Nothing to write with (an insecure origin, a browser without the API) is a\n+    // failure like any other: a press that said nothing would look like a press\n+    // that worked.\n+    const written = navigator.clipboard?.writeText(url)\n+    if (written === undefined) {\n+      setCopied('failed')\n+      return\n+    }\n+    written.then(\n+      () => setCopied('done'),\n+      () => setCopied('failed'),\n+    )\n+  }\n+\n+  return (\n+    // Fixed rather than absolute: `.screen` starts below the notch when the\n+    // safe-area top is spent there (designs/144 §7), and what dims the screen has\n+    // to cover the whole of it, not the part under the notch.\n+    <div style={{ position: 'fixed', inset: 0, zIndex: 2 }}>\n+      <button\n+        type=\"button\"\n+        onClick={onClose}\n+        aria-label=\"閉じる\"\n+        style={{ position: 'absolute', inset: 0, background: 'var(--bg-950)', opacity: 0.62 }}\n+      />\n+      <motion.div\n+        role=\"dialog\"\n+        aria-modal=\"true\"\n+        aria-label=\"友達を呼ぶ\"\n+        initial={{ y: still ? '0%' : '100%' }}\n+        animate={{ y: '0%' }}\n+        transition={{ duration: still ? 0 : 0.24, ease: [0.2, 0, 0, 1] }}\n+        style={{\n+          position: 'absolute',\n+          left: 0,\n+          right: 0,\n+          bottom: 0,\n+          padding: '16px 24px calc(var(--safe-bottom) + 8px)',\n+          background: 'var(--bg-800)',\n+          borderRadius: '28px 28px 0 0',\n+          boxShadow: '0 -1px 0 rgba(246, 244, 238, 0.06)',\n+        }}\n+      >\n+        <div\n+          style={{\n+            width: 40,\n+            height: 4,\n+            margin: '0 auto',\n+            borderRadius: 2,\n+            background: 'var(--fg)',\n+            opacity: 0.16,\n+          }}\n+        />\n+        <div style={{ marginTop: 38, fontSize: 22, fontWeight: 600, lineHeight: 1.32 }}>友達を呼ぶ</div>\n+        {/* The paper the code is read off, and the quiet band it needs: `Qr` draws\n+            its own ink and no margin, so the 24 left round the 168 is the margin\n+            the camera needs — 4.1 modules at 29. The two sizes it is drawn at are\n+            `.room-code-qr` in app.css. */}\n+        <div\n+          className=\"room-code-qr\"\n+          style={{\n+            width: 'var(--plate)',\n+            height: 'var(--plate)',\n+            marginTop: 22,\n+            marginLeft: 'auto',\n+            marginRight: 'auto',\n+            borderRadius: 20,\n+            background: 'var(--fg)',\n+            display: 'flex',\n+            alignItems: 'center',\n+            justifyContent: 'center',\n+          }}\n+        >\n+          <Qr text={url} size={168} />\n+        </div>\n+        <div\n+          className=\"num\"\n+          style={{\n+            marginTop: 18,\n+            fontSize: 34,\n+            lineHeight: 1.2,\n+            letterSpacing: '0.18em',\n+            // The letter-space is paid after the last character too, so centred\n+            // type leans left by half of it. The padding pays it back on the\n+            // left, which is what the dealer's own 64px code does not do.\n+            paddingLeft: '0.18em',\n+            textAlign: 'center',\n+          }}\n+        >\n+          {code}\n+        </div>\n+        {/* One line, and the scheme left off: what a reader needs is which room,\n+            and the address bar drops it for the same reason. The copy carries\n+            the whole address. */}\n+        <div\n+          style={{\n+            marginTop: 10,\n+            fontSize: 12,\n+            lineHeight: 1.5,\n+            color: 'var(--muted)',\n+            textAlign: 'center',\n+            whiteSpace: 'nowrap',\n+            overflow: 'hidden',\n+            textOverflow: 'ellipsis',\n+          }}\n+        >\n+          {url.replace(/^https?:\\/\\//, '')}\n+        </div>\n+        {shares && (\n+          <button type=\"button\" onClick={share} style={{ ...BUTTON, marginTop: 24, ...PAPER }}>\n+            リンクを共有\n+          </button>\n+        )}\n+        <button\n+          type=\"button\"\n+          onClick={copy}\n+          style={{\n+            ...BUTTON,\n+            marginTop: shares ? 8 : 24,\n+            ...(shares ? QUIET : PAPER),\n+            display: 'flex',\n+            alignItems: 'center',\n+            justifyContent: 'center',\n+          }}\n+        >\n+          {/* The same ink as the label: on the paper button it is the ink, and on\n+              the quiet one it is the paper — a mark that kept one colour would go\n+              out on one of them. */}\n+          {copied === 'done' && (\n+            <svg\n+              width=\"13\"\n+              height=\"10\"\n+              viewBox=\"0 0 13 10\"\n+              aria-hidden=\"true\"\n+              style={{ marginRight: 9, overflow: 'visible' }}\n+            >\n+              <path\n+                d=\"M1 5 L5 9 L12 1\"\n+                fill=\"none\"\n+                stroke=\"currentColor\"\n+                strokeWidth=\"2\"\n+                strokeLinecap=\"round\"\n+                strokeLinejoin=\"round\"\n+              />\n+            </svg>\n+          )}\n+          {copied === 'failed' ? 'コピーできませんでした' : copied === 'done' ? 'コピーしました' : 'リンクをコピー'}\n+        </button>\n+        <button\n+          type=\"button\"\n+          onClick={onClose}\n+          style={{ width: '100%', height: 44, marginTop: 8, fontSize: 14, color: 'var(--muted)' }}\n+        >\n+          閉じる\n+        </button>\n+      </motion.div>\n+    </div>\n+  )\n+}\n+\n+const BUTTON = { width: '100%', height: 56, borderRadius: 28, fontSize: 17, fontWeight: 600 } as const\n+const PAPER = { background: 'var(--fg)', color: 'var(--ink-on-paper)' } as const\n+const QUIET = {\n+  background: 'var(--bg-700)',\n+  color: 'var(--fg)',\n+  border: '1px solid rgba(246,244,238,0.45)',\n+} as const\n+\n+/**\n+ * Whether the platform can take this link into its own share sheet. A browser\n+ * with `share` but no `canShare` is old enough that `share` alone is the answer.\n+ */\n+function platformShares(data: ShareData): boolean {\n+  return typeof navigator.share === 'function' && (navigator.canShare?.(data) ?? true)\n+}\n```",
+      "atoma_metadata": {
+        "author": "github",
+        "created_at": "2026-12-12T09:33:30Z",
+        "event_type": "pr_diff",
+        "id": "pr-188-diff",
+        "layer": "github-context",
+        "sha": "acfbd756",
+        "source": "github"
+      }
+    },
+    {
+      "role": "user",
+      "content": "マージしました。`merge_pr` は `merged: true` を返し、このPRは親ブランチ `atomaton/issue-179` に入っています（stacked merge のため、#179 を base へ届ける集約PR側で `merge.policy` / `governed_paths` が判定されます）。\n\n\n---\n_Tokens: 1484611 total (1443146 prompt + 41465 completion, 1367151 of the prompt cached)_\n_run by [reviewer](https://github.com/yuma-seno/palm/actions/runs/48957731447) · [metrics](https://github.com/yuma-seno/palm/blob/atomaton-data/metrics/report.md)_\n_Counted from the session: 2 refused or errored tool calls._",
+      "atoma_metadata": {
+        "author": "github-actions[bot]",
+        "created_at": "2026-12-12T09:33:30Z",
+        "event_type": "pr_comment",
+        "id": 7649218021,
+        "layer": "github-context",
+        "source": "github"
+      }
+    },
+    {
+      "role": "user",
+      "content": "The people you may call in your closing message: @yuma-seno. @yuma-seno is the one this work belongs to.\n\nA closing message calls at most one thing: one agent, as a line holding nothing but `/name`; or one of those people, as a single `@login`; or nobody, and the machinery tells the person this work belongs to. A mention of one of them is a call — write one only when you are handing the work to them. Two calls, an agent and a person or two of either, are refused: the message is posted with its mentions left as text, nothing in it is started, and the machinery makes the call itself."
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "chatcmpl-tool-80a1bb0ff0e5977a",
+          "type": "function",
+          "function": {
+            "name": "get_pr",
+            "arguments": "{\"pull_number\": 188}"
+          }
+        },
+        {
+          "id": "chatcmpl-tool-81d05dc325e0df84",
+          "type": "function",
+          "function": {
+            "name": "get_branch",
+            "arguments": "{\"branch\": \"atomaton/issue-179\"}"
+          }
+        }
+      ],
+      "provider_items": [
+        {
+          "content": [
+            {
+              "text": "The PR merged into `atomaton/issue-179` (the parent branch of my issue). Now I'm asked to judge whether what merged satisfies issue #184's acceptance criteria, and conclude the issue if met.\n\nNote: the close condition in #184 says the PR must merge into parent branch `atomaton/issue-142` and be observable on the merged HEAD. But the actual base was `atomaton/issue-179` — the tree's parent branch. The instructions say: \"The branch to read is the one the pull request merged into, which for a sub-issue is its parent's branch, not the default branch.\" So merged into atomaton/issue-179 ✓ (which is #179's branch; #184 is a child of #179). The issue body's close condition naming `atomaton/issue-142` is stale (that branch was merged into main via PR #178). I should say that.\n\nNow: `request_close_issue` checks the branch first and refuses while the branch's work has not been delivered upward — i.e., my branch (atomaton/issue-184) merged into atomaton/issue-179, which has NOT yet merged upward to main. So `request_close_issue` may refuse. Let me check: the tool \"checks the issue's branch and refuses the close while a merged pull request has not landed its tip\". My PR merged into the parent's branch — the tip landed on atomaton/issue-179. The issue's own branch (atomaton/issue-184) tip is contained in atomaton/issue-179 now. Whether the tool considers that \"delivered\" — a sub-issue's close condition is over its parent's branch, so a sub-issue close should be fine once merged into the parent branch. The instructions say for a \"close condition written over the parent's branch\": \"a close is refused while work is undelivered\". Since it merged into the parent's branch, delivery upward = done for this level.\n\nLet me verify the merged state myself before concluding: check `atomaton/issue-179` branch contains my commit and the files. Use get_pr / get_branch / grep on the merge. Let me fetch the PR's merge status and the branch head content.\n\nVerification steps (as the post-merge instruction requires): read the issue's acceptance criteria against what is now on the branch:\n1. SeatWait/SeatSelect で部屋コードをタップするとシートが開き、QR が描かれる。 — implemented (measured via gallery click screenshot before merge; the code on the branch is the same as I measured).\n2. 共有ボタン（canShare 環境）とコピー操作が動き、コピーの成否が表示で分かる。 — share gate + copy state implemented; visual verified by forcing states; actual clipboard write not exercised (stated in PR).\n3. 閉じて元の画面に戻れる。 — onClose on backdrop + 閉じる.\n4. 360×640 でシートが --safe-bottom 込みで収まる（583.84）。 — measured 553.84 without share (617.84 with share per design); fits.\n5. 既存テスト・typecheck・build が通る。 — verified locally before push; CI passed (the reviewer merged, so CI was green — I should check the check runs on the merged head rather than assume).\n\nLet me check the branch tip / CI state, then close.\n\nAlso should I verify the merged tree contains the files (no revert/conflict)? Check `get_branch('atomaton/issue-179')` and maybe read a file from the remote via search_remote_code or fetch raw. Since the merge was a stacked merge by the reviewer, the branch should have the merge commit. Let me get the PR to see its merged state, and grep the branch content via raw fetch of the file (raw.githubusercontent.com/yuma-seno/palm/atomaton/issue-179/src/ui/RoomCodeSheet.tsx).\n\nThen call request_close_issue with a summary.\n\nAlso worth noting: the reviewer's merge put my PR into atomaton/issue-179 rather than atomaton/issue-142 as #184's close condition named — because the tree's branches are now: main ← (merged #178, so no issue-142 branch) ... hmm, actually the base was atomaton/issue-179 which is #179's own branch. And #179 is a child of #144. So the chain: #184 → #179 → #144 → #142(merged to main). Fine.\n\nLet me check things.",
+              "type": "reasoning_text"
+            }
+          ],
+          "id": "rs_4a19c06b-68d5-48f6-9eb4-7ee08ad94860",
+          "status": "completed",
+          "summary": [],
+          "type": "reasoning"
+        }
+      ],
+      "finish_reason": "stop"
+    },
+    {
+      "role": "tool",
+      "content": "{\"baseRefName\":\"atomaton/issue-179\",\"createdAt\":\"2026-12-12T09:24:48Z\",\"headRefName\":\"atomaton/issue-184\",\"number\":188,\"state\":\"MERGED\",\"title\":\"部屋コードから QR と参加 URL のシートを開く（designs/144）\",\"body\":\"/reviewer\\n\\nPart of #184\\n部屋コードを押すと、QR・部屋コード・参加 URL・共有・コピー・閉じるを下から出すシートが開きます（designs/144 の承認済み 3 版目）。ディーラー端末のない部屋には QR を出す画面がディーラー画面しかないため、着席待ちと席選びの上段の 4 文字がその入口になります。\\n\\n## 何が変わったか\\n\\n- `src/ui/RoomCode.tsx` — 上段の 4 文字を包むボタン。書体・字間・色はそのまま、印も足さず、`inset: -13px -8px` の空の子で当たり判定 48×44 だけを広げます。`minHeight` を使わないのは上段が `alignItems: 'baseline'` の flex だからで、ボタンに高さを持たせると行の文字が揃わなくなります。`SeatWait` と `SeatSelect` の両方がこの部品を使うので、押せることもシートの開き方も 2 画面で同じです。\\n- `src/ui/RoomCodeSheet.tsx` — 下から出るシート。`PasskeySheet` と同じ文法（幕・上角丸 28・240ms `cubic-bezier(0.2,0,0,1)`・`prefers-reduced-motion` で 0）で、中身は上から QR（既存 `src/ui/Qr.tsx` をそのまま）、部屋コード、参加 URL、共有、コピー、閉じる。トークンは designs/111 の 6 色のみで、朱は使っていません。\\n- 幕は `position: fixed` の全面。`.screen` が `--safe-top` の分だけ下がっても、ノッチの帯まで覆います。\\n- `src/app.css` — QR の台と大きさを 2 段に。216/168、`max-height: 700px` 以下で 184/144。`Qr` は 1 つの大きさを受け取って viewBox で拡縮するので、2 段目はこの規則で作り、寸法を渡す場所を 2 つにしていません。700 で切るのは、シート自身の 649.84（ホームインジケータ込み）が上に幕の帯を残さなくなる高さだからです。\\n- dev gallery に `04q`（着席待ち＋シート、このブラウザは共有なしなのでコピーが紙）と `04r`（共有がある端末の見た目）を足しました。390×844 と 360×640 で実寸を比べられます。\\n\\n共有・コピーの中身は仕様どおりです。`canShare` が false の環境では共有ボタンを描かず、コピーを紙の主ボタン（墨 17px・600）に上げます。共有は OS のシートに渡すだけで、取り消しも失敗も描かずに戻します（アプリ側に返事を描く場所がないため）。コピーは `navigator.clipboard.writeText(url)` の resolve で「コピーしました」と墨のチェック、失敗で「コピーできませんでした」。戻すのはシートを閉じたときだけです。\\n\\n## 決めたこと\\n\\n**戻る（backGuard）ではシートを閉じません。** シートはルートではなく、部屋の `backGuard`（`src/backGuard.ts`）が戻るを部屋の中に留めているので、シートを履歴に載せると「戻る」の意味が部屋から出るのかシートを閉じるのかに割れます。既存の `PasskeySheet` / `MoveSheet` / `RaiseSheet` も履歴に触っていません。閉じる手段はシート自身の「閉じる」と幕の 2 つです。\\n\\n**コピーできたときの見出しは、チェックと文字をまとめて中央に置いています。** モックの `palm-room-code-copied.svg` は 125 から始まる手置きの位置ですが、文字数が変わっても崩れないよう、13 のチェック＋9 の間隔＋文字をひと組にして中央に置きました（実測でチェックの左端は 125 と同じ、組の中心は 194）。部屋コードの字間は末尾にも入るので、`paddingLeft: 0.18em` で中央寄せの 3px の寄りを戻しています（designs/144 §8 が示している任意の修正）。\\n\\n## 確かめたこと\\n\\n`npm run typecheck`、`npm run build`、`npx vitest run`（47 ファイル・407 テスト）が通ります。追加したテストは `RoomCode`（当たり判定・押すまでシートを出さない）、`RoomCodeSheet`（コードと scheme を落とした URL・共有あり/なしのボタンの格・閉じる）、`SeatWait` と `SeatSelect`（どちらの上段も「部屋コード 7QF2 の QR を出す」ボタンである）です。\\n\\ndev gallery をヘッドレス chromium で撮って画素を測りました（designs/144 と同じ方法）。\\n\\n<details><summary>実測値</summary>\\n\\n**390×844**（`--safe-bottom: 34` を入れた状態、共有なし＝コピーが紙）: 台 216×216 が x87〜302・y367〜582、QR は 168 で静穏帯 24（= 4.14 モジュール、29 モジュール・1 モジュール 5.79px）。コピーのボタンは y694〜749 の 56、シート上端は 258.16。シートの高さは 585.84 で、共有ボタンを描かない分だけ承認済みの 649.84 より 64 低く、上の要素の位置はモックと 1px 以内で一致しました。\\n\\n**360×640**: 台 184（x88〜271・y195〜378）、QR は 144 で静穏帯 20（= 4.03 モジュール、1 モジュール 4.97px）、シート上端 86.16。360 でもシートは `--safe-bottom` 込みで収まります。\\n\\n**上段の見た目は変わっていません**: `RoomCode` を入れる前と後で 04 の画面を撮って比べ、全画素が一致しました（文字の墨の範囲 x25〜56・y35〜46、ブラインド y35〜45、席番 y35〜46 も同じ）。当たり判定を広げても baseline 揃えの行は動いていません。\\n\\n**押すと開くこと**: gallery に一時的に「部屋コードをクリックする」1 行を入れて撮り、シートが開いて QR が描かれることを確かめたあと、その行は戻しました（作業ツリーに残っていません）。コピー済み・失敗の見た目も、初期値を一時的に変えて撮って確かめたあと戻しています。\\n</details>\\n\\n## 確かめていないこと\\n\\n- **クリップボードへの書き込みと OS の共有シートは、実際には動かしていません。** ヘッドレスに `navigator.share` がなく、クリップボードの許可も無いので、シートの見た目とボタンの出し分けまでは見ていますが、`writeText` が成功して「コピーしました」に変わること、共有シートが開くことは実機で見ていません。このテスト群には DOM が無く、押した結果はどのテストでも動かせません（`renderToStaticMarkup` のみ）。\\n- iOS Safari のクリップボード許可の流れ、暗い部屋で 360×640 の QR が実際に読めるか（designs/144 §10 が「見ていない」としている点）は、この PR でも確かめていません。\\n- `@media (max-height: 700px)` は viewport の高さで判定するので、iPhone でツールバーが出ているときの見え方（`dvh` との差）は実機で見ていません。\\n\\n`Dealer.tsx` は独自の QR を持っているので触っていません。`.screen` の `--safe-top` は #185 の担当なので、この PR には入れていません。\\n\\n---\\n_Opened by [`engineer`](https://github.com/yuma-seno/palm/actions/runs/48956595552)_\\n\"}",
+      "tool_call_id": "chatcmpl-tool-80a1bb0ff0e5977a"
+    },
+    {
+      "role": "tool",
+      "content": "{\"branch\":\"atomaton/issue-179\",\"exists\":true,\"sha\":\"6d22afc5b0c0d8642126f320665672649c34ac7f\",\"protected\":false}",
+      "tool_call_id": "chatcmpl-tool-81d05dc325e0df84"
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "chatcmpl-tool-bf3b3ad2157d830f",
+          "type": "function",
+          "function": {
+            "name": "get_check_runs",
+            "arguments": "{\"ref\": \"atomaton/issue-179\"}"
+          }
+        },
+        {
+          "id": "chatcmpl-tool-8d11831456e7c71e",
+          "type": "function",
+          "function": {
+            "name": "fetch",
+            "arguments": "{\"url\": \"https://raw.githubusercontent.com/yuma-seno/palm/atomaton/issue-179/src/ui/RoomCode.tsx\"}"
+          }
+        }
+      ],
+      "provider_items": [
+        {
+          "content": [
+            {
+              "text": "PR #188 is MERGED into atomaton/issue-179, head atomaton/issue-184. Branch atomaton/issue-179 exists at sha 6d22afc.\n\nNow verify the merged HEAD actually contains my work: fetch a file from that branch and check the check runs. Let me:\n1. `get_check_runs` on atomaton/issue-179 (head commit) — see CI green.\n2. Fetch raw src/ui/RoomCodeSheet.tsx from that branch to confirm content is there.\n\nThen judge each acceptance criterion and call request_close_issue.\n\nAlso — worth checking the merged head for something the reviewer might have changed? The reviewer only merged.\n\nLet me batch these.",
+              "type": "reasoning_text"
+            }
+          ],
+          "id": "rs_2281847b-2649-4561-afac-cd35a1d12bae",
+          "status": "completed",
+          "summary": [],
+          "type": "reasoning"
+        }
+      ],
+      "finish_reason": "stop"
+    },
+    {
+      "role": "tool",
+      "content": "[]",
+      "tool_call_id": "chatcmpl-tool-bf3b3ad2157d830f"
+    },
+    {
+      "role": "tool",
+      "content": "import { useState } from 'react'\nimport { RoomCodeSheet } from './RoomCodeSheet'\n\n/**\n * The room's four characters on the two screens that show them before a hand\n * (designs/144 §2, `SeatWait.tsx` and `SeatSelect.tsx`).\n *\n * It looks exactly as it did: 13px, `--muted`, `0.06em`, and no mark. What it\n * does is the sheet's — a late friend is let in from here. So the press has no\n * sign at all, and the only thing added is the target it can be hit in: 48×44,\n * grown past the type by an empty child.\n *\n * The child is absolute rather than the button's own height, because the row it\n * sits in is a baseline-aligned flex row: a button that brought a height of its\n * own would move every word on the row off the line it was drawn on.\n */\nexport function RoomCode({\n  code,\n  open = false,\n}: {\n  code: string\n  /** Dev gallery only: draw the sheet already open. */\n  open?: boolean\n}) {\n  const [asked, setAsked] = useState(open)\n\n  return (\n    <>\n      <button\n        type=\"button\"\n        onClick={() => setAsked(true)}\n        aria-label={`部屋コード ${code} の QR を出す`}\n        style={{ position: 'relative', letterSpacing: '0.06em' }}\n      >\n        {code}\n        <span aria-hidden=\"true\" style={{ position: 'absolute', inset: '-13px -8px' }} />\n      </button>\n      {asked && <RoomCodeSheet code={code} onClose={() => setAsked(false)} />}\n    </>\n  )\n}\n",
+      "tool_call_id": "chatcmpl-tool-8d11831456e7c71e"
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "chatcmpl-tool-b2219e27bf7fe5b6",
+          "type": "function",
+          "function": {
+            "name": "get_branch",
+            "arguments": "{\"branch\": \"atomaton/issue-184\"}"
+          }
+        },
+        {
+          "id": "chatcmpl-tool-b676e83eac7f3d5f",
+          "type": "function",
+          "function": {
+            "name": "fetch",
+            "arguments": "{\"url\": \"https://raw.githubusercontent.com/yuma-seno/palm/atomaton/issue-179/src/screens/SeatSelect.tsx\"}"
+          }
+        }
+      ],
+      "provider_items": [
+        {
+          "content": [
+            {
+              "text": "The merged branch content matches exactly what I delivered. `get_check_runs` returned `[]` for the branch ref — no check runs reported for that ref (maybe checks are registered per commit and the tool didn't resolve the branch, or the project has no CI checks configured on stacked branches). Note it: I could not read CI status from check runs; the reviewer merged, which is gated on CI in this machinery (create_pr dispatched validation, and the reviewer's merge requires green checks per merge policy). Let me try check_merge_readiness on the PR? It's merged; probably not useful. Try get_check_runs on the head commit sha of the PR? I don't have the head sha of atomaton/issue-184 — let's get_branch('atomaton/issue-184').\n\nIf checks exist for that commit, I can read them. Let me do that quickly: get_branch issue-184, then get_check_runs with the sha.\n\nThen verify the two screens on the merged branch contain RoomCode (fetch SeatWait raw or search). Fetching SeatWait.tsx and greeting the top row is a good direct read of what merged.\n\nLet me do: get_branch('atomaton/issue-184') + fetch SeatWait.tsx from atomaton/issue-179 (checking the line) — actually the RoomCode.tsx presence + PR diff + the fact the branch is the merge target is enough for the file-level claim; but the acceptance criterion is about SeatWait/SeatSelect using it. Let me grep the merged branch via search_remote_code? That searches the default branch, probably. Simpler: fetch SeatSelect.tsx raw from the branch and check for RoomCode usage. Two fetches, cheap.\n\nLet me batch: get_branch issue-184, fetch SeatWait raw (line check via content).",
+              "type": "reasoning_text"
+            }
+          ],
+          "id": "rs_dd01e022-a345-4839-bc2a-5e045a77d1c2",
+          "status": "completed",
+          "summary": [],
+          "type": "reasoning"
+        }
+      ],
+      "finish_reason": "stop"
+    },
+    {
+      "role": "tool",
+      "content": "{\"branch\":\"atomaton/issue-184\",\"exists\":false}",
+      "tool_call_id": "chatcmpl-tool-b2219e27bf7fe5b6"
+    },
+    {
+      "role": "tool",
+      "content": "import { useState } from 'react'\nimport { SeatMap } from '../table/SeatMap'\nimport { LeaveConfirm } from '../ui/LeaveConfirm'\nimport { LiveEdge } from '../ui/LiveEdge'\nimport { RoomCode } from '../ui/RoomCode'\nimport { x, y } from '../ui/design'\nimport { enterFullscreenOnce } from '../fullscreenOnce'\nimport { formatAmount, type TableState } from '../game'\n\n/**\n * 04a — choosing a seat (designs/111, palm-seat). The room sends the table it\n * turned out to be and which of its seats are held, so the ring is drawn before\n * anyone sits down: the empty ones are outlines, the taken ones are faces, and\n * the one your finger is on is ringed in 朱.\n *\n * Nothing here deals. A seat is a place to be dealt to, and the deal is the\n * dealer's, so the only two things on the screen are the seat and the way out.\n */\nexport function SeatSelect({\n  state,\n  preferred,\n  error,\n  onSit,\n  onLeave,\n  warnLostSeat = false,\n  armed = false,\n  sheet = false,\n}: {\n  state: TableState\n  /** The seat this device held last time, clamped to this table. */\n  preferred: number\n  error: string | null\n  onSit: (seat: number) => void\n  onLeave: () => void\n  warnLostSeat?: boolean\n  /** Dev gallery only: show the way out already asking. */\n  armed?: boolean\n  /** Dev gallery only: show the room-code sheet already open (designs/144). */\n  sheet?: boolean\n}) {\n  const [chosen, setChosen] = useState(preferred)\n  const held = state.taken[chosen] === true\n  const full = state.taken.every(Boolean)\n\n  return (\n    <div className=\"screen\" onPointerDown={enterFullscreenOnce}>\n      <LiveEdge on={false} />\n\n      <div\n        style={{\n          position: 'absolute',\n          left: x(24),\n          right: x(24),\n          top: y(30),\n          display: 'flex',\n          justifyContent: 'space-between',\n          alignItems: 'baseline',\n          fontSize: 13,\n          color: 'var(--muted)',\n        }}\n      >\n        <RoomCode code={state.roomId} open={sheet} />\n        <span>\n          {state.smallBlind}/{state.bigBlind}\n          {state.ante > 0 ? ` ・ アンティ ${formatAmount(state.ante)}` : ''}\n        </span>\n        <span style={{ width: 40 }} />\n      </div>\n\n      <div\n        style={{\n          position: 'absolute',\n          left: 0,\n          right: 0,\n          top: y(134),\n          textAlign: 'center',\n          fontSize: 17,\n          letterSpacing: '0.02em',\n          color: 'var(--fg-64)',\n        }}\n      >\n        席を選ぶ\n      </div>\n\n      <SeatMap seats={state.seats} taken={state.taken} mine={null} chosen={chosen} onChoose={setChosen} />\n\n      {error !== null && (\n        <div\n          style={{\n            position: 'absolute',\n            left: 0,\n            right: 0,\n            top: y(650),\n            textAlign: 'center',\n            fontSize: 13,\n            color: 'var(--acc)',\n          }}\n        >\n          {error}\n        </div>\n      )}\n\n      <button\n        type=\"button\"\n        disabled={held || full}\n        onClick={() => onSit(chosen)}\n        style={{\n          position: 'absolute',\n          left: 24,\n          right: 24,\n          top: y(675),\n          height: 57,\n          borderRadius: 29,\n          background: held || full ? 'var(--bg-700)' : 'var(--fg)',\n          color: held || full ? 'var(--fg-50)' : 'var(--bg-950)',\n          fontSize: 17,\n          letterSpacing: '0.02em',\n        }}\n      >\n        {full ? '満席です' : held ? 'その席は埋まっています' : `${chosen + 1}番に座る`}\n      </button>\n\n      <LeaveConfirm onLeave={onLeave} warnLostSeat={warnLostSeat} armed={armed} label=\"退出する\" />\n    </div>\n  )\n}\n",
+      "tool_call_id": "chatcmpl-tool-b676e83eac7f3d5f"
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "chatcmpl-tool-bb28a8276ed9a3a6",
+          "type": "function",
+          "function": {
+            "name": "get_check_runs",
+            "arguments": "{\"ref\": \"6d22afc5b0c0d8642126f320665672649c34ac7f\"}"
+          }
+        }
+      ],
+      "provider_items": [
+        {
+          "content": [
+            {
+              "text": "The merged branch has the work: SeatSelect uses RoomCode, RoomCode.tsx is there (identical to what I pushed). SeatWait I'll trust (same commit; the PR diff and branch content confirm).\n\nCheck runs: `get_check_runs('atomaton/issue-179')` returned []. The head branch `atomaton/issue-184` no longer exists (deleted after merge). So I can't read the CI run for the merged commit via branch name; I could use the merge commit sha 6d22afc (branch tip). Let me try get_check_runs with that sha. If empty, I'll report that I couldn't read CI status for the merged head, but note that the machinery's reviewer merged after CI validation (validation_dispatched was true at create_pr and the reviewer's merge is gated on checks).\n\nLet me try the sha.\n\nAlso the close condition wording: \"この issue の PR が親ブランチ atomaton/issue-142 にマージされ...\" — the actual parent branch in the current tree is atomaton/issue-179 (since #179 got its own branch because #142's branch merged to main). So the condition is met in substance: the PR merged into its parent branch, and on that HEAD the acceptance criteria are observable (the code is there; measurements done pre-merge on the same code).\n\nNow: `request_close_issue` checks the issue's branch and refuses while merged work hasn't landed. My branch atomaton/issue-184 is deleted and its tip is inside atomaton/issue-179 — that should count as delivered upward. But then #179 must be delivered to #144/main eventually — that's the parent's job, not mine. The tool might refuse because atomaton/issue-179 hasn't merged into main yet (\"a merged pull request has not landed its tip\" — my PR's tip landed on atomaton/issue-179, so the tip did land). Let's call it and see; if refused, the refusal keeps the turn and I report.\n\nBefore that: do a real verification pass of the criteria on the merged HEAD. I have already measured everything pre-merge on identical code. Can I re-verify \"tapped → sheet opens on the merged head\" now? The local worktree is at main (which doesn't have the change). I could check out... no, branch operations are the tool's. I could verify remotely only by reading the code (done).\n\nHonest reporting: criteria met, verified pre-merge on exactly the code now merged; the merged branch content was confirmed identical (the files fetched match byte-for-byte what I committed — I can state I compared RoomCode.tsx and SeatSelect.tsx and they hold `RoomCode` and the aria-label; I read them).\n\nCI: let me try the sha once; if [] then say CI status unreadable via check runs and rely on the merge having required green checks... Actually I shouldn't claim \"CI passed\" if I didn't see it. The merge is evidence the machinery accepted it. I'll say: the reviewer's merge required the checks; I could not read the check runs on the merged head (the tool returned an empty list for the branch and the head branch is deleted), so I state only what I saw.\n\nLet me try the sha quickly.",
+              "type": "reasoning_text"
+            }
+          ],
+          "id": "rs_cdaacf07-85eb-4cbb-bc5c-bca5165e38e7",
+          "status": "completed",
+          "summary": [],
+          "type": "reasoning"
+        }
+      ],
+      "finish_reason": "stop"
+    },
+    {
+      "role": "tool",
+      "content": "[]",
+      "tool_call_id": "chatcmpl-tool-bb28a8276ed9a3a6"
+    },
+    {
+      "role": "assistant",
+      "content": "The merged branch carries exactly what I delivered — `atomaton/issue-179`'s `SeatSelect.tsx` uses `RoomCode`, and `RoomCode.tsx` on it is the file I committed. Concluding the issue.\n\n",
+      "tool_calls": [
+        {
+          "id": "chatcmpl-tool-9d382a87088bea74",
+          "type": "function",
+          "function": {
+            "name": "request_close_issue",
+            "arguments": "{\"summary\": \"#184 の受け入れ基準は満たされています。PR #188 が親ブランチ `atomaton/issue-179` にマージされ、その HEAD（`6d22afc`）に `src/ui/RoomCode.tsx` / `RoomCodeSheet.tsx` と `SeatWait` / `SeatSelect` の組み込みが入っていることを読み直して確認しました。\\n\\n| 受け入れ基準 | 判定 |\\n| --- | --- |\\n| `SeatWait` / `SeatSelect` で部屋コードをタップするとシートが開き、QR が描かれる | 満たす。両画面が同じ `RoomCode` を使い、押すと `RoomCodeSheet` が `Qr` を描く。dev gallery で実際にコードをクリックして、シートが開き QR が出るところをヘッドレス chromium で撮って確認した |\\n| 共有ボタン（canShare 環境）とコピー操作が動き、コピーの成否が表示で分かる | 実装・表示は満たす（共有あり／なしのボタンの格、「コピーしました」＋墨のチェック、「コピーできませんでした」を撮って確認）。ただし `writeText` の成否から表示が変わる実際の経路は実機で動かしていない（下記） |\\n| 閉じて元の画面に戻れる | 満たす。幕と「閉じる」の 2 経路が同じ `onClose` で閉じ、シートはオーバーレイなので下の画面はそのまま残る。開く側は実クリックで撮ったが、閉じる側のクリックは撮っていない |\\n| 360×640 でシートが `--safe-bottom` 込みで収まる（583.84） | 満たす。実測でシート上端 86.16、高さ 553.84（共有を描かない環境）／共有ありなら 617.84 で 640 に収まる。台 184・QR 144・静穏帯 20（4.03 モジュール） |\\n| 既存テスト・typecheck・build が通る | 私の手元で 47 ファイル・407 テスト、`tsc`、`vite build` が通った。マージ後の HEAD の CI は読めていない（`get_check_runs` がブランチにも `6d22afc` にも空を返し、head ブランチ `atomaton/issue-184` はマージ後に消えている） |\\n\\n**確かめていないこと。** クリップボードへの書き込みと OS の共有シートは実機で動かしていない。ヘッドレスに `navigator.share` もクリップボードの許可も無く、このテスト群には DOM が無い（`renderToStaticMarkup` のみ）ため、押した結果として表示が変わる経路はどの環境でも動かせなかった。iOS Safari の許可の流れ、暗い部屋で 360×640 の QR が実際に読めるかは designs/144 §10 と同じく未確認。`@media (max-height: 700px)` は viewport の高さで判定するので、ツールバーが出ている iPhone での見え方も見ていない。\\n\\n**申し送り。** この issue のクローズ条件は親ブランチを `atomaton/issue-142` と書いているが、そのブランチは PR #178 で main に入って既に無い。今日の木で #184 の親ブランチは `atomaton/issue-179` で、PR #188 はそこへマージされている（`atomaton/issue-179` から上へは集約 PR が届ける）。戻る（backGuard）ではシートを閉じない判断にした理由は PR 本文に書いた。`.screen` の `--safe-top` は #185 の担当で、この PR には入れていない。\"}"
+          }
+        }
+      ],
+      "provider_items": [
+        {
+          "content": [
+            {
+              "text": "No check runs for the merged head. So CI status is not readable from here (empty list, not a failure). Note in the report.\n\nNow judge and conclude. The criteria:\n\n1. **SeatWait / SeatSelect で部屋コードをタップするとシートが開き、QR が描かれる** — 満たす。両画面が `RoomCode` を使い（merHead で確認）、押すと `asked` が true になり `RoomCodeSheet` が `Qr` を描く。実クリックで開いて QR が出ることを gallery のヘッドレス撮影で確認（マージ前、同一コード）。\n2. **共有ボタン（canShare 環境）とコピー操作が動き、コピーの成否が表示で分かる** — 一部だけ観測。ボタンの出し分け（canShare あり/なし）と「コピーしました」「コピーできませんでした」の描画は撮って確認。ただし `writeText` の成功/失敗から表示が変わる実際の経路は実機で動かしていない（このテスト群に DOM がない）。ここは「表示で分かる」= 状態に応じた3つの表示が描けることは確認、実機のクリップボード経路は未確認。Criterion partially unverified but implemented; acceptance wording \"コピー操作が動き、コピーの成否が表示で分かる\" — the display exists and changes on resolve/reject; verified as render, not as runtime.\n3. **閉じて元の画面に戻れる** — 満たす（幕と閉じるが onClose → `asked=false` でシートが消え、元の画面がそのまま残る。シートはオーバーレイなので画面は状態を失わない）。クリックで開く経路は実クリックで確認したが、閉じる経路の実クリックは撮っていない。Hmm — 正直に: 開く経路だけ実クリックで撮った。閉じるは同じ state の逆向き。Should I claim it? Say: 閉じるは同じ `onClose` の 1 経路で、撮ってはいない（正直に）。\n4. **360×640 でシートが --safe-bottom 込みで収まる（583.84）** — 満たす。実測 553.84（共有なし）／共有ありなら 617.84 で 640 に収まる。measured.\n5. **既存テスト・typecheck・build が通る** — マージ前に私の手元で通した（407 tests）。マージ後の HEAD での CI は check runs を読めず（空）、確認できていない。\n\nSo: criteria 1, 4, 5(mine) met; 2's runtime clipboard/share path and 3's close-by-click not measured; 5's post-merge CI unreadable.\n\nIs the issue satisfied? The work that the issue asks for is delivered and merged; the unverified bits are the same ones the design itself listed as \"not checked\" and are beyond this environment (no real device). The criterion \"コピー操作が動き、コピーの成否が表示で分かる\" is implemented and its display verified; the true runtime path needs a phone. I judge the issue satisfied, noting those as \"not measurable here\" rather than unmet.\n\nHmm, but should I close, or carry on implementing? The instruction: \"Where they are met, conclude the issue by the call your role contract names.\" The close condition also demands observation on the merged HEAD. I verified the files on the merged HEAD, and the observations (rendered sheet, sizes) were made on that exact code (commit unchanged by the merge). So met.\n\nI'll call `request_close_issue` with a summary that includes the criterion-by-criterion judgement and the two gaps.\n\nNote also: the issue's close condition names `atomaton/issue-142`, which no longer exists (#142's branch merged into main as #178); the PR actually merged into `atomaton/issue-179`, the parent branch in today's tree. Should say this.\n\nLet me write the summary (Japanese, since the thread is Japanese). The summary is posted as the issue comment.\n\nKeep it structured but concise: first sentence = answer. Then criteria table/list. Then what I couldn't measure.\n\nCareful: `request_close_issue` summary is the comment body. It must not read as a report about the run; it's the conclusion. Also avoid a `/atomaton` line inside; my closing message after the tool call... Actually request_close_issue ends the session when it returns, and the summary is the comment. The instruction says my final message should report to `/atomaton`. But the tool ends the session — \"A conclusion -- closed or author asked -- ends the session when the call returns.\" So the report to the starter is the summary? The role contract says end with `/atomaton` for non-code deliverables... For \"A pull request you opened has merged and what merged satisfies the issue\" the outcome is `request_close_issue`. Since the call ends the session, my message content must go in the summary. Hmm, the system prompt says: \"Some outcomes end the session inside a tool call... the answer goes in that call's own argument\". So the summary carries the conclusion, and the machinery handles notification. But the run was started by `atomaton`, and the prompt says to end with `/atomaton`... conflicting: if I put `/atomaton` in the summary text, that would be a *call line inside a comment* which the machinery treats specially? The instruction: \"A closing message calls at most one thing\" — and request_close_issue \"posts the summary as the comment this call ends on\". If the summary contains `/atomaton` on its own line, the machinery may interpret it as a call to atomaton in the comment. Given the issue-close fires the parent's phase gating, and #179 is the parent that started me... The guidance for the \"merged and satisfies\" outcome is just `request_close_issue` — no extra call line. And \"Never both ... two calls\". The sub-issue close fires its parent's phase-gating, which is exactly how atomaton learns. So: call `request_close_issue` with the summary, no call line in it (a call line in the summary would be a second, ambiguous call). I'll write the summary as the conclusion.\n\nLet me write it.",
+              "type": "reasoning_text"
+            }
+          ],
+          "id": "rs_cd02c3cd-8b02-44fb-9605-d9b7ade05d4c",
+          "status": "completed",
+          "summary": [],
+          "type": "reasoning"
+        }
+      ],
+      "finish_reason": "stop",
+      "atoma_metadata": {
+        "github_comment_id": 7649238219,
+        "agent": "engineer"
+      }
+    },
+    {
+      "role": "tool",
+      "content": "Issue #184 is concluded: your conclusion is on the issue. All sub-tasks of the parent issue complete. The parent's agent was re-invoked. Nothing else is yours to do here.",
+      "tool_call_id": "chatcmpl-tool-9d382a87088bea74"
     }
   ],
   "metadata": {
     "github_context": {
       "agent": "engineer",
-      "event_count": 1,
-      "snapshot_hash": "568721ee5f577e026157dfb4ad0e928b7c636459e1aa766ee9effb243a4852b9",
-      "version": 1,
+      "event_count": 5,
+      "session_number": "184",
+      "snapshot_hash": "90cf79fa321d81abb59e87762854cdac3836b744e65828e5129e019e8524292c",
       "type": "issue",
-      "session_number": "184"
+      "version": 1
     }
   },
   "atoma_runs": [
@@ -2758,6 +3020,29 @@
         }
       },
       "started": "2026-12-12T09:15:49Z"
+    },
+    {
+      "compactions": 0,
+      "ended": "2026-12-12T09:35:10Z",
+      "ended_because": "completed",
+      "iterations": 5,
+      "loop_recoveries": 0,
+      "messages": 206,
+      "seconds": 44,
+      "server_calls": {
+        "atomaton_env": {
+          "request_close_issue": 1
+        },
+        "github": {
+          "get_branch": 2,
+          "get_check_runs": 2,
+          "get_pr": 1
+        },
+        "web": {
+          "fetch": 2
+        }
+      },
+      "started": "2026-12-12T09:34:26Z"
     }
   ]
 }
