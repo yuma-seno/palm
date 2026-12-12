@@ -36,6 +36,7 @@ const dealt: TableState = {
   post: 'big',
   actionResult: null,
   handName: null,
+  wentToShowdown: false,
   delta: 0,
   away: false,
   waitingForBigBlind: false,

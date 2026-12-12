@@ -86,6 +86,7 @@ const idle: TableState = {
   post: 'button',
   actionResult: null,
   handName: null,
+  wentToShowdown: false,
   delta: 0,
   away: false,
   // A hand is running, so this seat cannot step away: the button sits at 40%.
@@ -184,6 +185,7 @@ const shown: TableState = {
   ],
   stack: 1875,
   handName: 'フラッシュ',
+  wentToShowdown: true,
   delta: 375,
 }
 

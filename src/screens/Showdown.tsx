@@ -40,8 +40,9 @@ function resultSize(delta: number): number {
  * 09 — the showdown (designs/111, palm-showdown), read in the same three
  * depths as the table: the far side at the top is the stack this hand left you,
  * the middle is what the hand was and what it paid, and the near side is your
- * two cards, turned up. Nobody else's cards: whoever won is visible across the
- * table.
+ * two cards, turned up — but only for the hand that was read at the showdown,
+ * because a hand a fold settled never turned one up. Nobody else's cards:
+ * whoever won is visible across the table.
  *
  * The way out of the room is here rather than only on the way in: a hand ends
  * and another one comes, so a player who is done has to be able to say so from
@@ -200,7 +201,10 @@ export function Showdown({
           justifyContent: 'center',
         }}
       >
-        <CardRow cards={state.holeCards} width={148} />
+        {/* A hand is turned up here only when it reached the showdown. A pot
+            won by folds was settled with nothing shown, and the screen that says
+            the hand is over does not show it after the fact. */}
+        {state.wentToShowdown && <CardRow cards={state.holeCards} width={148} />}
       </div>
 
       <div

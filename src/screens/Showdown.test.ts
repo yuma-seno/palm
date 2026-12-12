@@ -35,6 +35,7 @@ const ended: TableState = {
   post: 'button',
   actionResult: null,
   handName: 'フラッシュ',
+  wentToShowdown: true,
   delta: 375,
   away: false,
   waitingForBigBlind: false,
@@ -83,10 +84,19 @@ const read: TableState = {
   ],
 }
 
+/** The same board, and a hand a fold settled: no 役 was read on it. */
+const folded: TableState = { ...read, handName: null, wentToShowdown: false }
+
 const LIFT = 'translateY(-8px)'
 
 /** How many board cards the screen draws standing out of the row. */
 const lifted = (markup: string) => markup.split(LIFT).length - 1
+
+/**
+ * How many of the seat's own cards the screen turns up: the pair is drawn at the
+ * showdown's 148, where the board's are the band's own width.
+ */
+const turnedUp = (markup: string) => markup.split('<svg width="148"').length - 1
 
 describe('the showdown board', () => {
   it('stands out the board cards the hand was made of', () => {
@@ -94,7 +104,7 @@ describe('the showdown board', () => {
   })
 
   it('points at nothing when the pot was won without a hand being read', () => {
-    expect(lifted(render({ ...read, handName: null }))).toBe(0)
+    expect(lifted(render(folded))).toBe(0)
   })
 
   it('draws the row in the room between its margins, as the table’s band does', () => {
@@ -114,5 +124,19 @@ describe('the showdown board', () => {
     }
     expect(markup.match(/<svg width="62"/g)).toHaveLength(5)
     expect(markup).not.toContain('left:calc(100% / 390 * 304)')
+  })
+})
+
+describe('the cards the result turns up', () => {
+  it('turns the seat’s two cards up when the hands were compared', () => {
+    expect(turnedUp(render(read))).toBe(2)
+  })
+
+  it('leaves them down when a fold settled the hand', () => {
+    // What a fold settles is the cards the seats were holding, not the ones the
+    // table showed: the board is the hand's either way, and stays.
+    const markup = render(folded)
+    expect(turnedUp(markup)).toBe(0)
+    expect(markup.match(/<svg width="62"/g)).toHaveLength(5)
   })
 })

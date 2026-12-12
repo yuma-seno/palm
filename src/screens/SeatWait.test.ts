@@ -34,6 +34,7 @@ const waiting: TableState = {
   post: null,
   actionResult: null,
   handName: null,
+  wentToShowdown: false,
   delta: 0,
   away: false,
   waitingForBigBlind: false,

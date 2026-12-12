@@ -56,6 +56,7 @@ test('a signed-in player reaches the room with the token in the query string', a
       post: null,
       actionResult: null,
       handName: null,
+      wentToShowdown: false,
       delta: 0,
       away: false,
       waitingForBigBlind: false,

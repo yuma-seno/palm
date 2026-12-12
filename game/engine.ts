@@ -668,6 +668,14 @@ export interface ClientState {
   actionResult: ActionResult | null
   /** The hand this player turned over at the showdown, named; null before then. */
   handName: string | null
+  /**
+   * Whether the hand on the table was decided by turning the hands up and
+   * reading them, rather than by everybody else folding. False between the deal
+   * and the settle, and false for a hand a fold settled: only a showdown ever had
+   * the cards to show, so this is what the result screen turns the seat's own up
+   * on.
+   */
+  wentToShowdown: boolean
   /** What the hand in progress has done to this player's stack, signed. */
   delta: number
   /**
@@ -748,6 +756,7 @@ export function viewFor(game: Game, seat: number | null): ClientState {
               : null,
     actionResult: player === null ? null : player.result,
     handName: player === null ? null : player.handName,
+    wentToShowdown: game.wentToShowdown,
     delta: player === null ? 0 : player.stack - player.stackAtStart,
     away: player === null ? false : player.away,
     waitingForBigBlind: player !== null && player.waitingForBigBlind,
