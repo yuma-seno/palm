@@ -1,0 +1,18 @@
+
+> palm-poker@0.0.0 dev
+> vite
+
+
+  VITE v8.4.2  ready in 1562 ms
+
+  ➜  Local:   http://localhost:5173/
+  ➜  Network: use --host to expose
+  ➜  Debug:   http://localhost:5173/__debug
+3:46:48 AM [vite] (client) hmr update /src/ui/Card.tsx
+3:46:49 AM [vite] (client) hmr update /src/ui/Card.tsx
+3:46:51 AM [vite] (client) hmr update /src/ui/Card.tsx
+3:46:53 AM [vite] (client) hmr update /src/screens/Brand.tsx
+3:46:55 AM [vite] (client) hmr update /src/screens/Brand.tsx
+3:47:21 AM [vite] (client) hmr update /src/ui/Card.tsx
+3:47:24 AM [vite] (client) hmr update /src/ui/Card.tsx
+3:49:02 AM [vite] (client) hmr update /src/ui/Card.tsx
