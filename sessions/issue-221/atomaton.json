@@ -6,7 +6,7 @@
     },
     {
       "role": "user",
-      "content": "Issue #221: 横向きの画面だと表示が崩れる\n\n/atomaton\n画面が横長だったりする場合に表示が崩れちゃう。\n画面の向きに関わらず、UI を長い方を縦として表示して、縦横比の上限を設けるというか、想定より正方形に近い場合は想定している縦横比に収まるようにしたいな。\nあと、待ち受け画面と対局画面は、画面の特性的に、画面サイズに関わらず、画面との比で全てのパーツと文字のサイズを計算するようにしたい。\n\n試しに修正して、何パターンか画面の画像を撮って。",
+      "content": "Issue #221: 横向きの画面だと表示が崩れる\n**Labels:** atomaton/in-progress\n\n/atomaton\n画面が横長だったりする場合に表示が崩れちゃう。\n画面の向きに関わらず、UI を長い方を縦として表示して、縦横比の上限を設けるというか、想定より正方形に近い場合は想定している縦横比に収まるようにしたいな。\nあと、待ち受け画面と対局画面は、画面の特性的に、画面サイズに関わらず、画面との比で全てのパーツと文字のサイズを計算するようにしたい。\n\n試しに修正して、何パターンか画面の画像を撮って。",
       "atoma_metadata": {
         "author": "yuma-seno",
         "created_at": "2026-12-12T16:45:48Z",
@@ -425,16 +425,83 @@
       "role": "tool",
       "content": "{\"dispatched\":[\"#222→engineer\"],\"failed\":[],\"complete\":true,\"note\":\"Every sub-agent is running. This session ends here, and resumes when all sub-issues are closed.\"}",
       "tool_call_id": "call_ebf834f5179e4edb942add79"
+    },
+    {
+      "role": "user",
+      "content": "<details><summary>Report</summary>\n\n**Sub-issue #222**\n\n#222 の受け入れ基準 5 つは、マージ済みのヘッドで満たされています。#230 が `atomaton/issue-221` にマージされ、親ブランチの先 `05c5914` が修正済みの内容を持っています（PR の差分で `boardBox` の比率保持、`QR_CARD * unit`、`lineHeight: u(28)`、`FIXED_PX` を確認しました）。基準ごとの判定は次のとおりです。\n\n- 横長 844×390 で待ち受け・対局画面は崩れていません。枠 390×844（ギャラリーが強制する 59px ノッチ込みで 331×844）にすべて収まり、重なりもはみ出しもないことをスクリーンショットで確認しました。横長では画面全体が 90 度回る判断です（`src/ui/frame.ts`。代替案は PR 本文に記載）。\n- 正方形に近い 600×600 では、枠はデザインの縦横比のまま 277.25×600（ノッチなし）／250×541（ギャラリーのノッチあり）、320×568 では 235×509 になり、レターボックスで収まります。\n- 待ち受け・対局画面の各パーツと文字は `u()` か枠の unit の倍数です。px が残るのはハーフライン、枠そのものの寸法、実測から出る空きスロットだけで、いずれもテストで固定しています。\n- テストはマージ前のヘッドで typecheck（4 プロジェクト）、52 ファイル 499 件 pass、build 成功でした。CI の `atomaton-check` はヘッドで success です（reviewer の報告、run 150728650678。secrets → typecheck → test → build）。\n- スクリーンショットは 390×844 / 844×390 / 600×600 / 320×568 の 10 枚を `business-docs` に公開し、PR 本文に貼ってあります。レビュー修正後に撮り直したものです。\n\nこの issue が名指ししていない画面（Home / Me / Create / JoinScan / SeatSelect / Showdown / Stats と RoomCodeSheet）は固定 px のままで、枠が狭い画面では要素が重なります。今回の対象外として #236 が引き取っています。\n\n<details><summary>自分では読めなかったこと</summary>\n\n- ヘッドの check run は `get_check_runs` から読めませんでした。マージで `atomaton/issue-222` ブランチが削除されており、親ブランチの先 `05c5914` でも空が返ります。CI が緑という根拠は reviewer の run 報告だけです。\n- マージ後にローカルでテストは回していません。ローカルの作業ツリーは `main` にあり、マージされた内容は `atomaton/issue-221` にあります。回したのはマージ前のヘッド（499 件 pass）です。\n\n</details>\n\nLinked pull requests:\n- #230 Size the dealer and table screens from the frame, not the glass (done)\n\n</details>",
+      "atoma_metadata": {
+        "author": "github-actions[bot]",
+        "created_at": "2026-12-12T17:38:06Z",
+        "event_type": "issue_comment",
+        "id": 7656658382,
+        "layer": "github-context",
+        "source": "github"
+      }
+    },
+    {
+      "role": "user",
+      "content": "Atomaton: All sub-tasks completed (last: #222). Re-invoking the parent's agent for aggregation.",
+      "atoma_metadata": {
+        "author": "github-actions[bot]",
+        "created_at": "2026-12-12T17:38:08Z",
+        "event_type": "issue_comment",
+        "id": 7656658794,
+        "layer": "github-context",
+        "source": "github"
+      }
+    },
+    {
+      "role": "user",
+      "content": "The people you may call in your closing message: @yuma-seno. @yuma-seno is the one this work belongs to.\n\nA closing message calls at most one thing: one agent, as a line holding nothing but `/name`; or one of those people, as a single `@login`; or nobody, and the machinery tells the person this work belongs to. A mention of one of them is a call — write one only when you are handing the work to them. Two calls, an agent and a person or two of either, are refused: the message is posted with its mentions left as text, nothing in it is started, and the machinery makes the call itself."
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "call_ed211e1e68eb49ca9ca0b4c5",
+          "type": "function",
+          "function": {
+            "name": "bash",
+            "arguments": "{\"command\":\"git branch --show-current; git log --oneline -3; git status --short | head\"}"
+          }
+        }
+      ],
+      "reasoning_content": "Aggregation: child #222 done, PR #230 merged into atomaton/issue-221. Parent issue #221 now needs delivery: create PR from atomaton/issue-221 to base (main), or check if already delivered. This issue's branch is atomaton/issue-221; deliver via create_pr with reviewer.",
+      "finish_reason": "tool_calls"
+    },
+    {
+      "role": "tool",
+      "content": "{\"status\":\"completed\",\"exit_code\":0,\"working_directory\":\"/home/runner/work/palm/palm\",\"stdout\":\"atomaton/issue-221\\n05c5914 Merge pull request #230 from yuma-seno/atomaton/issue-222\\n1df4ad2 Size the wait screen's QR and the board's box by the frame\\nd5f5c5f Size the dealer and table screens from the frame, not the glass\\n\",\"stderr\":\"\",\"output_truncated\":false,\"execution_time_ms\":213}",
+      "tool_call_id": "call_ed211e1e68eb49ca9ca0b4c5"
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "call_00e20b773fef41afbb3ab31f",
+          "type": "function",
+          "function": {
+            "name": "create_pr",
+            "arguments": "{\"body\":\"## 何をしたか\\n画面の向き・縦横比に依存しないレイアウトにした (#221、子 #222 / PR #230 で実装)。\\n\\n- **向き非依存**: 長い方を縦とする枠 (`src/ui/frame.ts`) を導入。横長画面では画面全体が 90 度回り、正方形に近い画面ではデザイン比 (390×844) の枠にレターボックスで収まる。\\n- **比率ベースのサイズ**: 待ち受け画面 (`Dealer.tsx`) と対局画面 (`Table.tsx`) のパーツ・文字サイズを枠の unit (`u()`) から計算する方式に置き換えた。QR カード、ボードの箱、ボタンの高さなどが画面比で決まる。\\n\\n## 検証\\n- typecheck (4 プロジェクト)、52 ファイル 499 テスト pass、build 成功 (マージ前ヘッドで実施)。\\n- CI (`atomaton-check`: secrets → typecheck → test → build) は #230 のヘッドで success。\\n- スクリーンショット 10 枚 (390×844 / 844×390 / 600×600 / 320×568) を `business-docs` ブランチに公開済み、#230 の本文に貼り付けあり。\\n\\n## 対象外\\nHome / Me / Create / JoinScan / SeatSelect / Showdown / Stats / RoomCodeSheet は固定 px のまま (#236 で対応)。\\n\\nPart of #221\",\"reviewer\":\"reviewer\",\"title\":\"画面の向き・縦横比非依存のレイアウトと待ち受け/対局画面の比率ベースサイズ計算\"}"
+          }
+        }
+      ],
+      "finish_reason": "tool_calls"
+    },
+    {
+      "role": "tool",
+      "content": "{\"number\":237,\"url\":\"https://github.com/yuma-seno/palm/pull/237\",\"base\":\"\",\"validation_dispatched\":true}",
+      "tool_call_id": "call_00e20b773fef41afbb3ab31f"
     }
   ],
   "metadata": {
     "github_context": {
       "agent": "atomaton",
-      "event_count": 1,
-      "snapshot_hash": "dbed02a8615fdef0b423c9a03afbee27bea217c8a193b1003be63e9c36093905",
-      "version": 1,
+      "event_count": 3,
+      "session_number": "221",
+      "snapshot_hash": "811f9d97235291d13ca4bf516c5bdc5e2fdb74bec8908f586aa5974fc1a2adf7",
       "type": "issue",
-      "session_number": "221"
+      "version": 1
     }
   },
   "atoma_runs": [
@@ -463,6 +530,24 @@
         }
       },
       "started": "2026-12-12T16:47:19Z"
+    },
+    {
+      "compactions": 0,
+      "ended": "2026-12-12T17:39:43Z",
+      "ended_because": "completed",
+      "iterations": 2,
+      "loop_recoveries": 0,
+      "messages": 51,
+      "seconds": 20,
+      "server_calls": {
+        "github": {
+          "create_pr": 1
+        },
+        "shell": {
+          "bash": 1
+        }
+      },
+      "started": "2026-12-12T17:39:23Z"
     }
   ]
 }
