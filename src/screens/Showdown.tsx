@@ -1,7 +1,7 @@
 import { motion } from 'motion/react'
 import { usedOnBoard } from '../dealerBoard'
 import { CardRow } from '../table/Cards'
-import { Board } from '../ui/Board'
+import { Board, useBoardRow } from '../ui/Board'
 import { LeaveConfirm } from '../ui/LeaveConfirm'
 import { LiveEdge } from '../ui/LiveEdge'
 import { Pill } from '../ui/Pill'
@@ -10,9 +10,13 @@ import { dealerMove, type DealerAction } from '../dealerMove'
 import { formatAmount, formatSigned, MIN_PLAYERS, type TableState } from '../game'
 
 /**
- * The board band (designs/142): five 62px cards, 8 apart, from the 24 margin —
- * the whole width of the screen between the same margins, and no label, since
- * there is one board on this screen and nothing to tell it from.
+ * The board band (designs/142): five slots eight apart from the 24 margin — the
+ * whole width of the screen between the same margins, and no label, since there
+ * is one board on this screen and nothing to tell it from.
+ *
+ * The 62 is the width a 390 phone gives a card, which is the frame the design is
+ * drawn in; the band is measured before the row is placed, so it is also what
+ * stands in for that measure until the first paint.
  */
 const BOARD = { left: 24, width: 62, gap: 8, top: 306 }
 
@@ -71,6 +75,10 @@ export function Showdown({
   // showdown it read, so a pot won by folds — a board and no 役 — has nothing on
   // the board to point at.
   const used = state.handName === null ? [] : usedOnBoard(state.holeCards, state.community)
+  // The same row the table's band draws, measured from the same width: a 62 card
+  // placed by a share of the screen left the last one past the right margin on a
+  // 375 phone and the cards overlapping on a 320 one.
+  const { band, row } = useBoardRow(BOARD)
   return (
     <div className="screen">
       <LiveEdge on={move !== null} />
@@ -166,14 +174,20 @@ export function Showdown({
         スタック {formatAmount(state.stack)}
       </div>
 
+      {/* The room the row has to share: the screen less its two margins. */}
+      <div
+        ref={band}
+        style={{ position: 'absolute', left: x(BOARD.left), right: x(BOARD.left), top: 0, height: 0 }}
+      />
+
       {/* The board the hand was read on: the same row a player's phone draws on
           the table, and the cards of it this hand took standing out of it. */}
       <Board
         cards={state.community}
         used={used}
-        width={BOARD.width}
+        width={row.card}
         top={y(BOARD.top)}
-        place={(index) => x(BOARD.left + index * (BOARD.width + BOARD.gap))}
+        place={(index) => `calc(${x(BOARD.left)} + ${index * row.step}px)`}
       />
 
       <div

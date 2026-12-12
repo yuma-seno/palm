@@ -1,4 +1,5 @@
-import type { CSSProperties } from 'react'
+import { useLayoutEffect, useRef, useState } from 'react'
+import type { CSSProperties, RefObject } from 'react'
 import { CARD_RATIO, SLOTS, USED_LIFT } from '../dealerBoard'
 import type { Card } from '../game'
 import { CardFace } from './Card'
@@ -12,6 +13,43 @@ import { CardFace } from './Card'
 export function rowOf(room: number, gap: number): { card: number; step: number } {
   const card = (room - gap * (SLOTS - 1)) / SLOTS
   return { card, step: card + gap }
+}
+
+/**
+ * The row of five in the room its band leaves, and the empty box to hang that
+ * band on: the screen between its two margins, at the top, with no height of its
+ * own.
+ *
+ * The band is watched rather than read once, because a turned phone would
+ * otherwise keep a width that no longer fits. Until the first paint the design's
+ * own width and gap stand in for it.
+ *
+ * The five cards share the room between the margins rather than each keeping
+ * the design's 62: that is what a 390 phone gives them, and a 360 one has 56.7
+ * for each (designs/142 §1). A screen that placed them by a share of the screen
+ * and sized them in px would close the air between two cards to 3px at 360 and
+ * leave the right margin short of the left — which is why the caller places the
+ * row in px from this measure rather than through `x()`.
+ */
+export function useBoardRow(design: { width: number; gap: number }): {
+  band: RefObject<HTMLDivElement | null>
+  row: { card: number; step: number }
+} {
+  const band = useRef<HTMLDivElement>(null)
+  const [room, setRoom] = useState<number | null>(null)
+  useLayoutEffect(() => {
+    const element = band.current
+    if (element === null) return
+    const read = () => setRoom(element.getBoundingClientRect().width)
+    read()
+    const watcher = new ResizeObserver(read)
+    watcher.observe(element)
+    return () => watcher.disconnect()
+  }, [])
+  return {
+    band,
+    row: room === null ? { card: design.width, step: design.width + design.gap } : rowOf(room, design.gap),
+  }
 }
 
 /**
