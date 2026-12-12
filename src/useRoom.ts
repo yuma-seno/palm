@@ -13,13 +13,28 @@ export function rememberedSeat(code: string, seats: number): number {
 /** What the room says when the seat under the finger went to somebody else. */
 const SEAT_TAKEN = 'その席は埋まりました'
 
+/** How long a line about a dropped move stays up, in ms. */
+const NOTICE_MS = 4000
+
 export function useRoom(code: string, token: string | null) {
   const [state, setState] = useState<TableState | null>(null)
   const [connection, setConnection] = useState<Connection>('connecting')
   const [error, setError] = useState<string | null>(null)
   /** The table was closed: there is no seat to hold and nothing to go back to. */
   const [closed, setClosed] = useState(false)
+  /**
+   * A line about the table rather than a snapshot of it: the move this seat asked
+   * for was dropped at the deal. It is read once and taken down again, because
+   * nothing in the next snapshot is about it.
+   */
+  const [notice, setNotice] = useState<string | null>(null)
   const socket = useRef<RoomSocket | null>(null)
+
+  useEffect(() => {
+    if (notice === null) return
+    const timer = setTimeout(() => setNotice(null), NOTICE_MS)
+    return () => clearTimeout(timer)
+  }, [notice])
 
   useEffect(() => {
     // No token yet is a guest who is still being signed in: nothing to connect.
@@ -47,6 +62,10 @@ export function useRoom(code: string, token: string | null) {
       },
       onConnection: (next) => setConnection(next),
       onClosed: () => setClosed(true),
+      // The seat it asked for is somebody else's now, and the snapshot that
+      // follows says where the seat still is: the number in the line is the one
+      // the request wanted, not the one this player is sitting in.
+      onMoveCancelled: (to) => setNotice(`${to + 1}番は埋まりました`),
     })
     socket.current = room
     // Nothing is joined here: the screen asks for a seat by name, and the room
@@ -83,7 +102,10 @@ export function useRoom(code: string, token: string | null) {
   /** Away is the room's state, not this screen's: it comes back in the next snapshot. */
   const setAway = useCallback((away: boolean) => socket.current?.away(away), [])
 
-  return { state, connection, error, closed, join, act, setAway, leave, deal, reveal }
+  /** Ask for another seat. A hand in progress makes the room hold it for the deal. */
+  const move = useCallback((seat: number) => socket.current?.move(seat), [])
+
+  return { state, connection, error, closed, join, act, setAway, move, notice, leave, deal, reveal }
 }
 
 /** The widest table a room may be made with, which the chooser also assumes. */

@@ -1,10 +1,11 @@
 /**
  * The room socket (#12's contract).
  *
- * Client to server: `join`, `action`, the player's `away` and `leave`, and the
- * dealer's `dealer`. Server to client: `state` for a player and `dealer_state`
- * for the room's creator, sent once immediately on connect and again after every
- * change, plus `error` and `room_closed`.
+ * Client to server: `join`, `move`, `action`, the player's `away` and `leave`,
+ * and the dealer's `dealer`. Server to client: `state` for a player and
+ * `dealer_state` for the room's creator, sent once immediately on connect and
+ * again after every change, plus `move_cancelled` for the one seat whose request
+ * the deal dropped, `error` and `room_closed`.
  * Because every state is a whole filtered snapshot, a dropped connection
  * recovers by reconnecting — there is no gap to replay.
  */
@@ -19,6 +20,8 @@ export type DealerAction = 'deal' | 'reveal' | 'close'
 
 export type ClientMessage =
   | { type: 'join'; seat: number }
+  /** Another seat at the same table: the chips and the account come along. */
+  | { type: 'move'; seat: number }
   | { type: 'action'; action: Action; amount?: number }
   | { type: 'away'; away: boolean }
   | { type: 'dealer'; action: DealerAction }
@@ -28,6 +31,12 @@ export type ClientMessage =
 export type ServerMessage =
   | { type: 'state'; state: TableState }
   | { type: 'dealer_state'; state: DealerState }
+  /**
+   * A request to change seats that was dropped at the deal, sent to the player
+   * who asked: the seat it wanted is somebody else's now. The seat going round
+   * itself is not a message the screen keeps — the next snapshot carries it.
+   */
+  | { type: 'move_cancelled'; from: number; to: number; code: string }
   | { type: 'room_closed' }
   | { type: 'error'; code: string }
 
@@ -42,11 +51,19 @@ export function decode(raw: string): ServerMessage | null {
     return null
   }
   if (typeof value !== 'object' || value === null) return null
-  const message = value as { type?: unknown; state?: unknown; code?: unknown }
+  const message = value as { type?: unknown; state?: unknown; code?: unknown; from?: unknown; to?: unknown }
   if (typeof message.state === 'object' && message.state !== null) {
     if (message.type === 'state') return { type: 'state', state: message.state as TableState }
     if (message.type === 'dealer_state') {
       return { type: 'dealer_state', state: message.state as DealerState }
+    }
+  }
+  if (message.type === 'move_cancelled' && typeof message.from === 'number' && typeof message.to === 'number') {
+    return {
+      type: 'move_cancelled',
+      from: message.from,
+      to: message.to,
+      code: typeof message.code === 'string' ? message.code : 'seat_taken',
     }
   }
   if (message.type === 'room_closed') return { type: 'room_closed' }
@@ -68,6 +85,8 @@ export interface RoomHandlers {
   onDealerState?: (state: DealerState) => void
   /** The table is gone: nobody at it has a seat to come back to. */
   onClosed?: () => void
+  /** A requested move was dropped at the deal: `to` is the seat it wanted. */
+  onMoveCancelled?: (to: number) => void
   onError: (code: string) => void
   onConnection: (connection: Connection) => void
 }
@@ -95,6 +114,15 @@ export class RoomSocket {
   join(seat: number) {
     this.seat = seat
     this.sendMessage({ type: 'join', seat })
+  }
+
+  /**
+   * Ask for another seat. The room answers whether the move is made now or waits
+   * for the next deal, and the snapshot that follows carries which — a request is
+   * the game's own state, so a phone that drops has not lost it.
+   */
+  move(seat: number) {
+    this.sendMessage({ type: 'move', seat })
   }
 
   /**
@@ -152,6 +180,7 @@ export class RoomSocket {
       if (message === null) return
       if (message.type === 'state') this.handlers.onState?.(message.state)
       else if (message.type === 'dealer_state') this.handlers.onDealerState?.(message.state)
+      else if (message.type === 'move_cancelled') this.handlers.onMoveCancelled?.(message.to)
       else if (message.type === 'room_closed') {
         // There is no room left to reconnect to, so the retry this socket would
         // otherwise start has nothing to reach.

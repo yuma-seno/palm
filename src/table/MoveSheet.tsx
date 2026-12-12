@@ -1,0 +1,131 @@
+import { useState } from 'react'
+import { SeatMap } from './SeatMap'
+import { moveWords } from './move'
+import { Pill } from '../ui/Pill'
+import { y } from '../ui/design'
+
+/**
+ * 席を移動 — the sheet a seat is changed on (designs/134, palm-seat-move).
+ *
+ * The sheet is the ring, not a list: the seat you hold is the paper disc, the one
+ * you are asking for is the 朱 ring, and the pill under them is the one word the
+ * question needs. Nothing here moves a seat by itself — the room decides whether
+ * the move is made now or at the next deal, and the screen says the answer under
+ * the ring.
+ */
+export function MoveSheet({
+  seats,
+  taken,
+  seat,
+  moveTo,
+  isTurn,
+  onMove,
+  onClose,
+}: {
+  seats: number
+  taken: boolean[]
+  /** The seat this device holds now: the one the request starts from. */
+  seat: number
+  /** The seat a move is already waiting for, if one is. */
+  moveTo: number | null
+  /** This seat is the one to act: the note says so before the move is asked for. */
+  isTurn: boolean
+  onMove: (seat: number) => void
+  onClose: () => void
+}) {
+  // Opening on the request that is already waiting says what the next deal will
+  // do; opening with none says where you are, which is not an action.
+  const [chosen, setChosen] = useState(moveTo ?? seat)
+  const words = moveWords({ chosen, seat, taken, isTurn, pending: moveTo })
+
+  return (
+    <>
+      {/* The sheet's own surface, from under the badge row down: the top line and
+          the seat chip stay readable above it, which is what says which seat the
+          question is about. */}
+      <div
+        style={{
+          position: 'absolute',
+          left: 0,
+          right: 0,
+          top: y(126),
+          bottom: 0,
+          background: 'var(--bg-950)',
+          borderTopLeftRadius: 24,
+          borderTopRightRadius: 24,
+          borderTop: '1px solid rgba(242, 240, 234, 0.08)',
+        }}
+      />
+
+      <div
+        style={{
+          position: 'absolute',
+          left: 0,
+          right: 0,
+          top: y(160),
+          textAlign: 'center',
+          fontSize: 20,
+          fontWeight: 600,
+          letterSpacing: '0.14em',
+          color: 'var(--fg-64)',
+        }}
+      >
+        席を移動
+      </div>
+
+      <SeatMap
+        seats={seats}
+        taken={taken}
+        mine={seat}
+        chosen={chosen}
+        onChoose={setChosen}
+        plate
+        stayPressable
+      />
+
+      <div
+        style={{
+          position: 'absolute',
+          left: 0,
+          right: 0,
+          top: y(600),
+          textAlign: 'center',
+          fontSize: 13,
+          fontWeight: 500,
+          color: words.noteAccent ? 'var(--acc)' : 'var(--muted)',
+        }}
+      >
+        {words.note}
+      </div>
+
+      <Pill
+        primary={words.enabled}
+        quiet={!words.enabled}
+        disabled={!words.enabled}
+        onPress={() => onMove(chosen)}
+        style={{ top: y(660), height: 62, borderRadius: 31, fontSize: 18, letterSpacing: 0 }}
+      >
+        {words.label}
+      </Pill>
+
+      <button
+        type="button"
+        onClick={onClose}
+        style={{
+          position: 'absolute',
+          left: 0,
+          right: 0,
+          top: y(756),
+          height: 28,
+          lineHeight: '28px',
+          textAlign: 'center',
+          fontSize: 14,
+          fontWeight: 500,
+          color: 'var(--fg-50)',
+        }}
+      >
+        閉じる
+      </button>
+    </>
+  )
+}
