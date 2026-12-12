@@ -12902,6 +12902,19 @@
     ]
   },
   {
+    "path": "sessions/issue-200/archive/engineer-1.json",
+    "agent": "engineer",
+    "messages": 3,
+    "calls": 0,
+    "failed": 0,
+    "refused": 0,
+    "skills": [],
+    "reported": false,
+    "tools": {},
+    "acts": {},
+    "runs": []
+  },
+  {
     "path": "sessions/issue-200/atomaton.json",
     "agent": "atomaton",
     "messages": 42,
@@ -12937,6 +12950,58 @@
           }
         },
         "started": "2026-12-12T12:57:22Z"
+      }
+    ]
+  },
+  {
+    "path": "sessions/issue-200/engineer.json",
+    "agent": "engineer",
+    "messages": 251,
+    "calls": 133,
+    "failed": 3,
+    "refused": 1,
+    "skills": [],
+    "reported": false,
+    "tools": {
+      "bash": 59,
+      "read": 43,
+      "edit": 27,
+      "write": 2,
+      "commit_and_push": 1,
+      "create_pr": 1
+    },
+    "acts": {
+      "other": 36,
+      "search": 12,
+      "open": 6,
+      "edit": 5
+    },
+    "runs": [
+      {
+        "compactions": 1,
+        "ended": "2026-12-12T13:14:24Z",
+        "ended_because": "completed",
+        "iterations": 137,
+        "loop_recoveries": 0,
+        "messages": 251,
+        "seconds": 781,
+        "server_calls": {
+          "files": {
+            "edit": 27,
+            "read": 67,
+            "write": 2
+          },
+          "github": {
+            "commit_and_push": 1,
+            "create_pr": 1,
+            "get_issue": 1,
+            "get_issue_comments": 1
+          },
+          "shell": {
+            "bash": 68
+          }
+        },
+        "started": "2026-12-12T13:01:23Z"
       }
     ]
   },
@@ -13717,6 +13782,19 @@
         "started": "2026-12-12T12:05:26Z"
       }
     ]
+  },
+  {
+    "path": "sessions/issue-204/archive/engineer-1.json",
+    "agent": "engineer",
+    "messages": 3,
+    "calls": 0,
+    "failed": 0,
+    "refused": 0,
+    "skills": [],
+    "reported": false,
+    "tools": {},
+    "acts": {},
+    "runs": []
   },
   {
     "path": "sessions/issue-204/atomaton.json",
