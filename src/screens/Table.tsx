@@ -328,7 +328,9 @@ function ActionButton({
         whiteSpace: 'nowrap',
         background: tone === 'fill' ? 'var(--fg)' : 'var(--bg-800)',
         color: tone === 'fill' ? 'var(--bg-950)' : 'var(--fg)',
-        border: tone === 'fill' ? 'none' : '1px solid rgba(246, 244, 238, 0.14)',
+        // Every pill carries an edge, transparent where it is not drawn: the row
+        // is a row of equals, and a fill without one would be 2px the thinner.
+        border: `1px solid ${tone === 'fill' ? 'transparent' : 'rgba(246, 244, 238, 0.14)'}`,
         cursor: 'pointer',
       }}
     >
