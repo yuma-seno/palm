@@ -242,16 +242,17 @@ describe('a seat that is not to act', () => {
 })
 
 describe('the row of actions', () => {
-  it('offers check and raise, and no fold, when there is nothing to call', () => {
+  it('offers check and bet, and no fold, when there is nothing to call', () => {
     // designs/111, rule 16: with nothing to call there is nothing to fold to, so
-    // the choice is two rather than three — not a fold that greys out.
+    // the choice is two rather than three — not a fold that greys out. The third
+    // button is a bet: nobody has bet the street, so there is nothing to raise.
     const markup = html({ ...dealt, isTurn: true, callAmount: 0, bet: 0, currentBet: 0 })
     expect(markup).toContain('チェック')
-    expect(markup).toContain('レイズ')
+    expect(markup).toContain('ベット')
     expect(markup).not.toContain('フォールド')
   })
 
-  it('keeps the fold when there is a call to make', () => {
+  it('keeps the fold and the raise when there is a call to make', () => {
     const markup = html({ ...dealt, isTurn: true, callAmount: 250 })
     expect(markup).toContain('フォールド')
     expect(markup).toContain('コール 250')
@@ -264,6 +265,25 @@ describe('the row of actions', () => {
     expect(html({ ...dealt, isTurn: true, callAmount: 0, bet: 0 })).toContain('gap:12px')
     expect(html({ ...dealt, isTurn: true, callAmount: 250 })).toContain('gap:9px')
     expect(times(html({ ...dealt, isTurn: true, callAmount: 250 }), 'height:58px')).toBe(3)
+  })
+})
+
+describe('the sheet the row opens', () => {
+  it('sizes a bet against the pot and a raise against the size to match', () => {
+    // Nothing to call: the pot is the axis, half of 600 is the reference.
+    const betting = html(
+      { ...dealt, isTurn: true, pot: 600, bet: 0, currentBet: 0, callAmount: 0, minBet: 10, stack: 2000 },
+      { raise: true },
+    )
+    expect(betting).toContain('基準 300・ポット比 0.5')
+
+    // Something to call: the axis is the 500 the round costs to match, and three
+    // times it is the reference — not three times the pot in the middle.
+    const raising = html(
+      { ...dealt, isTurn: true, pot: 600, bet: 0, currentBet: 500, callAmount: 500, minBet: 1000, stack: 2000 },
+      { raise: true },
+    )
+    expect(raising).toContain('基準 1,500・サイズ比 3')
   })
 })
 

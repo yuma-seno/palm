@@ -302,7 +302,7 @@ export function Table({
               tone="fill"
               onPress={() => press(state.callAmount > 0 ? 'call' : 'check')}
             />
-            <RowButton label="レイズ" fontSize={canCheck ? 14 : 13} onPress={raise} />
+            <RowButton label={canCheck ? 'ベット' : 'レイズ'} fontSize={canCheck ? 14 : 13} onPress={raise} />
           </div>
         )
       )}
@@ -390,9 +390,13 @@ export function Table({
       {raising && (
         <RaiseSheet
           track={{
-            // The pot after calling: the middle plus the chips it takes to
-            // call, which is what a fraction of the pot is measured against.
-            pot: state.pot + state.callAmount,
+            // Nothing to call is a bet, sized against the pot the middle holds;
+            // anything to call is a raise, sized against what it takes to match
+            // the round (`currentBet`), of which this seat's own bet is already
+            // part. Either way the two ends are the engine's: the smallest legal
+            // total, and the whole stack.
+            kind: canCheck ? 'bet' : 'raise',
+            basis: canCheck ? state.pot : state.currentBet,
             min: state.minBet,
             max: state.stack + state.bet,
           }}

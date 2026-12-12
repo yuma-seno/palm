@@ -20,10 +20,11 @@ import type { PlayerStats } from '../../game/stats'
  *
  * 07 is the hand lifted: the pair turned over, the odds panel in the room that
  * opens beside it, and the felt above dimmed. `07s` is 07 on a river that made a
- * straight flush, which is the longest row the odds panel has to draw. 08 is the
- * raise sheet, opened by its own prop (`raise`), so the gallery shows it
- * without the sheet having to be swiped open. `06n` is 06 with nothing to call,
- * which is the only state where the action row offers a check.
+ * straight flush, which is the longest row the odds panel has to draw. 08 and 08n
+ * are the sheet the row's third button opens, on a street with a bet to raise and
+ * on one with nothing bet yet — opened by its own prop (`raise`), so the gallery
+ * shows it without the sheet having to be swiped open. `06n` is 06 with nothing
+ * to call, which is the only state where the action row offers a check.
  *
  * 04a is the seat chooser, before anybody has sat down; 04 is the wait after it,
  * with the ring's own seat marked. 05a is the seat that has stepped away: the
@@ -514,9 +515,19 @@ const screens: Record<string, ReactNode> = {
       {...dealerMoves}
     />
   ),
-  // 08 is the raise sheet: the one drag the design keeps, at the reference the
-  // thumb starts on.
+  // 08 is the raise sheet with something to call: the one drag the design keeps,
+  // at the reference the thumb starts on, three times the size being raised.
   '08': <Table state={{ ...idle, isTurn: true }} raise onAction={noop} {...dealerMoves} />,
+  // 08n is the same sheet on a street nobody has bet yet: the track counts the
+  // pot instead of the size, and the button confirms a bet (issue 235).
+  '08n': (
+    <Table
+      state={{ ...idle, isTurn: true, bet: 0, currentBet: 0, callAmount: 0, minBet: 10 }}
+      raise
+      onAction={noop}
+      {...dealerMoves}
+    />
+  ),
   // 09 is the winner's screen of a hand the showdown decided: the next hand is
   // this seat's to start, so the deal is under the result and no bar runs — the
   // room leaves the hand standing rather than dealing over it.
