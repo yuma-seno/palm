@@ -1,5 +1,5 @@
 diff --git a/src/App.tsx b/src/App.tsx
-index fb26dbc..698374d 100644
+index fb26dbc..282d0fc 100644
 --- a/src/App.tsx
 +++ b/src/App.tsx
 @@ -3,13 +3,14 @@ import { createRoom, fetchStats, ApiError } from './api'
@@ -27,7 +27,19 @@ index fb26dbc..698374d 100644
  import type { DealerAction } from './dealerMove'
  
  export default function App() {
-@@ -170,20 +171,27 @@ function TopRoute({ onSession }: { onSession: (session: Session) => void }) {
+@@ -32,8 +33,9 @@ export default function App() {
+   // The one failure a passkey tap repairs, and what dropping the session means:
+   // every route below shows the sign-in top whenever there is none, and signing
+   // in there is the tap that replaces a token the Worker will not take. Keeping
+-  // the URL is deliberate — `/new` falls back to the sign-in top, so the room is
+-  // made as soon as the token is renewed instead of the player starting over.
++  // the URL is deliberate — `/new` falls back to the sign-in top and comes back
++  // with its choice still unanswered, so the room is made after that tap rather
++  // than half-made before it.
+   const signOut = useCallback(() => {
+     clearSession()
+     setSession(null)
+@@ -170,20 +172,27 @@ function TopRoute({ onSession }: { onSession: (session: Session) => void }) {
  }
  
  /**
@@ -62,7 +74,7 @@ index fb26dbc..698374d 100644
          // 401 is the token being refused, not the room: it expired, or it was
          // signed with a secret this deployment no longer has. The tap that
          // replaces it is on the sign-in top, so this screen steps aside for it.
-@@ -192,43 +200,9 @@ function CreateRoute({ session, onSignOut }: { session: Session; onSignOut: () =
+@@ -192,43 +201,9 @@ function CreateRoute({ session, onSignOut }: { session: Session; onSignOut: () =
          if (failure instanceof ApiError && failure.status === 401) onSignOut()
          else setError('卓を開けませんでした')
        })
@@ -104,12 +116,12 @@ index fb26dbc..698374d 100644
 -      )}
 -    </div>
 -  )
-+  return <Create busy={busy} error={error} onCreate={make} />
++  return <Create busy={busy} error={error} onCreate={make} onHome={() => go(path.home)} />
  }
  
  /** The board on the creator's device: the same room, seen as the whole table. */
 diff --git a/src/dev/Gallery.tsx b/src/dev/Gallery.tsx
-index c4dab22..407275e 100644
+index c4dab22..b63891d 100644
 --- a/src/dev/Gallery.tsx
 +++ b/src/dev/Gallery.tsx
 @@ -1,5 +1,6 @@
@@ -165,8 +177,8 @@ index c4dab22..407275e 100644
 +  // phone-only one chosen — the design's recommendation — and 02b is the same
 +  // screen with the dealer's card chosen, where the second line changes and the
 +  // grey card in front goes back to being a choice.
-+  '02': <Create onCreate={noop} />,
-+  '02b': <Create onCreate={noop} initial="dealer" />,
++  '02': <Create onCreate={noop} onHome={noop} />,
++  '02b': <Create onCreate={noop} onHome={noop} initial="dealer" />,
    '03': <JoinScan onJoin={noop} onClose={noop} />,
    // 04a is the chooser: the ring the room sends before anybody sits down, with
    // this device's remembered seat already under the finger.
@@ -252,23 +264,24 @@ index e4b67dd..3b343db 100644
    const parts = pathname.split('/').filter(Boolean)
 diff --git a/src/screens/Create.test.ts b/src/screens/Create.test.ts
 new file mode 100644
-index 0000000..8d8af47
+index 0000000..7e60cd4
 --- /dev/null
 +++ b/src/screens/Create.test.ts
-@@ -0,0 +1,68 @@
+@@ -0,0 +1,84 @@
 +import { createElement } from 'react'
 +import { renderToStaticMarkup } from 'react-dom/server'
 +import { describe, expect, it } from 'vitest'
 +import { Create } from './Create'
 +import type { RoomMode } from '../game'
 +
-+const html = (initial?: RoomMode, busy = false) =>
++const html = (initial?: RoomMode, busy = false, error: string | null = null) =>
 +  renderToStaticMarkup(
 +    createElement(Create, {
 +      onCreate: () => undefined,
++      onHome: () => undefined,
 +      initial,
 +      busy,
-+      error: null,
++      error,
 +    }),
 +  )
 +
@@ -317,6 +330,21 @@ index 0000000..8d8af47
 +    expect(markup).not.toContain('ディーラー画面はありません')
 +  })
 +
++  it('carries the way out to the top, whether or not a room came of it', () => {
++    // The route this screen replaced offered a way out only once it had failed.
++    // An app opened from the home screen has no browser back, so a person who
++    // changes their mind has the same need as one whose room was refused.
++    expect(html()).toContain('aria-label="トップへ戻る"')
++    expect(html(undefined, false, '卓を開けませんでした')).toContain('aria-label="トップへ戻る"')
++  })
++
++  it('says a room could not be made, and leaves the choice as it was', () => {
++    const markup = html('dealer', false, '卓を開けませんでした')
++    expect(markup).toContain('卓を開けませんでした')
++    expect(card(markup, 'ディーラー端末を使う')).toContain('aria-pressed="true"')
++    expect(card(markup, '卓を作る')).not.toContain('disabled')
++  })
++
 +  it('says the room is being made rather than letting it be asked for twice', () => {
 +    const markup = html(undefined, true)
 +    expect(markup).toContain('卓を作っています…')
@@ -326,10 +354,10 @@ index 0000000..8d8af47
 +})
 diff --git a/src/screens/Create.tsx b/src/screens/Create.tsx
 new file mode 100644
-index 0000000..e7f20d2
+index 0000000..dbb9f6a
 --- /dev/null
 +++ b/src/screens/Create.tsx
-@@ -0,0 +1,214 @@
+@@ -0,0 +1,230 @@
 +import { useState } from 'react'
 +import { Pill } from '../ui/Pill'
 +import { x, y } from '../ui/design'
@@ -386,11 +414,14 @@ index 0000000..e7f20d2
 + */
 +export function Create({
 +  onCreate,
++  onHome,
 +  busy = false,
 +  error = null,
 +  initial = 'dealerless',
 +}: {
 +  onCreate: (mode: RoomMode) => void
++  /** The way out to the top, carried by the title as it is on the 成績 screen. */
++  onHome: () => void
 +  /** The room is being made: the choice is answered and the button says so. */
 +  busy?: boolean
 +  error?: string | null
@@ -402,19 +433,32 @@ index 0000000..e7f20d2
 +
 +  return (
 +    <div className="screen">
-+      <span
-+        className="cap"
++      {/* The title is the way back, the way the 成績 screen's is: designs/142 §4
++          draws no button for it, and a person is not left with the one button
++          that failed — an installed app has no browser back at all. */}
++      <button
++        type="button"
++        onClick={onHome}
++        aria-label="トップへ戻る"
 +        style={{
 +          position: 'absolute',
 +          left: x(24),
 +          top: y(57),
++          // A thumb's height, hung from the top: a button centres its content in
++          // its box, and the heading's cap has to stay on the design's 57.
++          minHeight: 44,
++          display: 'flex',
++          alignItems: 'flex-start',
++          textAlign: 'left',
 +          fontSize: 26,
 +          fontWeight: 600,
 +          letterSpacing: '-0.01em',
 +        }}
 +      >
-+        卓を開く
-+      </span>
++        <span className="cap" style={{ display: 'block' }}>
++          卓を開く
++        </span>
++      </button>
 +      <span
 +        className="cap"
 +        style={{
@@ -546,10 +590,10 @@ index 0000000..e7f20d2
 +}
 diff --git a/src/screens/SeatWait.test.ts b/src/screens/SeatWait.test.ts
 new file mode 100644
-index 0000000..32f28df
+index 0000000..02eeff6
 --- /dev/null
 +++ b/src/screens/SeatWait.test.ts
-@@ -0,0 +1,56 @@
+@@ -0,0 +1,59 @@
 +import { createElement } from 'react'
 +import { renderToStaticMarkup } from 'react-dom/server'
 +import { describe, expect, it } from 'vitest'
@@ -590,11 +634,14 @@ index 0000000..32f28df
 +  )
 +
 +describe('the wait for the first hand', () => {
-+  it('says the room starts itself when there is no dealer to wait for', () => {
++  it('says when the room starts itself, and it is not when every seat is filled', () => {
 +    // designs/142 §4: a dealerless room has nobody to wait on, so naming one
-+    // would be a promise the room does not keep.
++    // would be a promise the room does not keep. The promise it does keep is the
++    // engine's own — two seats with someone in them — and this room has ten, so a
++    // line that waited for all ten would never come true.
 +    const markup = html({ ...seated, hasDealer: false })
-+    expect(markup).toContain('全員そろうと自動ではじまります')
++    expect(markup).toContain('2 人そろうと自動ではじまります')
++    expect(markup).not.toContain('全員そろうと')
 +    expect(markup).not.toContain('ディーラーがはじめるのを待っています')
 +  })
 +
@@ -607,20 +654,22 @@ index 0000000..32f28df
 +  })
 +})
 diff --git a/src/screens/SeatWait.tsx b/src/screens/SeatWait.tsx
-index 3f36836..30eae20 100644
+index 3f36836..1526513 100644
 --- a/src/screens/SeatWait.tsx
 +++ b/src/screens/SeatWait.tsx
-@@ -77,6 +77,9 @@ export function SeatWait({
+@@ -77,6 +77,11 @@ export function SeatWait({
        >
          {seated === null ? '' : `${seated + 1}番に着席しました`}
        </div>
-+      {/* A room with no dealer has nobody to wait for: the room deals itself once
-+          the seats are filled, so the line says that instead of naming someone
-+          who is not there (designs/142 §4). */}
++      {/* A room with no dealer has nobody to wait for, so the line names the
++          room's own condition rather than a person who is not there (designs/142
++          §4): it deals itself as soon as two seats hold someone with chips who has
++          not stepped away — `canDeal` in game/engine.ts — and not when every one
++          of the ten is filled. */}
        <div
          style={{
            position: 'absolute',
-@@ -88,11 +91,13 @@ export function SeatWait({
+@@ -88,11 +93,13 @@ export function SeatWait({
            color: 'var(--fg-64)',
          }}
        >
@@ -630,7 +679,7 @@ index 3f36836..30eae20 100644
 -            ? 'あなたが配ります'
 -            : `${MIN_PLAYERS} 人からはじめられます`}
 +        {!state.hasDealer
-+          ? '全員そろうと自動ではじまります'
++          ? `${MIN_PLAYERS} 人そろうと自動ではじまります`
 +          : state.dealer === null
 +            ? 'ディーラーがはじめるのを待っています'
 +            : move !== null
