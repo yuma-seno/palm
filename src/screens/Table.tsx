@@ -19,8 +19,11 @@ import { sound } from '../sound'
 import { atLeastOdds, handOdds } from '../../game/odds'
 import { betAction, formatAmount, type Action, type TableState } from '../game'
 
-/** The action row's margins and the gap between its pills, in design px. */
-const ACTIONS = { left: 24, gap: 9 }
+/** The action row's margins, its top and the gap between its pills, in design px. */
+const ACTIONS = { left: 24, top: 470, gap: { three: 9, two: 12 } }
+
+/** Where 「あなたの番」 is written: the design's 100 baseline at 20px, trimmed to its cap. */
+const TURN = { top: 85.5 }
 
 /**
  * 05, 06 and 08 — the table (designs/111, palm-table).
@@ -106,10 +109,16 @@ export function Table({
   }
 
   const answer = state.callAmount > 0 ? `コール ${formatAmount(state.callAmount)}` : 'チェック'
+  // The one row is either three choices or two: with nothing to call there is
+  // nothing to fold to, and a fold button that always folds would be the only
+  // thing on the screen worth pressing twice (rule 16).
+  const canCheck = state.callAmount === 0
 
   return (
     <div className="screen" onPointerDown={enterFullscreenOnce}>
-      <LiveEdge on={state.isTurn || move !== null} />
+      {/* The line at the top is this seat's turn and nothing else: waiting for
+          it is not a dimmed line, it is none (rule 15). */}
+      {(state.isTurn || move !== null) && <LiveEdge on />}
 
       {/* The top line is the room's own: which table this is, what it costs to
           sit in it, and — in the lane on the right — the seat you took, which is
@@ -143,7 +152,11 @@ export function Table({
 
       {/* The far side: the badge this seat wears, and the word for whose turn it
           is. Both are read from across the table, so both are the size of text
-          rather than the size of a caption. */}
+          rather than the size of a caption. The word is where 「あなたの番」 is
+          written whether or not it is yours: 朱 means this seat and nothing
+          else, so somebody else's turn is the same words in grey, in the same
+          place at the same size — the row does not move when the turn arrives
+          (rule 15). */}
       <div
         style={{
           position: 'absolute',
@@ -153,33 +166,39 @@ export function Table({
           height: 48,
           display: 'flex',
           alignItems: 'center',
-          gap: 20,
         }}
       >
         {state.post !== null && <Badge post={state.post} state={state} arrive={arrive} />}
-        <span
-          style={{
-            fontSize: 21,
-            letterSpacing: '-0.01em',
-            color: state.isTurn ? 'var(--acc)' : 'var(--fg-64)',
-            whiteSpace: 'nowrap',
-          }}
-        >
-          {state.away
-            ? '離席中'
-            : state.isTurn
-              ? 'あなたの番'
-              : state.waitingForBigBlind
-                ? // Back at the table, but the big blind has not come round yet:
-                  // the seat is in the ring and is dealt nothing until it does.
-                  'BB待ち'
-                : state.toAct === null
-                  ? ''
-                  : `${state.toAct + 1}番の番`}
-        </span>
       </div>
+      <span
+        className="cap"
+        style={{
+          position: 'absolute',
+          left: 0,
+          right: 0,
+          top: y(TURN.top),
+          textAlign: 'center',
+          fontSize: 20,
+          fontWeight: 600,
+          letterSpacing: '0.14em',
+          color: state.isTurn ? 'var(--acc)' : 'var(--muted)',
+          whiteSpace: 'nowrap',
+        }}
+      >
+        {state.away
+          ? '離席中'
+          : state.isTurn
+            ? 'あなたの番'
+            : state.waitingForBigBlind
+              ? // Back at the table, but the big blind has not come round yet:
+                // the seat is in the ring and is dealt nothing until it does.
+                'BB待ち'
+              : state.toAct === null
+                ? ''
+                : `${state.toAct + 1}番の番`}
+      </span>
 
-      <Numbers bet={state.bet} stack={state.stack} dim={!state.isTurn} arrive={arrive} />
+      <Numbers bet={state.bet} stack={state.stack} arrive={arrive} />
 
       {/* Stepping away sits at the right end of the badge row (designs/134):
           out of the lane the bet and the stack own, and the first thing a thumb
@@ -219,40 +238,39 @@ export function Table({
           {move.label}
         </Pill>
       ) : (
-        <div
-          style={{
-            position: 'absolute',
-            left: x(ACTIONS.left),
-            right: x(ACTIONS.left),
-            top: y(468),
-            display: 'flex',
-            gap: ACTIONS.gap,
-          }}
-        >
-          <ActionButton
-            label="フォールド"
-            fontSize={12}
-            disabled={!state.isTurn}
-            onPress={() => {
-              if (!state.isTurn) return
-              setHolding(false)
-              press('fold')
+        state.isTurn && (
+          // Waiting is not a row of buttons greyed out: it is no row at all. The
+          // place it would take is still here, so the hand and the numbers do
+          // not jump when the turn comes (rule 15).
+          <div
+            style={{
+              position: 'absolute',
+              left: x(ACTIONS.left),
+              right: x(ACTIONS.left),
+              top: y(ACTIONS.top),
+              display: 'flex',
+              gap: canCheck ? ACTIONS.gap.two : ACTIONS.gap.three,
             }}
-          />
-          <ActionButton
-            label={answer}
-            fontSize={14}
-            tone="fill"
-            disabled={!state.isTurn}
-            onPress={() => press(state.callAmount > 0 ? 'call' : 'check')}
-          />
-          <ActionButton
-            label="レイズ"
-            fontSize={13}
-            disabled={!state.isTurn}
-            onPress={raise}
-          />
-        </div>
+          >
+            {!canCheck && (
+              <ActionButton
+                label="フォールド"
+                fontSize={12}
+                onPress={() => {
+                  setHolding(false)
+                  press('fold')
+                }}
+              />
+            )}
+            <ActionButton
+              label={answer}
+              fontSize={14}
+              tone="fill"
+              onPress={() => press(state.callAmount > 0 ? 'call' : 'check')}
+            />
+            <ActionButton label="レイズ" fontSize={canCheck ? 14 : 13} onPress={raise} />
+          </div>
+        )
       )}
 
       {/* Lifting the cards puts everything above them back: the bet, the
@@ -337,38 +355,32 @@ function Badge({
   )
 }
 
-/** One of the three actions: a pill wide enough for the longest word, and pressable. */
+/** One of the actions: a pill wide enough for the longest word, and pressable. */
 function ActionButton({
   label,
   fontSize,
   tone = 'outline',
-  disabled,
   onPress,
 }: {
   label: string
   fontSize: number
   tone?: 'outline' | 'fill'
-  disabled: boolean
   onPress: () => void
 }) {
   return (
     <button
       type="button"
-      disabled={disabled}
       onClick={onPress}
       style={{
         flex: 1,
-        height: 50,
-        borderRadius: 25,
+        height: 58,
+        borderRadius: 29,
         fontSize,
         whiteSpace: 'nowrap',
-        background: tone === 'fill' ? 'var(--fg)' : 'transparent',
+        background: tone === 'fill' ? 'var(--fg)' : 'var(--bg-800)',
         color: tone === 'fill' ? 'var(--bg-950)' : 'var(--fg)',
-        border: tone === 'fill' ? 'none' : '1px solid rgba(246, 244, 238, 0.18)',
-        // A button this seat cannot press says so before it is pressed: the row
-        // is one shape at full strength all through the other seats' turns.
-        opacity: disabled ? 0.4 : 1,
-        cursor: disabled ? 'default' : 'pointer',
+        border: `1px solid ${tone === 'fill' ? 'transparent' : 'rgba(246, 244, 238, 0.14)'}`,
+        cursor: 'pointer',
       }}
     >
       {label}

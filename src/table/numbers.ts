@@ -1,8 +1,8 @@
 /**
  * The two numbers at the top of the table, and the four steps they may come
- * down to. The band has a fixed height and a fixed baseline: only the size
- * inside it changes, so the rest of the screen never moves when a stack grows a
- * digit (designs/111, palm-numbers).
+ * down to. The band's top is fixed and both numbers hang from it by their cap:
+ * only the size inside it changes, so the rest of the screen never moves when a
+ * stack grows a digit (designs/111, palm-numbers, rule 17).
  */
 
 /** Bet and stack, largest first: the first pair that fits the band is drawn. */
@@ -29,10 +29,12 @@ export function textWidth(text: string, size: number): number {
 }
 
 /**
- * The height of the band, and where the two numbers sit in it: a label, the
- * numbers under it, and the baseline they share.
+ * The height of the band, and where it starts: the labels' cap top, and the room
+ * the numbers keep under their labels' baseline. Both rows are measured from
+ * their cap (`.cap`), so the label's baseline is the bottom of its box and the
+ * 14 is the design's own distance from the stack's label to the stack.
  */
-export const BAND = { label: 150, baseline: 262 }
+export const BAND = { label: 147, gap: 14 }
 
 /**
  * Which of the tiers the pair fits in, given the room between the margins.

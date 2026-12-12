@@ -487,9 +487,10 @@ export function act(
   }
   if (game.toAct !== seat) return { ok: false, code: 'not_your_turn' }
   const acting = playerAt(game, seat)
-  // An away seat has no move to make: stepping away folds it out of the hand, so
-  // the turn never comes to it — this is the guard that says so rather than
-  // leaving the promise to the callers that set the flag.
+  // No seat in a running hand may be away any more (issue 134: stepping away is
+  // refused while the seat holds a hand), so the `acting.away` half of this
+  // guard is unreachable in practice. It stays because the engine must not
+  // trust the caller to have kept the room's rule.
   if (acting === null || !acting.inHand || acting.folded || acting.allIn || acting.away) {
     return { ok: false, code: 'not_your_turn' }
   }

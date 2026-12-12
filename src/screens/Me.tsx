@@ -73,7 +73,7 @@ export function Me({
             onPress={onCreate}
           />
         </CardSlot>
-        <CardSlot height={CARD} gap={20}>
+        <CardSlot height={CARD}>
           <TableCard
             title="卓に入る"
             sub="QR か 4 文字のコード"
@@ -83,15 +83,12 @@ export function Me({
           />
         </CardSlot>
 
-        {/* The mock-up leaves 6 between this card and the row above: the two read
-            as one block, which is why it is closer than the 20 between the
-            others. */}
         <button
           type="button"
           onClick={onStats}
           style={{
             position: 'relative',
-            margin: '6px 24px 0',
+            margin: '0 24px',
             flexShrink: 0,
             height: STATS,
             borderRadius: 26,
@@ -103,7 +100,7 @@ export function Me({
             style={{
               position: 'absolute',
               left: 24,
-              top: 27,
+              top: 22,
               fontSize: 11,
               lineHeight: 1,
               fontWeight: 600,
@@ -115,7 +112,7 @@ export function Me({
           </div>
           <div
             className="num"
-            style={{ position: 'absolute', left: 24, top: 66, fontSize: 36, lineHeight: 1 }}
+            style={{ position: 'absolute', left: 24, top: 55, fontSize: 36, lineHeight: 1 }}
           >
             {stats === null ? '—' : stats.hands.toLocaleString('en-US')}
           </div>
@@ -123,7 +120,7 @@ export function Me({
             style={{
               position: 'absolute',
               left: 24,
-              top: 111,
+              top: 103,
               fontSize: 11,
               lineHeight: 1,
               fontWeight: 500,
@@ -144,19 +141,20 @@ export function Me({
                   style={{
                     position: 'absolute',
                     left,
-                    top: 67,
-                    fontSize: 24,
+                    top: 59,
+                    fontSize: 22,
+                    fontWeight: 500,
                     lineHeight: 1,
                   }}
                 >
                   {value === null ? '—' : `${Math.round(value * 100)}%`}
                 </div>
-                <RateBar value={value} style={{ left, width: cardX(96), top: 100 }} />
+                <RateBar value={value} style={{ left, width: cardX(96), top: 93 }} />
                 <div
                   style={{
                     position: 'absolute',
                     left,
-                    top: 111,
+                    top: 103,
                     fontSize: 11,
                     lineHeight: 1,
                     fontWeight: 500,

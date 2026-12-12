@@ -124,6 +124,14 @@ const noop = () => undefined
 /** The dealer's moves in a gallery frame: nothing is connected, so they do nothing. */
 const dealerMoves = { onDealerMove: noop, onAway: noop, onMove: noop }
 
+/**
+ * The table the play screens are drawn on, carrying the design's own chips: the
+ * big blind's 5 in front of the seat, and 1,250 behind it. At those digits the
+ * band holds the design's 132 and 60, so ?s=05, 06, 06n and 07 are compared
+ * against the SVG at the size it was drawn rather than a tier down.
+ */
+const playing: TableState = { ...idle, bet: 5, currentBet: 5, callAmount: 5 }
+
 /** 128 hands as a player's statistics read once they add up. */
 const played: PlayerStats = {
   hands: 128,
@@ -219,7 +227,7 @@ const screens: Record<string, ReactNode> = {
       onLeave={noop}
     />
   ),
-  '05': <Table state={idle} onAction={noop} {...dealerMoves} />,
+  '05': <Table state={playing} onAction={noop} {...dealerMoves} />,
   // 05m is the sheet a seat is moved from (designs/134, palm-seat-move): the
   // ring with the seat held as paper, the one asked for in 朱, and the one pill
   // under them. It opens on the request when one is waiting, which is what the
@@ -233,12 +241,12 @@ const screens: Record<string, ReactNode> = {
   '05k': <Table state={{ ...idle, canAway: true }} onAction={noop} {...dealerMoves} />,
   // 05a is the seat that has stepped away: the far side says so and the one
   // control it offers is the way back. The room keeps the seat and the chips.
-  '05a': <Table state={{ ...idle, away: true }} onAction={noop} {...dealerMoves} />,
+  '05a': <Table state={{ ...playing, away: true }} onAction={noop} {...dealerMoves} />,
   // 05r is 05 while a street waits to be opened, on the dealer's own phone: the
   // one button the playing screens ever show.
   '05r': (
     <Table
-      state={{ ...idle, dealer: { canDeal: false, canReveal: true } }}
+      state={{ ...playing, dealer: { canDeal: false, canReveal: true } }}
       onAction={noop}
       onDealerMove={noop}
       onAway={noop}
@@ -249,22 +257,24 @@ const screens: Record<string, ReactNode> = {
   // other seats see for the rest of the hand.
   '05f': (
     <Table
-      state={{ ...idle, isTurn: false, actionResult: { action: 'fold', amount: 0 } }}
+      state={{ ...playing, isTurn: false, actionResult: { action: 'fold', amount: 0 } }}
       onAction={noop}
       {...dealerMoves}
     />
   ),
-  '06': <Table state={{ ...idle, isTurn: true }} onAction={noop} {...dealerMoves} />,
+  '06': <Table state={{ ...playing, isTurn: true }} onAction={noop} {...dealerMoves} />,
+  // 06n is the street nobody has bet on: nothing to call, nothing to fold to,
+  // and a bet of 0 drawn as the no-bet it is (rule 16).
   '06n': (
     <Table
-      state={{ ...idle, isTurn: true, callAmount: 0, minBet: 10 }}
+      state={{ ...playing, isTurn: true, bet: 0, currentBet: 0, callAmount: 0, minBet: 10 }}
       onAction={noop}
       {...dealerMoves}
     />
   ),
   // 07 is the hand lifted: the cards turn over and slide right, and the odds
   // take the room that opens on the left.
-  '07': <Table state={{ ...idle, isTurn: true }} peek onAction={noop} {...dealerMoves} />,
+  '07': <Table state={{ ...playing, isTurn: true }} peek onAction={noop} {...dealerMoves} />,
   // 07s is 07 on a river that made a straight flush: the strongest row the odds
   // panel ever draws, beside the cards it must not touch.
   '07s': (

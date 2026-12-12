@@ -121,6 +121,15 @@ button {
   letter-spacing: var(--track-num);
 }
 
+/* Measured from the cap instead of the leading: with the line box trimmed to
+   the digits, two numbers of different sizes share a top by themselves, and a
+   label's box ends on its baseline (designs/111, rule 17). A browser without
+   text-box keeps the layout but not the shared top: the two line boxes start
+   together and the digits inside them do not. */
+.cap {
+  text-box: trim-both cap alphabetic;
+}
+
 /* The quiet material: a face, an edge that holds weight, and a hint of light
    along the top. No drop shadow — things sit, they do not float. Only carried
    chips keep a drop shadow, because they are in hand. */
