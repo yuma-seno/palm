@@ -1426,7 +1426,7 @@
       "content": "```diff\ndiff --git a/src/screens/Dealer.tsx b/src/screens/Dealer.tsx\nindex ff606ae..e161fa1 100644\n--- a/src/screens/Dealer.tsx\n+++ b/src/screens/Dealer.tsx\n@@ -226,10 +226,8 @@ export function Dealer({\n           <Board\n             cards={state.community}\n             width={CARD_W}\n-            gap={CARD_GAP}\n-            left={BOARD_X}\n             top={by(CARD_Y)}\n-            unit={bx}\n+            place={(index) => bx(BOARD_X + index * (CARD_W + CARD_GAP))}\n           />\n \n           {move !== null && (\ndiff --git a/src/screens/Showdown.tsx b/src/screens/Showdown.tsx\nindex 31ace63..059776f 100644\n--- a/src/screens/Showdown.tsx\n+++ b/src/screens/Showdown.tsx\n@@ -172,10 +172,8 @@ export function Showdown({\n         cards={state.community}\n         used={used}\n         width={BOARD.width}\n-        gap={BOARD.gap}\n-        left={BOARD.left}\n         top={y(BOARD.top)}\n-        unit={x}\n+        place={(index) => x(BOARD.left + index * (BOARD.width + BOARD.gap))}\n       />\n \n       <div\ndiff --git a/src/screens/Table.test.ts b/src/screens/Table.test.ts\nindex 0d231ee..4dd34c3 100644\n--- a/src/screens/Table.test.ts\n+++ b/src/screens/Table.test.ts\n@@ -294,48 +294,73 @@ describe('the board a dealerless room deals to every phone', () => {\n     isTurn: true,\n   }\n   /** One slot of the band, card or dashed: five of these are the row. */\n-  const slot = 'calc(100% / 844 * 330)'\n+  const slot = 'calc(100% / 844 * 346)'\n+  /** The pot's label and its value, from the design's 300 and 332 baselines. */\n+  const potLabel = 'calc(100% / 844 * 292)'\n+  const potValue = 'calc(100% / 844 * 311.6)'\n \n   it('takes the five slots before the flop, so the row never moves as the streets come', () => {\n     // designs/142 §2: an empty board is five dashed slots, not nothing — the\n-    // cards are dealt into the boxes they will be read in.\n+    // cards are dealt into the boxes they will be read in. §4 puts the pot above\n+    // them, and the pot is the band's name, so there is no second label.\n     const markup = html(dealt)\n     expect(times(markup, slot)).toBe(5)\n     expect(times(markup, '1px dashed')).toBe(5)\n-    expect(markup).toContain('ボード')\n+    expect(markup).toContain('ポット')\n+    expect(markup).toContain(potLabel)\n+    expect(markup).not.toContain('ボード')\n   })\n \n   it('shows the cards that have been opened, in the design’s band', () => {\n-    // Flop: three faces at y330 and the two slots still to come, dashed. The\n-    // band is the room between the numbers and the row of actions, and the label\n-    // above it is the design's 322 baseline trimmed to its cap (11px).\n+    // Flop: three faces at y346 and the two slots still to come, dashed. The\n+    // band is the room between the numbers and the row of actions, and the cards\n+    // start below the pot rather than at the design's old 330.\n     const markup = html(flop)\n     expect(times(markup, slot)).toBe(5)\n     expect(times(markup, '1px dashed')).toBe(2)\n-    expect(markup).toContain('calc(100% / 844 * 314)')\n-    // The row is 62-wide cards eight apart from the 24 margin: the second slot\n-    // starts at 94 and the last ends flush with the right margin at 366.\n-    expect(markup).toContain('left:calc(100% / 390 * 94)')\n-    // Three faces 62 wide and two empty boxes the same size.\n+    // The row is placed from the margin in one measure — the 24 margin as the\n+    // screen's share of it, then 70 of card and air in px — so that the air is\n+    // eight whatever the screen's width (Board.test.ts measures the row at 360\n+    // and 428). Before the band is measured it is the design's 62 and 70.\n+    expect(markup).toContain('left:calc(calc(100% / 390 * 24) + 70px)')\n+    expect(markup).toContain('left:calc(calc(100% / 390 * 24) + 280px)')\n+    // Three faces 62 wide and two empty boxes the same size, the last ending\n+    // flush with the right margin: 24 + 4×70 + 62 = 366.\n     expect(times(markup, '<svg width=\"62\" height=\"89.28\"')).toBe(3)\n     expect(times(markup, 'width:62px')).toBe(2)\n   })\n \n+  it('writes the pot in 朱 above the board, because a call is priced against it', () => {\n+    // A room with no dealer has no screen that draws the pot, and the call and\n+    // the raise are both sized against it: it sits on the band, under the words\n+    // that name it and over the cards that were dealt into it.\n+    const markup = html({ ...flop, pot: 1250 })\n+    expect(markup).toContain(potValue)\n+    expect(markup).toContain('font-size:28px')\n+    expect(markup).toContain('1,250')\n+    expect(markup.indexOf('ポット')).toBeLessThan(markup.indexOf('1,250'))\n+    expect(markup.indexOf('1,250')).toBeLessThan(markup.indexOf(slot))\n+  })\n+\n   it('draws no band at all in a room with a dealer', () => {\n-    // The dealer's screen is the board in that room (designs/142 §1): a second\n-    // copy on every player's phone would be the same cards twice.\n+    // The dealer's screen is the board in that room (designs/142 §1), and the\n+    // pot it draws there is the same one: a second copy on every player's phone\n+    // would be the same cards and the same chips twice.\n     const markup = html({ ...flop, hasDealer: true })\n     expect(times(markup, slot)).toBe(0)\n-    expect(markup).not.toContain('ボード')\n+    expect(markup).not.toContain('ポット')\n   })\n \n   it('stays lit while the cards are lifted, because the odds are counted on it', () => {\n     // designs/142 §3: the veil goes back over the felt and takes the numbers,\n     // the buttons and the badge with it, but the board is what the two cards in\n-    // hand are read against. In a screen of absolutely placed parts it is the\n-    // document order that decides which of them the veil covers.\n+    // hand are read against — and the pot is what the raise is sized against. In\n+    // a screen of absolutely placed parts it is the document order that decides\n+    // which of them the veil covers.\n     const markup = html(flop, { peek: true })\n-    expect(markup.indexOf('ボード')).toBeGreaterThan(markup.indexOf('class=\"layer\"'))\n+    const veil = markup.indexOf('class=\"layer\"')\n+    expect(markup.indexOf('ポット')).toBeGreaterThan(veil)\n+    expect(markup.indexOf(slot)).toBeGreaterThan(veil)\n   })\n \n   it('takes the way out with it, in the design’s 120ms', () => {\ndiff --git a/src/screens/Table.tsx b/src/screens/Table.tsx\nindex ee35513..7dff0c1 100644\n--- a/src/screens/Table.tsx\n+++ b/src/screens/Table.tsx\n@@ -1,4 +1,4 @@\n-import { useState } from 'react'\n+import { useLayoutEffect, useRef, useState } from 'react'\n import type { CSSProperties } from 'react'\n import { Hand } from '../table/Hand'\n import { Numbers } from '../table/Numbers'\n@@ -8,7 +8,7 @@ import { AwayButton } from '../table/AwayButton'\n import { MoveSheet } from '../table/MoveSheet'\n import { SeatChip } from '../table/SeatChip'\n import { blindStyle, timings } from '../table/motion'\n-import { Board } from '../ui/Board'\n+import { Board, rowOf } from '../ui/Board'\n import { LiveEdge } from '../ui/LiveEdge'\n import { Pill } from '../ui/Pill'\n import { x, y } from '../ui/design'\n@@ -27,13 +27,24 @@ const ACTIONS = { left: 24, top: 470, gap: { three: 9, two: 12 } }\n const TURN = { top: 85.5 }\n \n /**\n- * The board band of a room with no dealer (designs/142): five 62-wide slots,\n- * eight apart from the 24 margin, in the room between the numbers and the row of\n- * actions. The design gives the label's baseline at 322 and the cards at 330; a\n- * cap is trimmed to its baseline rather than to its box, so the label is placed\n- * at 322 less the 11px cap that ends on it.\n+ * The board band of a room with no dealer (designs/142 §4): the pot, then five\n+ * slots eight apart from the 24 margin, in the room between the numbers and the\n+ * row of actions.\n+ *\n+ * The pot is here because nothing else in such a room shows it: the dealer's\n+ * screen does, and a room without one has no such screen, so a call and a raise\n+ * would both be sized against a figure nobody can read. It also names the band —\n+ * a second word over the cards says nothing the pot has not already said.\n+ *\n+ * The design gives the pot's label its baseline at 300 and its value at 332, and\n+ * the cards at 346. A cap is trimmed to its baseline rather than to its box, so\n+ * each line is placed at its baseline less its cap: 8 at 11px, 20.4 at 28.\n+ *\n+ * The 62 is the width a 390 phone gives a card, which is the frame the design is\n+ * drawn in; the band is measured before the row is placed, so it is also what\n+ * stands in for that measure until the first paint.\n  */\n-const BOARD = { left: 24, width: 62, gap: 8, top: 330, label: 314 }\n+const BOARD = { left: 24, width: 62, gap: 8, top: 346, potLabel: 292, potValue: 311.6, potSize: 28 }\n \n /**\n  * 05, 06 and 08 — the table (designs/111, palm-table).\n@@ -85,6 +96,26 @@ export function Table({\n   )\n   const move = dealerMove(state.dealer, state.phase)\n   const folded = state.actionResult?.action === 'fold'\n+  // The five cards share the room between the margins rather than each keeping\n+  // the design's 62: that is what a 390 phone gives them, and a 360 one has 56.7\n+  // for each (designs/142 §1). Placing them through x() would scale the\n+  // positions with the screen while the width stayed px, so the air between two\n+  // cards would close to 3px at 360 and the row would leave the right margin\n+  // short of the left — which is why the row is placed in px from the measure.\n+  // The band is watched rather than read once, because a turned phone would\n+  // otherwise keep a width that no longer fits.\n+  const band = useRef<HTMLDivElement>(null)\n+  const [room, setRoom] = useState<number | null>(null)\n+  useLayoutEffect(() => {\n+    const element = band.current\n+    if (element === null) return\n+    const read = () => setRoom(element.getBoundingClientRect().width)\n+    read()\n+    const watcher = new ResizeObserver(read)\n+    watcher.observe(element)\n+    return () => watcher.disconnect()\n+  }, [])\n+  const row = room === null ? { card: BOARD.width, step: BOARD.width + BOARD.gap } : rowOf(room, BOARD.gap)\n   // The blind this seat posted comes forward in the design's 240ms beat, and the\n   // ante is not part of it: the number is the bet the room sent (palm-motion).\n   const still = usePrefersReducedMotion()\n@@ -287,38 +318,63 @@ export function Table({\n           buttons, the badge. Only the hand and its odds stay lit. */}\n       {peeking && <div className=\"layer\" style={{ background: 'rgba(7, 7, 8, 0.55)' }} />}\n \n-      {/* A room with no dealer deals the board to every phone in it (designs/142):\n-          the same five slots the dealer's screen draws, between the numbers above\n-          and the row of actions below. A room with a dealer keeps its board on\n-          that screen, so this one draws no band at all rather than a second copy\n-          of the cards the table already has in front of it.\n+      {/* A room with no dealer deals the board to every phone in it (designs/142\n+          §4): the pot, then the same five slots the dealer's screen draws,\n+          between the numbers above and the row of actions below. A room with a\n+          dealer keeps its board on that screen, so this one draws no band at all\n+          rather than a second copy of the cards the table already has in front\n+          of it — and its pot stays there too, where the whole table reads it.\n \n           It comes after the veil on purpose: the lifted cards are read against\n           these, and the odds beside them are counted on these, so a board left\n-          under the veil would leave the numbers without their grounds. */}\n+          under the veil would leave the numbers without their grounds. The pot\n+          is the other half of that count and stays lit with them. */}\n       {!state.hasDealer && (\n         <>\n+          {/* The room the row has to share: the screen less its two margins. */}\n+          <div\n+            ref={band}\n+            style={{ position: 'absolute', left: x(BOARD.left), right: x(BOARD.left), top: 0, height: 0 }}\n+          />\n           <span\n             className=\"cap\"\n             style={{\n               position: 'absolute',\n-              left: x(BOARD.left),\n-              top: y(BOARD.label),\n+              left: 0,\n+              right: 0,\n+              top: y(BOARD.potLabel),\n+              textAlign: 'center',\n               fontSize: 11,\n               fontWeight: 500,\n               letterSpacing: '0.12em',\n               color: 'var(--muted)',\n             }}\n           >\n-            ボード\n+            ポット\n+          </span>\n+          {/* 朱, as the bet above is: this is chips that have gone in. It is the\n+              size of a caption next to a 132 bet, so the two numbers that turn a\n+              hand never read as one. */}\n+          <span\n+            className=\"num cap\"\n+            style={{\n+              position: 'absolute',\n+              left: 0,\n+              right: 0,\n+              top: y(BOARD.potValue),\n+              textAlign: 'center',\n+              fontSize: BOARD.potSize,\n+              lineHeight: 1,\n+              color: 'var(--acc)',\n+            }}\n+          >\n+            {formatAmount(state.pot)}\n           </span>\n           <Board\n             cards={state.community}\n-            width={BOARD.width}\n-            gap={BOARD.gap}\n-            left={BOARD.left}\n+            width={row.card}\n             top={y(BOARD.top)}\n-            unit={x}\n+            place={(index) => `calc(${x(BOARD.left)} + ${index * row.step}px)`}\n           />\n         </>\n       )}\ndiff --git a/src/ui/Board.test.ts b/src/ui/Board.test.ts\nindex 4a82a01..10c32cb 100644\n--- a/src/ui/Board.test.ts\n+++ b/src/ui/Board.test.ts\n@@ -2,7 +2,8 @@ import { createElement } from 'react'\n import { renderToStaticMarkup } from 'react-dom/server'\n import { describe, expect, it } from 'vitest'\n import { parseCards } from '../../game/testing'\n-import { Board } from './Board'\n+import { Board, rowOf } from './Board'\n+import { DESIGN_W } from './design'\n \n const LIFT = 'translateY(-8px)'\n \n@@ -13,10 +14,8 @@ const board = (cards: string, used: number[] = []) =>\n       cards: parseCards(cards),\n       used,\n       width: 62,\n-      gap: 8,\n-      left: 24,\n       top: 'top',\n-      unit: (px: number) => `x${px}`,\n+      place: (index: number) => `x${24 + index * 70}`,\n     }),\n   )\n \n@@ -40,3 +39,36 @@ describe('the board', () => {\n     expect(board('As Ks Qs')).not.toContain(LIFT)\n   })\n })\n+\n+/** The row on a phone `screen` px wide, placed as the table places it: from the margin, in px. */\n+const rowOn = (screen: number) => {\n+  const margin = (screen * 24) / DESIGN_W\n+  const { card, step } = rowOf(screen - margin * 2, 8)\n+  const slots = [0, 1, 2, 3, 4].map((index) => margin + index * step)\n+  return { card, step, slots, margin }\n+}\n+\n+describe('the row of five on a phone', () => {\n+  it('gives a 390 phone the design’s 62 a card, eight apart', () => {\n+    // 342 between the 24 margins, which is 5×62 + 4×8.\n+    expect(rowOf(342, 8)).toEqual({ card: 62, step: 70 })\n+  })\n+\n+  it('keeps the two margins equal and the air at eight on a 360 phone', () => {\n+    const { card, step, slots, margin } = rowOn(360)\n+    expect(card).toBeCloseTo(56.74, 2)\n+    expect(step - card).toBeCloseTo(8, 6)\n+    expect(slots.map((at) => +at.toFixed(2))).toEqual([22.15, 86.89, 151.63, 216.37, 281.11])\n+    // The last card ends where the right margin begins.\n+    expect(slots[4] + card).toBeCloseTo(360 - margin, 6)\n+  })\n+\n+  it('keeps the air at eight on a 428 phone as well', () => {\n+    const { card, step, slots, margin } = rowOn(428)\n+    expect(card).toBeCloseTo(68.66, 2)\n+    expect(step - card).toBeCloseTo(8, 6)\n+    expect(slots[4] + card).toBeCloseTo(428 - margin, 6)\n+    // Pinned at the design's 62 and placed by a share of the screen, a 428 phone\n+    // spaced the five 14.8 apart and left 32.4 on the right against 26.3 left.\n+  })\n+})\ndiff --git a/src/ui/Board.tsx b/src/ui/Board.tsx\nindex 59eef3e..64dec9c 100644\n--- a/src/ui/Board.tsx\n+++ b/src/ui/Board.tsx\n@@ -3,47 +3,49 @@ import { CARD_RATIO, SLOTS, USED_LIFT } from '../dealerBoard'\n import type { Card } from '../game'\n import { CardFace } from './Card'\n \n+/**\n+ * The row of five in the room it is given: the card's width, and the distance\n+ * from one slot's left edge to the next (designs/142 §1). The room is what the\n+ * two margins leave, so the card is what the four gaps leave of that, split five\n+ * ways — a 390 phone gives 62, a 360 one 56.7.\n+ */\n+export function rowOf(room: number, gap: number): { card: number; step: number } {\n+  const card = (room - gap * (SLOTS - 1)) / SLOTS\n+  return { card, step: card + gap }\n+}\n+\n /**\n  * The board, drawn one way everywhere it appears: five slots from the first\n  * street, so the row never moves as the cards come, and the cards a hand used\n- * standing out of it. The dealer's landscape screen and a player's phone place\n- * the same row on different boxes — a design px is a share of one and of the\n- * other — so each hands in its own measure and nothing else differs.\n+ * standing out of it.\n  *\n- * The row is placed by its first slot: the width and the gap belong to the\n- * board, not to the screen, so a board on either box is spaced the same.\n+ * A design px is a share of the box it is drawn on — the dealer's landscape one,\n+ * a phone's screen — and those boxes have no common scale, so each screen places\n+ * the row itself. Position and width have to come from one measure: placed by a\n+ * share of the screen and sized in px, a row's air collapses as it narrows.\n  */\n export function Board({\n   cards,\n   used = [],\n   width,\n-  gap,\n-  left,\n   top,\n-  unit,\n+  place,\n }: {\n   /** The board as far as it has been opened; the slots after it are dashed. */\n   cards: readonly Card[]\n   /** The slots a hand used, as indices into `cards`; those stand out of the row. */\n   used?: readonly number[]\n+  /** The width of one card, in the measure `place` places it in. */\n   width: number\n-  /** The clear space between two cards. */\n-  gap: number\n-  /** The first slot's inset from the left edge, in the screen's own design px. */\n-  left: number\n   top: string\n-  /** How this screen measures a horizontal design px: `x` on a phone, the dealer's `bx`. */\n-  unit: (px: number) => string\n+  /** The left edge of the slot `index` from the left, as the screen measures it. */\n+  place: (index: number) => string\n }) {\n   return (\n     <>\n       {Array.from({ length: SLOTS }, (_, index) => {\n         const card = cards[index]\n-        const place: CSSProperties = {\n-          position: 'absolute',\n-          left: unit(left + index * (width + gap)),\n-          top,\n-        }\n+        const at: CSSProperties = { position: 'absolute', left: place(index), top }\n         if (card === undefined) {\n           // The slot a card will take: the card's own box, dashed, so the row is\n           // the same height before the flop as after the river.\n@@ -51,7 +53,7 @@ export function Board({\n             <div\n               key={index}\n               style={{\n-                ...place,\n+                ...at,\n                 width,\n                 height: width * CARD_RATIO,\n                 borderRadius: width * 0.11,\n@@ -64,7 +66,7 @@ export function Board({\n           <div\n             key={index}\n             style={{\n-              ...place,\n+              ...at,\n               transform: used.includes(index) ? `translateY(-${USED_LIFT}px)` : undefined,\n             }}\n           >\n```",
       "atoma_metadata": {
         "author": "github",
-        "created_at": "2026-12-12T10:46:11Z",
+        "created_at": "2026-12-12T10:52:46Z",
         "event_type": "pr_diff",
         "id": "pr-192-diff",
         "layer": "github-context",
@@ -1894,6 +1894,10 @@
     {
       "role": "assistant",
       "content": "**PR #192 は欠陥なしと判断し、`main` にマージしました。** ポット帯と、幅を測って置くボードの行が入り、#144 の受け入れ基準（ディーラーなしでボードがアクション行とベット・スタックのあいだに出る・ディーラーありは従来どおり・モード選択がサーバーに届く）は満たされています。ポットは designs/142 §4 のとおり、ラベル y300・値 y332・カード y346 の基線に `.cap` のトリムを効かせた位置で、ベット・スタックの帯（基線 y262）とも、下のアクション行とも重なりません。\n\nマージを止めないが、本文の主張より狭い範囲しか直っていない点が一つあります。ボードの行を幅に合わせて分ける規則は、プレイヤーの卓の帯（`src/screens/Table.tsx:377`）にだけ入っていて、ショーダウン画面の行（`src/screens/Showdown.tsx:176`）は `x()` で位置を、62px 固定で幅を置く以前のままです。そのため 375px 幅の端末では、同じ端末の同じゲームで卓の札が幅 59.4・間隔 8、ショーダウンの札が幅 62・間隔 5.3 になり、右端は版面から 2.4px はみ出します。320px では札どうしが 4.6px 重なります。直すなら、卓がやっているのと同じく帯の幅を測って `rowOf` に渡す形になります。\n\nディーラー画面の `bx()` と 118px 固定幅の混在は、この差分の前後で式が同一であることを確かめました（`src/screens/Dealer.tsx:230`）。今回の変更で悪化していないので、別 issue という整理で妥当です。\n\n決めてほしいことが一つあります。作成画面の既定は「ディーラーなし」です（`src/screens/Create.tsx:60`）。designs/142 §5 は既定を「ディーラー端末を使う」とし、「なし」を既定にするかは製品の判断として決め切っていません。いまの挙動を変えない側に倒すなら、`initial = 'dealerless'` を `'dealer'` にする一行です。私はこの PR の範囲外として触っていません。\n\n確かめられなかったことが二つあります。描画は測っておらず、上の寸法は designs/142 §4 の基線と `.cap` のトリムから計算した値が実装と一致することを確かめたものです。短い画面（320×548 でポット値とカードのあいだが 1.8px）と実機は、報告のとおり未確認のままです。テストは私の run に shell がなく実行できていないので、head `7187766` の `atomaton-check` が success であること（secrets・typecheck・test・build を通すジョブ）と、6ファイルを読んだ結果で判断しました。\n\n<details><summary>読んだ範囲と、消えたものの利用者</summary>\n\n差分は6ファイルです。`Board` から `gap`・`left`・`unit` を外して `place` に替える API 変更で、呼び出しは `Dealer.tsx:226`・`Showdown.tsx:171`・`Table.tsx:373` の3箇所だけでした（`grep` で確認）。すべて更新され、`Board.test.ts` も追従しています。`rowOf` の利用者は `Board.tsx` と `Board.test.ts` だけです。\n\n「ボード」ラベルを消したのは designs/142 §4 の指定どおりで、`Table.test.ts` が不在を固定しています。ポットは `formatAmount(state.pot)` で、`state.pot` は `viewFor` が全席に `middleOf(game)` として渡しています（`game/engine.ts:724`）。資格情報、新しい経路、外部入力がシェルやクエリに届く変更はありません。`.github/` と生成物には触れていません。\n\n</details>",
+      "atoma_metadata": {
+        "agent": "reviewer",
+        "github_comment_id": 7650257898
+      },
       "provider_items": [
         {
           "content": [
@@ -1908,9 +1912,395 @@
           "type": "reasoning"
         }
       ],
+      "finish_reason": "stop"
+    },
+    {
+      "role": "user",
+      "content": "\nAtomaton: the pull request for this issue merged. Decide whether what merged satisfies what this issue asked for. Say which acceptance criteria are met and which are not; conclude the issue when they are met, and carry on with the work when they are not.\n",
+      "atoma_metadata": {
+        "author": "github-actions[bot]",
+        "created_at": "2026-12-12T10:51:43Z",
+        "event_type": "issue_comment",
+        "id": 7650252103,
+        "layer": "github-context",
+        "source": "github"
+      }
+    },
+    {
+      "role": "user",
+      "content": "<details><summary>Report</summary>\n\n**Sub-issue #193**\n\nPR #194 が親ブランチ `atomaton/issue-142` にマージ済みで、#193 の受け入れ基準は3つとも満たされています。マージ後の HEAD（`atomaton/issue-142` = `cd2a6d3`）のファイルは、検証したものと同一の中身です（`src/ui/Board.tsx` = `f4abdce`、`src/screens/Showdown.tsx` = `69974c5`、`src/ui/Board.test.ts` = `933cc87` で、PR の diff が示す blob と一致）。ショーダウンの行は卓の帯と同じ寸法になり、360/375/390/428 のどれでも左右余白が等しく、隙間はちょうど 8、5枚目の右端は右余白の位置に一致します。390 では design どおり 62・8 のままです。\n\nコードの当たりは `src/screens/Showdown.tsx:177` の帯（左右とも `x(24)`）と `src/screens/Showdown.tsx:190` の位置（`index * row.step` の px）、幅は `row.card`、そして行の計算は卓と同じ `src/ui/Board.tsx:34` の `useBoardRow` → `src/ui/Board.tsx:12` の `rowOf` です。Table 側は `src/screens/Table.tsx:101` で同じ関数を呼ぶだけになり、寸法が二度書かれないので、また食い違うことはありません。`Dealer.tsx` の `bx()` と 118px はスコープ外のまま触れていません。\n\n確かめられなかったことが二つあります。ひとつ、実機やブラウザでの描画は見ていません。この環境に DOM もブラウザもなく、下の寸法は CSS の解決（`src/app.css:112` の `.screen` は `position: relative` / `width: 100%` で padding も border もないので、`left`/`right: x(24)` は画面幅の 24/390）と `rowOf` の式から計算した値です。issue のクローズ条件が言う「観測」を、塗られた画面としてではなくマージ後の式とマークアップとして済ませています。もうひとつ、`typecheck`・`テスト`・`build` は同じ中身に対してマージ前に実行して通しており（`npm run typecheck` 無出力、`npm test` 49ファイル418件、`npm run build` 成功）、レビューの run も CI `atomaton-check` の success を報告していますが、この run のチェックアウトは既定ブランチ `main`（`b9e3711`）で親ブランチを含んでおらず `git fetch` は shell guard に拒まれたため、親ブランチ上でテストを走らせ直してはいません。\n\n次にすることはありません。#142 側で集約してください。\n\n<details><summary>4つの幅での寸法（マージ後の式から計算）</summary>\n\n| 画面幅 | 左右余白 | 室 | 札の幅 | 隙間 | 5枚目の右端 | 右余白 |\n| --- | --- | --- | --- | --- | --- | --- |\n| 360 | 22.15 | 315.69 | 56.74 | 8 | 337.85 | 22.15 |\n| 375 | 23.08 | 328.85 | 59.37 | 8 | 351.92 | 23.08 |\n| 390 | 24 | 342 | 62 | 8 | 366 | 24 |\n| 428 | 26.34 | 375.32 | 68.66 | 8 | 401.66 | 26.34 |\n\n</details>\n\nLinked pull requests:\n- #194 Size the showdown's board row from its band, as the table does (done)\n\n</details>",
+      "atoma_metadata": {
+        "author": "github-actions[bot]",
+        "created_at": "2026-12-12T11:04:40Z",
+        "event_type": "issue_comment",
+        "id": 7650425229,
+        "layer": "github-context",
+        "source": "github"
+      }
+    },
+    {
+      "role": "user",
+      "content": "Atomaton: All sub-tasks completed (last: #193). Re-invoking the parent's agent for aggregation.\n",
+      "atoma_metadata": {
+        "author": "github-actions[bot]",
+        "created_at": "2026-12-12T11:04:42Z",
+        "event_type": "issue_comment",
+        "id": 7650425715,
+        "layer": "github-context",
+        "source": "github"
+      }
+    },
+    {
+      "role": "user",
+      "content": "PR #195: ショーダウンのボード行を卓の帯と同じ寸法に揃える\n**Linked Issue:** #142\n\n/reviewer\n\nPart of #142\nPart of #142\n\n#193 の修正(PR #194)が `atomaton/issue-142` にマージ済みで、この PR はその枝を main へ運びます。\n\nショーダウン画面のボード行を、卓の帯と同じく帯の幅を実測して `rowOf` に渡す形に揃えました。同じ端末・同じゲームで卓とショーダウンが同じ寸法になり、360/375/390/428 のどれでも左右余白が等しく、隙間は 8、5枚目は画面内。寸法の計算は `src/ui/Board.tsx` の `useBoardRow` に一箇所に集まり、卓とショーダウンの二度書きはなくなりました。\n\n`atomaton/issue-142` の頭 `cd2a6d3` で typecheck・418件のテスト・build が通ることをこの run の木で確認済みです。\n\n確かめられていないこと: 実機やブラウザでの描画はまだです(#194 の報告と同じ)。寸法はマージ後の式とマークアップから計算したものです。短い画面(320×548 でポット値とカードのあいだが 1.8px)の余裕の作り方は、設計に規則がないため決めていない話として残ります。\n---\n_Opened by [`atomaton`](https://github.com/yuma-seno/palm/actions/runs/48966597853)_\n",
+      "atoma_metadata": {
+        "author": "github-actions[bot]",
+        "created_at": "2026-12-12T11:07:55Z",
+        "event_type": "pr_opened",
+        "id": "pr-195",
+        "layer": "github-context",
+        "source": "github"
+      }
+    },
+    {
+      "role": "user",
+      "content": "```diff\ndiff --git a/src/screens/Showdown.test.ts b/src/screens/Showdown.test.ts\nindex b01d291..bfdc062 100644\n--- a/src/screens/Showdown.test.ts\n+++ b/src/screens/Showdown.test.ts\n@@ -96,4 +96,23 @@ describe('the showdown board', () => {\n   it('points at nothing when the pot was won without a hand being read', () => {\n     expect(lifted(render({ ...read, handName: null }))).toBe(0)\n   })\n+\n+  it('draws the row in the room between its margins, as the table’s band does', () => {\n+    // Five slots of one measure, from the band the screen measures, so the two\n+    // screens agree whatever the phone: the cards a 390 width gives are 62 and\n+    // 70 (Board.test.ts measures the row at 360, 375 and 428 too). Drawn at a\n+    // fixed 62 from a position that scaled with the screen, the row left the\n+    // right margin short of the left on a 375 phone and the cards overlapped on\n+    // a 320 one.\n+    const markup = render(read)\n+    // The measure: the screen less its two margins, and nothing else.\n+    expect(markup).toContain('left:calc(100% / 390 * 24);right:calc(100% / 390 * 24);top:0;height:0')\n+    // The row: from the left margin, 70 of card and air in px. The last slot\n+    // ends where the right margin begins — 24 + 4×70 + 62 = 366.\n+    for (const at of [0, 70, 140, 210, 280]) {\n+      expect(markup).toContain(`left:calc(calc(100% / 390 * 24) + ${at}px)`)\n+    }\n+    expect(markup.match(/<svg width=\"62\"/g)).toHaveLength(5)\n+    expect(markup).not.toContain('left:calc(100% / 390 * 304)')\n+  })\n })\ndiff --git a/src/screens/Showdown.tsx b/src/screens/Showdown.tsx\nindex 059776f..69974c5 100644\n--- a/src/screens/Showdown.tsx\n+++ b/src/screens/Showdown.tsx\n@@ -1,7 +1,7 @@\n import { motion } from 'motion/react'\n import { usedOnBoard } from '../dealerBoard'\n import { CardRow } from '../table/Cards'\n-import { Board } from '../ui/Board'\n+import { Board, useBoardRow } from '../ui/Board'\n import { LeaveConfirm } from '../ui/LeaveConfirm'\n import { LiveEdge } from '../ui/LiveEdge'\n import { Pill } from '../ui/Pill'\n@@ -10,9 +10,13 @@ import { dealerMove, type DealerAction } from '../dealerMove'\n import { formatAmount, formatSigned, MIN_PLAYERS, type TableState } from '../game'\n \n /**\n- * The board band (designs/142): five 62px cards, 8 apart, from the 24 margin —\n- * the whole width of the screen between the same margins, and no label, since\n- * there is one board on this screen and nothing to tell it from.\n+ * The board band (designs/142): five slots eight apart from the 24 margin — the\n+ * whole width of the screen between the same margins, and no label, since there\n+ * is one board on this screen and nothing to tell it from.\n+ *\n+ * The 62 is the width a 390 phone gives a card, which is the frame the design is\n+ * drawn in; the band is measured before the row is placed, so it is also what\n+ * stands in for that measure until the first paint.\n  */\n const BOARD = { left: 24, width: 62, gap: 8, top: 306 }\n \n@@ -71,6 +75,10 @@ export function Showdown({\n   // showdown it read, so a pot won by folds — a board and no 役 — has nothing on\n   // the board to point at.\n   const used = state.handName === null ? [] : usedOnBoard(state.holeCards, state.community)\n+  // The same row the table's band draws, measured from the same width: a 62 card\n+  // placed by a share of the screen left the last one past the right margin on a\n+  // 375 phone and the cards overlapping on a 320 one.\n+  const { band, row } = useBoardRow(BOARD)\n   return (\n     <div className=\"screen\">\n       <LiveEdge on={move !== null} />\n@@ -166,14 +174,20 @@ export function Showdown({\n         スタック {formatAmount(state.stack)}\n       </div>\n \n+      {/* The room the row has to share: the screen less its two margins. */}\n+      <div\n+        ref={band}\n+        style={{ position: 'absolute', left: x(BOARD.left), right: x(BOARD.left), top: 0, height: 0 }}\n+      />\n+\n       {/* The board the hand was read on: the same row a player's phone draws on\n           the table, and the cards of it this hand took standing out of it. */}\n       <Board\n         cards={state.community}\n         used={used}\n-        width={BOARD.width}\n+        width={row.card}\n         top={y(BOARD.top)}\n-        place={(index) => x(BOARD.left + index * (BOARD.width + BOARD.gap))}\n+        place={(index) => `calc(${x(BOARD.left)} + ${index * row.step}px)`}\n       />\n \n       <div\ndiff --git a/src/screens/Table.tsx b/src/screens/Table.tsx\nindex 7dff0c1..a222dbb 100644\n--- a/src/screens/Table.tsx\n+++ b/src/screens/Table.tsx\n@@ -1,4 +1,4 @@\n-import { useLayoutEffect, useRef, useState } from 'react'\n+import { useState } from 'react'\n import type { CSSProperties } from 'react'\n import { Hand } from '../table/Hand'\n import { Numbers } from '../table/Numbers'\n@@ -8,7 +8,7 @@ import { AwayButton } from '../table/AwayButton'\n import { MoveSheet } from '../table/MoveSheet'\n import { SeatChip } from '../table/SeatChip'\n import { blindStyle, timings } from '../table/motion'\n-import { Board, rowOf } from '../ui/Board'\n+import { Board, useBoardRow } from '../ui/Board'\n import { LiveEdge } from '../ui/LiveEdge'\n import { Pill } from '../ui/Pill'\n import { x, y } from '../ui/design'\n@@ -97,25 +97,9 @@ export function Table({\n   const move = dealerMove(state.dealer, state.phase)\n   const folded = state.actionResult?.action === 'fold'\n   // The five cards share the room between the margins rather than each keeping\n-  // the design's 62: that is what a 390 phone gives them, and a 360 one has 56.7\n-  // for each (designs/142 §1). Placing them through x() would scale the\n-  // positions with the screen while the width stayed px, so the air between two\n-  // cards would close to 3px at 360 and the row would leave the right margin\n-  // short of the left — which is why the row is placed in px from the measure.\n-  // The band is watched rather than read once, because a turned phone would\n-  // otherwise keep a width that no longer fits.\n-  const band = useRef<HTMLDivElement>(null)\n-  const [room, setRoom] = useState<number | null>(null)\n-  useLayoutEffect(() => {\n-    const element = band.current\n-    if (element === null) return\n-    const read = () => setRoom(element.getBoundingClientRect().width)\n-    read()\n-    const watcher = new ResizeObserver(read)\n-    watcher.observe(element)\n-    return () => watcher.disconnect()\n-  }, [])\n-  const row = room === null ? { card: BOARD.width, step: BOARD.width + BOARD.gap } : rowOf(room, BOARD.gap)\n+  // the design's 62 (designs/142 §1), and the band is watched rather than read\n+  // once, so a turned phone does not keep a width that no longer fits.\n+  const { band, row } = useBoardRow(BOARD)\n   // The blind this seat posted comes forward in the design's 240ms beat, and the\n   // ante is not part of it: the number is the bet the room sent (palm-motion).\n   const still = usePrefersReducedMotion()\ndiff --git a/src/ui/Board.test.ts b/src/ui/Board.test.ts\nindex 10c32cb..933cc87 100644\n--- a/src/ui/Board.test.ts\n+++ b/src/ui/Board.test.ts\n@@ -63,6 +63,17 @@ describe('the row of five on a phone', () => {\n     expect(slots[4] + card).toBeCloseTo(360 - margin, 6)\n   })\n \n+  it('keeps the two margins equal and the air at eight on a 375 phone', () => {\n+    // The width the showdown drew its board at until it took this measure: a 62\n+    // card placed by a share of the screen put the last one 2.4px past the right\n+    // margin, and two of them 4.6px into each other at 320.\n+    const { card, step, slots, margin } = rowOn(375)\n+    expect(card).toBeCloseTo(59.37, 2)\n+    expect(step - card).toBeCloseTo(8, 6)\n+    expect(slots[4] + card).toBeCloseTo(375 - margin, 6)\n+    expect((375 / DESIGN_W) * 304 + 62).toBeGreaterThan(375 - margin)\n+  })\n+\n   it('keeps the air at eight on a 428 phone as well', () => {\n     const { card, step, slots, margin } = rowOn(428)\n     expect(card).toBeCloseTo(68.66, 2)\ndiff --git a/src/ui/Board.tsx b/src/ui/Board.tsx\nindex 64dec9c..f4abdce 100644\n--- a/src/ui/Board.tsx\n+++ b/src/ui/Board.tsx\n@@ -1,4 +1,5 @@\n-import type { CSSProperties } from 'react'\n+import { useLayoutEffect, useRef, useState } from 'react'\n+import type { CSSProperties, RefObject } from 'react'\n import { CARD_RATIO, SLOTS, USED_LIFT } from '../dealerBoard'\n import type { Card } from '../game'\n import { CardFace } from './Card'\n@@ -14,6 +15,43 @@ export function rowOf(room: number, gap: number): { card: number; step: number }\n   return { card, step: card + gap }\n }\n \n+/**\n+ * The row of five in the room its band leaves, and the empty box to hang that\n+ * band on: the screen between its two margins, at the top, with no height of its\n+ * own.\n+ *\n+ * The band is watched rather than read once, because a turned phone would\n+ * otherwise keep a width that no longer fits. Until the first paint the design's\n+ * own width and gap stand in for it.\n+ *\n+ * The five cards share the room between the margins rather than each keeping\n+ * the design's 62: that is what a 390 phone gives them, and a 360 one has 56.7\n+ * for each (designs/142 §1). A screen that placed them by a share of the screen\n+ * and sized them in px would close the air between two cards to 3px at 360 and\n+ * leave the right margin short of the left — which is why the caller places the\n+ * row in px from this measure rather than through `x()`.\n+ */\n+export function useBoardRow(design: { width: number; gap: number }): {\n+  band: RefObject<HTMLDivElement | null>\n+  row: { card: number; step: number }\n+} {\n+  const band = useRef<HTMLDivElement>(null)\n+  const [room, setRoom] = useState<number | null>(null)\n+  useLayoutEffect(() => {\n+    const element = band.current\n+    if (element === null) return\n+    const read = () => setRoom(element.getBoundingClientRect().width)\n+    read()\n+    const watcher = new ResizeObserver(read)\n+    watcher.observe(element)\n+    return () => watcher.disconnect()\n+  }, [])\n+  return {\n+    band,\n+    row: room === null ? { card: design.width, step: design.width + design.gap } : rowOf(room, design.gap),\n+  }\n+}\n+\n /**\n  * The board, drawn one way everywhere it appears: five slots from the first\n  * street, so the row never moves as the cards come, and the cards a hand used\n```",
+      "atoma_metadata": {
+        "author": "github",
+        "created_at": "2026-12-12T11:07:59Z",
+        "event_type": "pr_diff",
+        "id": "pr-195-diff",
+        "layer": "github-context",
+        "sha": "cd2a6d3b",
+        "source": "github"
+      }
+    },
+    {
+      "role": "user",
+      "content": "The people you may call in your closing message: @yuma-seno. @yuma-seno is the one this work belongs to.\n\nA closing message calls at most one thing: one agent, as a line holding nothing but `/name`; or one of those people, as a single `@login`; or nobody, and the machinery tells the person this work belongs to. A mention of one of them is a call — write one only when you are handing the work to them. Two calls, an agent and a person or two of either, are refused: the message is posted with its mentions left as text, nothing in it is started, and the machinery makes the call itself."
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "chatcmpl-tool-8873a9b75a763fdf",
+          "type": "function",
+          "function": {
+            "name": "read",
+            "arguments": "{\"path\": \".git/HEAD\"}"
+          }
+        },
+        {
+          "id": "chatcmpl-tool-9d3db515d0541931",
+          "type": "function",
+          "function": {
+            "name": "get_pr_diff",
+            "arguments": "{\"pull_number\": 195}"
+          }
+        },
+        {
+          "id": "chatcmpl-tool-b9a69afcdd80e0bf",
+          "type": "function",
+          "function": {
+            "name": "get_pr_reviews",
+            "arguments": "{\"pull_number\": 195}"
+          }
+        },
+        {
+          "id": "chatcmpl-tool-98922275fe739eea",
+          "type": "function",
+          "function": {
+            "name": "get_issue_comments",
+            "arguments": "{\"issue_number\": 195}"
+          }
+        },
+        {
+          "id": "chatcmpl-tool-83e74421ecb6d587",
+          "type": "function",
+          "function": {
+            "name": "get_branch",
+            "arguments": "{\"branch\": \"atomaton/issue-142\"}"
+          }
+        }
+      ],
+      "provider_items": [
+        {
+          "content": [
+            {
+              "text": "Now PR #195: carries `atomaton/issue-142` → main again. This is the fix I asked for (Showdown row measured). Diff is 5 files.\n\nLet me review it.\n\nKey points:\n1. `useBoardRow` extracted into `Board.tsx` — a hook. Both Table and Showdown use it.\n2. Showdown now measures a band div and places the row in px from the measure.\n3. Tests updated.\n\nConcerns:\n- **Hooks rules**: `useBoardRow` in `Showdown` is called unconditionally at the top ✓. In `Table` also unconditionally ✓.\n- **`useLayoutEffect` in a component rendered via renderToStaticMarkup**: no effect; `row` falls back to design 62/70. Test expectations match.\n- **Showdown's band div** is rendered unconditionally (even for a dealer room at showdown). Fine — 0 height.\n- **Table's band div** is only rendered when `!state.hasDealer`; `useBoardRow` is called unconditionally at the top before the conditional. When `hasDealer` is true, the band ref is null → the effect returns early → row = design defaults → unused. ✓ (Same as before.)\n- **Board.tsx now imports React hooks** — Board is a UI component module; fine.\n- **`RefObject<HTMLDivElement | null>`** — React 19 typing. ✓\n\nOne thing to check: the **Table** previously had its own `band` div with the same style. Now `Table.tsx` renders `ref={band}` — is the band div still rendered in Table? The diff only removes the hook code; the JSX with `ref={band}` remains (line 335-338 in the previous read). ✓\n\nPotential issue: **`useBoardRow(BOARD)` where BOARD includes `top`, `left`, `potLabel`... but the hook only reads `width` and `gap`**. Type is `{width: number; gap: number}` — passing a wider object is fine (structural typing allows extra properties when not a fresh object literal). ✓\n\n- **Showdown's `BOARD` object** includes `width: 62, gap: 8` ✓.\n\nNow, is there a regression? The Showdown's board previously had `top: y(306)` and now still. The band div added before the Board. ✓\n\nTest: `expect(markup).toContain('left:calc(100% / 390 * 24);right:calc(100% / 390 * 24);top:0;height:0')` — the band div's style order in Showdown is `position:absolute;left;right;top;height` — React serializes in insertion order: position, left, right, top, height. The assertion checks the substring starting at `left:` → `left:...;right:...;top:0;height:0` ✓.\n\n`expect(markup.match(/<svg width=\"62\"/g)).toHaveLength(5)` — 5 card faces at 62 each; community has 5 cards ✓. But wait, the `CardRow` for hole cards also renders svgs with width 148 — not 62 ✓.\n\nNow, `Board.test.ts` adds a 375 case. ✓\n\n**Is `useBoardRow` exported from `Board.tsx` and used by `Table.tsx` — does Table still render the band div?** Let me verify in the worktree (I'm on the PR head presumably) — actually the worktree might be on `main` now, since the last run's report said the checkout was main (b9e3711). Let me check .git/HEAD. This matters: I should read the PR head state, not main. The diff is authoritative anyway. But for checking callers etc., let me check HEAD.\n\nLet me check .git/HEAD and then read the relevant files at head if it's the branch.\n\nAlso check: are there other users of `rowOf` / `useBoardRow`? Dealer still uses its own place (out of scope).\n\nMandatory checks:\n- Removed: Table's inline hook code (moved). `rowOf` still exported (used in Board.test and by the hook). `useBoardRow` new.\n- No agent/tools changes, no generated output, no workflow, no security-relevant lines (DOM measurement only).\n\nPotential real defect to consider: **`useLayoutEffect` returns a cleanup that disconnects the observer; on unmount fine.**\n\n**A subtle one**: `useBoardRow` is called in `Table` before the early return? Table has no early return. ✓\n\n**Another subtle one**: In `Showdown`, the band div is placed *after* the stack line but *before* the Board; other absolutely positioned elements (the hand CardRow at y400, the next-hand line at y648) are unaffected. The band has height 0 at top 0. Does it overlap anything? It's position absolute at top 0, height 0, no background, no pointer events... it's a `div` with no content — but it's an element with width and 0 height; it won't capture pointer events meaningfully (0 height). ✓ It has no `pointer-events: none` but with height 0 there's nothing to hit.\n\nHmm — one thing: the band div is at `top: 0` and spans the width between margins with height 0. Fine.\n\n**Does the Showdown's band interfere with the `復席` button at top right or the room code row?** No (0 height, no background).\n\nSo the PR is a clean refactor + fix. CI? Let me check the head commit's check runs and merge readiness.\n\nLet me first get the branch head and check runs, and read the current Showdown/Table/Board files if the worktree is at the branch.\n\nAlso, review rounds on #195: none yet (need to check comments/reviews).\n\nLet me batch: .git/HEAD read, get_pr(195) diff (already have), get_pr_reviews(195), get_issue_comments(195), get_branch.\n\nActually the diff is in the prompt. Let me verify it's not truncated — it ends with the Board.tsx hook hunk, which looks complete (ends with the `Board` function start). Actually the diff ends mid-file at the `export function Board({` doc — is that the end? The last hunk shows `@@` context ending at the doc comment. Possibly truncated by the prompt at 30000 chars? The prompt doesn't say truncated. The diff shows 5 files; the Board.tsx hunk ends after the hook with the existing Board doc — a clean hunk end. Likely complete. But let me confirm with get_pr_diff summary (files_changed/truncated).\n\nLet me do the batch.",
+              "type": "reasoning_text"
+            }
+          ],
+          "id": "rs_0a0f4cf2-e2de-4a4a-8ef1-ae0217babe5f",
+          "status": "completed",
+          "summary": [],
+          "type": "reasoning"
+        }
+      ],
+      "finish_reason": "stop"
+    },
+    {
+      "role": "tool",
+      "content": ".git/HEAD lines 1-1 of 1\n\n1\tref: refs/heads/atomaton/issue-142",
+      "tool_call_id": "chatcmpl-tool-8873a9b75a763fdf"
+    },
+    {
+      "role": "tool",
+      "content": "{\"saved_to\":\"/tmp/atomaton-workspace/pr-diffs/yuma-seno-palm-pr-195.diff\",\"files_changed\":5,\"insertions\":94,\"deletions\":28,\"truncated\":false,\"dropped\":0}",
+      "tool_call_id": "chatcmpl-tool-9d3db515d0541931"
+    },
+    {
+      "role": "tool",
+      "content": "{\"total\":0,\"omitted\":0,\"reviews\":[]}",
+      "tool_call_id": "chatcmpl-tool-b9a69afcdd80e0bf"
+    },
+    {
+      "role": "tool",
+      "content": "{\"issue\":{\"number\":195,\"kind\":\"pull_request\",\"title\":\"ショーダウンのボード行を卓の帯と同じ寸法に揃える\",\"state\":\"OPEN\",\"total_comments\":2,\"children\":[],\"pull_requests\":[]},\"showing\":\"all 2 comment(s)\",\"comments\":[{\"id\":\"IC_kwDOWKToKc8AAAAByADorw\",\"author\":{\"login\":\"github-actions\"},\"authorAssociation\":\"CONTRIBUTOR\",\"body\":\"Atomaton: CI is running on this pull request; the result routes what happens next.\",\"createdAt\":\"2026-12-12T11:07:59Z\",\"includesCreatedEdit\":false,\"isMinimized\":false,\"minimizedReason\":null,\"url\":\"https://github.com/yuma-seno/palm/pull/195#issuecomment-7650470063\",\"viewerDidAuthor\":true,\"index\":1},{\"id\":\"IC_kwDOWKToKc8AAAAByAGkvQ\",\"author\":{\"login\":\"github-actions\"},\"authorAssociation\":\"CONTRIBUTOR\",\"body\":\"Atomaton: `reviewer` starting on this pull request.\\n\",\"createdAt\":\"2026-12-12T11:11:33Z\",\"includesCreatedEdit\":true,\"isMinimized\":false,\"minimizedReason\":null,\"url\":\"https://github.com/yuma-seno/palm/pull/195#issuecomment-7650518205\",\"viewerDidAuthor\":true,\"index\":2}]}",
+      "tool_call_id": "chatcmpl-tool-98922275fe739eea"
+    },
+    {
+      "role": "tool",
+      "content": "{\"branch\":\"atomaton/issue-142\",\"exists\":true,\"sha\":\"cd2a6d3bbaf24e1d8011bab36ebbb4203ea75966\",\"protected\":false}",
+      "tool_call_id": "chatcmpl-tool-83e74421ecb6d587"
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "chatcmpl-tool-9427d56266a66a20",
+          "type": "function",
+          "function": {
+            "name": "read",
+            "arguments": "{\"path\": \"src/ui/Board.tsx\"}"
+          }
+        },
+        {
+          "id": "chatcmpl-tool-8e300be51fcd86a5",
+          "type": "function",
+          "function": {
+            "name": "get_check_runs",
+            "arguments": "{\"ref\": \"cd2a6d3bbaf24e1d8011bab36ebbb4203ea75966\"}"
+          }
+        }
+      ],
+      "provider_items": [
+        {
+          "content": [
+            {
+              "text": "Worktree is on `atomaton/issue-142` at cd2a6d3 — the PR head. Good, I can read files directly.\n\nLet me read the final state of `src/ui/Board.tsx`, `src/screens/Showdown.tsx` (relevant parts), and `src/screens/Table.tsx` (the band JSX) to verify the integration.\n\nAlso check CI on cd2a6d3.",
+              "type": "reasoning_text"
+            }
+          ],
+          "id": "rs_7c5cb15d-4019-4016-a441-051f18b7864b",
+          "status": "completed",
+          "summary": [],
+          "type": "reasoning"
+        }
+      ],
+      "finish_reason": "stop"
+    },
+    {
+      "role": "tool",
+      "content": "src/ui/Board.tsx lines 1-117 of 117\n\n1\timport { useLayoutEffect, useRef, useState } from 'react'\n2\timport type { CSSProperties, RefObject } from 'react'\n3\timport { CARD_RATIO, SLOTS, USED_LIFT } from '../dealerBoard'\n4\timport type { Card } from '../game'\n5\timport { CardFace } from './Card'\n6\t\n7\t/**\n8\t * The row of five in the room it is given: the card's width, and the distance\n9\t * from one slot's left edge to the next (designs/142 §1). The room is what the\n10\t * two margins leave, so the card is what the four gaps leave of that, split five\n11\t * ways — a 390 phone gives 62, a 360 one 56.7.\n12\t */\n13\texport function rowOf(room: number, gap: number): { card: number; step: number } {\n14\t  const card = (room - gap * (SLOTS - 1)) / SLOTS\n15\t  return { card, step: card + gap }\n16\t}\n17\t\n18\t/**\n19\t * The row of five in the room its band leaves, and the empty box to hang that\n20\t * band on: the screen between its two margins, at the top, with no height of its\n21\t * own.\n22\t *\n23\t * The band is watched rather than read once, because a turned phone would\n24\t * otherwise keep a width that no longer fits. Until the first paint the design's\n25\t * own width and gap stand in for it.\n26\t *\n27\t * The five cards share the room between the margins rather than each keeping\n28\t * the design's 62: that is what a 390 phone gives them, and a 360 one has 56.7\n29\t * for each (designs/142 §1). A screen that placed them by a share of the screen\n30\t * and sized them in px would close the air between two cards to 3px at 360 and\n31\t * leave the right margin short of the left — which is why the caller places the\n32\t * row in px from this measure rather than through `x()`.\n33\t */\n34\texport function useBoardRow(design: { width: number; gap: number }): {\n35\t  band: RefObject<HTMLDivElement | null>\n36\t  row: { card: number; step: number }\n37\t} {\n38\t  const band = useRef<HTMLDivElement>(null)\n39\t  const [room, setRoom] = useState<number | null>(null)\n40\t  useLayoutEffect(() => {\n41\t    const element = band.current\n42\t    if (element === null) return\n43\t    const read = () => setRoom(element.getBoundingClientRect().width)\n44\t    read()\n45\t    const watcher = new ResizeObserver(read)\n46\t    watcher.observe(element)\n47\t    return () => watcher.disconnect()\n48\t  }, [])\n49\t  return {\n50\t    band,\n51\t    row: room === null ? { card: design.width, step: design.width + design.gap } : rowOf(room, design.gap),\n52\t  }\n53\t}\n54\t\n55\t/**\n56\t * The board, drawn one way everywhere it appears: five slots from the first\n57\t * street, so the row never moves as the cards come, and the cards a hand used\n58\t * standing out of it.\n59\t *\n60\t * A design px is a share of the box it is drawn on — the dealer's landscape one,\n61\t * a phone's screen — and those boxes have no common scale, so each screen places\n62\t * the row itself. Position and width have to come from one measure: placed by a\n63\t * share of the screen and sized in px, a row's air collapses as it narrows.\n64\t */\n65\texport function Board({\n66\t  cards,\n67\t  used = [],\n68\t  width,\n69\t  top,\n70\t  place,\n71\t}: {\n72\t  /** The board as far as it has been opened; the slots after it are dashed. */\n73\t  cards: readonly Card[]\n74\t  /** The slots a hand used, as indices into `cards`; those stand out of the row. */\n75\t  used?: readonly number[]\n76\t  /** The width of one card, in the measure `place` places it in. */\n77\t  width: number\n78\t  top: string\n79\t  /** The left edge of the slot `index` from the left, as the screen measures it. */\n80\t  place: (index: number) => string\n81\t}) {\n82\t  return (\n83\t    <>\n84\t      {Array.from({ length: SLOTS }, (_, index) => {\n85\t        const card = cards[index]\n86\t        const at: CSSProperties = { position: 'absolute', left: place(index), top }\n87\t        if (card === undefined) {\n88\t          // The slot a card will take: the card's own box, dashed, so the row is\n89\t          // the same height before the flop as after the river.\n90\t          return (\n91\t            <div\n92\t              key={index}\n93\t              style={{\n94\t                ...at,\n95\t                width,\n96\t                height: width * CARD_RATIO,\n97\t                borderRadius: width * 0.11,\n98\t                border: '1px dashed rgba(246, 244, 238, 0.16)',\n99\t              }}\n100\t            />\n101\t          )\n102\t        }\n103\t        return (\n104\t          <div\n105\t            key={index}\n106\t            style={{\n107\t              ...at,\n108\t              transform: used.includes(index) ? `translateY(-${USED_LIFT}px)` : undefined,\n109\t            }}\n110\t          >\n111\t            <CardFace rank={card.rank} suit={card.suit} width={width} />\n112\t          </div>\n113\t        )\n114\t      })}\n115\t    </>\n116\t  )\n117\t}",
+      "tool_call_id": "chatcmpl-tool-9427d56266a66a20"
+    },
+    {
+      "role": "tool",
+      "content": "[{\"name\":\"atomaton-check\",\"status\":\"completed\",\"conclusion\":\"success\",\"html_url\":\"https://github.com/yuma-seno/palm/runs/150609336843\"}]",
+      "tool_call_id": "chatcmpl-tool-8e300be51fcd86a5"
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "chatcmpl-tool-a2f7571d49d937f2",
+          "type": "function",
+          "function": {
+            "name": "read",
+            "arguments": "{\"path\": \"src/screens/Table.tsx:88-125\"}"
+          }
+        },
+        {
+          "id": "chatcmpl-tool-89be83f48080f2a7",
+          "type": "function",
+          "function": {
+            "name": "read",
+            "arguments": "{\"path\": \"src/screens/Table.tsx:325-350\"}"
+          }
+        },
+        {
+          "id": "chatcmpl-tool-832283a97b4930c5",
+          "type": "function",
+          "function": {
+            "name": "read",
+            "arguments": "{\"path\": \"src/screens/Showdown.tsx:70-100\"}"
+          }
+        }
+      ],
+      "provider_items": [
+        {
+          "content": [
+            {
+              "text": "CI green on head cd2a6d3.\n\nNow let me check the Showdown and Table integration at head, and whether `Table.tsx` still renders the band div with `ref={band}`.\n\nAlso, one potential defect I want to check: **`Board.tsx` now imports React hooks, and `Board` is used inside `Gallery`/screens — fine.\n\nAnother: **`useBoardRow` returns a new object every render** — fine.\n\n**A rules-of-hooks concern**: `useBoardRow` is called in Showdown before the return ✓ and in Table ✓. Both unconditional.\n\nLet me read Table.tsx around the band JSX and the hook call to confirm the ref is attached only inside the conditional and that the hook call is unconditional.\n\nAlso check that `Table` still imports `useState` (used elsewhere: held, raising, moving, odds) ✓ per the diff (`import { useState } from 'react'`).\n\nLet me read Table.tsx lines 90-130 and 325-345.",
+              "type": "reasoning_text"
+            }
+          ],
+          "id": "rs_3598a8c9-c119-4a5d-8821-caa3e5c16ebc",
+          "status": "completed",
+          "summary": [],
+          "type": "reasoning"
+        }
+      ],
+      "finish_reason": "stop"
+    },
+    {
+      "role": "tool",
+      "content": "src/screens/Table.tsx lines 88-125 of 475\n\n88\t  sheet?: boolean\n89\t}) {\n90\t  const [held, setHolding] = useState(false)\n91\t  const [raising, setRaising] = useState(openRaise === true)\n92\t  const [moving, setMoving] = useState(openSheet)\n93\t  const peeking = peek === true || held\n94\t  const [odds, setOdds] = useState<{ category: number; probability: number }[]>(() =>\n95\t    peek === true ? atLeastOdds(handOdds(state.holeCards, state.community)) : [],\n96\t  )\n97\t  const move = dealerMove(state.dealer, state.phase)\n98\t  const folded = state.actionResult?.action === 'fold'\n99\t  // The five cards share the room between the margins rather than each keeping\n100\t  // the design's 62 (designs/142 §1), and the band is watched rather than read\n101\t  // once, so a turned phone does not keep a width that no longer fits.\n102\t  const { band, row } = useBoardRow(BOARD)\n103\t  // The blind this seat posted comes forward in the design's 240ms beat, and the\n104\t  // ante is not part of it: the number is the bet the room sent (palm-motion).\n105\t  const still = usePrefersReducedMotion()\n106\t  const arrive: CSSProperties | undefined =\n107\t    state.post === 'small' || state.post === 'big' ? blindStyle(state.post, timings(still)) : undefined\n108\t\n109\t  // The odds are only read when the cards are lifted, and only from the cards\n110\t  // this seat holds: sampling a preflop runout is a thousand hands of work, and\n111\t  // a screen that rendered it would stall the deal.\n112\t  const lift = (on: boolean) => {\n113\t    setHolding(on)\n114\t    if (on) setOdds(atLeastOdds(handOdds(state.holeCards, state.community)))\n115\t  }\n116\t\n117\t  const press = (action: Action, amount?: number) => {\n118\t    vibrate('light')\n119\t    sound.confirm()\n120\t    onAction(action, amount)\n121\t  }\n122\t\n123\t  const raise = () => {\n124\t    if (!state.isTurn) return\n125\t    vibrate('light')\n\n[350 more lines. Continue with read(path: \"src/screens/Table.tsx:126\"), or add offset: 126 to this call.]",
+      "tool_call_id": "chatcmpl-tool-a2f7571d49d937f2"
+    },
+    {
+      "role": "tool",
+      "content": "src/screens/Table.tsx lines 325-350 of 475\n\n325\t            style={{\n326\t              position: 'absolute',\n327\t              left: 0,\n328\t              right: 0,\n329\t              top: y(BOARD.potLabel),\n330\t              textAlign: 'center',\n331\t              fontSize: 11,\n332\t              fontWeight: 500,\n333\t              letterSpacing: '0.12em',\n334\t              color: 'var(--muted)',\n335\t            }}\n336\t          >\n337\t            ポット\n338\t          </span>\n339\t          {/* 朱, as the bet above is: this is chips that have gone in. It is the\n340\t              size of a caption next to a 132 bet, so the two numbers that turn a\n341\t              hand never read as one. */}\n342\t          <span\n343\t            className=\"num cap\"\n344\t            style={{\n345\t              position: 'absolute',\n346\t              left: 0,\n347\t              right: 0,\n348\t              top: y(BOARD.potValue),\n349\t              textAlign: 'center',\n350\t              fontSize: BOARD.potSize,\n\n[125 more lines. Continue with read(path: \"src/screens/Table.tsx:351\"), or add offset: 351 to this call.]",
+      "tool_call_id": "chatcmpl-tool-89be83f48080f2a7"
+    },
+    {
+      "role": "tool",
+      "content": "src/screens/Showdown.tsx lines 70-100 of 259\n\n70\t  armed?: boolean\n71\t}) {\n72\t  const delta = state.delta\n73\t  const move = dealerMove(state.dealer, state.phase)\n74\t  // The board cards this hand was made of. The room names a hand only at the\n75\t  // showdown it read, so a pot won by folds — a board and no 役 — has nothing on\n76\t  // the board to point at.\n77\t  const used = state.handName === null ? [] : usedOnBoard(state.holeCards, state.community)\n78\t  // The same row the table's band draws, measured from the same width: a 62 card\n79\t  // placed by a share of the screen left the last one past the right margin on a\n80\t  // 375 phone and the cards overlapping on a 320 one.\n81\t  const { band, row } = useBoardRow(BOARD)\n82\t  return (\n83\t    <div className=\"screen\">\n84\t      <LiveEdge on={move !== null} />\n85\t\n86\t      <div\n87\t        style={{\n88\t          position: 'absolute',\n89\t          left: x(24),\n90\t          right: x(24),\n91\t          top: y(30),\n92\t          display: 'flex',\n93\t          justifyContent: 'space-between',\n94\t          alignItems: 'baseline',\n95\t          fontSize: 13,\n96\t          color: 'var(--muted)',\n97\t        }}\n98\t      >\n99\t        <span style={{ letterSpacing: '0.06em' }}>{state.roomId}</span>\n100\t        <span>\n\n[159 more lines. Continue with read(path: \"src/screens/Showdown.tsx:101\"), or add offset: 101 to this call.]",
+      "tool_call_id": "chatcmpl-tool-832283a97b4930c5"
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "chatcmpl-tool-99cc3cef4c06457a",
+          "type": "function",
+          "function": {
+            "name": "read",
+            "arguments": "{\"path\": \"src/screens/Table.tsx:300-330\"}"
+          }
+        }
+      ],
+      "provider_items": [
+        {
+          "content": [
+            {
+              "text": "Hmm — I read Table.tsx:325-350 and it shows the pot label and pot value but I didn't see the band div. It's before the pot label (around line 315-322). Let me confirm the band div still exists in Table (with ref={band}) — otherwise the Table would never measure and stay at design width, which would be a regression (the Table's row would revert to fixed 62 at all widths!).\n\nWait, that's crucial. In the diff, the Table's hook code was removed and replaced with `useBoardRow(BOARD)`, but the JSX band div was not shown in the diff — it should be unchanged (it was added in the previous PR). Let me read lines 300-330.\n\nIf Table's band div were removed by this refactor, `band.current` would be null → row stays design → regression. The Showdown test explicitly checks its own band div, but Table.test doesn't check for the band markup... let me look.\n\nLet me read Table.tsx:300-330.",
+              "type": "reasoning_text"
+            }
+          ],
+          "id": "rs_7968209d-0a5a-456f-88b2-b49f2ddcf431",
+          "status": "completed",
+          "summary": [],
+          "type": "reasoning"
+        }
+      ],
+      "finish_reason": "stop"
+    },
+    {
+      "role": "tool",
+      "content": "src/screens/Table.tsx lines 300-330 of 475\n\n300\t\n301\t      {/* Lifting the cards puts everything above them back: the bet, the\n302\t          buttons, the badge. Only the hand and its odds stay lit. */}\n303\t      {peeking && <div className=\"layer\" style={{ background: 'rgba(7, 7, 8, 0.55)' }} />}\n304\t\n305\t      {/* A room with no dealer deals the board to every phone in it (designs/142\n306\t          §4): the pot, then the same five slots the dealer's screen draws,\n307\t          between the numbers above and the row of actions below. A room with a\n308\t          dealer keeps its board on that screen, so this one draws no band at all\n309\t          rather than a second copy of the cards the table already has in front\n310\t          of it — and its pot stays there too, where the whole table reads it.\n311\t\n312\t          It comes after the veil on purpose: the lifted cards are read against\n313\t          these, and the odds beside them are counted on these, so a board left\n314\t          under the veil would leave the numbers without their grounds. The pot\n315\t          is the other half of that count and stays lit with them. */}\n316\t      {!state.hasDealer && (\n317\t        <>\n318\t          {/* The room the row has to share: the screen less its two margins. */}\n319\t          <div\n320\t            ref={band}\n321\t            style={{ position: 'absolute', left: x(BOARD.left), right: x(BOARD.left), top: 0, height: 0 }}\n322\t          />\n323\t          <span\n324\t            className=\"cap\"\n325\t            style={{\n326\t              position: 'absolute',\n327\t              left: 0,\n328\t              right: 0,\n329\t              top: y(BOARD.potLabel),\n330\t              textAlign: 'center',\n\n[145 more lines. Continue with read(path: \"src/screens/Table.tsx:331\"), or add offset: 331 to this call.]",
+      "tool_call_id": "chatcmpl-tool-99cc3cef4c06457a"
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "chatcmpl-tool-ae02a588f0ca861c",
+          "type": "function",
+          "function": {
+            "name": "grep",
+            "arguments": "{\"path\": \"src\", \"pattern\": \"rowOf|useBoardRow|ResizeObserver\"}"
+          }
+        },
+        {
+          "id": "chatcmpl-tool-a0ed343d90f30ed1",
+          "type": "function",
+          "function": {
+            "name": "check_merge_readiness",
+            "arguments": "{\"pull_number\": 195}"
+          }
+        }
+      ],
+      "provider_items": [
+        {
+          "content": [
+            {
+              "text": "The Table's band div is intact with `ref={band}`. ✓\n\nNow let me check the rest of the Showdown file for the band div placement and that nothing else changed (the diff showed it). ✓ per diff (lines 174-190).\n\nNow, potential issues to consider:\n\n1. **`useBoardRow` in `Board.tsx`** — `Board.tsx` is a component module. `Table` and `Showdown` import the hook. Fine.\n\n2. **`useLayoutEffect` in a server render** — React warns: \"useLayoutEffect does nothing on the server\". This warning appears when using `renderToString`/`renderToStaticMarkup`? Actually React logs this warning during server rendering when a component uses useLayoutEffect. `renderToStaticMarkup` from `react-dom/server` — React does emit the warning in development. The tests already did this with Table (previous PR) and CI passed; now Showdown tests too. Warnings don't fail tests. ✓\n\n3. **The band div in Showdown is rendered even for a dealer room** — fine.\n\n4. Is there a **layout regression on the Showdown**: the band div at top 0 with height 0 and no pointer-events. Zero height → no hit area. ✓\n\n5. **`Showdown.test.ts`'s new test** asserts the markup contains the band div's style string and `left:calc(calc(100% / 390 * 24) + 70px)` etc. In SSR, `row` = design defaults (62/70) ✓.\n\n6. **`Board.test.ts`** adds a 375 case with an assertion `expect((375 / DESIGN_W) * 304 + 62).toBeGreaterThan(375 - margin)` — a pure-math assertion about the old behaviour. Fine.\n\nNow the mandatory checks:\n- **Anything removed**: Table's inline measuring code (moved into the hook, behaviour preserved). `rowOf` still exported and used by the hook + tests. No other callers of the removed code.\n- **Agent definitions**: untouched.\n- **Generated output**: none.\n- **Workflow**: none.\n- **Security-relevant**: none — DOM measurement only.\n\nAny risk of the **hook being called conditionally**? Table calls it unconditionally at line 102. ✓ Showdown at 81. ✓\n\nAny **duplicate band div in Showdown** (two elements with the same role)? Only one. ✓\n\nIs there anything about **`useBoardRow` returning `band` typed `RefObject<HTMLDivElement | null>`** and Table's div `ref={band}` ✓.\n\nOne more: **Does Showdown import `x`?** It already used `x` for other positions ✓ (line 89 etc.).\n\n**Does Showdown still use `BOARD.width`?** No — `width={row.card}`. But `BOARD` still has `width: 62` used as the design fallback by the hook. ✓ And the doc comment explains the 62. ✓\n\n**Is `BOARD.top` still used?** yes.\n\n**Unused imports in Showdown**: `x` still used; `Board, useBoardRow` ✓.\n\nSo: the fix is exactly what I asked for, CI green on head, no new defects. Round 1 on this PR.\n\nAre there any remaining defects I should check before merging? Let me reconsider the vertical layout on the Showdown after this change — unchanged (top y306).\n\nOne more consideration: **the showdown band's measurement uses `x(BOARD.left)` (24/390 of the screen) while the Table uses `x(BOARD.left)` too** ✓ identical.\n\nAnd the Showdown's row now matches the Table's exactly. ✓\n\nLet me also verify the Showdown's board `top` and the band's `top: 0` don't interact with `.screen`'s `margin-top: var(--safe-top)`. The screen's height is `calc(100dvh - safe-top)` with margin-top safe-top. The band's left/right are relative to `.screen` width; safe-top is vertical only. ✓\n\nNow, is `--safe-left`/`--safe-right` a thing? If the app uses safe-area left/right insets via `.screen` padding, the measurement would be off. `.screen` has no padding (from the CSS I read: position relative, width 100%, height calc(100dvh - safe-top), margin-top). Let me double check `src/app.css:112-120` content: lines 112-116 shown: `.screen { position: relative; width: 100%; height: calc(100dvh - var(--safe-top)); margin-top: var(--safe-top); ...}`. There might be more lines (overflow hidden?). Not important.\n\nOK — no defects. Merge.\n\nWait: one thing worth verifying — **`test` count**: 418 tests pass per the PR body; CI green. Fine.\n\nAlso should I double-check that no *other* screen imported `rowOf` before and now needs `useBoardRow`? grep earlier showed only Table/Board.test. Let me re-grep at head for `rowOf|useBoardRow` to be safe.\n\nAnd check there is no leftover duplicate measurement code.\n\nLet me do a final grep and then merge.",
+              "type": "reasoning_text"
+            }
+          ],
+          "id": "rs_d2b4f6ac-00c6-427f-8663-fa7f22e9c9d0",
+          "status": "completed",
+          "summary": [],
+          "type": "reasoning"
+        }
+      ],
+      "finish_reason": "stop"
+    },
+    {
+      "role": "tool",
+      "content": "11 matching line(s) under src (case-sensitive):\n\nsrc/ui/Board.tsx:13:export function rowOf(room: number, gap: number): { card: number; step: number } {\nsrc/ui/Board.tsx:34:export function useBoardRow(design: { width: number; gap: number }): {\nsrc/ui/Board.tsx:45:    const watcher = new ResizeObserver(read)\nsrc/ui/Board.tsx:51:    row: room === null ? { card: design.width, step: design.width + design.gap } : rowOf(room, design.gap),\nsrc/ui/Board.test.ts:5:import { Board, rowOf } from './Board'\nsrc/ui/Board.test.ts:46:  const { card, step } = rowOf(screen - margin * 2, 8)\nsrc/ui/Board.test.ts:54:    expect(rowOf(342, 8)).toEqual({ card: 62, step: 70 })\nsrc/screens/Table.tsx:11:import { Board, useBoardRow } from '../ui/Board'\nsrc/screens/Table.tsx:102:  const { band, row } = useBoardRow(BOARD)\nsrc/screens/Showdown.tsx:4:import { Board, useBoardRow } from '../ui/Board'\nsrc/screens/Showdown.tsx:81:  const { band, row } = useBoardRow(BOARD)",
+      "tool_call_id": "chatcmpl-tool-ae02a588f0ca861c"
+    },
+    {
+      "role": "tool",
+      "content": "{\"number\":195,\"ready\":true,\"blockers\":[],\"stacked_merge\":false,\"required_checks\":[\"atomaton-check\"],\"checks\":[{\"name\":\"atomaton-check\",\"status\":\"completed\",\"conclusion\":\"success\"}],\"ci_dispatched\":false,\"validation_dispatched\":false,\"summary\":\"Ready to merge.\"}",
+      "tool_call_id": "chatcmpl-tool-a0ed343d90f30ed1"
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "chatcmpl-tool-b3ed4d12e3f7ae6f",
+          "type": "function",
+          "function": {
+            "name": "merge_pr",
+            "arguments": "{}"
+          }
+        }
+      ],
+      "provider_items": [
+        {
+          "content": [
+            {
+              "text": "Everything checks out: single measurement implementation, both screens use it, CI green, ready.\n\nMerge.",
+              "type": "reasoning_text"
+            }
+          ],
+          "id": "rs_ceb5419d-4c2b-40f3-b282-d9f04ce5e51b",
+          "status": "completed",
+          "summary": [],
+          "type": "reasoning"
+        }
+      ],
+      "finish_reason": "stop"
+    },
+    {
+      "role": "tool",
+      "content": "{\"merged\":true,\"closed_issue\":null,\"parent_issue\":142,\"parent_outcome\":\"reinvoked\",\"reinvoked_agent\":\"atomaton\",\"stacked_merge\":false}",
+      "tool_call_id": "chatcmpl-tool-b3ed4d12e3f7ae6f"
+    },
+    {
+      "role": "assistant",
+      "content": "**PR #195 は欠陥なしと判断し、`main` にマージしました。** #192 で指摘したショーダウンの行が卓の帯と同じ寸法になり、同じ端末で同じゲームの2画面が同じ札幅・同じ間隔になります。360／375／390／428 のどれでも左右余白が等しく、隙間は 8、5枚目の右端は右余白に一致します（390 で 62・8 のまま）。\n\n測り方が一箇所にまとまったことを確かめました。`src/ui/Board.tsx:34` の `useBoardRow` が帯を `ResizeObserver` で見て `rowOf` に渡し、`src/screens/Table.tsx:102` と `src/screens/Showdown.tsx:81` が同じ関数を呼びます。卓側は帯の div（`src/screens/Table.tsx:319` の `ref={band}`）がそのまま残っているので、測る経路が抜けた回帰はありません。フックは両画面とも条件分岐の外で呼ばれており、`rowOf` と `useBoardRow` の利用者はこの2画面とテストだけです（`grep` で確認）。`atomaton-check` は head `cd2a6d3` で success です。\n\n確かめられなかったことは前回と同じ二つです。描画は見ておらず、寸法は `rowOf` の式と `x(24)` の解決から計算した値です。テストは私の run に shell がなく実行できていないため、head の CI とファイルの読みで判断しました。\n\nこの枝に残る未決は、私が #192 で書いた二つから変わっていません。ディーラー画面の `bx()` と 118px 固定幅の混在（`src/screens/Dealer.tsx:230`、この差分の前後で同式）は別 issue が要ります。短い画面（320×548 でポット値とカードのあいだが 1.8px）の余裕の作り方も、設計に規則がないままです。作成画面の既定を「ディーラー端末」に戻すかどうかも、`src/screens/Create.tsx:60` の一行として残っています。\n\n`#142` 側の集約に進んでください。",
+      "provider_items": [
+        {
+          "content": [
+            {
+              "text": "Now write the report. Japanese, per skill and contract.\n\nContent:\n- First sentence: PR #195 merged, no blocking defects; the Showdown row is now measured from its band, same as the table, so what I flagged in #192 is closed.\n- Verified: the hook is one place (`Board.tsx:34`), both callers pass their design fallback, Table's band div still carries the ref (Table.tsx:319-322) so its measurement path didn't regress, hooks are called unconditionally, CI `atomaton-check` success on head cd2a6d3.\n- What I couldn't establish: I didn't render; the numbers are computed from `rowOf` and x(); no shell so no test run myself.\n- Remaining open items from before: dealer screen bx/118 (out of scope, unchanged — still needs its own issue), 320×548 tightness, and the create-screen default (already reported).\n- No directive line: parent reinvoked.\n\nKeep it brief — this is the third review in the chain and the change is small. Avoid repeating everything.\n\nOne more check to mention: the removed code (Table's inline measurement) was fully replaced by the shared hook, and `rowOf`/`useBoardRow` have exactly the two screen callers.\n\nWrite it.",
+              "type": "reasoning_text"
+            }
+          ],
+          "id": "rs_58f63001-ab6c-47e4-a08b-97bc8bd7fd78",
+          "status": "completed",
+          "summary": [],
+          "type": "reasoning"
+        }
+      ],
       "finish_reason": "stop",
       "atoma_metadata": {
-        "github_comment_id": 7650257898,
+        "github_comment_id": 7650532380,
         "agent": "reviewer"
       }
     }
@@ -1918,9 +2308,9 @@
   "metadata": {
     "github_context": {
       "agent": "reviewer",
-      "event_count": 19,
+      "event_count": 24,
       "session_number": "142",
-      "snapshot_hash": "0829c8093139726eee373b62b8094db1d9326916860616e5f061ff7a64938e82",
+      "snapshot_hash": "300ed08de92597e04fcdb7ecb6b9a9063ec0d7bdc7043aa6ca957579149d9529",
       "type": "issue",
       "version": 1
     }
@@ -1983,6 +2373,31 @@
         }
       },
       "started": "2026-12-12T10:49:49Z"
+    },
+    {
+      "compactions": 0,
+      "ended": "2026-12-12T11:12:26Z",
+      "ended_because": "completed",
+      "iterations": 7,
+      "loop_recoveries": 0,
+      "messages": 161,
+      "seconds": 44,
+      "server_calls": {
+        "files_readonly": {
+          "grep": 1,
+          "read": 6
+        },
+        "github": {
+          "check_merge_readiness": 1,
+          "get_branch": 1,
+          "get_check_runs": 1,
+          "get_issue_comments": 1,
+          "get_pr_diff": 1,
+          "get_pr_reviews": 1,
+          "merge_pr": 1
+        }
+      },
+      "started": "2026-12-12T11:11:42Z"
     }
   ]
 }
