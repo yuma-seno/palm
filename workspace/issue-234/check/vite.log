@@ -1,6 +1,15 @@
 
-  VITE v8.4.2  ready in 2158 ms
+  VITE v8.4.2  ready in 2223 ms
 
   ➜  Local:   http://localhost:5199/
   ➜  Network: use --host to expose
   ➜  Debug:   http://localhost:5199/__debug
+6:23:11 PM [vite] (client) hmr update /src/screens/Stats.tsx, /src/ui/PasskeySheet.tsx, /src/table/RaiseSheet.tsx, /src/ui/RoomCodeSheet.tsx
+6:23:11 PM [vite] (client) hmr invalidate /src/ui/PasskeySheet.tsx Could not Fast Refresh ("openPasskeyHelp" export is incompatible). Learn more at https://github.com/vitejs/vite-plugin-react/tree/main/packages/plugin-react#consistent-components-exports
+6:23:11 PM [vite] (client) hmr update /src/screens/Home.tsx
+6:23:33 PM [vite] (client) hmr update /src/screens/Stats.tsx, /src/ui/PasskeySheet.tsx, /src/table/RaiseSheet.tsx, /src/ui/RoomCodeSheet.tsx
+6:23:33 PM [vite] (client) hmr invalidate /src/ui/PasskeySheet.tsx Could not Fast Refresh ("openPasskeyHelp" export is incompatible). Learn more at https://github.com/vitejs/vite-plugin-react/tree/main/packages/plugin-react#consistent-components-exports
+6:23:33 PM [vite] (client) hmr update /src/screens/Home.tsx
+6:24:05 PM [vite] (client) hmr update /src/screens/Stats.tsx, /src/ui/PasskeySheet.tsx, /src/table/RaiseSheet.tsx, /src/ui/RoomCodeSheet.tsx
+6:24:05 PM [vite] (client) hmr invalidate /src/ui/PasskeySheet.tsx Could not Fast Refresh ("openPasskeyHelp" export is incompatible). Learn more at https://github.com/vitejs/vite-plugin-react/tree/main/packages/plugin-react#consistent-components-exports
+6:24:05 PM [vite] (client) hmr update /src/screens/Home.tsx

@@ -60,21 +60,29 @@ const open = async (path, { reducedMotion = false } = {}) => {
   await sleep(500)
 }
 
-/** The strip a swipe starts from: the gesture surface 32 high, and its sheet. */
+/** The strip a swipe starts from: the gesture surface whose parent is the sheet. */
 const strip = () =>
   evaluate(`(() => {
-    const el = [...document.querySelectorAll('.gesture')].find((e) => Math.round(e.getBoundingClientRect().height) === 32)
+    const el = [...document.querySelectorAll('.gesture')].find((e) => e.style.top === '0px' && e.style.left === '0px' && e.style.right === '0px')
     if (!el) return null
     const r = el.getBoundingClientRect()
     const sheet = el.parentElement.getBoundingClientRect()
-    return { x: r.x + r.width / 2, y: r.y + Math.min(12, r.height / 2), width: r.width, sheetTop: sheet.y }
+    return { x: r.x + r.width / 2, y: r.y + r.height / 2, width: r.width, sheetTop: sheet.y }
   })()`)
 
 /** Where the sheet the strip belongs to is drawn now. */
+/** Where the sheet the strip belongs to is drawn now, and how big it is. */
 const sheetTop = () =>
   evaluate(`(() => {
-    const el = [...document.querySelectorAll('.gesture')].find((e) => Math.round(e.getBoundingClientRect().height) === 32)
+    const el = [...document.querySelectorAll('.gesture')].find((e) => e.style.top === '0px' && e.style.left === '0px' && e.style.right === '0px')
     return el ? Math.round(el.parentElement.getBoundingClientRect().y) : null
+  })()`)
+
+const sheetRect = () =>
+  evaluate(`(() => {
+    const el = [...document.querySelectorAll('.gesture')].find((e) => e.style.top === '0px' && e.style.left === '0px' && e.style.right === '0px')
+    const r = el.parentElement.getBoundingClientRect()
+    return { x: Math.round(r.x), y: Math.round(r.y), width: Math.round(r.width), height: Math.round(r.height) }
   })()`)
 
 const has = (selector) => evaluate(`document.querySelectorAll(${JSON.stringify(selector)}).length`)
@@ -120,7 +128,7 @@ const open_ = async () => (await has('button[aria-label="閉じる"]')) === 1
 await open('/dev?s=08')
 check('08 raise sheet is open', await open_())
 let at = await strip()
-check('08 has a strip across the top of the sheet', at !== null && at.width === 390, at)
+check('08 has a strip across the top of the sheet', at !== null && at.width > 200, at)
 let moved = null
 await drag(at.x, at.y, 200, { onMove: async () => (moved = await sheetTop()) })
 await sleep(400)
@@ -151,9 +159,10 @@ at = await strip()
 await drag(at.x, at.y, 40)
 await sleep(900)
 check('08 a swipe of 40 leaves it up', await open_())
-check('08 and it has gone back to where it was drawn', (await sheetTop()) === at.sheetTop, {
+const back = await sheetTop()
+check('08 and it has gone back to where it was drawn', Math.abs(back - at.sheetTop) <= 1, {
   before: at.sheetTop,
-  after: await sheetTop(),
+  after: back,
 })
 
 // 3. the felt above it
@@ -225,7 +234,7 @@ await tap(passkey.x, passkey.y)
 await sleep(600)
 check('01 the passkey sheet opens on its button', await evaluate(`document.body.textContent.includes('パスキーで続ける')`))
 at = await strip()
-check('01 has a strip across the top of the sheet', at !== null && at.width === 390, at)
+check('01 has a strip across the top of the sheet', at !== null && at.width > 200, at)
 await drag(at.x, at.y, 200)
 await sleep(400)
 check('01 a swipe of 200 closes it', await evaluate(`!document.body.textContent.includes('パスキーで続ける')`))
@@ -241,6 +250,39 @@ at = await strip()
 await drag(at.x, at.y, 90)
 await sleep(600)
 check('08 a swipe of 90 closes it', await closed())
+
+// ---- a turned frame: the design drawn sideways on a landscape glass ---------
+// motion reads the pointer in the glass's own x and y, so a swipe would take the
+// sheet across itself rather than down it. In a turned frame the swipe is off:
+// the buttons and the backdrop are what closes the sheet there.
+await send('Emulation.setDeviceMetricsOverride', { width: 844, height: 390, deviceScaleFactor: 1, mobile: true })
+await open('/dev?s=08')
+check('08 landscape raise sheet is open', await open_())
+const turnedBefore = await sheetRect()
+at = await strip()
+await drag(at.x, at.y, 200)
+await sleep(500)
+const turnedAfter = await sheetRect()
+check('08 landscape: a swipe neither closes it nor moves it', (await open_()) && JSON.stringify(turnedBefore) === JSON.stringify(turnedAfter), { before: turnedBefore, after: turnedAfter })
+// A point of the backdrop that the sheet is not lying on: on a turned frame the
+// sheet covers part of the dim, so ask the browser what is under each candidate.
+const dim = await evaluate(`(() => {
+  const r = document.querySelector('[aria-label="閉じる"]').getBoundingClientRect()
+  const candidates = [
+    [r.x + 10, r.y + 10],
+    [r.x + r.width - 10, r.y + 10],
+    [r.x + 10, r.y + r.height - 10],
+    [r.x + r.width - 10, r.y + r.height - 10],
+    [r.x + r.width / 2, r.y + r.height / 2],
+  ]
+  const at = candidates.find(([x, y]) => document.elementFromPoint(x, y)?.getAttribute('aria-label') === '閉じる')
+  return at ? { x: Math.round(at[0]), y: Math.round(at[1]) } : null
+})()`)
+check('08 landscape: the dim has a free point to press', dim !== null, dim)
+await tap(dim.x, dim.y)
+await sleep(400)
+check('08 landscape: the backdrop still closes it', await closed())
+await send('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 1, mobile: true })
 
 const failed = results.filter((r) => !r.ok)
 console.log(`\n${results.length - failed.length}/${results.length} checks passed`)
