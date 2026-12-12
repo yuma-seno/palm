@@ -6,11 +6,11 @@
   </linearGradient></defs><rect width="390" height="16" fill="url(#live)"/>
   <text x="24" y="43" font-size="13" fill="#9a999e" letter-spacing="0.06em">7QF2</text>
   <text x="195" y="43" font-size="13" fill="#9a999e" text-anchor="middle">2/5 ・ アンティ 5</text>
-  <rect x="308" y="34" width="58" height="30" rx="15" fill="none" stroke="rgba(246,244,238,0.18)" stroke-width="1"/>
-  <text x="322" y="54" font-size="13" font-weight="500" fill="#f6f4ee">3番</text>
-  <path d="M348 47.5 L351 50.5 L354 47.5" fill="none" stroke="#9a999e" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/>
-  <rect x="308" y="74" width="58" height="36" rx="18" fill="#121214" opacity="0"/>
-  <text x="337" y="97" font-size="13" font-weight="500" fill="rgba(246,244,238,0.4)" text-anchor="middle" opacity="0">離席</text>
+  <rect x="310" y="28" width="56" height="34" rx="17" fill="#1c1c1f"/>
+  <text x="322" y="50" font-size="13" fill="#f6f4ee">3番</text>
+  <path d="M350 43 l4 4 l4 -4" fill="none" stroke="#9a999e" stroke-width="1.4" stroke-linecap="round"/>
+  <rect x="310" y="74" width="56" height="28" rx="14" fill="#121214" opacity="0"/>
+  <text x="338" y="92" font-size="11" fill="#9a999e" text-anchor="middle" opacity="0">離席</text>
   <rect x="24" y="68" width="92" height="48" rx="24" fill="#ee5a3c"/>
   <text x="70" y="100" font-size="21" font-weight="500" fill="#070708" text-anchor="middle">BTN</text>
   <text x="140" y="100" font-size="21" fill="#ee5a3c">あなたの番</text>

@@ -1,0 +1,49 @@
+<!doctype html>
+<html><body><pre id="out">loading</pre>
+<script>
+const URL_ = 'https://raw.githubusercontent.com/yuma-seno/palm/business-docs/designs/142/palm-create-modes.png'
+const img = new Image()
+img.crossOrigin = 'anonymous'
+img.onload = () => {
+  const c = document.createElement('canvas')
+  c.width = img.width; c.height = img.height
+  const g = c.getContext('2d')
+  g.drawImage(img, 0, 0)
+  const { data, width } = g.getImageData(0, 0, img.width, img.height)
+  const lum = (x, y) => { const i = (y * width + x) * 4; return (data[i]*0.299 + data[i+1]*0.587 + data[i+2]*0.114)/255 }
+  const lines = []
+  lines.push('image ' + width + 'x' + img.height)
+  const runs = []
+  for (let y = 200; y < 800; y++) {
+    let best = 0, count = 0
+    for (let x = 780; x < 1530; x++) {
+      if (lum(x, y) > 0.5) { count++; if (count > best) best = count } else count = 0
+    }
+    if (best > 500) runs.push(y)
+  }
+  lines.push('ring rows ' + runs[0] + ' ' + runs[runs.length-1] + ' n=' + runs.length)
+  const top = runs[0], bottom = runs[runs.length-1]
+  let left = -1, right = -1
+  for (let x = 780; x < 1530; x++) if (lum(x, top) > 0.5) { if (left < 0) left = x; right = x }
+  lines.push('ring box x ' + left + '..' + right + ' y ' + top + '..' + bottom)
+  const toDesign = (y) => (134 + (y - top) * 104 / (bottom - top)).toFixed(1)
+  for (let y = top + 1; y < bottom; y++) {
+    let count = 0, firstX = -1, lastX = -1
+    for (let x = left + 10; x < right - 120; x++) {
+      if (lum(x, y) > 0.3) { count++; if (firstX < 0) firstX = x; lastX = x }
+    }
+    if (count > 2) lines.push('row ' + y + ' design ' + toDesign(y) + ' count ' + count + ' x ' + firstX + '..' + lastX)
+  }
+  let rl = -1, rr = -1, rt = -1, rb = -1
+  for (let y = top; y < bottom; y++) for (let x = right - 120; x < right; x++) if (lum(x, y) > 0.5) {
+    if (rl < 0 || x < rl) rl = x
+    if (x > rr) rr = x
+    if (rt < 0) rt = y
+    rb = y
+  }
+  lines.push('radio x ' + rl + '..' + rr + ' y ' + rt + '..' + rb + ' design cy ' + toDesign((rt + rb)/2))
+  document.getElementById('out').textContent = lines.join('\n')
+}
+img.onerror = () => { document.getElementById('out').textContent = 'load failed' }
+img.src = URL_
+</script></body></html>
