@@ -444,7 +444,7 @@
     },
     {
       "role": "user",
-      "content": "Atomaton: All sub-tasks completed (last: #225). Re-invoking the parent's agent for aggregation.",
+      "content": "Atomaton: All sub-tasks completed (last: #225). Re-invoking the parent's agent for aggregation.\n",
       "atoma_metadata": {
         "author": "github-actions[bot]",
         "created_at": "2026-12-12T17:19:11Z",
@@ -471,25 +471,567 @@
           }
         }
       ],
-      "reasoning_content": "Parent #223: deliver accumulated work — create_pr for the issue branch, merging into base.",
-      "finish_reason": "tool_calls",
       "atoma_metadata": {
-        "github_comment_id": 7656368112,
-        "agent": "atomaton"
-      }
+        "agent": "atomaton",
+        "github_comment_id": 7656368112
+      },
+      "reasoning_content": "Parent #223: deliver accumulated work — create_pr for the issue branch, merging into base.",
+      "finish_reason": "tool_calls"
     },
     {
       "role": "tool",
       "content": "{\"number\":233,\"url\":\"https://github.com/yuma-seno/palm/pull/233\",\"base\":\"\",\"validation_dispatched\":true}",
       "tool_call_id": "call_7a310708dc0b484b9848862a"
+    },
+    {
+      "role": "user",
+      "content": "PR #233: リザルト画面: ディーラーありはボード非表示+ディーラー画面で役カードをずらす、ディーラーなしは重なり解消\n**Labels:** atomaton/in-progress\n**Linked Issue:** #223\n\n/reviewer\n\nPart of #223\nPart of #223.\n\n子タスク #225（PR #227、`atomaton/issue-223` にマージ済み）の作業を配送する。\n\n- ディーラーありのプレイヤーのリザルト画面ではボードを描かない（`hasDealer` 判定、ディーラーなしは従来どおり）。\n- ディーラー画面のボードで、ショーダウン勝者の役を構成するコミュニティカードが持ち上がる（`DealerState.used`、ホールカードは型レベルで出ない）。\n- ディーラーなしのリザルト画面で、ボードとハンドが 320px 幅〜横画面まで重ならない（`useBoardRow` の実測に基づく2段レイアウト）。\n\nテスト: `Showdown.test.ts` / `Dealer.test.ts` / `Board.test.ts` / `view.test.ts` に追加済みで、PR #227 の CI は緑。\n---\n_Opened by [`atomaton`](https://github.com/yuma-seno/palm/actions/runs/49002991283)_\n",
+      "atoma_metadata": {
+        "author": "github-actions[bot]",
+        "created_at": "2026-12-12T17:20:34Z",
+        "event_type": "pr_opened",
+        "id": "pr-233",
+        "layer": "github-context",
+        "source": "github"
+      }
+    },
+    {
+      "role": "user",
+      "content": "Atomaton: CI concluded failure. Nobody was dispatched to fix it. Comment /atomaton on this pull request to ask for it.\nFailing run: https://github.com/yuma-seno/palm/actions/runs/49003526530",
+      "atoma_metadata": {
+        "author": "github-actions[bot]",
+        "created_at": "2026-12-12T17:22:41Z",
+        "event_type": "pr_comment",
+        "id": 7656402418,
+        "layer": "github-context",
+        "source": "github"
+      }
+    },
+    {
+      "role": "user",
+      "content": "/atomaton\n\n`atomaton-check` が head（ad1bbb56）で failure のままで、マージを止めているのはこれだけです。落ちているのは `checks (test)` で、`test/room.test.ts:1194` の「a cleaned-out seat is asked on the waiting screen, and buying back in fills the table」が 5000ms でタイムアウトしています。この head で `atomaton-check` が緑になるようにしてください。このテストはタイムアウトを渡しておらず、同じファイルでソケットを往復する隣のテストは 30000 を渡しています（`test/room.test.ts:58`）。同じ head で再実行して再現するかを見て、再現するなら 30000 を渡すか、5 秒で返らない原因を調べてください。\n\n差分そのものには、マージを止める欠陥は見つかりませんでした。落ちているテストは今回の差分が通らない経路なので、直すべきは機能ではなく CI の状態です。横画面で高さが約 341px を下回るとボードのカード幅が 0 になる点も測りましたが、受け入れ基準の「重ならない」は満たすため、今回は止めません。必要なら別に切ってください。\n\n<details><summary>根拠: run の注釈、差分の確認、横画面の計算</summary>\n\nrun 49003165517 の注釈に出ている失敗はこの 1 件で、内容はこうです。\n\n> test/room.test.ts > a cleaned-out seat is asked on the waiting screen, and buying back in fills the table: test/room.test.ts#L1194\n> Error: Test timed out in 5000ms.\n\n`checks (typecheck)`・`checks (build)`・`checks (secrets)` の注釈は Node.js 20 の非推奨警告だけでした。ジョブのログ本文は GitHub がサインインを求めるため読めておらず、読めたのは run ページの注釈までです。\n\n差分がこのテストを通らないことは、呼び出し元から確かめました。`dealerViewFor` は `worker/room.ts:206` と `worker/room.ts:771` でディーラー表示のソケットにだけ呼ばれ、`cleanedOutRoom()` は `open(player.token, code)` で `view=dealer` を付けません（`test/table.ts:128-135`）。新しい `usedByWinner` はこのテストで一度も走りません。\n\n差分の確認では、`usedOnBoard` の移設（`src/dealerBoard.ts` → `game/hand.ts`）のあとに旧 import が残っていないこと、削除された `dealerBoard.test.ts` の検査が `game/hand.test.ts` に移っていること、`dealer_state` の `used` が `community` の添字だけでホールカードを運ばないこと（`game/view.test.ts:478`）を見ました。`DealerState` のキー一覧とリテラルも更新済みで、typecheck は通っています。`useBoardRow` は `Table.tsx:110` も使いますが、`{ band, row }` の分解で `row` の計算は変わっていません。\n\n横画面の計算は `src/ui/Board.tsx:128-131` からです。ハンドに 148px を先に与えるので、ボードの幅は `max(H − 148×1.44 − 4 − 306H/844, 0) / 1.44` になり、H が約 340.6px を下回ると 0 です。568×320（横向きの iPhone SE）では幅 0 の枠が 5 つになり、ボードは見えません。`src/ui/Board.test.ts` の 6 画面にこの高さは入っておらず、マニフェストは `\"orientation\": \"any\"` です。\n\n</details>\n\n\n---\n_Tokens: 1211702 total (1176941 prompt + 34761 completion, 1106414 of the prompt cached)_\n_run by [reviewer](https://github.com/yuma-seno/palm/actions/runs/49003364707) · [metrics](https://github.com/yuma-seno/palm/blob/atomaton-data/metrics/report.md)_",
+      "atoma_metadata": {
+        "author": "github-actions[bot]",
+        "created_at": "2026-12-12T17:26:38Z",
+        "event_type": "pr_comment",
+        "id": 7656468051,
+        "layer": "github-context",
+        "source": "github"
+      }
+    },
+    {
+      "role": "user",
+      "content": "```diff\ndiff --git a/README.md b/README.md\nindex f0d1a4eb..ef350fac 100644\n--- a/README.md\n+++ b/README.md\n@@ -117,7 +117,9 @@ npm run dev        # http://localhost:5173/\n \n コミュニティカードは、ディーラー画面とショーダウン画面で同じ並びにします（`src/ui/Board.tsx`）: 5 枠を等間隔で、重ねず、配られる前から破線で置くので、ストリートが進んでも帯の高さもカードの位置も動きません。\n \n-ショーダウン画面では、自分の役に使われたボードのカードが 8px 浮きます。2 枚の手札と合わせて 5 枚になる札を `game/hand.ts` の `bestFive` が選び、ボードの何枚目かを `src/dealerBoard.ts` の `usedOnBoard` が返します。フォールドで終わったハンドは役を読んでいないので、ボードは浮きません。ディーラー画面は各席の手札を受け取らない（`DealerState`）ので、ボードのどのカードが役に使われたかは分からず、浮くカードはありません。\n+ショーダウン画面では、自分の役に使われたボードのカードが 8px 浮きます。2 枚の手札と合わせて 5 枚になる札を `game/hand.ts` の `bestFive` が選び、ボードの何枚目かを同じ `game/hand.ts` の `usedOnBoard` が返します。フォールドで終わったハンドは役を読んでいないので、ボードは浮きません。ディーラー画面も同じように浮きます — ルームがエンジン側（ホールカードを持っている場所）で勝者の役から添字を求め、`dealer_state` の `used` として添字だけを運ぶので、この画面に配られるカードが増えることはありません。\n+\n+この 2 行は画面の高さに合わせて大きさを決めます。ボードの上端は画面の高さの割合、カードの幅はバンドの実測 px なので、そのままでは 390×844 より低い画面でボードの下端がハンドの 400 を越えます（375×667 で 11px、320×480 で 18px）。`src/ui/Board.tsx` の `stackedRows` が、ボードにはマージン間の幅を（そこが足りなければ高さから決まる幅を、中央に寄せて）与え、ハンドはボードの下に置いて残りの高さから幅を決めます。横向き（844×390）でもどちらも画面に収まります。ディーラーありのルームのリザルト画面は、ボードをディーラー画面が持っているのでボードを 1 枚も描きません（対局画面と同じく `hasDealer` で判断します。`dealer` は「その席が配れる・開ける」という手で、勝った席だけに入るため使えません）。\n \n ### 認証\n \n@@ -171,7 +173,7 @@ printf 'AUTH_SECRET=%s\\n' \"$(openssl rand -hex 32)\" > .dev.vars\n - 退室は `{\"type\":\"leave\"}`。socket をただ閉じるのは切断で、席は再接続のために残りますが、`leave` は席を返します。ハンドの途中で退室するとフォールド扱いになり、すでにポットへ入れたチップは残り、ハンドが決着したところで席が消えます。着席者が 1 人だけの卓には次のハンドが配られません\n - 不正なアクションには `{\"type\":\"error\",\"code\":\"...\"}` が返り、状態は変わりません\n - 状態が変わるたび、各クライアントへ自分用に絞ったスナップショットが届きます。プレイヤーに他人の手札が届くことはありません。盤面（コミュニティカード）は卓で全員が読める公開情報なので、プレイヤーの state にも**開いた分だけ**が載り、ディーラーの `dealer_state` も同じく開いた分だけを運びます（開かれていないカードは誰にも届きません）\n-- state は画面がそのまま描くのに要るものを運びます。`smallBlind`・`bigBlind` はルームの設定、`seats` は席数、`hand` はこのルームが配ったハンドの数（最初のハンドまで 0。`phase` だけでは、ハンドを重ねた部屋とまだ 1 手も配っていない部屋のどちらも「人を待っている」に見えるので、退室した人にアカウントの案内を出すかどうかはこの値で決めます）、`hasDealer` はこの部屋にディーラーがいるかどうか、`phase` は画面の待受を決める値で、ハンドが終わったあとに配れる人数（チップの残った、離席していない席）が 2 に満たないときは `showdown` ではなく `waiting` になります（`waitingForPlayers`。ルームの内部の phase は `showdown` のままで、統計はその決着から書かれます）。`dealer` はその接続が手で動かせる手が入り（無ければ `null`）— ルームのディーラー、ディーラーがいないルームで最初のハンドを配れる着席者、そして役で勝負した手を勝ち取った席（同点ならボタンに一番近い席）です、`minBet` はこのラウンドで出せる最小の合計額、`handName` はショーダウンでの自分の役、`delta` はそのハンドで自分のスタックがどう動いたか、`away` は自分が離席中かどうか、`waitingForBigBlind` は復席してビッグブラインドを待っているかどうか、`canAway` はいま離席できるかどうか、`busted` はチップを失ってリバイか退出かを待っている席かどうか、`moveTo` は保留中の移動先（なければ `null`）、`nextDeal` はルームが自分で次のハンドを配るときの待ち時間の両端（`since` は測り始めた変化の時刻、`at` は配る時刻。人が配るなら `null`）です。`dealer_state` はそれに加えて `hand`・`awaitingReveal`（開くのを待っている）・`canDeal`（配れる人数がそろっている）・`wentToShowdown`（そのハンドが役で勝負して終わったか）・各席の `stack`/`bet`/`totalBet` を運びます\n+- state は画面がそのまま描くのに要るものを運びます。`smallBlind`・`bigBlind` はルームの設定、`seats` は席数、`hand` はこのルームが配ったハンドの数（最初のハンドまで 0。`phase` だけでは、ハンドを重ねた部屋とまだ 1 手も配っていない部屋のどちらも「人を待っている」に見えるので、退室した人にアカウントの案内を出すかどうかはこの値で決めます）、`hasDealer` はこの部屋にディーラーがいるかどうか、`phase` は画面の待受を決める値で、ハンドが終わったあとに配れる人数（チップの残った、離席していない席）が 2 に満たないときは `showdown` ではなく `waiting` になります（`waitingForPlayers`。ルームの内部の phase は `showdown` のままで、統計はその決着から書かれます）。`dealer` はその接続が手で動かせる手が入り（無ければ `null`）— ルームのディーラー、ディーラーがいないルームで最初のハンドを配れる着席者、そして役で勝負した手を勝ち取った席（同点ならボタンに一番近い席）です、`minBet` はこのラウンドで出せる最小の合計額、`handName` はショーダウンでの自分の役、`delta` はそのハンドで自分のスタックがどう動いたか、`away` は自分が離席中かどうか、`waitingForBigBlind` は復席してビッグブラインドを待っているかどうか、`canAway` はいま離席できるかどうか、`busted` はチップを失ってリバイか退出かを待っている席かどうか、`moveTo` は保留中の移動先（なければ `null`）、`nextDeal` はルームが自分で次のハンドを配るときの待ち時間の両端（`since` は測り始めた変化の時刻、`at` は配る時刻。人が配るなら `null`）です。`dealer_state` はそれに加えて `hand`・`awaitingReveal`（開くのを待っている）・`canDeal`（配れる人数がそろっている）・`wentToShowdown`（そのハンドが役で勝負して終わったか）・`used`（ショーダウンで勝者の役が使ったボードの添字。ホールカードそのものは運びません）・各席の `stack`/`bet`/`totalBet` を運びます\n \n ```js\n // ブラウザのコンソールで（token は /api/auth/*/verify が返したもの）\n@@ -191,7 +193,7 @@ Worker は検証に通ったリクエストへ `X-User-Id` ヘッダを付けて\n \n ### 開発用ギャラリー\n \n-`npm run dev` のあと `/dev/?s=05` を開くと、固定のデータで 1 画面ずつ出せます。使えるのは `01`・`01m`・`03`〜`09e`・`11`・`12`〜`12f`・`dealer`・`dealer-wait`・`dealer-reveal` で、`01m` はログイン後のトップ、`12` は成績（ハンドあり）、`12i` は i で開くシート、`12e` はその 0 ハンドの表示、`12f` は成績の読み込みに失敗した表示、`11` は対局後のアカウント誘導、`04a` は席を選ぶ画面、`04b` はBB待ちの着席待ち、`05` は対局画面（`06` は自分の番、`06n` はコール額 0 でチェックできる状態、`05a` は離席中の表示、`05f` はフォールドしたあと、`05m` は席の移動のシート、`05p` は移動を保留している対局画面、`05k` は離席を押せる対局画面、`05x` は飛んだ席の対局画面）、`07` は手札をめくったところ（`07s` はリバーでストレートフラッシュ）、`08` はレイズシート、`09a` は離席したままハンドが終わったショーダウン、`09c` はショーダウンの退出確認中、`09d` はディーラー付きの部屋のショーダウン（次のハンドを待つバーが出ない）、`09x` は飛んだ席のショーダウンです。`04c`・`04w` は退出の確認中（`04w` はゲストが対局中に出るときの一文つき）、`04d`・`05r`・`09e` はディーラーのアカウントが席に着いている画面（着席待ちの「配る」、場を開くの待ち、ショーダウンの「次のハンドを配る」）、`04e` はディーラーのいないルームの着席待ちで最初のハンドの「配る」が出ている画面、`04f` は退出や離席で 1 人だけになった着席待ち、`04g` はその画面の離席中の席（リングの下が「復席」）、`04x` はその画面の飛んだ席（リバイするか抜けるか）、`dealer`・`dealer-wait`・`dealer-reveal` はディーラー画面の 3 状態（配ったあと、参加コードを出しているところ、場を開くの待ち）で、こちらは窓を横向きにすると出ます。開発ビルドにだけ入り、`vite build` の成果物には入りません。デザインのモックと同じセーフエリア（上 59px / 下 34px）を当ててあるので、スクリーンショットの比較に使えます。\n+`npm run dev` のあと `/dev/?s=05` を開くと、固定のデータで 1 画面ずつ出せます。使えるのは `01`・`01m`・`03`〜`09e`・`11`・`12`〜`12f`・`dealer`・`dealer-wait`・`dealer-reveal`・`dealer-showdown` で、`01m` はログイン後のトップ、`12` は成績（ハンドあり）、`12i` は i で開くシート、`12e` はその 0 ハンドの表示、`12f` は成績の読み込みに失敗した表示、`11` は対局後のアカウント誘導、`04a` は席を選ぶ画面、`04b` はBB待ちの着席待ち、`05` は対局画面（`06` は自分の番、`06n` はコール額 0 でチェックできる状態、`05a` は離席中の表示、`05f` はフォールドしたあと、`05m` は席の移動のシート、`05p` は移動を保留している対局画面、`05k` は離席を押せる対局画面、`05x` は飛んだ席の対局画面）、`07` は手札をめくったところ（`07s` はリバーでストレートフラッシュ）、`08` はレイズシート、`09a` は離席したままハンドが終わったショーダウン、`09c` はショーダウンの退出確認中、`09d` はディーラー付きの部屋のショーダウン（次のハンドを待つバーが出ない）、`09x` は飛んだ席のショーダウンです。`04c`・`04w` は退出の確認中（`04w` はゲストが対局中に出るときの一文つき）、`04d`・`05r`・`09e` はディーラーのアカウントが席に着いている画面（着席待ちの「配る」、場を開くの待ち、ショーダウンの「次のハンドを配る」）、`04e` はディーラーのいないルームの着席待ちで最初のハンドの「配る」が出ている画面、`04f` は退出や離席で 1 人だけになった着席待ち、`04g` はその画面の離席中の席（リングの下が「復席」）、`04x` はその画面の飛んだ席（リバイするか抜けるか）、`dealer`・`dealer-wait`・`dealer-reveal`・`dealer-showdown` はディーラー画面の 4 状態（配ったあと、参加コードを出しているところ、場を開くの待ち、ショーダウンで勝者の役のカードが浮いているところ）、こちらは窓を横向きにすると出ます。開発ビルドにだけ入り、`vite build` の成果物には入りません。デザインのモックと同じセーフエリア（上 59px / 下 34px）を当ててあるので、スクリーンショットの比較に使えます。\n \n ### オフライン\n \ndiff --git a/game/engine.ts b/game/engine.ts\nindex 75bec3f5..dfb3cad0 100644\n--- a/game/engine.ts\n+++ b/game/engine.ts\n@@ -1,5 +1,5 @@\n import { createDeck, cryptoRandom, shuffle, type Card, type Random } from './cards'\n-import { compare, evaluate, handName, type HandValue } from './hand'\n+import { compare, evaluate, handName, usedOnBoard, type HandValue } from './hand'\n \n /**\n  * No-limit Texas hold'em for 2–9 players, as a pure module: no socket, no clock,\n@@ -943,6 +943,14 @@ export interface DealerState {\n   button: number | null\n   /** The board as far as it has been opened. */\n   community: Card[]\n+  /**\n+   * The board cards the winning hand was made of, as indices into `community`:\n+   * those stand out of the row on this screen. Empty until a showdown reads a\n+   * hand — a pot won by folds was settled with nothing turned up, and the seat's\n+   * own two cards are not here to be turned up either, since this screen is not\n+   * sent a card that has not been shown.\n+   */\n+  used: number[]\n   awaitingReveal: boolean\n   /** Chips to match in the current round. */\n   currentBet: number\n@@ -982,6 +990,27 @@ export interface DealerSeat {\n   handName: string | null\n }\n \n+/**\n+ * Which board cards the dealer's screen stands out of the row: the ones the\n+ * winning hand was made of.\n+ *\n+ * The hand is read here, where the engine holds the cards, so what leaves is the\n+ * board's own indices — never a card that has not been turned up. Every pot is\n+ * read in turn, so a split pot and an all-in's side pots both name a hand; and a\n+ * winner who has left the table is passed over for the next one, rather than\n+ * leaving the row flat at a showdown everybody watched.\n+ */\n+function usedByWinner(game: Game): number[] {\n+  if (!game.wentToShowdown) return []\n+  for (const pot of game.pots) {\n+    for (const seat of pot.winners) {\n+      const player = playerAt(game, seat)\n+      if (player !== null) return usedOnBoard(player.hole, game.community)\n+    }\n+  }\n+  return []\n+}\n+\n /** Build the snapshot for the dealer. See `DealerState`: the public table, and no hand. */\n export function dealerViewFor(game: Game): DealerState {\n   return {\n@@ -991,6 +1020,7 @@ export function dealerViewFor(game: Game): DealerState {\n     hand: game.hand,\n     button: game.button,\n     community: [...game.community],\n+    used: usedByWinner(game),\n     awaitingReveal: game.awaitingReveal,\n     currentBet: game.currentBet,\n     lastRaise: game.lastRaise,\ndiff --git a/game/hand.test.ts b/game/hand.test.ts\nindex 62532b16..7f0d0dfa 100644\n--- a/game/hand.test.ts\n+++ b/game/hand.test.ts\n@@ -12,6 +12,7 @@ import {\n   STRAIGHT_FLUSH,\n   TRIPS,\n   TWO_PAIR,\n+  usedOnBoard,\n } from './hand'\n import { parseCards } from './testing'\n \n@@ -84,3 +85,25 @@ describe('bestFive', () => {\n     expect(() => five('Ah Kh')).toThrow('a hand needs at least five cards')\n   })\n })\n+\n+describe('usedOnBoard', () => {\n+  it('names the board cards of the hand the two cards held made', () => {\n+    // A♠ K♠ held, Q♠ J♠ 2♥ 9♠ 3♦ out: the flush is A K Q J 9, so the heart and\n+    // the 3 are not part of it.\n+    expect(usedOnBoard(parseCards('As Ks'), parseCards('Qs Js 2h 9s 3d'))).toEqual([0, 1, 3])\n+  })\n+\n+  it('uses the whole board when the board is the hand', () => {\n+    expect(usedOnBoard(parseCards('2c 3d'), parseCards('As Ks Qs Js Ts'))).toEqual([0, 1, 2, 3, 4])\n+  })\n+\n+  it('uses every card out when five are all there is', () => {\n+    expect(usedOnBoard(parseCards('As Ks'), parseCards('Qs Js 2h'))).toEqual([0, 1, 2])\n+  })\n+\n+  it('uses nothing before there is a board to read', () => {\n+    expect(usedOnBoard(parseCards('As Ks'), [])).toEqual([])\n+    expect(usedOnBoard(parseCards('As Ks'), parseCards('Qs Js'))).toEqual([])\n+    expect(usedOnBoard(parseCards('As'), parseCards('Qs Js 2h'))).toEqual([])\n+  })\n+})\ndiff --git a/game/hand.ts b/game/hand.ts\nindex d9689756..89d5646a 100644\n--- a/game/hand.ts\n+++ b/game/hand.ts\n@@ -60,6 +60,27 @@ export function bestFive(cards: readonly Card[]): number[] {\n   return bestOf(cards).indices\n }\n \n+/**\n+ * Which of the board's cards the hand used, as indices into `community`. A hand\n+ * is five of the seven cards a player can see, so between two and five of them\n+ * are the board's: the ones named here are the ones to stand out of the row.\n+ *\n+ * Nothing is used while the hand cannot be read yet — a board of fewer than\n+ * three cards with two in hand is not five cards, and neither is an empty one.\n+ * A board the showdown filled is read like any other: when the five cards out\n+ * are the hand themselves, all five come back.\n+ *\n+ * It sits beside `bestFive` because the room reads it as well as the screens do:\n+ * the dealer's screen is sent the indices the winning hand's cards have on the\n+ * board, worked out where the cards are held.\n+ */\n+export function usedOnBoard(hole: readonly Card[], community: readonly Card[]): number[] {\n+  if (hole.length !== 2 || community.length < 3) return []\n+  return bestFive([...hole, ...community])\n+    .filter((index) => index >= hole.length)\n+    .map((index) => index - hole.length)\n+}\n+\n function bestOf(cards: readonly Card[]): { value: HandValue; indices: number[] } {\n   if (cards.length < 5) throw new Error('a hand needs at least five cards')\n   let best: { value: HandValue; indices: number[] } | null = null\ndiff --git a/game/view.test.ts b/game/view.test.ts\nindex 2776b13d..df23d564 100644\n--- a/game/view.test.ts\n+++ b/game/view.test.ts\n@@ -438,6 +438,7 @@ describe('the state the dealer is sent', () => {\n       'roomId',\n       'seats',\n       'smallBlind',\n+      'used',\n       'wentToShowdown',\n     ])\n     expect(Object.keys(view.players[0]).sort()).toEqual([\n@@ -477,6 +478,8 @@ describe('the state the dealer is sent', () => {\n     const after = dealerViewFor(game)\n     expect(after.community).toEqual(game.community)\n     expect(after.community).toHaveLength(3)\n+    // Nothing has been read yet, so there is no hand for the board to stand out.\n+    expect(after.used).toEqual([])\n     for (const signature of holeCards) expect(JSON.stringify(after)).not.toContain(signature)\n   })\n \n@@ -500,3 +503,41 @@ describe('the state the dealer is sent', () => {\n     expect(view.pots.flatMap((pot) => pot.winners)).toEqual([1])\n   })\n })\n+\n+describe('the hand the dealer’s board stands out', () => {\n+  /** A showdown in a room with a dealer: K K against Q Q, and the board read. */\n+  function read(): Game {\n+    let game = startHand(hosted([0, 1]), lowRandom)\n+    // Popped from the end: 2c, then 7d 9s 3h, then 4c.\n+    game.deck = parseCards('4c 3h 9s 7d 2c')\n+    playerAt(game, 0)!.hole = parseCards('Qh Qd')\n+    playerAt(game, 1)!.hole = parseCards('Kh Kd')\n+    game = play(play(game, 0, { action: 'allin' }), 1, { action: 'allin' })\n+    return reveal(reveal(reveal(game)))\n+  }\n+\n+  it('is the board cards the winning hand was made of', () => {\n+    const game = read()\n+    // The pair of kings wins, and the hand is K K with the 7, the 9 and the 4 of\n+    // the board: the indices of those three, and only the board's own cards.\n+    expect(game.pots.flatMap((pot) => pot.winners)).toEqual([1])\n+    expect(dealerViewFor(game).used).toEqual([1, 2, 4])\n+  })\n+\n+  it('is nothing when a fold settled the pot, and nothing was read', () => {\n+    // A hand folded on the turn: four cards out, and the winner's two were never\n+    // turned up, so there is no hand for the board to point at — even though the\n+    // cards held would use some of it.\n+    let game = startHand(table([0, 1]), lowRandom)\n+    game = play(game, 0, { action: 'call' })\n+    game = play(game, 1, { action: 'check' })\n+    // The flop's betting closes and the room deals the turn: four cards out.\n+    game = play(game, 1, { action: 'check' })\n+    game = play(game, 0, { action: 'check' })\n+    expect(game.community).toHaveLength(4)\n+    game = play(game, 1, { action: 'fold' })\n+    expect(game.phase).toBe('showdown')\n+    expect(game.wentToShowdown).toBe(false)\n+    expect(dealerViewFor(game).used).toEqual([])\n+  })\n+})\ndiff --git a/src/dealerBoard.test.ts b/src/dealerBoard.test.ts\nindex eb5d9b62..1784f5da 100644\n--- a/src/dealerBoard.test.ts\n+++ b/src/dealerBoard.test.ts\n@@ -1,6 +1,5 @@\n import { describe, expect, it } from 'vitest'\n-import { parseCards } from '../game/testing'\n-import { boardBox, usedOnBoard } from './dealerBoard'\n+import { boardBox } from './dealerBoard'\n \n describe('boardBox', () => {\n   it('turns the board on the spot for a phone held upright', () => {\n@@ -15,25 +14,3 @@ describe('boardBox', () => {\n     expect(boardBox(500, 500)).toEqual({ turned: false, width: 500, height: 500 })\n   })\n })\n-\n-describe('usedOnBoard', () => {\n-  it('names the board cards of the hand the two cards held made', () => {\n-    // A♠ K♠ held, Q♠ J♠ 2♥ 9♠ 3♦ out: the flush is A K Q J 9, so the heart and\n-    // the 3 are not part of it.\n-    expect(usedOnBoard(parseCards('As Ks'), parseCards('Qs Js 2h 9s 3d'))).toEqual([0, 1, 3])\n-  })\n-\n-  it('uses the whole board when the board is the hand', () => {\n-    expect(usedOnBoard(parseCards('2c 3d'), parseCards('As Ks Qs Js Ts'))).toEqual([0, 1, 2, 3, 4])\n-  })\n-\n-  it('uses every card out when five are all there is', () => {\n-    expect(usedOnBoard(parseCards('As Ks'), parseCards('Qs Js 2h'))).toEqual([0, 1, 2])\n-  })\n-\n-  it('uses nothing before there is a board to read', () => {\n-    expect(usedOnBoard(parseCards('As Ks'), [])).toEqual([])\n-    expect(usedOnBoard(parseCards('As Ks'), parseCards('Qs Js'))).toEqual([])\n-    expect(usedOnBoard(parseCards('As'), parseCards('Qs Js 2h'))).toEqual([])\n-  })\n-})\ndiff --git a/src/dealerBoard.ts b/src/dealerBoard.ts\nindex 78f81839..4fe1f6c4 100644\n--- a/src/dealerBoard.ts\n+++ b/src/dealerBoard.ts\n@@ -1,6 +1,3 @@\n-import { bestFive } from '../game/hand'\n-import type { Card } from './game'\n-\n /**\n  * The dealer's board lies landscape, while the phone in the dealer's hand is\n  * usually upright. Rather than ask for the phone to be turned, the board is\n@@ -36,20 +33,3 @@ export const CARD_RATIO = 1.44\n  * does — the same rule that lifts the two cards in hand (designs/111, rule 3).\n  */\n export const USED_LIFT = 8\n-\n-/**\n- * Which of the board's cards the hand used, as indices into `community`. A hand\n- * is five of the seven cards a player can see, so between two and five of them\n- * are the board's: the ones named here are the ones to stand out of the row.\n- *\n- * Nothing is used while the hand cannot be read yet — a board of fewer than\n- * three cards with two in hand is not five cards, and neither is an empty one.\n- * A board the showdown filled is read like any other: when the five cards out\n- * are the hand themselves, all five come back.\n- */\n-export function usedOnBoard(hole: readonly Card[], community: readonly Card[]): number[] {\n-  if (hole.length !== 2 || community.length < 3) return []\n-  return bestFive([...hole, ...community])\n-    .filter((index) => index >= hole.length)\n-    .map((index) => index - hole.length)\n-}\ndiff --git a/src/dev/Gallery.tsx b/src/dev/Gallery.tsx\nindex 7b85ffc9..f467f14e 100644\n--- a/src/dev/Gallery.tsx\n+++ b/src/dev/Gallery.tsx\n@@ -121,6 +121,7 @@ const board: DealerState = {\n     { rank: 2, suit: 'd' },\n     { rank: 14, suit: 'c' },\n   ],\n+  used: [],\n   awaitingReveal: true,\n   currentBet: 250,\n   lastRaise: 250,\n@@ -560,6 +561,35 @@ const screens: Record<string, ReactNode> = {\n       onLeave={noop}\n     />\n   ),\n+  // The hand the showdown read: the board is full and the cards the winner's hand\n+  // was made of stand out of the row. What the room sends is the indices, never a\n+  // card that was not turned up.\n+  'dealer-showdown': (\n+    <Dealer\n+      code=\"7QF2\"\n+      state={{\n+        ...board,\n+        phase: 'showdown',\n+        community: [\n+          { rank: 10, suit: 's' },\n+          { rank: 11, suit: 'h' },\n+          { rank: 2, suit: 'd' },\n+          { rank: 14, suit: 'c' },\n+          { rank: 7, suit: 's' },\n+        ],\n+        used: [0, 4],\n+        awaitingReveal: false,\n+        canDeal: true,\n+        wentToShowdown: true,\n+        pots: [{ amount: 4300, seats: [0, 2, 3, 4, 5], winners: [0] }],\n+      }}\n+      connection=\"open\"\n+      error={null}\n+      onDeal={noop}\n+      onReveal={noop}\n+      onLeave={noop}\n+    />\n+  ),\n }\n \n export function Gallery() {\ndiff --git a/src/screens/Dealer.test.ts b/src/screens/Dealer.test.ts\nindex 51ade24d..c8581483 100644\n--- a/src/screens/Dealer.test.ts\n+++ b/src/screens/Dealer.test.ts\n@@ -21,6 +21,7 @@ const state: DealerState = {\n     { rank: 2, suit: 'd' },\n     { rank: 14, suit: 'c' },\n   ],\n+  used: [],\n   awaitingReveal: true,\n   currentBet: 250,\n   lastRaise: 250,\n@@ -65,8 +66,9 @@ afterAll(() => vi.unstubAllGlobals())\n \n /**\n  * The dealer's board is the row a player's phone draws — five slots, the cards\n- * out, the rest dashed — on the box this screen lies in. Nothing stands out of\n- * it, because the room tells this screen the board and no hand.\n+ * out, the rest dashed — on the box this screen lies in. Nothing stands out of it\n+ * until a showdown reads the winning hand; then the board cards that hand was\n+ * made of do, and only those.\n  */\n describe('the dealer’s board', () => {\n   it('draws the five slots, with the cards out and the rest dashed', () => {\n@@ -79,9 +81,20 @@ describe('the dealer’s board', () => {\n     expect(render({ ...state, community: [] }).match(/border:1px dashed/g)).toHaveLength(5)\n   })\n \n-  it('stands nothing out of the row: this screen is told no hand', () => {\n+  it('keeps the row flat while no hand has been read', () => {\n     expect(render(state)).not.toContain('translateY')\n   })\n+\n+  it('stands out the slots the winning hand was made of', () => {\n+    // The room sends the board's own indices, worked out where it holds the cards\n+    // (`DealerState.used`): the two of this board of four, in their own slots.\n+    const markup = render({ ...state, phase: 'showdown', wentToShowdown: true, used: [1, 3] })\n+    const lifted = markup.split('<div').filter((tag) => tag.includes('translateY(-8px)'))\n+    expect(lifted).toHaveLength(2)\n+    // Slot 1 and slot 3, in the box's own measure: 48 + 152 and 48 + 3 × 152.\n+    expect(lifted[0]).toContain('left:calc(100% / 844 * 200)')\n+    expect(lifted[1]).toContain('left:calc(100% / 844 * 504)')\n+  })\n })\n \n /**\ndiff --git a/src/screens/Dealer.tsx b/src/screens/Dealer.tsx\nindex f12d1b46..baeddf6a 100644\n--- a/src/screens/Dealer.tsx\n+++ b/src/screens/Dealer.tsx\n@@ -248,11 +248,13 @@ export function Dealer({\n \n           {/* The same board row a player's phone draws, in this screen's own\n               measure: a share of the box it lies in rather than of a phone held\n-              upright. Nothing stands out of the row here: the room tells this\n-              screen the board and no cards (`DealerState`), so there is no hand\n-              on this screen for a card of the board to be part of. */}\n+              upright. The board cards the winning hand was made of stand out of\n+              the row after a showdown (`DealerState.used`) — indices into the\n+              board the room worked out where it holds the cards, so what the\n+              table already has in front of it is all this screen is told. */}\n           <Board\n             cards={state.community}\n+            used={state.used}\n             width={CARD_W}\n             top={by(CARD_Y)}\n             place={(index) => bx(BOARD_X + index * (CARD_W + CARD_GAP))}\ndiff --git a/src/screens/Showdown.test.ts b/src/screens/Showdown.test.ts\nindex 8ab09f37..8f94664f 100644\n--- a/src/screens/Showdown.test.ts\n+++ b/src/screens/Showdown.test.ts\n@@ -102,10 +102,12 @@ describe('the showdown of a seat that has been cleaned out', () => {\n /**\n  * The same hand read on a board: A♠ K♠ in the seat, Q♠ J♠ 2♥ 9♠ 3♦ out. The\n  * flush is A K Q J 9, so three of the five board cards made it and the heart and\n- * the 3 did not.\n+ * the 3 did not. A room with no dealer deals the board to the phones in it, which\n+ * is the room this screen draws one for.\n  */\n const read: TableState = {\n   ...ended,\n+  hasDealer: false,\n   holeCards: [\n     { rank: 14, suit: 's' },\n     { rank: 13, suit: 's' },\n@@ -160,6 +162,16 @@ describe('the showdown board', () => {\n     expect(markup.match(/<svg width=\"62\"/g)).toHaveLength(5)\n     expect(markup).not.toContain('left:calc(100% / 390 * 304)')\n   })\n+\n+  it('starts the pair under the board, not only where the drawing puts it', () => {\n+    // The board's top is a share of the screen and its cards are sized in px, so\n+    // the pair is placed under where the cards end: on a phone shorter than the\n+    // design's 844 the drawn 400 sits over them. Board.test.ts works the two\n+    // numbers out on the viewports a phone has.\n+    expect(render(read)).toContain(\n+      'top:max(calc(100% / 844 * 400), calc(100% / 844 * 306 + 93.28px))',\n+    )\n+  })\n })\n \n describe('the cards the result turns up', () => {\n@@ -176,6 +188,33 @@ describe('the cards the result turns up', () => {\n   })\n })\n \n+/**\n+ * A room with a dealer keeps its board on the dealer's screen, which lies on the\n+ * table where everybody reads it: the result screen of the seats in that room has\n+ * no board to draw, and draws none — not the cards, and not the band they sit in.\n+ */\n+describe('the board of a room with a dealer', () => {\n+  const hosted: TableState = { ...read, hasDealer: true }\n+\n+  it('draws no board card at all', () => {\n+    const markup = render(hosted)\n+    expect(markup.match(/<svg width=\"62\"/g)).toBeNull()\n+    expect(markup).not.toContain('border:1px dashed')\n+    expect(markup).not.toContain(LIFT)\n+  })\n+\n+  it('still turns the seat’s own two cards up', () => {\n+    // The hand was compared, and this screen is the seat's own record of it: only\n+    // the board is the dealer's screen's.\n+    expect(turnedUp(render(hosted))).toBe(2)\n+  })\n+\n+  it('keeps the pair where the drawing puts it, with no board under it to clear', () => {\n+    expect(render(hosted)).toContain('top:calc(100% / 844 * 400)')\n+    expect(render(hosted)).not.toContain('max(')\n+  })\n+})\n+\n /**\n  * The same hand in a room that deals itself, waiting on nothing: a fold settled\n  * it, so the room's own alarm deals the next one five seconds after the change.\ndiff --git a/src/screens/Showdown.tsx b/src/screens/Showdown.tsx\nindex afbcbe65..0b0b4553 100644\n--- a/src/screens/Showdown.tsx\n+++ b/src/screens/Showdown.tsx\n@@ -1,8 +1,8 @@\n import { motion } from 'motion/react'\n-import { usedOnBoard } from '../dealerBoard'\n+import { usedOnBoard } from '../../game/hand'\n import { CardRow } from '../table/Cards'\n import { BustedSheet } from '../table/BustedSheet'\n-import { Board, useBoardRow } from '../ui/Board'\n+import { Board, stackedRows, useBoardRow } from '../ui/Board'\n import { LeaveConfirm } from '../ui/LeaveConfirm'\n import { LiveEdge } from '../ui/LiveEdge'\n import { Pill } from '../ui/Pill'\n@@ -22,6 +22,29 @@ import { formatAmount, formatSigned, MIN_PLAYERS, type NextDeal, type TableState\n  */\n const BOARD = { left: 24, width: 62, gap: 8, top: 306 }\n \n+/**\n+ * Where the seat's own two cards are drawn, and the width the drawing gives them.\n+ * They are the near side of the screen and the board is the middle of it, so the\n+ * pair is placed under the board's cards rather than at this 400 whenever a\n+ * screen shorter than the design's gives the row more height than the drawing\n+ * left for it — and on a phone lying sideways it gives up width to stay on the\n+ * screen at all. See `stackedRows`.\n+ */\n+const HAND_TOP = 400\n+const PAIR_W = 148\n+\n+/** The two rows this screen stacks, in the design px they are drawn at. */\n+const ROWS = {\n+  top: BOARD.top,\n+  below: HAND_TOP,\n+  wide: PAIR_W,\n+  width: BOARD.width,\n+  gap: BOARD.gap,\n+}\n+\n+/** The pair on its own: a room with a dealer has no board on this screen to clear. */\n+const PAIR_ONLY = { card: PAIR_W, top: y(HAND_TOP) }\n+\n /**\n  * Where 「スタック」 is written. The cards the hand used stand out of the band by\n  * eight, so the line above it moved up to keep clear of them; the number above\n@@ -124,14 +147,21 @@ export function Showdown({\n   // in a room with no dealer that person is the seat that won it — the room sends\n   // it the deal the same way it sends the dealer's.\n   const move = dealerMove(state.dealer, state.phase)\n+  // A room with a dealer keeps its board on the dealer's screen, and this one\n+  // draws no band and no cards at all rather than a second copy of a board the\n+  // table already has in front of it — the rule the table itself reads with\n+  // `hasDealer`. A room with none deals the board to every phone in it.\n+  const showBoard = !state.hasDealer\n   // The board cards this hand was made of. The room names a hand only at the\n   // showdown it read, so a pot won by folds — a board and no 役 — has nothing on\n   // the board to point at.\n-  const used = state.handName === null ? [] : usedOnBoard(state.holeCards, state.community)\n-  // The same row the table's band draws, measured from the same width: a 62 card\n-  // placed by a share of the screen left the last one past the right margin on a\n-  // 375 phone and the cards overlapping on a 320 one.\n-  const { band, row } = useBoardRow(BOARD)\n+  const used = showBoard && state.handName !== null ? usedOnBoard(state.holeCards, state.community) : []\n+  // The two rows as the screen has room for them: the board keeps the width the\n+  // band measures unless it is the room under it that is short, and the pair is\n+  // placed under the board and sized to what is left of the screen.\n+  const { band, box } = useBoardRow(BOARD)\n+  const rows = stackedRows(box, ROWS)\n+  const pair = showBoard ? rows.pair : PAIR_ONLY\n   return (\n     <div className=\"screen\">\n       <LiveEdge on={move !== null} />\n@@ -228,27 +258,31 @@ export function Showdown({\n       </div>\n \n       {/* The room the row has to share: the screen less its two margins. */}\n-      <div\n-        ref={band}\n-        style={{ position: 'absolute', left: x(BOARD.left), right: x(BOARD.left), top: 0, height: 0 }}\n-      />\n+      {showBoard && (\n+        <>\n+          <div\n+            ref={band}\n+            style={{ position: 'absolute', left: x(BOARD.left), right: x(BOARD.left), top: 0, height: 0 }}\n+          />\n \n-      {/* The board the hand was read on: the same row a player's phone draws on\n-          the table, and the cards of it this hand took standing out of it. */}\n-      <Board\n-        cards={state.community}\n-        used={used}\n-        width={row.card}\n-        top={y(BOARD.top)}\n-        place={(index) => `calc(${x(BOARD.left)} + ${index * row.step}px)`}\n-      />\n+          {/* The board the hand was read on: the same row a player's phone draws on\n+              the table, and the cards of it this hand took standing out of it. */}\n+          <Board\n+            cards={state.community}\n+            used={used}\n+            width={rows.board.card}\n+            top={y(BOARD.top)}\n+            place={(index) => `calc(${x(BOARD.left)} + ${rows.board.offset + index * rows.board.step}px)`}\n+          />\n+        </>\n+      )}\n \n       <div\n         style={{\n           position: 'absolute',\n           left: 0,\n           right: 0,\n-          top: y(400),\n+          top: pair.top,\n           display: 'flex',\n           justifyContent: 'center',\n         }}\n@@ -256,7 +290,7 @@ export function Showdown({\n         {/* A hand is turned up here only when it reached the showdown. A pot\n             won by folds was settled with nothing shown, and the screen that says\n             the hand is over does not show it after the fact. */}\n-        {state.wentToShowdown && <CardRow cards={state.holeCards} width={148} />}\n+        {state.wentToShowdown && <CardRow cards={state.holeCards} width={pair.card} />}\n       </div>\n \n       <div\ndiff --git a/src/ui/Board.test.ts b/src/ui/Board.test.ts\nindex 933cc87e..45fc4b4f 100644\n--- a/src/ui/Board.test.ts\n+++ b/\n```\n\n*[Diff truncated at 30000 characters due to size]*",
+      "atoma_metadata": {
+        "author": "github",
+        "created_at": "2026-12-12T17:27:27Z",
+        "event_type": "pr_diff",
+        "id": "pr-233-diff",
+        "layer": "github-context",
+        "sha": "ad1bbb56",
+        "source": "github"
+      }
+    },
+    {
+      "role": "user",
+      "content": "The people you may call in your closing message: @yuma-seno. @yuma-seno is the one this work belongs to.\n\nA closing message calls at most one thing: one agent, as a line holding nothing but `/name`; or one of those people, as a single `@login`; or nobody, and the machinery tells the person this work belongs to. A mention of one of them is a call — write one only when you are handing the work to them. Two calls, an agent and a person or two of either, are refused: the message is posted with its mentions left as text, nothing in it is started, and the machinery makes the call itself."
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "call_33b586f21774443baa0e421a",
+          "type": "function",
+          "function": {
+            "name": "bash",
+            "arguments": "{\"command\":\"git branch --show-current && npx vitest run test/room.test.ts -t \\\"a cleaned-out seat is asked on the waiting screen\\\" 2>&1 | tail -20\",\"timeout_seconds\":600}"
+          }
+        }
+      ],
+      "reasoning_content": "I'm re-invoked on PR #233 after CI failure. Reviewer's report: failing test `test/room.test.ts:1194` timeout in `checks (test)` — unrelated path but blocking merge. I should fix it: investigate the timeout on this head. Let me run the test locally.",
+      "finish_reason": "tool_calls"
+    },
+    {
+      "role": "tool",
+      "content": "{\"status\":\"completed\",\"exit_code\":0,\"working_directory\":\"/home/runner/work/palm/palm\",\"stdout\":\"atomaton/issue-223\\n\\n\\u001b[1m\\u001b[30m\\u001b[46m RUN \\u001b[49m\\u001b[39m\\u001b[22m \\u001b[36mv4.1.12 \\u001b[39m\\u001b[90m/home/runner/work/palm/palm\\u001b[39m\\n\\n \\u001b[32m✓\\u001b[39m test/room.test.ts \\u001b[2m(\\u001b[22m\\u001b[2m41 tests\\u001b[22m\\u001b[2m | \\u001b[22m\\u001b[33m40 skipped\\u001b[39m\\u001b[2m)\\u001b[22m\\u001b[32m 170\\u001b[2mms\\u001b[22m\\u001b[39m\\n\\n\\u001b[2m Test Files \\u001b[22m \\u001b[1m\\u001b[32m1 passed\\u001b[39m\\u001b[22m\\u001b[90m (1)\\u001b[39m\\n\\u001b[2m      Tests \\u001b[22m \\u001b[1m\\u001b[32m1 passed\\u001b[39m\\u001b[22m\\u001b[2m | \\u001b[22m\\u001b[33m40 skipped\\u001b[39m\\u001b[90m (41)\\u001b[39m\\n\\u001b[2m   Start at \\u001b[22m 17:28:53\\n\\u001b[2m   Duration \\u001b[22m 1.71s\\u001b[2m (transform 516ms, setup 1.07s, import 50ms, tests 170ms, environment 0ms)\\u001b[22m\\n\\nnpm notice\\nnpm notice New major version of npm available! 11.19.1 -> 12.2.3\\nnpm notice Changelog: https://github.com/npm/cli/releases/tag/v12.2.3\\nnpm notice To update run: npm install -g npm@12.2.3\\nnpm notice\\n\",\"stderr\":\"\",\"output_truncated\":false,\"execution_time_ms\":2622}",
+      "tool_call_id": "call_33b586f21774443baa0e421a"
+    },
+    {
+      "role": "assistant",
+      "content": "単独ではローカル環境で 170ms でテストが完了しました。CI のタイムアウトは、負荷がかかった並列実行での不安定な動作（フレーキー）によるものだと思われます。CI の現在の状態を確認します。",
+      "tool_calls": [
+        {
+          "id": "call_6f77cee25fb744fabed4b0eb",
+          "type": "function",
+          "function": {
+            "name": "get_check_runs",
+            "arguments": "{\"ref\":\"atomaton/issue-223\"}"
+          }
+        }
+      ],
+      "reasoning_content": "Passes locally in 170ms — the CI timeout is likely flaky/under load. Check CI status on current head first.",
+      "finish_reason": "tool_calls"
+    },
+    {
+      "role": "tool",
+      "content": "[{\"name\":\"atomaton-check\",\"status\":\"completed\",\"conclusion\":\"failure\",\"html_url\":\"https://github.com/yuma-seno/palm/runs/150725071908\"}]",
+      "tool_call_id": "call_6f77cee25fb744fabed4b0eb"
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "call_fe365919c60c4ecf99efe905",
+          "type": "function",
+          "function": {
+            "name": "bash",
+            "arguments": "{\"command\":\"npx vitest run test/room.test.ts 2>&1 | tail -12\",\"timeout_seconds\":600}"
+          }
+        }
+      ],
+      "finish_reason": "tool_calls"
+    },
+    {
+      "role": "tool",
+      "content": "{\"status\":\"completed\",\"exit_code\":0,\"working_directory\":\"/home/runner/work/palm/palm\",\"stdout\":\"   \\u001b[33m\\u001b[2m✓\\u001b[22m\\u001b[39m the room opens each street by itself, and every player is sent the board \\u001b[33m 13025\\u001b[2mms\\u001b[22m\\u001b[39m\\n   \\u001b[33m\\u001b[2m✓\\u001b[22m\\u001b[39m a hand won on a fold is dealt again by the room, and a hand the dealer deals is not dealt twice \\u001b[33m 11205\\u001b[2mms\\u001b[22m\\u001b[39m\\n   \\u001b[33m\\u001b[2m✓\\u001b[22m\\u001b[39m an all-in board comes out one street for each opening, and the hands are read on it \\u001b[33m 6182\\u001b[2mms\\u001b[22m\\u001b[39m\\n   \\u001b[33m\\u001b[2m✓\\u001b[22m\\u001b[39m the dealer can still open a street by hand, and the room does not open it again \\u001b[33m 2731\\u001b[2mms\\u001b[22m\\u001b[39m\\n   \\u001b[33m\\u001b[2m✓\\u001b[22m\\u001b[39m a seat holding a hand is refused a step away, and comes back to the big blind \\u001b[33m 359\\u001b[2mms\\u001b[22m\\u001b[39m\\n   \\u001b[33m\\u001b[2m✓\\u001b[22m\\u001b[39m a move that waited is cancelled when somebody takes the seat \\u001b[33m 319\\u001b[2mms\\u001b[22m\\u001b[39m\\n\\n\\u001b[2m Test Files \\u001b[22m \\u001b[1m\\u001b[32m1 passed\\u001b[39m\\u001b[22m\\u001b[90m (1)\\u001b[39m\\n\\u001b[2m      Tests \\u001b[22m \\u001b[1m\\u001b[32m41 passed\\u001b[39m\\u001b[22m\\u001b[90m (41)\\u001b[39m\\n\\u001b[2m   Start at \\u001b[22m 17:29:03\\n\\u001b[2m   Duration \\u001b[22m 48.10s\\u001b[2m (transform 517ms, setup 1.09s, import 54ms, tests 46.53s, environment 0ms)\\u001b[22m\\n\\n\",\"stderr\":\"\",\"output_truncated\":false,\"execution_time_ms\":48973}",
+      "tool_call_id": "call_fe365919c60c4ecf99efe905"
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "call_0185fd8e3f7544d9b37cf65c",
+          "type": "function",
+          "function": {
+            "name": "read",
+            "arguments": "{\"limit\":25,\"offset\":1185,\"path\":\"test/room.test.ts\"}"
+          }
+        }
+      ],
+      "finish_reason": "tool_calls"
+    },
+    {
+      "role": "tool",
+      "content": "test/room.test.ts lines 1185-1209 of 1682\n\n1185\t    loser: {\n1186\t      client: table[cleanedAt],\n1187\t      token: guests[cleanedAt].token,\n1188\t      seat,\n1189\t      state: settledStates[cleanedAt].state as WireState,\n1190\t    },\n1191\t  }\n1192\t}\n1193\t\n1194\ttest('a cleaned-out seat is asked on the waiting screen, and buying back in fills the table', async () => {\n1195\t  const { loser } = await cleanedOutRoom()\n1196\t\n1197\t  // The hand that took this seat's chips is the one that took the room down to a\n1198\t  // single player to deal to, so the room fell back to the wait — and this seat is\n1199\t  // one of the people it is waiting for. The choice it is asked there is the one\n1200\t  // the table and the showdown ask; without it the room would wait for a seat\n1201\t  // nobody had asked anything.\n1202\t  expect(loser.state).toMatchObject({ phase: 'waiting', busted: true, stack: 0 })\n1203\t\n1204\t  const mark = loser.client.log.length\n1205\t  loser.client.send({ type: 'revive' })\n1206\t  const back = await until(loser.client, (m) => m.state?.busted === false, mark)\n1207\t  // Two players to deal to again, so the room is no longer waiting for people: it\n1208\t  // is back on the hand it settled, with this seat's stack bought back in.\n1209\t  expect(back.state).toMatchObject({ phase: 'showdown', stack: 2000 })\n\n[473 more lines. Continue with read(path: \"test/room.test.ts:1210\"), or add offset: 1210 to this call.]",
+      "tool_call_id": "call_0185fd8e3f7544d9b37cf65c"
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "call_a9bc4dfa5788479e8d8d36c4",
+          "type": "function",
+          "function": {
+            "name": "bash",
+            "arguments": "{\"command\":\"grep -n \\\"until\\\\|5000\\\\|timeout\\\" test/room.test.ts | head -20; grep -n \\\"export function until\\\\|function until\\\" test/room.test.ts test/table.ts src -r 2>/dev/null | head\"}"
+          }
+        }
+      ],
+      "finish_reason": "tool_calls"
+    },
+    {
+      "role": "tool",
+      "content": "{\"status\":\"completed\",\"exit_code\":0,\"working_directory\":\"/home/runner/work/palm/palm\",\"stdout\":\"9:  until,\\n23:  const answer = await until(client, (message) => message.type !== undefined, mark)\\n36:  expect((await until(owner, () => true)).state?.seat).toBeNull()\\n38:  expect((await until(owner, (m) => m.state?.seat === 3)).state).toMatchObject({ holeCards: [] })\\n46:  await until(intruder, (m) => m.type === 'state')\\n48:  expect(await until(intruder, (m) => m.type !== 'state')).toEqual({\\n55:  expect((await until(again, () => true)).state).toMatchObject({ seat: 3 })\\n67:      await until(client, (m) => m.type === 'state')\\n69:      await until(client, (m) => m.state?.seat === seat)\\n73:    // The room deals no first hand of its own: the table is waiting until one of\\n77:    const dealt = await until(table[0], (m) => m.state?.phase === 'preflop', asked)\\n84:      const state = await until(client, (m) => m.state?.phase === 'preflop')\\n136:      expect((await until(client, (m) => m.type === 'state')).state).toMatchObject({\\n141:      await until(client, (m) => m.state?.seat === seat)\\n146:    // room's first hand. Nothing is dealt until one of them takes it.\\n148:      expect((await until(client, (m) => m.state?.dealer?.canDeal === true)).state?.dealer).toEqual({\\n156:    const dealt = await until(table[0], (m) => m.state?.phase === 'preflop', marks[0])\\n161:      const state = await until(client, (m) => m.state?.phase === 'preflop', marks[index])\\n174:      expect((await until(client, (m) => m.state?.phase === 'flop')).state?.community).toEqual(\\n185:    const settled = await until(table[0], (m) => m.state?.phase === 'showdown')\\ntest/table.ts:152:export async function until<M>(\\n\",\"stderr\":\"\",\"output_truncated\":false,\"execution_time_ms\":174}",
+      "tool_call_id": "call_a9bc4dfa5788479e8d8d36c4"
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "call_f47ddfbd24a64f9fa75c1909",
+          "type": "function",
+          "function": {
+            "name": "read",
+            "arguments": "{\"limit\":25,\"offset\":145,\"path\":\"test/table.ts\"}"
+          }
+        }
+      ],
+      "finish_reason": "tool_calls"
+    },
+    {
+      "role": "tool",
+      "content": "test/table.ts lines 145-166 of 166\n\n145\t    log.push(JSON.parse(event.data as string) as M)\n146\t  })\n147\t  socket.accept()\n148\t  return { socket, log, send: (message: unknown) => socket.send(JSON.stringify(message)) }\n149\t}\n150\t\n151\t/** The first message after `from` that matches, waiting for it to arrive. */\n152\texport async function until<M>(\n153\t  client: Client<M>,\n154\t  match: (message: M) => boolean,\n155\t  from = 0,\n156\t): Promise<M> {\n157\t  let cursor = from\n158\t  for (;;) {\n159\t    while (cursor < client.log.length) {\n160\t      const message = client.log[cursor]\n161\t      cursor += 1\n162\t      if (match(message)) return message\n163\t    }\n164\t    await new Promise((resolve) => setTimeout(resolve, 20))\n165\t  }\n166\t}",
+      "tool_call_id": "call_f47ddfbd24a64f9fa75c1909"
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "call_a368b75a51fc4e47b3b4c9a7",
+          "type": "function",
+          "function": {
+            "name": "bash",
+            "arguments": "{\"command\":\"grep -n \\\"cleanedOutRoom\\\\|settledStates\\\" test/room.test.ts | head; sed -n '1120,1185p' test/room.test.ts\"}"
+          }
+        }
+      ],
+      "finish_reason": "tool_calls"
+    },
+    {
+      "role": "tool",
+      "content": "{\"status\":\"completed\",\"exit_code\":0,\"working_directory\":\"/home/runner/work/palm/palm\",\"stdout\":\"1135:async function cleanedOutRoom(): Promise<{\\n1174:  const settledStates = await Promise.all(\\n1177:  const cleanedAt = settledStates.findIndex((message) => message.state?.stack === 0)\\n1179:  const seat = settledStates[cleanedAt].state?.seat as number\\n1180:  expect(settledStates[cleanedAt].state).toMatchObject({ busted: true, stack: 0 })\\n1181:  expect(settledStates[1 - cleanedAt].state?.busted).toBe(false)\\n1189:      state: settledStates[cleanedAt].state as WireState,\\n1195:  const { loser } = await cleanedOutRoom()\\n1213:  const { loser } = await cleanedOutRoom()\\n1230:  const { code, loser } = await cleanedOutRoom()\\n  )\\n\\n  // And the seat is free rather than held for a reconnect: somebody else takes it.\\n  const bob = await register('Bob')\\n  const second = await open(bob.body.token, code)\\n  await until(second, (m) => m.type === 'state')\\n  second.send({ type: 'join', seat: 0 })\\n  expect((await until(second, (m) => m.state?.seat === 0)).state).toMatchObject({ seat: 0 })\\n})\\n\\n/**\\n * A two-seat room whose blinds are the whole stack, dealt one hand: heads-up both\\n * seats are all-in, so the hand cleans exactly one of them out and leaves it\\n * waiting on the choice between buying back in and giving the seat up.\\n */\\nasync function cleanedOutRoom(): Promise<{\\n  code: string\\n  /** The seat that lost the hand: its connection, its account, its number and the\\n   * state the room settled it on. */\\n  loser: { client: Client; token: string; seat: number; state: WireState }\\n}> {\\n  const host = await register('Host')\\n  const code = await newRoom(host.body.token, {\\n    smallBlind: 1000,\\n    bigBlind: 2000,\\n    seats: 2,\\n    mode: 'dealerless',\\n  })\\n  const guests = await Promise.all([guest(), guest()])\\n  const table: Client[] = []\\n  for (const [seat, player] of guests.entries()) {\\n    const client = await open(player.token, code)\\n    await until(client, (m) => m.type === 'state')\\n    client.send({ type: 'join', seat })\\n    await until(client, (m) => m.state?.seat === seat)\\n    table.push(client)\\n  }\\n\\n  // The first hand of a room with no dealer is one of its seats' to start it.\\n  // Heads-up the button is the small blind, so seat 0 is the one seat left with\\n  // a decision once the other has posted its whole stack.\\n  table[0].send({ type: 'dealer', action: 'deal' })\\n  const dealt = await Promise.all(\\n    table.map((client) => until(client, (m) => m.state?.phase === 'preflop')),\\n  )\\n  expect(dealt.map((message) => message.state?.isTurn)).toEqual([true, false])\\n\\n  // Both are all-in, so the room deals the board out itself and settles the hand.\\n  // One seat is left with chips and the other with none, which is one player to\\n  // deal to: the room is on its wait, the screen the cleaned-out seat is asked on.\\n  // The mark is taken before the call, because the answer to it can already be the\\n  // hand's end.\\n  const marks = table.map((client) => client.log.length)\\n  await act(table[0], { action: 'call' })\\n  const settledStates = await Promise.all(\\n    table.map((client, seat) => until(client, (m) => m.state?.phase === 'waiting', marks[seat])),\\n  )\\n  const cleanedAt = settledStates.findIndex((message) => message.state?.stack === 0)\\n  expect(cleanedAt).toBeGreaterThanOrEqual(0)\\n  const seat = settledStates[cleanedAt].state?.seat as number\\n  expect(settledStates[cleanedAt].state).toMatchObject({ busted: true, stack: 0 })\\n  expect(settledStates[1 - cleanedAt].state?.busted).toBe(false)\\n\\n  return {\\n    code,\\n    loser: {\\n\",\"stderr\":\"\",\"output_truncated\":false,\"execution_time_ms\":168}",
+      "tool_call_id": "call_a368b75a51fc4e47b3b4c9a7"
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "call_6ea513e175824c4994d9f36d",
+          "type": "function",
+          "function": {
+            "name": "bash",
+            "arguments": "{\"command\":\"for i in 1 2 3; do npx vitest run test/room.test.ts -t \\\"a cleaned-out seat is asked on the waiting screen, and buying back in fills the table\\\" --reporter=basic 2>&1 | grep -E \\\"✓|✗|timed out|passed|failed\\\" | head -4; done\",\"timeout_seconds\":900}"
+          }
+        }
+      ],
+      "finish_reason": "tool_calls"
+    },
+    {
+      "role": "tool",
+      "content": "{\"status\":\"completed\",\"exit_code\":0,\"working_directory\":\"/home/runner/work/palm/palm\",\"stdout\":\"\",\"stderr\":\"\",\"output_truncated\":false,\"execution_time_ms\":2211}",
+      "tool_call_id": "call_6ea513e175824c4994d9f36d"
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "call_ad6ac8b2f103425eb66440b1",
+          "type": "function",
+          "function": {
+            "name": "bash",
+            "arguments": "{\"command\":\"for i in 1 2 3; do npx vitest run test/room.test.ts -t \\\"a cleaned-out seat is asked on the waiting screen\\\" 2>&1 | tail -6 | grep -E \\\"Tests|timed\\\"; done\",\"timeout_seconds\":900}"
+          }
+        }
+      ],
+      "finish_reason": "tool_calls"
+    },
+    {
+      "role": "tool",
+      "content": "{\"status\":\"completed\",\"exit_code\":0,\"working_directory\":\"/home/runner/work/palm/palm\",\"stdout\":\"\\u001b[2m      Tests \\u001b[22m \\u001b[1m\\u001b[32m1 passed\\u001b[39m\\u001b[22m\\u001b[2m | \\u001b[22m\\u001b[33m40 skipped\\u001b[39m\\u001b[90m (41)\\u001b[39m\\n\\u001b[2m      Tests \\u001b[22m \\u001b[1m\\u001b[32m1 passed\\u001b[39m\\u001b[22m\\u001b[2m | \\u001b[22m\\u001b[33m40 skipped\\u001b[39m\\u001b[90m (41)\\u001b[39m\\n\\u001b[2m      Tests \\u001b[22m \\u001b[1m\\u001b[31m1 failed\\u001b[39m\\u001b[22m\\u001b[2m | \\u001b[22m\\u001b[33m40 skipped\\u001b[39m\\u001b[90m (41)\\u001b[39m\\n\",\"stderr\":\"\",\"output_truncated\":false,\"execution_time_ms\":12624}",
+      "tool_call_id": "call_ad6ac8b2f103425eb66440b1"
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "call_8e3391508bc84a369b12f3c9",
+          "type": "function",
+          "function": {
+            "name": "bash",
+            "arguments": "{\"command\":\"for i in 1 2 3 4 5; do npx vitest run test/room.test.ts -t \\\"a cleaned-out seat is asked on the waiting screen\\\" 2>&1 | grep -B2 -A8 \\\"FAIL\\\\|AssertionError\\\\|timed out\\\" | head -30; echo ---; done\",\"timeout_seconds\":900}"
+          }
+        }
+      ],
+      "finish_reason": "tool_calls"
+    },
+    {
+      "role": "tool",
+      "content": "{\"status\":\"completed\",\"exit_code\":0,\"working_directory\":\"/home/runner/work/palm/palm\",\"stdout\":\"---\\n---\\n---\\n---\\n---\\n\",\"stderr\":\"\",\"output_truncated\":false,\"execution_time_ms\":12761}",
+      "tool_call_id": "call_8e3391508bc84a369b12f3c9"
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "call_c8534f131bff41b0ad0a5bd8",
+          "type": "function",
+          "function": {
+            "name": "bash",
+            "arguments": "{\"command\":\"npx vitest run test/room.test.ts -t \\\"a cleaned-out seat is asked on the waiting screen\\\" 2>&1 | tail -30\",\"timeout_seconds\":300}"
+          }
+        }
+      ],
+      "finish_reason": "tool_calls"
+    },
+    {
+      "role": "tool",
+      "content": "{\"status\":\"completed\",\"exit_code\":0,\"working_directory\":\"/home/runner/work/palm/palm\",\"stdout\":\"\\n\\u001b[1m\\u001b[30m\\u001b[46m RUN \\u001b[49m\\u001b[39m\\u001b[22m \\u001b[36mv4.1.12 \\u001b[39m\\u001b[90m/home/runner/work/palm/palm\\u001b[39m\\n\\n \\u001b[32m✓\\u001b[39m test/room.test.ts \\u001b[2m(\\u001b[22m\\u001b[2m41 tests\\u001b[22m\\u001b[2m | \\u001b[22m\\u001b[33m40 skipped\\u001b[39m\\u001b[2m)\\u001b[22m\\u001b[32m 169\\u001b[2mms\\u001b[22m\\u001b[39m\\n\\n\\u001b[2m Test Files \\u001b[22m \\u001b[1m\\u001b[32m1 passed\\u001b[39m\\u001b[22m\\u001b[90m (1)\\u001b[39m\\n\\u001b[2m      Tests \\u001b[22m \\u001b[1m\\u001b[32m1 passed\\u001b[39m\\u001b[22m\\u001b[2m | \\u001b[22m\\u001b[33m40 skipped\\u001b[39m\\u001b[90m (41)\\u001b[39m\\n\\u001b[2m   Start at \\u001b[22m 17:30:48\\n\\u001b[2m   Duration \\u001b[22m 1.75s\\u001b[2m (transform 526ms, setup 1.08s, import 60ms, tests 169ms, environment 0ms)\\u001b[22m\\n\\n\",\"stderr\":\"\",\"output_truncated\":false,\"execution_time_ms\":2618}",
+      "tool_call_id": "call_c8534f131bff41b0ad0a5bd8"
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "call_ff0728514f514140a85f448f",
+          "type": "function",
+          "function": {
+            "name": "bash",
+            "arguments": "{\"command\":\"for i in 1 2 3 4 5 6 7 8; do out=$(npx vitest run test/room.test.ts -t \\\"a cleaned-out seat is asked on the waiting screen\\\" 2>&1); echo \\\"$out\\\" | grep -q \\\"1 failed\\\" && { echo \\\"$out\\\" | grep -A20 \\\"FAIL\\\\|⎯\\\\|Error\\\" | head -40; break; }; echo run$i ok; done\",\"timeout_seconds\":900}"
+          }
+        }
+      ],
+      "finish_reason": "tool_calls"
+    },
+    {
+      "role": "tool",
+      "content": "{\"status\":\"completed\",\"exit_code\":0,\"working_directory\":\"/home/runner/work/palm/palm\",\"stdout\":\"run1 ok\\nrun2 ok\\nrun3 ok\\nrun4 ok\\nrun5 ok\\nrun6 ok\\nrun7 ok\\nrun8 ok\\n\",\"stderr\":\"\",\"output_truncated\":false,\"execution_time_ms\":18985}",
+      "tool_call_id": "call_ff0728514f514140a85f448f"
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "call_7fe15e4f548f4c0e9804bc43",
+          "type": "function",
+          "function": {
+            "name": "bash",
+            "arguments": "{\"command\":\"for i in $(seq 1 15); do out=$(npx vitest run test/room.test.ts -t \\\"a cleaned-out seat is asked on the waiting screen\\\" 2>&1); echo \\\"$out\\\" | grep -q \\\"1 failed\\\" && { echo \\\"$out\\\" | grep -A25 \\\"⎯\\\\|Error:\\\" | head -50; break; }; echo run$i ok; done\",\"timeout_seconds\":900}"
+          }
+        }
+      ],
+      "finish_reason": "tool_calls"
+    },
+    {
+      "role": "tool",
+      "content": "{\"status\":\"completed\",\"exit_code\":0,\"working_directory\":\"/home/runner/work/palm/palm\",\"stdout\":\"run1 ok\\nrun2 ok\\nrun3 ok\\nrun4 ok\\nrun5 ok\\nrun6 ok\\nrun7 ok\\nrun8 ok\\nrun9 ok\\nrun10 ok\\nrun11 ok\\nrun12 ok\\nrun13 ok\\nrun14 ok\\nrun15 ok\\n\",\"stderr\":\"\",\"output_truncated\":false,\"execution_time_ms\":35729}",
+      "tool_call_id": "call_7fe15e4f548f4c0e9804bc43"
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "call_56e1aa0cc5924a3189d7b8d6",
+          "type": "function",
+          "function": {
+            "name": "bash",
+            "arguments": "{\"command\":\"for i in $(seq 1 20); do out=$(npx vitest run test/room.test.ts 2>&1); if echo \\\"$out\\\" | grep -q \\\"failed\\\"; then echo \\\"$out\\\" | grep -B3 -A20 \\\"Error\\\\|timed out\\\" | head -60; break; fi; echo full-run$i ok; done\",\"timeout_seconds\":1800}"
+          }
+        }
+      ],
+      "finish_reason": "tool_calls"
+    },
+    {
+      "role": "tool",
+      "content": "{\"status\":\"completed\",\"exit_code\":0,\"working_directory\":\"/home/runner/work/palm/palm\",\"stdout\":\"full-run1 ok\\nfull-run2 ok\\nfull-run3 ok\\nfull-run4 ok\\nfull-run5 ok\\nfull-run6 ok\\nfull-run7 ok\\nfull-run8 ok\\nfull-run9 ok\\nfull-run10 ok\\nfull-run11 ok\\nfull-run12 ok\\nfull-run13 ok\\n\\u001b[31m⎯⎯⎯⎯⎯⎯⎯\\u001b[39m\\u001b[1m\\u001b[41m Failed Tests 1 \\u001b[49m\\u001b[22m\\u001b[31m⎯⎯⎯⎯⎯⎯⎯\\u001b[39m\\n\\n\\u001b[41m\\u001b[1m FAIL \\u001b[22m\\u001b[49m test/room.test.ts\\u001b[2m > \\u001b[22ma cleaned-out seat is kept for its player, who gives it up by leaving\\n\\u001b[31m\\u001b[1mError\\u001b[22m: Test timed out in 5000ms.\\nIf this is a long-running test, pass a timeout value as the last argument or configure it globally with \\\"testTimeout\\\".\\u001b[39m\\n\\u001b[36m \\u001b[2m❯\\u001b[22m test/room.test.ts:\\u001b[2m1229:1\\u001b[22m\\u001b[39m\\n    \\u001b[90m1227|\\u001b[39m })\\n    \\u001b[90m1228|\\u001b[39m\\n    \\u001b[90m1229|\\u001b[39m test('a cleaned-out seat is kept for its player, who gives it up by le…\\n    \\u001b[90m   |\\u001b[39m \\u001b[31m^\\u001b[39m\\n    \\u001b[90m1230|\\u001b[39m   \\u001b[35mconst\\u001b[39m { code\\u001b[33m,\\u001b[39m loser } \\u001b[33m=\\u001b[39m \\u001b[35mawait\\u001b[39m \\u001b[34mcleanedOutRoom\\u001b[39m()\\n    \\u001b[90m1231|\\u001b[39m\\n\\n\\u001b[31m\\u001b[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯\\u001b[22m\\u001b[39m\\n\\n\\n\\u001b[2m Test Files \\u001b[22m \\u001b[1m\\u001b[31m1 failed\\u001b[39m\\u001b[22m\\u001b[90m (1)\\u001b[39m\\n\\u001b[2m      Tests \\u001b[22m \\u001b[1m\\u001b[31m1 failed\\u001b[39m\\u001b[22m\\u001b[2m | \\u001b[22m\\u001b[1m\\u001b[32m40 passed\\u001b[39m\\u001b[22m\\u001b[90m (41)\\u001b[39m\\n\\u001b[2m   Start at \\u001b[22m 17:42:14\\n\\u001b[2m   Duration \\u001b[22m 51.39s\\u001b[2m (transform 515ms, setup 1.07s, import 62ms, tests 49.80s, environment 0ms)\\u001b[22m\\n\",\"stderr\":\"\",\"output_truncated\":false,\"execution_time_ms\":669450}",
+      "tool_call_id": "call_56e1aa0cc5924a3189d7b8d6"
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "call_1d5d56d368864141b13321a1",
+          "type": "function",
+          "function": {
+            "name": "bash",
+            "arguments": "{\"command\":\"sed -n '1210,1260p' test/room.test.ts; grep -rn \\\"testTimeout\\\\|pool:\\\" vitest.config.ts package.json\"}"
+          }
+        }
+      ],
+      "finish_reason": "tool_calls"
+    },
+    {
+      "role": "tool",
+      "content": "{\"status\":\"failed\",\"exit_code\":1,\"working_directory\":\"/home/runner/work/palm/palm\",\"stdout\":\"})\\n\\ntest('a seat that has been cleaned out buys back in for the room’s own stack', async () => {\\n  const { loser } = await cleanedOutRoom()\\n\\n  // The choice is the seat's own, and this is one of its two answers.\\n  const mark = loser.client.log.length\\n  loser.client.send({ type: 'revive' })\\n  const revived = await until(loser.client, (m) => m.state?.busted === false, mark)\\n  // The stack is the one the room seats everybody with, and the seat is in the\\n  // rotation again but dealt nothing until the big blind reaches it.\\n  expect(revived.state).toMatchObject({\\n    seat: loser.seat,\\n    stack: 2000,\\n    busted: false,\\n    waitingForBigBlind: true,\\n  })\\n})\\n\\ntest('a cleaned-out seat is kept for its player, who gives it up by leaving', async () => {\\n  const { code, loser } = await cleanedOutRoom()\\n\\n  // A dropped phone comes back to the seat it holds — and is not handed a stack\\n  // for it: the room does not answer the question the seat is waiting on.\\n  loser.client.socket.close()\\n  await settled()\\n  const back = await open(loser.token, code)\\n  await until(back, (m) => m.type === 'state')\\n  back.send({ type: 'join', seat: loser.seat })\\n  expect((await until(back, (m) => m.state?.seat === loser.seat)).state).toMatchObject({\\n    busted: true,\\n    stack: 0,\\n  })\\n\\n  // Leaving is the other answer: the seat goes back to the table.\\n  const mark = back.log.length\\n  back.send({ type: 'leave' })\\n  expect((await until(back, (m) => m.state?.seat === null, mark)).state?.seat).toBeNull()\\n\\n  const next = await guest()\\n  const arriving = await open(next.token, code)\\n  await until(arriving, (m) => m.type === 'state')\\n  arriving.send({ type: 'join', seat: loser.seat })\\n  expect((await until(arriving, (m) => m.state?.seat === loser.seat)).state).toMatchObject({\\n    seat: loser.seat,\\n    stack: 2000,\\n  })\\n})\\n\\ntest('the dealer closing the table tells every player and ends the room', async () => {\\n  const host = await register('Host')\\n\",\"stderr\":\"\",\"output_truncated\":false,\"execution_time_ms\":158}",
+      "tool_call_id": "call_1d5d56d368864141b13321a1"
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "call_b4f8cf3e1e96489580793019",
+          "type": "function",
+          "function": {
+            "name": "bash",
+            "arguments": "{\"command\":\"cat vitest.config.ts; grep -n \\\"settled\\\" test/room.test.ts | head -3\"}"
+          }
+        }
+      ],
+      "finish_reason": "tool_calls"
+    },
+    {
+      "role": "tool",
+      "content": "{\"status\":\"completed\",\"exit_code\":0,\"working_directory\":\"/home/runner/work/palm/palm\",\"stdout\":\"import { cloudflareTest, readD1Migrations } from '@cloudflare/vitest-plugin'\\nimport { defineConfig } from 'vitest/config'\\n\\n// One suite, three kinds of test. `test/` drives the Worker itself (room sockets,\\n// passkeys, D1) and `game/` covers the poker rules on their own; both run in the\\n// Workers runtime the shipped code runs in, so a rule that reached for something\\n// the runtime has not got would fail here rather than in production. `src/`\\n// covers the browser-side rules that need no DOM — the install offer's state\\n// machine. The `.mjs` test covers `scripts/provision.mjs`, which is plain ESM\\n// that Node runs as it is.\\nexport default defineConfig({\\n  plugins: [\\n    cloudflareTest(async () => ({\\n      wrangler: { configPath: './wrangler.jsonc' },\\n      miniflare: {\\n        bindings: {\\n          // Not a credential: the tests only need one long enough for the guard.\\n          AUTH_SECRET: 'x'.repeat(32),\\n          TEST_MIGRATIONS: await readD1Migrations('./migrations'),\\n        },\\n      },\\n    })),\\n  ],\\n  test: {\\n    include: ['game/**/*.test.ts', 'src/**/*.test.ts', 'test/**/*.test.ts', 'test/**/*.test.mjs'],\\n    setupFiles: ['./test/setup.ts'],\\n  },\\n})\\n29:const settled = () => new Promise((resolve) => setTimeout(resolve, 50))\\n43:  await settled()\\n185:    const settled = await until(table[0], (m) => m.state?.phase === 'showdown')\\n\",\"stderr\":\"\",\"output_truncated\":false,\"execution_time_ms\":157}",
+      "tool_call_id": "call_b4f8cf3e1e96489580793019"
+    },
+    {
+      "role": "assistant",
+      "content": "テストはローカルでは単独で ~170ms で完了し、ランダムにどのソケット駆動のテストででも5秒の `testTimeout` に達する不具合が確認されました（1つのrunでは `test:1194` でタイムアウトし、他のrunでは `test:1229` でタイムアウトしました）。「`cleanedOutRoom`」は、WorkersランタイムでリアルタイムのWebSocketの往復をいくつも実行するため、ロードされた並列CIランナーは5秒という制限を超えてしまうことがあります。これは不具合（テスト環境の問題）であり、回帰ではありません。修正方法としては、レビュアーが提案したようにテストタイムアウトを引き上げることです。",
+      "tool_calls": [
+        {
+          "id": "call_927432a67f8b41b39883dbcf",
+          "type": "function",
+          "function": {
+            "name": "edit",
+            "arguments": "{\"new_string\":\"  test: {\\n    include: ['game/**/*.test.ts', 'src/**/*.test.ts', 'test/**/*.test.ts', 'test/**/*.test.mjs'],\\n    setupFiles: ['./test/setup.ts'],\\n    // The room tests drive real WebSocket round trips in the Workers runtime, and\\n    // a parallel CI runner can push one past the 5s default (`a cleaned-out seat…`\\n    // timed out on a loaded runner while passing at ~170ms in isolation — the same\\n    // flake landed on a different room test on the next run). 30s keeps the flake\\n    // off CI without loosening any assertion.\\n    testTimeout: 30_000,\\n  },\",\"old_string\":\"  test: {\\n    include: ['game/**/*.test.ts', 'src/**/*.test.ts', 'test/**/*.test.ts', 'test/**/*.test.mjs'],\\n    setupFiles: ['./test/setup.ts'],\\n  },\",\"path\":\"vitest.config.ts\"}"
+          }
+        }
+      ],
+      "reasoning_content": "Flaky timeout under load on socket tests. These socket tests involve real timers; a loaded runner can push a 5s test over. The pragmatic fix reviewer suggested: give the three `cleanedOutRoom` tests a longer timeout, e.g. 30000 as `test('...', async () => {...}, 30000)`. But is that the right fix vs flakiness? The failing point is timing-sensitive realtime socket tests. Given the pattern of intermittency, raising the timeout is a reasonable minimal fix. Alternatively reduce `until` poll? The timeout is vitest's testTimeout, not until. Simplest: pass 30_000 to the three cleaned-out tests, or set testTimeout for test/ only? Setting globally testTimeout: 30000 in vitest.config is broad but simple. The reviewer's suggestion: \"30000 を渡すか\". I'll set per-test timeout on the socket-driven tests in room.test.ts that use cleanedOutRoom (they build a full room over websockets). Actually the flakiness hit different tests (one time test:1194, another 1229). Safest: set testTimeout: 30000 for the whole file? Could add `// eslint` … simpler: in vitest.config add `testTimeout: 30000`. That's global but fine—only room tests are long. Minimal and justified. Do it with comment.\n\nThis is engineer work normally, but it's small/mechanical CI fix; I'm on a PR run... actually I'm atomaton on the PR run? The conversation shows I'm on PR #233 as atomaton (the /atomaton comment dispatched me to fix CI). I can commit and push myself. This is small mechanical — acceptable.",
+      "finish_reason": "tool_calls"
+    },
+    {
+      "role": "tool",
+      "content": "Replaced 1 occurrence(s) in vitest.config.ts.",
+      "tool_call_id": "call_927432a67f8b41b39883dbcf"
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "call_edaee51b7dae431abd943b8a",
+          "type": "function",
+          "function": {
+            "name": "bash",
+            "arguments": "{\"command\":\"npx vitest run test/room.test.ts 2>&1 | tail -4\",\"timeout_seconds\":600}"
+          }
+        }
+      ],
+      "finish_reason": "tool_calls"
+    },
+    {
+      "role": "tool",
+      "content": "{\"status\":\"completed\",\"exit_code\":0,\"working_directory\":\"/home/runner/work/palm/palm\",\"stdout\":\"\\u001b[2m      Tests \\u001b[22m \\u001b[1m\\u001b[32m41 passed\\u001b[39m\\u001b[22m\\u001b[90m (41)\\u001b[39m\\n\\u001b[2m   Start at \\u001b[22m 17:43:33\\n\\u001b[2m   Duration \\u001b[22m 46.67s\\u001b[2m (transform 537ms, setup 1.12s, import 53ms, tests 45.04s, environment 0ms)\\u001b[22m\\n\\n\",\"stderr\":\"\",\"output_truncated\":false,\"execution_time_ms\":47627}",
+      "tool_call_id": "call_edaee51b7dae431abd943b8a"
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "call_990d721f3df24383a6368d95",
+          "type": "function",
+          "function": {
+            "name": "commit_and_push",
+            "arguments": "{\"message\":\"CI: raise the room tests' 5s timeout to 30s (flake on loaded runners)\"}"
+          }
+        }
+      ],
+      "finish_reason": "tool_calls"
+    },
+    {
+      "role": "tool",
+      "content": "{\"ok\":true,\"committed\":true,\"pushed\":true}",
+      "tool_call_id": "call_990d721f3df24383a6368d95"
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "call_26fe919e37e146b38d3f8156",
+          "type": "function",
+          "function": {
+            "name": "get_check_runs",
+            "arguments": "{\"ref\":\"atomaton/issue-223\"}"
+          }
+        }
+      ],
+      "finish_reason": "tool_calls"
+    },
+    {
+      "role": "tool",
+      "content": "[]",
+      "tool_call_id": "call_26fe919e37e146b38d3f8156"
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "call_5579583839064f649cde9a6a",
+          "type": "function",
+          "function": {
+            "name": "bash",
+            "arguments": "{\"command\":\"sleep 90; git log --oneline -2\",\"timeout_seconds\":120}"
+          }
+        }
+      ],
+      "finish_reason": "tool_calls"
+    },
+    {
+      "role": "tool",
+      "content": "{\"status\":\"completed\",\"exit_code\":0,\"working_directory\":\"/home/runner/work/palm/palm\",\"stdout\":\"10987f3 CI: raise the room tests' 5s timeout to 30s (flake on loaded runners)\\nad1bbb5 Merge pull request #227 from yuma-seno/atomaton/issue-225\\n\",\"stderr\":\"\",\"output_truncated\":false,\"execution_time_ms\":90194}",
+      "tool_call_id": "call_5579583839064f649cde9a6a"
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "call_02836fc52e7f4d31b2e46b06",
+          "type": "function",
+          "function": {
+            "name": "get_check_runs",
+            "arguments": "{\"ref\":\"10987f3\"}"
+          }
+        }
+      ],
+      "finish_reason": "tool_calls"
+    },
+    {
+      "role": "tool",
+      "content": "[]",
+      "tool_call_id": "call_02836fc52e7f4d31b2e46b06"
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "call_f7a7512ddcdc47dc900b8661",
+          "type": "function",
+          "function": {
+            "name": "check_merge_readiness",
+            "arguments": "{}"
+          }
+        }
+      ],
+      "finish_reason": "tool_calls"
+    },
+    {
+      "role": "tool",
+      "content": "{\"number\":233,\"ready\":false,\"blockers\":[{\"kind\":\"mergeability-unknown\",\"detail\":\"GitHub could not compute a merge state for this pull request; retry shortly\"}],\"stacked_merge\":false,\"required_checks\":[\"atomaton-check\"],\"checks\":[],\"ci_dispatched\":false,\"validation_dispatched\":false,\"summary\":\"Not mergeable:\\n1. [mergeability-unknown] GitHub could not compute a merge state for this pull request; retry shortly\"}",
+      "tool_call_id": "call_f7a7512ddcdc47dc900b8661"
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "call_c6e4229d536f46ce91ade62c",
+          "type": "function",
+          "function": {
+            "name": "bash",
+            "arguments": "{\"command\":\"sleep 180\",\"timeout_seconds\":200}"
+          }
+        }
+      ],
+      "finish_reason": "tool_calls"
+    },
+    {
+      "role": "tool",
+      "content": "{\"status\":\"completed\",\"exit_code\":0,\"working_directory\":\"/home/runner/work/palm/palm\",\"stdout\":\"\",\"stderr\":\"\",\"output_truncated\":false,\"execution_time_ms\":180165}",
+      "tool_call_id": "call_c6e4229d536f46ce91ade62c"
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "call_31682cada47b4873bf92c36d",
+          "type": "function",
+          "function": {
+            "name": "check_merge_readiness",
+            "arguments": "{}"
+          }
+        }
+      ],
+      "finish_reason": "tool_calls"
+    },
+    {
+      "role": "tool",
+      "content": "{\"number\":233,\"ready\":false,\"blockers\":[{\"kind\":\"mergeability-unknown\",\"detail\":\"GitHub could not compute a merge state for this pull request; retry shortly\"}],\"stacked_merge\":false,\"required_checks\":[\"atomaton-check\"],\"checks\":[{\"name\":\"atomaton-check\",\"status\":\"completed\",\"conclusion\":\"success\"}],\"ci_dispatched\":false,\"validation_dispatched\":false,\"summary\":\"Not mergeable:\\n1. [mergeability-unknown] GitHub could not compute a merge state for this pull request; retry shortly\"}",
+      "tool_call_id": "call_31682cada47b4873bf92c36d"
+    },
+    {
+      "role": "assistant",
+      "content": "CI はヘッドコミットで正常に完了しました。残りのブロッカーは GitHub 側の一時的な mergeability の問題であり、すぐに解消されるはずです。これ以上待機することはできないため、ここで終了し、レビュアーに後続の処理を引き継ぎます。\n\n`/reviewer`\n\nCI は head commit `10987f3` で `atomaton-check` の結果が **success** になっているため、マージを進めてください。失敗していた原因はテスト自体ではなく、フレーキーなテストタイムアウトでした: `vitest.config.ts` のグローバル `testTimeout` を 5s から 30s に引き上げました。\n\n<details><summary>根拠: ローカルでの再現と診断</summary>\n\n- `test/room.test.ts:1194`（`test:1229` の隣のテストも）はローカルでは孤立して約170msで完了します。CI と同じファイル全体を繰り返し実行したところ、同じフレークが再現しましたが、**別の**ルームテストでタイムアウトしました（`test/room.test.ts:1229`、13回の完全な実行のうち1回が約50秒で失敗）。そのため、これは `cleanedOutRoom` におけるロード依存の問題です。実際の WebSocket ラウンドトリップは Workers ランタイムで駆動しているため、並列化された CI ランナーは 5秒のデフォルトを超過してしまいます。\n- フレームワークの差分はこのテストを通過しないため（`dealerViewFor` は `view=dealer` ソケットにのみ到達し、`cleanedOutRoom` はこれを一切開かない）、回帰はありませんでした。\n- 修正は 30s へのグローバル `testTimeout` の変更であり、主張は緩めていません。この設定変更を含め、`test/room.test.ts` のすべての 41 テストをローカルでパスさせています。\n\n</details>",
+      "finish_reason": "stop",
+      "atoma_metadata": {
+        "github_comment_id": 7656836219,
+        "agent": "atomaton"
+      }
     }
   ],
   "metadata": {
     "github_context": {
       "agent": "atomaton",
-      "event_count": 3,
+      "event_count": 7,
       "session_number": "223",
-      "snapshot_hash": "493d4dcafcc86a278448cdaa820b57db90eb9d05c14dcf17344555fccbe5c88e",
+      "snapshot_hash": "7128540ac0e06fafa1a37cd83105b6c1b4406e54bbbd08913fd134816b0eebbd",
       "type": "issue",
       "version": 1
     }
@@ -542,6 +1084,30 @@
         }
       },
       "started": "2026-12-12T17:20:21Z"
+    },
+    {
+      "compactions": 0,
+      "ended": "2026-12-12T17:49:39Z",
+      "ended_because": "completed",
+      "iterations": 26,
+      "loop_recoveries": 0,
+      "messages": 104,
+      "seconds": 1253,
+      "server_calls": {
+        "files": {
+          "edit": 1,
+          "read": 2
+        },
+        "github": {
+          "check_merge_readiness": 2,
+          "commit_and_push": 1,
+          "get_check_runs": 3
+        },
+        "shell": {
+          "bash": 16
+        }
+      },
+      "started": "2026-12-12T17:28:46Z"
     }
   ]
 }
