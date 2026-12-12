@@ -18,8 +18,8 @@ describe('the steps iOS installs by', () => {
     expect(markup).toContain('「ホーム画面に追加」')
   })
 
-  it('says which setting decides between a web app and a shortcut', () => {
-    expect(markup).toContain('「Webアプリ」')
+  it('says which switch decides between a web app and a shortcut', () => {
+    expect(markup).toContain('「ウェブアプリとして開く」')
     expect(markup).toContain('ショートカット')
   })
 

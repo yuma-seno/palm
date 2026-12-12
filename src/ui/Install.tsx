@@ -135,7 +135,7 @@ export function ShareSheet({ onClose }: { onClose: () => void }) {
         </div>
 
         <div style={{ marginTop: 18, fontSize: 12, lineHeight: 1.8, color: 'var(--fg-50)' }}>
-          設定 → アプリ → Safari の「Webアプリ」がオフだと、追加してもタブを開くショートカットになります。
+          「ウェブアプリとして開く」をオンにすると全画面のアプリ、オフだとタブを開くショートカットになります。
         </div>
       </div>
     </div>
