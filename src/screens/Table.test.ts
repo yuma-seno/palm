@@ -294,25 +294,30 @@ describe('the board a dealerless room deals to every phone', () => {
     isTurn: true,
   }
   /** One slot of the band, card or dashed: five of these are the row. */
-  const slot = 'calc(100% / 844 * 330)'
+  const slot = 'calc(100% / 844 * 346)'
+  /** The pot's label and its value, from the design's 300 and 332 baselines. */
+  const potLabel = 'calc(100% / 844 * 292)'
+  const potValue = 'calc(100% / 844 * 311.6)'
 
   it('takes the five slots before the flop, so the row never moves as the streets come', () => {
     // designs/142 §2: an empty board is five dashed slots, not nothing — the
-    // cards are dealt into the boxes they will be read in.
+    // cards are dealt into the boxes they will be read in. §4 puts the pot above
+    // them, and the pot is the band's name, so there is no second label.
     const markup = html(dealt)
     expect(times(markup, slot)).toBe(5)
     expect(times(markup, '1px dashed')).toBe(5)
-    expect(markup).toContain('ボード')
+    expect(markup).toContain('ポット')
+    expect(markup).toContain(potLabel)
+    expect(markup).not.toContain('ボード')
   })
 
   it('shows the cards that have been opened, in the design’s band', () => {
-    // Flop: three faces at y330 and the two slots still to come, dashed. The
-    // band is the room between the numbers and the row of actions, and the label
-    // above it is the design's 322 baseline trimmed to its cap (11px).
+    // Flop: three faces at y346 and the two slots still to come, dashed. The
+    // band is the room between the numbers and the row of actions, and the cards
+    // start below the pot rather than at the design's old 330.
     const markup = html(flop)
     expect(times(markup, slot)).toBe(5)
     expect(times(markup, '1px dashed')).toBe(2)
-    expect(markup).toContain('calc(100% / 844 * 314)')
     // The row is 62-wide cards eight apart from the 24 margin: the second slot
     // starts at 94 and the last ends flush with the right margin at 366.
     expect(markup).toContain('left:calc(100% / 390 * 94)')
@@ -321,21 +326,37 @@ describe('the board a dealerless room deals to every phone', () => {
     expect(times(markup, 'width:62px')).toBe(2)
   })
 
+  it('writes the pot in 朱 above the board, because a call is priced against it', () => {
+    // A room with no dealer has no screen that draws the pot, and the call and
+    // the raise are both sized against it: it sits on the band, under the words
+    // that name it and over the cards that were dealt into it.
+    const markup = html({ ...flop, pot: 1250 })
+    expect(markup).toContain(potValue)
+    expect(markup).toContain('font-size:28px')
+    expect(markup).toContain('1,250')
+    expect(markup.indexOf('ポット')).toBeLessThan(markup.indexOf('1,250'))
+    expect(markup.indexOf('1,250')).toBeLessThan(markup.indexOf(slot))
+  })
+
   it('draws no band at all in a room with a dealer', () => {
-    // The dealer's screen is the board in that room (designs/142 §1): a second
-    // copy on every player's phone would be the same cards twice.
+    // The dealer's screen is the board in that room (designs/142 §1), and the
+    // pot it draws there is the same one: a second copy on every player's phone
+    // would be the same cards and the same chips twice.
     const markup = html({ ...flop, hasDealer: true })
     expect(times(markup, slot)).toBe(0)
-    expect(markup).not.toContain('ボード')
+    expect(markup).not.toContain('ポット')
   })
 
   it('stays lit while the cards are lifted, because the odds are counted on it', () => {
     // designs/142 §3: the veil goes back over the felt and takes the numbers,
     // the buttons and the badge with it, but the board is what the two cards in
-    // hand are read against. In a screen of absolutely placed parts it is the
-    // document order that decides which of them the veil covers.
+    // hand are read against — and the pot is what the raise is sized against. In
+    // a screen of absolutely placed parts it is the document order that decides
+    // which of them the veil covers.
     const markup = html(flop, { peek: true })
-    expect(markup.indexOf('ボード')).toBeGreaterThan(markup.indexOf('class="layer"'))
+    const veil = markup.indexOf('class="layer"')
+    expect(markup.indexOf('ポット')).toBeGreaterThan(veil)
+    expect(markup.indexOf(slot)).toBeGreaterThan(veil)
   })
 
   it('takes the way out with it, in the design’s 120ms', () => {
