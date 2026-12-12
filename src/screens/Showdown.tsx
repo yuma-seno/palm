@@ -2,6 +2,7 @@ import { motion } from 'motion/react'
 import { usedOnBoard } from '../../game/hand'
 import { CardRow } from '../table/Cards'
 import { BustedSheet } from '../table/BustedSheet'
+import { Petals } from '../table/Petals'
 import { Board, stackedRows, useBoardRow } from '../ui/Board'
 import { LeaveConfirm } from '../ui/LeaveConfirm'
 import { LiveEdge } from '../ui/LiveEdge'
@@ -9,6 +10,7 @@ import { Pill } from '../ui/Pill'
 import { x, y } from '../ui/design'
 import { countdownFraction } from '../countdown'
 import { dealerMove, type DealerAction, type DealerMove } from '../dealerMove'
+import { useCountUp } from '../ui/countUp'
 import { formatAmount, formatSigned, MIN_PLAYERS, type NextDeal, type TableState } from '../game'
 
 /**
@@ -143,6 +145,11 @@ export function Showdown({
   armed?: boolean
 }) {
   const delta = state.delta
+  // Both of these are chips that moved in the hand this screen is about: what it
+  // paid is counted up from nothing, and the stack it left is counted from the
+  // stack it was dealt to, so the two ends of the hand are the same movement.
+  const paid = useCountUp(delta, 0)
+  const stack = useCountUp(state.stack, state.stack - delta)
   // Who starts the next hand. The room waits for a person after a showdown, and
   // in a room with no dealer that person is the seat that won it — the room sends
   // it the deal the same way it sends the dealer's.
@@ -240,7 +247,7 @@ export function Showdown({
           color: delta >= 0 ? 'var(--acc)' : 'var(--fg-64)',
         }}
       >
-        {formatSigned(delta)}
+        {formatSigned(paid)}
       </div>
 
       <div
@@ -254,8 +261,14 @@ export function Showdown({
           color: 'var(--muted)',
         }}
       >
-        スタック {formatAmount(state.stack)}
+        スタック {formatAmount(stack)}
       </div>
+
+      {/* 花吹雪 on the phone that won it (issue #226). It is laid in after the
+          result so the petals cross it, and before the board and the buttons so
+          neither the cards the hand was read on nor the press that deals the next
+          one is ever behind them. */}
+      {delta > 0 && <Petals />}
 
       {/* The room the row has to share: the screen less its two margins. */}
       {showBoard && (

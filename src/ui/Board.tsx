@@ -1,9 +1,12 @@
-import { useLayoutEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import type { CSSProperties, RefObject } from 'react'
 import { CARD_RATIO, SLOTS, USED_LIFT } from '../dealerBoard'
 import type { Card } from '../game'
-import { CardFace } from './Card'
+import { boardPlaceStyle, boardTurnAt, flipStyle, timings, type Timings } from '../table/motion'
+import { CardBack, CardFace } from './Card'
 import { DESIGN_H } from './design'
+import { useBeforePaint } from './useBeforePaint'
+import { usePrefersReducedMotion } from './usePrefersReducedMotion'
 
 /**
  * The row of five in the room it is given: the card's width, and the distance
@@ -146,10 +149,93 @@ export function stackedRows(
   }
 }
 
+/** Where a card of a street that has just arrived is in its own beat. */
+type Turn = {
+  /** `down` while it is being laid; `turning` once its face is coming over. */
+  at: 'down' | 'turning'
+  /** Its place in the street, which is the beat it waits for. */
+  order: number
+}
+
+/**
+ * The cards that arrived since the last render, and whereabouts each is in the
+ * deal (issue #226). A board already on the table when the screen opened is not
+ * in here at all: a phone that joins mid-street draws its cards where they lie
+ * rather than replaying a deal nobody saw.
+ *
+ * The beat itself is `boardTurnAt`'s — every card of the street is down before
+ * the first turns — and the two delays it hands back are the only timers here.
+ * With the phone asking for no movement there is nothing to schedule: the cards
+ * are simply on the table, face up, from the first paint.
+ *
+ * The card that has just arrived has to be in its beat before the frame is drawn
+ * (`useBeforePaint`): an effect would let the browser paint the new card as a
+ * face for one frame — the card is a face unless `held` says otherwise — and it
+ * would then disappear and be dealt again. It is the same one-frame window the
+ * number in `countUp` is kept out of.
+ */
+function useDealt(count: number, m: Timings): Record<number, Turn> {
+  const [held, setHeld] = useState<Record<number, Turn>>({})
+  const seen = useRef(count)
+  const timers = useRef<number[]>([])
+  // Which hand is on the table. A hand that is over before the last one has
+  // finished turning leaves its timers behind, and a timer from the last hand
+  // may not turn a card of this one.
+  const hand = useRef(0)
+  useEffect(() => () => timers.current.forEach((timer) => window.clearTimeout(timer)), [])
+
+  useBeforePaint(() => {
+    const was = seen.current
+    if (count === was) return
+    seen.current = count
+    // The board swept for a new hand: nothing of the last one is still turning.
+    if (count < was) {
+      hand.current++
+      return setHeld({})
+    }
+    if (m.board.place === 0) return
+
+    const street = Array.from({ length: count - was }, (_, i) => was + i)
+    const down: Record<number, Turn> = {}
+    street.forEach((index, order) => {
+      down[index] = { at: 'down', order }
+    })
+    setHeld((cards) => ({ ...cards, ...down }))
+
+    const mine = hand.current
+    street.forEach((index, order) => {
+      const { startsAt, endsAt } = boardTurnAt(order, m, street.length)
+      timers.current.push(
+        window.setTimeout(() => {
+          if (hand.current !== mine) return
+          setHeld((cards) => (cards[index] === undefined ? cards : { ...cards, [index]: { at: 'turning', order } }))
+        }, startsAt),
+        // Turned: from here the card is a face like any other on the row, and
+        // nothing about it is still moving.
+        window.setTimeout(() => {
+          if (hand.current !== mine) return
+          setHeld((cards) => {
+            const next = { ...cards }
+            delete next[index]
+            return next
+          })
+        }, endsAt),
+      )
+    })
+  }, [count, m])
+
+  return held
+}
+
 /**
  * The board, drawn one way everywhere it appears: five slots from the first
  * street, so the row never moves as the cards come, and the cards a hand used
  * standing out of it.
+ *
+ * A card that has just been dealt is placed face down and then turned over, one
+ * at a time (issue #226): the row is the same five slots, and what the deal adds
+ * is the street's own order — the room's cards arrive as a state, and the screen
+ * is what says they were laid one by one.
  *
  * A design px is a share of the box it is drawn on — the dealer's landscape one,
  * a phone's screen — and those boxes have no common scale, so each screen places
@@ -173,6 +259,10 @@ export function Board({
   /** The left edge of the slot `index` from the left, as the screen measures it. */
   place: (index: number) => string
 }) {
+  const still = usePrefersReducedMotion()
+  const m = useMemo(() => timings(still), [still])
+  const dealt = useDealt(cards.length, m)
+
   return (
     <>
       {Array.from({ length: SLOTS }, (_, index) => {
@@ -194,15 +284,42 @@ export function Board({
             />
           )
         }
+        const turn = dealt[index]
+        if (turn === undefined) {
+          return (
+            <div
+              key={index}
+              style={{
+                ...at,
+                transform: used.includes(index) ? `translateY(-${USED_LIFT}px)` : undefined,
+              }}
+            >
+              <CardFace rank={card.rank} suit={card.suit} width={width} />
+            </div>
+          )
+        }
+        // The same two faces the hand turns over, about the card's top edge: a
+        // board card is read from across the table, so the halves are the
+        // board's own (240ms) rather than the hand's 160.
+        const flip = flipStyle(turn.at === 'turning', m.board.turn / 2)
         return (
           <div
             key={index}
             style={{
               ...at,
-              transform: used.includes(index) ? `translateY(-${USED_LIFT}px)` : undefined,
+              width,
+              height: width * CARD_RATIO,
+              // It stands up as the back goes rather than shrinking flat.
+              perspective: 900,
+              ...(turn.at === 'down' ? boardPlaceStyle(turn.order, m) : undefined),
             }}
           >
-            <CardFace rank={card.rank} suit={card.suit} width={width} />
+            <div style={flip.back}>
+              <CardBack width={width} />
+            </div>
+            <div style={flip.face}>
+              <CardFace rank={card.rank} suit={card.suit} width={width} />
+            </div>
           </div>
         )
       })}
