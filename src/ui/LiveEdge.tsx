@@ -1,4 +1,5 @@
 import { motion } from 'motion/react'
+import { u } from './design'
 
 /**
  * The one looping thing on a screen (spec §5, principle 5): a hairline at the
@@ -14,7 +15,7 @@ export function LiveEdge({ on }: { on: boolean }) {
         // The screen's box already starts below the notch (`.screen` in
         // app.css), so the hairline lies on its own top edge.
         top: 0,
-        height: 2,
+        height: u(2),
         pointerEvents: 'none',
       }}
     >
@@ -22,7 +23,7 @@ export function LiveEdge({ on }: { on: boolean }) {
         animate={{ opacity: on ? [0.75, 1, 0.75] : 1 }}
         transition={on ? { duration: 4, repeat: Infinity, ease: 'easeInOut' } : { duration: 0.2 }}
         style={{
-          height: 2,
+          height: u(2),
           background: on
             ? 'linear-gradient(90deg, transparent 0%, var(--acc) 18%, var(--acc) 82%, transparent 100%)'
             : 'linear-gradient(90deg, transparent 0%, var(--acc-dim) 22%, var(--acc-dim) 78%, transparent 100%)',
@@ -31,7 +32,7 @@ export function LiveEdge({ on }: { on: boolean }) {
       {on && (
         <div
           style={{
-            height: 44,
+            height: u(44),
             background: 'linear-gradient(180deg, rgba(241,241,239,0.1), rgba(241,241,239,0))',
           }}
         />

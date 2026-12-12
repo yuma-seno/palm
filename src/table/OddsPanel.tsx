@@ -1,10 +1,10 @@
 import { categoryName } from '../../game/hand'
-import { y } from '../ui/design'
+import { u, y } from '../ui/design'
 import { usePrefersReducedMotion } from '../ui/usePrefersReducedMotion'
 import { ODDS } from './peek'
 
 /** Where the seven rows start inside the card, how far apart they are, in design px. */
-const ROWS = { top: 42, line: 20 }
+const ROWS = { top: u(42), line: u(20) }
 
 /**
  * What the hand is likely to become, read while a thumb is on the cards
@@ -34,11 +34,11 @@ export function OddsPanel({
     <div
       style={{
         position: 'absolute',
-        left: ODDS.left,
+        left: u(ODDS.left),
         top: y(ODDS.top),
-        width: ODDS.width,
-        height: ODDS.height,
-        borderRadius: 24,
+        width: u(ODDS.width),
+        height: u(ODDS.height),
+        borderRadius: u(24),
         background: 'var(--bg-800)',
         boxShadow: 'inset 0 0 0 1px rgba(246, 244, 238, 0.06)',
         pointerEvents: 'none',
@@ -49,7 +49,7 @@ export function OddsPanel({
       <span className="cap" style={title}>
         役の確率
       </span>
-      <div style={{ position: 'absolute', left: 16, right: 16, top: ROWS.top }}>
+      <div style={{ position: 'absolute', left: u(16), right: u(16), top: ROWS.top }}>
         {odds.map((odd) => (
           <div
             key={odd.category}
@@ -57,7 +57,7 @@ export function OddsPanel({
               display: 'flex',
               alignItems: 'flex-start',
               justifyContent: 'space-between',
-              gap: 6,
+              gap: u(6),
               height: ROWS.line,
             }}
           >
@@ -76,16 +76,16 @@ export function OddsPanel({
 
 const title = {
   position: 'absolute',
-  left: 16,
-  top: 19,
-  fontSize: 10,
+  left: u(16),
+  top: u(19),
+  fontSize: u(10),
   fontWeight: 600,
   letterSpacing: '0.14em',
   color: 'var(--muted)',
 } as const
 
 const row = {
-  fontSize: 11,
+  fontSize: u(11),
   lineHeight: 1,
 } as const
 /** A whole percentage as a whole number, and anything smaller with one decimal. */

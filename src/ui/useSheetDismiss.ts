@@ -1,12 +1,14 @@
 import type { HTMLAttributes } from 'react'
 import { useDragControls } from 'motion/react'
 import type { MotionProps } from 'motion/react'
+import { useFrame } from './Stage'
 import { usePrefersReducedMotion } from './usePrefersReducedMotion'
 
 /**
  * How far down the handle has to travel before the sheet is let go: 80 of the
- * design's pixels, a fifth of the raise sheet's height. A thumb that comes to
- * rest on the handle never reaches it, and a swipe is one movement.
+ * glass's own pixels, the same measure the strip is a target in rather than one
+ * the frame scales. A thumb that comes to rest on the handle never reaches it,
+ * and a swipe is one movement.
  */
 const DISMISS_AT = 80
 
@@ -24,7 +26,12 @@ export const dismisses = (moved: number) => moved >= DISMISS_AT
  *
  * A sheet that is dragged and springs back is movement, so the gesture is the
  * one part that goes when the platform is asked for less of it: the buttons and
- * the backdrop still close the sheet.
+ * the backdrop still close the sheet. It goes too when the frame is turned
+ * (ui/Stage.tsx draws the design sideways on a landscape glass): motion moves
+ * the sheet by the glass's own y, so a downward swipe there slides it across
+ * itself and off the side — measured at 844x390, where a 200 drag down the glass
+ * carried the sheet 200 across it. The buttons and the backdrop ask for no
+ * direction.
  */
 export function useSheetDismiss(onClose: () => void): {
   /** The preference each sheet already reads for its rise. */
@@ -35,14 +42,16 @@ export function useSheetDismiss(onClose: () => void): {
   handle: HTMLAttributes<HTMLDivElement>
 } {
   const still = usePrefersReducedMotion()
+  const frame = useFrame()
   const controls = useDragControls()
+  const drags = !still && !frame.turned
 
   return {
     still,
     sheet: {
       // No drag at all rather than a drag that is taken back: the sheet
       // travelling down and returning is the movement that was asked not to happen.
-      drag: still ? false : 'y',
+      drag: drags ? 'y' : false,
       dragListener: false,
       dragControls: controls,
       // Anchored where it was drawn: what is let go under the threshold is
@@ -60,9 +69,11 @@ export function useSheetDismiss(onClose: () => void): {
     },
     handle: {
       className: 'gesture',
+      // A finger's target rather than a drawn size: it stays 32 of the glass's
+      // own pixels, which is the size of a finger, while the frame scales.
       style: { position: 'absolute', left: 0, right: 0, top: 0, height: 32 },
       onPointerDown: (event) => {
-        if (!still) controls.start(event)
+        if (drags) controls.start(event)
       },
     },
   }

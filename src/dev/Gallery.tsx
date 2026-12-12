@@ -11,6 +11,7 @@ import { Stats } from '../screens/Stats'
 import { Table } from '../screens/Table'
 import { Dealer } from '../screens/Dealer'
 import { RoomCodeSheet } from '../ui/RoomCodeSheet'
+import { Stage } from '../ui/Stage'
 import type { DealerState, TableState } from '../game'
 import type { PlayerStats } from '../../game/stats'
 
@@ -549,12 +550,13 @@ const screens: Record<string, ReactNode> = {
   '09d': (
     <Showdown {...dealerMoves} state={{ ...shown, hasDealer: true, dealer: null }} />
   ),
-  // 09e is the same showdown on the dealer's own phone: the line hands the deal
-  // to the player holding it, and the deal button is under the result.
+  // 09e is the same showdown on the dealer's own phone: the deal is the winning
+  // seat's even for the seat holding the room's account, so this phone is told
+  // whose press the table waits on and is offered nothing to press.
   '09e': (
     <Showdown
       {...dealerMoves}
-      state={{ ...shown, hasDealer: true, dealer: { canDeal: true, canReveal: false } }}
+      state={{ ...shown, hasDealer: true, dealer: { canDeal: false, canReveal: false } }}
     />
   ),
   '11': <AfterGame busy={false} error={null} onContinue={noop} onLater={noop} />,
@@ -674,5 +676,8 @@ export function Gallery() {
     style.setProperty('--safe-bottom', '34px')
   }, [])
 
-  return screens[wanted] ?? screens['01']
+  // The frame the app draws every screen in (ui/Stage.tsx): the gallery is a
+  // screen on a glass like any other, and a screen outside the frame has no
+  // `--u` for its sizes to be multiples of.
+  return <Stage>{screens[wanted] ?? screens['01']}</Stage>
 }

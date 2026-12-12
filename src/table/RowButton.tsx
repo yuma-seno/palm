@@ -1,3 +1,5 @@
+import { u } from '../ui/design'
+
 /**
  * One button of a row of answers: the same 58 and the same 29 as the pill a
  * screen commits with, but sharing the width rather than owning it. A row is for
@@ -26,9 +28,9 @@ export function RowButton({
       onClick={onPress}
       style={{
         flex: 1,
-        height: 58,
-        borderRadius: 29,
-        fontSize,
+        height: u(58),
+        borderRadius: u(29),
+        fontSize: u(fontSize),
         whiteSpace: 'nowrap',
         background: tone === 'fill' ? 'var(--fg)' : 'var(--bg-800)',
         color: tone === 'fill' ? 'var(--bg-950)' : 'var(--fg)',

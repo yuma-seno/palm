@@ -1,7 +1,8 @@
 import { useRef, useState } from 'react'
 import { motion } from 'motion/react'
 import { formatAmount, formatMultiple } from '../game'
-import { y } from '../ui/design'
+import { useFrame, useUnit } from '../ui/Stage'
+import { u, y } from '../ui/design'
 import { useSheetDismiss } from '../ui/useSheetDismiss'
 import {
   TRACKS,
@@ -49,6 +50,8 @@ export function RaiseSheet({
   const [amount, setAmount] = useState(() => raiseReference(track))
   const bar = useRef<HTMLDivElement>(null)
   const held = useRef(false)
+  const frame = useFrame()
+  const unit = useUnit()
   const { still, sheet, handle } = useSheetDismiss(onClose)
   const reference = raiseReference(track)
   const allIn = amount >= track.max
@@ -56,10 +59,18 @@ export function RaiseSheet({
   const scale = TRACKS[track.kind]
   const isBet = track.kind === 'bet'
 
+  // The track runs left to right along the frame, and the frame is turned when
+  // the glass is landscape: the thumb's own movement is along the glass's other
+  // side there, so the fraction is read from the box the browser reports rather
+  // than from `clientX`.
   const slide = (event: React.PointerEvent) => {
     const rect = bar.current?.getBoundingClientRect()
-    if (!rect || rect.width === 0) return
-    setAmount(raiseAmount((event.clientX - rect.left) / rect.width, track))
+    if (!rect) return
+    const along = frame.turned
+      ? (event.clientY - rect.top) / rect.height
+      : (event.clientX - rect.left) / rect.width
+    if (!Number.isFinite(along)) return
+    setAmount(raiseAmount(along, track))
   }
 
   const nudge = (chips: number) => setAmount(raiseAmount(raisePosition(amount + chips, track), track))
@@ -67,8 +78,8 @@ export function RaiseSheet({
   return (
     // The table is put down while the amount is being decided, as it is under
     // the other sheets: a press on it is the same close as 戻る. Absolute and
-    // not fixed, because the sheet's top is a share of the screen — the box
-    // `.screen` takes the notch off — and this wrapper has to be that box.
+    // not fixed, because the sheet's top is a share of the frame, which is the
+    // box this wrapper has to be.
     <div style={{ position: 'absolute', inset: 0, zIndex: 2 }}>
       <button
         type="button"
@@ -78,7 +89,7 @@ export function RaiseSheet({
       />
       <motion.div
         {...sheet}
-        initial={{ y: still ? 0 : SHEET }}
+        initial={{ y: still ? 0 : SHEET * unit }}
         animate={{ y: 0 }}
         transition={{ duration: still ? 0 : 0.24, ease: [0.2, 0, 0, 1] }}
         className="gesture"
@@ -88,10 +99,10 @@ export function RaiseSheet({
           right: 0,
           // The design starts the sheet at 444 of 844; the min() keeps it deep
           // enough to hold its rows on a shorter phone rather than crowding them.
-          top: `min(${y(444)}, calc(100% - ${SHEET}px))`,
+          top: `min(${y(444)}, calc(100% - ${u(SHEET)}))`,
           bottom: 0,
           background: 'var(--bg-800)',
-          borderRadius: '24px 24px 0 0',
+          borderRadius: `${u(24)} ${u(24)} 0 0`,
           boxShadow: '0 -1px 0 rgba(246, 244, 238, 0.06)',
         }}
       >
@@ -103,11 +114,11 @@ export function RaiseSheet({
           style={{
             position: 'absolute',
             left: '50%',
-            top: 14,
-            width: 44,
-            height: 4,
-            marginLeft: -22,
-            borderRadius: 2,
+            top: u(14),
+            width: u(44),
+            height: u(4),
+            marginLeft: u(-22),
+            borderRadius: u(2),
             background: 'var(--bg-700)',
             pointerEvents: 'none',
           }}
@@ -121,13 +132,13 @@ export function RaiseSheet({
             aria-label={chips > 0 ? `${chips} 増やす` : `${-chips} 減らす`}
             style={{
               position: 'absolute',
-              left: index < 2 ? 24 + index * 56 : 314 - (3 - index) * 56,
-              top: 52,
-              width: 52,
-              height: 52,
+              left: u(index < 2 ? 24 + index * 56 : 314 - (3 - index) * 56),
+              top: u(52),
+              width: u(52),
+              height: u(52),
               borderRadius: '50%',
               border: '1px solid rgba(246, 244, 238, 0.18)',
-              fontSize: 15,
+              fontSize: u(15),
               fontVariantNumeric: 'tabular-nums',
             }}
           >
@@ -141,9 +152,9 @@ export function RaiseSheet({
             position: 'absolute',
             left: 0,
             right: 0,
-            top: 112,
+            top: u(112),
             textAlign: 'center',
-            fontSize: allIn ? 48 : 60,
+            fontSize: u(allIn ? 48 : 60),
             lineHeight: 1.1,
           }}
         >
@@ -155,9 +166,9 @@ export function RaiseSheet({
             position: 'absolute',
             left: 0,
             right: 0,
-            top: 190,
+            top: u(190),
             textAlign: 'center',
-            fontSize: 12,
+            fontSize: u(12),
             letterSpacing: '0.04em',
             color: 'var(--muted)',
           }}
@@ -185,7 +196,7 @@ export function RaiseSheet({
           onPointerCancel={() => {
             held.current = false
           }}
-          style={{ position: 'absolute', left: 24, right: 24, top: 226, height: 44 }}
+          style={{ position: 'absolute', left: u(24), right: u(24), top: u(226), height: u(44) }}
         >
           <div
             style={{
@@ -193,6 +204,8 @@ export function RaiseSheet({
               left: 0,
               right: 0,
               top: '50%',
+              // A hairline stays one device px at every size: measured in design px
+              // it would thin away to nothing on the smallest glass.
               height: 1,
               background: 'rgba(246, 244, 238, 0.18)',
             }}
@@ -205,8 +218,8 @@ export function RaiseSheet({
                 left: `${stepPosition(track.kind, multiple) * 100}%`,
                 top: '50%',
                 width: 1,
-                height: 12,
-                marginTop: -6,
+                height: u(12),
+                marginTop: u(-6),
                 background: 'rgba(246, 244, 238, 0.18)',
               }}
             />
@@ -216,10 +229,10 @@ export function RaiseSheet({
               position: 'absolute',
               left: `${position * 100}%`,
               top: '50%',
-              width: 18,
-              height: 18,
-              marginLeft: -9,
-              marginTop: -9,
+              width: u(18),
+              height: u(18),
+              marginLeft: u(-9),
+              marginTop: u(-9),
               borderRadius: '50%',
               background: 'var(--acc)',
             }}
@@ -231,10 +244,10 @@ export function RaiseSheet({
             key={label}
             style={{
               position: 'absolute',
-              left: `calc(24px + (100% - 48px) * ${stepPosition(track.kind, multiple)})`,
-              top: 264,
+              left: `calc(${u(24)} + (100% - ${u(48)}) * ${stepPosition(track.kind, multiple)})`,
+              top: u(264),
               transform: 'translateX(-50%)',
-              fontSize: 11,
+              fontSize: u(11),
               color: 'var(--muted)',
               fontVariantNumeric: 'tabular-nums',
             }}
@@ -248,28 +261,30 @@ export function RaiseSheet({
           <span
             style={{
               position: 'absolute',
-              left: 24,
-              top: 264,
+              left: u(24),
+              top: u(264),
               transform: 'translateX(-50%)',
-              fontSize: 11,
+              fontSize: u(11),
               color: 'var(--muted)',
             }}
           >
             min
           </span>
         )}
-        <span style={{ position: 'absolute', right: 24, top: 264, fontSize: 11, color: 'var(--muted)' }}>
+        <span style={{ position: 'absolute', right: u(24), top: u(264), fontSize: u(11), color: 'var(--muted)' }}>
           オールイン
         </span>
 
         <div
           style={{
             position: 'absolute',
-            left: 24,
-            right: 24,
-            bottom: `calc(var(--safe-bottom) + 15px)`,
+            left: u(24),
+            right: u(24),
+            // The home indicator is the glass's, not the frame's: it is the one
+            // length here that does not scale with the frame.
+            bottom: `calc(var(--safe-bottom) + ${u(15)})`,
             display: 'flex',
-            gap: 12,
+            gap: u(12),
           }}
         >
           <button
@@ -277,11 +292,11 @@ export function RaiseSheet({
             onClick={() => onConfirm(amount)}
             style={{
               flex: 1,
-              height: 55,
-              borderRadius: 28,
+              height: u(55),
+              borderRadius: u(28),
               background: 'var(--fg)',
               color: 'var(--bg-950)',
-              fontSize: 17,
+              fontSize: u(17),
             }}
           >
             {allIn ? 'オールイン' : isBet ? 'ベット' : 'レイズ'}
@@ -290,11 +305,11 @@ export function RaiseSheet({
             type="button"
             onClick={onClose}
             style={{
-              width: 78,
-              height: 55,
-              borderRadius: 28,
+              width: u(78),
+              height: u(55),
+              borderRadius: u(28),
               border: '1px solid rgba(246, 244, 238, 0.18)',
-              fontSize: 15,
+              fontSize: u(15),
             }}
           >
             戻る

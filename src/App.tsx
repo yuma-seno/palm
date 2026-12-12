@@ -22,11 +22,25 @@ import { Showdown } from './screens/Showdown'
 import { Stats } from './screens/Stats'
 import { Table } from './screens/Table'
 import { LeaveConfirm } from './ui/LeaveConfirm'
+import { Stage } from './ui/Stage'
 import { LiveEdge } from './ui/LiveEdge'
 import { SEATS, type Action, type RoomMode } from './game'
 import type { DealerAction } from './dealerMove'
 
+/**
+ * The glass, and the frame the app is drawn in on it (ui/Stage.tsx): every screen
+ * is a box of the design's own shape, turned when the glass is landscape, so the
+ * picture is the same picture however the phone is held.
+ */
 export default function App() {
+  return (
+    <Stage>
+      <Screens />
+    </Stage>
+  )
+}
+
+function Screens() {
   const route = useRoute()
   const [session, setSession] = useState<Session | null>(loadSession)
 
