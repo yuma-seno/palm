@@ -49,15 +49,17 @@ const render = (dealer: DealerState) =>
 
 // The board's box is measured from the viewport, and a screen drawn on the
 // server has none: these are the two numbers a phone lying on the table has.
-beforeAll(() => {
-  vi.stubGlobal('window', {
-    innerWidth: 844,
-    innerHeight: 390,
-    location: { origin: 'https://palm.test' },
-    addEventListener: noop,
-    removeEventListener: noop,
-  })
-})
+const landscape = {
+  innerWidth: 844,
+  innerHeight: 390,
+  location: { origin: 'https://palm.test' },
+  addEventListener: noop,
+  removeEventListener: noop,
+}
+// …and the two a phone held upright has, its board turned into them.
+const upright = { ...landscape, innerWidth: 390, innerHeight: 844 }
+
+beforeAll(() => vi.stubGlobal('window', landscape))
 afterAll(() => vi.unstubAllGlobals())
 
 /**
@@ -78,5 +80,28 @@ describe('the dealer’s board', () => {
 
   it('stands nothing out of the row: this screen is told no hand', () => {
     expect(render(state)).not.toContain('translateY')
+  })
+})
+
+/**
+ * Upright, the board lies landscape in a box with the viewport's two sides
+ * swapped, and that box is pinned to the glass. The glass is the whole viewport
+ * and not a screen with the notch's inset at its top (`.glass` in app.css), so
+ * the middle the board turns about is the middle of the phone. The browser is
+ * where the shift would show; what is pinned here is what it is given.
+ */
+describe('the box the board lies in', () => {
+  it('is pinned to the glass when the phone is upright', () => {
+    vi.stubGlobal('window', upright)
+    try {
+      const markup = render(state)
+      const root = markup.slice(0, markup.indexOf('>') + 1)
+      expect(root).toMatch(/class="[^"]*\bglass\b/)
+      expect(root).toContain('position:fixed')
+      expect(root).toContain('width:844px')
+      expect(root).toContain('height:390px')
+    } finally {
+      vi.stubGlobal('window', landscape)
+    }
   })
 })

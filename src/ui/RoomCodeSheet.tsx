@@ -1,0 +1,225 @@
+import { useState } from 'react'
+import { motion } from 'motion/react'
+import { path } from '../routes'
+import { Qr } from './Qr'
+import { usePrefersReducedMotion } from './usePrefersReducedMotion'
+
+/**
+ * 友達を呼ぶ — what the room's four characters open (designs/144).
+ *
+ * A room with no dealer screen has nowhere that draws its QR: the dealer's board
+ * is the only screen that does, and that room has none. So the code a late friend
+ * would type is also the way to hand them the room without reading it out — the
+ * code is pressed, and this sheet puts the QR, the address, and the two ways to
+ * pass it on under the thumb.
+ *
+ * The order is the order a friend needs it in: the QR largest, because a camera
+ * 20cm away in a dark room is the one thing that has to work; the code under it,
+ * for someone typing; the address for someone reading; and the ways to send it
+ * last, where the thumb already is.
+ *
+ * 共有 is the paper button and コピー the one under it: what a seated player does
+ * with a link is send it in a message, and the platform's own sheet gets there in
+ * one press. A browser without `share` would be left with no way to pass the link
+ * on at all, so there コピー takes the paper and 共有 is not drawn.
+ */
+export function RoomCodeSheet({
+  code,
+  onClose,
+  shareable,
+}: {
+  /** The room's own characters, as the room gave them. */
+  code: string
+  onClose: () => void
+  /** Dev gallery only: draw the OS-share button this browser does not offer. */
+  shareable?: boolean
+}) {
+  const still = usePrefersReducedMotion()
+  const [copied, setCopied] = useState<'idle' | 'done' | 'failed'>('idle')
+  const url = `${window.location.origin}${path.room(code)}`
+  const data = { title: 'Palm Poker', text: `部屋コード ${code} で卓に入れます`, url }
+  const shares = shareable ?? platformShares(data)
+
+  const share = () => {
+    // The platform's sheet is the whole answer, and what happens in it is the
+    // platform's: a cancel and a failure both come back as a rejected promise,
+    // and neither is something this side of the sheet can act on or draw.
+    void navigator.share(data).catch(() => undefined)
+  }
+
+  const copy = () => {
+    // Nothing to write with (an insecure origin, a browser without the API) is a
+    // failure like any other: a press that said nothing would look like a press
+    // that worked.
+    const written = navigator.clipboard?.writeText(url)
+    if (written === undefined) {
+      setCopied('failed')
+      return
+    }
+    written.then(
+      () => setCopied('done'),
+      () => setCopied('failed'),
+    )
+  }
+
+  return (
+    // Fixed rather than absolute: `.screen` starts below the notch when the
+    // safe-area top is spent there (designs/144 §7), and what dims the screen has
+    // to cover the whole of it, not the part under the notch.
+    <div style={{ position: 'fixed', inset: 0, zIndex: 2 }}>
+      <button
+        type="button"
+        onClick={onClose}
+        aria-label="閉じる"
+        style={{ position: 'absolute', inset: 0, background: 'var(--bg-950)', opacity: 0.62 }}
+      />
+      <motion.div
+        role="dialog"
+        aria-modal="true"
+        aria-label="友達を呼ぶ"
+        initial={{ y: still ? '0%' : '100%' }}
+        animate={{ y: '0%' }}
+        transition={{ duration: still ? 0 : 0.24, ease: [0.2, 0, 0, 1] }}
+        style={{
+          position: 'absolute',
+          left: 0,
+          right: 0,
+          bottom: 0,
+          padding: '16px 24px calc(var(--safe-bottom) + 8px)',
+          background: 'var(--bg-800)',
+          borderRadius: '28px 28px 0 0',
+          boxShadow: '0 -1px 0 rgba(246, 244, 238, 0.06)',
+        }}
+      >
+        <div
+          style={{
+            width: 40,
+            height: 4,
+            margin: '0 auto',
+            borderRadius: 2,
+            background: 'var(--fg)',
+            opacity: 0.16,
+          }}
+        />
+        <div style={{ marginTop: 38, fontSize: 22, fontWeight: 600, lineHeight: 1.32 }}>友達を呼ぶ</div>
+        {/* The paper the code is read off, and the quiet band it needs: `Qr` draws
+            its own ink and no margin, so the 24 left round the 168 is the margin
+            the camera needs — 4.1 modules at 29. The two sizes it is drawn at are
+            `.room-code-qr` in app.css. */}
+        <div
+          className="room-code-qr"
+          style={{
+            width: 'var(--plate)',
+            height: 'var(--plate)',
+            marginTop: 22,
+            marginLeft: 'auto',
+            marginRight: 'auto',
+            borderRadius: 20,
+            background: 'var(--fg)',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+          }}
+        >
+          <Qr text={url} size={168} />
+        </div>
+        <div
+          className="num"
+          style={{
+            marginTop: 18,
+            fontSize: 34,
+            lineHeight: 1.2,
+            letterSpacing: '0.18em',
+            // The letter-space is paid after the last character too, so centred
+            // type leans left by half of it. The padding pays it back on the
+            // left, which is what the dealer's own 64px code does not do.
+            paddingLeft: '0.18em',
+            textAlign: 'center',
+          }}
+        >
+          {code}
+        </div>
+        {/* One line, and the scheme left off: what a reader needs is which room,
+            and the address bar drops it for the same reason. The copy carries
+            the whole address. */}
+        <div
+          style={{
+            marginTop: 10,
+            fontSize: 12,
+            lineHeight: 1.5,
+            color: 'var(--muted)',
+            textAlign: 'center',
+            whiteSpace: 'nowrap',
+            overflow: 'hidden',
+            textOverflow: 'ellipsis',
+          }}
+        >
+          {url.replace(/^https?:\/\//, '')}
+        </div>
+        {shares && (
+          <button type="button" onClick={share} style={{ ...BUTTON, marginTop: 24, ...PAPER }}>
+            リンクを共有
+          </button>
+        )}
+        <button
+          type="button"
+          onClick={copy}
+          style={{
+            ...BUTTON,
+            marginTop: shares ? 8 : 24,
+            ...(shares ? QUIET : PAPER),
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+          }}
+        >
+          {/* The same ink as the label: on the paper button it is the ink, and on
+              the quiet one it is the paper — a mark that kept one colour would go
+              out on one of them. */}
+          {copied === 'done' && (
+            <svg
+              width="13"
+              height="10"
+              viewBox="0 0 13 10"
+              aria-hidden="true"
+              style={{ marginRight: 9, overflow: 'visible' }}
+            >
+              <path
+                d="M1 5 L5 9 L12 1"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              />
+            </svg>
+          )}
+          {copied === 'failed' ? 'コピーできませんでした' : copied === 'done' ? 'コピーしました' : 'リンクをコピー'}
+        </button>
+        <button
+          type="button"
+          onClick={onClose}
+          style={{ width: '100%', height: 44, marginTop: 8, fontSize: 14, color: 'var(--muted)' }}
+        >
+          閉じる
+        </button>
+      </motion.div>
+    </div>
+  )
+}
+
+const BUTTON = { width: '100%', height: 56, borderRadius: 28, fontSize: 17, fontWeight: 600 } as const
+const PAPER = { background: 'var(--fg)', color: 'var(--ink-on-paper)' } as const
+const QUIET = {
+  background: 'var(--bg-700)',
+  color: 'var(--fg)',
+  border: '1px solid rgba(246,244,238,0.45)',
+} as const
+
+/**
+ * Whether the platform can take this link into its own share sheet. A browser
+ * with `share` but no `canShare` is old enough that `share` alone is the answer.
+ */
+function platformShares(data: ShareData): boolean {
+  return typeof navigator.share === 'function' && (navigator.canShare?.(data) ?? true)
+}
