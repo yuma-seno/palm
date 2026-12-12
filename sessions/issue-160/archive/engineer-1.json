@@ -1,0 +1,32 @@
+{
+  "messages": [
+    {
+      "role": "user",
+      "content": "Issue #160: ショーダウン画面とディーラー画面のボードに役カードの表現を足す\n**Labels:** atomaton/sub-issue, atomaton/launched\n**Sub-issue of:** #142\n\n## 背景\n#157(designs/142 のデザイン)の承認時に yuma-seno さんが追加した要件: ショーダウン画面にもボードを表示し、役を構成するカードがどれか分かるようずらして見せる。既存のディーラー画面(`src/screens/Dealer.tsx` / `src/dealerBoard.ts`)のボードも同じ表現にする。\n\n## スコープ\n- `src/screens/Showdown.tsx` にボード(コミュニティ5枚)を表示し、役に使われているカードをずらして強調する表現(designs/142 のボード帯のトークンに従う)。\n- `src/screens/Dealer.tsx` / `src/dealerBoard.ts` のディーラー側ボードを同じ表現に寄せる。\n- 描画は既存の `src/ui/Card.tsx` / `src/ui/TableCard.tsx` を使う。\n\n## 受け入れ基準\n- ショーダウン画面で役を構成するカードが視覚的に区別できる。\n- ディーラー画面のボードが同じ表現になっている。\n- `npm run typecheck` / `npm run test` / `npm run build` が通る。\n\n## クローズ条件\nこのissueのPRが親ブランチ `atomaton/issue-142` にマージされ、マージ後のHEADで上記が観測できたとき。\n\n**Sub-issue of:** #142\n",
+      "atoma_metadata": {
+        "source": "github",
+        "layer": "github-context",
+        "event_type": "issue_opened",
+        "id": "issue-160",
+        "author": "github-actions[bot]",
+        "created_at": "2026-12-12T06:55:30Z"
+      }
+    },
+    {
+      "role": "user",
+      "content": "The people you may call in your closing message: @yuma-seno. @yuma-seno is the one this work belongs to.\n\nA closing message calls at most one thing: one agent, as a line holding nothing but `/name`; or one of those people, as a single `@login`; or nobody, and the machinery tells the person this work belongs to. A mention of one of them is a call — write one only when you are handing the work to them. Two calls, an agent and a person or two of either, are refused: the message is posted with its mentions left as text, nothing in it is started, and the machinery makes the call itself."
+    },
+    {
+      "role": "user",
+      "content": "This run was started by the `atomaton` agent, which is waiting on your result. When you finish, report back to it: end your response with a line holding nothing but `/atomaton`, followed by what you concluded and what it should do next. Do not end with a plain comment and no such line -- the agent that started you would never be told the work is done."
+    }
+  ],
+  "metadata": {
+    "github_context": {
+      "version": 1,
+      "snapshot_hash": "4bb24b75133ea66aa6da41fa33ba47262d6243e9de9097a7706c80ef70c8c5b0",
+      "event_count": 1,
+      "agent": "engineer"
+    }
+  }
+}
