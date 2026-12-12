@@ -42,21 +42,23 @@ export function Me({
     <div className="screen">
       {/* The top of the stack: the column is a full-screen scroll area. */}
       <div style={{ position: 'absolute', left: 0, right: 0, top: 0, zIndex: 1 }}>
-        <div style={{ position: 'absolute', left: 24, top: 40 }}>
-          <CardMark size={27} />
-        </div>
+        {/* The mark and the word are one row, and the word is centred in it —
+            the same header 01 draws. */}
         <div
           style={{
             position: 'absolute',
-            left: 84,
-            top: 66,
-            fontSize: 13,
-            fontWeight: 700,
-            lineHeight: 1,
-            letterSpacing: '0.22em',
+            left: 24,
+            top: 40,
+            height: 27,
+            display: 'flex',
+            alignItems: 'center',
+            gap: 33,
           }}
         >
-          PALM POKER
+          <CardMark size={27} />
+          <div style={{ fontSize: 13, fontWeight: 700, lineHeight: 1, letterSpacing: '0.22em' }}>
+            PALM POKER
+          </div>
         </div>
       </div>
 
