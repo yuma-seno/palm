@@ -16,7 +16,6 @@ import { Pill } from '../ui/Pill'
 import { x, y } from '../ui/design'
 import { usePrefersReducedMotion } from '../ui/usePrefersReducedMotion'
 import { dealerMove, type DealerAction } from '../dealerMove'
-import { enterFullscreenOnce } from '../fullscreenOnce'
 import { vibrate } from '../haptics'
 import { sound } from '../sound'
 import { atLeastOdds, handOdds } from '../../game/odds'
@@ -148,7 +147,7 @@ export function Table({
   const canCheck = state.callAmount === 0
 
   return (
-    <div className="screen" onPointerDown={enterFullscreenOnce}>
+    <div className="screen">
       {/* The line at the top is this seat's turn and nothing else: waiting for
           it is not a dimmed line, it is none (rule 15). */}
       {(state.isTurn || move !== null) && <LiveEdge on />}

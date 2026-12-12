@@ -1,6 +1,5 @@
 import { BustedSheet } from '../table/BustedSheet'
 import { SeatMap } from '../table/SeatMap'
-import { enterFullscreen } from '../fullscreen'
 import { LeaveConfirm } from '../ui/LeaveConfirm'
 import { LiveEdge } from '../ui/LiveEdge'
 import { Pill } from '../ui/Pill'
@@ -75,10 +74,7 @@ export function SeatWait({
   const seated = state.seat
   const count = state.taken.filter(Boolean).length
   return (
-    // The first tap a seated player makes. It is the one moment a browser will
-    // grant fullscreen, and a guest is the one who needs it: no app installed,
-    // so an address bar otherwise stays on the screen for the whole game.
-    <div className="screen" onPointerDown={enterFullscreen}>
+    <div className="screen">
       <LiveEdge on={move !== null} />
 
       <div

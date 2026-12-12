@@ -2,7 +2,6 @@ import { useEffect, useState } from 'react'
 import type { CSSProperties } from 'react'
 import { boardBox, type BoardBox } from '../dealerBoard'
 import { dealerMove } from '../dealerMove'
-import { enterFullscreenOnce } from '../fullscreenOnce'
 import { formatAmount, type DealerState } from '../game'
 import { path } from '../routes'
 import { Board } from '../ui/Board'
@@ -108,11 +107,7 @@ export function Dealer({
         )
 
   return (
-    <div
-      className="screen glass gesture"
-      style={boardStyle(board)}
-      onPointerDown={enterFullscreenOnce}
-    >
+    <div className="screen glass gesture" style={boardStyle(board)}>
       {waiting ? (
         <>
           <div
