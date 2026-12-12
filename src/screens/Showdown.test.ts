@@ -1,6 +1,6 @@
 import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { Showdown } from './Showdown'
 import type { TableState } from '../game'
 
@@ -35,11 +35,13 @@ const ended: TableState = {
   post: 'button',
   actionResult: null,
   handName: 'フラッシュ',
+  wentToShowdown: true,
   delta: 375,
   away: false,
   waitingForBigBlind: false,
   canAway: true,
   moveTo: null,
+  nextDeal: null,
 }
 
 const render = (state: TableState) =>
@@ -83,10 +85,19 @@ const read: TableState = {
   ],
 }
 
+/** The same board, and a hand a fold settled: no 役 was read on it. */
+const folded: TableState = { ...read, handName: null, wentToShowdown: false }
+
 const LIFT = 'translateY(-8px)'
 
 /** How many board cards the screen draws standing out of the row. */
 const lifted = (markup: string) => markup.split(LIFT).length - 1
+
+/**
+ * How many of the seat's own cards the screen turns up: the pair is drawn at the
+ * showdown's 148, where the board's are the band's own width.
+ */
+const turnedUp = (markup: string) => markup.split('<svg width="148"').length - 1
 
 describe('the showdown board', () => {
   it('stands out the board cards the hand was made of', () => {
@@ -94,7 +105,7 @@ describe('the showdown board', () => {
   })
 
   it('points at nothing when the pot was won without a hand being read', () => {
-    expect(lifted(render({ ...read, handName: null }))).toBe(0)
+    expect(lifted(render(folded))).toBe(0)
   })
 
   it('draws the row in the room between its margins, as the table’s band does', () => {
@@ -114,5 +125,101 @@ describe('the showdown board', () => {
     }
     expect(markup.match(/<svg width="62"/g)).toHaveLength(5)
     expect(markup).not.toContain('left:calc(100% / 390 * 304)')
+  })
+})
+
+describe('the cards the result turns up', () => {
+  it('turns the seat’s two cards up when the hands were compared', () => {
+    expect(turnedUp(render(read))).toBe(2)
+  })
+
+  it('leaves them down when a fold settled the hand', () => {
+    // What a fold settles is the cards the seats were holding, not the ones the
+    // table showed: the board is the hand's either way, and stays.
+    const markup = render(folded)
+    expect(turnedUp(markup)).toBe(0)
+    expect(markup.match(/<svg width="62"/g)).toHaveLength(5)
+  })
+})
+
+/**
+ * The same hand in a room that deals itself, waiting on nothing: a fold settled
+ * it, so the room's own alarm deals the next one five seconds after the change.
+ */
+const counting: TableState = {
+  ...ended,
+  handName: null,
+  wentToShowdown: false,
+  hasDealer: false,
+  nextDeal: { since: 1_000, at: 6_000 },
+}
+
+afterEach(() => {
+  vi.useRealTimers()
+})
+
+/** The bar's fill, as the width the screen draws it at. */
+function fill(markup: string): string | null {
+  return markup.match(/background:var\(--fg-64\);width:([0-9.]+%)/)?.[1] ?? null
+}
+
+describe('the wait to the next hand the room deals', () => {
+  it('reaches its end when the room deals, not on a length of its own', () => {
+    // The room sent the two ends of its own wait. Half of it has run at the
+    // midpoint, and the bar is full at the moment the alarm deals: a bar with a
+    // length of its own is still half full when the room deals.
+    vi.useFakeTimers()
+    for (const [now, drawn] of [
+      [1_000, '0%'],
+      [3_500, '50%'],
+      [6_000, '100%'],
+    ] as const) {
+      vi.setSystemTime(now)
+      expect(fill(render(counting))).toBe(drawn)
+    }
+  })
+
+  it('draws nothing when the next hand waits on a person', () => {
+    // A hand the showdown decided is not the room's to deal: there is no alarm to
+    // count down to, and a bar filling to nothing is a promise nobody keeps.
+    expect(fill(render(ended))).toBeNull()
+  })
+
+  it('gives the band to the button when this seat may deal first', () => {
+    // A room with a dealer, on a hand a fold settled: the room deals that one
+    // itself in five seconds, and the dealer's own phone may start it before
+    // then. The bar is drawn in the button's band, so the button is what the
+    // screen says — the bar would cross it and count down a second answer.
+    const markup = render({
+      ...counting,
+      hasDealer: true,
+      dealer: { canDeal: true, canReveal: false },
+    })
+    expect(markup).toContain('次のハンドを配る')
+    expect(markup).toContain('あなたが次のハンドを配ります')
+    expect(fill(markup)).toBeNull()
+  })
+
+  it('draws the bar for a seat with no button to press', () => {
+    const markup = render({ ...counting, hasDealer: true, dealer: null })
+    expect(markup).toContain('まもなく次の手')
+    expect(fill(markup)).toBe('100%')
+    expect(markup).not.toContain('次のハンドを配る')
+  })
+})
+
+describe('the hand a showdown leaves standing', () => {
+  it('offers the next hand to the seat that won it', () => {
+    // The room hands the winning seat the deal the same way it hands it to the
+    // dealer, so this is the field the screens already read.
+    const markup = render({ ...ended, hasDealer: false, dealer: { canDeal: true, canReveal: false } })
+    expect(markup).toContain('あなたが次のハンドを配ります')
+    expect(markup).toContain('次のハンドを配る')
+  })
+
+  it('offers it to nobody else at the table', () => {
+    const markup = render({ ...ended, hasDealer: false })
+    expect(markup).toContain('勝った人が次のハンドを配ります')
+    expect(markup).not.toContain('次のハンドを配る')
   })
 })

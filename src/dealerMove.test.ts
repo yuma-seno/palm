@@ -2,9 +2,9 @@ import { describe, expect, it } from 'vitest'
 import { dealerMove } from './dealerMove'
 
 describe('the dealer’s moves on a screen', () => {
-  it('offers nothing to a player who is not the room’s dealer', () => {
-    // `ClientState.dealer` is null for every other seat, whatever the table is
-    // doing: those screens carry no deal and no reveal at all.
+  it('offers nothing to a seat the room gives no moves to', () => {
+    // `ClientState.dealer` is null for every seat the room offers nothing to,
+    // whatever the table is doing: those screens carry no deal and no reveal.
     expect(dealerMove(null, 'waiting')).toBeNull()
     expect(dealerMove(null, 'flop')).toBeNull()
     expect(dealerMove(null, 'showdown')).toBeNull()

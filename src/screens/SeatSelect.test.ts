@@ -29,11 +29,13 @@ const choosing: TableState = {
   post: null,
   actionResult: null,
   handName: null,
+  wentToShowdown: false,
   delta: 0,
   away: false,
   waitingForBigBlind: false,
   canAway: true,
   moveTo: null,
+  nextDeal: null,
 }
 
 const html = renderToStaticMarkup(

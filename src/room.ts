@@ -2,7 +2,8 @@
  * The room socket (#12's contract).
  *
  * Client to server: `join`, `move`, `action`, the player's `away` and `leave`,
- * and the dealer's `dealer`. Server to client: `state` for a player and
+ * and the dealer's `dealer` — which a seat of a room with no dealer sends once,
+ * to deal that room's first hand. Server to client: `state` for a player and
  * `dealer_state` for the room's creator, sent once immediately on connect and
  * again after every change, plus `move_cancelled` for the one seat whose request
  * the deal dropped, `error` and `room_closed`.
@@ -15,6 +16,11 @@ import type { Action, DealerState, TableState } from './game'
  * What a dealer may do: deal a hand, open the street the betting closed, or close
  * the table. A dealer does not leave a seat — it never held one — so its way out
  * is the table's: closing it tells every player and ends the room.
+ *
+ * A room with no dealer holds none of this, but the deal of its first hand: the
+ * room never deals that one for itself, so `deal` may come from any seat of a
+ * room with no dealer until the hand is out. `reveal` and `close` stay the
+ * dealer's.
  */
 export type DealerAction = 'deal' | 'reveal' | 'close'
 
@@ -137,7 +143,12 @@ export class RoomSocket {
     this.sendMessage(amount === undefined ? { type: 'action', action } : { type: 'action', action, amount })
   }
 
-  /** The dealer's moves. A socket the room does not treat as the dealer is refused. */
+  /**
+   * The dealer's moves, and the two of them a seat may ask for: the first hand of
+   * a room with no dealer belongs to any seat, and the deal of the hand a showdown
+   * left standing to the seat that won it. A socket the room has given neither
+   * right is refused.
+   */
   dealer(action: DealerAction) {
     this.sendMessage({ type: 'dealer', action })
   }

@@ -36,11 +36,13 @@ const dealt: TableState = {
   post: 'big',
   actionResult: null,
   handName: null,
+  wentToShowdown: false,
   delta: 0,
   away: false,
   waitingForBigBlind: false,
   canAway: true,
   moveTo: null,
+  nextDeal: null,
 }
 
 const html = (state: TableState, props: Record<string, unknown> = {}) =>

@@ -6,8 +6,9 @@ import { LeaveConfirm } from '../ui/LeaveConfirm'
 import { LiveEdge } from '../ui/LiveEdge'
 import { Pill } from '../ui/Pill'
 import { x, y } from '../ui/design'
-import { dealerMove, type DealerAction } from '../dealerMove'
-import { formatAmount, formatSigned, MIN_PLAYERS, type TableState } from '../game'
+import { countdownFraction } from '../countdown'
+import { dealerMove, type DealerAction, type DealerMove } from '../dealerMove'
+import { formatAmount, formatSigned, MIN_PLAYERS, type NextDeal, type TableState } from '../game'
 
 /**
  * The board band (designs/142): five slots eight apart from the 24 margin — the
@@ -28,6 +29,50 @@ const BOARD = { left: 24, width: 62, gap: 8, top: 306 }
 const STACK_TOP = 280
 
 /**
+ * The room's own wait to the next hand, drawn between the two ends it sent: the
+ * bar reaches its end when the room's alarm deals, so the next hand cannot
+ * arrive with the bar still half full. A length of its own drifts from the room
+ * the moment either side of it changes.
+ */
+function NextHandBar({ since, at }: NextDeal) {
+  const now = Date.now()
+  return (
+    <div
+      style={{
+        position: 'absolute',
+        left: 24,
+        right: 24,
+        top: y(700),
+        height: 2,
+        borderRadius: 1,
+        background: 'var(--bg-700)',
+        overflow: 'hidden',
+      }}
+    >
+      <motion.div
+        initial={{ width: `${countdownFraction(since, at, now) * 100}%` }}
+        animate={{ width: '100%' }}
+        transition={{ duration: Math.max(at - now, 0) / 1000, ease: 'linear' }}
+        style={{ height: 2, background: 'var(--fg-64)' }}
+      />
+    </div>
+  )
+}
+
+/**
+ * What this seat is waiting for, under the hand. A room that deals the next hand
+ * itself says so; one that waits for a person names the person — this seat, or
+ * the one that won the hand the showdown read.
+ */
+function waitLine(state: TableState, move: DealerMove | null): string {
+  if (move !== null) return 'あなたが次のハンドを配ります'
+  if (state.nextDeal !== null) return 'まもなく次の手'
+  // The room's own dealer with nothing to deal: not enough players at the table.
+  if (state.dealer !== null) return `${MIN_PLAYERS} 人からはじめられます`
+  return '勝った人が次のハンドを配ります'
+}
+
+/**
  * The result is drawn as big as its sign allows: four digits and a sign still
  * have to fit between the margins, and a number that runs off the screen is a
  * number nobody reads.
@@ -40,16 +85,17 @@ function resultSize(delta: number): number {
  * 09 — the showdown (designs/111, palm-showdown), read in the same three
  * depths as the table: the far side at the top is the stack this hand left you,
  * the middle is what the hand was and what it paid, and the near side is your
- * two cards, turned up. Nobody else's cards: whoever won is visible across the
- * table.
+ * two cards, turned up — but only for the hand that was read at the showdown,
+ * because a hand a fold settled never turned one up. Nobody else's cards:
+ * whoever won is visible across the table.
  *
  * The way out of the room is here rather than only on the way in: a hand ends
  * and another one comes, so a player who is done has to be able to say so from
  * the screen that says the hand is over.
  *
- * The dealer's own phone deals the next hand from here, and after a hand the
- * two seats compared it is the only place that can: the room deals every other
- * one itself.
+ * The dealer's own phone deals the next hand from here, and so does the seat
+ * that won the hand: it is the one the table waits on, so the room leaves a
+ * showdown standing rather than dealing over the result. See `waitLine`.
  */
 export function Showdown({
   state,
@@ -70,6 +116,9 @@ export function Showdown({
   armed?: boolean
 }) {
   const delta = state.delta
+  // Who starts the next hand. The room waits for a person after a showdown, and
+  // in a room with no dealer that person is the seat that won it — the room sends
+  // it the deal the same way it sends the dealer's.
   const move = dealerMove(state.dealer, state.phase)
   // The board cards this hand was made of. The room names a hand only at the
   // showdown it read, so a pot won by folds — a board and no 役 — has nothing on
@@ -200,7 +249,10 @@ export function Showdown({
           justifyContent: 'center',
         }}
       >
-        <CardRow cards={state.holeCards} width={148} />
+        {/* A hand is turned up here only when it reached the showdown. A pot
+            won by folds was settled with nothing shown, and the screen that says
+            the hand is over does not show it after the fact. */}
+        {state.wentToShowdown && <CardRow cards={state.holeCards} width={148} />}
       </div>
 
       <div
@@ -215,42 +267,27 @@ export function Showdown({
           color: 'var(--fg-50)',
         }}
       >
-        {state.dealer === null
-          ? state.hasDealer
-            ? 'ディーラーが次のハンドを配ります'
-            : 'まもなく次の手'
-          : move !== null
-            ? 'あなたが次のハンドを配ります'
-            : `${MIN_PLAYERS} 人からはじめられます`}
+        {waitLine(state, move)}
       </div>
       {move !== null && (
         <Pill primary onPress={() => onDealerMove(move.move)} style={{ top: y(678) }}>
           {move.label}
         </Pill>
       )}
-      {/* The bar belongs to the countdown a dealerless room runs: a room with a
-          dealer deals when that person says so, and a bar filling to nothing
-          would be a promise the room does not keep. */}
-      {!state.hasDealer && (
-        <div
-          style={{
-            position: 'absolute',
-            left: 24,
-            right: 24,
-            top: y(700),
-            height: 2,
-            borderRadius: 1,
-            background: 'var(--bg-700)',
-            overflow: 'hidden',
-          }}
-        >
-          <motion.div
-            initial={{ width: '0%' }}
-            animate={{ width: '100%' }}
-            transition={{ duration: 8, ease: 'linear' }}
-            style={{ height: 2, background: 'var(--fg-64)' }}
-          />
-        </div>
+      {/* The bar belongs to the countdown the room runs itself, and it is drawn
+          in the band the deal button takes — so a seat that may deal now is
+          offered the button and no bar. The button starts the hand before the
+          room's own timer would; two answers to the same question on one screen
+          is the one thing this must not do. The wait itself can move — a seat
+          stepping away changes what the room measures from — and the key makes
+          that a new countdown rather than an old one still running to an end the
+          room no longer deals at. */}
+      {state.nextDeal !== null && move === null && (
+        <NextHandBar
+          key={`${state.nextDeal.since}:${state.nextDeal.at}`}
+          since={state.nextDeal.since}
+          at={state.nextDeal.at}
+        />
       )}
 
       <LeaveConfirm onLeave={onLeave} warnLostSeat={warnLostSeat} armed={armed} label="退室する" />

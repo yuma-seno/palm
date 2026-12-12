@@ -40,7 +40,8 @@ import type { PlayerStats } from '../../game/stats'
  *
  * 04d, 05r and 09e are the dealer's own phone: the same screens with the room's
  * account in the seat, which is the one case the deal and the reveal are shown
- * in at all.
+ * in a room that has a dealer. 04e is the other case: a room with no dealer, and
+ * the first hand — the one the room never deals itself — on a seat's screen.
  *
  * 02 and 02b are making a room (designs/142 §4): the two ways a table is run,
  * once with the phone-only room chosen and once with the dealer's screen. 05b and
@@ -86,12 +87,15 @@ const idle: TableState = {
   post: 'button',
   actionResult: null,
   handName: null,
+  wentToShowdown: false,
   delta: 0,
   away: false,
   // A hand is running, so this seat cannot step away: the button sits at 40%.
   waitingForBigBlind: false,
   canAway: false,
   moveTo: null,
+  // A hand is on the felt, so the room runs no countdown to the next one.
+  nextDeal: null,
 }
 
 /**
@@ -184,7 +188,11 @@ const shown: TableState = {
   ],
   stack: 1875,
   handName: 'フラッシュ',
+  wentToShowdown: true,
   delta: 375,
+  // The seat that won it: the next hand waits on this phone's button, and the
+  // room's own timer stays out of the way (no bar under the result).
+  dealer: { canDeal: true, canReveal: false },
 }
 
 /** 128 hands as a player's statistics read once they add up. */
@@ -295,6 +303,22 @@ const screens: Record<string, ReactNode> = {
       onLeave={noop}
     />
   ),
+  // 04e is 04 in a room with no dealer, once two seats hold someone: the first
+  // hand is that table's own to start, so the pill 04d carries is here too — on
+  // a phone that has no dealer behind it.
+  '04e': (
+    <SeatWait
+      state={{
+        ...idle,
+        phase: 'waiting',
+        post: null,
+        toAct: null,
+        dealer: { canDeal: true, canReveal: false },
+      }}
+      {...dealerMoves}
+      onLeave={noop}
+    />
+  ),
   '05': <Table state={playing} onAction={noop} {...dealerMoves} />,
   // 05m is the sheet a seat is moved from (designs/134, palm-seat-move): the
   // ring with the seat held as paper, the one asked for in 朱, and the one pill
@@ -389,6 +413,9 @@ const screens: Record<string, ReactNode> = {
   // 08 is the raise sheet: the one drag the design keeps, at the reference the
   // thumb starts on.
   '08': <Table state={{ ...idle, isTurn: true }} raise onAction={noop} {...dealerMoves} />,
+  // 09 is the winner's screen of a hand the showdown decided: the next hand is
+  // this seat's to start, so the deal is under the result and no bar runs — the
+  // room leaves the hand standing rather than dealing over it.
   '09': <Showdown onLeave={noop} {...dealerMoves} state={shown} />,
   // 09a is 09 for a seat that is still away: the hand ended while it was gone,
   // and the way back is here rather than only on the table the next hand starts on.
@@ -396,8 +423,8 @@ const screens: Record<string, ReactNode> = {
     <Showdown onLeave={noop} {...dealerMoves} state={{ ...shown, away: true }} />
   ),
   '09c': <Showdown onLeave={noop} armed {...dealerMoves} state={shown} />,
-  // 09d is 09 in a room with a dealer: the next hand begins when that person
-  // deals it, so the line says so and no countdown bar runs under it.
+  // 09d is 09 in a room with a dealer: the hand is the winner's to deal too, and
+  // no countdown bar runs under it either.
   '09d': (
     <Showdown
       onLeave={noop}

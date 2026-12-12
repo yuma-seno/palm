@@ -5,14 +5,17 @@ import {
   canDeal,
   createGame,
   dealerViewFor,
+  dealsItself,
   joinSeat,
   leaveSeat,
+  nextHandSeat,
   playerAt,
   playerById,
   requestMove,
   revealStreet,
   setAway,
   startHand,
+  startsFirstHand,
   vacateSeat,
   viewFor,
   type ActionType,
@@ -20,6 +23,7 @@ import {
   type DealerState,
   type ErrorCode,
   type Game,
+  type NextDeal,
   type RoomMode,
 } from '../game/engine'
 import { extractHandPlayers, loggedAction, type LoggedAction } from '../game/stats'
@@ -200,7 +204,7 @@ export class Room extends DurableObject<Env> {
     if (this.isBoard(held)) {
       this.sendDealer(pair[1], dealerViewFor(game))
     } else {
-      this.send(pair[1], viewFor(game, held.seat))
+      this.sendPlayer(pair[1], held.seat)
     }
 
     return new Response(null, { status: 101, webSocket: pair[0] })
@@ -285,7 +289,7 @@ export class Room extends DurableObject<Env> {
       await this.open(room)
       return
     }
-    if (this.dealsItself(room)) {
+    if (dealsItself(room.game)) {
       await this.deal(room)
       return
     }
@@ -340,7 +344,7 @@ export class Room extends DurableObject<Env> {
     const attachment = this.attachmentOf(socket)
     if (attachment.seat === requested) {
       // Already there: the client is asking for the snapshot again.
-      return this.send(socket, viewFor(room.game, requested))
+      return this.sendPlayer(socket, requested)
     }
     if (attachment.seat !== null) return this.fail(socket, 'seat_taken')
     if (this.isLive(requested)) return this.fail(socket, 'seat_taken')
@@ -499,25 +503,31 @@ export class Room extends DurableObject<Env> {
   /**
    * The dealer's moves: deal a hand, open the street the betting closed, or close
    * the table. The socket's identity is checked against the room's own dealer, so
-   * a player who asks is refused and the game is left alone.
+   * a player who asks is refused and the game is left alone — except for the
+   * deals a seat holds: the first hand of a room that has no dealer
+   * (`startsFirstHand`), and the hand a showdown left standing, which is the
+   * winning seat's (`nextHandSeat`). There is nobody else to start either, and
+   * nothing else of the dealer's is a seat's to make.
    *
-   * The room makes both deal and open itself, so what is left to ask for by hand
-   * is the hand it leaves standing: the one a showdown decided. Asking for a move
-   * that is not due is refused and changes nothing, which is also what keeps a
-   * manual move from landing twice on the one the room has already made.
+   * The room deals and opens for itself, so the moves left to ask for by hand are
+   * the ones it never makes — the first hand of a room, and the one a showdown
+   * leaves standing. Asking for a move that is not due is refused and changes
+   * nothing, which is also what keeps a manual move from landing twice on the one
+   * the room has already made.
    */
   private async dealer(room: Stored, socket: WebSocket, action: unknown): Promise<void> {
-    if (!this.isDealer(this.attachmentOf(socket).playerId)) {
+    const attachment = this.attachmentOf(socket)
+    const player = playerById(room.game, attachment.playerId)
+    const starting = action === 'deal' && startsFirstHand(room.game, player)
+    const advancing =
+      action === 'deal' && player !== null && nextHandSeat(room.game) === player.seat
+    if (!starting && !advancing && !this.isDealer(attachment.playerId)) {
       return this.fail(socket, 'not_dealer')
     }
     if (typeof action !== 'string' || !DEALER_ACTIONS.includes(action)) {
       return this.fail(socket, 'invalid_message')
     }
-
-    // The dealer's way out is the table's: it never held a seat, so leaving does
-    // not empty one — the table it opened is what closes.
     if (action === 'close') return this.closeRoom()
-
     if (action === 'deal') {
       if (!(await this.deal(room))) return this.fail(socket, 'wrong_phase')
       return
@@ -588,13 +598,15 @@ export class Room extends DurableObject<Env> {
     return true
   }
 
-  /** Whether the next hand is the room's to deal, without the dealer asking. */
-  private dealsItself(room: Stored): boolean {
-    const game = room.game
-    // A hand the showdown decided is the dealer's to deal again: that is the one
-    // the table waits on a button for. A room nobody owns has no button, so it
-    // deals itself whatever ended the hand.
-    return canDeal(game) && (game.dealer === null || !game.wentToShowdown)
+  /**
+   * The wait the room runs to the hand it deals itself: the change it is measured
+   * from, and the moment its own timer deals. The alarm and the bar on the
+   * showdown screen are both read from this one figure, so the bar ends when the
+   * hand is dealt rather than on a length of its own.
+   */
+  private nextDeal(room: Stored): NextDeal | null {
+    if (!dealsItself(room.game)) return null
+    return { since: room.lastActivity, at: room.lastActivity + DEAL_DELAY_MS }
   }
 
   /**
@@ -638,8 +650,10 @@ export class Room extends DurableObject<Env> {
     const room = this.room
     if (room === null) return
     let wakeAt = room.lastActivity + ROOM_TTL_MS
+    const deal = this.nextDeal(room)
     if (room.game.awaitingReveal) wakeAt = Math.min(wakeAt, room.lastActivity + REVEAL_DELAY_MS)
-    else if (this.dealsItself(room)) wakeAt = Math.min(wakeAt, room.lastActivity + DEAL_DELAY_MS)
+    // The same figure the phones are sent: the bar and this alarm end together.
+    else if (deal !== null) wakeAt = Math.min(wakeAt, deal.at)
     const emptyAt = room.emptyAt === null ? Number.POSITIVE_INFINITY : room.emptyAt + EMPTY_TTL_MS
     await this.ctx.storage.setAlarm(Math.min(wakeAt, emptyAt))
   }
@@ -732,14 +746,22 @@ export class Room extends DurableObject<Env> {
       try {
         const attachment = this.attachmentOf(socket)
         if (this.isBoard(attachment)) this.sendDealer(socket, dealerViewFor(room.game))
-        else this.send(socket, viewFor(room.game, attachment.seat))
+        else this.sendPlayer(socket, attachment.seat)
       } catch {
         continue
       }
     }
   }
 
-  private send(socket: WebSocket, state: ClientState): void {
+  /**
+   * One player's snapshot: the game filtered to their seat, and the room's own
+   * clock on it. Both are read here rather than by each caller, so a state cannot
+   * go out with a bar the alarm does not agree with.
+   */
+  private sendPlayer(socket: WebSocket, seat: number | null): void {
+    const room = this.room
+    if (room === null) return
+    const state: ClientState = viewFor(room.game, seat, this.nextDeal(room))
     socket.send(JSON.stringify({ type: 'state', state }))
   }
 

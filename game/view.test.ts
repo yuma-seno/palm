@@ -116,6 +116,7 @@ describe('the state a client is sent', () => {
       'isTurn',
       'minBet',
       'moveTo',
+      'nextDeal',
       'phase',
       'post',
       'pot',
@@ -127,6 +128,7 @@ describe('the state a client is sent', () => {
       'taken',
       'toAct',
       'waitingForBigBlind',
+      'wentToShowdown',
     ])
   })
 
@@ -182,11 +184,13 @@ describe('the state a client is sent', () => {
       post: null,
       actionResult: null,
       handName: null,
+      wentToShowdown: false,
       delta: 0,
       away: false,
       waitingForBigBlind: false,
       canAway: false,
       moveTo: null,
+      nextDeal: null,
     })
 
     const joined = joinSeat(game, 2, null)
@@ -250,17 +254,25 @@ describe('the state a client is sent', () => {
     expect(body).not.toContain('host')
   })
 
-  it('offers no dealer’s moves at a dealerless table, even to the identity that made it', () => {
-    // The creator of a dealerless room sits down like anybody else, and its
-    // phone is offered nothing: the room has no dealer to be one.
+  it('offers the first deal at a dealerless table, and no dealer’s move after it', () => {
+    // A dealerless room has no dealer to be, so the room's first hand — the one
+    // it does not deal itself — is offered to the seats in it, whoever made the
+    // room. The reveal is never a seat's, and neither is any hand after that one.
     const game = createGame({ roomId: 'room', mode: 'dealerless', dealer: 'host' })
     const host = joinSeat(game, 0, 'host')
     if (!host.ok) throw new Error(host.code)
     const player = joinSeat(host.game, 1, 'player-1')
     if (!player.ok) throw new Error(player.code)
 
-    expect(viewFor(player.game, 0)).toMatchObject({ hasDealer: false, dealer: null })
-    expect(viewFor(player.game, 1).dealer).toBeNull()
+    expect(viewFor(player.game, 0)).toMatchObject({
+      hasDealer: false,
+      dealer: { canDeal: true, canReveal: false },
+    })
+    expect(viewFor(player.game, 1).dealer).toEqual({ canDeal: true, canReveal: false })
+
+    const dealt = startHand(player.game, lowRandom)
+    expect(viewFor(dealt, 0).dealer).toBeNull()
+    expect(viewFor(dealt, 1).dealer).toBeNull()
   })
 
   it('offers the dealer’s moves to the dealer’s own seat and to no other', () => {
@@ -319,6 +331,17 @@ describe('the showdown a client is sent', () => {
     expect(viewFor(game, 0).stack).toBe(2020)
   })
 
+  it('hands the next hand to the seat that won it, and to nobody else', () => {
+    const game = toShowdown()
+    // A seat flushes the board and the other holds a pair: one winner, and the
+    // next hand waits on that seat's press — the room sends it the deal the way
+    // it sends the dealer's, and tells no other seat about one.
+    expect(viewFor(game, 0).dealer).toEqual({ canDeal: true, canReveal: false })
+    expect(viewFor(game, 1).dealer).toBeNull()
+    // A spectator holds no seat, so it is offered nothing to press.
+    expect(viewFor(game, null).dealer).toBeNull()
+  })
+
   it('has no hand to name when everyone else folded', () => {
     let game = startHand(table([0, 1]), lowRandom)
     game = play(game, 0, { action: 'fold' })
@@ -327,6 +350,31 @@ describe('the showdown a client is sent', () => {
     expect(viewFor(game, 1).handName).toBeNull()
     expect(viewFor(game, 0).delta).toBe(-10)
     expect(viewFor(game, 1).delta).toBe(10)
+  })
+
+  it('says whether the hand reached the showdown, so the result knows whether to turn it up', () => {
+    // The hands were compared: the cards were shown at the table, and the result
+    // repeats them.
+    expect(viewFor(toShowdown(), 0).wentToShowdown).toBe(true)
+
+    // A pot won by folds was settled with nothing turned up, and every seat is
+    // told so.
+    const folded = play(startHand(table([0, 1]), lowRandom), 0, { action: 'fold' })
+    expect(folded.phase).toBe('showdown')
+    expect(viewFor(folded, 1).wentToShowdown).toBe(false)
+    expect(viewFor(folded, 0).wentToShowdown).toBe(false)
+  })
+
+  it('carries the room’s own wait, and none when the next hand is a person’s', () => {
+    // The room decides when it deals; the client is handed the two ends of that
+    // wait rather than a length of its own, and the screen draws between them.
+    const folded = play(startHand(table([0, 1]), lowRandom), 0, { action: 'fold' })
+    const wait = { since: 1_000, at: 6_000 }
+    expect(viewFor(folded, 0, wait).nextDeal).toEqual(wait)
+
+    // A hand the showdown decided waits on a seat, not a timer, so there is
+    // nothing for a bar to count down to.
+    expect(viewFor(toShowdown(), 0, null).nextDeal).toBeNull()
   })
 })
 
