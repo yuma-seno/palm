@@ -1,0 +1,339 @@
+diff --git a/README.md b/README.md
+index f0d89f2..0a59f6f 100644
+--- a/README.md
++++ b/README.md
+@@ -182,7 +182,7 @@ Worker は検証に通ったリクエストへ `X-User-Id` ヘッダを付けて
+ 
+ `public/sw.js` はアプリのシェルだけをキャッシュします。`/api/*` と WebSocket は素通しで、オフラインのあいだは繋がりません（対局はサーバーが持つ状態なので、繋ぎ直すまで動きません）。`public/manifest.webmanifest` でホーム画面に追加できます。
+ 
+-ホーム画面への追加は `src/install.ts` が受け持ちます。Chrome の `beforeinstallprompt` をモジュールの読み込み時に捕まえておき、トップ画面を開いたところで下端のバーとして出します（インストール済みなら出さず、閉じたら 7 日間は出しません）。iOS にはこのイベントがないので、バーの「追加」から共有シートの手順を出します。どちらも `src/ui/Install.tsx` で、トップ画面以外には置いていません。
++ホーム画面への追加は `src/install.ts` が受け持ちます。Chrome の `beforeinstallprompt` をモジュールの読み込み時に捕まえておき、トップ画面を開いたところで下端のバーとして出します（インストール済みなら出しません）。閉じるボタンは置いておらず、インストールするまで出続けます。iOS にはこのイベントがないので、バーの「追加」から共有シートの手順を出します。どちらも `src/ui/Install.tsx` で、トップ画面以外には置いていません。
+ 
+ ## デプロイ
+ 
+diff --git a/src/install.test.ts b/src/install.test.ts
+index 6c83300..8a9684d 100644
+--- a/src/install.test.ts
++++ b/src/install.test.ts
+@@ -1,5 +1,5 @@
+ import { describe, expect, it } from 'vitest'
+-import { dismissInstall, dismissedAt, installState, SNOOZE_MS, type InstallSignals } from './install'
++import { installState, type InstallSignals } from './install'
+ 
+ /** A browser that qualifies on every count, varied by the case under test. */
+ function browser(over: Partial<InstallSignals> = {}): InstallSignals {
+@@ -7,68 +7,26 @@ function browser(over: Partial<InstallSignals> = {}): InstallSignals {
+     standalone: false,
+     ios: false,
+     hasPrompt: true,
+-    dismissedAt: null,
+     ...over,
+   }
+ }
+ 
+-function memory(): Pick<Storage, 'getItem' | 'setItem'> {
+-  const values = new Map<string, string>()
+-  return {
+-    getItem: (key) => values.get(key) ?? null,
+-    setItem: (key, value) => {
+-      values.set(key, value)
+-    },
+-  }
+-}
+-
+ describe('installState', () => {
+   it('offers the browser prompt on the first visit: the bar is not earned by playing', () => {
+-    expect(installState(browser(), 0)).toBe('prompt')
++    expect(installState(browser())).toBe('prompt')
+   })
+ 
+   it('offers the share steps on iOS, which never fires the event', () => {
+-    expect(installState(browser({ ios: true, hasPrompt: false }), 0)).toBe('steps')
+-    expect(installState(browser({ ios: true, hasPrompt: true }), 0)).toBe('steps')
++    expect(installState(browser({ ios: true, hasPrompt: false }))).toBe('steps')
++    expect(installState(browser({ ios: true, hasPrompt: true }))).toBe('steps')
+   })
+ 
+   it('stays away in a browser with no route to offer', () => {
+-    expect(installState(browser({ hasPrompt: false }), 0)).toBe('none')
++    expect(installState(browser({ hasPrompt: false }))).toBe('none')
+   })
+ 
+   it('says nothing once the app is installed, whatever else holds', () => {
+-    expect(installState(browser({ standalone: true }), 0)).toBe('none')
+-    expect(
+-      installState(browser({ standalone: true, ios: true, hasPrompt: false }), 0),
+-    ).toBe('none')
+-  })
+-
+-  it('stays quiet for a week after being closed, not a moment less', () => {
+-    const closedAt = 1_700_000_000_000
+-    expect(installState(browser({ dismissedAt: closedAt }), closedAt + SNOOZE_MS - 1)).toBe('none')
+-    expect(installState(browser({ dismissedAt: closedAt }), closedAt + SNOOZE_MS)).toBe('prompt')
+-  })
+-
+-  it('asks the same of iOS: a closed bar stays away', () => {
+-    const closedAt = 1_700_000_000_000
+-    expect(installState(browser({ ios: true, dismissedAt: closedAt }), closedAt + 1000)).toBe('none')
+-  })
+-})
+-
+-describe('what Home remembers', () => {
+-  it('writes the dismissal to the store it is given', () => {
+-    const store = memory()
+-
+-    expect(dismissedAt(store)).toBeNull()
+-    dismissInstall(store, 1_700_000_000_000)
+-    expect(dismissedAt(store)).toBe(1_700_000_000_000)
+-  })
+-
+-  it('reads a refusal to answer as no dismissal at all', () => {
+-    const garbage: Pick<Storage, 'getItem' | 'setItem'> = {
+-      getItem: () => 'not a time',
+-      setItem: () => undefined,
+-    }
+-    expect(dismissedAt(garbage)).toBeNull()
++    expect(installState(browser({ standalone: true }))).toBe('none')
++    expect(installState(browser({ standalone: true, ios: true, hasPrompt: false }))).toBe('none')
+   })
+ })
+diff --git a/src/install.ts b/src/install.ts
+index 4630bda..26b6a82 100644
+--- a/src/install.ts
++++ b/src/install.ts
+@@ -20,25 +20,13 @@ interface BeforeInstallPromptEvent extends Event {
+  */
+ export type InstallState = 'prompt' | 'steps' | 'none'
+ 
+-/** What Home remembers between visits. */
++/** What the browser says about installing, read once per render. */
+ export interface InstallSignals {
+   standalone: boolean
+   ios: boolean
+   hasPrompt: boolean
+-  dismissedAt: number | null
+ }
+ 
+-/**
+- * A closed bar stays away for a week: long enough not to nag, short enough that
+- * someone who changes their mind meets it again.
+- */
+-export const SNOOZE_MS = 7 * 24 * 60 * 60 * 1000
+-
+-const DISMISS_KEY = 'palm.install.dismissed'
+-
+-/** Just the slice of localStorage the flag needs, so tests can pass a map. */
+-type Store = Pick<Storage, 'getItem' | 'setItem'>
+-
+ let held: BeforeInstallPromptEvent | null = null
+ let installedNow = false
+ const listeners = new Set<() => void>()
+@@ -65,14 +53,15 @@ if (typeof window !== 'undefined') {
+ /**
+  * What the bar should do, decided from the signals alone. Pure so the rule can
+  * be read — and tested — without a browser.
++ *
++ * The bar is the offer, and installing is the only thing that withdraws it: an
++ * installed app never asks to be installed. A browser that has not said it can
++ * install has no route to offer, and the bar waits for it rather than opening a
++ * dialog that leads nowhere.
+  */
+-export function installState(signals: InstallSignals, now: number): InstallState {
+-  // An installed app never asks to be installed, whatever else is true.
++export function installState(signals: InstallSignals): InstallState {
+   if (signals.standalone) return 'none'
+-  if (signals.dismissedAt !== null && now - signals.dismissedAt < SNOOZE_MS) return 'none'
+-  // iOS has no prompt to replay, so its route is always the steps. A browser
+-  // that has not said it can install has no route to offer, and the bar waits
+-  // for it rather than opening a dialog that leads nowhere.
++  // iOS has no prompt to replay, so its route is always the steps.
+   if (signals.ios) return 'steps'
+   return signals.hasPrompt ? 'prompt' : 'none'
+ }
+@@ -94,18 +83,6 @@ function isStandalone(): boolean {
+   )
+ }
+ 
+-export function dismissInstall(store: Store = localStorage, now = Date.now()) {
+-  store.setItem(DISMISS_KEY, String(now))
+-  changed()
+-}
+-
+-export function dismissedAt(store: Store = localStorage): number | null {
+-  const raw = store.getItem(DISMISS_KEY)
+-  if (raw === null) return null
+-  const at = Number(raw)
+-  return Number.isFinite(at) ? at : null
+-}
+-
+ /** Replays Chrome's prompt. The event is single-use, so it is dropped first. */
+ export async function promptInstall(): Promise<void> {
+   const event = held
+@@ -130,13 +107,9 @@ export function subscribeInstall(onChange: () => void): () => void {
+ 
+ /** The one value Home renders from, stable between notifications. */
+ export function installSnapshot(): InstallState {
+-  return installState(
+-    {
+-      standalone: isStandalone(),
+-      ios: isIos(),
+-      hasPrompt: held !== null,
+-      dismissedAt: dismissedAt(),
+-    },
+-    Date.now(),
+-  )
++  return installState({
++    standalone: isStandalone(),
++    ios: isIos(),
++    hasPrompt: held !== null,
++  })
+ }
+diff --git a/src/ui/HomeColumn.tsx b/src/ui/HomeColumn.tsx
+index 1d6af04..7b210b7 100644
+--- a/src/ui/HomeColumn.tsx
++++ b/src/ui/HomeColumn.tsx
+@@ -26,7 +26,7 @@ const GAP = 20
+  * That foot is kept whether or not the bar is on screen: the bar is an offer
+  * that comes and goes, and the air the design gives the block is measured from
+  * where it sits. A row that grew only when the bar was there would move every
+- * card the moment the offer was dismissed or the app installed.
++ * card the moment the app was installed.
+  *
+  * The air is two growing rows rather than `justify-content: center`, which an
+  * overflow would make unreachable: a row that grows from nothing is nothing
+diff --git a/src/ui/Install.tsx b/src/ui/Install.tsx
+index 118cd53..e2bbb24 100644
+--- a/src/ui/Install.tsx
++++ b/src/ui/Install.tsx
+@@ -1,10 +1,5 @@
+ import { useState, useSyncExternalStore } from 'react'
+-import {
+-  dismissInstall,
+-  installSnapshot,
+-  promptInstall,
+-  subscribeInstall,
+-} from '../install'
++import { installSnapshot, promptInstall, subscribeInstall } from '../install'
+ import { CardMark } from './Card'
+ import { Pill } from './Pill'
+ 
+@@ -13,9 +8,9 @@ export const INSTALL_BAR_H = 68
+ 
+ /**
+  * The install offer at the foot of both home screens (palm-home): a bar with the
+- * app's own mark, the words, the one button, and a way to close it. It is
+- * rendered here and nowhere else, so a table cannot show it: the offer belongs
+- * to the moment someone is choosing between the app and the browser tab.
++ * app's own mark, the words, and the one button. It is rendered here and nowhere
++ * else, so a table cannot show it: the offer belongs to the moment someone is
++ * choosing between the app and the browser tab.
+  *
+  * It is pinned to the foot rather than placed at the design's y, which only
+  * holds on an 844 screen: the bar has a height, so a proportional top has it
+@@ -62,16 +57,16 @@ export function InstallBar() {
+         >
+           ホーム画面に追加
+         </div>
+-        {/* Both of these sit against the bar's right edge rather than at the
+-            design's x: the bar itself is inset 24 either side, so a narrow
+-            screen has less room inside it, and a fixed left would push the ×
+-            out through the rounded corner. */}
++        {/* Against the bar's right edge rather than at the design's x: the bar
++            itself is inset 24 either side, so a narrow screen has less room
++            inside it, and a fixed left would push the button out through the
++            rounded corner. The 14 mirrors the mark's inset on the left. */}
+         <button
+           type="button"
+           onClick={() => (state === 'prompt' ? void promptInstall() : setSteps(true))}
+           style={{
+             position: 'absolute',
+-            right: 56,
++            right: 14,
+             top: 15,
+             width: 62,
+             height: 38,
+@@ -85,35 +80,8 @@ export function InstallBar() {
+         >
+           追加
+         </button>
+-        <button
+-          type="button"
+-          onClick={() => dismissInstall()}
+-          aria-label="閉じる"
+-          style={{
+-            position: 'absolute',
+-            right: 2,
+-            top: 9,
+-            width: 44,
+-            height: 44,
+-            padding: 10,
+-          }}
+-        >
+-          <svg width={24} height={24} viewBox="0 0 24 24" aria-hidden="true">
+-            <g stroke="var(--fg-50)" strokeWidth={1.5} strokeLinecap="round">
+-              <path d="M10 10 L20 20" />
+-              <path d="M20 10 L10 20" />
+-            </g>
+-          </svg>
+-        </button>
+       </div>
+-      {steps && (
+-        <ShareSheet
+-          onClose={() => {
+-            dismissInstall()
+-            setSteps(false)
+-          }}
+-        />
+-      )}
++      {steps && <ShareSheet onClose={() => setSteps(false)} />}
+     </>
+   )
+ }
+@@ -127,7 +95,7 @@ function ShareSheet({ onClose }: { onClose: () => void }) {
+     navigator
+       .share({ title: 'Palm Poker', url: window.location.origin })
+       .catch(() => undefined)
+-    // What happens in the sheet is the platform's; the offer has been read.
++    // What happens in the sheet is the platform's; the steps have been read.
+     onClose()
+   }
+ 
+@@ -136,6 +104,10 @@ function ShareSheet({ onClose }: { onClose: () => void }) {
+       role="dialog"
+       aria-modal="true"
+       aria-label="ホーム画面に追加"
++      // The steps ask for nothing to be agreed to, so there is no way to refuse
++      // them: tapping off the column is the way back to the bar, and it is the
++      // only one a browser without `share` leaves.
++      onClick={onClose}
+       style={{
+         position: 'absolute',
+         inset: 0,
+@@ -150,6 +122,7 @@ function ShareSheet({ onClose }: { onClose: () => void }) {
+       }}
+     >
+       <div
++        onClick={(event) => event.stopPropagation()}
+         style={{
+           display: 'flex',
+           flexDirection: 'column',
+@@ -177,19 +150,6 @@ function ShareSheet({ onClose }: { onClose: () => void }) {
+             共有を開く
+           </Pill>
+         )}
+-
+-        <button
+-          type="button"
+-          onClick={onClose}
+-          style={{
+-            marginTop: 20,
+-            fontSize: 13,
+-            letterSpacing: '0.04em',
+-            color: 'var(--fg-50)',
+-          }}
+-        >
+-          あとで
+-        </button>
+       </div>
+     </div>
+   )
