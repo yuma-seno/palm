@@ -1,0 +1,2091 @@
+diff --git a/src/app.css b/src/app.css
+index 3485e11a..7437ea19 100644
+--- a/src/app.css
++++ b/src/app.css
+@@ -115,6 +115,15 @@ button {
+   letter-spacing: var(--track-num);
+ }
+ 
++/* Measured from the cap instead of the leading: with the line box trimmed to
++   the digits, two numbers of different sizes share a top by themselves, and a
++   label's box ends on its baseline (designs/111, rule 17). A browser without
++   text-box keeps the layout but not the shared top: the two line boxes start
++   together and the digits inside them do not. */
++.cap {
++  text-box: trim-both cap alphabetic;
++}
++
+ /* The quiet material: a face, an edge that holds weight, and a hint of light
+    along the top. No drop shadow — things sit, they do not float. Only carried
+    chips keep a drop shadow, because they are in hand. */
+diff --git a/src/dev/Gallery.tsx b/src/dev/Gallery.tsx
+index 5c4c9429..31876237 100644
+--- a/src/dev/Gallery.tsx
++++ b/src/dev/Gallery.tsx
+@@ -120,6 +120,14 @@ const noop = () => undefined
+ /** The dealer's moves in a gallery frame: nothing is connected, so they do nothing. */
+ const dealerMoves = { onDealerMove: noop, onAway: noop }
+ 
++/**
++ * The table the play screens are drawn on, carrying the design's own chips: the
++ * big blind's 5 in front of the seat, and 1,250 behind it. At those digits the
++ * band holds the design's 132 and 60, so ?s=05, 06, 06n and 07 are compared
++ * against the SVG at the size it was drawn rather than a tier down.
++ */
++const playing: TableState = { ...idle, bet: 5, currentBet: 5, callAmount: 5 }
++
+ /** 128 hands as a player's statistics read once they add up. */
+ const played: PlayerStats = {
+   hands: 128,
+@@ -206,15 +214,15 @@ const screens: Record<string, ReactNode> = {
+       onLeave={noop}
+     />
+   ),
+-  '05': <Table state={idle} onAction={noop} {...dealerMoves} />,
++  '05': <Table state={playing} onAction={noop} {...dealerMoves} />,
+   // 05a is the seat that has stepped away: the far side says so and the one
+   // control it offers is the way back. The room keeps the seat and the chips.
+-  '05a': <Table state={{ ...idle, away: true }} onAction={noop} {...dealerMoves} />,
++  '05a': <Table state={{ ...playing, away: true }} onAction={noop} {...dealerMoves} />,
+   // 05r is 05 while a street waits to be opened, on the dealer's own phone: the
+   // one button the playing screens ever show.
+   '05r': (
+     <Table
+-      state={{ ...idle, dealer: { canDeal: false, canReveal: true } }}
++      state={{ ...playing, dealer: { canDeal: false, canReveal: true } }}
+       onAction={noop}
+       onDealerMove={noop}
+       onAway={noop}
+@@ -224,22 +232,24 @@ const screens: Record<string, ReactNode> = {
+   // other seats see for the rest of the hand.
+   '05f': (
+     <Table
+-      state={{ ...idle, isTurn: false, actionResult: { action: 'fold', amount: 0 } }}
++      state={{ ...playing, isTurn: false, actionResult: { action: 'fold', amount: 0 } }}
+       onAction={noop}
+       {...dealerMoves}
+     />
+   ),
+-  '06': <Table state={{ ...idle, isTurn: true }} onAction={noop} {...dealerMoves} />,
++  '06': <Table state={{ ...playing, isTurn: true }} onAction={noop} {...dealerMoves} />,
++  // 06n is the street nobody has bet on: nothing to call, nothing to fold to,
++  // and a bet of 0 drawn as the no-bet it is (rule 16).
+   '06n': (
+     <Table
+-      state={{ ...idle, isTurn: true, callAmount: 0, minBet: 10 }}
++      state={{ ...playing, isTurn: true, bet: 0, currentBet: 0, callAmount: 0, minBet: 10 }}
+       onAction={noop}
+       {...dealerMoves}
+     />
+   ),
+   // 07 is the hand lifted: the cards turn over and slide right, and the odds
+   // take the room that opens on the left.
+-  '07': <Table state={{ ...idle, isTurn: true }} peek onAction={noop} {...dealerMoves} />,
++  '07': <Table state={{ ...playing, isTurn: true }} peek onAction={noop} {...dealerMoves} />,
+   // 07s is 07 on a river that made a straight flush: the strongest row the odds
+   // panel ever draws, beside the cards it must not touch.
+   '07s': (
+diff --git a/src/screens/Home.tsx b/src/screens/Home.tsx
+index 48bdeb6d..e1beaf77 100644
+--- a/src/screens/Home.tsx
++++ b/src/screens/Home.tsx
+@@ -2,6 +2,7 @@ import { useState } from 'react'
+ import { CardMark } from '../ui/Card'
+ import { CardSlot, HomeColumn } from '../ui/HomeColumn'
+ import { InstallBar } from '../ui/Install'
++import { PasskeySheet } from '../ui/PasskeySheet'
+ import { TableCard } from '../ui/TableCard'
+ 
+ /** The heights palm-home draws the two cards at. The column places them. */
+@@ -16,6 +17,11 @@ const CARD = 118
+  * There is no line under the word any more. A sentence about what the app is
+  * says nothing a first-time visitor can act on; the two cards name the two
+  * actions, and the bar at the foot names the third.
++ *
++ * 卓を開く is the one card this screen cannot deliver: opening a table is an
++ * account's. It answers with the sheet that says what a passkey would do rather
++ * than with a line of print under the cards, and the sheet's own way on is the
++ * sign-in the header offers.
+  */
+ export function Home({
+   busy,
+@@ -84,7 +90,7 @@ export function Home({
+             onPress={onJoin}
+           />
+         </CardSlot>
+-        <CardSlot height={CARD} gap={20}>
++        <CardSlot height={CARD}>
+           <TableCard
+             title="卓を開く"
+             sub="友達に QR を見せる"
+@@ -95,23 +101,33 @@ export function Home({
+           />
+         </CardSlot>
+ 
+-        {(needsAccount || error !== null) && (
++        {error !== null && (
+           <div
+             style={{
+-              margin: '20px 24px 0',
++              margin: '0 24px',
+               flexShrink: 0,
+               textAlign: 'center',
+               fontSize: 12,
+               lineHeight: 1.6,
+-              color: error === null ? 'var(--muted)' : 'var(--acc)',
++              color: 'var(--acc)',
+             }}
+           >
+-            {error ?? '卓を開くには、パスキーで続けてください'}
++            {error}
+           </div>
+         )}
+       </HomeColumn>
+ 
+       <InstallBar />
++
++      {needsAccount && (
++        <PasskeySheet
++          onContinue={() => {
++            setNeedsAccount(false)
++            onContinue()
++          }}
++          onClose={() => setNeedsAccount(false)}
++        />
++      )}
+     </div>
+   )
+ }
+diff --git a/src/screens/Me.tsx b/src/screens/Me.tsx
+index 0eb07314..18148f74 100644
+--- a/src/screens/Me.tsx
++++ b/src/screens/Me.tsx
+@@ -73,7 +73,7 @@ export function Me({
+             onPress={onCreate}
+           />
+         </CardSlot>
+-        <CardSlot height={CARD} gap={20}>
++        <CardSlot height={CARD}>
+           <TableCard
+             title="卓に入る"
+             sub="QR か 4 文字のコード"
+@@ -83,15 +83,12 @@ export function Me({
+           />
+         </CardSlot>
+ 
+-        {/* The mock-up leaves 6 between this card and the row above: the two read
+-            as one block, which is why it is closer than the 20 between the
+-            others. */}
+         <button
+           type="button"
+           onClick={onStats}
+           style={{
+             position: 'relative',
+-            margin: '6px 24px 0',
++            margin: '0 24px',
+             flexShrink: 0,
+             height: STATS,
+             borderRadius: 26,
+@@ -103,7 +100,7 @@ export function Me({
+             style={{
+               position: 'absolute',
+               left: 24,
+-              top: 27,
++              top: 22,
+               fontSize: 11,
+               lineHeight: 1,
+               fontWeight: 600,
+@@ -115,7 +112,7 @@ export function Me({
+           </div>
+           <div
+             className="num"
+-            style={{ position: 'absolute', left: 24, top: 66, fontSize: 36, lineHeight: 1 }}
++            style={{ position: 'absolute', left: 24, top: 55, fontSize: 36, lineHeight: 1 }}
+           >
+             {stats === null ? '—' : stats.hands.toLocaleString('en-US')}
+           </div>
+@@ -123,7 +120,7 @@ export function Me({
+             style={{
+               position: 'absolute',
+               left: 24,
+-              top: 111,
++              top: 103,
+               fontSize: 11,
+               lineHeight: 1,
+               fontWeight: 500,
+@@ -144,19 +141,20 @@ export function Me({
+                   style={{
+                     position: 'absolute',
+                     left,
+-                    top: 67,
+-                    fontSize: 24,
++                    top: 59,
++                    fontSize: 22,
++                    fontWeight: 500,
+                     lineHeight: 1,
+                   }}
+                 >
+                   {value === null ? '—' : `${Math.round(value * 100)}%`}
+                 </div>
+-                <RateBar value={value} style={{ left, width: cardX(96), top: 100 }} />
++                <RateBar value={value} style={{ left, width: cardX(96), top: 93 }} />
+                 <div
+                   style={{
+                     position: 'absolute',
+                     left,
+-                    top: 111,
++                    top: 103,
+                     fontSize: 11,
+                     lineHeight: 1,
+                     fontWeight: 500,
+diff --git a/src/screens/Stats.tsx b/src/screens/Stats.tsx
+index 4a9f18af..235ae1a8 100644
+--- a/src/screens/Stats.tsx
++++ b/src/screens/Stats.tsx
+@@ -11,6 +11,12 @@ import { RateBar, rate } from '../ui/RateBar'
+  * the three folds are bars side by side, because they are one measure on three
+  * streets and the shape is the point.
+  *
++ * Each group is one card (rule 19): a face laid on the black with 20 of padding
++ * inside, so nine numbers are read as three things. The values stay paper and
++ * only the arcs and the bars sit back at 72%, which leaves the digits the
++ * brightest mark on the card. The band a good rate sits in is the paper at 85%
++ * and lives on the bars alone — a ring has no scale to read a tick against.
++ *
+  * Nothing here is red. 朱 means a bet, a turn, or the dealer button (rule 4),
+  * and none of these numbers is any of those.
+  *
+@@ -62,7 +68,7 @@ const DEFS: Record<string, { definition: string; ideal: string }> = {
+   },
+ }
+ 
+-/** The bands the bars and rings mark: the range a good rate sits in. */
++/** The bands the bars mark: the range a good rate sits in. */
+ const BAND = {
+   vpip: [0.2, 0.3],
+   pfr: [0.16, 0.24],
+@@ -101,6 +107,9 @@ const STREETS = [
+   { name: 'リバー', key: 'river' },
+ ] as const
+ 
++/** A face on the black, the ground of one group. */
++const FACE: CSSProperties = { background: 'var(--bg-800)' }
++
+ const INFO: CSSProperties = {
+   display: 'flex',
+   alignItems: 'center',
+@@ -125,48 +134,47 @@ function InfoButton({ onPress, label }: { onPress: () => void; label: string })
+   )
+ }
+ 
++/** The square a ring is drawn in, and the arc inside it. */
++const RING = 72
++const RING_R = 30
++const RING_W = 5.5
++
+ /**
+- * One ring: the track, the arc the value draws, and the band as two ticks
+- * outside it. The ticks are on the outside because the arc already owns the
+- * inside, where a tick would be read as part of the value.
++ * One ring: the groove, and the arc the value draws. No band marks: a ring has
++ * no ends to read a tick between, so the range a good rate sits in is shown on
++ * the bars, where the scale is a line.
+  */
+-function Ring({ value, band }: { value: number | null; band?: readonly number[] }) {
+-  const r = 44
+-  const w = 7
+-  const c = 56
+-  const end = (share: number, radius: number) => {
+-    const a = -Math.PI / 2 + share * 2 * Math.PI
+-    return [c + radius * Math.cos(a), c + radius * Math.sin(a)]
+-  }
++function Ring({ value }: { value: number | null }) {
++  const c = RING / 2
+   const share = value ?? 0
+-  const arc = share <= 0.01 ? null : end(share, r)
++  const arc =
++    share <= 0.01
++      ? null
++      : (() => {
++          const a = -Math.PI / 2 + share * 2 * Math.PI
++          return [c + RING_R * Math.cos(a), c + RING_R * Math.sin(a)]
++        })()
+   return (
+-    <svg width={112} height={112} viewBox="0 0 112 112" aria-hidden="true">
+-      <circle cx={c} cy={c} r={r} fill="none" stroke="var(--fg)" strokeOpacity={0.07} strokeWidth={w} />
++    <svg width={RING} height={RING} viewBox={`0 0 ${RING} ${RING}`} aria-hidden="true">
++      <circle
++        cx={c}
++        cy={c}
++        r={RING_R}
++        fill="none"
++        stroke="var(--fg)"
++        strokeOpacity={0.06}
++        strokeWidth={RING_W}
++      />
+       {arc !== null && (
+         <path
+-          d={`M${c} ${c - r} A${r} ${r} 0 ${share > 0.5 ? 1 : 0} 1 ${arc[0]} ${arc[1]}`}
++          d={`M${c} ${c - RING_R} A${RING_R} ${RING_R} 0 ${share > 0.5 ? 1 : 0} 1 ${arc[0]} ${arc[1]}`}
+           fill="none"
+           stroke="var(--fg)"
+-          strokeWidth={w}
++          strokeOpacity={0.72}
++          strokeWidth={RING_W}
++          strokeLinecap="butt"
+         />
+       )}
+-      {band?.map((at) => {
+-        const [x0, y0] = end(at, r + w / 2 + 2)
+-        const [x1, y1] = end(at, r + w / 2 + 8)
+-        return (
+-          <line
+-            key={at}
+-            x1={x0}
+-            y1={y0}
+-            x2={x1}
+-            y2={y1}
+-            stroke="var(--fg)"
+-            strokeOpacity={0.9}
+-            strokeWidth={2}
+-          />
+-        )
+-      })}
+     </svg>
+   )
+ }
+@@ -241,176 +249,199 @@ export function Stats({
+     <div className="screen">
+       <Title onBack={onBack} hands={stats.hands} />
+ 
+-      {RINGED.map((ring, index) => {
+-        const ratio = stats[ring.key]
+-        return (
+-          <div key={ring.key} style={{ position: 'absolute', left: x(40 + index * 99), top: y(144) }}>
+-            <Ring value={rate(ratio)} band={ring.key === 'won' ? undefined : BAND[ring.key]} />
+-            <div
+-              className="num"
+-              style={{
+-                position: 'absolute',
+-                inset: 0,
+-                display: 'flex',
+-                alignItems: 'center',
+-                justifyContent: 'center',
+-                fontSize: 22,
+-                fontWeight: 600,
+-                pointerEvents: 'none',
+-              }}
+-            >
+-              {percent(ratio)}
+-            </div>
+-            <div
+-              style={{
+-                position: 'absolute',
+-                left: '50%',
+-                top: 110,
+-                height: 44,
+-                transform: 'translateX(-50%)',
+-                display: 'flex',
+-                alignItems: 'center',
+-                whiteSpace: 'nowrap',
+-                fontSize: 15,
+-                lineHeight: 1,
+-              }}
+-            >
+-              {ring.name}
+-              <InfoButton onPress={() => setOpen(ring.name)} label={ring.name} />
+-            </div>
++      {/* Three cards, one number each: the ring sits 56 below the card's top,
++          and the name and the count under it are read as the caption. */}
++      <div
++        style={{
++          position: 'absolute',
++          left: x(24),
++          right: x(24),
++          top: y(96),
++          display: 'flex',
++          justifyContent: 'space-between',
++        }}
++      >
++        {RINGED.map((ring) => {
++          const ratio = stats[ring.key]
++          return (
+             <div
+-              className="num"
++              key={ring.key}
+               style={{
+-                position: 'absolute',
+-                left: '50%',
+-                top: 147,
+-                transform: 'translateX(-50%)',
+-                whiteSpace: 'nowrap',
+-                fontSize: 11,
+-                lineHeight: 1,
+-                color: 'var(--fg-50)',
+-                pointerEvents: 'none',
++                position: 'relative',
++                width: 106,
++                height: 144,
++                borderRadius: 22,
++                ...FACE,
+               }}
+             >
+-              {ring.key === 'won'
+-                ? `${ratio.numerator} 勝`
+-                : `${ratio.numerator} / ${ratio.denominator}`}
++              <div style={{ position: 'absolute', left: 17, top: 20, width: RING, height: RING }}>
++                <Ring value={rate(ratio)} />
++                <div
++                  className="num"
++                  style={{
++                    position: 'absolute',
++                    inset: 0,
++                    display: 'flex',
++                    alignItems: 'center',
++                    justifyContent: 'center',
++                    fontSize: 18,
++                    fontWeight: 600,
++                    pointerEvents: 'none',
++                  }}
++                >
++                  {percent(ratio)}
++                </div>
++              </div>
++              <div
++                style={{
++                  position: 'absolute',
++                  left: 14,
++                  top: 95,
++                  height: 20,
++                  display: 'flex',
++                  alignItems: 'center',
++                  whiteSpace: 'nowrap',
++                  fontSize: 12,
++                  lineHeight: 1,
++                  fontWeight: 500,
++                }}
++              >
++                {ring.name}
++                <InfoButton onPress={() => setOpen(ring.name)} label={ring.name} />
++              </div>
++              <div
++                style={{
++                  position: 'absolute',
++                  left: 14,
++                  top: 121,
++                  whiteSpace: 'nowrap',
++                  fontSize: 10,
++                  lineHeight: 1,
++                  color: 'var(--fg-50)',
++                }}
++              >
++                {ring.key === 'won'
++                  ? `${ratio.numerator} 勝`
++                  : `${ratio.numerator} / ${ratio.denominator}`}
++              </div>
+             </div>
+-          </div>
+-        )
+-      })}
++          )
++        })}
++      </div>
+ 
++      {/* The six lines, one card, a row every 56: the name and the number on
++          the row above the bar they belong to. */}
+       <div
+         style={{
+           position: 'absolute',
+-          left: 24,
+-          right: 24,
+-          top: y(336),
+-          height: 1,
+-          background: 'var(--fg)',
+-          opacity: 0.07,
++          left: x(24),
++          right: x(24),
++          top: y(256),
++          height: 344,
++          borderRadius: 24,
++          ...FACE,
+         }}
+-      />
+-
+-      {ROWED.map((row, index) => {
+-        const ratio = stats[row.key]
+-        return (
+-          <div key={row.key} style={{ position: 'absolute', left: 0, right: 0, top: y(352 + index * 50) }}>
+-            <div
+-              style={{
+-                position: 'absolute',
+-                left: 24,
+-                right: 24,
+-                top: 0,
+-                height: 44,
+-                display: 'flex',
+-                alignItems: 'center',
+-                fontSize: 15,
+-                lineHeight: 1,
+-              }}
+-            >
+-              {row.name}
+-              <InfoButton onPress={() => setOpen(row.name)} label={row.name} />
+-              <span className="num" style={{ marginLeft: 'auto', fontSize: 17 }}>
+-                {percent(ratio)}
+-              </span>
++      >
++        {ROWED.map((row, index) => {
++          const ratio = stats[row.key]
++          return (
++            <div key={row.key} style={{ position: 'absolute', left: 20, right: 20, top: 2 + index * 56 }}>
++              <div
++                style={{
++                  height: 44,
++                  display: 'flex',
++                  alignItems: 'center',
++                  fontSize: 13,
++                  lineHeight: 1,
++                  fontWeight: 500,
++                }}
++              >
++                {row.name}
++                <InfoButton onPress={() => setOpen(row.name)} label={row.name} />
++                <span className="num" style={{ marginLeft: 'auto', fontSize: 15, fontWeight: 600 }}>
++                  {percent(ratio)}
++                </span>
++              </div>
++              <RateBar value={rate(ratio)} band={BAND[row.key]} height={4} style={{ left: 0, right: 0, top: 38 }} />
+             </div>
+-            <RateBar value={rate(ratio)} band={BAND[row.key]} style={{ left: 24, right: 24, top: 38 }} />
+-          </div>
+-        )
+-      })}
++          )
++        })}
++      </div>
+ 
+-      <div style={{ position: 'absolute', left: 24, right: 0, top: y(660) }}>
++      {/* The three folds, on their own card: one scale for the three streets, so
++          the bars share a floor and the numbers above them say where each fell. */}
++      <div
++        style={{
++          position: 'absolute',
++          left: x(24),
++          right: x(24),
++          top: y(616),
++          height: 156,
++          borderRadius: 24,
++          ...FACE,
++        }}
++      >
+         <div
+           style={{
++            position: 'absolute',
++            left: 20,
++            top: 5,
+             height: 44,
+             display: 'flex',
+             alignItems: 'center',
+             fontSize: 13,
+             lineHeight: 1,
++            fontWeight: 500,
+             color: 'var(--muted)',
+           }}
+         >
+           ストリート別フォールド
+-          <InfoButton
+-            onPress={() => setOpen('ストリート別フォールド')}
+-            label="ストリート別フォールド"
+-          />
++          <InfoButton onPress={() => setOpen('ストリート別フォールド')} label="ストリート別フォールド" />
++        </div>
++        <div
++          style={{
++            position: 'absolute',
++            left: 36,
++            right: 36,
++            top: 0,
++            bottom: 17,
++            display: 'flex',
++            alignItems: 'flex-end',
++            justifyContent: 'space-between',
++          }}
++        >
++          {STREETS.map((street) => {
++            const ratio = stats.folds[street.key]
++            // The column is the scale, so a rate past 15% fills it and stops
++            // rather than climbing into the row above. The number beside it
++            // still says which side of the scale it fell on.
++            const height = Math.min(1, (rate(ratio) ?? 0) / 0.14) * 46
++            return (
++              <div
++                key={street.key}
++                style={{ width: 64, display: 'flex', flexDirection: 'column', alignItems: 'center' }}
++              >
++                <div style={{ fontSize: 12, lineHeight: 1, fontWeight: 600, marginBottom: 8 }}>
++                  {percent(ratio)}
++                </div>
++                <div style={{ width: 64, height, borderRadius: 4, background: 'var(--fg)', opacity: 0.72 }} />
++                <div style={{ fontSize: 11, lineHeight: 1, fontWeight: 500, color: 'var(--fg-50)', marginTop: 14 }}>
++                  {street.name}
++                </div>
++              </div>
++            )
++          })}
+         </div>
+       </div>
+-      {STREETS.map((street, index) => {
+-        const ratio = stats.folds[street.key]
+-        const value = rate(ratio)
+-        // The column is the scale, so a rate past 15% fills it and stops rather
+-        // than climbing into the row above. The number beside it still says
+-        // which side of the scale it fell on.
+-        const height = Math.min(1, (value ?? 0) / 0.15) * 78
+-        return (
+-          <div key={street.key} style={{ position: 'absolute', left: x(24 + index * 118), top: y(698) }}>
+-            <div
+-              className="num"
+-              style={{
+-                position: 'absolute',
+-                left: 64,
+-                top: 82 - height,
+-                transform: 'translateX(-100%)',
+-                fontSize: 13,
+-                color: 'var(--muted)',
+-              }}
+-            >
+-              {percent(ratio)}
+-            </div>
+-            <div
+-              style={{
+-                position: 'absolute',
+-                left: 0,
+-                top: 102 - height,
+-                width: 64,
+-                height,
+-                borderRadius: 3,
+-                background: 'var(--fg)',
+-              }}
+-            />
+-            <div
+-              style={{
+-                position: 'absolute',
+-                left: 0,
+-                top: 112,
+-                width: 96,
+-                fontSize: 12,
+-                lineHeight: 1,
+-                whiteSpace: 'nowrap',
+-                color: 'var(--fg-50)',
+-              }}
+-            >
+-              {street.name}
+-            </div>
+-          </div>
+-        )
+-      })}
+ 
+       {sheet !== undefined && sheet !== null && open !== null && (
+-        <InfoSheet name={open} value={valueOf(stats, open)} definition={sheet.definition} ideal={sheet.ideal} onClose={() => setOpen(null)} />
++        <InfoSheet
++          name={open}
++          value={valueOf(stats, open)}
++          definition={sheet.definition}
++          ideal={sheet.ideal}
++          onClose={() => setOpen(null)}
++        />
+       )}
+     </div>
+   )
+@@ -446,6 +477,7 @@ function Title({ onBack, hands }: { onBack: () => void; hands?: number }) {
+             right: 24,
+             top: y(59),
+             fontSize: 13,
++            fontWeight: 500,
+             color: 'var(--fg-50)',
+           }}
+         >
+@@ -466,7 +498,14 @@ function valueOf(stats: PlayerStats, name: string): string {
+   return ''
+ }
+ 
+-/** What the i opens: the name, the value, what it counts, and the band. */
++/**
++ * What the i opens: the name, the value, what it counts, and the band.
++ *
++ * The sheet is as tall as what it holds. The body is laid out first and the
++ * button follows it — 36 under the body, 48 above the bottom of the screen — so
++ * a definition that wraps to three lines carries the sheet up instead of
++ * running under the button.
++ */
+ function InfoSheet({
+   name,
+   value,
+@@ -504,68 +543,50 @@ function InfoSheet({
+           left: 0,
+           right: 0,
+           bottom: 0,
+-          top: y(500),
+-          borderTopLeftRadius: 24,
+-          borderTopRightRadius: 24,
+-          background: 'var(--bg-700)',
++          display: 'flex',
++          flexDirection: 'column',
++          padding: '16px 24px 48px',
++          borderTopLeftRadius: 28,
++          borderTopRightRadius: 28,
++          ...FACE,
+         }}
+       >
+         <div
+           style={{
+-            position: 'absolute',
+-            left: '50%',
+-            top: 14,
+-            width: 36,
++            width: 40,
+             height: 4,
+-            marginLeft: -18,
+             borderRadius: 2,
+             background: 'var(--fg)',
+-            opacity: 0.18,
++            opacity: 0.16,
++            margin: '0 auto',
+           }}
+         />
+-        <div style={{ position: 'absolute', left: 32, top: 64, display: 'flex', alignItems: 'baseline', right: 32 }}>
+-          <div style={{ fontSize: 24, fontWeight: 600 }}>{name}</div>
+-          <div className="num" style={{ marginLeft: 'auto', fontSize: 24, color: 'var(--muted)' }}>
+-            {value}
+-          </div>
+-        </div>
+-        <div
+-          style={{
+-            position: 'absolute',
+-            left: 32,
+-            right: 32,
+-            top: 110,
+-            fontSize: 14,
+-            lineHeight: 1.85,
+-          }}
+-        >
+-          {definition}
+-        </div>
+         <div
+           style={{
+-            position: 'absolute',
+-            left: 32,
+-            right: 32,
+-            top: 192,
+-            fontSize: 12,
+-            color: 'var(--fg-50)',
++            marginTop: 32,
++            display: 'flex',
++            alignItems: 'baseline',
++            justifyContent: 'space-between',
++            lineHeight: '30px',
+           }}
+         >
+-          {ideal}
++          <div style={{ fontSize: 24, fontWeight: 600 }}>{name}</div>
++          <div className="num" style={{ fontSize: 26 }}>
++            {value}
++          </div>
+         </div>
++        <div style={{ marginTop: 20, fontSize: 15, lineHeight: '30px' }}>{definition}</div>
++        <div style={{ marginTop: 22, fontSize: 13, lineHeight: 1, color: 'var(--muted)' }}>{ideal}</div>
+         <button
+           type="button"
+           onClick={onClose}
+           style={{
+-            position: 'absolute',
+-            left: 32,
+-            right: 32,
+-            bottom: 52,
++            marginTop: 36,
+             height: 56,
+             borderRadius: 28,
+             background: 'var(--fg)',
+             color: 'var(--ink-on-paper)',
+-            fontSize: 16,
++            fontSize: 17,
+             fontWeight: 600,
+           }}
+         >
+diff --git a/src/screens/Table.test.ts b/src/screens/Table.test.ts
+index b55da1cd..7d05972b 100644
+--- a/src/screens/Table.test.ts
++++ b/src/screens/Table.test.ts
+@@ -78,7 +78,7 @@ describe('the hand being dealt on the table', () => {
+     const markup = html(dealt)
+     expect(times(markup, 'animation-name:deal')).toBe(2)
+     expect(times(markup, 'animation-duration:120ms')).toBe(2)
+-    expect(times(markup, '--deal-from:calc(100dvh / 844 * -290)')).toBe(2)
++    expect(times(markup, '--deal-from:calc(100dvh / 844 * -286)')).toBe(2)
+     expect(times(markup, 'animation-delay:240ms')).toBe(1)
+     expect(times(markup, 'animation-delay:300ms')).toBe(1)
+   })
+@@ -95,3 +95,82 @@ describe('the hand being dealt on the table', () => {
+     expect(times(markup, 'transition:transform 80ms var(--ease-out) 80ms')).toBe(2)
+   })
+ })
++
++describe('a seat that is not to act', () => {
++  const waiting = { ...dealt, isTurn: false, toAct: 3 }
++
++  it('is offered no action at all, rather than a hand of dead buttons', () => {
++    // designs/111, rule 15: the row is not dimmed, it is not there. The place it
++    // would take is kept, so nothing above or below it moves.
++    const markup = html(waiting)
++    expect(markup).not.toContain('フォールド')
++    expect(markup).not.toContain('コール')
++    expect(markup).not.toContain('レイズ')
++    expect(markup).not.toContain('チェック')
++  })
++
++  it('says whose turn it is where your own turn is said, in grey', () => {
++    // Same place, same size, colour only: 朱 is this seat's turn and nothing
++    // else, so somebody else's is not a second size of word.
++    const mine = html({ ...dealt, isTurn: true })
++    expect(mine).toContain('あなたの番')
++    expect(mine).toContain('color:var(--acc)')
++
++    const theirs = html(waiting)
++    expect(theirs).toContain('4番の番')
++    expect(theirs).toContain('color:var(--muted)')
++    expect(times(mine, 'font-size:20px')).toBe(1)
++    expect(times(theirs, 'font-size:20px')).toBe(1)
++  })
++
++  it('keeps the bet and the stack where the turn found them', () => {
++    // The bet is dimmed by what is in it, not by whose turn it is: a bet of 5 is
++    // the chips in front of you whether or not you may move them, and it does
++    // not brighten when the turn arrives (rule 15).
++    expect(html({ ...dealt, bet: 5, isTurn: false })).not.toContain('opacity:0.45')
++    expect(html({ ...dealt, bet: 5, isTurn: true })).not.toContain('opacity:0.45')
++    // A bet of nothing, though, is not a bet to read.
++    expect(times(html({ ...dealt, bet: 0, isTurn: true }), 'opacity:0.45')).toBe(1)
++  })
++})
++
++describe('the row of actions', () => {
++  it('offers check and raise, and no fold, when there is nothing to call', () => {
++    // designs/111, rule 16: with nothing to call there is nothing to fold to, so
++    // the choice is two rather than three — not a fold that greys out.
++    const markup = html({ ...dealt, isTurn: true, callAmount: 0, bet: 0, currentBet: 0 })
++    expect(markup).toContain('チェック')
++    expect(markup).toContain('レイズ')
++    expect(markup).not.toContain('フォールド')
++  })
++
++  it('keeps the fold when there is a call to make', () => {
++    const markup = html({ ...dealt, isTurn: true, callAmount: 250 })
++    expect(markup).toContain('フォールド')
++    expect(markup).toContain('コール 250')
++    expect(markup).toContain('レイズ')
++  })
++
++  it('lays the two choices out in the design’s 165, and the three in its 108', () => {
++    // Both rows span the 342 between the margins: 165 + 12 + 165, and
++    // 108 + 9 + 108 + 9 + 108. The buttons are 58 tall either way.
++    expect(html({ ...dealt, isTurn: true, callAmount: 0, bet: 0 })).toContain('gap:12px')
++    expect(html({ ...dealt, isTurn: true, callAmount: 250 })).toContain('gap:9px')
++    expect(times(html({ ...dealt, isTurn: true, callAmount: 250 }), 'height:58px')).toBe(3)
++  })
++})
++
++describe('the pair of cards', () => {
++  it('keeps the left card over the right, so its corner is not covered', () => {
++    // designs/111, rule 18: the rank and the pip are read in the bottom-right
++    // corner, which is the edge the next card covers.
++    const markup = html(dealt)
++    expect(markup).toContain('z-index:2')
++    expect(markup).toContain('z-index:1')
++    expect(markup.indexOf('z-index:2')).toBeLessThan(markup.indexOf('z-index:1'))
++  })
++
++  it('is the design’s 150 wide while it is face down', () => {
++    expect(html(dealt)).toContain('width:150px')
++  })
++})
+diff --git a/src/screens/Table.tsx b/src/screens/Table.tsx
+index 62884832..625433de 100644
+--- a/src/screens/Table.tsx
++++ b/src/screens/Table.tsx
+@@ -16,8 +16,11 @@ import { sound } from '../sound'
+ import { atLeastOdds, handOdds } from '../../game/odds'
+ import { betAction, formatAmount, type Action, type TableState } from '../game'
+ 
+-/** The action row's margins and the gap between its pills, in design px. */
+-const ACTIONS = { left: 24, gap: 9 }
++/** The action row's margins, its top and the gap between its pills, in design px. */
++const ACTIONS = { left: 24, top: 470, gap: { three: 9, two: 12 } }
++
++/** Where 「あなたの番」 is written: the design's 100 baseline at 20px, trimmed to its cap. */
++const TURN = { top: 85.5 }
+ 
+ /**
+  * 05, 06 and 08 — the table (designs/111, palm-table).
+@@ -91,10 +94,16 @@ export function Table({
+   }
+ 
+   const answer = state.callAmount > 0 ? `コール ${formatAmount(state.callAmount)}` : 'チェック'
++  // The one row is either three choices or two: with nothing to call there is
++  // nothing to fold to, and a fold button that always folds would be the only
++  // thing on the screen worth pressing twice (rule 16).
++  const canCheck = state.callAmount === 0
+ 
+   return (
+     <div className="screen" onPointerDown={enterFullscreenOnce}>
+-      <LiveEdge on={state.isTurn || move !== null} />
++      {/* The line at the top is this seat's turn and nothing else: waiting for
++          it is not a dimmed line, it is none (rule 15). */}
++      {(state.isTurn || move !== null) && <LiveEdge on />}
+ 
+       {/* The top line is the room's own: which table this is, what it costs to
+           sit in it, and which seat you took. */}
+@@ -123,7 +132,11 @@ export function Table({
+ 
+       {/* The far side: the badge this seat wears, and the word for whose turn it
+           is. Both are read from across the table, so both are the size of text
+-          rather than the size of a caption. */}
++          rather than the size of a caption. The word is where 「あなたの番」 is
++          written whether or not it is yours: 朱 means this seat and nothing
++          else, so somebody else's turn is the same words in grey, in the same
++          place at the same size — the row does not move when the turn arrives
++          (rule 15). */}
+       <div
+         style={{
+           position: 'absolute',
+@@ -133,29 +146,35 @@ export function Table({
+           height: 48,
+           display: 'flex',
+           alignItems: 'center',
+-          gap: 20,
+         }}
+       >
+         {state.post !== null && <Badge post={state.post} state={state} arrive={arrive} />}
+-        <span
+-          style={{
+-            fontSize: 21,
+-            letterSpacing: '-0.01em',
+-            color: state.isTurn ? 'var(--acc)' : 'var(--fg-64)',
+-            whiteSpace: 'nowrap',
+-          }}
+-        >
+-          {state.away
+-            ? '離席中'
+-            : state.isTurn
+-              ? 'あなたの番'
+-              : state.toAct === null
+-                ? ''
+-                : `${state.toAct + 1}番の番`}
+-        </span>
+       </div>
++      <span
++        className="cap"
++        style={{
++          position: 'absolute',
++          left: 0,
++          right: 0,
++          top: y(TURN.top),
++          textAlign: 'center',
++          fontSize: 20,
++          fontWeight: 600,
++          letterSpacing: '0.14em',
++          color: state.isTurn ? 'var(--acc)' : 'var(--muted)',
++          whiteSpace: 'nowrap',
++        }}
++      >
++        {state.away
++          ? '離席中'
++          : state.isTurn
++            ? 'あなたの番'
++            : state.toAct === null
++              ? ''
++              : `${state.toAct + 1}番の番`}
++      </span>
+ 
+-      <Numbers bet={state.bet} stack={state.stack} dim={!state.isTurn} arrive={arrive} />
++      <Numbers bet={state.bet} stack={state.stack} arrive={arrive} />
+ 
+       {/* Stepping away sits under the seat's own number, out of the lane the bet
+           and the stack own: it is what a player reaches for when putting the
+@@ -184,40 +203,39 @@ export function Table({
+           {move.label}
+         </Pill>
+       ) : (
+-        <div
+-          style={{
+-            position: 'absolute',
+-            left: x(ACTIONS.left),
+-            right: x(ACTIONS.left),
+-            top: y(468),
+-            display: 'flex',
+-            gap: ACTIONS.gap,
+-          }}
+-        >
+-          <ActionButton
+-            label="フォールド"
+-            fontSize={12}
+-            disabled={!state.isTurn}
+-            onPress={() => {
+-              if (!state.isTurn) return
+-              setHolding(false)
+-              press('fold')
++        state.isTurn && (
++          // Waiting is not a row of buttons greyed out: it is no row at all. The
++          // place it would take is still here, so the hand and the numbers do
++          // not jump when the turn comes (rule 15).
++          <div
++            style={{
++              position: 'absolute',
++              left: x(ACTIONS.left),
++              right: x(ACTIONS.left),
++              top: y(ACTIONS.top),
++              display: 'flex',
++              gap: canCheck ? ACTIONS.gap.two : ACTIONS.gap.three,
+             }}
+-          />
+-          <ActionButton
+-            label={answer}
+-            fontSize={14}
+-            tone="fill"
+-            disabled={!state.isTurn}
+-            onPress={() => press(state.callAmount > 0 ? 'call' : 'check')}
+-          />
+-          <ActionButton
+-            label="レイズ"
+-            fontSize={13}
+-            disabled={!state.isTurn}
+-            onPress={raise}
+-          />
+-        </div>
++          >
++            {!canCheck && (
++              <ActionButton
++                label="フォールド"
++                fontSize={12}
++                onPress={() => {
++                  setHolding(false)
++                  press('fold')
++                }}
++              />
++            )}
++            <ActionButton
++              label={answer}
++              fontSize={14}
++              tone="fill"
++              onPress={() => press(state.callAmount > 0 ? 'call' : 'check')}
++            />
++            <ActionButton label="レイズ" fontSize={canCheck ? 14 : 13} onPress={raise} />
++          </div>
++        )
+       )}
+ 
+       {/* Lifting the cards puts everything above them back: the bet, the
+@@ -286,35 +304,34 @@ function Badge({
+   )
+ }
+ 
+-/** One of the three actions: a pill wide enough for the longest word, and pressable. */
++/** One of the actions: a pill wide enough for the longest word, and pressable. */
+ function ActionButton({
+   label,
+   fontSize,
+   tone = 'outline',
+-  disabled,
+   onPress,
+ }: {
+   label: string
+   fontSize: number
+   tone?: 'outline' | 'fill'
+-  disabled: boolean
+   onPress: () => void
+ }) {
+   return (
+     <button
+       type="button"
+-      disabled={disabled}
+       onClick={onPress}
+       style={{
+         flex: 1,
+-        height: 50,
+-        borderRadius: 25,
++        height: 58,
++        borderRadius: 29,
+         fontSize,
+         whiteSpace: 'nowrap',
+-        background: tone === 'fill' ? 'var(--fg)' : 'transparent',
++        background: tone === 'fill' ? 'var(--fg)' : 'var(--bg-800)',
+         color: tone === 'fill' ? 'var(--bg-950)' : 'var(--fg)',
+-        border: tone === 'fill' ? 'none' : '1px solid rgba(246, 244, 238, 0.18)',
+-        cursor: disabled ? 'default' : 'pointer',
++        // Every pill carries an edge, transparent where it is not drawn: the row
++        // is a row of equals, and a fill without one would be 2px the thinner.
++        border: `1px solid ${tone === 'fill' ? 'transparent' : 'rgba(246, 244, 238, 0.14)'}`,
++        cursor: 'pointer',
+       }}
+     >
+       {label}
+diff --git a/src/table/Cards.tsx b/src/table/Cards.tsx
+index 74a8a1e7..e63a5ae9 100644
+--- a/src/table/Cards.tsx
++++ b/src/table/Cards.tsx
+@@ -1,12 +1,9 @@
+ import { CardFace } from '../ui/Card'
+ import type { Card } from '../game'
+ 
+-/** One card's width, how much of it the next covers, and how far along it sits. */
++/** One card's width, and how much of it the next covers. */
+ export const CARD_W = 140
+ export const CARD_OVERLAP = 33
+-export const CARD_STEP = CARD_W - CARD_OVERLAP
+-/** The whole pair, edge to edge. */
+-export const CARDS_W = CARD_W + CARD_STEP
+ 
+ /**
+  * The two cards side by side, face up: the showdown's only picture, and the
+diff --git a/src/table/Hand.tsx b/src/table/Hand.tsx
+index 794dbb6c..6856d978 100644
+--- a/src/table/Hand.tsx
++++ b/src/table/Hand.tsx
+@@ -1,28 +1,46 @@
+-import { useState } from 'react'
++import { useState, useSyncExternalStore } from 'react'
+ import { CardBack, CardFace } from '../ui/Card'
+-import { y } from '../ui/design'
++import { DESIGN_W, y } from '../ui/design'
+ import { usePrefersReducedMotion } from '../ui/usePrefersReducedMotion'
+ import type { Card } from '../game'
+-import { CARD_STEP, CARD_W, CARDS_W } from './Cards'
+ import { DECK_CY, dealStyle, flipStyle, timings } from './motion'
+-
+-/** The card, and the pair's own measurements, come from the shared row. */
+-const W = CARD_W
+-const STEP = CARD_STEP
+-const TOTAL = CARDS_W
+-
+-/** How far the hand slides over while a thumb is on it, in px. */
+-export const LIFT = 55
++import { handAt } from './peek'
+ 
+ /** How long the pair takes to slide over, in ms. */
+ const SLIDE = 160
+ 
++const rest = handAt(false)
++
+ /** Where the middle of the hand sits, in design px from the top. */
+-const HAND_CY = 712
++const HAND_CY = rest.top + (rest.card * 1.44) / 2
+ 
+ /** How far a dealt card falls: from the deck on the felt to the hand. */
+ const FALL = HAND_CY - DECK_CY
+ 
++/**
++ * The glass, as it is now. The lifted pair is the room the odds card leaves, and
++ * the odds card is a fixed 152 from a fixed 12 — so what is left is the screen's
++ * own width, not the design's. A phone turned or a bar sliding away changes it,
++ * and the pair has to sit in the room that is there rather than the room the
++ * mock was drawn in.
++ */
++const subscribeWidth = (onChange: () => void) => {
++  window.addEventListener('resize', onChange)
++  window.addEventListener('orientationchange', onChange)
++  return () => {
++    window.removeEventListener('resize', onChange)
++    window.removeEventListener('orientationchange', onChange)
++  }
++}
++
++/**
++ * The third answer is for a render with no window — a screen written out as
++ * markup, as `Table.test.ts` does — where the design's own width is the only one
++ * there is.
++ */
++const useViewportWidth = (): number =>
++  useSyncExternalStore(subscribeWidth, () => window.innerWidth, () => DESIGN_W)
++
+ /**
+  * Your two cards, side by side and named in the corner they are read from.
+  *
+@@ -30,11 +48,14 @@ const FALL = HAND_CY - DECK_CY
+  * from the middle of the table, in its own 120ms, one after the other
+  * (palm-motion, strip B). Pressing one turns them over — the back folds away
+  * over the card's top edge and the face is laid down in its place — and slides
+- * the pair to the right, the odds taking the room that opens on the left;
+- * lifting the thumb turns them back. That is the whole of the hand's own
+- * behaviour: folding is a button now, on the row above, so nothing here can fold
+- * a hand by accident (designs/111, rule 5: everything is a press, and the only
+- * drag is the raise's amount).
++ * the pair over to the odds card's right edge, which takes the room that opens
++ * on the left; lifting the thumb turns them back. That is the whole of the hand's
++ * own behaviour: folding is a button now, on the row above, so nothing here can
++ * fold a hand by accident (designs/111, rule 5: everything is a press, and the
++ * only drag is the raise's amount).
++ *
++ * The left card is the one on top (rule 18): the rank and the pip are read in the
++ * bottom-right corner, and the card to the right would cover them.
+  *
+  * The timings are in `motion.ts` beside the rest of the spec, and `timings`
+  * hands back zeroes instead when the phone asks for less movement — the cards
+@@ -61,6 +82,8 @@ export function Hand({
+   const peeking = fixed === true || holding
+   const still = usePrefersReducedMotion()
+   const m = timings(still)
++  const width = useViewportWidth()
++  const hand = handAt(peeking, width)
+ 
+   if (folded) {
+     return (
+@@ -106,11 +129,11 @@ export function Hand({
+         left: '50%',
+         // The pair slides over to make room for the odds while the face turns,
+         // in the same 160ms, so the screen moves as one thing.
+-        marginLeft: -TOTAL / 2 + (peeking ? LIFT : 0),
++        marginLeft: hand.left - width / 2,
+         transition: still ? undefined : `margin-left ${SLIDE}ms cubic-bezier(0.2, 0, 0, 1)`,
+-        top: y(HAND_CY - (W * 1.44) / 2),
+-        width: TOTAL,
+-        height: W * 1.44,
++        top: y(hand.top),
++        width: hand.total,
++        height: hand.card * 1.44,
+       }}
+     >
+       {cards.map((card, index) => (
+@@ -120,10 +143,12 @@ export function Hand({
+           key={index}
+           style={{
+             position: 'absolute',
+-            left: index * STEP,
++            left: index * hand.step,
+             top: 0,
+-            width: W,
+-            height: W * 1.44,
++            width: hand.card,
++            height: hand.card * 1.44,
++            // The first card is the left one, and the left one is on top.
++            zIndex: cards.length - index,
+             filter: 'drop-shadow(0 8px 18px rgba(0, 0, 0, 0.55))',
+             // The turn is seen from this far, in px: the card stands up as the
+             // back goes rather than shrinking flat.
+@@ -132,10 +157,10 @@ export function Hand({
+           }}
+         >
+           <div style={flip.back}>
+-            <CardBack width={W} dim={dimmed ? 0.45 : 1} />
++            <CardBack width={hand.card} dim={dimmed ? 0.45 : 1} />
+           </div>
+           <div style={flip.face}>
+-            <CardFace rank={card.rank} suit={card.suit} width={W} />
++            <CardFace rank={card.rank} suit={card.suit} width={hand.card} />
+           </div>
+         </div>
+       ))}
+diff --git a/src/table/Numbers.tsx b/src/table/Numbers.tsx
+index 3e2a7afc..adcb770f 100644
+--- a/src/table/Numbers.tsx
++++ b/src/table/Numbers.tsx
+@@ -9,24 +9,23 @@ import { BAND, fitTier, formatCompact, TIERS } from './numbers'
+  * the hand turns on — and the stack at the right, which the seats across the
+  * table read from your phone.
+  *
++ * The two numbers share a top rather than a line (rule 17): a 132 over a 60 is
++ * only aligned if what is aligned is the top of the digits, since nothing else
++ * about two sizes of type lines up. Both are measured from their cap (`.cap`),
++ * so the size a number comes down to cannot move it.
++ *
+  * A number that grows a digit comes down a tier rather than running into the
+  * other, and the tier is chosen from the width the two would take rather than
+- * from laying them out first: the band's height and baseline are fixed, so a
+- * bigger stack never moves anything below it.
++ * from laying them out first: the band's top is fixed, so a bigger stack never
++ * moves anything below it.
+  */
+ export function Numbers({
+   bet,
+   stack,
+-  dim,
+   arrive,
+ }: {
+   bet: number
+   stack: number
+-  /**
+-   * A number that is not yours to move yet: the bet goes dark 朱 and the stack
+-   * greys, which is the whole of what the wait state changes up here.
+-   */
+-  dim: boolean
+   /**
+    * How the bet arrives, when it is the blind this seat posted: it comes forward
+    * with the chips and lands as they do (`blindStyle`). Undefined for a seat
+@@ -46,33 +45,45 @@ export function Numbers({
+ 
+   const tier = fitTier(betText, stackText, room)
+   const size = TIERS[tier]
++  // A bet of nothing is not a bet — there is nothing out there to fold to — so
++  // it is drawn in paper at 45%. Whether it is this seat's turn does not touch
++  // it: the chips in front of you are in front of you while you wait, and 朱
++  // coming and going on the turn would be the number moving (rule 15).
++  const nothing = bet === 0
+ 
+   return (
+     <div style={{ position: 'absolute', left: x(24), right: x(24), top: y(BAND.label) }}>
+-      <div style={{ display: 'flex', justifyContent: 'space-between', lineHeight: 1 }}>
+-        <span style={label}>ベット</span>
+-        <span style={label}>スタック</span>
++      <div style={{ display: 'flex', justifyContent: 'space-between' }}>
++        <span className="cap" style={label}>
++          ベット
++        </span>
++        <span className="cap" style={label}>
++          スタック
++        </span>
+       </div>
+-      {/* One row, two baselines: the numbers are different sizes and sit on the
+-          same line, which is the only alignment a bet and a stack have. */}
+       <div
+         ref={band}
+         style={{
+           display: 'flex',
+-          alignItems: 'baseline',
++          alignItems: 'flex-start',
+           justifyContent: 'space-between',
+-          height: BAND.baseline - BAND.label - 11,
+-          marginTop: 8,
+-          opacity: dim ? 0.45 : 1,
++          marginTop: BAND.gap,
+         }}
+       >
+         <span
+-          className="num"
+-          style={{ fontSize: size.bet, lineHeight: 1, color: 'var(--acc)', ...arrive }}
++          className="num cap"
++          style={{
++            fontSize: size.bet,
++            lineHeight: 1,
++            // 朱 is a bet: a bet of nothing is paper, and a dim one at that.
++            color: nothing ? 'var(--fg)' : 'var(--acc)',
++            opacity: nothing ? 0.45 : 1,
++            ...arrive,
++          }}
+         >
+           {betText}
+         </span>
+-        <span className="num" style={{ fontSize: size.stack, lineHeight: 1 }}>
++        <span className="num cap" style={{ fontSize: size.stack, lineHeight: 1 }}>
+           {stackText}
+         </span>
+       </div>
+@@ -81,8 +92,8 @@ export function Numbers({
+ }
+ 
+ const label = {
+-  fontSize: 11,
+-  fontWeight: 500,
++  fontSize: 15,
++  fontWeight: 600,
+   letterSpacing: '0.12em',
+-  color: 'var(--muted)',
++  color: 'var(--fg-50)',
+ } as const
+diff --git a/src/table/OddsPanel.tsx b/src/table/OddsPanel.tsx
+index 309431b1..ed5d340f 100644
+--- a/src/table/OddsPanel.tsx
++++ b/src/table/OddsPanel.tsx
+@@ -1,26 +1,26 @@
+ import { categoryName } from '../../game/hand'
+ import { y } from '../ui/design'
+ import { usePrefersReducedMotion } from '../ui/usePrefersReducedMotion'
++import { ODDS } from './peek'
+ 
+-/** Where the seven rows start, how far apart they are and how wide, in design px. */
+-const TOP = 618
+-const LINE = 17.5
+-const WIDTH = 86
++/** Where the seven rows start inside the card, how far apart they are, in design px. */
++const ROWS = { top: 42, line: 20 }
+ 
+ /**
+  * What the hand is likely to become, read while a thumb is on the cards
+  * (designs/111, palm-table-peek).
+  *
+- * The rows are "this or better" — a table asks whether it will make a flush,
+- * not whether a flush will be exactly what it ends with — so each is the sum of
+- * that category and every stronger one. Seven rows, one pair through four of a
+- * kind: a straight flush is rare enough to live inside the flush row, and a high
+- * card is not a hand anyone is waiting for.
++ * It is a face of its own on the felt rather than text laid on the ground: the
++ * odds arrive over the dimmed table, beside the hand they are about, so they sit
++ * in the corner as one object (rule 18 — 確率のカードは幅 152 まで). The rows are
++ * "this or better" — a table asks whether it will make a flush, not whether a
++ * flush will be exactly what it ends with — so each is the sum of that category
++ * and every stronger one. Seven rows, one pair through four of a kind: a straight
++ * flush is rare enough to live inside the flush row, and a high card is not a
++ * hand anyone is waiting for.
+  *
+- * It sits in the room the hand opens by sliding right, to the left of the cards,
+- * and takes no pointer events: the thumb stays the hand's. The rows rise from
+- * one pair to four of a kind, so the numbers fall as the hand gets rarer — the
+- * shape reads at a glance without reading a word.
++ * The rows rise from one pair to four of a kind, so the numbers fall as the hand
++ * gets rarer — the shape reads at a glance without reading a word.
+  */
+ export function OddsPanel({
+   odds,
+@@ -34,29 +34,60 @@ export function OddsPanel({
+     <div
+       style={{
+         position: 'absolute',
+-        left: 24,
+-        width: WIDTH,
+-        top: y(TOP),
++        left: ODDS.left,
++        top: y(ODDS.top),
++        width: ODDS.width,
++        height: ODDS.height,
++        borderRadius: 24,
++        background: 'var(--bg-800)',
++        boxShadow: 'inset 0 0 0 1px rgba(246, 244, 238, 0.06)',
+         pointerEvents: 'none',
+-        fontSize: 12,
+-        lineHeight: `${LINE}px`,
+-        color: 'var(--muted)',
+         opacity: peeking ? 1 : 0,
+         transition: still ? undefined : 'opacity 120ms linear',
+       }}
+     >
+-      {odds.map((odd) => (
+-        <div key={odd.category} style={{ display: 'flex', justifyContent: 'space-between', gap: 6 }}>
+-          <span style={{ whiteSpace: 'nowrap' }}>{categoryName(odd.category)}</span>
+-          <span className="num" style={{ color: 'var(--fg)', flexShrink: 0 }}>
+-            {format(odd.probability)}
+-          </span>
+-        </div>
+-      ))}
++      <span className="cap" style={title}>
++        役の確率
++      </span>
++      <div style={{ position: 'absolute', left: 16, right: 16, top: ROWS.top }}>
++        {odds.map((odd) => (
++          <div
++            key={odd.category}
++            style={{
++              display: 'flex',
++              alignItems: 'flex-start',
++              justifyContent: 'space-between',
++              gap: 6,
++              height: ROWS.line,
++            }}
++          >
++            <span className="cap" style={{ ...row, whiteSpace: 'nowrap', color: 'var(--muted)' }}>
++              {categoryName(odd.category)}
++            </span>
++            <span className="cap num" style={{ ...row, flexShrink: 0, fontWeight: 600, color: 'var(--fg)' }}>
++              {format(odd.probability)}
++            </span>
++          </div>
++        ))}
++      </div>
+     </div>
+   )
+ }
+ 
++const title = {
++  position: 'absolute',
++  left: 16,
++  top: 19,
++  fontSize: 10,
++  fontWeight: 600,
++  letterSpacing: '0.14em',
++  color: 'var(--muted)',
++} as const
++
++const row = {
++  fontSize: 11,
++  lineHeight: 1,
++} as const
+ /** A whole percentage as a whole number, and anything smaller with one decimal. */
+ function format(probability: number): string {
+   const percent = probability * 100
+diff --git a/src/table/numbers.ts b/src/table/numbers.ts
+index ae3e0361..23a735bd 100644
+--- a/src/table/numbers.ts
++++ b/src/table/numbers.ts
+@@ -1,8 +1,8 @@
+ /**
+  * The two numbers at the top of the table, and the four steps they may come
+- * down to. The band has a fixed height and a fixed baseline: only the size
+- * inside it changes, so the rest of the screen never moves when a stack grows a
+- * digit (designs/111, palm-numbers).
++ * down to. The band's top is fixed and both numbers hang from it by their cap:
++ * only the size inside it changes, so the rest of the screen never moves when a
++ * stack grows a digit (designs/111, palm-numbers, rule 17).
+  */
+ 
+ /** Bet and stack, largest first: the first pair that fits the band is drawn. */
+@@ -29,10 +29,12 @@ export function textWidth(text: string, size: number): number {
+ }
+ 
+ /**
+- * The height of the band, and where the two numbers sit in it: a label, the
+- * numbers under it, and the baseline they share.
++ * The height of the band, and where it starts: the labels' cap top, and the room
++ * the numbers keep under their labels' baseline. Both rows are measured from
++ * their cap (`.cap`), so the label's baseline is the bottom of its box and the
++ * 14 is the design's own distance from the stack's label to the stack.
+  */
+-export const BAND = { label: 150, baseline: 262 }
++export const BAND = { label: 147, gap: 14 }
+ 
+ /**
+  * Which of the tiers the pair fits in, given the room between the margins.
+diff --git a/src/table/peek.test.ts b/src/table/peek.test.ts
+new file mode 100644
+index 00000000..e4b7218f
+--- /dev/null
++++ b/src/table/peek.test.ts
+@@ -0,0 +1,48 @@
++import { describe, expect, it } from 'vitest'
++import { handAt, ODDS } from './peek'
++
++describe('the hand at rest', () => {
++  it('is the design’s pair, centred on the screen', () => {
++    // designs/111, palm-table: two 150s with 44 covered, from 67 to 323.
++    expect(handAt(false)).toEqual({ card: 150, step: 106, total: 256, left: 67, top: 600 })
++  })
++})
++
++describe('the hand lifted beside the odds', () => {
++  it('takes whatever the odds card leaves, and no more', () => {
++    // Rule 18: 確率のカードは幅 152 まで、手札は残りいっぱい. The card is 152
++    // from 12, so the pair starts 8 after its right edge and stops 24 short of
++    // the screen's own edge.
++    const hand = handAt(true)
++    expect(hand.left).toBe(ODDS.left + ODDS.width + 8)
++    expect(hand.left + hand.total).toBe(390 - 24)
++    expect(hand).toEqual({ card: 108, step: 86, total: 194, left: 172, top: 622 })
++  })
++
++  it('gets wider on a wider screen instead of leaving a gap', () => {
++    // The width is the room that is left, not a number in the file: 20 more
++    // screen is 20 more pair.
++    expect(handAt(true, 430)).toEqual({ card: 128, step: 106, total: 234, left: 172, top: 622 })
++  })
++
++  it('keeps its 8 from the odds card on a narrower screen too', () => {
++    // 375 and 360 are the widths a phone has before the design's own: the pair
++    // follows the glass rather than the mock, so it neither meets the odds card
++    // nor runs over it.
++    expect(handAt(true, 375)).toEqual({ card: 100.5, step: 78.5, total: 179, left: 172, top: 622 })
++    expect(handAt(true, 360)).toEqual({ card: 93, step: 71, total: 164, left: 172, top: 622 })
++    for (const screen of [360, 375, 390, 430]) {
++      const hand = handAt(true, screen)
++      expect(hand.left - (ODDS.left + ODDS.width)).toBe(8)
++      expect(hand.left + hand.total).toBe(screen - 24)
++    }
++  })
++
++  it('covers 22 of the card beside it, not 44', () => {
++    // Lifted, the pair is smaller — and the overlap with it — so the corner the
++    // rank and the pip are read in stays uncovered (rule 18).
++    const hand = handAt(true)
++    expect(hand.card - hand.step).toBe(22)
++    expect(handAt(false).card - handAt(false).step).toBe(44)
++  })
++})
+diff --git a/src/table/peek.ts b/src/table/peek.ts
+new file mode 100644
+index 00000000..c869fd24
+--- /dev/null
++++ b/src/table/peek.ts
+@@ -0,0 +1,60 @@
++import { DESIGN_W } from '../ui/design'
++
++/**
++ * The bottom of the play screen: the odds card, and the hand beside it while a
++ * thumb is on the cards (designs/111, palm-table-peek, rule 18 — 確率のカードは
++ * 幅 152 まで、手札は残りいっぱい).
++ *
++ * The hand is not one size. While the cards are lifted they are whatever the
++ * odds card leaves, so a wider phone gives the pair more room instead of leaving
++ * a gap after it; at rest they are the design's own 150, centred.
++ */
++
++/** The odds card: where it sits and what it takes, in design px. */
++export const ODDS = { left: 12, top: 606, width: 152, height: 188 }
++
++/** The gap the lifted hand keeps from the odds card, and from the screen's edge. */
++const GAP = 8
++const MARGIN = 24
++
++/** The pair at rest: the design's size, and how much of a card the other covers. */
++const REST = { card: 150, overlap: 44, top: 600 }
++
++/** The pair lifted: the smaller overlap, and the line it drops onto. */
++const LIFTED = { overlap: 22, top: 622 }
++
++export type HandLayout = {
++  /** One card's width. */
++  card: number
++  /** How far along the second card starts. */
++  step: number
++  /** The pair, edge to edge. */
++  total: number
++  /** The pair's left edge, from the screen's left. */
++  left: number
++  /** The pair's top, from the screen's top. */
++  top: number
++}
++
++/** Where the pair sits, at a screen width: centred at rest, beside the odds lifted. */
++export function handAt(peeking: boolean, screen = DESIGN_W): HandLayout {
++  if (!peeking) {
++    const step = REST.card - REST.overlap
++    return {
++      card: REST.card,
++      step,
++      total: REST.card + step,
++      left: (screen - REST.card - step) / 2,
++      top: REST.top,
++    }
++  }
++  const total = screen - (ODDS.left + ODDS.width + GAP) - MARGIN
++  const card = (total + LIFTED.overlap) / 2
++  return {
++    card,
++    step: card - LIFTED.overlap,
++    total,
++    left: ODDS.left + ODDS.width + GAP,
++    top: LIFTED.top,
++  }
++}
+diff --git a/src/ui/HomeColumn.test.ts b/src/ui/HomeColumn.test.ts
+new file mode 100644
+index 00000000..e353835d
+--- /dev/null
++++ b/src/ui/HomeColumn.test.ts
+@@ -0,0 +1,65 @@
++import { createElement } from 'react'
++import { renderToStaticMarkup } from 'react-dom/server'
++import { describe, expect, it } from 'vitest'
++import { CardSlot, HomeColumn } from './HomeColumn'
++
++const markup = renderToStaticMarkup(
++  createElement(HomeColumn, null, [
++    createElement(CardSlot, { key: 'hero', height: 184, children: null }),
++    createElement(CardSlot, { key: 'card', height: 118, children: null }),
++  ]),
++)
++
++/** Every opening tag that carries an inline style, as React wrote it. */
++function styled(markup: string): Record<string, string>[] {
++  return [...markup.matchAll(/<(\w+) style="([^"]*)"/g)].map((match) => ({
++    tag: match[1],
++    ...Object.fromEntries(
++      match[2]
++        .split(';')
++        .filter(Boolean)
++        .map((declaration) => declaration.split(':') as [string, string]),
++    ),
++  }))
++}
++
++const parts = styled(markup)
++const find = (style: (part: Record<string, string>) => boolean) => parts.find(style)
++
++/**
++ * What palm-home and palm-home-me are drawn as: one block of cards, every gap
++ * the same, the block itself in the middle of the room between the header's line
++ * and the foot the install bar occupies (designs/111, checked against a 390x844
++ * render). A layout engine is what measures the result; what is pinned here is
++ * the structure that produced it, so a card going back to an absolute y — the
++ * arrangement from before, which collided with itself on a short screen — fails
++ * in this suite rather than only in a rendering nobody repeats.
++ */
++describe('the column both home screens stack their cards in', () => {
++  it('centres the block by two rows of air that can grow and can give way', () => {
++    const air = parts.filter((part) => part.flex === '1 1 0')
++    expect(air).toHaveLength(2)
++    // One above the block and one below it, not both on the same side.
++    expect(markup.indexOf('flex:1 1 0')).toBeLessThan(markup.indexOf('flex-direction:column;gap:20px'))
++    expect(markup.lastIndexOf('flex:1 1 0')).toBeGreaterThan(markup.indexOf('flex-direction:column;gap:20px'))
++  })
++
++  it('keeps every pair of cards the same 20 apart', () => {
++    expect(find((part) => part.gap !== undefined)?.gap).toBe('20px')
++    // No slot carries a distance of its own: the gaps are the block's.
++    for (const slot of parts.filter((part) => part.position === 'relative')) {
++      expect(slot['margin-top']).toBeUndefined()
++    }
++  })
++
++  it('centres the block between the header line and the bar at the foot', () => {
++    const column = find((part) => part['overflow-y'] === 'auto')
++    expect(column).toMatchObject({
++      // The line under the header, which is also where the column is clipped.
++      'padding-top': '84px',
++      // The bar's 68, the 2 the mock-up leaves under it, and the safe area.
++      'padding-bottom': 'calc(var(--safe-bottom) + 70px)',
++      'clip-path': 'inset(84px 0 0 0)',
++    })
++  })
++})
+diff --git a/src/ui/HomeColumn.tsx b/src/ui/HomeColumn.tsx
+index cc8be580..1d6af048 100644
+--- a/src/ui/HomeColumn.tsx
++++ b/src/ui/HomeColumn.tsx
+@@ -1,6 +1,4 @@
+-import { useSyncExternalStore, type ReactNode } from 'react'
+-import { installSnapshot, subscribeInstall } from '../install'
+-import { y } from './design'
++import type { ReactNode } from 'react'
+ import { INSTALL_BAR_H } from './Install'
+ 
+ /**
+@@ -10,25 +8,32 @@ import { INSTALL_BAR_H } from './Install'
+  */
+ const HEADER_BOTTOM = 84
+ 
++/** What every pair of cards in the block keeps between them. */
++const GAP = 20
++
+ /**
+- * How the two home screens stack their cards (palm-home).
++ * How the two home screens stack their cards (palm-home, palm-home-me).
+  *
+  * Each card used to sit at its own absolute y, a proportion of a screen 844
+  * tall. Only the position shrank with the screen — a card keeps its height — so
+  * from about 800 the second row landed on the first, and by about 670 the last
+- * row was under the install bar. A column of fixed-height rows is placed by the
+- * row above it instead, which is a distance no screen height can close.
++ * row was under the install bar. The cards are one block of fixed-height rows
++ * now, and what the screen's height decides is the air above and below it: the
++ * block sits in the middle of the room left between the header's line and the
++ * foot the install bar occupies, which is where the design draws it — 167 above
++ * and below on 01, 83 on 01m.
++ *
++ * That foot is kept whether or not the bar is on screen: the bar is an offer
++ * that comes and goes, and the air the design gives the block is measured from
++ * where it sits. A row that grew only when the bar was there would move every
++ * card the moment the offer was dismissed or the app installed.
+  *
+- * What does give way is the air above the first card: it is the design's 226 at
+- * 844, and a short screen spends it before the rows would have to scroll — down
+- * to the header, where the column scrolls the overflow instead.
++ * The air is two growing rows rather than `justify-content: center`, which an
++ * overflow would make unreachable: a row that grows from nothing is nothing
++ * when there is no room for it, so a short screen spends the air first and
++ * scrolls the block, and nothing is lost above a column that scrolls.
+  */
+ export function HomeColumn({ children }: { children: ReactNode }) {
+-  // The foot is the bar's own space, kept clear so a column that does scroll
+-  // ends above the bar rather than under it. No bar, no space: an installed app
+-  // would otherwise carry a gap it has nothing to put in.
+-  const installable = useSyncExternalStore(subscribeInstall, installSnapshot) !== 'none'
+-
+   return (
+     <div
+       style={{
+@@ -42,22 +47,19 @@ export function HomeColumn({ children }: { children: ReactNode }) {
+         // ground of their own to pass behind. Nothing is clipped at rest — the
+         // first row never starts above this line.
+         clipPath: `inset(${HEADER_BOTTOM}px 0 0 0)`,
++        // The two lines the block is centred between are padding rather than
++        // rows, so the content box is the room the block has and the two
++        // growing rows below split what of it is left. The bar's 2 is the gap
++        // the mock-up leaves between it and the home indicator.
++        paddingTop: HEADER_BOTTOM,
++        paddingBottom: `calc(var(--safe-bottom) + ${INSTALL_BAR_H + 2}px)`,
+       }}
+     >
+-      {/* A row rather than padding on the column: y() is a percentage height, and
+-          it resolves against the content box — padding would shrink the very
+-          figure it is measured from. */}
+-      <div style={{ height: y(226), minHeight: HEADER_BOTTOM, flex: '0 1 auto' }} />
+-      {children}
+-      {installable && (
+-        <div
+-          style={{
+-            // The bar, the 2 the mock-up leaves under it, and 12 of air.
+-            height: `calc(var(--safe-bottom) + ${INSTALL_BAR_H + 14}px)`,
+-            flexShrink: 0,
+-          }}
+-        />
+-      )}
++      <div style={{ flex: '1 1 0' }} />
++      <div style={{ display: 'flex', flexDirection: 'column', gap: GAP, flexShrink: 0 }}>
++        {children}
++      </div>
++      <div style={{ flex: '1 1 0' }} />
+     </div>
+   )
+ }
+@@ -68,19 +70,6 @@ export function HomeColumn({ children }: { children: ReactNode }) {
+  * y, so inside a slot it fills the slot from the top — which is why it is given
+  * `top={0}` and the slot is given the height.
+  */
+-export function CardSlot({
+-  height,
+-  gap = 0,
+-  children,
+-}: {
+-  height: number
+-  /** The space above the card, as palm-home draws it. */
+-  gap?: number
+-  children: ReactNode
+-}) {
+-  return (
+-    <div style={{ position: 'relative', height, marginTop: gap, flexShrink: 0 }}>
+-      {children}
+-    </div>
+-  )
++export function CardSlot({ height, children }: { height: number; children: ReactNode }) {
++  return <div style={{ position: 'relative', height, flexShrink: 0 }}>{children}</div>
+ }
+diff --git a/src/ui/PasskeySheet.test.ts b/src/ui/PasskeySheet.test.ts
+new file mode 100644
+index 00000000..17a364af
+--- /dev/null
++++ b/src/ui/PasskeySheet.test.ts
+@@ -0,0 +1,34 @@
++import { createElement } from 'react'
++import { renderToStaticMarkup } from 'react-dom/server'
++import { describe, expect, it } from 'vitest'
++import { PasskeySheet } from './PasskeySheet'
++
++const noop = () => {}
++const markup = renderToStaticMarkup(createElement(PasskeySheet, { onContinue: noop, onClose: noop }))
++
++/**
++ * What 卓を開く answers with before this device holds a passkey (designs/111,
++ * palm-home-passkey). The screen used to answer with a line of small print that
++ * named the requirement and nothing else; the words here are the mock-up's, and
++ * they are what a reviewer compares the sheet against, so they are pinned rather
++ * than left to the browser check.
++ */
++describe('the sheet that explains a passkey', () => {
++  it('says what opening a table needs, in the design\'s words', () => {
++    expect(markup).toContain('卓を開くには')
++    expect(markup).toContain('この端末にパスキーを作ります。')
++    expect(markup).toContain('友達は QR を読み取るだけで入れます。')
++  })
++
++  it('offers the passkey as the way on and a way out', () => {
++    expect(markup).toContain('パスキーで続ける')
++    expect(markup).toContain('あとで')
++  })
++
++  it('is a sheet from the foot of the screen, over a dimmed one', () => {
++    // The dialog is the sheet: the dim it rises over is its sibling, and the
++    // backdrop closes it, so a press outside is the same close as あとで.
++    expect(markup).toMatch(/role="dialog" aria-modal="true" aria-label="卓を開くには"/)
++    expect(markup).toContain('aria-label="閉じる"')
++  })
++})
+diff --git a/src/ui/PasskeySheet.tsx b/src/ui/PasskeySheet.tsx
+new file mode 100644
+index 00000000..8a1c41cf
+--- /dev/null
++++ b/src/ui/PasskeySheet.tsx
+@@ -0,0 +1,109 @@
++import { motion } from 'motion/react'
++import { usePrefersReducedMotion } from './usePrefersReducedMotion'
++
++/** How far the sheet travels as it rises, which is its own height at the design's 844. */
++const SHEET = 333
++
++/**
++ * What opening a table asks for, on the one screen that cannot yet do it
++ * (designs/111, palm-home-passkey).
++ *
++ * A sheet from the bottom, on the same ground and with the same rise as the
++ * raise and the definition sheets: a press on 卓を開く used to be answered by a
++ * line of small print under the cards, which named the requirement without
++ * saying what it would do. The two lines here say what a passkey buys — this
++ * device opens tables, and a friend only reads the QR — before the tap that
++ * makes one.
++ *
++ * `パスキーで続ける` is the sign-in the header offers, so it takes the same way on
++ * (the whole sheet closes first: the passkey prompt is the platform's own, and
++ * the sheet has said what it was for). `あとで` is the same close as the bars
++ * and sheets elsewhere.
++ */
++export function PasskeySheet({
++  onContinue,
++  onClose,
++}: {
++  onContinue: () => void
++  onClose: () => void
++}) {
++  const still = usePrefersReducedMotion()
++
++  return (
++    <div style={{ position: 'absolute', inset: 0, zIndex: 2 }}>
++      <button
++        type="button"
++        onClick={onClose}
++        aria-label="閉じる"
++        style={{ position: 'absolute', inset: 0, background: 'var(--bg-950)', opacity: 0.62 }}
++      />
++      <motion.div
++        role="dialog"
++        aria-modal="true"
++        aria-label="卓を開くには"
++        initial={{ y: still ? 0 : SHEET }}
++        animate={{ y: 0 }}
++        transition={{ duration: still ? 0 : 0.24, ease: [0.2, 0, 0, 1] }}
++        style={{
++          position: 'absolute',
++          left: 0,
++          right: 0,
++          bottom: 0,
++          padding: '16px 28px calc(var(--safe-bottom) + 8px)',
++          background: 'var(--bg-800)',
++          borderRadius: '28px 28px 0 0',
++          boxShadow: '0 -1px 0 rgba(246, 244, 238, 0.06)',
++        }}
++      >
++        <div
++          style={{
++            width: 40,
++            height: 4,
++            margin: '0 auto',
++            borderRadius: 2,
++            background: 'var(--fg)',
++            opacity: 0.16,
++          }}
++        />
++        <div style={{ marginTop: 38, fontSize: 22, fontWeight: 600, lineHeight: 1.32 }}>
++          卓を開くには
++        </div>
++        <div
++          style={{
++            marginTop: 16,
++            fontSize: 14,
++            lineHeight: '28px',
++            color: 'rgba(246, 244, 238, 0.8)',
++          }}
++        >
++          この端末にパスキーを作ります。
++          <br />
++          友達は QR を読み取るだけで入れます。
++        </div>
++        <button
++          type="button"
++          onClick={onContinue}
++          style={{
++            marginTop: 24,
++            width: '100%',
++            height: 56,
++            borderRadius: 28,
++            background: 'var(--fg)',
++            color: 'var(--ink-on-paper)',
++            fontSize: 17,
++            fontWeight: 600,
++          }}
++        >
++          パスキーで続ける
++        </button>
++        <button
++          type="button"
++          onClick={onClose}
++          style={{ marginTop: 8, width: '100%', height: 44, fontSize: 14, color: 'var(--muted)' }}
++        >
++          あとで
++        </button>
++      </motion.div>
++    </div>
++  )
++}
+diff --git a/src/ui/RateBar.tsx b/src/ui/RateBar.tsx
+index 07101559..462e656a 100644
+--- a/src/ui/RateBar.tsx
++++ b/src/ui/RateBar.tsx
+@@ -2,11 +2,13 @@ import type { CSSProperties } from 'react'
+ 
+ /**
+  * One rate on a line (palm-stats): the bar is the value, and the ideal is a
+- * white tick that runs a little past it. The range is a fact about the scale, so
+- * it is drawn on the scale rather than as a grey field under the number. Where
+- * the tick crosses the bar the paper would vanish into it, so the bar is cut in
+- * the ground colour first and the tick drawn after — the gap is what makes the
+- * two readable at 5px.
++ * paper tick that runs a little past it. The range is a fact about the scale, so
++ * it is drawn on the scale rather than as a grey field under the number.
++ *
++ * The value sits back at 72% of the paper and the groove under it at 6%, so the
++ * digits beside the bar stay the brightest thing on the card. Where the tick
++ * crosses the bar the paper would vanish into it, so the card's own colour is
++ * laid over the tick's middle — the gap is what makes the two readable at 4px.
+  *
+  * A rate nobody has a sample for is a null, and draws no bar: 0 out of 0 is not
+  * a value of 0.
+@@ -23,6 +25,8 @@ export function RateBar({
+   style?: CSSProperties
+ }) {
+   const filled = value === null ? 0 : Math.max(0, Math.min(1, value))
++  /** How far the mark runs past the bar on either side. */
++  const past = 6
+   return (
+     <div style={{ position: 'absolute', height, ...style }}>
+       <div
+@@ -31,7 +35,7 @@ export function RateBar({
+           inset: 0,
+           borderRadius: height / 2,
+           background: 'var(--fg)',
+-          opacity: 0.07,
++          opacity: 0.06,
+         }}
+       />
+       {filled > 0 && (
+@@ -44,34 +48,35 @@ export function RateBar({
+             width: `${filled * 100}%`,
+             borderRadius: height / 2,
+             background: 'var(--fg)',
++            opacity: 0.72,
+           }}
+         />
+       )}
+       {band?.map((at) => (
+         <div key={at}>
++          <div
++            style={{
++              position: 'absolute',
++              left: `calc(${at * 100}% - 1px)`,
++              top: -past,
++              width: 2,
++              height: height + past * 2,
++              background: 'var(--fg)',
++              opacity: 0.85,
++            }}
++          />
+           {at <= filled && (
+             <div
+               style={{
+                 position: 'absolute',
+                 left: `calc(${at * 100}% - 1px)`,
+-                top: -1,
++                top: 0,
+                 width: 2,
+-                height: height + 2,
+-                background: 'var(--bg-950)',
++                height,
++                background: 'var(--bg-800)',
+               }}
+             />
+           )}
+-          <div
+-            style={{
+-              position: 'absolute',
+-              left: `calc(${at * 100}% - 1px)`,
+-              top: -4,
+-              width: 2,
+-              height: height + 8,
+-              background: 'var(--fg)',
+-              opacity: 0.9,
+-            }}
+-          />
+         </div>
+       ))}
+     </div>
