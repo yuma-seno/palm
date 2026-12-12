@@ -416,6 +416,11 @@ export class Room extends DurableObject<Env> {
       { type: 'move', status: outcome.status, from: attachment.seat, to: target },
       attachment.playerId,
     )
+    // A chair changing is the table's own news, whether it changed now or at the
+    // deal: the answer above is the request, and this is the seat going round.
+    if (outcome.status === 'applied') {
+      this.announce({ type: 'move_applied', from: attachment.seat, to: target })
+    }
     this.broadcast()
   }
 

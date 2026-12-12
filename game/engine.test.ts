@@ -683,6 +683,14 @@ describe('moving seats', () => {
     expect(playerAt(asked.game, 4)!.hole).toEqual([])
   })
 
+  it('leaves the players in seat order, so a table dealt after the move starts where it says', () => {
+    // The new chair is written into the seat order, not appended to the list of
+    // players: the first hand of a table starts at the lowest seat, read off it.
+    const game = moveTo(table([0, 1]), 0, 5).game
+    expect(game.players.map((player) => player.seat)).toEqual([1, 5])
+    expect(startHand(game, lowRandom).button).toBe(1)
+  })
+
   it('moves the account and not just the seat', () => {
     const alice = joinSeat(createGame({ roomId: 'room' }), 3, 'alice')
     if (!alice.ok) throw new Error(alice.code)

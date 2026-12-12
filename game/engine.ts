@@ -811,12 +811,17 @@ function clone(game: Game): Game {
  * Put a player in another seat. The stack, the account and everything the hand
  * has done to them stay as they are: a move is a chair, not a seat taken — the
  * seat is neither emptied nor paid into, so nothing of `joinSeat` applies here.
+ *
+ * The players are read in seat order — the first button of a table and the walk
+ * the blinds take are both read off that list — so the new chair is written into
+ * it rather than left at the end of the array it was moved from.
  */
 function reseat(game: Game, from: number, to: number): void {
   const player = playerAt(game, from)
   if (player === null) return
   player.seat = to
   player.moveTo = null
+  game.players.sort((a, b) => a.seat - b.seat)
 }
 
 /**
@@ -843,7 +848,6 @@ function makeMoves(game: Game): void {
     if (asked.get(target) === 1 && playerAt(game, target) === null) reseat(game, mover.seat, target)
     else mover.moveTo = null
   }
-  game.players.sort((a, b) => a.seat - b.seat)
 }
 
 function postBlind(game: Game, seat: number, blind: number): void {

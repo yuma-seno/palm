@@ -772,10 +772,18 @@ test('a move asked for between hands is made at once', async () => {
 
   // Nothing is dealt yet, so there is nothing for the move to wait for.
   const asked = table[0].log.length
+  const seatMate = table[1].log.length
   table[0].send({ type: 'move', seat: 2 })
   expect(await until(table[0], (m) => m.type === 'move', asked)).toMatchObject({
     type: 'move',
     status: 'applied',
+    from: 0,
+    to: 2,
+  })
+  // The chair is the table's news here too: the other seat is told, the same way
+  // it is told a move that waited for the deal.
+  expect(await until(table[1], (m) => m.type === 'move_applied', seatMate)).toMatchObject({
+    type: 'move_applied',
     from: 0,
     to: 2,
   })
