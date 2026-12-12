@@ -1,0 +1,806 @@
+diff --git a/README.md b/README.md
+index 7299adb1..3257a493 100644
+--- a/README.md
++++ b/README.md
+@@ -40,7 +40,7 @@ npm run dev        # http://localhost:5173/
+ | 成績 | `src/screens/Stats.tsx` | VPIP など 10 項目の値・定義・理想値 |
+ | 03 参加 | `src/screens/JoinScan.tsx` | カメラで QR を読む／コードを手入力 |
+ | 04a 席を選ぶ | `src/screens/SeatSelect.tsx` | 10 席のスタジアム型の卓。空席は輪郭、着席済みは面、押した席が朱 |
+-| 04 着席待ち | `src/screens/SeatWait.tsx` | 席に着くまでの待ち。同じ卓の形で、自分の席が朱 |
++| 04 着席待ち | `src/screens/SeatWait.tsx` | 席に着くまでの待ち。同じ卓の形で、自分の席が朱。上に部屋の番号と QR（`src/ui/RoomInvite.tsx`）、下に着席している人数と「退出する」「解散」 |
+ | 05〜08 対局 | `src/screens/Table.tsx` | ベット・スタック・バッジ・手札・アクションを 1 枚で兼ねる。離席は自分の数字の下 |
+ | ディーラー（ボード） | `src/screens/Dealer.tsx` | 参加コードと QR、場のカードとポット。卓を立てるとここが開く。横向きに置いて使う |
+ | 09 ショーダウン | `src/screens/Showdown.tsx` | 役・収支・スタック・ボード・手札、退室する（ディーラーと、ショーダウンを勝った席は「次のハンドを配る」） |
+@@ -54,10 +54,12 @@ npm run dev        # http://localhost:5173/
+ 
+ ### ルームの戻る操作
+ 
+-対局画面（`/r/<code>`）とディーラー画面（`/r/<code>/dealer`）はブラウザの戻るで抜けません。ルームに入ったときに履歴へ自分の URL をもう 1 つ積み、`popstate` で戻ってきたらそれを積み直します（規則は `src/backGuard.ts`、履歴を触るのは `src/router.ts` の `useRoomBackGuard`）。積み直すとき戻った先の履歴は捨てられるので、戻るを連打しても履歴は増えません。iOS Safari のエッジスワイプも Android の戻るも `popstate` として届くため、同じように留まります。出るのはアプリの中の操作（ショーダウンの「退室する」、ディーラー画面の「解散」、着席待ちの退出）だけで、これらは今までどおり `go(path.home)` で出ます。他の画面の戻るは変わりません。
++対局画面（`/r/<code>`）とディーラー画面（`/r/<code>/dealer`）はブラウザの戻るで抜けません。ルームに入ったときに履歴へ自分の URL をもう 1 つ積み、`popstate` で戻ってきたらそれを積み直します（規則は `src/backGuard.ts`、履歴を触るのは `src/router.ts` の `useRoomBackGuard`）。積み直すとき戻った先の履歴は捨てられるので、戻るを連打しても履歴は増えません。iOS Safari のエッジスワイプも Android の戻るも `popstate` として届くため、同じように留まります。出るのはアプリの中の操作（ショーダウンの「退室する」、着席待ちの「退出する」）だけで、これらは今までどおり `go(path.home)` で出ます。着席待ちとディーラー画面の「解散」は出るのではなくルームを閉じるので、押した人を含めた全員が「卓がお開きになりました」の画面（`src/screens/RoomClosed.tsx`）に移り、そこからホームへ出ます。他の画面の戻るは変わりません。
+ 
+ ディーラーのアカウントも共有リンク `/r/<code>` からそのまま席に着けます。役割はアカウントではなく接続ごとに決まるので、ディーラー画面は同じ人が開いても `view=dealer` を付けた別の接続として卓を受け取ります。席に着いたディーラーの対局画面には、ボードと同じ「配る」「場を開く」が出ます（他のプレイヤーの画面には出ません。文言と出し分けは `src/dealerMove.ts`）。ディーラーのいないルームには配る人がいないので、ルームが自分で配らない最初のハンドの「配る」だけが、着席している全員の画面に出ます（`game/engine.ts` の `startsFirstHand`）。
+ 
++着席待ちの画面には、ディーラーの有無に関わらず「解散」があります。ルームがまだ人を待っているあいだ（`game/engine.ts` の `waitingForPlayers`）は、着席しているプレイヤーからも `close` を送れます。ボードのないディーラーなしルームでは、これがテーブルを終わらせる唯一の手段だからです。ハンドが動いているあいだは今までどおりディーラーのアカウントだけが閉じられ、着席者から送ると `not_dealer` で断られます。
++
+ ### 操作
+ 
+ | 操作 | 何が起きるか |
+@@ -152,11 +154,11 @@ printf 'AUTH_SECRET=%s\n' "$(openssl rand -hex 32)" > .dev.vars
+ - 離席と復席は `{"type":"away","away":true}` と `{"type":"away","away":false}` です。席とチップはそのまま残り、離席中に配られるハンドには配られません。離席できるのは手を持っていないとき（配られていない・フォールドした・オールイン）だけで、手を持ったまま送ると `in_hand` で断られます。復席した席はビッグブラインドが回ってくるまで配られず、そのあいだ `state` の `waitingForBigBlind` が `true` です。離席中に `action` を送ると `not_your_turn` で断られます（ルール側でも、離席した席の番は来ません）
+ - 席の移動は `{"type":"move","seat":3}` です。空席ならいつでも受け付け、ハンドが動いていないあいだはその場で移り、動いていれば次のハンドを配る直前に移ります。受付の答えは本人に `{"type":"move","status":"applied"|"pending","from":0,"to":3}` で届き、適用されたことは全員に `{"type":"move_applied","from":0,"to":3}`、保留が取りやめになったことは本人に `{"type":"move_cancelled","from":0,"to":3,"code":"seat_taken"}` が届きます。埋まっている席は `seat_taken`、範囲外は `seat_out_of_range` で断ります
+ - 保留中の移動は `{"type":"move","seat":null}` で取りやめます。seat を省いた場合は範囲外として断るので、取りやめは `null` を明示します。取りやめは席を動かさないので、全員に状態が送り直されるだけです（`state` の `moveTo` が `null` になる）。保留が無いときに送っても断りません
+-- ディーラーの操作は 3 つです。`{"type":"dealer","action":"deal"}` でハンドを配り、`{"type":"dealer","action":"reveal"}` でベットが締まったストリート（フロップ・ターン・リバー）を開き、`{"type":"dealer","action":"close"}` で卓をお開きにします。お開きでは全員に `{"type":"room_closed"}` が届いたあと接続が閉じ、そのコードはもうルームになりません（同じコードへの接続にも `room_closed` が返ります）。権限は接続ではなくアカウントで決まるので、席に着いたディーラーの接続からも送れます。ルームの最初のハンドはどちらのモードでもルームが自分では配らないので、手で送る `deal` はその 1 手と、役で勝負した手のあとの `deal` です。ディーラーのいないルームでは最初のハンドの `deal` だけが着席しているプレイヤーから送れます（`reveal` と `close` は送れません）。役で勝負した手のあとの `deal` は、その手を勝ち取った席からも送れます。それ以外が送ると `{"type":"error","code":"not_dealer"}` で、状態は変わりません
++- ディーラーの操作は 3 つです。`{"type":"dealer","action":"deal"}` でハンドを配り、`{"type":"dealer","action":"reveal"}` でベットが締まったストリート（フロップ・ターン・リバー）を開き、`{"type":"dealer","action":"close"}` で卓をお開きにします。お開きでは全員に `{"type":"room_closed"}` が届いたあと接続が閉じ、そのコードはもうルームになりません（同じコードへの接続にも `room_closed` が返ります）。権限は接続ではなくアカウントで決まるので、席に着いたディーラーの接続からも送れます。ルームの最初のハンドはどちらのモードでもルームが自分では配らないので、手で送る `deal` はその 1 手と、役で勝負した手のあとの `deal` です。ディーラーのいないルームでは最初のハンドの `deal` だけが着席しているプレイヤーから送れます（`reveal` は送れません）。`close` は、ルームがまだ人を待っているあいだだけ着席者からも送れます（着席待ちの「解散」）。ハンドが動いていれば今までどおりディーラーのアカウントだけで、着席者から送ると `not_dealer` です。役で勝負した手のあとの `deal` は、その手を勝ち取った席からも送れます。それ以外が送ると `{"type":"error","code":"not_dealer"}` で、状態は変わりません
+ - 退室は `{"type":"leave"}`。socket をただ閉じるのは切断で、席は再接続のために残りますが、`leave` は席を返します。ハンドの途中で退室するとフォールド扱いになり、すでにポットへ入れたチップは残り、ハンドが決着したところで席が消えます。着席者が 1 人だけの卓には次のハンドが配られません
+ - 不正なアクションには `{"type":"error","code":"..."}` が返り、状態は変わりません
+ - 状態が変わるたび、各クライアントへ自分用に絞ったスナップショットが届きます。プレイヤーに他人の手札が届くことはありません。盤面（コミュニティカード）は卓で全員が読める公開情報なので、プレイヤーの state にも**開いた分だけ**が載り、ディーラーの `dealer_state` も同じく開いた分だけを運びます（開かれていないカードは誰にも届きません）
+-- state は画面がそのまま描くのに要るものを運びます。`smallBlind`・`bigBlind` はルームの設定、`seats` は席数、`hasDealer` はこの部屋にディーラーがいるかどうか、`dealer` はその接続が手で動かせる手が入り（無ければ `null`）— ルームのディーラー、ディーラーがいないルームで最初のハンドを配れる着席者、そして役で勝負した手を勝ち取った席（同点ならボタンに一番近い席）です、`minBet` はこのラウンドで出せる最小の合計額、`handName` はショーダウンでの自分の役、`delta` はそのハンドで自分のスタックがどう動いたか、`away` は自分が離席中かどうか、`waitingForBigBlind` は復席してビッグブラインドを待っているかどうか、`canAway` はいま離席できるかどうか、`moveTo` は保留中の移動先（なければ `null`）、`nextDeal` はルームが自分で次のハンドを配るときの待ち時間の両端（`since` は測り始めた変化の時刻、`at` は配る時刻。人が配るなら `null`）です。`dealer_state` はそれに加えて `hand`・`awaitingReveal`（開くのを待っている）・`canDeal`（配れる人数がそろっている）・`wentToShowdown`（そのハンドが役で勝負して終わったか）・各席の `stack`/`bet`/`totalBet` を運びます
++- state は画面がそのまま描くのに要るものを運びます。`smallBlind`・`bigBlind` はルームの設定、`seats` は席数、`hasDealer` はこの部屋にディーラーがいるかどうか、`phase` は画面の待受を決める値で、ハンドが終わったあとに配れる人数（チップの残った、離席していない席）が 2 に満たないときは `showdown` ではなく `waiting` になります（`waitingForPlayers`。ルームの内部の phase は `showdown` のままで、統計はその決着から書かれます）。`dealer` はその接続が手で動かせる手が入り（無ければ `null`）— ルームのディーラー、ディーラーがいないルームで最初のハンドを配れる着席者、そして役で勝負した手を勝ち取った席（同点ならボタンに一番近い席）です、`minBet` はこのラウンドで出せる最小の合計額、`handName` はショーダウンでの自分の役、`delta` はそのハンドで自分のスタックがどう動いたか、`away` は自分が離席中かどうか、`waitingForBigBlind` は復席してビッグブラインドを待っているかどうか、`canAway` はいま離席できるかどうか、`moveTo` は保留中の移動先（なければ `null`）、`nextDeal` はルームが自分で次のハンドを配るときの待ち時間の両端（`since` は測り始めた変化の時刻、`at` は配る時刻。人が配るなら `null`）です。`dealer_state` はそれに加えて `hand`・`awaitingReveal`（開くのを待っている）・`canDeal`（配れる人数がそろっている）・`wentToShowdown`（そのハンドが役で勝負して終わったか）・各席の `stack`/`bet`/`totalBet` を運びます
+ 
+ ```js
+ // ブラウザのコンソールで（token は /api/auth/*/verify が返したもの）
+@@ -170,13 +172,13 @@ Worker は検証に通ったリクエストへ `X-User-Id` ヘッダを付けて
+ 
+ 画面側は `src/room.ts` がこの socket を張ります。切断は 500ms から倍々で 8 秒頭打ちの間隔で繋ぎ直し、繋がったら `join` を送り直します（state は毎回まるごと来るので、取りこぼしの再生はしません）。
+ 
+-ブラインド・アンティ・席数は `POST /api/rooms` で決まり、以後そのルームの state が `smallBlind`・`bigBlind`・`ante` として運びます（API を通さずに開いたルームは既定の 10/20・アンティなし・10 席で始まります）。アプリが作るルームは 2/5・ビッグブラインドのアンティ 5・10 席です（`src/App.tsx`）。アンティはビッグブラインドがブラインドの前に払うポットの金で、コールすべき額ではありません（`game/engine.ts`）。`POST /api/rooms` で作ったルームは作った人がディーラーです。ルームの最初のハンドはどちらのモードでも自動では始まらず、ディーラーありならボード（席に着いたディーラーの画面でも）の「配る」、ディーラーなしなら着席しているプレイヤーの「配る」で始まります。そのあとは、フォールドで終わった手はルームが 2 人以上そろってから最後の変化が 5 秒続くと自分で配り、役で勝負した手は人が配ります — ディーラーがいないルームでは勝った席（同点ならボタンに一番近い席）、ディーラーありのルームではその席かディーラーです。リザルト画面のバーは、ルームが自分で配るあいだだけ、ルームが配る時刻に合わせて伸びます。
++ブラインド・アンティ・席数は `POST /api/rooms` で決まり、以後そのルームの state が `smallBlind`・`bigBlind`・`ante` として運びます（API を通さずに開いたルームは既定の 10/20・アンティなし・10 席で始まります）。アプリが作るルームは 2/5・ビッグブラインドのアンティ 5・10 席です（`src/App.tsx`）。アンティはビッグブラインドがブラインドの前に払うポットの金で、コールすべき額ではありません（`game/engine.ts`）。`POST /api/rooms` で作ったルームは作った人がディーラーです。ルームの最初のハンドはどちらのモードでも自動では始まらず、ディーラーありならボード（席に着いたディーラーの画面でも）の「配る」、ディーラーなしなら着席しているプレイヤーの「配る」で始まります。そのあとは、フォールドで終わった手はルームが 2 人以上そろってから最後の変化が 5 秒続くと自分で配り、役で勝負した手は人が配ります — ディーラーがいないルームでは勝った席（同点ならボタンに一番近い席）、ディーラーありのルームではその席かディーラーです。リザルト画面のバーは、ルームが自分で配るあいだだけ、ルームが配る時刻に合わせて伸びます。配れる人数が 2 人を切ったら（退出・離席のどちらでも）、ルームは着席待ちの画面に戻ります — そこには部屋番号と QR、いま着席している人数、そして解散があります。
+ 
+ ルームはアラームで自分を片づけます。最後の接続が切れてから 15 分たったルーム（切断しただけの席は再接続のために残るので、socket の有無で判断します）、または誰も何もしないまま 6 時間たったルームは、ハンドの途中でもお開きにしてストレージを消します。ディーラーが `close` したとき、退室で誰もいなくなったときも同じです。お開きになったルームのコードは使いません。
+ 
+ ### 開発用ギャラリー
+ 
+-`npm run dev` のあと `/dev/?s=05` を開くと、固定のデータで 1 画面ずつ出せます。使えるのは `01`・`01m`・`03`〜`09e`・`11`・`12`〜`12f`・`dealer`・`dealer-wait`・`dealer-reveal` で、`01m` はログイン後のトップ、`12` は成績（ハンドあり）、`12i` は i で開くシート、`12e` はその 0 ハンドの表示、`12f` は成績の読み込みに失敗した表示、`11` は対局後のアカウント誘導、`04a` は席を選ぶ画面、`04b` はBB待ちの着席待ち、`05` は対局画面（`06` は自分の番、`06n` はコール額 0 でチェックできる状態、`05a` は離席中の表示、`05f` はフォールドしたあと、`05m` は席の移動のシート、`05p` は移動を保留している対局画面、`05k` は離席を押せる対局画面）、`07` は手札をめくったところ（`07s` はリバーでストレートフラッシュ）、`08` はレイズシート、`09a` は離席したままハンドが終わったショーダウン、`09c` はショーダウンの退出確認中、`09d` はディーラー付きの部屋のショーダウン（次のハンドを待つバーが出ない）です。`04c`・`04w` は退出の確認中（`04w` はゲストが対局中に出るときの一文つき）、`04d`・`05r`・`09e` はディーラーのアカウントが席に着いている画面（着席待ちの「配る」、場を開くの待ち、ショーダウンの「次のハンドを配る」）、`04e` はディーラーのいないルームの着席待ちで最初のハンドの「配る」が出ている画面、`dealer`・`dealer-wait`・`dealer-reveal` はディーラー画面の 3 状態（配ったあと、参加コードを出しているところ、場を開くの待ち）で、こちらは窓を横向きにすると出ます。開発ビルドにだけ入り、`vite build` の成果物には入りません。デザインのモックと同じセーフエリア（上 59px / 下 34px）を当ててあるので、スクリーンショットの比較に使えます。
++`npm run dev` のあと `/dev/?s=05` を開くと、固定のデータで 1 画面ずつ出せます。使えるのは `01`・`01m`・`03`〜`09e`・`11`・`12`〜`12f`・`dealer`・`dealer-wait`・`dealer-reveal` で、`01m` はログイン後のトップ、`12` は成績（ハンドあり）、`12i` は i で開くシート、`12e` はその 0 ハンドの表示、`12f` は成績の読み込みに失敗した表示、`11` は対局後のアカウント誘導、`04a` は席を選ぶ画面、`04b` はBB待ちの着席待ち、`05` は対局画面（`06` は自分の番、`06n` はコール額 0 でチェックできる状態、`05a` は離席中の表示、`05f` はフォールドしたあと、`05m` は席の移動のシート、`05p` は移動を保留している対局画面、`05k` は離席を押せる対局画面）、`07` は手札をめくったところ（`07s` はリバーでストレートフラッシュ）、`08` はレイズシート、`09a` は離席したままハンドが終わったショーダウン、`09c` はショーダウンの退出確認中、`09d` はディーラー付きの部屋のショーダウン（次のハンドを待つバーが出ない）です。`04c`・`04w` は退出の確認中（`04w` はゲストが対局中に出るときの一文つき）、`04d`・`05r`・`09e` はディーラーのアカウントが席に着いている画面（着席待ちの「配る」、場を開くの待ち、ショーダウンの「次のハンドを配る」）、`04e` はディーラーのいないルームの着席待ちで最初のハンドの「配る」が出ている画面、`04f` は退出や離席で 1 人だけになった着席待ち、`dealer`・`dealer-wait`・`dealer-reveal` はディーラー画面の 3 状態（配ったあと、参加コードを出しているところ、場を開くの待ち）で、こちらは窓を横向きにすると出ます。開発ビルドにだけ入り、`vite build` の成果物には入りません。デザインのモックと同じセーフエリア（上 59px / 下 34px）を当ててあるので、スクリーンショットの比較に使えます。
+ 
+ ### オフライン
+ 
+diff --git a/game/engine.test.ts b/game/engine.test.ts
+index 0ebb13cb..aafd08cd 100644
+--- a/game/engine.test.ts
++++ b/game/engine.test.ts
+@@ -18,6 +18,7 @@ import {
+   setAway,
+   startHand,
+   viewFor,
++  waitingForPlayers,
+   type ActionType,
+   type ErrorCode,
+   type Game,
+@@ -649,6 +650,59 @@ describe('stepping away', () => {
+   })
+ })
+ 
++describe('waiting for people', () => {
++  it('is the waiting room itself, and never a hand in front of the table', () => {
++    // A room with no hand dealt is the wait, whatever its seats hold.
++    expect(waitingForPlayers(table([0, 1]))).toBe(true)
++    expect(waitingForPlayers(startHand(table([0, 1]), lowRandom))).toBe(false)
++  })
++
++  it('goes back to the wait when the last opponent leaves a settled hand', () => {
++    // Heads-up played out: the result is on the table, and the room waits on it
++    // for the next deal while there are the two a deal needs.
++    const settled = play(startHand(table([0, 1]), lowRandom), 0, { action: 'fold' })
++    expect(settled.phase).toBe('showdown')
++    expect(viewFor(settled, 1).phase).toBe('showdown')
++
++    const left = leaveSeat(settled, 0)
++    // The hand stays settled — the statistics are read from the settle, not from
++    // the screen — and the one seat left is sent the wait: no hand can follow,
++    // and the result screen offers nothing to press.
++    expect(left.phase).toBe('showdown')
++    expect(viewFor(left, 1).phase).toBe('waiting')
++    expect(canDeal(left)).toBe(false)
++  })
++
++  it('waits while a seat of a settled hand is away, and shows the hand again on the way back', () => {
++    const settled = play(startHand(table([0, 1]), lowRandom), 0, { action: 'fold' })
++    const away = stepAway(settled, 0, true)
++    // One seat stepped away is one player to deal to, so the room waits.
++    expect(viewFor(away, 1).phase).toBe('waiting')
++    // Back at the table, the hand the showdown left standing is the screen again:
++    // it is still the result nobody has dealt over.
++    expect(viewFor(stepAway(away, 0, false), 1).phase).toBe('showdown')
++  })
++
++  it('never leaves a hand in progress for the wait', () => {
++    // A seat folds and steps away mid-hand: the two left in it play on, and the
++    // screens go on showing the hand.
++    let game = startHand(table([0, 1, 2]), lowRandom)
++    game = play(game, 0, { action: 'fold' })
++    game = stepAway(game, 0, true)
++    expect(game.phase).toBe('preflop')
++    expect(waitingForPlayers(game)).toBe(false)
++    expect(viewFor(game, 2).phase).toBe('preflop')
++  })
++
++  it('counts the seats a hand could be dealt to, not the seats held', () => {
++    // A settled hand with one of its two seats out of chips: there is one player
++    // to deal to, so the room is waiting for people however many seats are held.
++    const settled = play(startHand(table([0, 1]), lowRandom), 0, { action: 'fold' })
++    playerAt(settled, 1)!.stack = 0
++    expect(waitingForPlayers(settled)).toBe(true)
++  })
++})
++
+ describe('coming back to the big blind', () => {
+   /** The table three-handed after seat 1 sat one hand out and came back. */
+   function cameBack(): Game {
+diff --git a/game/engine.ts b/game/engine.ts
+index c1f6b56f..0bd9fd2c 100644
+--- a/game/engine.ts
++++ b/game/engine.ts
+@@ -245,7 +245,29 @@ export function playerById(game: Game, playerId: string): Player | null {
+  */
+ export function canDeal(game: Game): boolean {
+   if (game.phase !== 'waiting' && game.phase !== 'showdown') return false
+-  return game.players.filter((player) => player.stack > 0 && !player.away).length >= MIN_PLAYERS
++  return dealtIn(game) >= MIN_PLAYERS
++}
++
++/** The seats a hand could be dealt to: chips on the seat, and a player not away. */
++function dealtIn(game: Game): number {
++  return game.players.filter((player) => player.stack > 0 && !player.away).length
++}
++
++/**
++ * Whether the room is waiting for people rather than for a hand: the phase whose
++ * screen has nothing on it but the room's code and QR (`screens/SeatWait.tsx`).
++ *
++ * A waiting room is one whatever its seats hold — that is what it was made for.
++ * A showdown is a hand that has just been paid, and the room waits on it for the
++ * next deal; but only while the two players that deal needs are there. Down to
++ * one, the result screen offers nothing to press and no hand can follow it, so
++ * the room is waiting for people again. Kept here rather than at each screen so
++ * that `viewFor` and the room's own `close` agree on which room this is.
++ */
++export function waitingForPlayers(game: Game): boolean {
++  if (game.phase === 'waiting') return true
++  if (game.phase !== 'showdown') return false
++  return dealtIn(game) < MIN_PLAYERS
+ }
+ 
+ /**
+@@ -651,6 +673,11 @@ export function revealStreet(game: Game): Outcome {
+ /** What one player is told about the game: their own cards, and the board. */
+ export interface ClientState {
+   roomId: string
++  /**
++   * The phase the screen is drawn for, which is the game's own except between
++   * hands: a settled hand nobody can be dealt after is the wait, not the result
++   * (`waitingForPlayers`).
++   */
+   phase: Phase
+   seat: number | null
+   /** How many seats this room has: the seat numbers this client may ask for. */
+@@ -804,7 +831,9 @@ export function viewFor(
+   const advancing = player !== null && nextHandSeat(game) === player.seat
+   return {
+     roomId: game.roomId,
+-    phase: game.phase,
++    // A showdown nobody can be dealt after is not a screen: the room is waiting
++    // for people, and the code and QR the wait shows are what it is waiting with.
++    phase: waitingForPlayers(game) ? 'waiting' : game.phase,
+     seat: player === null ? null : player.seat,
+     seats: game.seats,
+     taken: Array.from({ length: game.seats }, (_, index) => playerAt(game, index) !== null),
+diff --git a/src/App.tsx b/src/App.tsx
+index f2bac422..cee20ba4 100644
+--- a/src/App.tsx
++++ b/src/App.tsx
+@@ -232,8 +232,21 @@ function DealerRoute({ code, session }: { code: string; session: Session }) {
+ 
+ function RoomRoute({ code, session }: { code: string; session: Session | null }) {
+   const player = usePlayerToken(session)
+-  const { state, connection, error, closed, join, act, setAway, move, notice, leave: leaveRoom, deal, reveal } =
+-    useRoom(code, player.token)
++  const {
++    state,
++    connection,
++    error,
++    closed,
++    join,
++    act,
++    setAway,
++    move,
++    notice,
++    leave: leaveRoom,
++    deal,
++    reveal,
++    close: closeRoom,
++  } = useRoom(code, player.token)
+ 
+   // The way out of a room is on its screens, not on the browser's back button —
+   // for as long as this route is up, whatever the hand is doing.
+@@ -310,6 +323,7 @@ function RoomRoute({ code, session }: { code: string; session: Session | null })
+         onMove={move}
+         onDealerMove={dealerAction}
+         onLeave={leave}
++        onClose={closeRoom}
+         warnLostSeat={seatNotComingBack}
+       />
+     )
+diff --git a/src/dev/Gallery.tsx b/src/dev/Gallery.tsx
+index 4feb1b34..4c908d4b 100644
+--- a/src/dev/Gallery.tsx
++++ b/src/dev/Gallery.tsx
+@@ -49,10 +49,13 @@ import type { PlayerStats } from '../../game/stats'
+  * row of actions, and on the turn with the cards lifted — and 05d is that river
+  * in a room with a dealer, which draws no band on a player's phone.
+  *
+- * 04q is the room-code sheet (designs/144) over the wait screen: a dealerless
+- * room has no screen that draws its QR, so the four characters at the top open
+- * one. 04r is the same sheet where the platform offers to share it — this browser
+- * has no `navigator.share`, so 04q is the one with nothing but コピー.
++ * 04q is the room-code sheet (designs/144) over the wait screen: the sheet is the
++ * bigger QR, the address, and the two ways to pass it on. 04r is the same sheet
++ * where the platform offers to share it — this browser has no `navigator.share`,
++ * so 04q is the one with nothing but コピー. 04 is also where a dealerless room's
++ * code and QR live now (`ui/RoomInvite.tsx`), in the same place the dealer's board
++ * puts them while the seats fill; 04f is that screen after the room has been left
++ * by everyone but one seat, which is the wait a settled hand falls back to.
+  *
+  * `dealer` is the room creator's board — the one screen that is not a phone
+  * held upright, so it needs a window wider than it is tall.
+@@ -259,12 +262,25 @@ const screens: Record<string, ReactNode> = {
+       onLeave={noop}
+     />
+   ),
+-  '04': <SeatWait state={{ ...idle, phase: 'waiting', post: null, toAct: null }} {...dealerMoves} onLeave={noop} />,
++  '04': (
++    <SeatWait
++      state={{ ...idle, phase: 'waiting', post: null, toAct: null }}
++      {...dealerMoves}
++      onClose={noop}
++      onLeave={noop}
++    />
++  ),
+   // 04q is 04 with the code pressed: the QR, the code, the address and the way to
+   // pass it on (designs/144). The page has no `navigator.share`, so this is the
+   // sheet with コピー on the paper; 04r is the one a phone draws.
+   '04q': (
+-    <SeatWait state={{ ...idle, phase: 'waiting', post: null, toAct: null }} {...dealerMoves} sheet onLeave={noop} />
++    <SeatWait
++      state={{ ...idle, phase: 'waiting', post: null, toAct: null }}
++      {...dealerMoves}
++      sheet
++      onClose={noop}
++      onLeave={noop}
++    />
+   ),
+   '04r': <RoomCodeSheet code="7QF2" shareable onClose={noop} />,
+   // 04b is the wait for a seat that came back and is waiting for the big blind:
+@@ -273,11 +289,35 @@ const screens: Record<string, ReactNode> = {
+     <SeatWait
+       state={{ ...idle, phase: 'waiting', post: null, toAct: null, waitingForBigBlind: true }}
+       {...dealerMoves}
++      onClose={noop}
+       onLeave={noop}
+     />
+   ),
+   '04c': (
+-    <SeatWait state={{ ...idle, phase: 'waiting', post: null, toAct: null }} {...dealerMoves} armed onLeave={noop} />
++    <SeatWait
++      state={{ ...idle, phase: 'waiting', post: null, toAct: null }}
++      {...dealerMoves}
++      armed
++      onClose={noop}
++      onLeave={noop}
++    />
++  ),
++  // 04f is the screen a room falls back to when the last hand's opponents have
++  // gone: one seat holds the table, nothing is dealt after it, and the code and
++  // QR are the only move left — with the same 解散 the dealer's board offers.
++  '04f': (
++    <SeatWait
++      state={{
++        ...idle,
++        phase: 'waiting',
++        post: null,
++        toAct: null,
++        taken: [false, false, false, true, false, false, false, false, false, false],
++      }}
++      {...dealerMoves}
++      onClose={noop}
++      onLeave={noop}
++    />
+   ),
+   '04w': (
+     <SeatWait
+@@ -285,6 +325,7 @@ const screens: Record<string, ReactNode> = {
+       {...dealerMoves}
+       armed
+       warnLostSeat
++      onClose={noop}
+       onLeave={noop}
+     />
+   ),
+@@ -300,6 +341,7 @@ const screens: Record<string, ReactNode> = {
+         dealer: { canDeal: true, canReveal: false },
+       }}
+       {...dealerMoves}
++      onClose={noop}
+       onLeave={noop}
+     />
+   ),
+@@ -316,6 +358,7 @@ const screens: Record<string, ReactNode> = {
+         dealer: { canDeal: true, canReveal: false },
+       }}
+       {...dealerMoves}
++      onClose={noop}
+       onLeave={noop}
+     />
+   ),
+diff --git a/src/screens/SeatWait.test.ts b/src/screens/SeatWait.test.ts
+index 0af6b98e..3c9f8bf7 100644
+--- a/src/screens/SeatWait.test.ts
++++ b/src/screens/SeatWait.test.ts
+@@ -1,6 +1,6 @@
+ import { createElement } from 'react'
+ import { renderToStaticMarkup } from 'react-dom/server'
+-import { describe, expect, it } from 'vitest'
++import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
+ import { SeatWait } from './SeatWait'
+ import type { TableState } from '../game'
+ 
+@@ -43,16 +43,25 @@ const waiting: TableState = {
+   nextDeal: null,
+ }
+ 
+-const html = (state: TableState) =>
++const html = (state: TableState, sheet = false) =>
+   renderToStaticMarkup(
+     createElement(SeatWait, {
+       state,
+       onMove: () => undefined,
+       onDealerMove: () => undefined,
+       onLeave: () => undefined,
++      onClose: () => undefined,
++      sheet,
+     }),
+   )
+ 
++// The invite card is a room's address, and a markup render has no browser to take
++// the origin from.
++beforeAll(() => {
++  vi.stubGlobal('window', { location: { origin: 'https://palm.test' } })
++})
++afterAll(() => vi.unstubAllGlobals())
++
+ function seatTag(markup: string, seat: number): string {
+   const at = markup.indexOf(`aria-label="${seat}番"`)
+   return markup.slice(markup.lastIndexOf('<', at), markup.indexOf('>', at) + 1)
+@@ -109,9 +118,36 @@ describe('waiting for the deal', () => {
+     )
+   })
+ 
+-  it('opens the room’s own QR from the code at the top', () => {
+-    // designs/144: a room with no dealer screen has no QR on it anywhere, so the
+-    // code a late friend would type is also the way to hand them one.
+-    expect(html(waiting)).toContain('aria-label="部屋コード 7QF2 の QR を出す"')
++  it('shows the room’s code and QR to the next person who joins', () => {
++    // designs/144 and the dealer's board while the seats fill: a room with no
++    // board has nowhere else to draw the pair, so the wait does — the code to
++    // read out, and the plate a camera takes at arm's length.
++    const markup = html(waiting)
++    expect(markup).toContain('aria-label="部屋コード 7QF2 の QR を出す"')
++    expect(markup).toContain('参加コード')
++    expect(markup).toContain('7QF2')
++    expect(markup).toContain('QR か、4文字のコードで参加')
++    expect(markup).toContain('width:112px;height:112px')
++  })
++
++  it('opens the full sheet from the card, and nothing until it is pressed', () => {
++    // The sheet is the bigger QR, the address, and the two ways to pass it on.
++    expect(html(waiting)).not.toContain('友達を呼ぶ')
++    expect(html(waiting, true)).toContain('友達を呼ぶ')
++  })
++
++  it('says how many are seated, as the room sends it on every change', () => {
++    expect(html(waiting)).toContain('1人が着席')
++    expect(html({ ...waiting, taken: [true, true, true, ...waiting.taken.slice(3)] })).toContain(
++      '3人が着席',
++    )
++  })
++
++  it('offers to disband the room beside the way out of the seat', () => {
++    // A room with no dealer screen has no other place to end the table from, and
++    // the room takes the ask from a seat while it is waiting for people.
++    const markup = html(waiting)
++    expect(markup).toContain('解散')
++    expect(markup).toContain('退出する')
+   })
+ })
+diff --git a/src/screens/SeatWait.tsx b/src/screens/SeatWait.tsx
+index 16ffa1f7..1a481a28 100644
+--- a/src/screens/SeatWait.tsx
++++ b/src/screens/SeatWait.tsx
+@@ -3,7 +3,7 @@ import { enterFullscreen } from '../fullscreen'
+ import { LeaveConfirm } from '../ui/LeaveConfirm'
+ import { LiveEdge } from '../ui/LiveEdge'
+ import { Pill } from '../ui/Pill'
+-import { RoomCode } from '../ui/RoomCode'
++import { RoomInvite } from '../ui/RoomInvite'
+ import { x, y } from '../ui/design'
+ import { dealerMove, type DealerAction } from '../dealerMove'
+ import { MIN_PLAYERS, type TableState } from '../game'
+@@ -14,16 +14,24 @@ import { MIN_PLAYERS, type TableState } from '../game'
+  * screen that says you are in the room is the same picture as the one that put
+  * you there.
+  *
++ * The room is at the top of it: a room with no dealer has no board showing the
++ * code and the QR, so the wait does — above the ring, where it can be held up to
++ * the next person to join (`RoomInvite`). The count under the ring is the room's,
++ * sent again on every change.
++ *
+  * The first hand is dealt from here too: a waiting table is on this screen, so
+  * this is where the deal button belongs — for the dealer's own seat, and for any
+  * seat of a room that has no dealer, which is the room with nobody else to start
+- * it.
++ * it. The way out is here twice: the seat's, and the table's — a room with no
++ * board has no other screen to disband from (`waitingForPlayers` in
++ * game/engine.ts lets a seat ask it).
+  */
+ export function SeatWait({
+   state,
+   onMove,
+   onDealerMove,
+   onLeave,
++  onClose,
+   warnLostSeat = false,
+   armed = false,
+   sheet = false,
+@@ -33,6 +41,8 @@ export function SeatWait({
+   onMove: (seat: number) => void
+   onDealerMove: (move: DealerAction) => void
+   onLeave: () => void
++  /** Disband the room: what the dealer's board does instead of leaving a seat. */
++  onClose: () => void
+   warnLostSeat?: boolean
+   /** Dev gallery only: show the way out already asking. */
+   armed?: boolean
+@@ -62,7 +72,6 @@ export function SeatWait({
+           color: 'var(--muted)',
+         }}
+       >
+-        <RoomCode code={state.roomId} open={sheet} />
+         <span>
+           {state.smallBlind}/{state.bigBlind}
+           {state.ante > 0 ? ` ・ アンティ ${state.ante}` : ''}
+@@ -72,6 +81,8 @@ export function SeatWait({
+         </span>
+       </div>
+ 
++      <RoomInvite code={state.roomId} open={sheet} />
++
+       <SeatMap
+         seats={state.seats}
+         taken={state.taken}
+@@ -139,7 +150,19 @@ export function SeatWait({
+         </Pill>
+       )}
+ 
+-      <LeaveConfirm onLeave={onLeave} warnLostSeat={warnLostSeat} armed={armed} label="退出する" />
++      {/* Two ways out of a waiting room, both quiet: the seat, and the table. A
++          room with a dealer has the board's 解散 for the second; a room with no
++          board has only this screen, so the same question is here for both — the
++          room lets a seat ask it while it is waiting for people, and refuses it
++          once a hand is running. */}
++      <LeaveConfirm
++        onLeave={onLeave}
++        warnLostSeat={warnLostSeat}
++        armed={armed}
++        label="退出する"
++        style={{ left: x(24), right: 'auto' }}
++      />
++      <LeaveConfirm closing onLeave={onClose} style={{ left: 'auto', right: x(24) }} />
+     </div>
+   )
+ }
+diff --git a/src/ui/RoomCode.tsx b/src/ui/RoomCode.tsx
+index f7a8a3d1..5c6d1f1d 100644
+--- a/src/ui/RoomCode.tsx
++++ b/src/ui/RoomCode.tsx
+@@ -2,8 +2,9 @@ import { useState } from 'react'
+ import { RoomCodeSheet } from './RoomCodeSheet'
+ 
+ /**
+- * The room's four characters on the two screens that show them before a hand
+- * (designs/144 §2, `SeatWait.tsx` and `SeatSelect.tsx`).
++ * The room's four characters on the seat chooser (designs/144 §2,
++ * `SeatSelect.tsx`): the one screen before a hand that shows them as type rather
++ * than as the invite card the wait draws (`RoomInvite`).
+  *
+  * It looks exactly as it did: 13px, `--muted`, `0.06em`, and no mark. What it
+  * does is the sheet's — a late friend is let in from here. So the press has no
+diff --git a/src/ui/RoomCodeSheet.tsx b/src/ui/RoomCodeSheet.tsx
+index 988e80bc..da3d6853 100644
+--- a/src/ui/RoomCodeSheet.tsx
++++ b/src/ui/RoomCodeSheet.tsx
+@@ -5,13 +5,12 @@ import { Qr } from './Qr'
+ import { usePrefersReducedMotion } from './usePrefersReducedMotion'
+ 
+ /**
+- * 友達を呼ぶ — what the room's four characters open (designs/144).
++ * 友達を呼ぶ — what a room's code opens (designs/144).
+  *
+- * A room with no dealer screen has nowhere that draws its QR: the dealer's board
+- * is the only screen that does, and that room has none. So the code a late friend
+- * would type is also the way to hand them the room without reading it out — the
+- * code is pressed, and this sheet puts the QR, the address, and the two ways to
+- * pass it on under the thumb.
++ * The waiting screen draws the code and the QR itself (`RoomInvite`), and the
++ * chooser still shows the code as type. This is what either of them opens: the
++ * QR at the size a camera across a room reads, the address under it, and the two
++ * ways to pass it on — all of it under the thumb.
+  *
+  * The order is the order a friend needs it in: the QR largest, because a camera
+  * 20cm away in a dark room is the one thing that has to work; the code under it,
+diff --git a/src/ui/RoomInvite.tsx b/src/ui/RoomInvite.tsx
+new file mode 100644
+index 00000000..b9009de4
+--- /dev/null
++++ b/src/ui/RoomInvite.tsx
+@@ -0,0 +1,100 @@
++import { useState } from 'react'
++import { path } from '../routes'
++import { Qr } from './Qr'
++import { RoomCodeSheet } from './RoomCodeSheet'
++import { y } from './design'
++
++/**
++ * The room as the table shows it while it waits (designs/144, designs/111).
++ *
++ * A room with a dealer has a board, and until the first hand the code and the QR
++ * on it are what that board is for. A room with no dealer has no board, so its
++ * wait is a phone's — and a phone held up across the table has to say the same
++ * two things the board says, in the same order: the four characters to read out,
++ * and the QR a camera takes. It stands where the chooser puts its title, above
++ * the ring, so nothing about the seats moves.
++ *
++ * The card presses into the same sheet the chooser's code opens (`RoomCodeSheet`):
++ * the QR here is the size a camera at arm's length reads, and the sheet's is the
++ * size a camera across a room does, with the address and the ways to pass it on
++ * under it.
++ */
++
++/**
++ * The plate the QR is drawn on, in design px. 88 of ink is a module just over 3px
++ * for a room's address, and the 12 round it is the four-module margin a camera
++ * needs (`RoomCodeSheet` draws its own at the same ratio, bigger).
++ */
++const QR_INK = 88
++const QR_BAND = 12
++const QR_CARD = QR_INK + QR_BAND * 2
++
++export function RoomInvite({ code, open = false }: { code: string; open?: boolean }) {
++  const [asked, setAsked] = useState(open)
++  const url = `${window.location.origin}${path.room(code)}`
++
++  return (
++    <div
++      style={{
++        position: 'absolute',
++        left: 0,
++        right: 0,
++        top: y(80),
++        display: 'flex',
++        flexDirection: 'column',
++        alignItems: 'center',
++      }}
++    >
++      <button
++        type="button"
++        onClick={() => setAsked(true)}
++        aria-label={`部屋コード ${code} の QR を出す`}
++        style={{ display: 'flex', alignItems: 'center', gap: 20 }}
++      >
++        <span style={{ display: 'flex', flexDirection: 'column' }}>
++          <span
++            style={{
++              fontSize: 9.5,
++              fontWeight: 600,
++              lineHeight: 1,
++              letterSpacing: '0.2em',
++              color: 'var(--fg-50)',
++            }}
++          >
++            参加コード
++          </span>
++          <span
++            className="num"
++            style={{
++              marginTop: 10,
++              fontSize: 36,
++              lineHeight: 1,
++              // The tracking is the gap to the plate: the letter-space is paid
++              // after the last character too, and there it reads as one.
++              letterSpacing: '0.18em',
++            }}
++          >
++            {code}
++          </span>
++        </span>
++        <span
++          style={{
++            width: QR_CARD,
++            height: QR_CARD,
++            borderRadius: 16,
++            background: 'var(--fg)',
++            display: 'flex',
++            alignItems: 'center',
++            justifyContent: 'center',
++          }}
++        >
++          <Qr text={url} size={QR_INK} />
++        </span>
++      </button>
++      <div style={{ marginTop: 12, fontSize: 11, lineHeight: 1, color: 'var(--muted)' }}>
++        QR か、4文字のコードで参加
++      </div>
++      {asked && <RoomCodeSheet code={code} onClose={() => setAsked(false)} />}
++    </div>
++  )
++}
+diff --git a/src/useRoom.ts b/src/useRoom.ts
+index 6c12829c..c2402ef6 100644
+--- a/src/useRoom.ts
++++ b/src/useRoom.ts
+@@ -86,11 +86,14 @@ export function useRoom(code: string, token: string | null) {
+     [],
+   )
+ 
+-  // A seat does not take the dealer's authority away: these two go up the same
++  // A seat does not take the dealer's authority away: these go up the same
+   // socket as the table's actions, and the room checks the account, not the
+-  // screen the connection came from.
++  // screen the connection came from. `close` is the one a seat may also send,
++  // and only while the room is waiting for people: a waiting screen with no
++  // board on it has nobody else to ask.
+   const deal = useCallback(() => socket.current?.dealer('deal'), [])
+   const reveal = useCallback(() => socket.current?.dealer('reveal'), [])
++  const close = useCallback(() => socket.current?.dealer('close'), [])
+ 
+   /**
+    * Give the seat up on the way out. A socket that closes keeps the seat for a
+@@ -108,7 +111,7 @@ export function useRoom(code: string, token: string | null) {
+    */
+   const move = useCallback((seat: number | null) => socket.current?.move(seat), [])
+ 
+-  return { state, connection, error, closed, join, act, setAway, move, notice, leave, deal, reveal }
++  return { state, connection, error, closed, join, act, setAway, move, notice, leave, deal, reveal, close }
+ }
+ 
+ /** The widest table a room may be made with, which the chooser also assumes. */
+diff --git a/test/room.test.ts b/test/room.test.ts
+index fc5d977d..bfa4566d 100644
+--- a/test/room.test.ts
++++ b/test/room.test.ts
+@@ -1167,6 +1167,85 @@ test('the dealer closing the table tells every player and ends the room', async
+   expect(await until(again, (m) => m.type === 'room_closed')).toEqual({ type: 'room_closed' })
+ })
+ 
++test('a waiting room is disbanded from a seat, whoever is dealing it', async () => {
++  const host = await register('Host')
++  const code = await newRoom(host.body.token, { smallBlind: 5, bigBlind: 10, seats: 2 })
++  const dealer = await open<DealerWire>(host.body.token, code, 'dealer')
++  await until(dealer, () => true)
++
++  const table: Client[] = []
++  for (const [seat, player] of [await guest(), await guest()].entries()) {
++    const client = await open(player.token, code)
++    await until(client, (m) => m.type === 'state')
++    client.send({ type: 'join', seat })
++    await until(client, (m) => m.state?.seat === seat)
++    table.push(client)
++  }
++
++  // A connection that holds no seat is not at this table, so ending it is not
++  // its to ask — the button is the waiting screen's, and only a seat sees it.
++  const outsider = await open((await guest()).token, code)
++  await until(outsider, (m) => m.type === 'state')
++  outsider.send({ type: 'dealer', action: 'close' })
++  expect(await until(outsider, (m) => m.type === 'error')).toEqual({
++    type: 'error',
++    code: 'not_dealer',
++  })
++
++  // The room waits for people and the seats are the only people at it: the 解散
++  // on that screen is theirs, and it ends the table for everybody — the board
++  // included, which may have gone to sleep without one.
++  const marks = table.map((client) => client.log.length)
++  const dealerMark = dealer.log.length
++  table[0].send({ type: 'dealer', action: 'close' })
++  for (const [index, client] of table.entries()) {
++    expect(await until(client, (m) => m.type === 'room_closed', marks[index])).toEqual({
++      type: 'room_closed',
++    })
++  }
++  expect(await until(dealer, (m) => m.type === 'room_closed', dealerMark)).toEqual({
++    type: 'room_closed',
++  })
++})
++
++test('a hand in progress is not a waiting room, so a seat cannot close it', async () => {
++  const { dealer, table } = await dealerTable(2)
++  await until(dealer, (m) => m.state?.canDeal === true)
++  dealer.send({ type: 'dealer', action: 'deal' })
++  await until(table[0], (m) => m.state?.phase === 'preflop')
++
++  const mark = table[0].log.length
++  table[0].send({ type: 'dealer', action: 'close' })
++  expect(await until(table[0], (m) => m.type === 'error', mark)).toEqual({
++    type: 'error',
++    code: 'not_dealer',
++  })
++})
++
++test('a room left with one player shows that seat the waiting screen', async () => {
++  const { dealer, table } = await dealerTable(2)
++  await until(dealer, (m) => m.state?.canDeal === true)
++  dealer.send({ type: 'dealer', action: 'deal' })
++  await until(table[0], (m) => m.state?.phase === 'preflop')
++
++  // The big blind goes home mid-hand, which settles it with one seat left. There
++  // is nobody to deal to, so the seat that stayed is sent the wait — the screen
++  // with the code and the QR on it — and not a result nothing can follow.
++  const mark = table[0].log.length
++  table[1].send({ type: 'leave' })
++  const back = await until(table[0], (m) => m.state?.phase === 'waiting', mark)
++  expect(back.state?.nextDeal).toBeNull()
++  expect(back.state?.dealer).toBeNull()
++
++  // And the screen it is sent is the wait, whose 解散 the room takes: this is a
++  // room waiting for people, not the settled hand it fell back from.
++  const closed = table[0].log.length
++  table[0].send({ type: 'dealer', action: 'close' })
++  expect(await until(table[0], (m) => m.type === 'room_closed', closed)).toEqual({
++    type: 'room_closed',
++  })
++})
++
+ test('a table one player is left at is not dealt to', async () => {
+   const host = await register('Host')
+   const code = await newRoom(host.body.token, { smallBlind: 5, bigBlind: 10, seats: 3 })
+diff --git a/worker/room.ts b/worker/room.ts
+index 28c313db..45dcd542 100644
+--- a/worker/room.ts
++++ b/worker/room.ts
+@@ -18,6 +18,7 @@ import {
+   startsFirstHand,
+   vacateSeat,
+   viewFor,
++  waitingForPlayers,
+   type ActionType,
+   type ClientState,
+   type DealerState,
+@@ -504,10 +505,10 @@ export class Room extends DurableObject<Env> {
+    * The dealer's moves: deal a hand, open the street the betting closed, or close
+    * the table. The socket's identity is checked against the room's own dealer, so
+    * a player who asks is refused and the game is left alone — except for the
+-   * deals a seat holds: the first hand of a room that has no dealer
+-   * (`startsFirstHand`), and the hand a showdown left standing, which is the
+-   * winning seat's (`nextHandSeat`). There is nobody else to start either, and
+-   * nothing else of the dealer's is a seat's to make.
++   * moves a seat holds: the deals (`startsFirstHand`, `nextHandSeat`), and the one
++   * close a room with nobody dealing it has, which is a seat's while the room is
++   * only waiting for people (`waitingForPlayers`). There is nobody else to start
++   * the first hand, and nobody else to end a table that has no board.
+    *
+    * The room deals and opens for itself, so the moves left to ask for by hand are
+    * the ones it never makes — the first hand of a room, and the one a showdown
+@@ -521,7 +522,12 @@ export class Room extends DurableObject<Env> {
+     const starting = action === 'deal' && startsFirstHand(room.game, player)
+     const advancing =
+       action === 'deal' && player !== null && nextHandSeat(room.game) === player.seat
+-    if (!starting && !advancing && !this.isDealer(attachment.playerId)) {
++    // A waiting room has no dealer behind it to ask when it was made dealerless,
++    // and its seats are the only people at it: the disband button on the waiting
++    // screen is theirs. A hand in progress is not that room, and `deal`/`reveal`
++    // are never a seat's, so the permission is closing and nothing else.
++    const closing = action === 'close' && player !== null && waitingForPlayers(room.game)
++    if (!starting && !advancing && !closing && !this.isDealer(attachment.playerId)) {
+       return this.fail(socket, 'not_dealer')
+     }
+     if (typeof action !== 'string' || !DEALER_ACTIONS.includes(action)) {
