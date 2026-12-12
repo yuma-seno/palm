@@ -1,0 +1,32 @@
+{
+  "messages": [
+    {
+      "role": "user",
+      "content": "Issue #170: ボードのプレイヤー画面埋め込みとルーム作成モード選択の実装（クライアント）\n**Labels:** atomaton/sub-issue, atomaton/launched\n**Sub-issue of:** #142\n\n## 背景\n#142 のクライアント実装。サーバー基盤は済(PR #146)、デザインは designs/142/ でユーザー承認済み(#157)、#141(席の移動UI)もマージ済みなので着手可能。\n\n## 依頼(designs/142/README.md の寸法・状態に従うこと)\n1. **ボードのプレイヤー画面埋め込み**: `src/screens/Table.tsx` のアクション選択ボタン行と `Numbers`(ベット・スタック)の間に、コミュニティカードのボードを表示。既存の `src/ui/Board.tsx`(#165 で共用化済み)を使う。プリフロップは空ボード、フロップ/ターン/リバーで枚数が増える。\n2. **ルーム作成UIのモード選択**: ルーム作成画面に「ディーラー端末を使う / なしでプレイ」の選択を足す。サーバーは `POST /api/rooms` の `mode: 'dealer' | 'dealerless'` を受け付ける(省略は dealer)。dealerless 選択時はディーラー画面への案内を出さない。\n3. **peek 中の表現**: designs/142 の承認案に従う。#141 のフェード方針(120ms、`prefers-reduced-motion` で即時)と整合させる。\n\n## 制約\n- 対局画面は #141 の席チップ・離席ボタンの配置と共存すること。寸法は 390×844(`src/ui/design.ts` の `x()`/`y()`)。\n- ディーラーありモードではボードをディーラー画面に残す(プレイヤー画面の重複表示の要否は designs/142 の承認案どおり)。\n- `src/dev/Gallery.tsx` に dealerless の状態を足す場合、マージ済みの `playing` / `shown` の両フィクスチャを消さないこと。\n\n## 受け入れ基準\n- dealerless ルームで、プレイヤー画面のアクションとベット・スタックの間にボードが出る(フロップ以降)。390×844 でスクロールなしに収まる。\n- ルーム作成時にモードを選択でき、dealerless で部屋を作れる。\n- 既存テスト(38ファイル・326件)が壊れない。typecheck / build も通る。\n\n## クローズ条件\nこのissueのPRが親ブランチ `atomaton/issue-142` にマージされ、マージ後のHEADで上記が観測できたとき。\n\n**Sub-issue of:** #142\n",
+      "atoma_metadata": {
+        "source": "github",
+        "layer": "github-context",
+        "event_type": "issue_opened",
+        "id": "issue-170",
+        "author": "github-actions[bot]",
+        "created_at": "2026-12-12T07:22:11Z"
+      }
+    },
+    {
+      "role": "user",
+      "content": "The people you may call in your closing message: @yuma-seno. @yuma-seno is the one this work belongs to.\n\nA closing message calls at most one thing: one agent, as a line holding nothing but `/name`; or one of those people, as a single `@login`; or nobody, and the machinery tells the person this work belongs to. A mention of one of them is a call — write one only when you are handing the work to them. Two calls, an agent and a person or two of either, are refused: the message is posted with its mentions left as text, nothing in it is started, and the machinery makes the call itself."
+    },
+    {
+      "role": "user",
+      "content": "This run was started by the `atomaton` agent, which is waiting on your result. When you finish, report back to it: end your response with a line holding nothing but `/atomaton`, followed by what you concluded and what it should do next. Do not end with a plain comment and no such line -- the agent that started you would never be told the work is done."
+    }
+  ],
+  "metadata": {
+    "github_context": {
+      "version": 1,
+      "snapshot_hash": "c4177216cbfa5848a115aca5a4d72a63f838ac9749667778d267d4f56e50fbe1",
+      "event_count": 1,
+      "agent": "engineer"
+    }
+  }
+}
