@@ -1,0 +1,1698 @@
+[Skip to content](#start-of-content)
+
+-
+
+-
+
+-
+
+-
+
+-
+
+-
+
+-
+
+-
+
+-
+
+-
+
+-
+-
+-
+-
+-
+-
+-
+
+## Navigation Menu
+
+[Sign in](/login?return_to=https%3A%2F%2Fgithub.com%2Fyuma-seno%2Fpalm%2Fcommit%2Fbe237b285652738b001104230f23efdff7fb23ce)
+
+[Sign in](/login?return_to=https%3A%2F%2Fgithub.com%2Fyuma-seno%2Fpalm%2Fcommit%2Fbe237b285652738b001104230f23efdff7fb23ce)
+
+[Sign up](/signup?ref_cta=Sign+up&ref_loc=header+logged+out&ref_page=%2F%3Cuser-name%3E%2F%3Crepo-name%3E%2Fcommit%2Fshow&source=header-repo&source_repo=yuma-seno%2Fpalm)Appearance settings
+
+ You signed in with another tab or window. Reload to refresh your session.
+ You signed out in another tab or window. Reload to refresh your session.
+ You switched accounts on another tab or window. Reload to refresh your session.
+
+ Dismiss alert
+
+-
+
+-
+
+-
+
+-
+
+-
+
+-
+
+-
+
+-
+
+-
+
+-
+
+-
+
+-
+
+-
+
+-
+
+-
+
+-
+
+-
+
+## Repository navigation
+
+-
+
+# Commit be237b2
+
+[Browse files](/yuma-seno/palm/tree/be237b285652738b001104230f23efdff7fb23ce)Browse the repository at this point in the historyBrowse files
+
+[github-actions[bot]](/yuma-seno/palm/commits?author=github-actions%5Bbot%5D)
+
+authored
+
+Merge pull request [#228](https://github.com/yuma-seno/palm/pull/228) from yuma-seno/atomaton/issue-224
+
+次のハンドを配るボタンを勝った席だけに残す
+
+```
+2 parents [6ac4715](/yuma-seno/palm/commit/6ac4715e0a0fc06895ab6054248c6fff41983e95) + [9ec2cb6](/yuma-seno/palm/commit/9ec2cb6b8e7a92e251afa554a20a902e857c00d6) commit be237b2Copy full SHA for be237b2
+
+```
+
+9 files changed
+
++148-80Lines changed: 148 additions & 80 deletions
+
+## File tree
+
+Expand file treeCollapse file tree
+
+Open diff view settings
+
+Filter options
+
+-
+
+[README.md](#diff-b335630551682c19a781afebcf4d07bf978fb1f8ac04c6bf87428ed5106870f5)
+
+-
+
+game
+
+-
+
+[engine.ts](#diff-0e75e457d74fcbf0f0199fa253dafbb51f79802d711bffd294dde3a771ad5bbf)
+
+-
+
+[view.test.ts](#diff-9b4ea052a33d133dea2da8b11140486321175555862da12fcc50d3fcdcb414e6)
+
+-
+
+src
+
+-
+
+[dealerMove.ts](#diff-d13ec0f360a0f830e883e208ab82e6d1851d4def86718e80ff9dc5792b8187dd)
+
+-
+
+dev
+
+-
+
+[Gallery.tsx](#diff-3c5637ed7af0531d1c4b60486cab32a783cfa34c6c40d4fa73c39e90bacbcfca)
+
+-
+
+screens
+
+-
+
+[Dealer.test.ts](#diff-1a267675ccdc43bfad75e94e10ead1ff92e43d27a33515b2ec38efca87e8f72f)
+
+-
+
+[Dealer.tsx](#diff-d507c7729c6f352b0fafed86847a3299dde8b600822986f1c7666321651b95fc)
+
+-
+
+[Showdown.test.ts](#diff-d9e3dc85d36b30af2a1fdfcb586c5fd3cc229550ea9d655607e1e0e6357ea180)
+
+-
+
+[Showdown.tsx](#diff-ea62a88b3d302680128a9769db685821d0e86f80312239673eaf597d5f135427)
+
+Expand file treeCollapse file tree
+
+Open diff view settings
+
+Collapse file
+
+### [‎README.md‎](#diff-b335630551682c19a781afebcf4d07bf978fb1f8ac04c6bf87428ed5106870f5)
+
+Copy file name to clipboardExpand all lines: README.md
+
++5-5Lines changed: 5 additions & 5 deletions
+
+- Display the source diff
+
+- Display the rich diff
+
+ Large diffs are not rendered by default.
+
+Collapse file
+
+### [‎game/engine.ts‎](#diff-0e75e457d74fcbf0f0199fa253dafbb51f79802d711bffd294dde3a771ad5bbf)
+
+Copy file name to clipboardExpand all lines: game/engine.ts
+
++36-28Lines changed: 36 additions & 28 deletions
+
+Original file line numberDiff line numberDiff line change
+
+`@@ -92,9 +92,9 @@ export interface Pot {
+
+`
+
+`92``92``}
+
+`
+
+`93``93``
+
+`
+
+`94``94``/**
+
+`
+
+`95````- * How a table is run. A dealer's screen makes the two moves that wait for a
+
+`
+
+`96````- * person — dealing a hand, and opening a street — and a dealerless table, which
+
+`
+
+`97````- * is what a phone-only room is, makes them itself.
+
+`
+
+```95``+ * How a table is run. A dealer's screen opens the street that waits for a person
+
+`
+
+```96``+ * and starts the room's first hand; a dealerless table, which is what a
+
+`
+
+```97``+ * phone-only room is, opens its streets itself.
+
+`
+
+`98``98`` *
+
+`
+
+`99``99`` * The mode is the word the table is created with, and it lands in `Game.dealer`:
+
+`
+
+`100``100`` * a dealerless room has no dealer to be, and every branch that would wait for
+
+`
+
+`@@ -108,9 +108,9 @@ export interface Game {
+
+`
+
+`108``108`` /** How many seats this room has. Never more than `MAX_SEATS`. */
+
+`
+
+`109``109`` seats: number
+
+`
+
+`110``110`` /**
+
+`
+
+`111````- * The verified identity that opened the room. It deals each hand and opens
+
+`
+
+`112````- * each street, from its own screen or from a seat it took itself, and the
+
+`
+
+`113````- * button is `button`, not this. Null for a dealerless room, which deals and
+
+`
+
+```111``+ * The verified identity that opened the room. It starts the room's first hand
+
+`
+
+```112``+ * and opens each street, from its own screen or from a seat it took itself, and
+
+`
+
+```113``+ * the button is `button`, not this. Null for a dealerless room, which deals and
+
+`
+
+`114``114`` * opens itself — and for a room nobody created through the API, which has no
+
+`
+
+`115``115`` * dealer for the same reason: nobody was named.
+
+`
+
+`116``116`` */
+
+`
+
+`@@ -120,8 +120,8 @@ export interface Game {
+
+`
+
+`120``120`` /**
+
+`
+
+`121``121`` * The hand that reached `showdown` was decided by comparing hands rather than
+
+`
+
+`122``122`` * by a fold. `settle` is the only writer and `startHand` clears it, so it
+
+`
+
+`123````- * describes the hand just played: a room with a dealer leaves the next hand to
+
+`
+
+`124````- * the button after one of these, and deals it itself after any other.
+
+`
+
+```123``+ * describes the hand just played: the room leaves the next hand to the seat
+
+`
+
+```124``+ * that won this one, and deals it itself after any other.
+
+`
+
+`125``125`` */
+
+`
+
+`126``126`` wentToShowdown: boolean
+
+`
+
+`127``127`` smallBlind: number
+
+`
+
+`@@ -726,21 +726,21 @@ export interface ClientState {
+
+`
+
+`726``726`` */
+
+`
+
+`727``727`` taken: boolean[]
+
+`
+
+`728``728`` /**
+
+`
+
+`729````- * Whether this room is run by a dealer: the table does not deal itself, so the
+
+`
+
+`730````- * next hand starts when that person deals it rather than on a timer. The
+
+`
+
+`731````- * showdown screen counts down to the next hand, which would count down to
+
+`
+
+`732````- * nothing here, so it is told. Who the dealer is stays out of this: the players
+
+`
+
+`733````- * need the fact, not the id.
+
+`
+
+```729``+ * Whether this room is run by a dealer: its first hand is that account's to
+
+`
+
+```730``+ * start, and a room with none draws the board on the phones instead. Who the
+
+`
+
+```731``+ * dealer is stays out of this: the players need the fact, not the id.
+
+`
+
+`734``732`` */
+
+`
+
+`735``733`` hasDealer: boolean
+
+`
+
+`736``734`` /**
+
+`
+
+`737``735`` * The moves this connection may make by hand, or null when it makes none. The
+
+`
+
+`738````- * room's dealer is offered both; in a room with no dealer the first hand — the
+
+`
+
+`739````- * one the room does not deal itself — is offered to every seat, and the deal is
+
+`
+
+`740````- * the only half of them a seat is offered. The dealer may sit down, and the
+
+`
+
+`741````- * screen it plays on then offers what its other screen does. Both flags are
+
+`
+
+`742````- * public facts (whether a hand may be dealt, and whether a street waits to be
+
+`
+
+`743````- * opened), so no seat learns anything the table hides.
+
+`
+
+```736``+ * room's dealer is offered the room's first hand and the street the betting
+
+`
+
+```737``+ * closed; in a room with no dealer the first hand — the one the room does not
+
+`
+
+```738``+ * deal itself — is offered to every seat, and the deal is the only half of them
+
+`
+
+```739``+ * a seat is offered. The hand a showdown leaves standing is the winning seat's
+
+`
+
+```740``+ * (`nextHandSeat`), and only there: the dealer's account is a player at the
+
+`
+
+```741``+ * result like everybody else. Both flags are public facts (whether a hand may
+
+`
+
+```742``+ * be dealt, and whether a street waits to be opened), so no seat learns
+
+`
+
+```743``+ * anything the table hides.
+
+`
+
+`744``744`` */
+
+`
+
+`745``745`` dealer: { canDeal: boolean; canReveal: boolean } | null
+
+`
+
+`746``746`` holeCards: Card[]
+
+`
+
+`@@ -831,10 +831,10 @@ export interface ClientState {
+
+`
+
+`831``831`` /**
+
+`
+
+`832``832`` * The room's own wait to the next hand: `since` is the change it is measured
+
+`
+
+`833``833`` * from and `at` the moment the room deals, both wall clock. Null when the next
+
+`
+
+`834````- * hand is a person's to start — a dealer's, or the seat that won the showdown —
+
+`
+
+`835````- * because a bar counting down to a hand nobody has promised is a promise the
+
+`
+
+`836````- * room does not keep. The showdown screen draws it, and its end is the very
+
+`
+
+`837````- * alarm the room deals on.
+
+`
+
+```834``+ * hand is a person's to start — the seat that won the showdown — because a bar
+
+`
+
+```835``+ * counting down to a hand nobody has promised is a promise the room does not
+
+`
+
+```836``+ * keep. The showdown screen draws it, and its end is the very alarm the room
+
+`
+
+```837``+ * deals on.
+
+`
+
+`838``838`` */
+
+`
+
+`839``839`` nextDeal: NextDeal | null
+
+`
+
+`840``840``}
+
+`
+
+`@@ -870,8 +870,13 @@ export function viewFor(
+
+`
+
+`870``870`` // first hand (`startsFirstHand`) and the hand a showdown left standing
+
+`
+
+`871``871`` // (`nextHandSeat`) — and about nothing else.
+
+`
+
+`872``872`` const dealing = player !== null && game.dealer !== null && player.playerId === game.dealer
+
+`
+
+```873``+ // The first hand is a seat's — the dealer's account, or any seat of a room
+
+`
+
+```874``+ // with none — and so is the hand a showdown leaves standing. Between hands the
+
+`
+
+```875``+ // dealer's account holds no deal: the result screen offers that one to the seat
+
+`
+
+```876``+ // that won it, and to nobody else.
+
+`
+
+`873``877`` const starting = startsFirstHand(game, player)
+
+`
+
+`874``878`` const advancing = player !== null && nextHandSeat(game) === player.seat
+
+`
+
+```879``+ const mayDeal = starting || advancing || (dealing && game.hand === 0)
+
+`
+
+`875``880`` return {
+
+`
+
+`876``881`` roomId: game.roomId,
+
+`
+
+`877``882`` // A showdown nobody can be dealt after is not a screen: the room is waiting
+
+`
+
+`@@ -884,7 +889,7 @@ export function viewFor(
+
+`
+
+`884``889`` hasDealer: game.dealer !== null,
+
+`
+
+`885``890`` dealer:
+
+`
+
+`886``891`` dealing || starting || advancing
+
+`
+
+`887````- ? { canDeal: canDeal(game), canReveal: dealing && game.awaitingReveal }
+
+`
+
+```892``+ ? { canDeal: mayDeal && canDeal(game), canReveal: dealing && game.awaitingReveal }
+
+`
+
+`888``893`` : null,
+
+`
+
+`889``894`` holeCards: player === null ? [] : [...player.hole],
+
+`
+
+`890``895`` community: [...game.community],
+
+`
+
+`@@ -957,12 +962,15 @@ export interface DealerState {
+
+`
+
+`957``962`` pots: Pot[]
+
+`
+
+`958``963`` smallBlind: number
+
+`
+
+`959``964`` bigBlind: number
+
+`
+
+`960````- /** Whether there is a hand to deal: what the dealer's "deal" is offered on. */
+
+`
+
+```965``+ /**
+
+`
+
+```966``+ * Whether a hand may be dealt: what the board's 配る — the waiting screen's,
+
+`
+
+```967``+ * before the room's first hand — is offered on. No other deal is the board's.
+
+`
+
+```968``+ */
+
+`
+
+`961``969`` canDeal: boolean
+
+`
+
+`962``970`` /**
+
+`
+
+`963````- * The hand on the table was decided by comparing hands. Every hand after a
+
+`
+
+`964````- * showdown is the dealer's to deal by hand, and every other one is dealt again
+
+`
+
+`965````- * by the room itself — beside the room's first, which nobody deals for it.
+
+`
+
+```971``+ * The hand on the table was decided by comparing hands. The room leaves that
+
+`
+
+```972``+ * one standing for the winning seat (`nextHandSeat`) rather than dealing over
+
+`
+
+```973``+ * it, and deals a hand a fold settled itself.
+
+`
+
+`966``974`` */
+
+`
+
+`967``975`` wentToShowdown: boolean
+
+`
+
+`968``976`` players: DealerSeat[]
+
+`
+
+`
+
+`
+
+Collapse file
+
+### [‎game/view.test.ts‎](#diff-9b4ea052a33d133dea2da8b11140486321175555862da12fcc50d3fcdcb414e6)
+
+Copy file name to clipboardExpand all lines: game/view.test.ts
+
++32-7Lines changed: 32 additions & 7 deletions
+
+Original file line numberDiff line numberDiff line change
+
+`@@ -304,16 +304,21 @@ describe('the state a client is sent', () => {
+
+`
+
+`304``304``})
+
+`
+
+`305``305``
+
+`
+
+`306``306``describe('the showdown a client is sent', () => {
+
+`
+
+`307````- /** Two players, the cards forced: seat 0 flushes and seat 1 holds a pair. */
+
+`
+
+`308````- function toShowdown(): Game {
+
+`
+
+`309````- let game = startHand(table([0, 1]), lowRandom)
+
+`
+
+```307``+ /**
+
+`
+
+```308``+ * Two players with the cards forced: one seat flushes the board, the other
+
+`
+
+```309``+ * holds a pair. A room with a dealer opens each street by hand, so `byHand`
+
+`
+
+```310``+ * makes the dealer's move between the streets the room runs itself.
+
+`
+
+```311``+ */
+
+`
+
+```312``+ function toShowdown(base: Game = table([0, 1]), winner = 0, byHand = false): Game {
+
+`
+
+```313``+ let game = startHand(base, lowRandom)
+
+`
+
+`310``314`` // Popped from the end: 2h 9h Qh, then 3c, then 4d.
+
+`
+
+`311``315`` game.deck = parseCards('4d 3c Qh 9h 2h')
+
+`
+
+`312````- playerAt(game, 0)!.hole = parseCards('Ah Kh')
+
+`
+
+`313````- playerAt(game, 1)!.hole = parseCards('As Ad')
+
+`
+
+```316``+ playerAt(game, winner)!.hole = parseCards('Ah Kh')
+
+`
+
+```317``+ playerAt(game, 1 - winner)!.hole = parseCards('As Ad')
+
+`
+
+`314``318`` game = play(game, 0, { action: 'call' })
+
+`
+
+`315``319`` game = play(game, 1, { action: 'check' })
+
+`
+
+`316``320`` for (let street = 0; street < 3; street += 1) {
+
+`
+
+```321``+ if (byHand) game = reveal(game)
+
+`
+
+`317``322`` game = play(game, 1, { action: 'check' })
+
+`
+
+`318``323`` game = play(game, 0, { action: 'check' })
+
+`
+
+`319``324`` }
+
+`
+
+`@@ -346,6 +351,26 @@ describe('the showdown a client is sent', () => {
+
+`
+
+`346``351`` expect(viewFor(game, null).dealer).toBeNull()
+
+`
+
+`347``352`` })
+
+`
+
+`348``353``
+
+`
+
+```354``+ it('keeps the deal off the seat holding the room’s dealer', () => {
+
+`
+
+```355``+ // The dealer's account is seated, and the other seat flushes it. The hand is
+
+`
+
+```356``+ // the winning seat's to deal, so the account's own phone is offered nothing:
+
+`
+
+```357``+ // the result screen carries one deal button, and it is on the winner's.
+
+`
+
+```358``+ const game = toShowdown(dealerSeated(), 1, true)
+
+`
+
+```359``+ expect(game.phase).toBe('showdown')
+
+`
+
+```360``+ expect(viewFor(game, 0).dealer).toEqual({ canDeal: false, canReveal: false })
+
+`
+
+```361``+ expect(viewFor(game, 1).dealer).toEqual({ canDeal: true, canReveal: false })
+
+`
+
+```362``+ })
+
+`
+
+```363``+
+
+`
+
+```364``+ it('offers nothing to deal on a hand a fold settled, even to the dealer', () => {
+
+`
+
+```365``+ // A fold settles the hand into the room's own wait: it deals the next one in
+
+`
+
+```366``+ // five seconds, so no seat — the dealer's account included — is offered the
+
+`
+
+```367``+ // press the room is already making.
+
+`
+
+```368``+ const folded = play(startHand(dealerSeated(), lowRandom), 0, { action: 'fold' })
+
+`
+
+```369``+ expect(folded.wentToShowdown).toBe(false)
+
+`
+
+```370``+ expect(viewFor(folded, 0).dealer).toEqual({ canDeal: false, canReveal: false })
+
+`
+
+```371``+ expect(viewFor(folded, 1).dealer).toBeNull()
+
+`
+
+```372``+ })
+
+`
+
+```373``+
+
+`
+
+`349``374`` it('has no hand to name when everyone else folded', () => {
+
+`
+
+`350``375`` let game = startHand(table([0, 1]), lowRandom)
+
+`
+
+`351``376`` game = play(game, 0, { action: 'fold' })
+
+`
+
+`@@ -493,8 +518,8 @@ describe('the state the dealer is sent', () => {
+
+`
+
+`493``518`` expect(view.phase).toBe('showdown')
+
+`
+
+`494``519`` expect(view.community).toEqual(parseCards('2c 7d 9s 3h 4c'))
+
+`
+
+`495``520`` expect(view.players.map((player) => player.handName)).toEqual(['ワンペア', 'ワンペア'])
+
+`
+
+`496````- // Both hands were read, which is the showdown the dealer deals the next hand
+
+`
+
+`497````- // after rather than the one the room deals itself.
+
+`
+
+```521``+ // Both hands were read, so this is the showdown the room leaves standing for
+
+`
+
+```522``+ // the seat that won it rather than one it deals over itself.
+
+`
+
+`498``523`` expect(view.wentToShowdown).toBe(true)
+
+`
+
+`499``524`` expect(view.pots.map((pot) => pot.amount)).toEqual([2 * 2000])
+
+`
+
+`500``525`` expect(view.pots.flatMap((pot) => pot.winners)).toEqual([1])
+
+`
+
+`
+
+`
+
+Collapse file
+
+### [‎src/dealerMove.ts‎](#diff-d13ec0f360a0f830e883e208ab82e6d1851d4def86718e80ff9dc5792b8187dd)
+
+Copy file name to clipboardExpand all lines: src/dealerMove.ts
+
++12-10Lines changed: 12 additions & 10 deletions
+
+Original file line numberDiff line numberDiff line change
+
+`@@ -1,14 +1,15 @@
+
+`
+
+`1``1``/**
+
+`
+
+`2``2`` * The dealer's two moves, and the words the screens offer them with.
+
+`
+
+`3``3`` *
+
+`
+
+`4````- * One vocabulary for three places: the board (`screens/Dealer.tsx`), the phones
+
+`
+
+`5````- * that may make them (`screens/SeatWait`, `Showdown` and `Table`), and the wire
+
+`
+
+`6````- * (`room.ts` sends the same two names). They have to agree — it is the same hand
+
+`
+
+`7````- * being dealt from a smaller screen — so the choice of move and its label are
+
+`
+
+`8````- * made here rather than in each of them. The screens ask this of whatever moves
+
+`
+
+`9````- * the connection holds, which is the dealer's on the board and on its own phone,
+
+`
+
+`10````- * a seat's first deal in a room with no dealer, and the deal of the hand a
+
+`
+
+`11````- * showdown left standing, which belongs to the seat that won it.
+
+`
+
+```4``+ * One vocabulary for the screens that offer them and the wire (`room.ts` sends
+
+`
+
+```5``+ * the same two names). They have to agree — it is the same hand being dealt from
+
+`
+
+```6``+ * a smaller screen — so the choice of move and its label are made here rather
+
+`
+
+```7``+ * than in each of them. The phones ask this of whatever moves the connection
+
+`
+
+```8``+ * holds: the dealer's own seat, which opens a street and starts the room's first
+
+`
+
+```9``+ * hand, a seat's first deal in a room with no dealer, and the deal of the hand a
+
+`
+
+```10``+ * showdown left standing, which belongs to the seat that won it. The board
+
+`
+
+```11``+ * (`screens/Dealer.tsx`) always asks with `canDeal: false`: it opens the street,
+
+`
+
+```12``+ * and deals nothing.
+
+`
+
+`12``13`` */
+
+`
+
+`13``14``import type { Phase } from './game'
+
+`
+
+`14``15``import type { DealerAction } from './room'
+
+`
+
+`@@ -24,8 +25,9 @@ export interface DealerMove {
+
+`
+
+`24``25`` * What the dealer may do next, or null when there is nothing to do. `may` is
+
+`
+
+`25``26`` * either the player's own `dealer` field (`ClientState.dealer`, non-null for the
+
+`
+
+`26``27`` * seats that may make these moves: the room's dealer, and any seat of a room with
+
+`
+
+`27````- * no dealer until its first hand is dealt) or the board's `canDeal`/`awaitingReveal`,
+
+`
+
+`28````- * which say the same two things.
+
+`
+
+```28``+ * no dealer until its first hand is dealt) or the board's `awaitingReveal`, which
+
+`
+
+```29``+ * says the same about the street it opens. The board never deals a hand: the one
+
+`
+
+```30``+ * a showdown leaves standing is the winning seat's, pressed on the result screen.
+
+`
+
+`29``31`` *
+
+`
+
+`30``32`` * Opening a closed street comes before dealing the next hand: the hand in front
+
+`
+
+`31``33`` * of the table is not over until it has been played out.
+
+`
+
+`
+
+`
+
+Collapse file
+
+### [‎src/dev/Gallery.tsx‎](#diff-3c5637ed7af0531d1c4b60486cab32a783cfa34c6c40d4fa73c39e90bacbcfca)
+
+Copy file name to clipboardExpand all lines: src/dev/Gallery.tsx
+
++4-3Lines changed: 4 additions & 3 deletions
+
+Original file line numberDiff line numberDiff line change
+
+`@@ -550,12 +550,13 @@ const screens: Record<string, ReactNode> = {
+
+`
+
+`550``550`` '09d': (
+
+`
+
+`551``551`` <Showdown {...dealerMoves} state={{ ...shown, hasDealer: true, dealer: null }} />
+
+`
+
+`552``552`` ),
+
+`
+
+`553````- // 09e is the same showdown on the dealer's own phone: the line hands the deal
+
+`
+
+`554````- // to the player holding it, and the deal button is under the result.
+
+`
+
+```553``+ // 09e is the same showdown on the dealer's own phone: the deal is the winning
+
+`
+
+```554``+ // seat's even for the seat holding the room's account, so this phone is told
+
+`
+
+```555``+ // whose press the table waits on and is offered nothing to press.
+
+`
+
+`555``556`` '09e': (
+
+`
+
+`556``557`` <Showdown
+
+`
+
+`557``558`` {...dealerMoves}
+
+`
+
+`558````- state={{ ...shown, hasDealer: true, dealer: { canDeal: true, canReveal: false } }}
+
+`
+
+```559``+ state={{ ...shown, hasDealer: true, dealer: { canDeal: false, canReveal: false } }}
+
+`
+
+`559``560`` />
+
+`
+
+`560``561`` ),
+
+`
+
+`561``562`` '11': <AfterGame busy={false} error={null} onContinue={noop} onLater={noop} />,
+
+`
+
+`
+
+`
+
+Collapse file
+
+### [‎src/screens/Dealer.test.ts‎](#diff-1a267675ccdc43bfad75e94e10ead1ff92e43d27a33515b2ec38efca87e8f72f)
+
+Copy file name to clipboardExpand all lines: src/screens/Dealer.test.ts
+
++24Lines changed: 24 additions & 0 deletions
+
+Original file line numberDiff line numberDiff line change
+
+`@@ -82,6 +82,30 @@ describe('the dealer’s board', () => {
+
+`
+
+`82``82`` })
+
+`
+
+`83``83``})
+
+`
+
+`84``84``
+
+`
+
+```85``+/**
+
+`
+
+```86``+ * The board's move: the street the betting closed is the one the room would
+
+`
+
+```87``+ * otherwise wait on, and this screen presses it for the table. The hand a
+
+`
+
+```88``+ * showdown leaves standing is not its move — that deal belongs to the seat that
+
+`
+
+```89``+ * won the hand, and the result screen is where it is pressed.
+
+`
+
+```90``+ */
+
+`
+
+```91``+describe('the move the board offers', () => {
+
+`
+
+```92``+ it('opens the street the betting closed', () => {
+
+`
+
+```93``+ expect(render(state)).toContain('場を開く')
+
+`
+
+```94``+ })
+
+`
+
+```95``+
+
+`
+
+```96``+ it('never deals a hand, the one a showdown left standing included', () => {
+
+`
+
+```97``+ const markup = render({
+
+`
+
+```98``+ ...state,
+
+`
+
+```99``+ phase: 'showdown' as const,
+
+`
+
+```100``+ awaitingReveal: false,
+
+`
+
+```101``+ canDeal: true,
+
+`
+
+```102``+ wentToShowdown: true,
+
+`
+
+```103``+ })
+
+`
+
+```104``+ expect(markup).not.toContain('次のハンドを配る')
+
+`
+
+```105``+ expect(markup).not.toContain('場を開く')
+
+`
+
+```106``+ })
+
+`
+
+```107``+})
+
+`
+
+```108``+
+
+`
+
+`85``109``/**
+
+`
+
+`86``110`` * The board has 844×390 of design px to itself, and the row of five shares it
+
+`
+
+`87``111`` * with the pot above and the move pill below. The cards fill the band between
+
+`
+
+`
+
+`
+
+Collapse file
+
+### [‎src/screens/Dealer.tsx‎](#diff-d507c7729c6f352b0fafed86847a3299dde8b600822986f1c7666321651b95fc)
+
+Copy file name to clipboardExpand all lines: src/screens/Dealer.tsx
+
++7-9Lines changed: 7 additions & 9 deletions
+
+Original file line numberDiff line numberDiff line change
+
+`@@ -102,17 +102,15 @@ export function Dealer({
+
+`
+
+`102``102`` const pot = useCountUp(state === null ? 0 : state.pot)
+
+`
+
+`103``103`` const url = `${window.location.origin}${path.room(roomId)}`
+
+`
+
+`104``104`` const trouble = connection === 'lost' ? '接続しています' : error
+
+`
+
+`105````- // The room deals and opens a street on its own timer too, so the board offers
+
+`
+
+`106````- // the moves it would otherwise take: the hand a showdown decided (the room
+
+`
+
+`107````- // leaves that one standing) and a street the room is about to open. The words
+
+`
+
+`108````- // come from `dealerMove`, so the board and the dealer's own phone agree.
+
+`
+
+```105``+ // The board offers the one move the room would otherwise wait on: a street the
+
+`
+
+```106``+ // betting closed. The hand a showdown left standing is the winning seat's to
+
+`
+
+```107``+ // deal — the result screen is where that deal is pressed — so the board never
+
+`
+
+```108``+ // offers it, whoever is watching. The words come from `dealerMove`, so the
+
+`
+
+```109``+ // board and the phones agree.
+
+`
+
+`109``110`` const move =
+
+`
+
+`110``111`` state === null
+
+`
+
+`111``112`` ? null
+
+`
+
+`112````- : dealerMove(
+
+`
+
+`113````- { canDeal: state.canDeal && state.wentToShowdown, canReveal: state.awaitingReveal },
+
+`
+
+`114````- state.phase,
+
+`
+
+`115````- )
+
+`
+
+```113``+ : dealerMove({ canDeal: false, canReveal: state.awaitingReveal }, state.phase)
+
+`
+
+`116``114``
+
+`
+
+`117``115`` return (
+
+`
+
+`118``116`` <div className="screen glass gesture" style={boardStyle(board, frame.turned)}>
+
+`
+
+`@@ -269,7 +267,7 @@ export function Dealer({
+
+`
+
+`269``267`` {move !== null && (
+
+`
+
+`270``268`` <Pill
+
+`
+
+`271``269`` primary
+
+`
+
+`272````- onPress={move.move === 'deal' ? onDeal : onReveal}
+
+`
+
+```270``+ onPress={onReveal}
+
+`
+
+`273``271`` style={{
+
+`
+
+`274``272`` left: '50%',
+
+`
+
+`275``273`` right: 'auto',
+
+`
+
+`
+
+`
+
+Collapse file
+
+### [‎src/screens/Showdown.test.ts‎](#diff-d9e3dc85d36b30af2a1fdfcb586c5fd3cc229550ea9d655607e1e0e6357ea180)
+
+Copy file name to clipboardExpand all lines: src/screens/Showdown.test.ts
+
++19-8Lines changed: 19 additions & 8 deletions
+
+Original file line numberDiff line numberDiff line change
+
+`@@ -219,19 +219,18 @@ describe('the wait to the next hand the room deals', () => {
+
+`
+
+`219``219`` expect(fill(render(ended))).toBeNull()
+
+`
+
+`220``220`` })
+
+`
+
+`221``221``
+
+`
+
+`222````- it('gives the band to the button when this seat may deal first', () => {
+
+`
+
+```222``+ it('draws the bar for the dealer’s own seat on a hand the room deals', () => {
+
+`
+
+`223``223`` // A room with a dealer, on a hand a fold settled: the room deals that one
+
+`
+
+`224````- // itself in five seconds, and the dealer's own phone may start it before
+
+`
+
+`225````- // then. The bar is drawn in the button's band, so the button is what the
+
+`
+
+`226````- // screen says — the bar would cross it and count down a second answer.
+
+`
+
+```224``+ // itself in five seconds, and the dealer's phone is not offered a press that
+
+`
+
+```225``+ // would start it first. The bar is what the screen says.
+
+`
+
+`227``226`` const markup = render({
+
+`
+
+`228``227`` ...counting,
+
+`
+
+`229``228`` hasDealer: true,
+
+`
+
+`230````- dealer: { canDeal: true, canReveal: false },
+
+`
+
+```229``+ dealer: { canDeal: false, canReveal: false },
+
+`
+
+`231``230`` })
+
+`
+
+`232````- expect(markup).toContain('次のハンドを配る')
+
+`
+
+`233````- expect(markup).toContain('あなたが次のハンドを配ります')
+
+`
+
+`234````- expect(fill(markup)).toBeNull()
+
+`
+
+```231``+ expect(markup).not.toContain('次のハンドを配る')
+
+`
+
+```232``+ expect(markup).toContain('まもなく次の手')
+
+`
+
+```233``+ expect(fill(markup)).toBe('100%')
+
+`
+
+`235``234`` })
+
+`
+
+`236``235``
+
+`
+
+`237``236`` it('draws the bar for a seat with no button to press', () => {
+
+`
+
+`@@ -256,4 +255,16 @@ describe('the hand a showdown leaves standing', () => {
+
+`
+
+`256``255`` expect(markup).toContain('勝った人が次のハンドを配ります')
+
+`
+
+`257``256`` expect(markup).not.toContain('次のハンドを配る')
+
+`
+
+`258``257`` })
+
+`
+
+```258``+
+
+`
+
+```259``+ it('tells the seat holding the room’s dealer that the winner deals', () => {
+
+`
+
+```260``+ // The dealer's account is a player at the result: the deal belongs to the
+
+`
+
+```261``+ // winning seat, so the dealer's phone names whose press the table waits on.
+
+`
+
+```262``+ const markup = render({
+
+`
+
+```263``+ ...ended,
+
+`
+
+```264``+ hasDealer: true,
+
+`
+
+```265``+ dealer: { canDeal: false, canReveal: false },
+
+`
+
+```266``+ })
+
+`
+
+```267``+ expect(markup).toContain('勝った人が次のハンドを配ります')
+
+`
+
+```268``+ expect(markup).not.toContain('次のハンドを配る')
+
+`
+
+```269``+ })
+
+`
+
+`259``270``})
+
+`
+
+## 0 commit comments
+
+Comments
+
+0 (0)
+
+ You can’t perform that action at this time.
