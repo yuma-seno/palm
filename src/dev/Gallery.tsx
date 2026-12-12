@@ -1,4 +1,4 @@
-import { useEffect, type ReactNode } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
 import { AfterGame } from '../screens/AfterGame'
 import { Create } from '../screens/Create'
 import { Home } from '../screens/Home'
@@ -20,10 +20,11 @@ import type { PlayerStats } from '../../game/stats'
  *
  * 07 is the hand lifted: the pair turned over, the odds panel in the room that
  * opens beside it, and the felt above dimmed. `07s` is 07 on a river that made a
- * straight flush, which is the longest row the odds panel has to draw. 08 is the
- * raise sheet, opened by its own prop (`raise`), so the gallery shows it
- * without the sheet having to be swiped open. `06n` is 06 with nothing to call,
- * which is the only state where the action row offers a check.
+ * straight flush, which is the longest row the odds panel has to draw. 08 and 08n
+ * are the sheet the row's third button opens, on a street with a bet to raise and
+ * on one with nothing bet yet — opened by its own prop (`raise`), so the gallery
+ * shows it without the sheet having to be swiped open. `06n` is 06 with nothing
+ * to call, which is the only state where the action row offers a check.
  *
  * 04a is the seat chooser, before anybody has sat down; 04 is the wait after it,
  * with the ring's own seat marked. 05a is the seat that has stepped away: the
@@ -247,6 +248,33 @@ const none: PlayerStats = {
   aggression: { numerator: 0, denominator: 0 },
   won: { numerator: 0, denominator: 0 },
 }
+
+/**
+ * Dev only: a screen whose state changes under it, so a motion can be watched
+ * without a room to play it in (issue #226). The steps are the snapshots the
+ * room would send — a street opening, a call going in — one every `every` ms,
+ * looping, because the thing being looked at is the change and not the state.
+ *
+ * The steps have to keep their type: a `Dealer` at index 2 is the same component
+ * instance as the `Dealer` at index 1, so its board sees the cards arrive rather
+ * than being mounted with them already out (which is the one case that does not
+ * animate: a screen opened mid-street draws its cards where they lie).
+ */
+function Playing({ steps, every }: { steps: ReactNode[]; every: number }) {
+  const [step, setStep] = useState(0)
+  useEffect(() => {
+    const timer = window.setInterval(() => setStep((at) => (at + 1) % steps.length), every)
+    return () => window.clearInterval(timer)
+  }, [steps.length, every])
+  return steps[step] ?? null
+}
+
+/** The flop the dealer's board opens on, so the frames below share one street. */
+const flop = [
+  { rank: 12, suit: 's' as const },
+  { rank: 9, suit: 'h' as const },
+  { rank: 3, suit: 'h' as const },
+]
 
 const screens: Record<string, ReactNode> = {
   '01': <Home busy={false} error={null} onContinue={noop} onJoin={noop} />,
@@ -487,9 +515,19 @@ const screens: Record<string, ReactNode> = {
       {...dealerMoves}
     />
   ),
-  // 08 is the raise sheet: the one drag the design keeps, at the reference the
-  // thumb starts on.
+  // 08 is the raise sheet with something to call: the one drag the design keeps,
+  // at the reference the thumb starts on, three times the size being raised.
   '08': <Table state={{ ...idle, isTurn: true }} raise onAction={noop} {...dealerMoves} />,
+  // 08n is the same sheet on a street nobody has bet yet: the track counts the
+  // pot instead of the size, and the button confirms a bet (issue 235).
+  '08n': (
+    <Table
+      state={{ ...idle, isTurn: true, bet: 0, currentBet: 0, callAmount: 0, minBet: 10 }}
+      raise
+      onAction={noop}
+      {...dealerMoves}
+    />
+  ),
   // 09 is the winner's screen of a hand the showdown decided: the next hand is
   // this seat's to start, so the deal is under the result and no bar runs — the
   // room leaves the hand standing rather than dealing over it.
@@ -536,6 +574,69 @@ const screens: Record<string, ReactNode> = {
       onDeal={noop}
       onReveal={noop}
       onLeave={noop}
+    />
+  ),
+  // 配る / 場を開く with the cards actually arriving (issue #226): the dealer's
+  // board is given the flop, then the turn, then the river, and each street is
+  // laid one card at a time and turned over in order. The pot counts up with the
+  // chips that went into it.
+  'dealer-play': (
+    <Playing
+      every={2000}
+      steps={[
+        <Dealer
+          code="7QF2"
+          state={{ ...board, phase: 'preflop', community: [], pot: 300, awaitingReveal: true }}
+          connection="open"
+          error={null}
+          onDeal={noop}
+          onReveal={noop}
+          onLeave={noop}
+        />,
+        <Dealer
+          code="7QF2"
+          state={{ ...board, phase: 'flop', community: [...flop], pot: 1200 }}
+          connection="open"
+          error={null}
+          onDeal={noop}
+          onReveal={noop}
+          onLeave={noop}
+        />,
+        <Dealer
+          code="7QF2"
+          state={{ ...board, phase: 'turn', community: [...flop, { rank: 14, suit: 'c' }], pot: 2400 }}
+          connection="open"
+          error={null}
+          onDeal={noop}
+          onReveal={noop}
+          onLeave={noop}
+        />,
+        <Dealer
+          code="7QF2"
+          state={{ ...board, phase: 'river', community: [...flop, { rank: 14, suit: 'c' }, { rank: 7, suit: 'd' }], pot: 3600 }}
+          connection="open"
+          error={null}
+          onDeal={noop}
+          onReveal={noop}
+          onLeave={noop}
+        />,
+      ]}
+    />
+  ),
+  // 06 counting up (issue #226): a raise goes in, so the bet travels from the big
+  // blind to 130 and the stack comes down by the same 125 — one press, both
+  // numbers the same movement. The step back is the next hand's blind.
+  'table-count': (
+    <Playing
+      every={2000}
+      steps={[
+        <Table state={{ ...playing, isTurn: true }} onAction={noop} {...dealerMoves} />,
+        <Table
+          state={{ ...playing, isTurn: false, bet: 130, stack: 1125, pot: 875 }}
+          onAction={noop}
+          {...dealerMoves}
+        />,
+      ]}
     />
   ),
   'dealer-wait': (

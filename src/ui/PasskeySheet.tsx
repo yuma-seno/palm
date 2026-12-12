@@ -81,7 +81,8 @@ export function PasskeySheet({
         }}
       >
         {/* The handle, and over it the strip the thumb catches it by: the bar is
-            4px, and a 4px target is not one. */}
+            4px, and a 4px target is not one. The bar answers nothing itself, so
+            the whole strip is the same target. */}
         <div {...handle} />
         <div
           style={{
@@ -91,6 +92,7 @@ export function PasskeySheet({
             borderRadius: 2,
             background: 'var(--fg)',
             opacity: 0.16,
+            pointerEvents: 'none',
           }}
         />
         <div style={{ marginTop: 38, fontSize: 22, fontWeight: 600, lineHeight: 1.32 }}>

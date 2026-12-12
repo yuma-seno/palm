@@ -594,7 +594,8 @@ function InfoSheet({
         }}
       >
         {/* The handle, and over it the strip the thumb catches it by: the bar is
-            4px, and a 4px target is not one. */}
+            4px, and a 4px target is not one. The bar answers nothing itself, so
+            the whole strip is the same target. */}
         <div {...handle} />
         <div
           style={{
@@ -604,6 +605,7 @@ function InfoSheet({
             background: 'var(--fg)',
             opacity: 0.16,
             margin: '0 auto',
+            pointerEvents: 'none',
           }}
         />
         <div
