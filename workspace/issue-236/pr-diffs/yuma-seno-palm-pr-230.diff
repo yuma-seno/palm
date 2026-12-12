@@ -1,0 +1,2500 @@
+diff --git a/src/App.tsx b/src/App.tsx
+index 288ae4b8..5eda27d7 100644
+--- a/src/App.tsx
++++ b/src/App.tsx
+@@ -22,11 +22,25 @@ import { Showdown } from './screens/Showdown'
+ import { Stats } from './screens/Stats'
+ import { Table } from './screens/Table'
+ import { LeaveConfirm } from './ui/LeaveConfirm'
++import { Stage } from './ui/Stage'
+ import { LiveEdge } from './ui/LiveEdge'
+ import { SEATS, type Action, type RoomMode } from './game'
+ import type { DealerAction } from './dealerMove'
+ 
++/**
++ * The glass, and the frame the app is drawn in on it (ui/Stage.tsx): every screen
++ * is a box of the design's own shape, turned when the glass is landscape, so the
++ * picture is the same picture however the phone is held.
++ */
+ export default function App() {
++  return (
++    <Stage>
++      <Screens />
++    </Stage>
++  )
++}
++
++function Screens() {
+   const route = useRoute()
+   const [session, setSession] = useState<Session | null>(loadSession)
+ 
+diff --git a/src/app.css b/src/app.css
+index f629a5b7..69f8a12c 100644
+--- a/src/app.css
++++ b/src/app.css
+@@ -101,29 +101,53 @@ button {
+   -webkit-touch-callout: none;
+ }
+ 
+-/* The notch and the status bar are the top of the glass, not the top of the
+-   screen: one inset here puts every screen under them, and the same room comes
++/* The glass, and the frame every screen is drawn in (ui/frame.ts, ui/Stage.tsx).
++   The notch and the status bar are the top of the glass, not the top of the
++   frame: one inset here puts every screen under them, and the same room comes
+    off the height so nothing is pushed off the bottom. `env()` is 0 where there
+-   is no notch, and then this is the box it was.
++   is no notch, and then this is the box it was (designs/144).
+ 
+-   `y()` is a share of this box, so on a notched phone every screen draws itself
+-   into the shorter one: the picture keeps its shape and shrinks with the inset
+-   (designs/144). */
++   The frame is a box of the design's own 390 x 844 — turned when the glass is
++   landscape, so the glass's longer side is its height — sized in px by `Stage`
++   from what the stage measures and pinned to the middle of it. A screen is drawn
++   in that box and nowhere else, which is what keeps the picture the picture at
++   every size and in either orientation. */
++.stage {
++  position: fixed;
++  inset: 0;
++  padding-top: var(--safe-top);
++  overflow: hidden;
++}
++
++/* What is left of the glass under the notch: the frame is centred in this, so on
++   a notched phone the picture shrinks into the shorter box (designs/144). */
++.fit {
++  position: relative;
++  width: 100%;
++  height: 100%;
++}
++
++.frame {
++  position: absolute;
++  left: 50%;
++  top: 50%;
++  transform-origin: center;
++}
++
++/* One screen, filling the frame: `x()`, `y()` and `u()` are all measured from
++   this box, so its size is the design's, not the glass's. */
+ .screen {
+   position: relative;
+   width: 100%;
+-  height: calc(100dvh - var(--safe-top));
+-  margin-top: var(--safe-top);
++  height: 100%;
+   overflow: hidden;
+   isolation: isolate;
+ }
+ 
+-/* The dealer's board is measured against the glass, not against a screen with a
+-   bar across its top: `boardBox()` takes the viewport's two sides and a turned
+-   board is fixed to the glass, so an inset would move it off the middle it
+-   turns about. This screen is the whole viewport and keeps the box it had. */
++/* The dealer's board is fixed to the frame and turned inside it (see `boardStyle`
++   in screens/Dealer.tsx), so it keeps the whole box it is given. */
+ .glass {
+-  height: 100dvh;
++  height: 100%;
+   margin-top: 0;
+ }
+ 
+diff --git a/src/dealerBoard.test.ts b/src/dealerBoard.test.ts
+index eb5d9b62..b5746541 100644
+--- a/src/dealerBoard.test.ts
++++ b/src/dealerBoard.test.ts
+@@ -11,8 +11,20 @@ describe('boardBox', () => {
+     expect(boardBox(844, 390)).toEqual({ turned: false, width: 844, height: 390 })
+   })
+ 
+-  it('has no long edge to turn on a square screen', () => {
+-    expect(boardBox(500, 500)).toEqual({ turned: false, width: 500, height: 500 })
++  it('gives a square screen a board of the design’s own shape, not a square one', () => {
++    // 500 across holds 500 / 2.164 of the board's 390 side; the felt above and
++    // below is what keeps a card's width and its height the same design px.
++    expect(boardBox(500, 500)).toEqual({ turned: false, width: 500, height: 500 * (390 / 844) })
++  })
++
++  it('keeps the design’s shape in a box squarer than it, so a card and its slot agree', () => {
++    // A 331-wide frame — a landscape glass less its notch — would otherwise give
++    // the board 844 x 331: the slots 152 apart and the cards 118.8 wide, with the
++    // cards standing into the pill under them.
++    const box = boardBox(331, 844)
++    expect(box.width / box.height).toBeCloseTo(844 / 390)
++    expect(box.width).toBeCloseTo(331 * (844 / 390))
++    expect(box.height).toBeCloseTo(331)
+   })
+ })
+ 
+diff --git a/src/dealerBoard.ts b/src/dealerBoard.ts
+index 78f81839..adfbb36f 100644
+--- a/src/dealerBoard.ts
++++ b/src/dealerBoard.ts
+@@ -4,9 +4,9 @@ import type { Card } from './game'
+ /**
+  * The dealer's board lies landscape, while the phone in the dealer's hand is
+  * usually upright. Rather than ask for the phone to be turned, the board is
+- * turned into the screen: it is drawn in a box with the viewport's two sides
+- * swapped, and that box is centred and rotated a quarter turn, so the board lies
+- * landscape on a phone that was never turned.
++ * turned into the screen: it is drawn in a landscape box, and that box is
++ * centred and rotated a quarter turn, so the board lies landscape on a phone that
++ * was never turned.
+  *
+  * Swapping the sides rather than rotating the screen is what keeps the board's
+  * own layout untouched — every position on it is a share of its box, and the box
+@@ -14,9 +14,30 @@ import type { Card } from './game'
+  */
+ export type BoardBox = { turned: boolean; width: number; height: number }
+ 
+-/** The box to draw the board in, and whether it has to be turned to lie in it. */
++/** The box the design draws the board in (designs/111). */
++export const BOARD_W = 844
++export const BOARD_H = 390
++
++/**
++ * The box to draw the board in, and whether it has to be turned to lie in it:
++ * the largest box of the design's own 844 x 390 that fits in what it is given.
++ *
++ * A box that does not keep that shape puts the board's two axes on two scales.
++ * Its positions are shares of the box, so x and y each stretch to fill their own
++ * side — but a card's width comes from x and its height from its own 1.44, so on
++ * a box squarer than the design the cards stand taller than the row's band and
++ * into the pill under them, and on a wider one they leave the design's 12
++ * between them for a gap of 33. Keeping the design's shape costs a band of felt
++ * at two edges, the same price the frame pays on a glass that is not the
++ * design's own (ui/frame.ts).
++ */
+ export function boardBox(width: number, height: number): BoardBox {
+-  return width < height ? { turned: true, width: height, height: width } : { turned: false, width, height }
++  const turned = width < height
++  // The side the board's 844 lies along, and the side its 390 has to fit across.
++  const along = turned ? height : width
++  const across = turned ? width : height
++  const wide = Math.min(along, across * (BOARD_W / BOARD_H))
++  return { turned, width: wide, height: wide * (BOARD_H / BOARD_W) }
+ }
+ 
+ /**
+diff --git a/src/dev/Gallery.tsx b/src/dev/Gallery.tsx
+index 7b85ffc9..23970b8e 100644
+--- a/src/dev/Gallery.tsx
++++ b/src/dev/Gallery.tsx
+@@ -11,6 +11,7 @@ import { Stats } from '../screens/Stats'
+ import { Table } from '../screens/Table'
+ import { Dealer } from '../screens/Dealer'
+ import { RoomCodeSheet } from '../ui/RoomCodeSheet'
++import { Stage } from '../ui/Stage'
+ import type { DealerState, TableState } from '../game'
+ import type { PlayerStats } from '../../game/stats'
+ 
+@@ -573,5 +574,8 @@ export function Gallery() {
+     style.setProperty('--safe-bottom', '34px')
+   }, [])
+ 
+-  return screens[wanted] ?? screens['01']
++  // The frame the app draws every screen in (ui/Stage.tsx): the gallery is a
++  // screen on a glass like any other, and a screen outside the frame has no
++  // `--u` for its sizes to be multiples of.
++  return <Stage>{screens[wanted] ?? screens['01']}</Stage>
+ }
+diff --git a/src/screens/Dealer.test.ts b/src/screens/Dealer.test.ts
+index 51ade24d..f28f8802 100644
+--- a/src/screens/Dealer.test.ts
++++ b/src/screens/Dealer.test.ts
+@@ -1,8 +1,11 @@
+ import { createElement } from 'react'
+ import { renderToStaticMarkup } from 'react-dom/server'
+-import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
++import { describe, expect, it } from 'vitest'
+ import { BOARD_X, CARD_GAP, CARD_W, CARD_Y, Dealer } from './Dealer'
+-import { CARD_RATIO } from '../dealerBoard'
++import { BOARD_W, CARD_RATIO, boardBox } from '../dealerBoard'
++import { FrameContext } from '../ui/Stage'
++import { DESIGN_FRAME, appFrame, frameUnit } from '../ui/frame'
++import type { Frame } from '../ui/frame'
+ import type { DealerState } from '../game'
+ 
+ /**
+@@ -35,33 +38,27 @@ const state: DealerState = {
+ 
+ const noop = () => undefined
+ 
+-const render = (dealer: DealerState | null) =>
++/** The screen as it is drawn in a frame: the box `Stage` would have given it. */
++const render = (dealer: DealerState | null, frame: Frame = DESIGN_FRAME) =>
+   renderToStaticMarkup(
+-    createElement(Dealer, {
+-      code: '7QF2',
+-      state: dealer,
+-      connection: 'open',
+-      error: null,
+-      onDeal: noop,
+-      onReveal: noop,
+-      onLeave: noop,
+-    }),
++    createElement(
++      FrameContext.Provider,
++      { value: frame },
++      createElement(Dealer, {
++        code: '7QF2',
++        state: dealer,
++        connection: 'open',
++        error: null,
++        onDeal: noop,
++        onReveal: noop,
++        onLeave: noop,
++      }),
++    ),
+   )
+ 
+-// The board's box is measured from the viewport, and a screen drawn on the
+-// server has none: these are the two numbers a phone lying on the table has.
+-const landscape = {
+-  innerWidth: 844,
+-  innerHeight: 390,
+-  location: { origin: 'https://palm.test' },
+-  addEventListener: noop,
+-  removeEventListener: noop,
+-}
+-// …and the two a phone held upright has, its board turned into them.
+-const upright = { ...landscape, innerWidth: 390, innerHeight: 844 }
+-
+-beforeAll(() => vi.stubGlobal('window', landscape))
+-afterAll(() => vi.unstubAllGlobals())
++// A screen drawn on the server has no window to read a board out of: the address
++// the QR carries is the one thing it needs.
++Object.assign(globalThis, { window: { location: { origin: 'https://palm.test' } } })
+ 
+ /**
+  * The dealer's board is the row a player's phone draws — five slots, the cards
+@@ -71,6 +68,7 @@ afterAll(() => vi.unstubAllGlobals())
+ describe('the dealer’s board', () => {
+   it('draws the five slots, with the cards out and the rest dashed', () => {
+     const markup = render(state)
++    expect(markup).toContain('border:1px dashed')
+     expect(markup.match(/<svg width="140"/g)).toHaveLength(4)
+     expect(markup.match(/border:1px dashed/g)).toHaveLength(1)
+   })
+@@ -102,57 +100,129 @@ describe('the room the cards have', () => {
+     expect(CARD_Y + CARD_W * CARD_RATIO).toBeLessThan(390 - 6 - 44)
+     expect(CARD_Y).toBeGreaterThanOrEqual(56 + 58)
+   })
++
++  it('draws a card and its slot in the same design px, on any frame', () => {
++    // The board's box keeps the design's 844 x 390, so the frame's unit is the
++    // board's own design px: a card is CARD_W of them wide and its slot is placed
++    // CARD_W + CARD_GAP from the last in the same measure. A box stretched to the
++    // frame would put the two on different scales — 152 apart with cards 118.8
++    // wide on a 331x844 frame, gaps of 33 where the design has 12.
++    const small = appFrame(320, 568)
++    const box = boardBox(small.width, small.height)
++    expect(box.width / BOARD_W).toBeCloseTo(frameUnit(small))
++    expect(render(state, small)).toContain(`<svg width="${CARD_W * frameUnit(small)}"`)
++  })
+ })
+ 
+ /**
+- * Upright, the board lies landscape in a box with the viewport's two sides
+- * swapped, and that box is pinned to the glass. The glass is the whole viewport
+- * and not a screen with the notch's inset at its top (`.glass` in app.css), so
+- * the middle the board turns about is the middle of the phone. The browser is
+- * where the shift would show; what is pinned here is what it is given.
++ * The board lies landscape in the glass whatever the glass is. The frame this
++ * screen is drawn in is a phone held upright — turned on a glass that is
++ * landscape — so the board's own quarter turn is the other way there, and the
++ * two add up to none.
+  */
+ describe('the box the board lies in', () => {
+-  it('is pinned to the glass when the phone is upright', () => {
+-    vi.stubGlobal('window', upright)
+-    try {
+-      const markup = render(state)
+-      const root = markup.slice(0, markup.indexOf('>') + 1)
+-      expect(root).toMatch(/class="[^"]*\bglass\b/)
+-      expect(root).toContain('position:fixed')
+-      expect(root).toContain('width:844px')
+-      expect(root).toContain('height:390px')
+-    } finally {
+-      vi.stubGlobal('window', landscape)
+-    }
++  it('is the frame’s two sides swapped, pinned and turned, on an upright glass', () => {
++    const markup = render(state, appFrame(390, 844))
++    const root = markup.slice(0, markup.indexOf('>') + 1)
++    expect(root).toMatch(/class="[^"]*\bglass\b/)
++    expect(root).toContain('position:fixed')
++    expect(root).toContain('width:844px')
++    expect(root).toContain('height:390px')
++    expect(root).toContain('rotate(90deg)')
++  })
++
++  it('turns the other way when the frame is already turned', () => {
++    // 844x390 is the frame of a phone held sideways: the board's quarter turn
++    // goes back the way it came and the cards lie upright in the glass.
++    const markup = render(state, appFrame(844, 390))
++    const root = markup.slice(0, markup.indexOf('>') + 1)
++    expect(root).toContain('width:844px')
++    expect(root).toContain('height:390px')
++    expect(root).toContain('rotate(-90deg)')
+   })
+ })
+ 
+ /**
+  * The card the code is drawn on is the code plus a fixed band round it — 150
+- * round 参加コード's 122, 56 round the 44 in the hand's corner — rather than a
+- * share of the board, which comes out narrower than the 122 on a small phone and
+- * wider than the design's band on a large screen.
++ * round 参加コード's 122, 56 round the 44 in the hand's corner — in design px of
++ * the board rather than as a share of it, which comes out narrower than the 122
++ * on a small phone and wider than the design's band on a large screen. Both the
++ * card and the code on it are drawn at the frame's scale, so the band round the
++ * code is the band whatever size the screen is.
+  */
+ describe('the card the code is drawn on', () => {
+-  const waitAt = (width: number, height: number) => {
+-    vi.stubGlobal('window', { ...landscape, innerWidth: width, innerHeight: height })
+-    try {
+-      return render(null)
+-    } finally {
+-      vi.stubGlobal('window', landscape)
+-    }
+-  }
++  const waiting: DealerState = { ...state, phase: 'waiting', hand: 0, community: [], canDeal: true, players: [] }
+ 
+-  it('keeps the code inside it on a phone too small for the design’s box', () => {
+-    // Upright, and turned into a box 667 wide where the design drew 844.
+-    expect(waitAt(375, 667)).toContain('width:150px;height:150px')
++  it('keeps the code inside a card of the design’s band', () => {
++    // 122 of code and 14 a side of card: the card is drawn round the code rather
++    // than from a share of the board (the QR itself is a picture and needs a
++    // browser to draw it, so what is asserted here is the card it goes on).
++    const markup = render(null)
++    expect(markup).toContain('width:150px;height:150px')
++    expect(122 + 14 * 2).toBe(150)
+   })
+ 
+-  it('adds no more than that band on a screen larger than the design’s box', () => {
+-    expect(waitAt(1280, 720)).toContain('width:150px;height:150px')
++  it('scales the card and the code on it together, on any frame', () => {
++    // The smallest glass the screen has to hold: 320x568 is squarer than the
++    // design, so its frame gives up width (see `appFrame`) and every design px
++    // of it is worth 0.67 of the glass's.
++    const unit = frameUnit(appFrame(320, 568))
++    const qrCard = 122 + 14 * 2
++    const markup = render(waiting, appFrame(320, 568))
++    expect(markup).toContain(`width:${qrCard * unit}px;height:${qrCard * unit}px`)
++    // The card is smaller than the design's, and the code on it is smaller by
++    // the same fraction: 122 design px of it are what the card holds.
++    expect(qrCard * unit).toBeLessThan(qrCard)
++    expect((122 * unit) / (qrCard * unit)).toBeCloseTo(122 / qrCard)
+   })
+ 
+   it('leaves the hand’s corner card the same band round its code', () => {
++    // 44 of code and 6 a side: the same rule at the corner's size.
+     expect(render(state)).toContain('width:56px;height:56px')
++    expect(44 + 6 * 2).toBe(56)
++  })
++})
++
++/**
++ * Nothing on this screen is a fixed px: every size is a multiple of the frame's
++ * own design px (`u()` in ui/design.ts), so the picture is the same picture at
++ * every size and in either orientation. A px left in would be a part that does
++ * not move when the rest of the screen does.
++ */
++/**
++ * A length the screen sets in CSS px rather than as a multiple of the frame's
++ * design px. A font size is only the one that is easiest to notice: a gap, a
++ * padding and a line box are lengths too, and a line box left at 28 sits its word
++ * low in a box that has shrunk.
++ *
++ * Widths and heights are left out: the two that are px by construction are the
++ * box the board lies in, which is the frame's own two sides, and the slot of an
++ * empty one, which is the measured card — the card's own size is asserted above,
++ * and the QR plate's own in `SeatWait.test.ts`.
++ */
++const FIXED_PX = /(?:font-size|line-height|gap|padding|margin|letter-spacing)[a-z-]*:[^;"]*\dpx/
++
++describe('the sizes on the dealer’s screen', () => {
++  it('are all multiples of one design px of the frame', () => {
++    // Nothing on the screen is a length in px — not a word, not a card, not a gap.
++    // The card faces draw their rank in the units of their own viewBox, which is
++    // the card's size, not the screen's; a border is a hairline and stays one; and
++    // the box the board is drawn in is the frame's own two sides, which is px in
++    // the frame's own measure (`the box the board lies in` above).
++    for (const markup of [render(state), render(null)]) {
++      expect(markup).not.toMatch(FIXED_PX)
++    }
++    // The code the room is joined by on the waiting screen, and the pot on the
++    // board: the two numbers this screen is read for, both a multiple of it.
++    const waiting = render(null)
++    expect(waiting).toContain('font-size:calc(var(--u) * 64)')
++    expect(waiting).toContain('font-size:calc(var(--u) * 9.5)')
++    expect(render(state)).toContain('font-size:calc(var(--u) * 58)')
++  })
++
++  it('draws the move pill and the QR card at that same scale', () => {
++    const markup = render(state)
++    expect(markup).toContain('height:calc(var(--u) * 44)')
++    expect(markup).toContain('border-radius:calc(var(--u) * 22)')
+   })
+ })
+diff --git a/src/screens/Dealer.tsx b/src/screens/Dealer.tsx
+index f12d1b46..902d2753 100644
+--- a/src/screens/Dealer.tsx
++++ b/src/screens/Dealer.tsx
+@@ -1,6 +1,5 @@
+-import { useEffect, useState } from 'react'
+ import type { CSSProperties } from 'react'
+-import { boardBox, type BoardBox } from '../dealerBoard'
++import { BOARD_H, BOARD_W, boardBox, type BoardBox } from '../dealerBoard'
+ import { dealerMove } from '../dealerMove'
+ import { enterFullscreenOnce } from '../fullscreenOnce'
+ import { formatAmount, type DealerState } from '../game'
+@@ -9,6 +8,8 @@ import { Board } from '../ui/Board'
+ import { LeaveConfirm } from '../ui/LeaveConfirm'
+ import { Pill } from '../ui/Pill'
+ import { Qr } from '../ui/Qr'
++import { useFrame, useUnit } from '../ui/Stage'
++import { u } from '../ui/design'
+ import type { Connection } from '../room'
+ 
+ /**
+@@ -22,14 +23,16 @@ import type { Connection } from '../room'
+  * the first hand and the hand itself are two states of one screen: the code and
+  * the QR while the seats fill, the board once they have.
+  *
+- * The board is landscape even in an upright hand: it is turned on the spot there
+- * (see `boardBox`) rather than the phone being asked to turn. Every position
+- * below is a share of that box, so the board lies the same either way.
++ * The board is landscape whatever the glass is: the frame this screen is drawn in
++ * is a phone held upright (ui/frame.ts), so the board is turned on the spot
++ * inside it (see `boardStyle`) rather than the phone being asked to turn. Every
++ * position below is a share of that box and every size is a multiple of a design
++ * px of it, so the board lies the same at every size.
+  */
+ 
+-/** The box the design draws the board in. */
+-const DW = 844
+-const DH = 390
++/** The box the design draws the board in (`dealerBoard`). */
++const DW = BOARD_W
++const DH = BOARD_H
+ 
+ const bx = (px: number) => `calc(100% / ${DW} * ${px})`
+ const by = (px: number) => `calc(100% / ${DH} * ${px})`
+@@ -53,11 +56,12 @@ export const BOARD_X = DW / 2 - (5 * CARD_W + 4 * CARD_GAP) / 2
+  * twice over — 14 a side round 参加コード's, 6 round the corner's. `qrCard`
+  * rather than `card`, because the cards this screen deals are the other kind.
+  *
+- * The card and the code on it are the design's pixels rather than a share of the
+- * board, like the code this screen prints at 64 and the button under it. A card
+- * taken from that share goes wrong both ways: narrower than the code it carries,
+- * the code hangs out of the card, and wider, the band round the code grows with
+- * it.
++ * The card and the code on it are design px of the board, like the code this
++ * screen prints at 64 and the button under it: they scale with the board (`u`,
++ * and the frame's own unit for the QR's drawing) rather than being a share of
++ * it. A card taken from a share goes wrong both ways: narrower than the code it
++ * carries, the code hangs out of the card, and wider, the band round the code
++ * grows with it.
+  */
+ const qrCard = (code: number, band: number) => code + band * 2
+ const WAIT_CODE = 122
+@@ -66,8 +70,8 @@ const CORNER_CODE = 44
+ const CORNER_BAND = 6
+ 
+ /** The corner the way out sits in, per state. */
+-const CORNER: CSSProperties = { left: 'auto', right: 4, bottom: 0 }
+-const TOP_CORNER: CSSProperties = { left: 'auto', right: 4, top: 0, bottom: 'auto' }
++const CORNER: CSSProperties = { left: 'auto', right: u(4), bottom: 0 }
++const TOP_CORNER: CSSProperties = { left: 'auto', right: u(4), top: 0, bottom: 'auto' }
+ 
+ export function Dealer({
+   code,
+@@ -87,7 +91,9 @@ export function Dealer({
+   onReveal: () => void
+   onLeave: () => void
+ }) {
+-  const board = useBoard()
++  const frame = useFrame()
++  const unit = useUnit()
++  const board = boardBox(frame.width, frame.height)
+   const waiting = state === null || state.phase === 'waiting'
+   const roomId = state?.roomId ?? code
+   // The engine's figure, the same one a player is sent: the seats carry bets,
+@@ -110,7 +116,7 @@ export function Dealer({
+   return (
+     <div
+       className="screen glass gesture"
+-      style={boardStyle(board)}
++      style={boardStyle(board, frame.turned)}
+       onPointerDown={enterFullscreenOnce}
+     >
+       {waiting ? (
+@@ -120,7 +126,7 @@ export function Dealer({
+               position: 'absolute',
+               left: bx(120),
+               top: by(70),
+-              fontSize: 9.5,
++              fontSize: u(9.5),
+               fontWeight: 600,
+               lineHeight: 1,
+               letterSpacing: '0.2em',
+@@ -135,7 +141,7 @@ export function Dealer({
+               position: 'absolute',
+               left: bx(118),
+               top: by(110),
+-              fontSize: 64,
++              fontSize: u(64),
+               lineHeight: 1,
+               letterSpacing: '0.18em',
+             }}
+@@ -147,7 +153,7 @@ export function Dealer({
+               position: 'absolute',
+               left: bx(120),
+               top: by(196),
+-              fontSize: 11,
++              fontSize: u(11),
+               lineHeight: 1,
+               color: 'var(--muted)',
+             }}
+@@ -159,25 +165,25 @@ export function Dealer({
+               position: 'absolute',
+               left: bx(574),
+               top: by(112),
+-              width: qrCard(WAIT_CODE, WAIT_BAND),
+-              height: qrCard(WAIT_CODE, WAIT_BAND),
+-              borderRadius: 18,
++              width: qrCard(WAIT_CODE, WAIT_BAND) * unit,
++              height: qrCard(WAIT_CODE, WAIT_BAND) * unit,
++              borderRadius: u(18),
+               background: 'var(--fg)',
+               display: 'flex',
+               alignItems: 'center',
+               justifyContent: 'center',
+             }}
+           >
+-            <Qr text={url} size={WAIT_CODE} />
++            <Qr text={url} size={WAIT_CODE * unit} />
+           </div>
+           <Pill
+             primary
+             quiet={state === null || !state.canDeal}
+             disabled={state === null || !state.canDeal}
+             onPress={onDeal}
+-            style={{ left: bx(120), right: 'auto', top: by(246), width: bx(200), height: 50 }}
++            style={{ left: bx(120), right: 'auto', top: by(246), width: bx(200), height: u(50) }}
+           >
+-            <span style={{ fontSize: 15, fontWeight: 600 }}>配る</span>
++            <span style={{ fontSize: u(15), fontWeight: 600 }}>配る</span>
+           </Pill>
+           <LeaveConfirm closing onLeave={onLeave} style={TOP_CORNER} />
+         </>
+@@ -188,7 +194,7 @@ export function Dealer({
+               position: 'absolute',
+               left: bx(24),
+               top: by(36),
+-              fontSize: 12,
++              fontSize: u(12),
+               fontWeight: 600,
+               lineHeight: 1,
+               letterSpacing: '0.18em',
+@@ -201,16 +207,16 @@ export function Dealer({
+               position: 'absolute',
+               left: bx(756),
+               top: by(24),
+-              width: qrCard(CORNER_CODE, CORNER_BAND),
+-              height: qrCard(CORNER_CODE, CORNER_BAND),
+-              borderRadius: 7,
++              width: qrCard(CORNER_CODE, CORNER_BAND) * unit,
++              height: qrCard(CORNER_CODE, CORNER_BAND) * unit,
++              borderRadius: u(7),
+               background: 'var(--fg)',
+               display: 'flex',
+               alignItems: 'center',
+               justifyContent: 'center',
+             }}
+           >
+-            <Qr text={url} size={CORNER_CODE} />
++            <Qr text={url} size={CORNER_CODE * unit} />
+           </div>
+ 
+           {/* The pot is at the top of the box rather than a third of the way
+@@ -222,7 +228,7 @@ export function Dealer({
+               left: '50%',
+               top: by(40),
+               transform: 'translateX(-50%)',
+-              fontSize: 10,
++              fontSize: u(10),
+               fontWeight: 600,
+               lineHeight: 1,
+               letterSpacing: '0.18em',
+@@ -238,7 +244,7 @@ export function Dealer({
+               left: '50%',
+               top: by(56),
+               transform: 'translateX(-50%)',
+-              fontSize: 58,
++              fontSize: u(58),
+               lineHeight: 1,
+               color: 'var(--acc)',
+             }}
+@@ -248,12 +254,15 @@ export function Dealer({
+ 
+           {/* The same board row a player's phone draws, in this screen's own
+               measure: a share of the box it lies in rather than of a phone held
+-              upright. Nothing stands out of the row here: the room tells this
+-              screen the board and no cards (`DealerState`), so there is no hand
+-              on this screen for a card of the board to be part of. */}
++              upright. The box keeps the design's 844 x 390 (`boardBox`), so the
++              frame's unit is the board's own design px and a card is the same
++              width as the slot it is placed in. Nothing stands out of the row
++              here: the room tells this screen the board and no cards
++              (`DealerState`), so there is no hand on this screen for a card of the
++              board to be part of. */}
+           <Board
+             cards={state.community}
+-            width={CARD_W}
++            width={CARD_W * unit}
+             top={by(CARD_Y)}
+             place={(index) => bx(BOARD_X + index * (CARD_W + CARD_GAP))}
+           />
+@@ -265,16 +274,16 @@ export function Dealer({
+               style={{
+                 left: '50%',
+                 right: 'auto',
+-                width: 240,
+-                marginLeft: -120,
+-                height: 44,
+-                borderRadius: 22,
++                width: u(240),
++                marginLeft: u(-120),
++                height: u(44),
++                borderRadius: u(22),
+                 // Clear of the board: the cards end at 330 in the design's box,
+                 // and a pill sitting on them hides the river.
+-                bottom: 6,
++                bottom: u(6),
+               }}
+             >
+-              <span style={{ fontSize: 15, fontWeight: 600 }}>{move.label}</span>
++              <span style={{ fontSize: u(15), fontWeight: 600 }}>{move.label}</span>
+             </Pill>
+           )}
+           <LeaveConfirm closing onLeave={onLeave} style={CORNER} />
+@@ -287,7 +296,7 @@ export function Dealer({
+             position: 'absolute',
+             left: bx(24),
+             bottom: by(18),
+-            fontSize: 11,
++            fontSize: u(11),
+             lineHeight: 1,
+             color: 'var(--fg-50)',
+           }}
+@@ -300,16 +309,18 @@ export function Dealer({
+ }
+ 
+ /**
+- * Where the board is drawn. A phone lying sideways already is the screen. An
+- * upright one gets a box with the viewport's two sides swapped, turned a quarter
+- * turn about its middle: the board lies landscape without the phone being asked
+- * to turn. Pinned to the viewport rather than to the screen, so the middle it
+- * turns about is the middle of the glass.
++ * Where the board is drawn: a box with the frame's two sides swapped, turned a
++ * quarter turn about its middle, so the board lies landscape in the glass rather
++ * than the phone being asked to turn. Pinned to the frame rather than to the
++ * screen, so the middle it turns about is the middle of the glass — and because
++ * the frame itself is turned when the glass is landscape (ui/frame.ts), the
++ * board's turn is the other way there: the two quarter turns add up to none, and
++ * the board lies landscape in the glass either way.
+  *
+  * Hit testing follows a transform, so the buttons and the way out stay under the
+  * finger where they are drawn.
+  */
+-function boardStyle(board: BoardBox): CSSProperties | undefined {
++function boardStyle(board: BoardBox, turned: boolean): CSSProperties | undefined {
+   if (!board.turned) return undefined
+   return {
+     position: 'fixed',
+@@ -317,25 +328,6 @@ function boardStyle(board: BoardBox): CSSProperties | undefined {
+     top: '50%',
+     width: board.width,
+     height: board.height,
+-    transform: 'translate(-50%,-50%) rotate(90deg)',
++    transform: `translate(-50%,-50%) rotate(${turned ? -90 : 90}deg)`,
+   }
+ }
+-
+-/**
+- * The board's box, followed as the screen changes under it: the phone is turned,
+- * a bar slides away, and the board has to lie the way the glass does now rather
+- * than the way it did when the screen opened.
+- */
+-function useBoard(): BoardBox {
+-  const [board, setBoard] = useState(() => boardBox(window.innerWidth, window.innerHeight))
+-  useEffect(() => {
+-    const update = () => setBoard(boardBox(window.innerWidth, window.innerHeight))
+-    window.addEventListener('resize', update)
+-    window.addEventListener('orientationchange', update)
+-    return () => {
+-      window.removeEventListener('resize', update)
+-      window.removeEventListener('orientationchange', update)
+-    }
+-  }, [])
+-  return board
+-}
+diff --git a/src/screens/SeatWait.test.ts b/src/screens/SeatWait.test.ts
+index 549fbf33..6174a247 100644
+--- a/src/screens/SeatWait.test.ts
++++ b/src/screens/SeatWait.test.ts
+@@ -2,6 +2,9 @@ import { createElement } from 'react'
+ import { renderToStaticMarkup } from 'react-dom/server'
+ import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
+ import { SeatWait } from './SeatWait'
++import { FrameContext } from '../ui/Stage'
++import { appFrame, frameUnit } from '../ui/frame'
++import type { Frame } from '../ui/frame'
+ import type { TableState } from '../game'
+ 
+ /**
+@@ -45,18 +48,22 @@ const waiting: TableState = {
+   nextDeal: null,
+ }
+ 
+-const html = (state: TableState, sheet = false) =>
++const html = (state: TableState, sheet = false, frame?: Frame) =>
+   renderToStaticMarkup(
+-    createElement(SeatWait, {
+-      state,
+-      onMove: () => undefined,
+-      onDealerMove: () => undefined,
+-      onLeave: () => undefined,
+-      onClose: () => undefined,
+-      onAway: () => undefined,
+-      onRevive: () => undefined,
+-      sheet,
+-    }),
++    createElement(
++      FrameContext.Provider,
++      { value: frame ?? appFrame(390, 844) },
++      createElement(SeatWait, {
++        state,
++        onMove: () => undefined,
++        onDealerMove: () => undefined,
++        onLeave: () => undefined,
++        onClose: () => undefined,
++        onAway: () => undefined,
++        onRevive: () => undefined,
++        sheet,
++      }),
++    ),
+   )
+ 
+ // The invite card is a room's address, and a markup render has no browser to take
+@@ -180,3 +187,29 @@ describe('waiting for the deal', () => {
+     expect(markup).toContain('退出する')
+   })
+ })
++
++/**
++ * The invite is the screen's reason to be looked at, and it is a plate with a
++ * code's ink on it: both are design px of the frame like the code beside them, so
++ * a camera reads the same band round the ink at any size. A plate left in glass px
++ * grows against its neighbours on a frame smaller than the design — at 320 x 568
++ * it would take 43% of the frame where the design puts it at 29%.
++ */
++describe('the plate the invite’s QR is drawn on', () => {
++  /** 88 of ink and 12 a side of margin, from `RoomInvite`. */
++  const INK = 88
++  const CARD = INK + 12 * 2
++
++  it('is the design’s band at the design’s own frame', () => {
++    const markup = html(waiting)
++    expect(markup).toContain(`width:${CARD}px;height:${CARD}px`)
++    expect(markup).toContain(`gap:calc(var(--u) * 20)`)
++  })
++
++  it('shrinks with the frame, ink and margin together', () => {
++    const unit = frameUnit(appFrame(320, 568))
++    const markup = html(waiting, false, appFrame(320, 568))
++    expect(markup).toContain(`width:${CARD * unit}px;height:${CARD * unit}px`)
++    expect(INK * unit).toBeLessThan(INK)
++  })
++})
+diff --git a/src/screens/SeatWait.tsx b/src/screens/SeatWait.tsx
+index f9811b01..6448db9e 100644
+--- a/src/screens/SeatWait.tsx
++++ b/src/screens/SeatWait.tsx
+@@ -5,7 +5,7 @@ import { LeaveConfirm } from '../ui/LeaveConfirm'
+ import { LiveEdge } from '../ui/LiveEdge'
+ import { Pill } from '../ui/Pill'
+ import { RoomInvite } from '../ui/RoomInvite'
+-import { x, y } from '../ui/design'
++import { u, x, y } from '../ui/design'
+ import { dealerMove, type DealerAction } from '../dealerMove'
+ import { MIN_PLAYERS, type TableState } from '../game'
+ 
+@@ -90,7 +90,7 @@ export function SeatWait({
+           display: 'flex',
+           justifyContent: 'space-between',
+           alignItems: 'baseline',
+-          fontSize: 13,
++          fontSize: u(13),
+           color: 'var(--muted)',
+         }}
+       >
+@@ -116,11 +116,11 @@ export function SeatWait({
+       <div
+         style={{
+           position: 'absolute',
+-          left: 0,
+-          right: 0,
++          left: u(0),
++          right: u(0),
+           top: y(556),
+           textAlign: 'center',
+-          fontSize: 17,
++          fontSize: u(17),
+         }}
+       >
+         {seated === null ? '' : `${seated + 1}番に着席しました`}
+@@ -134,11 +134,11 @@ export function SeatWait({
+       <div
+         style={{
+           position: 'absolute',
+-          left: 0,
+-          right: 0,
++          left: u(0),
++          right: u(0),
+           top: y(590),
+           textAlign: 'center',
+-          fontSize: 13,
++          fontSize: u(13),
+           color: 'var(--fg-64)',
+         }}
+       >
+@@ -150,8 +150,8 @@ export function SeatWait({
+             type="button"
+             onClick={() => onAway(false)}
+             style={{
+-              padding: '6px 24px',
+-              fontSize: 13,
++              padding: `${u(6)} ${u(24)}`,
++              fontSize: u(13),
+               lineHeight: 1,
+               letterSpacing: '0.08em',
+               color: 'var(--fg)',
+@@ -174,11 +174,11 @@ export function SeatWait({
+       <div
+         style={{
+           position: 'absolute',
+-          left: 0,
+-          right: 0,
++          left: u(0),
++          right: u(0),
+           top: y(624),
+           textAlign: 'center',
+-          fontSize: 12,
++          fontSize: u(12),
+           color: 'var(--muted)',
+         }}
+       >
+diff --git a/src/screens/Showdown.test.ts b/src/screens/Showdown.test.ts
+index 8ab09f37..4fa391a7 100644
+--- a/src/screens/Showdown.test.ts
++++ b/src/screens/Showdown.test.ts
+@@ -122,7 +122,7 @@ const read: TableState = {
+ /** The same board, and a hand a fold settled: no 役 was read on it. */
+ const folded: TableState = { ...read, handName: null, wentToShowdown: false }
+ 
+-const LIFT = 'translateY(-8px)'
++const LIFT = 'translateY(calc(var(--u) * -8))'
+ 
+ /** How many board cards the screen draws standing out of the row. */
+ const lifted = (markup: string) => markup.split(LIFT).length - 1
+diff --git a/src/screens/Table.test.ts b/src/screens/Table.test.ts
+index 9140313b..6290283b 100644
+--- a/src/screens/Table.test.ts
++++ b/src/screens/Table.test.ts
+@@ -96,7 +96,7 @@ describe('the hand being dealt on the table', () => {
+     const markup = html(dealt)
+     expect(times(markup, 'animation-name:deal')).toBe(2)
+     expect(times(markup, 'animation-duration:120ms')).toBe(2)
+-    expect(times(markup, '--deal-from:calc(100dvh / 844 * -286)')).toBe(2)
++    expect(times(markup, '--deal-from:calc(var(--u) * -286)')).toBe(2)
+     expect(times(markup, 'animation-delay:240ms')).toBe(1)
+     expect(times(markup, 'animation-delay:300ms')).toBe(1)
+   })
+@@ -127,8 +127,8 @@ describe('the seat button', () => {
+     const chip = tagFor(html(dealt), 'aria-label="4番から席を移動"')
+     expect(chip).toContain('right:calc(100% / 390 * 24)')
+     expect(chip).toContain('top:calc(100% / 844 * 33)')
+-    expect(chip).toContain('height:30px')
+-    expect(chip).toContain('border-radius:15px')
++    expect(chip).toContain('height:calc(var(--u) * 30)')
++    expect(chip).toContain('border-radius:calc(var(--u) * 15)')
+   })
+ 
+   it('says where the seat is going without moving the number it holds', () => {
+@@ -151,8 +151,8 @@ describe('the away button', () => {
+   it('sits at the right end of the badge row', () => {
+     const button = tagFor(html(dealt), 'top:calc(100% / 844 * 74)')
+     expect(button).toContain('right:calc(100% / 390 * 24)')
+-    expect(button).toContain('height:36px')
+-    expect(button).toContain('border-radius:18px')
++    expect(button).toContain('height:calc(var(--u) * 36)')
++    expect(button).toContain('border-radius:calc(var(--u) * 18)')
+   })
+ 
+   it('is pressable while this seat holds no hand', () => {
+@@ -226,8 +226,8 @@ describe('a seat that is not to act', () => {
+     const theirs = html(waiting)
+     expect(theirs).toContain('4番の番')
+     expect(theirs).toContain('color:var(--muted)')
+-    expect(times(mine, 'font-size:20px')).toBe(1)
+-    expect(times(theirs, 'font-size:20px')).toBe(1)
++    expect(times(mine, 'font-size:calc(var(--u) * 20)')).toBe(1)
++    expect(times(theirs, 'font-size:calc(var(--u) * 20)')).toBe(1)
+   })
+ 
+   it('keeps the bet and the stack where the turn found them', () => {
+@@ -261,9 +261,9 @@ describe('the row of actions', () => {
+   it('lays the two choices out in the design’s 165, and the three in its 108', () => {
+     // Both rows span the 342 between the margins: 165 + 12 + 165, and
+     // 108 + 9 + 108 + 9 + 108. The buttons are 58 tall either way.
+-    expect(html({ ...dealt, isTurn: true, callAmount: 0, bet: 0 })).toContain('gap:12px')
+-    expect(html({ ...dealt, isTurn: true, callAmount: 250 })).toContain('gap:9px')
+-    expect(times(html({ ...dealt, isTurn: true, callAmount: 250 }), 'height:58px')).toBe(3)
++    expect(html({ ...dealt, isTurn: true, callAmount: 0, bet: 0 })).toContain('gap:calc(var(--u) * 12)')
++    expect(html({ ...dealt, isTurn: true, callAmount: 250 })).toContain('gap:calc(var(--u) * 9)')
++    expect(times(html({ ...dealt, isTurn: true, callAmount: 250 }), 'height:calc(var(--u) * 58)')).toBe(3)
+   })
+ })
+ 
+@@ -342,7 +342,7 @@ describe('the board a dealerless room deals to every phone', () => {
+     // that name it and over the cards that were dealt into it.
+     const markup = html({ ...flop, pot: 1250 })
+     expect(markup).toContain(potValue)
+-    expect(markup).toContain('font-size:28px')
++    expect(markup).toContain('font-size:calc(var(--u) * 28)')
+     expect(markup).toContain('1,250')
+     expect(markup.indexOf('ポット')).toBeLessThan(markup.indexOf('1,250'))
+     expect(markup.indexOf('1,250')).toBeLessThan(markup.indexOf(slot))
+@@ -420,7 +420,7 @@ describe('the seat that has been cleaned out', () => {
+     // table this seat is not in is left for it to press.
+     const sheet = tagFor(html(cleaned), 'top:calc(100% / 844 * 646)')
+     expect(sheet).toContain('background:var(--bg-950)')
+-    expect(sheet).toContain('border-top-left-radius:24px')
++    expect(sheet).toContain('border-top-left-radius:calc(var(--u) * 24)')
+   })
+ })
+ 
+@@ -429,3 +429,46 @@ function awayButton(markup: string): string {
+   const end = markup.indexOf('離席')
+   return markup.slice(markup.lastIndexOf('<button', end), end)
+ }
++
++/**
++ * Every part of the table and every word on it is a multiple of one design px of
++ * the frame the screen is drawn in (`u()` in ui/design.ts): the table is the same
++ * table on any glass, in either orientation, rather than a layout that holds
++ * still while its parts do not.
++ */
++/**
++ * A length the screen sets in CSS px rather than as a multiple of the frame's
++ * design px. A font size is only the one that is easiest to notice: a gap, a
++ * padding and a line box are lengths too, and a line box left at 28 sits its word
++ * low in a box that has shrunk.
++ */
++const FIXED_PX = /(?:font-size|line-height|gap|padding|margin|letter-spacing)[a-z-]*:[^;"]*\dpx/
++
++describe('the sizes on the table', () => {
++  it('are all multiples of one design px of the frame', () => {
++    // A length in px here would be a part that does not move when the rest does —
++    // a box, a gap, a line box as much as a word. The cards draw their rank in the
++    // units of their own viewBox — the card's size, which is itself a share of the
++    // frame — and a border is a hairline.
++    const streets: TableState[] = [
++      dealt,
++      { ...dealt, isTurn: true },
++      { ...dealt, isTurn: true, community: [{ rank: 12, suit: 's' }, { rank: 9, suit: 'h' }, { rank: 3, suit: 'h' }] },
++    ]
++    for (const state of streets) {
++      expect(html(state)).not.toMatch(FIXED_PX)
++    }
++    // …and every sheet a street can lay over it: the raise's, the move's, and the
++    // bust that takes the table away.
++    for (const props of [{ sheet: true }, { sheet: true, moveTo: 7 }, { busted: true }]) {
++      expect(html({ ...dealt, moveTo: props.moveTo ?? null }, props)).not.toMatch(FIXED_PX)
++    }
++  })
++
++  it('draws the turn, the badge row and the actions at that scale', () => {
++    const markup = html({ ...dealt, isTurn: true })
++    expect(markup).toContain('font-size:calc(var(--u) * 20)')
++    expect(markup).toContain('height:calc(var(--u) * 48)')
++    expect(markup).toContain('height:calc(var(--u) * 58)')
++  })
++})
+diff --git a/src/screens/Table.tsx b/src/screens/Table.tsx
+index 1912d911..62b95861 100644
+--- a/src/screens/Table.tsx
++++ b/src/screens/Table.tsx
+@@ -13,7 +13,8 @@ import { blindStyle, timings } from '../table/motion'
+ import { Board, useBoardRow } from '../ui/Board'
+ import { LiveEdge } from '../ui/LiveEdge'
+ import { Pill } from '../ui/Pill'
+-import { x, y } from '../ui/design'
++import { u, x, y } from '../ui/design'
++import { useUnit } from '../ui/Stage'
+ import { usePrefersReducedMotion } from '../ui/usePrefersReducedMotion'
+ import { dealerMove, type DealerAction } from '../dealerMove'
+ import { enterFullscreenOnce } from '../fullscreenOnce'
+@@ -107,7 +108,8 @@ export function Table({
+   // The five cards share the room between the margins rather than each keeping
+   // the design's 62 (designs/142 §1), and the band is watched rather than read
+   // once, so a turned phone does not keep a width that no longer fits.
+-  const { band, row } = useBoardRow(BOARD)
++  const unit = useUnit()
++  const { band, row } = useBoardRow({ width: BOARD.width * unit, gap: BOARD.gap * unit })
+   // The blind this seat posted comes forward in the design's 240ms beat, and the
+   // ante is not part of it: the number is the bet the room sent (palm-motion).
+   const still = usePrefersReducedMotion()
+@@ -165,7 +167,7 @@ export function Table({
+           display: 'flex',
+           justifyContent: 'space-between',
+           alignItems: 'baseline',
+-          fontSize: 13,
++          fontSize: u(13),
+           color: 'var(--muted)',
+         }}
+       >
+@@ -176,7 +178,7 @@ export function Table({
+         </span>
+         {/* The seat chip's lane: it is placed on its own so its 30px height sits
+             where the design draws it, and this keeps the blinds in the middle. */}
+-        <span style={{ width: 72 }} />
++        <span style={{ width: u(72) }} />
+       </div>
+ 
+       {state.seat !== null && (
+@@ -196,7 +198,7 @@ export function Table({
+           left: x(24),
+           right: x(24),
+           top: y(68),
+-          height: 48,
++          height: u(48),
+           display: 'flex',
+           alignItems: 'center',
+         }}
+@@ -211,7 +213,7 @@ export function Table({
+           right: 0,
+           top: y(TURN.top),
+           textAlign: 'center',
+-          fontSize: 20,
++          fontSize: u(20),
+           fontWeight: 600,
+           letterSpacing: '0.14em',
+           color: state.isTurn ? 'var(--acc)' : 'var(--muted)',
+@@ -255,7 +257,7 @@ export function Table({
+             right: x(24),
+             top: y(126),
+             textAlign: 'center',
+-            fontSize: 13,
++            fontSize: u(13),
+             color: 'var(--acc)',
+           }}
+         >
+@@ -282,7 +284,7 @@ export function Table({
+               right: x(ACTIONS.left),
+               top: y(ACTIONS.top),
+               display: 'flex',
+-              gap: canCheck ? ACTIONS.gap.two : ACTIONS.gap.three,
++              gap: u(canCheck ? ACTIONS.gap.two : ACTIONS.gap.three),
+             }}
+           >
+             {!canCheck && (
+@@ -336,7 +338,7 @@ export function Table({
+               right: 0,
+               top: y(BOARD.potLabel),
+               textAlign: 'center',
+-              fontSize: 11,
++              fontSize: u(11),
+               fontWeight: 500,
+               letterSpacing: '0.12em',
+               color: 'var(--muted)',
+@@ -355,7 +357,7 @@ export function Table({
+               right: 0,
+               top: y(BOARD.potValue),
+               textAlign: 'center',
+-              fontSize: BOARD.potSize,
++              fontSize: u(BOARD.potSize),
+               lineHeight: 1,
+               color: 'var(--acc)',
+             }}
+@@ -436,10 +438,10 @@ function Badge({
+       style={{
+         display: 'grid',
+         placeItems: 'center',
+-        height: 48,
+-        padding: '0 18px',
+-        borderRadius: 24,
+-        fontSize: 21,
++        height: u(48),
++        padding: `0 ${u(18)}`,
++        borderRadius: u(24),
++        fontSize: u(21),
+         lineHeight: 1,
+         whiteSpace: 'nowrap',
+         background: filled ? 'var(--acc)' : 'transparent',
+diff --git a/src/table/AwayButton.tsx b/src/table/AwayButton.tsx
+index 44e8d332..d21a3033 100644
+--- a/src/table/AwayButton.tsx
++++ b/src/table/AwayButton.tsx
+@@ -1,4 +1,4 @@
+-import { x, y } from '../ui/design'
++import { u, x, y } from '../ui/design'
+ import { usePrefersReducedMotion } from '../ui/usePrefersReducedMotion'
+ 
+ /**
+@@ -38,12 +38,12 @@ export function AwayButton({
+         position: 'absolute',
+         right: x(24),
+         top: y(74),
+-        height: 36,
+-        padding: '0 16px',
+-        borderRadius: 18,
++        height: u(36),
++        padding: `0 ${u(16)}`,
++        borderRadius: u(18),
+         background: 'var(--bg-800)',
+         border: `1px solid rgba(246, 244, 238, ${away ? 0.45 : 0.18})`,
+-        fontSize: 13,
++        fontSize: u(13),
+         fontWeight: away ? 600 : 500,
+         letterSpacing: '0.04em',
+         color: disabled ? 'var(--muted)' : 'var(--fg)',
+diff --git a/src/table/BustedSheet.tsx b/src/table/BustedSheet.tsx
+index 6df5dc25..7840dda8 100644
+--- a/src/table/BustedSheet.tsx
++++ b/src/table/BustedSheet.tsx
+@@ -1,5 +1,5 @@
+ import { RowButton } from './RowButton'
+-import { y } from '../ui/design'
++import { u, y } from '../ui/design'
+ 
+ /**
+  * Where the sheet starts, in design px: under everything a hand leaves on the two
+@@ -40,8 +40,8 @@ export function BustedSheet({
+           top: y(TOP),
+           bottom: 0,
+           background: 'var(--bg-950)',
+-          borderTopLeftRadius: 24,
+-          borderTopRightRadius: 24,
++          borderTopLeftRadius: u(24),
++          borderTopRightRadius: u(24),
+           borderTop: '1px solid rgba(242, 240, 234, 0.08)',
+         }}
+       />
+@@ -52,7 +52,7 @@ export function BustedSheet({
+           right: 0,
+           top: y(TOP + 18),
+           textAlign: 'center',
+-          fontSize: 17,
++          fontSize: u(17),
+           fontWeight: 600,
+           letterSpacing: '0.06em',
+         }}
+@@ -66,7 +66,7 @@ export function BustedSheet({
+           right: 0,
+           top: y(TOP + 52),
+           textAlign: 'center',
+-          fontSize: 13,
++          fontSize: u(13),
+           color: 'var(--muted)',
+         }}
+       >
+@@ -75,11 +75,11 @@ export function BustedSheet({
+       <div
+         style={{
+           position: 'absolute',
+-          left: 24,
+-          right: 24,
++          left: u(24),
++          right: u(24),
+           top: y(TOP + 88),
+           display: 'flex',
+-          gap: 12,
++          gap: u(12),
+         }}
+       >
+         <RowButton label="リバイする" fontSize={15} tone="fill" onPress={onRevive} />
+diff --git a/src/table/Hand.tsx b/src/table/Hand.tsx
+index 44f7202f..d87328a9 100644
+--- a/src/table/Hand.tsx
++++ b/src/table/Hand.tsx
+@@ -1,6 +1,7 @@
+-import { useState, useSyncExternalStore } from 'react'
++import { useState } from 'react'
+ import { CardBack, CardFace } from '../ui/Card'
+-import { DESIGN_W, y } from '../ui/design'
++import { useUnit } from '../ui/Stage'
++import { DESIGN_W, u, y } from '../ui/design'
+ import { usePrefersReducedMotion } from '../ui/usePrefersReducedMotion'
+ import type { Card } from '../game'
+ import { DECK_CY, dealStyle, flipStyle, timings } from './motion'
+@@ -17,30 +18,6 @@ const HAND_CY = rest.top + (rest.card * 1.44) / 2
+ /** How far a dealt card falls: from the deck on the felt to the hand. */
+ const FALL = HAND_CY - DECK_CY
+ 
+-/**
+- * The glass, as it is now. The lifted pair is the room the odds card leaves, and
+- * the odds card is a fixed 152 from a fixed 12 — so what is left is the screen's
+- * own width, not the design's. A phone turned or a bar sliding away changes it,
+- * and the pair has to sit in the room that is there rather than the room the
+- * mock was drawn in.
+- */
+-const subscribeWidth = (onChange: () => void) => {
+-  window.addEventListener('resize', onChange)
+-  window.addEventListener('orientationchange', onChange)
+-  return () => {
+-    window.removeEventListener('resize', onChange)
+-    window.removeEventListener('orientationchange', onChange)
+-  }
+-}
+-
+-/**
+- * The third answer is for a render with no window — a screen written out as
+- * markup, as `Table.test.ts` does — where the design's own width is the only one
+- * there is.
+- */
+-const useViewportWidth = (): number =>
+-  useSyncExternalStore(subscribeWidth, () => window.innerWidth, () => DESIGN_W)
+-
+ /**
+  * Your two cards, side by side and named in the corner they are read from.
+  *
+@@ -82,8 +59,10 @@ export function Hand({
+   const peeking = fixed === true || holding
+   const still = usePrefersReducedMotion()
+   const m = timings(still)
+-  const width = useViewportWidth()
+-  const hand = handAt(peeking, width)
++  // The hand is laid out in design px and drawn at the frame's scale: the pair is
++  // always the same share of the screen, whichever glass the screen is on.
++  const unit = useUnit()
++  const hand = handAt(peeking)
+ 
+   if (folded) {
+     return (
+@@ -94,7 +73,7 @@ export function Hand({
+           right: 0,
+           top: y(HAND_CY - 10),
+           textAlign: 'center',
+-          fontSize: 13,
++          fontSize: u(13),
+           letterSpacing: '0.18em',
+           textIndent: '0.18em',
+           color: 'var(--fg-50)',
+@@ -133,11 +112,11 @@ export function Hand({
+         left: '50%',
+         // The pair slides over to make room for the odds while the face turns,
+         // in the same 160ms, so the screen moves as one thing.
+-        marginLeft: hand.left - width / 2,
++        marginLeft: u(hand.left - DESIGN_W / 2),
+         transition: still ? undefined : `margin-left ${SLIDE}ms cubic-bezier(0.2, 0, 0, 1)`,
+         top: y(hand.top),
+-        width: hand.total,
+-        height: hand.card * 1.44,
++        width: hand.total * unit,
++        height: hand.card * 1.44 * unit,
+       }}
+     >
+       {cards.map((card, index) => (
+@@ -147,24 +126,24 @@ export function Hand({
+           key={index}
+           style={{
+             position: 'absolute',
+-            left: index * hand.step,
++            left: index * hand.step * unit,
+             top: 0,
+-            width: hand.card,
+-            height: hand.card * 1.44,
++            width: hand.card * unit,
++            height: hand.card * 1.44 * unit,
+             // The first card is the left one, and the left one is on top.
+             zIndex: cards.length - index,
+             filter: 'drop-shadow(0 8px 18px rgba(0, 0, 0, 0.55))',
+             // The turn is seen from this far, in px: the card stands up as the
+             // back goes rather than shrinking flat.
+-            perspective: 900,
++            perspective: u(900),
+             ...(dealStyle(index, m, FALL) ?? {}),
+           }}
+         >
+           <div style={flip.back}>
+-            <CardBack width={hand.card} dim={dimmed ? 0.45 : 1} />
++            <CardBack width={hand.card * unit} dim={dimmed ? 0.45 : 1} />
+           </div>
+           <div style={flip.face}>
+-            <CardFace rank={card.rank} suit={card.suit} width={hand.card} />
++            <CardFace rank={card.rank} suit={card.suit} width={hand.card * unit} />
+           </div>
+         </div>
+       ))}
+diff --git a/src/table/MoveSheet.tsx b/src/table/MoveSheet.tsx
+index d9880f36..d5cc1012 100644
+--- a/src/table/MoveSheet.tsx
++++ b/src/table/MoveSheet.tsx
+@@ -2,7 +2,7 @@ import { useState } from 'react'
+ import { SeatMap } from './SeatMap'
+ import { moveWords } from './move'
+ import { Pill } from '../ui/Pill'
+-import { y } from '../ui/design'
++import { u, y } from '../ui/design'
+ 
+ /**
+  * 席を移動 — the sheet a seat is changed on (designs/134, palm-seat-move).
+@@ -52,8 +52,8 @@ export function MoveSheet({
+           top: y(126),
+           bottom: 0,
+           background: 'var(--bg-950)',
+-          borderTopLeftRadius: 24,
+-          borderTopRightRadius: 24,
++          borderTopLeftRadius: u(24),
++          borderTopRightRadius: u(24),
+           borderTop: '1px solid rgba(242, 240, 234, 0.08)',
+         }}
+       />
+@@ -65,7 +65,7 @@ export function MoveSheet({
+           right: 0,
+           top: y(160),
+           textAlign: 'center',
+-          fontSize: 20,
++          fontSize: u(20),
+           fontWeight: 600,
+           letterSpacing: '0.14em',
+           color: 'var(--fg-64)',
+@@ -91,7 +91,7 @@ export function MoveSheet({
+           right: 0,
+           top: y(600),
+           textAlign: 'center',
+-          fontSize: 13,
++          fontSize: u(13),
+           fontWeight: 500,
+           color: words.noteAccent ? 'var(--acc)' : 'var(--muted)',
+         }}
+@@ -104,7 +104,7 @@ export function MoveSheet({
+         quiet={!words.enabled}
+         disabled={!words.enabled}
+         onPress={() => onMove(words.withdraw ? null : chosen)}
+-        style={{ top: y(660), height: 62, borderRadius: 31, fontSize: 18, letterSpacing: 0 }}
++        style={{ top: y(660), height: u(62), borderRadius: u(31), fontSize: u(18), letterSpacing: 0 }}
+       >
+         {words.label}
+       </Pill>
+@@ -117,10 +117,10 @@ export function MoveSheet({
+           left: 0,
+           right: 0,
+           top: y(756),
+-          height: 28,
+-          lineHeight: '28px',
++          height: u(28),
++          lineHeight: u(28),
+           textAlign: 'center',
+-          fontSize: 14,
++          fontSize: u(14),
+           fontWeight: 500,
+           color: 'var(--fg-50)',
+         }}
+diff --git a/src/table/Numbers.tsx b/src/table/Numbers.tsx
+index adcb770f..0412ec6e 100644
+--- a/src/table/Numbers.tsx
++++ b/src/table/Numbers.tsx
+@@ -1,6 +1,7 @@
+ import { useLayoutEffect, useRef, useState } from 'react'
+ import type { CSSProperties } from 'react'
+-import { x, y } from '../ui/design'
++import { useUnit } from '../ui/Stage'
++import { u, x, y } from '../ui/design'
+ import { BAND, fitTier, formatCompact, TIERS } from './numbers'
+ 
+ /**
+@@ -36,12 +37,17 @@ export function Numbers({
+   const betText = formatCompact(bet)
+   const stackText = formatCompact(stack)
+   const band = useRef<HTMLDivElement>(null)
++  // The band's room in design px: the tiers are the design's sizes, so what the
++  // two numbers are fitted into has to be measured in the same unit. It is the
++  // element's own width rather than its bounding box, which a screen turned
++  // inside a landscape glass would report the wrong way round.
++  const unit = useUnit()
+   const [room, setRoom] = useState(342)
+ 
+   useLayoutEffect(() => {
+-    const measured = band.current?.getBoundingClientRect().width
+-    if (measured !== undefined && measured > 0) setRoom(measured)
+-  }, [])
++    const measured = band.current?.offsetWidth
++    if (measured !== undefined && measured > 0) setRoom(measured / unit)
++  }, [unit])
+ 
+   const tier = fitTier(betText, stackText, room)
+   const size = TIERS[tier]
+@@ -67,13 +73,13 @@ export function Numbers({
+           display: 'flex',
+           alignItems: 'flex-start',
+           justifyContent: 'space-between',
+-          marginTop: BAND.gap,
++          marginTop: u(BAND.gap),
+         }}
+       >
+         <span
+           className="num cap"
+           style={{
+-            fontSize: size.bet,
++            fontSize: u(size.bet),
+             lineHeight: 1,
+             // 朱 is a bet: a bet of nothing is paper, and a dim one at that.
+             color: nothing ? 'var(--fg)' : 'var(--acc)',
+@@ -83,7 +89,7 @@ export function Numbers({
+         >
+           {betText}
+         </span>
+-        <span className="num cap" style={{ fontSize: size.stack, lineHeight: 1 }}>
++        <span className="num cap" style={{ fontSize: u(size.stack), lineHeight: 1 }}>
+           {stackText}
+         </span>
+       </div>
+@@ -92,7 +98,7 @@ export function Numbers({
+ }
+ 
+ const label = {
+-  fontSize: 15,
++  fontSize: u(15),
+   fontWeight: 600,
+   letterSpacing: '0.12em',
+   color: 'var(--fg-50)',
+diff --git a/src/table/OddsPanel.tsx b/src/table/OddsPanel.tsx
+index ed5d340f..a4eb5aea 100644
+--- a/src/table/OddsPanel.tsx
++++ b/src/table/OddsPanel.tsx
+@@ -1,10 +1,10 @@
+ import { categoryName } from '../../game/hand'
+-import { y } from '../ui/design'
++import { u, y } from '../ui/design'
+ import { usePrefersReducedMotion } from '../ui/usePrefersReducedMotion'
+ import { ODDS } from './peek'
+ 
+ /** Where the seven rows start inside the card, how far apart they are, in design px. */
+-const ROWS = { top: 42, line: 20 }
++const ROWS = { top: u(42), line: u(20) }
+ 
+ /**
+  * What the hand is likely to become, read while a thumb is on the cards
+@@ -34,11 +34,11 @@ export function OddsPanel({
+     <div
+       style={{
+         position: 'absolute',
+-        left: ODDS.left,
++        left: u(ODDS.left),
+         top: y(ODDS.top),
+-        width: ODDS.width,
+-        height: ODDS.height,
+-        borderRadius: 24,
++        width: u(ODDS.width),
++        height: u(ODDS.height),
++        borderRadius: u(24),
+         background: 'var(--bg-800)',
+         boxShadow: 'inset 0 0 0 1px rgba(246, 244, 238, 0.06)',
+         pointerEvents: 'none',
+@@ -49,7 +49,7 @@ export function OddsPanel({
+       <span className="cap" style={title}>
+         役の確率
+       </span>
+-      <div style={{ position: 'absolute', left: 16, right: 16, top: ROWS.top }}>
++      <div style={{ position: 'absolute', left: u(16), right: u(16), top: ROWS.top }}>
+         {odds.map((odd) => (
+           <div
+             key={odd.category}
+@@ -57,7 +57,7 @@ export function OddsPanel({
+               display: 'flex',
+               alignItems: 'flex-start',
+               justifyContent: 'space-between',
+-              gap: 6,
++              gap: u(6),
+               height: ROWS.line,
+             }}
+           >
+@@ -76,16 +76,16 @@ export function OddsPanel({
+ 
+ const title = {
+   position: 'absolute',
+-  left: 16,
+-  top: 19,
+-  fontSize: 10,
++  left: u(16),
++  top: u(19),
++  fontSize: u(10),
+   fontWeight: 600,
+   letterSpacing: '0.14em',
+   color: 'var(--muted)',
+ } as const
+ 
+ const row = {
+-  fontSize: 11,
++  fontSize: u(11),
+   lineHeight: 1,
+ } as const
+ /** A whole percentage as a whole number, and anything smaller with one decimal. */
+diff --git a/src/table/RaiseSheet.tsx b/src/table/RaiseSheet.tsx
+index c910b133..ce37ca08 100644
+--- a/src/table/RaiseSheet.tsx
++++ b/src/table/RaiseSheet.tsx
+@@ -1,7 +1,8 @@
+ import { useRef, useState } from 'react'
+ import { motion } from 'motion/react'
+ import { formatAmount, formatMultiple } from '../game'
+-import { y } from '../ui/design'
++import { useFrame, useUnit } from '../ui/Stage'
++import { u, y } from '../ui/design'
+ import { usePrefersReducedMotion } from '../ui/usePrefersReducedMotion'
+ import {
+   POT_STEPS,
+@@ -42,22 +43,32 @@ export function RaiseSheet({
+   const [amount, setAmount] = useState(() => raiseReference(track))
+   const bar = useRef<HTMLDivElement>(null)
+   const held = useRef(false)
++  const frame = useFrame()
++  const unit = useUnit()
+   const still = usePrefersReducedMotion()
+   const reference = raiseReference(track)
+   const allIn = amount >= track.max
+   const position = raisePosition(amount, track)
+ 
++  // The track runs left to right along the frame, and the frame is turned when
++  // the glass is landscape: the thumb's own movement is along the glass's other
++  // side there, so the fraction is read from the box the browser reports rather
++  // than from `clientX`.
+   const slide = (event: React.PointerEvent) => {
+     const rect = bar.current?.getBoundingClientRect()
+-    if (!rect || rect.width === 0) return
+-    setAmount(raiseAmount((event.clientX - rect.left) / rect.width, track))
++    if (!rect) return
++    const along = frame.turned
++      ? (event.clientY - rect.top) / rect.height
++      : (event.clientX - rect.left) / rect.width
++    if (!Number.isFinite(along)) return
++    setAmount(raiseAmount(along, track))
+   }
+ 
+   const nudge = (chips: number) => setAmount(raiseAmount(raisePosition(amount + chips, track), track))
+ 
+   return (
+     <motion.div
+-      initial={{ y: still ? 0 : SHEET }}
++      initial={{ y: still ? 0 : SHEET * unit }}
+       animate={{ y: 0 }}
+       transition={{ duration: still ? 0 : 0.24, ease: [0.2, 0, 0, 1] }}
+       className="gesture"
+@@ -67,10 +78,10 @@ export function RaiseSheet({
+         right: 0,
+         // The design starts the sheet at 444 of 844; the min() keeps it deep
+         // enough to hold its rows on a shorter phone rather than crowding them.
+-        top: `min(${y(444)}, calc(100% - ${SHEET}px))`,
++        top: `min(${y(444)}, calc(100% - ${u(SHEET)}))`,
+         bottom: 0,
+         background: 'var(--bg-800)',
+-        borderRadius: '24px 24px 0 0',
++        borderRadius: `${u(24)} ${u(24)} 0 0`,
+         boxShadow: '0 -1px 0 rgba(246, 244, 238, 0.06)',
+       }}
+     >
+@@ -78,11 +89,11 @@ export function RaiseSheet({
+         style={{
+           position: 'absolute',
+           left: '50%',
+-          top: 14,
+-          width: 44,
+-          height: 4,
+-          marginLeft: -22,
+-          borderRadius: 2,
++          top: u(14),
++          width: u(44),
++          height: u(4),
++          marginLeft: u(-22),
++          borderRadius: u(2),
+           background: 'var(--bg-700)',
+         }}
+       />
+@@ -95,13 +106,13 @@ export function RaiseSheet({
+           aria-label={chips > 0 ? `${chips} 増やす` : `${-chips} 減らす`}
+           style={{
+             position: 'absolute',
+-            left: index < 2 ? 24 + index * 56 : 314 - (3 - index) * 56,
+-            top: 52,
+-            width: 52,
+-            height: 52,
++            left: u(index < 2 ? 24 + index * 56 : 314 - (3 - index) * 56),
++            top: u(52),
++            width: u(52),
++            height: u(52),
+             borderRadius: '50%',
+             border: '1px solid rgba(246, 244, 238, 0.18)',
+-            fontSize: 15,
++            fontSize: u(15),
+             fontVariantNumeric: 'tabular-nums',
+           }}
+         >
+@@ -115,9 +126,9 @@ export function RaiseSheet({
+           position: 'absolute',
+           left: 0,
+           right: 0,
+-          top: 112,
++          top: u(112),
+           textAlign: 'center',
+-          fontSize: allIn ? 48 : 60,
++          fontSize: u(allIn ? 48 : 60),
+           lineHeight: 1.1,
+         }}
+       >
+@@ -129,9 +140,9 @@ export function RaiseSheet({
+           position: 'absolute',
+           left: 0,
+           right: 0,
+-          top: 190,
++          top: u(190),
+           textAlign: 'center',
+-          fontSize: 12,
++          fontSize: u(12),
+           letterSpacing: '0.04em',
+           color: 'var(--muted)',
+         }}
+@@ -159,7 +170,7 @@ export function RaiseSheet({
+         onPointerCancel={() => {
+           held.current = false
+         }}
+-        style={{ position: 'absolute', left: 24, right: 24, top: 226, height: 44 }}
++        style={{ position: 'absolute', left: u(24), right: u(24), top: u(226), height: u(44) }}
+       >
+         <div
+           style={{
+@@ -167,6 +178,8 @@ export function RaiseSheet({
+             left: 0,
+             right: 0,
+             top: '50%',
++            // A hairline stays one device px at every size: measured in design px
++            // it would thin away to nothing on the smallest glass.
+             height: 1,
+             background: 'rgba(246, 244, 238, 0.18)',
+           }}
+@@ -179,8 +192,8 @@ export function RaiseSheet({
+               left: `${stepPosition(fraction) * 100}%`,
+               top: '50%',
+               width: 1,
+-              height: 12,
+-              marginTop: -6,
++              height: u(12),
++              marginTop: u(-6),
+               background: 'rgba(246, 244, 238, 0.18)',
+             }}
+           />
+@@ -190,10 +203,10 @@ export function RaiseSheet({
+             position: 'absolute',
+             left: `${position * 100}%`,
+             top: '50%',
+-            width: 18,
+-            height: 18,
+-            marginLeft: -9,
+-            marginTop: -9,
++            width: u(18),
++            height: u(18),
++            marginLeft: u(-9),
++            marginTop: u(-9),
+             borderRadius: '50%',
+             background: 'var(--acc)',
+           }}
+@@ -205,10 +218,10 @@ export function RaiseSheet({
+           key={label}
+           style={{
+             position: 'absolute',
+-            left: `calc(24px + (100% - 48px) * ${stepPosition(fraction)})`,
+-            top: 264,
++            left: `calc(${u(24)} + (100% - ${u(48)}) * ${stepPosition(fraction)})`,
++            top: u(264),
+             transform: 'translateX(-50%)',
+-            fontSize: 11,
++            fontSize: u(11),
+             color: 'var(--muted)',
+             fontVariantNumeric: 'tabular-nums',
+           }}
+@@ -216,18 +229,20 @@ export function RaiseSheet({
+           {label}
+         </span>
+       ))}
+-      <span style={{ position: 'absolute', right: 24, top: 264, fontSize: 11, color: 'var(--muted)' }}>
++      <span style={{ position: 'absolute', right: u(24), top: u(264), fontSize: u(11), color: 'var(--muted)' }}>
+         オールイン
+       </span>
+ 
+       <div
+         style={{
+           position: 'absolute',
+-          left: 24,
+-          right: 24,
+-          bottom: `calc(var(--safe-bottom) + 15px)`,
++          left: u(24),
++          right: u(24),
++          // The home indicator is the glass's, not the frame's: it is the one
++          // length here that does not scale with the frame.
++          bottom: `calc(var(--safe-bottom) + ${u(15)})`,
+           display: 'flex',
+-          gap: 12,
++          gap: u(12),
+         }}
+       >
+         <button
+@@ -235,11 +250,11 @@ export function RaiseSheet({
+           onClick={() => onConfirm(amount)}
+           style={{
+             flex: 1,
+-            height: 55,
+-            borderRadius: 28,
++            height: u(55),
++            borderRadius: u(28),
+             background: 'var(--fg)',
+             color: 'var(--bg-950)',
+-            fontSize: 17,
++            fontSize: u(17),
+           }}
+         >
+           {allIn ? 'オールイン' : 'レイズ'}
+@@ -248,11 +263,11 @@ export function RaiseSheet({
+           type="button"
+           onClick={onClose}
+           style={{
+-            width: 78,
+-            height: 55,
+-            borderRadius: 28,
++            width: u(78),
++            height: u(55),
++            borderRadius: u(28),
+             border: '1px solid rgba(246, 244, 238, 0.18)',
+-            fontSize: 15,
++            fontSize: u(15),
+           }}
+         >
+           戻る
+diff --git a/src/table/RowButton.tsx b/src/table/RowButton.tsx
+index 53b6de78..64a9866b 100644
+--- a/src/table/RowButton.tsx
++++ b/src/table/RowButton.tsx
+@@ -1,3 +1,5 @@
++import { u } from '../ui/design'
++
+ /**
+  * One button of a row of answers: the same 58 and the same 29 as the pill a
+  * screen commits with, but sharing the width rather than owning it. A row is for
+@@ -26,9 +28,9 @@ export function RowButton({
+       onClick={onPress}
+       style={{
+         flex: 1,
+-        height: 58,
+-        borderRadius: 29,
+-        fontSize,
++        height: u(58),
++        borderRadius: u(29),
++        fontSize: u(fontSize),
+         whiteSpace: 'nowrap',
+         background: tone === 'fill' ? 'var(--fg)' : 'var(--bg-800)',
+         color: tone === 'fill' ? 'var(--bg-950)' : 'var(--fg)',
+diff --git a/src/table/SeatChip.tsx b/src/table/SeatChip.tsx
+index 66f8c1fd..2eca3ddc 100644
+--- a/src/table/SeatChip.tsx
++++ b/src/table/SeatChip.tsx
+@@ -1,4 +1,4 @@
+-import { x, y } from '../ui/design'
++import { u, x, y } from '../ui/design'
+ 
+ /**
+  * 〔3番 ⌄〕 — the seat this device holds, made pressable (designs/134,
+@@ -29,15 +29,15 @@ export function SeatChip({
+         position: 'absolute',
+         right: x(24),
+         top: y(33),
+-        height: 30,
+-        padding: '0 12px',
++        height: u(30),
++        padding: `0 ${u(12)}`,
+         display: 'inline-flex',
+         alignItems: 'center',
+-        gap: 6,
+-        borderRadius: 15,
++        gap: u(6),
++        borderRadius: u(15),
+         background: 'var(--bg-800)',
+         border: '1px solid rgba(246, 244, 238, 0.18)',
+-        fontSize: 13,
++        fontSize: u(13),
+         fontWeight: 500,
+         color: 'var(--fg)',
+         fontVariantNumeric: 'tabular-nums',
+diff --git a/src/table/SeatMap.test.ts b/src/table/SeatMap.test.ts
+index 0cbbfc0e..2b489cf6 100644
+--- a/src/table/SeatMap.test.ts
++++ b/src/table/SeatMap.test.ts
+@@ -30,7 +30,7 @@ describe('the seat ring', () => {
+   it('draws the seat this device holds on paper, with ink for its number', () => {
+     expect(seatTag(markup(), 3)).toContain('background:var(--fg)')
+     expect(seatTag(markup(), 3)).toContain('color:var(--ink-on-paper)')
+-    expect(seatTag(markup(), 3)).toContain('font-size:13px;font-weight:700')
++    expect(seatTag(markup(), 3)).toContain('font-size:calc(var(--u) * 13);font-weight:700')
+   })
+ 
+   it('draws the seat it is moving to as a 朱 ring with a halo, never a disc', () => {
+@@ -39,21 +39,23 @@ describe('the seat ring', () => {
+     // A hairline at r30 frames the ring at r22; a filled halo would read as a
+     // second disc and be mistaken for the seat already held.
+     expect(target).toContain('outline:1px solid rgba(238, 90, 60, 0.28)')
+-    expect(target).toContain('outline-offset:7px')
++    // …and the halo frames it at the frame's scale, so the two rings stay 7
++    // design px apart at any size the seat is drawn at.
++    expect(target).toContain('outline-offset:calc(var(--u) * 7)')
+     expect(target).toContain('color:var(--acc)')
+     expect(target).not.toContain('background:var(--fg)')
+   })
+ 
+   it('draws a seat with somebody in it as a face, and an empty one as a ring', () => {
+     expect(seatTag(markup(), 2)).toContain('background:var(--bg-600)')
+-    expect(seatTag(markup(), 2)).toContain('font-size:11px;font-weight:600')
++    expect(seatTag(markup(), 2)).toContain('font-size:calc(var(--u) * 11);font-weight:600')
+     expect(seatTag(markup(), 1)).toContain('border:1px solid rgba(246, 244, 238, 0.22)')
+     expect(seatTag(markup(), 1)).toContain('color:var(--muted)')
+-    expect(seatTag(markup(), 1)).toContain('font-size:11px;font-weight:500')
++    expect(seatTag(markup(), 1)).toContain('font-size:calc(var(--u) * 11);font-weight:500')
+   })
+ 
+   it('sizes every seat at r22', () => {
+-    expect(seatTag(markup(), 1)).toContain('width:44px;height:44px')
++    expect(seatTag(markup(), 1)).toContain('width:calc(var(--u) * 44);height:calc(var(--u) * 44)')
+   })
+ 
+   it('lets this device press its own seat only where that means “stay”', () => {
+diff --git a/src/table/SeatMap.tsx b/src/table/SeatMap.tsx
+index 34ae28b9..499cbba6 100644
+--- a/src/table/SeatMap.tsx
++++ b/src/table/SeatMap.tsx
+@@ -1,5 +1,5 @@
+ import { SEAT_RING, seatPoint, type Ring } from './seats'
+-import { x, y } from '../ui/design'
++import { u, x, y } from '../ui/design'
+ 
+ /**
+  * The table as the seats see it (designs/111, palm-seat): a stadium — a long
+@@ -98,17 +98,17 @@ export function SeatMap({
+               position: 'absolute',
+               left: x(point.x),
+               top: y(point.y),
+-              width: 44,
+-              height: 44,
+-              marginLeft: -22,
+-              marginTop: -22,
++              width: u(44),
++              height: u(44),
++              marginLeft: u(-22),
++              marginTop: u(-22),
+               borderRadius: '50%',
+               display: 'grid',
+               placeItems: 'center',
+               fontVariantNumeric: 'tabular-nums',
+               cursor: pressable ? 'pointer' : 'default',
+               ...(isMine
+-                ? { background: 'var(--fg)', color: 'var(--ink-on-paper)', fontSize: 13, fontWeight: 700 }
++                ? { background: 'var(--fg)', color: 'var(--ink-on-paper)', fontSize: u(13), fontWeight: 700 }
+                 : isChosen
+                   ? {
+                       // A ring and a 28% halo, never a disc: the seat being asked
+@@ -117,18 +117,18 @@ export function SeatMap({
+                       // frames the ring instead of becoming a second disc.
+                       background: 'transparent',
+                       color: 'var(--acc)',
+-                      fontSize: 13,
++                      fontSize: u(13),
+                       fontWeight: 700,
+                       border: '2px solid var(--acc)',
+                       outline: '1px solid rgba(238, 90, 60, 0.28)',
+-                      outlineOffset: 7,
++                      outlineOffset: u(7),
+                     }
+                   : held
+-                    ? { background: 'var(--bg-600)', color: 'var(--fg)', fontSize: 11, fontWeight: 600 }
++                    ? { background: 'var(--bg-600)', color: 'var(--fg)', fontSize: u(11), fontWeight: 600 }
+                     : {
+                         background: 'transparent',
+                         color: 'var(--muted)',
+-                        fontSize: 11,
++                        fontSize: u(11),
+                         fontWeight: 500,
+                         border: '1px solid rgba(246, 244, 238, 0.22)',
+                       }),
+diff --git a/src/table/motion.test.ts b/src/table/motion.test.ts
+index 4c66eccc..48b12133 100644
+--- a/src/table/motion.test.ts
++++ b/src/table/motion.test.ts
+@@ -44,7 +44,7 @@ describe('the motions of the design refresh', () => {
+     const fall = HAND_CY - DECK_CY
+     expect(fall).toBe(290)
+     const style = dealStyle(0, play, fall) as Record<string, unknown>
+-    expect(style['--deal-from']).toBe('calc(100dvh / 844 * -290)')
++    expect(style['--deal-from']).toBe('calc(var(--u) * -290)')
+     // Nothing turns and nothing bounces: one property, one easing, no keyframe
+     // of its own beyond where the card starts.
+     expect(style.animationName).toBe('deal')
+diff --git a/src/table/motion.ts b/src/table/motion.ts
+index 9800b0c7..97e9279b 100644
+--- a/src/table/motion.ts
++++ b/src/table/motion.ts
+@@ -1,5 +1,5 @@
+ import type { CSSProperties } from 'react'
+-import { DESIGN_H } from '../ui/design'
++import { u } from '../ui/design'
+ 
+ /**
+  * The three motions of the design refresh (designs/111, palm-motion), in the ms
+@@ -58,7 +58,8 @@ export function timings(still: boolean): Timings {
+  * A dealt card: it falls from the middle of the table to the hand, straight down,
+  * and neither turns nor bounces on the way (palm-motion, strip B). `fall` is the
+  * distance in design px, which the hand measures — this module knows only where
+- * the deck sits.
++ * the deck sits — and it is drawn at the frame's scale, like everything else the
++ * hand places.
+  *
+  * The delay is the card waiting in the deck, which is the state strip B draws at
+  * 0ms: a card is on its way from the first frame rather than appearing at the
+@@ -67,7 +68,7 @@ export function timings(still: boolean): Timings {
+ export function dealStyle(index: number, m: Timings, fall: number): CSSProperties | undefined {
+   if (m.deal.card === 0) return undefined
+   return {
+-    '--deal-from': `calc(100dvh / ${DESIGN_H} * ${-fall})`,
++    '--deal-from': u(-fall),
+     animationName: 'deal',
+     animationDuration: `${m.deal.card}ms`,
+     animationTimingFunction: 'var(--ease-out)',
+diff --git a/src/ui/Board.test.ts b/src/ui/Board.test.ts
+index 933cc87e..c2fbe399 100644
+--- a/src/ui/Board.test.ts
++++ b/src/ui/Board.test.ts
+@@ -5,7 +5,7 @@ import { parseCards } from '../../game/testing'
+ import { Board, rowOf } from './Board'
+ import { DESIGN_W } from './design'
+ 
+-const LIFT = 'translateY(-8px)'
++const LIFT = 'translateY(calc(var(--u) * -8))'
+ 
+ /** A board drawn on a 390px phone, with the measure readable in the markup. */
+ const board = (cards: string, used: number[] = []) =>
+diff --git a/src/ui/Board.tsx b/src/ui/Board.tsx
+index f4abdcee..c8dfcd0d 100644
+--- a/src/ui/Board.tsx
++++ b/src/ui/Board.tsx
+@@ -3,6 +3,7 @@ import type { CSSProperties, RefObject } from 'react'
+ import { CARD_RATIO, SLOTS, USED_LIFT } from '../dealerBoard'
+ import type { Card } from '../game'
+ import { CardFace } from './Card'
++import { u } from './design'
+ 
+ /**
+  * The row of five in the room it is given: the card's width, and the distance
+@@ -20,9 +21,12 @@ export function rowOf(room: number, gap: number): { card: number; step: number }
+  * band on: the screen between its two margins, at the top, with no height of its
+  * own.
+  *
+- * The band is watched rather than read once, because a turned phone would
+- * otherwise keep a width that no longer fits. Until the first paint the design's
+- * own width and gap stand in for it.
++ * The band is watched rather than read once, because a phone turned or a window
++ * dragged would otherwise keep a width that no longer fits. It is read as its own
++ * width rather than as its bounding box: a screen is turned inside the frame when
++ * the glass is landscape (ui/frame.ts), and the box a turned element is drawn in
++ * is the box the wrong way round. Until the first paint the width and gap the
++ * caller gives stand in for it.
+  *
+  * The five cards share the room between the margins rather than each keeping
+  * the design's 62: that is what a 390 phone gives them, and a 360 one has 56.7
+@@ -40,7 +44,7 @@ export function useBoardRow(design: { width: number; gap: number }): {
+   useLayoutEffect(() => {
+     const element = band.current
+     if (element === null) return
+-    const read = () => setRoom(element.getBoundingClientRect().width)
++    const read = () => setRoom(element.offsetWidth)
+     read()
+     const watcher = new ResizeObserver(read)
+     watcher.observe(element)
+@@ -105,7 +109,7 @@ export function Board({
+             key={index}
+             style={{
+               ...at,
+-              transform: used.includes(index) ? `translateY(-${USED_LIFT}px)` : undefined,
++              transform: used.includes(index) ? `translateY(${u(-USED_LIFT)})` : undefined,
+             }}
+           >
+             <CardFace rank={card.rank} suit={card.suit} width={width} />
+diff --git a/src/ui/LeaveConfirm.tsx b/src/ui/LeaveConfirm.tsx
+index 5446bf20..b95ce92c 100644
+--- a/src/ui/LeaveConfirm.tsx
++++ b/src/ui/LeaveConfirm.tsx
+@@ -1,8 +1,9 @@
+ import type { CSSProperties } from 'react'
+ import { useState } from 'react'
++import { u } from './design'
+ 
+ /** The second line under a question: what the next tap does, or what it costs. */
+-const NOTE: CSSProperties = { fontSize: 11, letterSpacing: '0.02em', color: 'var(--fg-50)' }
++const NOTE: CSSProperties = { fontSize: u(11), letterSpacing: '0.02em', color: 'var(--fg-50)' }
+ 
+ /**
+  * The way out of a room, in one place: 04 offers it, 09 offers it, and so does
+@@ -62,15 +63,15 @@ export function LeaveConfirm({
+         type="button"
+         onClick={() => (asking ? onLeave() : setAsking(true))}
+         style={{
+-          minWidth: 44,
+-          minHeight: 44,
+-          padding: '10px 16px',
++          minWidth: u(44),
++          minHeight: u(44),
++          padding: `${u(10)} ${u(16)}`,
+           display: 'flex',
+           flexDirection: 'column',
+           alignItems: 'center',
+           justifyContent: 'center',
+-          gap: 2,
+-          fontSize: 13,
++          gap: u(2),
++          fontSize: u(13),
+           lineHeight: 1.5,
+           letterSpacing: '0.04em',
+           color: asking ? 'var(--fg-64)' : 'var(--fg-50)',
+diff --git a/src/ui/LiveEdge.tsx b/src/ui/LiveEdge.tsx
+index ca7edffc..207111f4 100644
+--- a/src/ui/LiveEdge.tsx
++++ b/src/ui/LiveEdge.tsx
+@@ -1,4 +1,5 @@
+ import { motion } from 'motion/react'
++import { u } from './design'
+ 
+ /**
+  * The one looping thing on a screen (spec §5, principle 5): a hairline at the
+@@ -14,7 +15,7 @@ export function LiveEdge({ on }: { on: boolean }) {
+         // The screen's box already starts below the notch (`.screen` in
+         // app.css), so the hairline lies on its own top edge.
+         top: 0,
+-        height: 2,
++        height: u(2),
+         pointerEvents: 'none',
+       }}
+     >
+@@ -22,7 +23,7 @@ export function LiveEdge({ on }: { on: boolean }) {
+         animate={{ opacity: on ? [0.75, 1, 0.75] : 1 }}
+         transition={on ? { duration: 4, repeat: Infinity, ease: 'easeInOut' } : { duration: 0.2 }}
+         style={{
+-          height: 2,
++          height: u(2),
+           background: on
+             ? 'linear-gradient(90deg, transparent 0%, var(--acc) 18%, var(--acc) 82%, transparent 100%)'
+             : 'linear-gradient(90deg, transparent 0%, var(--acc-dim) 22%, var(--acc-dim) 78%, transparent 100%)',
+@@ -31,7 +32,7 @@ export function LiveEdge({ on }: { on: boolean }) {
+       {on && (
+         <div
+           style={{
+-            height: 44,
++            height: u(44),
+             background: 'linear-gradient(180deg, rgba(241,241,239,0.1), rgba(241,241,239,0))',
+           }}
+         />
+diff --git a/src/ui/Pill.tsx b/src/ui/Pill.tsx
+index 3520feca..1ffac3a9 100644
+--- a/src/ui/Pill.tsx
++++ b/src/ui/Pill.tsx
+@@ -1,4 +1,5 @@
+ import type { CSSProperties, ReactNode } from 'react'
++import { u } from './design'
+ 
+ /**
+  * The app's only button (design 01). `quiet` is the state it has before the
+@@ -30,10 +31,10 @@ export function Pill({
+       className="pill"
+       style={{
+         position: 'absolute',
+-        left: 24,
+-        right: 24,
+-        height: 58,
+-        borderRadius: 29,
++        left: u(24),
++        right: u(24),
++        height: u(58),
++        borderRadius: u(29),
+         background: quiet ? 'rgba(246,244,238,0.05)' : primary ? 'var(--fg)' : 'var(--bg-700)',
+         border: quiet
+           ? '1px solid rgba(246,244,238,0.12)'
+@@ -41,7 +42,7 @@ export function Pill({
+             ? 'none'
+             : '1px solid rgba(246,244,238,0.45)',
+         color: quiet ? 'var(--fg-50)' : primary ? 'var(--ink-on-paper)' : 'var(--fg)',
+-        fontSize: 17,
++        fontSize: u(17),
+         letterSpacing: '0.04em',
+         ...style,
+       }}
+diff --git a/src/ui/RoomInvite.tsx b/src/ui/RoomInvite.tsx
+index b9009de4..bb096b9a 100644
+--- a/src/ui/RoomInvite.tsx
++++ b/src/ui/RoomInvite.tsx
+@@ -2,7 +2,8 @@ import { useState } from 'react'
+ import { path } from '../routes'
+ import { Qr } from './Qr'
+ import { RoomCodeSheet } from './RoomCodeSheet'
+-import { y } from './design'
++import { useUnit } from './Stage'
++import { u, y } from './design'
+ 
+ /**
+  * The room as the table shows it while it waits (designs/144, designs/111).
+@@ -24,12 +25,18 @@ import { y } from './design'
+  * The plate the QR is drawn on, in design px. 88 of ink is a module just over 3px
+  * for a room's address, and the 12 round it is the four-module margin a camera
+  * needs (`RoomCodeSheet` draws its own at the same ratio, bigger).
++ *
++ * Design px, so the plate and the ink on it are multiplied by the frame's unit
++ * like the code beside them: a plate left in glass px grows against its
++ * neighbours on a frame smaller than the design, and the band a camera needs
++ * becomes the wrong share of it.
+  */
+ const QR_INK = 88
+ const QR_BAND = 12
+ const QR_CARD = QR_INK + QR_BAND * 2
+ 
+ export function RoomInvite({ code, open = false }: { code: string; open?: boolean }) {
++  const unit = useUnit()
+   const [asked, setAsked] = useState(open)
+   const url = `${window.location.origin}${path.room(code)}`
+ 
+@@ -37,8 +44,8 @@ export function RoomInvite({ code, open = false }: { code: string; open?: boolea
+     <div
+       style={{
+         position: 'absolute',
+-        left: 0,
+-        right: 0,
++        left: u(0),
++        right: u(0),
+         top: y(80),
+         display: 'flex',
+         flexDirection: 'column',
+@@ -49,12 +56,12 @@ export function RoomInvite({ code, open = false }: { code: string; open?: boolea
+         type="button"
+         onClick={() => setAsked(true)}
+         aria-label={`部屋コード ${code} の QR を出す`}
+-        style={{ display: 'flex', alignItems: 'center', gap: 20 }}
++        style={{ display: 'flex', alignItems: 'center', gap: u(20) }}
+       >
+         <span style={{ display: 'flex', flexDirection: 'column' }}>
+           <span
+             style={{
+-              fontSize: 9.5,
++              fontSize: u(9.5),
+               fontWeight: 600,
+               lineHeight: 1,
+               letterSpacing: '0.2em',
+@@ -66,8 +73,8 @@ export function RoomInvite({ code, open = false }: { code: string; open?: boolea
+           <span
+             className="num"
+             style={{
+-              marginTop: 10,
+-              fontSize: 36,
++              marginTop: u(10),
++              fontSize: u(36),
+               lineHeight: 1,
+               // The tracking is the gap to the plate: the letter-space is paid
+               // after the last character too, and there it reads as one.
+@@ -79,19 +86,19 @@ export function RoomInvite({ code, open = false }: { code: string; open?: boolea
+         </span>
+         <span
+           style={{
+-            width: QR_CARD,
+-            height: QR_CARD,
+-            borderRadius: 16,
++            width: QR_CARD * unit,
++            height: QR_CARD * unit,
++            borderRadius: u(16),
+             background: 'var(--fg)',
+             display: 'flex',
+             alignItems: 'center',
+             justifyContent: 'center',
+           }}
+         >
+-          <Qr text={url} size={QR_INK} />
++          <Qr text={url} size={QR_INK * unit} />
+         </span>
+       </button>
+-      <div style={{ marginTop: 12, fontSize: 11, lineHeight: 1, color: 'var(--muted)' }}>
++      <div style={{ marginTop: u(12), fontSize: u(11), lineHeight: 1, color: 'var(--muted)' }}>
+         QR か、4文字のコードで参加
+       </div>
+       {asked && <RoomCodeSheet code={code} onClose={() => setAsked(false)} />}
+diff --git a/src/ui/Stage.tsx b/src/ui/Stage.tsx
+new file mode 100644
+index 00000000..1be6eeb2
+--- /dev/null
++++ b/src/ui/Stage.tsx
+@@ -0,0 +1,76 @@
++import { createContext, useContext, useLayoutEffect, useRef, useState } from 'react'
++import type { CSSProperties, ReactNode } from 'react'
++import { DESIGN_FRAME, appFrame, frameUnit, type Frame } from './frame'
++
++/**
++ * The one frame every screen is drawn in (see `frame.ts`), handed to whatever is
++ * inside it so a component that needs a number rather than a share — a card
++ * measured against its band, the hand sliding to make room for the odds — can
++ * ask for it instead of reading the glass, which is turned under a landscape
++ * screen and is not the box anything is drawn in.
++ */
++export const FrameContext = createContext<Frame>(DESIGN_FRAME)
++
++/** The box the current screen is drawn in. */
++export const useFrame = (): Frame => useContext(FrameContext)
++
++/** One design px on this screen, in the frame's own pixels. */
++export const useUnit = (): number => frameUnit(useFrame())
++
++/**
++ * The glass, and the frame a screen is drawn in on it: the design's 390 x 844
++ * pinned to the middle of what the notch leaves, turned when the glass is
++ * landscape so its longer side is the frame's height.
++ *
++ * The box is measured rather than the viewport: what has to fit is what is left
++ * of the glass after the notch's inset, which only the browser knows, and the
++ * frame has to be laid on that. It is watched as well as read, because a phone
++ * turned, a bar slid away or a window dragged changes it under the screen.
++ *
++ * `--u` is one design px, which is what `u()` in `design.ts` is a multiple of: a
++ * size in px would be a size that does not change when the frame does.
++ */
++export function Stage({ children }: { children: ReactNode }) {
++  const stage = useRef<HTMLDivElement>(null)
++  const glass = useRef<HTMLDivElement>(null)
++  const [frame, setFrame] = useState<Frame>(DESIGN_FRAME)
++
++  useLayoutEffect(() => {
++    const element = glass.current
++    const whole = stage.current
++    if (element === null || whole === null) return
++    const read = () => {
++      const box = element.getBoundingClientRect()
++      const held = whole.getBoundingClientRect()
++      // The frame is laid in what the notch leaves; which way up it lies is the
++      // glass's own answer, not that box's — see `appFrame`.
++      setFrame(appFrame(box.width, box.height, held.width > held.height))
++    }
++    read()
++    const watcher = new ResizeObserver(read)
++    watcher.observe(element)
++    watcher.observe(whole)
++    return () => watcher.disconnect()
++  }, [])
++
++  const style = {
++    width: frame.width,
++    height: frame.height,
++    transform: `translate(-50%, -50%)${frame.turned ? ' rotate(90deg)' : ''}`,
++    '--u': `${frameUnit(frame)}px`,
++  } as CSSProperties
++
++  return (
++    <div className="stage" ref={stage}>
++      {/* The box the frame is centred in: the glass less the notch's inset. It is
++          a plain block rather than the stage itself, because an absolutely placed
++          child is measured against its parent's padding box and would take the
++          inset's room back. */}
++      <div className="fit" ref={glass}>
++        <div className="frame" style={style}>
++          <FrameContext.Provider value={frame}>{children}</FrameContext.Provider>
++        </div>
++      </div>
++    </div>
++  )
++}
+diff --git a/src/ui/design.ts b/src/ui/design.ts
+index 71b70d78..c783c55d 100644
+--- a/src/ui/design.ts
++++ b/src/ui/design.ts
+@@ -1,11 +1,18 @@
+ /**
+- * The mock-ups are drawn at 390x844 (spec §4). Screens place themselves with
+- * the same numbers they were designed with, through these two helpers:
++ * The mock-ups are drawn at 390x844 (spec §4). A screen is drawn in a frame of
++ * that shape (`frame.ts`), and places itself with the numbers it was designed
++ * with, through these three helpers:
+  *
+- *   x()   horizontal position, proportional to the screen width
+- *   y()   vertical position, proportional to the screen height
++ *   x()   horizontal position, proportional to the frame's width
++ *   y()   vertical position, proportional to the frame's height
++ *   u()   a size — type, a card, a chip, a gap — in design px
+  *
+- * Sizes that should not grow with the screen (fonts, cards, chips) stay px.
++ * The difference between them is what they are a share of. A position is the
++ * screen's own: `y(844)` is its bottom edge, so a box of the design's shape puts
++ * everything exactly where the mock has it, and the same screen on a taller glass
++ * spreads down it. A size is not a share of anything a browser can resolve on its
++ * own — a font is not a percentage of a box — so `u()` multiplies `--u`, the one
++ * design px the frame is worth, which `Stage` writes onto the frame.
+  */
+ export const DESIGN_W = 390;
+ export const DESIGN_H = 844;
+@@ -16,3 +23,9 @@ export const x = (px: number) => `calc(100% / ${DESIGN_W} * ${px})`;
+ /** A vertical position, in design px from the top. */
+ export const y = (px: number) => `calc(100% / ${DESIGN_H} * ${px})`;
+ 
++/**
++ * A size in design px: a font size, a height, a radius, a padding, a gap. It
++ * scales with the frame, so a card and the type on it keep the same relation at
++ * every size the frame is drawn at.
++ */
++export const u = (px: number) => `calc(var(--u) * ${px})`;
+diff --git a/src/ui/frame.test.ts b/src/ui/frame.test.ts
+new file mode 100644
+index 00000000..b5b2542e
+--- /dev/null
++++ b/src/ui/frame.test.ts
+@@ -0,0 +1,66 @@
++import { describe, expect, it } from 'vitest'
++import { DESIGN_H, DESIGN_W } from './design'
++import { DESIGN_RATIO, appFrame, frameUnit } from './frame'
++
++/** The frame a glass of this size is given, in the words the screen uses. */
++const frameOf = (width: number, height: number, turned?: boolean) => {
++  const frame = appFrame(width, height, turned ?? width > height)
++  return { turned: frame.turned, width: Math.round(frame.width * 100) / 100, height: frame.height }
++}
++
++describe('the frame a screen is drawn in', () => {
++  it('is the design itself on a glass the design was drawn for', () => {
++    expect(frameOf(390, 844)).toEqual({ turned: false, width: 390, height: 844 })
++  })
++
++  it('turns a landscape glass so its longer side is the frame’s height', () => {
++    // A phone turned is the same screen, not a squashed one: the box is the
++    // design's own, lying the other way on the glass.
++    expect(frameOf(844, 390)).toEqual({ turned: true, width: 390, height: 844 })
++  })
++
++  it('keeps a square glass in a frame of the design’s ratio rather than stretching', () => {
++    // 600 of height holds 600 / 2.1641 of width: the felt either side is the
++    // price of a screen whose type and cards stay where the design put them.
++    expect(frameOf(600, 600)).toEqual({ turned: false, width: 277.25, height: 600 })
++    expect(appFrame(600, 600).height / appFrame(600, 600).width).toBeCloseTo(DESIGN_RATIO)
++  })
++
++  it('does the same for a narrow phone that is squarer than the design', () => {
++    // 320x568 is 1.78 tall for its width where the design is 2.16, so the frame
++    // gives up width rather than height: the whole screen is drawn on it.
++    expect(frameOf(320, 568)).toEqual({ turned: false, width: 262.46, height: 568 })
++  })
++
++  it('fills a glass taller than the design, so a tall phone loses no glass', () => {
++    // Nothing is capped on the long side: 412x915 has the design's shape and more,
++    // and the frame is both of its sides — the vertical positions spread down it.
++    expect(frameOf(412, 915)).toEqual({ turned: false, width: 412, height: 915 })
++  })
++
++  it('does not turn a glass less tall than its inset leaves it', () => {
++    // The notch shaves the glass's top: 600x600 less 59 is a box wider than it
++    // is tall, and read from that box alone the app would lie on its side in a
++    // square window. The glass says which way up it is, the box only says how
++    // much room there is.
++    expect(frameOf(600, 541, false)).toEqual({ turned: false, width: 249.99, height: 541 })
++  })
++
++  it('lays a turned frame in the box the notch left, not in the glass', () => {
++    // 844x390 less 59 is 844x331 across the frame's width: the frame is the
++    // glass's height and the box's width, so nothing of it goes under the notch.
++    expect(frameOf(844, 331, true)).toEqual({ turned: true, width: 331, height: 844 })
++  })
++
++  it('is nothing on a box with no sides yet', () => {
++    // The frame is measured, and a box that has not been laid out reports zeroes.
++    expect(appFrame(0, 0)).toEqual({ turned: false, width: 0, height: 0 })
++  })
++})
++
++describe('one design px of a frame', () => {
++  it('is a share of the frame’s width, so a size and a position agree', () => {
++    expect(frameUnit(appFrame(DESIGN_W, DESIGN_H))).toBe(1)
++    expect(frameUnit(appFrame(320, 568))).toBeCloseTo(262.475 / DESIGN_W)
++  })
++})
+diff --git a/src/ui/frame.ts b/src/ui/frame.ts
+new file mode 100644
+index 00000000..4179dc95
+--- /dev/null
++++ b/src/ui/frame.ts
+@@ -0,0 +1,59 @@
++import { DESIGN_H, DESIGN_W } from './design'
++
++/**
++ * The box a screen is drawn in, and whether it has to be turned to lie in it: the
++ * design's own shape — 390 x 844 — laid on the glass whichever way the glass is
++ * held.
++ *
++ * Two things follow from it, and nothing else in the app decides either of them:
++ *
++ * - The longer side of the glass is the frame's height. A phone held sideways is
++ *   the same screen as one held upright, turned: the browser cannot say which way
++ *   the phone was turned, so one direction is chosen — the glass's own, which
++ *   `Stage` reads and hands in as `turned`.
++ * - The design's own ratio is a ceiling on how square the frame may be. A glass
++ *   more square than 390:844 — a tablet, a small phone, a browser window — gets a
++ *   frame of the design's ratio in the middle of it, with the felt either side,
++ *   rather than a stretched screen whose type and cards cross each other. A glass
++ *   taller than the design keeps the whole of the glass: the frame is its two
++ *   sides, and the vertical positions stretch as they always have.
++ *
++ * The frame is in the glass's pixels: `width` x `height` is the box before
++ * `turned` is applied, so a turned frame is a landscape glass's height by its
++ * width. Every screen places itself by a share of that box (`x()`, `y()`) and
++ * sizes itself in its design px (`u()`), which is what keeps the picture the same
++ * picture at every size.
++ */
++export type Frame = { turned: boolean; width: number; height: number }
++
++/** A frame of the design's own size: what a screen alone, with no glass round it, is drawn in. */
++export const DESIGN_FRAME: Frame = { turned: false, width: DESIGN_W, height: DESIGN_H }
++
++/** How tall the design is for its width: 844/390, the squarest a frame may be. */
++export const DESIGN_RATIO = DESIGN_H / DESIGN_W
++
++/**
++ * The frame a box of `width` x `height` holds — the box the frame has to fit in,
++ * which is the glass less the notch's inset — turned when the glass it is on is
++ * `turned`. The glass's own shape is passed in rather than read from the box,
++ * because the inset shaves the glass's top and leaves a square glass looking
++ * wider than it is tall: decided from the box, a laptop window just off square
++ * would draw the whole app sideways.
++ */
++export function appFrame(width: number, height: number, turned = width > height): Frame {
++  if (width <= 0 || height <= 0) return { turned, width: 0, height: 0 }
++  // The side the frame's height lies along, and the side it has to fit across.
++  const along = turned ? width : height
++  const across = turned ? height : width
++  return {
++    turned,
++    // The ceiling on how square the frame may be: the narrowest frame of the
++    // design's ratio is `along / DESIGN_RATIO` wide, and a glass with more room
++    // across than that spreads its own width rather than leaving it empty.
++    width: Math.min(across, along / DESIGN_RATIO),
++    height: along,
++  }
++}
++
++/** One design px on this frame, in its own pixels: what `u()` multiplies. */
++export const frameUnit = (frame: Frame): number => frame.width / DESIGN_W
