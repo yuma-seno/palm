@@ -35,7 +35,7 @@ export function SuitPath({ suit, size }: { suit: Suit; size: number }) {
 export function CardMark({
   size,
   card = '#f4f4f2',
-  fold = '#141417',
+  fold = 'var(--acc)',
   pip = INK,
   showPip = true,
 }: {
@@ -53,7 +53,11 @@ export function CardMark({
       />
       <path d="M56 10 l24 24 h-14 a10 10 0 0 1 -10 -10 Z" fill={fold} />
       {showPip && (
-        <g transform="translate(31 46) scale(0.34)">
+        // The card's box is 12..80 × 10..100, centre (46 55); the spade's own
+        // box is 17..83 × 8..96, centre (50 52). This transform puts the one
+        // centre on the other, as designs/111's icon places it. Placed by eye,
+        // the pip sat 9 units low and 2 right.
+        <g transform="translate(29 37.32) scale(0.34)">
           <path d={PATHS.s} fill={pip} />
         </g>
       )}

@@ -1,7 +1,7 @@
 {
   "name": "Palm Poker",
   "short_name": "Palm",
-  "description": "スマホを伏せて、卓を囲む",
+  "description": "全員のスマホを机に置いて対面で遊ぶポーカー",
   "lang": "ja",
   "start_url": "/",
   "scope": "/",
