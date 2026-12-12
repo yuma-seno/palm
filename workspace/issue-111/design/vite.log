@@ -1,9 +1,0 @@
-
-> palm-poker@0.0.0 dev
-> vite --port 5199 --host 127.0.0.1
-
-
-  VITE v8.4.2  ready in 1576 ms
-
-  ➜  Local:   http://127.0.0.1:5199/
-  ➜  Debug:   http://127.0.0.1:5199/__debug
