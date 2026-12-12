@@ -7205,9 +7205,9 @@
     ]
   },
   {
-    "path": "sessions/issue-144/designer.json",
+    "path": "sessions/issue-144/archive/designer-1.json",
     "agent": "designer",
-    "messages": 108,
+    "messages": 110,
     "calls": 62,
     "failed": 5,
     "refused": 1,
@@ -7258,6 +7258,86 @@
           }
         },
         "started": "2026-12-12T06:16:19Z"
+      }
+    ]
+  },
+  {
+    "path": "sessions/issue-144/designer.json",
+    "agent": "designer",
+    "messages": 20,
+    "calls": 9,
+    "failed": 0,
+    "refused": 0,
+    "skills": [
+      "japanese"
+    ],
+    "reported": true,
+    "tools": {
+      "bash": 3,
+      "edit": 1,
+      "read": 1,
+      "publish_draft": 1,
+      "load_skill": 1,
+      "fetch": 2
+    },
+    "acts": {
+      "verify": 1,
+      "other": 2
+    },
+    "runs": [
+      {
+        "compactions": 0,
+        "ended": "2026-12-12T06:20:38Z",
+        "ended_because": "stopped",
+        "iterations": 42,
+        "loop_recoveries": 0,
+        "messages": 108,
+        "seconds": 259,
+        "server_calls": {
+          "files": {
+            "read": 7
+          },
+          "github": {
+            "get_issue": 5,
+            "get_issue_comments": 1
+          },
+          "search": {
+            "search_issues": 1
+          },
+          "shell": {
+            "bash": 38
+          },
+          "web": {
+            "fetch": 8
+          }
+        },
+        "started": "2026-12-12T06:16:19Z"
+      },
+      {
+        "compactions": 1,
+        "ended": "2026-12-12T07:30:14Z",
+        "ended_because": "completed",
+        "iterations": 55,
+        "loop_recoveries": 0,
+        "messages": 20,
+        "seconds": 349,
+        "server_calls": {
+          "attachments": {
+            "publish_draft": 1
+          },
+          "files": {
+            "edit": 1,
+            "read": 15,
+            "write": 3
+          },
+          "shell": {
+            "bash": 31
+          },
+          "web": {
+            "fetch": 3
+          }
+        },
+        "started": "2026-12-12T07:24:25Z"
       }
     ]
   },
