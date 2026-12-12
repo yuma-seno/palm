@@ -1,0 +1,52 @@
+{
+  "messages": [
+    {
+      "role": "user",
+      "content": "Issue #203: リザルト画面タイマー修正＋勝者による手動進行ボタン\n**Labels:** atomaton/in-progress, atomaton/sub-issue, atomaton/launched\n**Sub-issue of:** #196\n\n## 内容\nリザルト（showdown 後）画面の修正:\n- タイマーバーが実際の時間より長く表示され、バーが途中なのに次のゲームへ進んでしまう不具合を直す\n- カードをオープンしたら自動で進まず、勝った人（引き分けならその中でポジションが一番良い人）の画面に「次へ進める」ボタンを表示する\n\n## 実装箇所の見込み\n- バー描画: `src/screens/Showdown.tsx:231`（ディーラーなしのカウントダウンバー）\n- 実際の時刻はサーバ駆動: `worker/room.ts:265` (`alarm()`)、wake 計算 `worker/room.ts:632-644` (`ctx.storage.setAlarm`)。クライアントのバーとサーバの進行時刻のズレを統一する\n- 進行ボタン: `src/dealerMove.ts`（canDeal）＋ `src/useRoom.ts`（deal コールバック）\n\n## 受け入れ条件\n- タイマーバーがサーバが実際に進行する時刻と一致する\n- オープン後は自動進行せず、勝者（同点時は同点グループ内で最良ポジション）の画面に進行ボタンが表示される\n- 進行ボタンを押した人のみが次のディールを開始できる\n\n## 検証\n- タイマー整合のテスト（サーバ wake 時刻とクライアント表示の比率が一致）\n- 勝者判定＋ボタン表示のテスト追加。`npm test` が通ること\n\n## close 条件\nこのサブタスクのブランチにマージされた PR の head で、バーの時間整合と勝者進行ボタンがテストで観測できたとき。\n\n## 関係\n依存: 「ショーダウンまでカードをオープンしない制御」の完了後。`Showdown.tsx` 競合回避のため後着手。",
+      "atoma_metadata": {
+        "source": "github",
+        "layer": "github-context",
+        "event_type": "issue_opened",
+        "id": "issue-203",
+        "author": "github-actions[bot]",
+        "created_at": "2026-12-12T11:18:16Z"
+      }
+    },
+    {
+      "role": "user",
+      "content": "#202（ショーダウンまでカードをオープンしない制御）の完了を待つべき依存関係があるため、まだ engineer には渡さず、調査結果と実装計画をまとめて親に返します。\n\nこの issue（#203）は実装計画が確定した engineer-ready リーフですが、着手順の制約で未着手のまま保留とする判断です。\n\n<details><summary>調査で確定した実装計画（#202 着手後にそのまま渡せる）</summary>\n\n**タイマーバー (`src/screens/Showdown.tsx:231`)**\n- 現状: クライアント側で `duration: 8` 秒の固定アニメ。サーバは `worker/room.ts:41` の `DEAL_DELAY_MS = 5_000`（`lastActivity` 基準、wake 計算 `worker/room.ts:637-645`）で進行するため、バーが実際より長く見えて途中で進む。\n- 修正案: サーバが `ClientState` に進行時刻（`lastActivity + DEAL_DELAY_MS`）を載せ、クライアントは残り時間比率でバーを描く。自動進行が発生するのは「fold で終わった手（`wentToShowdown === false`）」だけなので、バーはその場合のみ表示する。\n\n**勝者による手動進行**\n- `worker/room.ts:592` の `dealsItself` が `game.wentToShowdown` の手を自動ディールから外している点はすでに正しい。ショーダウン後は `deal`（`worker/room.ts:534`）が誰からでも受け付けられる状態なので、ここを「進行権を持つ席の playerId のみ」に絞るバリデーションを追加する。\n- 進行権の席はサーバ側で決めて `ClientState` に `canAdvance: boolean` として載せる（勝者＝`pot.winners`／`delta > 0`、同点時はボタンの逆回りで最も近い席＝最良ポジション）。\n- クライアントは `src/dealerMove.ts` と `src/screens/Showdown.tsx` で、`canAdvance` の席のみ「次のハンドを配る」ボタンを出す。`src/useRoom.ts:92` の `deal` コールバックはそのまま使える。\n- テスト: `game/view.test.ts` 系のテストに「勝者のみ canAdvance」「非勝者の deal が拒否される」「バーの残り時間比率がサーバ時刻と一致」を追加。\n\n</details>\n\n保留の理由：#202 が未完了（サブ issue オープンのまま、対応 PR も未作成）で、`src/screens/Showdown.tsx` を両タスクが大きく書き換えるため競合回避のため後着と issue 自身に明記されているため。\n\n/atomaton\n#203 の実装計画は確定済み（上の折りたたみ参照）。ただし依存関係の #202「ショーダウンまでカードをオープンしない制御」がまだ未完了で、Showdown.tsx の競合回避のため後着と issue に明記されているため、本 run では engineer への着手を行わなかった。#202 が close した時点で、折りたたみ内の計画をそのまま scope として `/engineer` に渡して着手すること。\n\n\n---\n_Tokens: 738914 total (733585 prompt + 5329 completion, 679040 of the prompt cached)_\n_run by [atomaton](https://github.com/yuma-seno/palm/actions/runs/48967904350) · [metrics](https://github.com/yuma-seno/palm/blob/atomaton-data/metrics/report.md)_",
+      "atoma_metadata": {
+        "source": "github",
+        "layer": "github-context",
+        "event_type": "issue_comment",
+        "id": 7650671116,
+        "author": "github-actions[bot]",
+        "created_at": "2026-12-12T11:22:46Z"
+      }
+    },
+    {
+      "role": "user",
+      "content": "#203「リザルト画面タイマー修正＋勝者による手動進行ボタン」を engineer に引き渡します。\n\n/engineer\nissue #203 を実装してください。\n\n**Scope**\n1. **タイマー整合** — サーバが実際に進行する時刻とバーが一致するようにする\n   - サーバ側: `game/engine.ts` の `ClientState`（`viewFor`）に進行予定時刻（`lastActivity + DEAL_DELAY_MS`、`worker/room.ts:41`）を載せる。ショーダウン後 `wentToShowdown === true` の手は自動ディール対象外（`worker/room.ts:592` `dealsItself`）。\n   - クライアント側: `src/screens/Showdown.tsx:231` の固定 `duration: 8` のバーを、サーバ時刻から算出した残り比率で描画する。バーは自動進行が来る場合（ディーラーなし・`wentToShowdown === false`）のみ表示。\n\n2. **勝者進行ボタン** — ショーダウン後は自動で進まず、勝者の画面だけに「次のハンドを配る」を出す\n   - 進行権の席を決める: 勝者＝主ポットの `winners`（`game/engine.ts:1009` `settle` / `award`）。同点の場合は `game.button` の逆回りで最も近い席＝最良ポジション。\n   - `ClientState` に `canAdvance: boolean`（または進行席番号）を追加。進行権は公開情報なので `viewFor` の「他プレイヤーの手札を漏らさない」設計は崩さないこと。\n   - `worker/room.ts:534` の `deal` に「進行権を持つ席のみ受け付ける」バリデーションを追加。\n   - クライアント: `src/dealerMove.ts`・`src/screens/Showdown.tsx` で進行権のある席のみボタン表示。`src/useRoom.ts:92` の `deal` コールバックはそのまま利用。\n\n3. **テスト** — サーバ wake 時刻とクライアント表示比率の一致、勝者判定（同点時の最良ポジション含む）とボタン表示、非進行席の deal 拒否。\n\n**Constraints**\n- 依存 issue #202 が `src/screens/Showdown.tsx` を共有しており競合の可能性がある。変更はタイマーバー部（231 行付近）と進行メッセージ/ボタン部に最小限に留め、親ブランチから最新を切り直して取り込むこと。\n- 既存の `viewFor` の情報漏えい防止の設計を崩さないこと。\n\n**Validation**\n- `npm test` 全緑。上記 3 種のテストを新規追加すること。\n\n**Close 条件**\nこのサブタスクのブランチにマージされた PR の head で、バーの時間整合と勝者進行ボタンがテストで観測できたとき。\n\n\n---\n_Tokens: 166337 total (164894 prompt + 1443 completion, 109184 of the prompt cached)_\n_run by [atomaton](https://github.com/yuma-seno/palm/actions/runs/48968309640) · [metrics](https://github.com/yuma-seno/palm/blob/atomaton-data/metrics/report.md)_",
+      "atoma_metadata": {
+        "source": "github",
+        "layer": "github-context",
+        "event_type": "issue_comment",
+        "id": 7650711187,
+        "author": "github-actions[bot]",
+        "created_at": "2026-12-12T11:25:43Z"
+      }
+    },
+    {
+      "role": "user",
+      "content": "The people you may call in your closing message: @yuma-seno. @yuma-seno is the one this work belongs to.\n\nA closing message calls at most one thing: one agent, as a line holding nothing but `/name`; or one of those people, as a single `@login`; or nobody, and the machinery tells the person this work belongs to. A mention of one of them is a call — write one only when you are handing the work to them. Two calls, an agent and a person or two of either, are refused: the message is posted with its mentions left as text, nothing in it is started, and the machinery makes the call itself."
+    }
+  ],
+  "metadata": {
+    "github_context": {
+      "version": 1,
+      "snapshot_hash": "0883c7742295a710e60f4b0a7c95eb69de829612c15f2b8b94a9cdc9fe85c554",
+      "event_count": 3,
+      "agent": "engineer"
+    }
+  }
+}
