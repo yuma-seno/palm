@@ -34,11 +34,19 @@ const DH = 390
 const bx = (px: number) => `calc(100% / ${DW} * ${px})`
 const by = (px: number) => `calc(100% / ${DH} * ${px})`
 
-const CARD_W = 118
-const CARD_GAP = 12
-const CARD_Y = 160
+/**
+ * The board's five, and the band they lie in, in the design px of the 844×390
+ * box. A card is 1.44 times its width (`CARD_RATIO`), so it is the band that
+ * bounds the width: the row comes out under the pot and ends clear of the move
+ * pill (`bottom: 6`, 44 high), and a card wider than that band runs into the
+ * pill — the pill and the pot take the rest of the height between them.
+ * `BOARD_X` centres what the five slots and their four gaps leave of the width.
+ */
+export const CARD_W = 140
+export const CARD_GAP = 12
+export const CARD_Y = 128
 /** The five slots centred in the box, wherever the box's edges are. */
-const BOARD_X = DW / 2 - (5 * CARD_W + 4 * CARD_GAP) / 2
+export const BOARD_X = DW / 2 - (5 * CARD_W + 4 * CARD_GAP) / 2
 
 /** The corner the way out sits in, per state. */
 const CORNER: CSSProperties = { left: 'auto', right: 4, bottom: 0 }
@@ -188,11 +196,14 @@ export function Dealer({
             <Qr text={url} size={44} />
           </div>
 
+          {/* The pot is at the top of the box rather than a third of the way
+              down it: the height it holds is the band the cards take (see
+              `CARD_Y`), and the room's code and the QR share that top line. */}
           <div
             style={{
               position: 'absolute',
               left: '50%',
-              top: by(64),
+              top: by(40),
               transform: 'translateX(-50%)',
               fontSize: 10,
               fontWeight: 600,
@@ -208,7 +219,7 @@ export function Dealer({
             style={{
               position: 'absolute',
               left: '50%',
-              top: by(92),
+              top: by(56),
               transform: 'translateX(-50%)',
               fontSize: 58,
               lineHeight: 1,
