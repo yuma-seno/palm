@@ -17494,22 +17494,25 @@
   {
     "path": "sessions/issue-241/engineer.json",
     "agent": "engineer",
-    "messages": 144,
-    "calls": 71,
+    "messages": 192,
+    "calls": 92,
     "failed": 2,
     "refused": 0,
     "skills": [],
     "reported": true,
     "tools": {
-      "bash": 61,
+      "bash": 77,
       "read": 5,
-      "publish_draft": 2,
-      "commit_and_push": 2,
-      "create_pr": 1
+      "publish_draft": 3,
+      "commit_and_push": 3,
+      "create_pr": 1,
+      "update_pr": 1,
+      "check_merge_readiness": 1,
+      "get_check_runs": 1
     },
     "acts": {
-      "edit": 12,
-      "other": 49
+      "edit": 15,
+      "other": 62
     },
     "runs": [
       {
@@ -17541,6 +17544,30 @@
           }
         },
         "started": "2026-12-12T18:15:31Z"
+      },
+      {
+        "compactions": 0,
+        "ended": "2026-12-12T19:21:05Z",
+        "ended_because": "completed",
+        "iterations": 22,
+        "loop_recoveries": 0,
+        "messages": 192,
+        "seconds": 197,
+        "server_calls": {
+          "attachments": {
+            "publish_draft": 1
+          },
+          "github": {
+            "check_merge_readiness": 1,
+            "commit_and_push": 1,
+            "get_check_runs": 1,
+            "update_pr": 1
+          },
+          "shell": {
+            "bash": 16
+          }
+        },
+        "started": "2026-12-12T19:17:48Z"
       }
     ]
   },
