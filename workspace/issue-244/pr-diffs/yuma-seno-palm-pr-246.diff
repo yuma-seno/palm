@@ -1,0 +1,25 @@
+diff --git a/vitest.config.ts b/vitest.config.ts
+index cefd6c0c..d0475ece 100644
+--- a/vitest.config.ts
++++ b/vitest.config.ts
+@@ -24,11 +24,15 @@ export default defineConfig({
+   test: {
+     include: ['game/**/*.test.ts', 'src/**/*.test.ts', 'test/**/*.test.ts', 'test/**/*.test.mjs'],
+     setupFiles: ['./test/setup.ts'],
+-    // The room tests drive real WebSocket round trips in the Workers runtime, and
+-    // a parallel CI runner can push one past the 5s default (`a cleaned-out seat…`
+-    // timed out on a loaded runner while passing at ~170ms in isolation — the same
+-    // flake landed on a different room test on the next run). 30s keeps the flake
+-    // off CI without loosening any assertion.
++    // Every test file runs inside one shared workerd (the pool the Cloudflare
++    // plugin provides), so parallelism here means several files' tests contend
++    // for the same runtime at once — and on a small CI runner that pushed a
++    // room test past 30s while the same file passed 41/41 alone, a different
++    // test each run. Running the files one at a time takes the contention away;
++    // the suite is dominated by these runtime tests anyway, so the wall clock
++    // barely moves.
++    fileParallelism: false,
++    // Round trips through the room still need headroom on a loaded runner.
+     testTimeout: 30_000,
+   },
+ })
