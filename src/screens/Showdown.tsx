@@ -172,10 +172,8 @@ export function Showdown({
         cards={state.community}
         used={used}
         width={BOARD.width}
-        gap={BOARD.gap}
-        left={BOARD.left}
         top={y(BOARD.top)}
-        unit={x}
+        place={(index) => x(BOARD.left + index * (BOARD.width + BOARD.gap))}
       />
 
       <div

@@ -226,10 +226,8 @@ export function Dealer({
           <Board
             cards={state.community}
             width={CARD_W}
-            gap={CARD_GAP}
-            left={BOARD_X}
             top={by(CARD_Y)}
-            unit={bx}
+            place={(index) => bx(BOARD_X + index * (CARD_W + CARD_GAP))}
           />
 
           {move !== null && (
