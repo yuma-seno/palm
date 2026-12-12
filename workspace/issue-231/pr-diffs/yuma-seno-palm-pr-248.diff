@@ -1,0 +1,705 @@
+diff --git a/src/copy.test.ts b/src/copy.test.ts
+index e3f326a3..24ad3e22 100644
+--- a/src/copy.test.ts
++++ b/src/copy.test.ts
+@@ -1,10 +1,12 @@
+ import { describe, expect, it } from 'vitest'
+ 
+ /**
+- * The wording the design refresh (issue #122) took off the screens. Every one of
+- * these named a room where the app now names a table, or said what an app could
+- * do instead of what the person does. A phrase that comes back is a screen that
+- * has drifted, so this reads the sources rather than trusting the review.
++ * The wording the design refresh (issue #122) took off the screens, and the
++ * wording the second pass (issue #231) took off them after that. Every one of
++ * these named a room where the app now names a table, named one thing two ways,
++ * or said what an app could do instead of what the person does. A phrase that
++ * comes back is a screen that has drifted, so this reads the sources rather than
++ * trusting the review.
+  *
+  * The whole of `src/` is read, comments included: a comment is where the old
+  * phrase would otherwise survive the change and be read as still true.
+@@ -23,6 +25,22 @@ const REPLACED = [
+   // the manifest and on the invitation after a hand: an installed app's
+   // description and a player's last screen both still said it.
+   'スマホを伏せて、卓を囲む',
++  // The wording the second pass (issue #231) took off the screens. Four of these
++  // are the same thing under another name — a code called three things, leaving
++  // called two, the closed table called one thing on its button and another on
++  // the screen that says it happened. The rest said what the app does rather than
++  // what the person does, or counted something the picture already counted.
++  '部屋コード',
++  '参加コード',
++  '4文字のコード',
++  '退室',
++  '解散',
++  '場を開く',
++  'まもなく次の手',
++  'そのまま着席します',
++  'パスキーひとつで',
++  '読み取るだけで',
++  'ディーラー画面',
+ ]
+ 
+ // Read through Vite rather than node: the suite runs in the Workers runtime,
+diff --git a/src/dealerMove.test.ts b/src/dealerMove.test.ts
+index 6a915344..a1c8453b 100644
+--- a/src/dealerMove.test.ts
++++ b/src/dealerMove.test.ts
+@@ -25,7 +25,7 @@ describe('the dealer’s moves on a screen', () => {
+     for (const phase of ['preflop', 'flop', 'turn', 'river'] as const) {
+       expect(dealerMove({ canDeal: false, canReveal: true }, phase)).toEqual({
+         move: 'reveal',
+-        label: '場を開く',
++        label: 'ボードを開く',
+       })
+     }
+   })
+diff --git a/src/dealerMove.ts b/src/dealerMove.ts
+index 7bf2b140..38ba6a0c 100644
+--- a/src/dealerMove.ts
++++ b/src/dealerMove.ts
+@@ -37,7 +37,7 @@ export function dealerMove(
+   phase: Phase,
+ ): DealerMove | null {
+   if (may === null) return null
+-  if (may.canReveal) return { move: 'reveal', label: '場を開く' }
++  if (may.canReveal) return { move: 'reveal', label: 'ボードを開く' }
+   if (may.canDeal) return { move: 'deal', label: phase === 'showdown' ? '次のハンドを配る' : '配る' }
+   return null
+ }
+diff --git a/src/dev/Gallery.tsx b/src/dev/Gallery.tsx
+index 8c85f6a4..5f76eca8 100644
+--- a/src/dev/Gallery.tsx
++++ b/src/dev/Gallery.tsx
+@@ -366,7 +366,7 @@ const screens: Record<string, ReactNode> = {
+   ),
+   // 04f is the screen a room falls back to when the last hand's opponents have
+   // gone: one seat holds the table, nothing is dealt after it, and the code and
+-  // QR are the only move left — with the same 解散 the dealer's board offers.
++  // QR are the only move left — with the same お開きにする the dealer's board offers.
+   '04f': (
+     <SeatWait
+       state={{
+@@ -602,7 +602,7 @@ const screens: Record<string, ReactNode> = {
+       onLeave={noop}
+     />
+   ),
+-  // 配る / 場を開く with the cards actually arriving (issue #226): the dealer's
++  // 配る / ボードを開く with the cards actually arriving (issue #226): the dealer's
+   // board is given the flop, then the turn, then the river, and each street is
+   // laid one card at a time and turned over in order. The pot counts up with the
+   // chips that went into it.
+diff --git a/src/screens/AfterGame.tsx b/src/screens/AfterGame.tsx
+index 402c8c82..c29cf720 100644
+--- a/src/screens/AfterGame.tsx
++++ b/src/screens/AfterGame.tsx
+@@ -48,7 +48,7 @@ export function AfterGame({
+           color: 'var(--fg-64)',
+         }}
+       >
+-        アカウントを作ると、次からはパスキーひとつで入れます
++        次からはパスキーで入れます
+       </div>
+ 
+       <Pill onPress={onContinue} style={{ top: y(636) }}>
+diff --git a/src/screens/Create.test.ts b/src/screens/Create.test.ts
+index 281df00a..97aabca5 100644
+--- a/src/screens/Create.test.ts
++++ b/src/screens/Create.test.ts
+@@ -45,19 +45,19 @@ describe('the screen a room is made on', () => {
+ 
+   it('says nothing about a dealer screen when the room has none', () => {
+     // designs/142 §4, the acceptance criterion: a dealerless room has no board
+-    // screen, so a maker who picks it is never told to open one.
++    // screen, so a maker who picks it is never told to open one. The line under
++    // the cards adds what the sub-line does not, and only that (issue #231).
+     const markup = html()
+-    expect(markup).toContain('ディーラー画面はありません。')
+     expect(markup).toContain('配る・めくるは自動で進みます。')
+-    expect(markup).not.toContain('ディーラー画面になります')
++    expect(markup).not.toContain('作ったあと')
+   })
+ 
+   it('names the screen this device will be when that one is chosen', () => {
+     const markup = html('dealer')
+     expect(card(markup, 'ディーラー端末を使う')).toContain('aria-pressed="true"')
+-    expect(markup).toContain('この端末がディーラー画面になります。')
++    expect(markup).toContain('この端末がボードになります')
+     expect(markup).toContain('作ったあと、この端末で開きます。')
+-    expect(markup).not.toContain('ディーラー画面はありません')
++    expect(markup).not.toContain('自動で進みます')
+   })
+ 
+   it('carries the way out to the top, whether or not a room came of it', () => {
+@@ -95,7 +95,7 @@ describe('the cards the way a room is run is chosen on', () => {
+     const opened = markup.slice(column, markup.indexOf('>', column))
+     expect(opened).toContain('flex-direction:column')
+     expect(opened).toContain('gap:calc(var(--u) * 12)')
+-    const note = markup.indexOf('ディーラー画面はありません。')
++    const note = markup.indexOf('配る・めくるは自動で進みます。')
+     expect(markup.slice(column, note)).toContain('ディーラー端末を使う')
+     // Each card is a row of that column rather than a place on the screen.
+     expect(card(markup, 'ディーラーなしで遊ぶ')).toContain('position:relative')
+diff --git a/src/screens/Create.tsx b/src/screens/Create.tsx
+index 117cb655..9d8c7cda 100644
+--- a/src/screens/Create.tsx
++++ b/src/screens/Create.tsx
+@@ -8,22 +8,23 @@ import type { RoomMode } from '../game'
+  * -only room first, because it is the one that needs nothing but the phones in
+  * everyone's hands, and the room with a dealer's screen under it.
+  *
+- * The two lines under the choices are the whole of the difference, and the
+- * dealerless one says nothing about a screen that room does not have: a player
+- * who picks it is never told to open one.
++ * The line under the choices is what the sub-line does not say: the dealerless
++ * room never mentions a screen it does not have, and the dealer's room says which
++ * device opens it. A second line restating the sub-line was the screen saying the
++ * same thing twice, so each choice carries one.
+  */
+-const MODES: { mode: RoomMode; title: string; sub: string; says: [string, string] }[] = [
++const MODES: { mode: RoomMode; title: string; sub: string; says: string }[] = [
+   {
+     mode: 'dealerless',
+     title: 'ディーラーなしで遊ぶ',
+     sub: 'ボードは全員のスマホに出ます',
+-    says: ['ディーラー画面はありません。', '配る・めくるは自動で進みます。'],
++    says: '配る・めくるは自動で進みます。',
+   },
+   {
+     mode: 'dealer',
+     title: 'ディーラー端末を使う',
+     sub: 'この端末がボードになります',
+-    says: ['この端末がディーラー画面になります。', '作ったあと、この端末で開きます。'],
++    says: '作ったあと、この端末で開きます。',
+   },
+ ]
+ 
+@@ -208,7 +209,7 @@ export function Create({
+           )
+         })}
+ 
+-        {/* What follows from the choice, in two lines: the design keeps the screen
++        {/* What follows from the choice, in one line: the design keeps the screen
+           below the cards empty for exactly this, so the words change in place
+           rather than the screen growing a paragraph when one is picked. */}
+         <div
+@@ -219,9 +220,7 @@ export function Create({
+             color: 'var(--muted)',
+           }}
+         >
+-          {chosen.says.map((line) => (
+-            <div key={line}>{line}</div>
+-          ))}
++          {chosen.says}
+         </div>
+       </div>
+ 
+diff --git a/src/screens/Dealer.test.ts b/src/screens/Dealer.test.ts
+index 49355559..3c15b51f 100644
+--- a/src/screens/Dealer.test.ts
++++ b/src/screens/Dealer.test.ts
+@@ -146,7 +146,7 @@ describe('the dealer’s board', () => {
+  */
+ describe('the move the board offers', () => {
+   it('opens the street the betting closed', () => {
+-    expect(render(state)).toContain('場を開く')
++    expect(render(state)).toContain('ボードを開く')
+   })
+ 
+   it('never deals a hand, the one a showdown left standing included', () => {
+@@ -158,7 +158,7 @@ describe('the move the board offers', () => {
+       wentToShowdown: true,
+     })
+     expect(markup).not.toContain('次のハンドを配る')
+-    expect(markup).not.toContain('場を開く')
++    expect(markup).not.toContain('ボードを開く')
+   })
+ })
+ 
+@@ -230,8 +230,8 @@ describe('the box the board lies in', () => {
+ describe('the wait a board falls back to', () => {
+   it('is the room’s code, its QR, and how many are sitting', () => {
+     const markup = render(oneLeft)
+-    expect(markup).toContain('参加コード')
+-    expect(markup).toContain('1人が着席')
++    expect(markup).toContain('卓のコード')
++    expect(markup).toContain('1 人が着席')
+     // What makes a hand dealable, in the seat wait screen's words.
+     expect(markup).toContain('2 人からはじめられます')
+   })
+@@ -246,9 +246,9 @@ describe('the wait a board falls back to', () => {
+   })
+ 
+   it('counts the seats it is sent, not a full table', () => {
+-    expect(render({ ...oneLeft, players: [] })).toContain('0人が着席')
++    expect(render({ ...oneLeft, players: [] })).toContain('0 人が着席')
+     const two = [{ ...oneLeft.players[0] }, { ...oneLeft.players[0], seat: 1 }]
+-    expect(render({ ...oneLeft, players: two })).toContain('2人が着席')
++    expect(render({ ...oneLeft, players: two })).toContain('2 人が着席')
+   })
+ })
+ 
+@@ -265,10 +265,10 @@ describe('the board of a closed table', () => {
+   it('offers home and nothing else', () => {
+     const markup = renderClosed()
+     expect(markup).toContain('ホームへ')
+-    expect(markup).not.toContain('参加コード')
++    expect(markup).not.toContain('卓のコード')
+     expect(markup).not.toContain('7QF2')
+     expect(markup).not.toContain('ポット')
+-    expect(markup).not.toContain('解散')
++    expect(markup).not.toContain('お開きにする')
+   })
+ 
+   it('draws itself in the board’s measure, not the frame’s', () => {
+@@ -291,7 +291,7 @@ describe('the board of a closed table', () => {
+ 
+ /**
+  * The card the code is drawn on is the code plus a fixed band round it — 150
+- * round 参加コード's 122, 56 round the 44 in the hand's corner — in design px of
++ * round 卓のコード's 122, 56 round the 44 in the hand's corner — in design px of
+  * the board rather than as a share of it, which comes out narrower than the 122
+  * on a small phone and wider than the design's band on a large screen. Both the
+  * card and the code on it are drawn at the frame's scale, so the band round the
+diff --git a/src/screens/Dealer.tsx b/src/screens/Dealer.tsx
+index 3dd73498..282d414f 100644
+--- a/src/screens/Dealer.tsx
++++ b/src/screens/Dealer.tsx
+@@ -71,7 +71,7 @@ export const BOARD_X = DW / 2 - (5 * CARD_W + 4 * CARD_GAP) / 2
+ 
+ /**
+  * The white card a code is drawn on: the code, plus the band of card round it
+- * twice over — 14 a side round 参加コード's, 6 round the corner's. `qrCard`
++ * twice over — 14 a side round the 卓のコード label, 6 round the corner's. `qrCard`
+  * rather than `card`, because the cards this screen deals are the other kind.
+  *
+  * The card and the code on it are design px of the board, like the code this
+@@ -155,7 +155,7 @@ export function Dealer({
+               color: 'var(--fg-50)',
+             }}
+           >
+-            参加コード
++            卓のコード
+           </div>
+           <div
+             className="num"
+@@ -185,7 +185,7 @@ export function Dealer({
+               color: 'var(--fg-64)',
+             }}
+           >
+-            {seated === null ? '' : `${seated}人が着席`}
++            {seated === null ? '' : `${seated} 人が着席`}
+           </div>
+           <div
+             style={{
+diff --git a/src/screens/JoinScan.tsx b/src/screens/JoinScan.tsx
+index 4cceeede..131b197f 100644
+--- a/src/screens/JoinScan.tsx
++++ b/src/screens/JoinScan.tsx
+@@ -188,9 +188,7 @@ export function JoinScan({
+           color: 'var(--fg-50)',
+         }}
+       >
+-        {camera === 'denied'
+-          ? 'カメラを使えません。コードを手入力してください'
+-          : '読み取ると、そのまま着席します'}
++        {camera === 'denied' && 'カメラが使えません。コードを入れてください'}
+       </div>
+ 
+       <button
+diff --git a/src/screens/SeatSelect.test.ts b/src/screens/SeatSelect.test.ts
+index 8ea920c0..97473422 100644
+--- a/src/screens/SeatSelect.test.ts
++++ b/src/screens/SeatSelect.test.ts
+@@ -57,7 +57,7 @@ const html = renderToStaticMarkup(
+  */
+ describe('choosing a seat', () => {
+   it('opens the room’s own QR from the code at the top', () => {
+-    expect(html).toContain('aria-label="部屋コード 7QF2 の QR を出す"')
++    expect(html).toContain('aria-label="卓のコード 7QF2 の QR を出す"')
+   })
+ 
+   it('still sits the device down, and says which seat that is', () => {
+diff --git a/src/screens/SeatWait.test.ts b/src/screens/SeatWait.test.ts
+index afe17cb1..52153544 100644
+--- a/src/screens/SeatWait.test.ts
++++ b/src/screens/SeatWait.test.ts
+@@ -139,10 +139,10 @@ describe('waiting for the deal', () => {
+     // board has nowhere else to draw the pair, so the wait does — the code to
+     // read out, and the plate a camera takes at arm's length.
+     const markup = html(waiting)
+-    expect(markup).toContain('aria-label="部屋コード 7QF2 の QR を出す"')
+-    expect(markup).toContain('参加コード')
++    expect(markup).toContain('aria-label="卓のコード 7QF2 の QR を出す"')
++    expect(markup).toContain('卓のコード')
+     expect(markup).toContain('7QF2')
+-    expect(markup).toContain('QR か、4文字のコードで参加')
++    expect(markup).toContain('QR か 4 文字のコードで入る')
+     expect(markup).toContain('width:112px;height:112px')
+   })
+ 
+@@ -152,11 +152,10 @@ describe('waiting for the deal', () => {
+     expect(html(waiting, true)).toContain('友達を呼ぶ')
+   })
+ 
+-  it('says how many are seated, as the room sends it on every change', () => {
+-    expect(html(waiting)).toContain('1人が着席')
+-    expect(html({ ...waiting, taken: [true, true, true, ...waiting.taken.slice(3)] })).toContain(
+-      '3人が着席',
+-    )
++  it('leaves the count to the ring instead of saying it under it', () => {
++    // The ring draws every seat the room sent as taken, so a line under it
++    // counting the same seats said the same thing twice (issue #231).
++    expect(html(waiting)).not.toContain('人が着席')
+   })
+ 
+   it('brings a seat that stepped away back, on the one screen the room draws', () => {
+@@ -181,14 +180,14 @@ describe('waiting for the deal', () => {
+     expect(busted).toContain('チップが無くなりました')
+     expect(busted).toContain('リバイする')
+     expect(busted).toContain('抜ける')
+-    expect(busted).toContain('部屋コード 7QF2')
++    expect(busted).toContain('卓のコード 7QF2')
+   })
+ 
+   it('offers to disband the room beside the way out of the seat', () => {
+     // A room with no dealer screen has no other place to end the table from, and
+     // the room takes the ask from a seat while it is waiting for people.
+     const markup = html(waiting)
+-    expect(markup).toContain('解散')
++    expect(markup).toContain('お開きにする')
+     expect(markup).toContain('退出する')
+   })
+ })
+diff --git a/src/screens/SeatWait.tsx b/src/screens/SeatWait.tsx
+index 967f4732..fb558c40 100644
+--- a/src/screens/SeatWait.tsx
++++ b/src/screens/SeatWait.tsx
+@@ -16,8 +16,9 @@ import { MIN_PLAYERS, type TableState } from '../game'
+  *
+  * The room is at the top of it: a room with no dealer has no board showing the
+  * code and the QR, so the wait does — above the ring, where it can be held up to
+- * the next person to join (`RoomInvite`). The count under the ring is the room's,
+- * sent again on every change.
++ * the next person to join (`RoomInvite`). What the ring does not say — why no
++ * hand has started yet, and who starts it — is written under it; how many are
++ * sitting is already drawn on it, so no line repeats the count.
+  *
+  * The first hand is dealt from here too: a waiting table is on this screen, so
+  * this is where the deal button belongs — for the dealer's own seat, and for any
+@@ -72,7 +73,6 @@ export function SeatWait({
+ }) {
+   const move = dealerMove(state.dealer, 'waiting')
+   const seated = state.seat
+-  const count = state.taken.filter(Boolean).length
+   return (
+     <div className="screen">
+       <LiveEdge on={move !== null} />
+@@ -167,20 +167,6 @@ export function SeatWait({
+           `${MIN_PLAYERS} 人からはじめられます`
+         )}
+       </div>
+-      <div
+-        style={{
+-          position: 'absolute',
+-          left: u(0),
+-          right: u(0),
+-          top: y(624),
+-          textAlign: 'center',
+-          fontSize: t(12),
+-          color: 'var(--muted)',
+-        }}
+-      >
+-        {count}人が着席
+-      </div>
+-
+       {move !== null && (
+         <Pill primary onPress={() => onDealerMove(move.move)} style={{ top: y(660) }}>
+           {move.label}
+@@ -188,7 +174,7 @@ export function SeatWait({
+       )}
+ 
+       {/* Two ways out of a waiting room, both quiet: the seat, and the table. A
+-          room with a dealer has the board's 解散 for the second; a room with no
++          room with a dealer has the board's お開きにする for the second; a room with no
+           board has only this screen, so the same question is here for both — the
+           room lets a seat ask it while it is waiting for people, and refuses it
+           once a hand is running. */}
+diff --git a/src/screens/Showdown.test.ts b/src/screens/Showdown.test.ts
+index cd7992c8..3c46b7be 100644
+--- a/src/screens/Showdown.test.ts
++++ b/src/screens/Showdown.test.ts
+@@ -270,13 +270,13 @@ describe('the wait to the next hand the room deals', () => {
+       dealer: { canDeal: false, canReveal: false },
+     })
+     expect(markup).not.toContain('次のハンドを配る')
+-    expect(markup).toContain('まもなく次の手')
++    expect(markup).toContain('まもなく次のハンド')
+     expect(fill(markup)).toBe('100%')
+   })
+ 
+   it('draws the bar for a seat with no button to press', () => {
+     const markup = render({ ...counting, hasDealer: true, dealer: null })
+-    expect(markup).toContain('まもなく次の手')
++    expect(markup).toContain('まもなく次のハンド')
+     expect(fill(markup)).toBe('100%')
+     expect(markup).not.toContain('次のハンドを配る')
+   })
+diff --git a/src/screens/Showdown.tsx b/src/screens/Showdown.tsx
+index a583106b..dea1f732 100644
+--- a/src/screens/Showdown.tsx
++++ b/src/screens/Showdown.tsx
+@@ -112,7 +112,7 @@ function NextHandBar({ since, at }: NextDeal) {
+  */
+ function waitLine(state: TableState, move: DealerMove | null): string {
+   if (move !== null) return 'あなたが次のハンドを配ります'
+-  if (state.nextDeal !== null) return 'まもなく次の手'
++  if (state.nextDeal !== null) return 'まもなく次のハンド'
+   return '勝った人が次のハンドを配ります'
+ }
+ 
+@@ -367,7 +367,7 @@ export function Showdown({
+         />
+       )}
+ 
+-      <LeaveConfirm onLeave={onLeave} warnLostSeat={warnLostSeat} armed={armed} label="退室する" />
++      <LeaveConfirm onLeave={onLeave} warnLostSeat={warnLostSeat} armed={armed} label="退出する" />
+ 
+       {/* Last, so it covers the band the seat would wait in: a seat that has been
+           cleaned out is not waiting for the next hand, it is choosing whether
+diff --git a/src/screens/Stats.tsx b/src/screens/Stats.tsx
+index a6a2730d..d6476ed6 100644
+--- a/src/screens/Stats.tsx
++++ b/src/screens/Stats.tsx
+@@ -39,7 +39,7 @@ const DEFS: Record<string, { definition: string; ideal: string }> = {
+   },
+   勝率: {
+     definition: '参加したハンドのうち勝った割合',
+-    ideal: '目安はなし（人数で変わるため）。記録はログイン後のハンドだけです',
++    ideal: '人数で変わるので目安はありません。記録はログイン後のハンドだけです',
+   },
+   ATS: {
+     definition: '自分の前に全員フォールドした状態で CO・BTN・SB からレイズした割合',
+diff --git a/src/screens/Table.test.ts b/src/screens/Table.test.ts
+index 6c710caf..22dae285 100644
+--- a/src/screens/Table.test.ts
++++ b/src/screens/Table.test.ts
+@@ -275,7 +275,7 @@ describe('the sheet the row opens', () => {
+       { ...dealt, isTurn: true, pot: 600, bet: 0, currentBet: 0, callAmount: 0, minBet: 10, stack: 2000 },
+       { raise: true },
+     )
+-    expect(betting).toContain('基準 300・ポット比 0.5')
++    expect(betting).toContain('基準 300 ・ ポット比 0.5')
+ 
+     // Something to call: the axis is the 500 the round costs to match, and three
+     // times it is the reference — not three times the pot in the middle.
+@@ -283,7 +283,7 @@ describe('the sheet the row opens', () => {
+       { ...dealt, isTurn: true, pot: 600, bet: 0, currentBet: 500, callAmount: 500, minBet: 1000, stack: 2000 },
+       { raise: true },
+     )
+-    expect(raising).toContain('基準 1,500・サイズ比 3')
++    expect(raising).toContain('基準 1,500 ・ サイズ比 3')
+   })
+ })
+ 
+diff --git a/src/table/RaiseSheet.test.ts b/src/table/RaiseSheet.test.ts
+index 43604eda..915bf42c 100644
+--- a/src/table/RaiseSheet.test.ts
++++ b/src/table/RaiseSheet.test.ts
+@@ -53,7 +53,7 @@ describe('the raise sheet', () => {
+     // sits against the pot, and the button names what confirming it does.
+     const markup = sheet(bet)
+     expect(markup).toContain('>300<')
+-    expect(markup).toContain('基準 300・ポット比 0.5')
++    expect(markup).toContain('基準 300 ・ ポット比 0.5')
+     expect(markup).toContain('>ベット<')
+   })
+ 
+@@ -70,7 +70,7 @@ describe('the raise sheet', () => {
+     // the size it is read against so the two bars cannot be confused.
+     const markup = sheet(raise)
+     expect(markup).toContain('>1,500<')
+-    expect(markup).toContain('基準 1,500・サイズ比 3')
++    expect(markup).toContain('基準 1,500 ・ サイズ比 3')
+     expect(markup).toContain('>レイズ<')
+   })
+ 
+@@ -82,7 +82,7 @@ describe('the raise sheet', () => {
+       expect(markup).toContain(`>${label}<`)
+     }
+     expect(markup).toContain('>500<')
+-    expect(markup).toContain('基準 500・ポット比 0.6')
++    expect(markup).toContain('基準 500 ・ ポット比 0.6')
+   })
+ 
+   it('opens a raise on the stack where three times the size is more than it', () => {
+@@ -90,7 +90,7 @@ describe('the raise sheet', () => {
+     // table cannot pay, so the sheet opens on the all-in and reads the amount
+     // against the 500 it would have raised.
+     const markup = sheet({ ...raise, max: 1200 })
+-    expect(markup).toContain('基準 1,200・サイズ比 2.4')
++    expect(markup).toContain('基準 1,200 ・ サイズ比 2.4')
+     expect(markup).toContain('オールイン')
+   })
+ })
+diff --git a/src/table/RaiseSheet.tsx b/src/table/RaiseSheet.tsx
+index d0ab3922..7cc7b87b 100644
+--- a/src/table/RaiseSheet.tsx
++++ b/src/table/RaiseSheet.tsx
+@@ -173,7 +173,7 @@ export function RaiseSheet({
+             color: 'var(--muted)',
+           }}
+         >
+-          {`基準 ${formatAmount(reference)}・${isBet ? 'ポット' : 'サイズ'}比 ${
++          {`基準 ${formatAmount(reference)} ・ ${isBet ? 'ポット' : 'サイズ'}比 ${
+             track.basis > 0 ? formatMultiple(amount / track.basis) : '0'
+           }`}
+         </div>
+diff --git a/src/ui/Install.tsx b/src/ui/Install.tsx
+index 98e823db..65a6349a 100644
+--- a/src/ui/Install.tsx
++++ b/src/ui/Install.tsx
+@@ -140,7 +140,7 @@ export function ShareSheet({ onClose }: { onClose: () => void }) {
+         </div>
+ 
+         <div style={{ marginTop: u(18), fontSize: t(12), lineHeight: 1.8, color: 'var(--fg-50)' }}>
+-          「ウェブアプリとして開く」をオンにすると全画面のアプリ、オフだとタブを開くショートカットになります。
++          「ウェブアプリとして開く」を入れると全画面、入れないとタブのショートカットです。
+         </div>
+       </div>
+     </div>
+diff --git a/src/ui/LeaveConfirm.tsx b/src/ui/LeaveConfirm.tsx
+index 8777bd41..27a21a52 100644
+--- a/src/ui/LeaveConfirm.tsx
++++ b/src/ui/LeaveConfirm.tsx
+@@ -30,7 +30,7 @@ export function LeaveConfirm({
+   warnLostSeat = false,
+   armed = false,
+   closing = false,
+-  label = '退室する',
++  label = '退出する',
+   style,
+ }: {
+   onLeave: () => void
+@@ -43,7 +43,7 @@ export function LeaveConfirm({
+    * whether to close the table, and the wording says so.
+    */
+   closing?: boolean
+-  /** What the button says before it asks: the play screens say 退出する. */
++  /** What the button says before it asks: every play screen says 退出する. */
+   label?: string
+   /**
+    * Where the question sits along the bottom edge, and how large its word is.
+@@ -89,12 +89,12 @@ export function LeaveConfirm({
+       >
+         {asking ? (
+           <>
+-            {closing ? '卓をお開きにしますか？' : '退室しますか？'}
+-            <span style={NOTE}>{closing ? 'もう一度でお開き' : 'もう一度で退室'}</span>
++            {closing ? '卓をお開きにしますか？' : '退出しますか？'}
++            <span style={NOTE}>{closing ? 'もう一度でお開き' : 'もう一度で退出'}</span>
+             {warnLostSeat && <span style={NOTE}>出ると席は戻りません</span>}
+           </>
+         ) : closing ? (
+-          '解散'
++          'お開きにする'
+         ) : (
+           label
+         )}
+diff --git a/src/ui/PasskeySheet.test.ts b/src/ui/PasskeySheet.test.ts
+index 4401c817..a48d7f75 100644
+--- a/src/ui/PasskeySheet.test.ts
++++ b/src/ui/PasskeySheet.test.ts
+@@ -17,7 +17,7 @@ describe('the sheet that explains a passkey', () => {
+   it('says what opening a table needs, in the design\'s words', () => {
+     expect(markup).toContain('卓を開くには')
+     expect(markup).toContain('この端末にパスキーを作ります。')
+-    expect(markup).toContain('友達は QR を読み取るだけで入れます。')
++    expect(markup).toContain('次からは、この端末で卓を開けます。')
+   })
+ 
+   it('offers the passkey as the way on and a way out', () => {
+diff --git a/src/ui/PasskeySheet.tsx b/src/ui/PasskeySheet.tsx
+index e22efaa3..7bd0725d 100644
+--- a/src/ui/PasskeySheet.tsx
++++ b/src/ui/PasskeySheet.tsx
+@@ -109,7 +109,7 @@ export function PasskeySheet({
+         >
+           この端末にパスキーを作ります。
+           <br />
+-          友達は QR を読み取るだけで入れます。
++          次からは、この端末で卓を開けます。
+         </div>
+         <button
+           type="button"
+diff --git a/src/ui/RoomCode.test.ts b/src/ui/RoomCode.test.ts
+index bfa5bdd0..d82670fc 100644
+--- a/src/ui/RoomCode.test.ts
++++ b/src/ui/RoomCode.test.ts
+@@ -25,7 +25,7 @@ beforeAll(() => {
+ describe('the room code', () => {
+   it('is pressable, and says what pressing it does', () => {
+     const markup = html()
+-    expect(markup).toContain('aria-label="部屋コード 7QF2 の QR を出す"')
++    expect(markup).toContain('aria-label="卓のコード 7QF2 の QR を出す"')
+     expect(markup).toContain('letter-spacing:0.06em')
+   })
+ 
+diff --git a/src/ui/RoomCode.tsx b/src/ui/RoomCode.tsx
+index b801c311..543aee88 100644
+--- a/src/ui/RoomCode.tsx
++++ b/src/ui/RoomCode.tsx
+@@ -31,7 +31,7 @@ export function RoomCode({
+       <button
+         type="button"
+         onClick={() => setAsked(true)}
+-        aria-label={`部屋コード ${code} の QR を出す`}
++        aria-label={`卓のコード ${code} の QR を出す`}
+         style={{ position: 'relative', letterSpacing: '0.06em' }}
+       >
+         {code}
+diff --git a/src/ui/RoomCodeSheet.tsx b/src/ui/RoomCodeSheet.tsx
+index 3f404b58..9b2633f2 100644
+--- a/src/ui/RoomCodeSheet.tsx
++++ b/src/ui/RoomCodeSheet.tsx
+@@ -37,7 +37,7 @@ export function RoomCodeSheet({
+   const { still, sheet, handle } = useSheetDismiss(onClose)
+   const [copied, setCopied] = useState<'idle' | 'done' | 'failed'>('idle')
+   const url = `${window.location.origin}${path.room(code)}`
+-  const data = { title: 'Palm Poker', text: `部屋コード ${code} で卓に入れます`, url }
++  const data = { title: 'Palm Poker', text: `卓のコードは ${code} です`, url }
+   const shares = shareable ?? platformShares(data)
+ 
+   const share = () => {
+diff --git a/src/ui/RoomInvite.tsx b/src/ui/RoomInvite.tsx
+index 658d8fd1..a8d13ea4 100644
+--- a/src/ui/RoomInvite.tsx
++++ b/src/ui/RoomInvite.tsx
+@@ -55,7 +55,7 @@ export function RoomInvite({ code, open = false }: { code: string; open?: boolea
+       <button
+         type="button"
+         onClick={() => setAsked(true)}
+-        aria-label={`部屋コード ${code} の QR を出す`}
++        aria-label={`卓のコード ${code} の QR を出す`}
+         style={{ display: 'flex', alignItems: 'center', gap: u(20) }}
+       >
+         <span style={{ display: 'flex', flexDirection: 'column' }}>
+@@ -68,7 +68,7 @@ export function RoomInvite({ code, open = false }: { code: string; open?: boolea
+               color: 'var(--fg-50)',
+             }}
+           >
+-            参加コード
++            卓のコード
+           </span>
+           <span
+             className="num"
+@@ -99,7 +99,7 @@ export function RoomInvite({ code, open = false }: { code: string; open?: boolea
+         </span>
+       </button>
+       <div style={{ marginTop: u(12), fontSize: t(11), lineHeight: 1, color: 'var(--muted)' }}>
+-        QR か、4文字のコードで参加
++        QR か 4 文字のコードで入る
+       </div>
+       {asked && <RoomCodeSheet code={code} onClose={() => setAsked(false)} />}
+     </div>
