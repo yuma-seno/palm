@@ -1,0 +1,222 @@
+diff --git a/src/table/Cards.test.ts b/src/table/Cards.test.ts
+new file mode 100644
+index 0000000..58602e6
+--- /dev/null
++++ b/src/table/Cards.test.ts
+@@ -0,0 +1,33 @@
++import { createElement } from 'react'
++import { renderToStaticMarkup } from 'react-dom/server'
++import { describe, expect, it } from 'vitest'
++import { CARD_OVERLAP, CardRow } from './Cards'
++import type { Card } from '../game'
++
++const cards: Card[] = [
++  { rank: 14, suit: 's' },
++  { rank: 13, suit: 's' },
++]
++
++const markup = (width: number) =>
++  renderToStaticMarkup(createElement(CardRow, { cards, width }))
++
++describe('the pair on the showdown', () => {
++  it('keeps the left card over the right, so its corner is not covered', () => {
++    // designs/111, rule 18: the rank and the pip are read in the bottom-right
++    // corner, which is the edge the card beside them covers. The hand on the
++    // table is drawn the same way.
++    const showdown = markup(148)
++    expect(showdown).toContain('z-index:2')
++    expect(showdown).toContain('z-index:1')
++    expect(showdown.indexOf('z-index:2')).toBeLessThan(showdown.indexOf('z-index:1'))
++  })
++
++  it('covers the design’s 33 of the card beside it, so the pair is one picture', () => {
++    // Turning the pair around is the whole change: a wider pair would be a
++    // different row rather than the design's.
++    const showdown = markup(148)
++    expect(showdown).toContain(`left:${148 - CARD_OVERLAP}px`)
++    expect(showdown).toContain(`width:${148 + 148 - CARD_OVERLAP}px`)
++  })
++})
+diff --git a/src/table/Cards.tsx b/src/table/Cards.tsx
+index e63a5ae..7cd9dfe 100644
+--- a/src/table/Cards.tsx
++++ b/src/table/Cards.tsx
+@@ -8,6 +8,10 @@ export const CARD_OVERLAP = 33
+ /**
+  * The two cards side by side, face up: the showdown's only picture, and the
+  * shape the table's hand has once it is turned (designs/111).
++ *
++ * The left card is the one on top, as in the hand: the rank and the pip are read
++ * in the bottom-right corner, and the card to the right would cover them (rule
++ * 18).
+  */
+ export function CardRow({
+   cards,
+@@ -29,6 +33,10 @@ export function CardRow({
+             position: 'absolute',
+             left: index * step,
+             top: 0,
++            // The first card is the left one, and the left one is on top: the
++            // rank and the pip are read in the bottom-right corner, which is the
++            // edge the next card covers (rule 18).
++            zIndex: cards.length - index,
+             filter: 'drop-shadow(0 8px 18px rgba(0, 0, 0, 0.55))',
+           }}
+         >
+diff --git a/src/ui/PasskeySheet.test.ts b/src/ui/PasskeySheet.test.ts
+index 17a364a..f5689d0 100644
+--- a/src/ui/PasskeySheet.test.ts
++++ b/src/ui/PasskeySheet.test.ts
+@@ -1,7 +1,7 @@
+ import { createElement } from 'react'
+ import { renderToStaticMarkup } from 'react-dom/server'
+-import { describe, expect, it } from 'vitest'
+-import { PasskeySheet } from './PasskeySheet'
++import { describe, expect, it, vi } from 'vitest'
++import { openPasskeyHelp, PasskeySheet } from './PasskeySheet'
+ 
+ const noop = () => {}
+ const markup = renderToStaticMarkup(createElement(PasskeySheet, { onContinue: noop, onClose: noop }))
+@@ -32,3 +32,42 @@ describe('the sheet that explains a passkey', () => {
+     expect(markup).toContain('aria-label="閉じる"')
+   })
+ })
++
++/**
++ * The design's row between the words and the button: パスキーとは ›. It is not a
++ * way on — it leaves the app for Google's own account of what a passkey is, so
++ * that the sheet carries no description of its own to keep true.
++ */
++describe('the row that explains what a passkey is', () => {
++  it('is a row of the sheet, with the design\'s mark at its right', () => {
++    expect(markup).toContain('パスキーとは')
++    expect(markup).toMatch(/パスキーとは\s*<span aria-hidden="true"[^>]*>\s*›\s*<\/span>/)
++  })
++
++  it('says, under it, that the press leaves for Google\'s page', () => {
++    expect(markup).toContain('ブラウザで Google 安全センターを開きます')
++  })
++
++  it('reads the line under it as its own description', () => {
++    // The caption is outside the button, so a screen reader would otherwise say
++    // only `パスキーとは` and leave out where the press goes.
++    const caption = /aria-describedby="([^"]+)"/.exec(markup)?.[1]
++    expect(caption).toBeDefined()
++    expect(markup).toContain(`id="${caption}"`)
++  })
++
++  it('opens Google\'s page in a tab of the browser\'s own', () => {
++    const open = vi.fn()
++    vi.stubGlobal('window', { open })
++    try {
++      openPasskeyHelp()
++    } finally {
++      vi.unstubAllGlobals()
++    }
++    expect(open).toHaveBeenCalledWith(
++      'https://safety.google/intl/ja_ALL/safety/authentication/passkey/',
++      '_blank',
++      'noopener,noreferrer',
++    )
++  })
++})
+diff --git a/src/ui/PasskeySheet.tsx b/src/ui/PasskeySheet.tsx
+index 8a1c41c..a06668d 100644
+--- a/src/ui/PasskeySheet.tsx
++++ b/src/ui/PasskeySheet.tsx
+@@ -1,8 +1,26 @@
++import { useId } from 'react'
+ import { motion } from 'motion/react'
+ import { usePrefersReducedMotion } from './usePrefersReducedMotion'
+ 
+-/** How far the sheet travels as it rises, which is its own height at the design's 844. */
+-const SHEET = 333
++/**
++ * Where a passkey is explained: Google's own account of it, in Japanese.
++ *
++ * The words are theirs. A description of a passkey written here would be a
++ * second copy of something the platform already explains, in a place nobody
++ * looks when it changes.
++ */
++const HELP_URL = 'https://safety.google/intl/ja_ALL/safety/authentication/passkey/'
++
++/**
++ * The row's press: a tab of the browser's own, not a route this app pushes.
++ *
++ * The page is another origin, so the way back is the browser's — an app
++ * navigation would put a page the app does not own on its back button. The
++ * named tab with `noopener,noreferrer` keeps that page from holding the opener.
++ */
++export function openPasskeyHelp(): void {
++  window.open(HELP_URL, '_blank', 'noopener,noreferrer')
++}
+ 
+ /**
+  * What opening a table asks for, on the one screen that cannot yet do it
+@@ -15,6 +33,11 @@ const SHEET = 333
+  * device opens tables, and a friend only reads the QR — before the tap that
+  * makes one.
+  *
++ * `パスキーとは` is the design's row between the words and the button, and it is
++ * the way out of the sheet rather than a way on: it opens Google's page in a
++ * browser, and the sheet is still here when that tab is closed. The line under
++ * it says so, since a chevron alone cannot say a press leaves the app.
++ *
+  * `パスキーで続ける` is the sign-in the header offers, so it takes the same way on
+  * (the whole sheet closes first: the passkey prompt is the platform's own, and
+  * the sheet has said what it was for). `あとで` is the same close as the bars
+@@ -28,6 +51,7 @@ export function PasskeySheet({
+   onClose: () => void
+ }) {
+   const still = usePrefersReducedMotion()
++  const help = useId()
+ 
+   return (
+     <div style={{ position: 'absolute', inset: 0, zIndex: 2 }}>
+@@ -41,8 +65,8 @@ export function PasskeySheet({
+         role="dialog"
+         aria-modal="true"
+         aria-label="卓を開くには"
+-        initial={{ y: still ? 0 : SHEET }}
+-        animate={{ y: 0 }}
++        initial={{ y: still ? '0%' : '100%' }}
++        animate={{ y: '0%' }}
+         transition={{ duration: still ? 0 : 0.24, ease: [0.2, 0, 0, 1] }}
+         style={{
+           position: 'absolute',
+@@ -80,6 +104,35 @@ export function PasskeySheet({
+           <br />
+           友達は QR を読み取るだけで入れます。
+         </div>
++        <button
++          type="button"
++          onClick={openPasskeyHelp}
++          aria-describedby={help}
++          style={{
++            marginTop: 24,
++            width: '100%',
++            height: 56,
++            padding: '0 16px 0 18px',
++            display: 'flex',
++            alignItems: 'center',
++            justifyContent: 'space-between',
++            borderRadius: 28,
++            background: 'var(--bg-700)',
++            fontSize: 14,
++            fontWeight: 500,
++            color: 'var(--muted)',
++          }}
++        >
++          パスキーとは
++          {/* The design's own mark. It says nothing a reader needs read out: the
++              row is a button, and the caption under it says where it goes. */}
++          <span aria-hidden="true" style={{ fontSize: 18, lineHeight: 1 }}>
++            ›
++          </span>
++        </button>
++        <div id={help} style={{ marginTop: 8, fontSize: 12, lineHeight: 1.5, color: 'var(--muted)' }}>
++          ブラウザで Google 安全センターを開きます
++        </div>
+         <button
+           type="button"
+           onClick={onContinue}
