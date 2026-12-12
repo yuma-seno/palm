@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef, useState } from 'react'
+import { useState } from 'react'
 import type { CSSProperties } from 'react'
 import { Hand } from '../table/Hand'
 import { Numbers } from '../table/Numbers'
@@ -8,7 +8,7 @@ import { AwayButton } from '../table/AwayButton'
 import { MoveSheet } from '../table/MoveSheet'
 import { SeatChip } from '../table/SeatChip'
 import { blindStyle, timings } from '../table/motion'
-import { Board, rowOf } from '../ui/Board'
+import { Board, useBoardRow } from '../ui/Board'
 import { LiveEdge } from '../ui/LiveEdge'
 import { Pill } from '../ui/Pill'
 import { x, y } from '../ui/design'
@@ -97,25 +97,9 @@ export function Table({
   const move = dealerMove(state.dealer, state.phase)
   const folded = state.actionResult?.action === 'fold'
   // The five cards share the room between the margins rather than each keeping
-  // the design's 62: that is what a 390 phone gives them, and a 360 one has 56.7
-  // for each (designs/142 §1). Placing them through x() would scale the
-  // positions with the screen while the width stayed px, so the air between two
-  // cards would close to 3px at 360 and the row would leave the right margin
-  // short of the left — which is why the row is placed in px from the measure.
-  // The band is watched rather than read once, because a turned phone would
-  // otherwise keep a width that no longer fits.
-  const band = useRef<HTMLDivElement>(null)
-  const [room, setRoom] = useState<number | null>(null)
-  useLayoutEffect(() => {
-    const element = band.current
-    if (element === null) return
-    const read = () => setRoom(element.getBoundingClientRect().width)
-    read()
-    const watcher = new ResizeObserver(read)
-    watcher.observe(element)
-    return () => watcher.disconnect()
-  }, [])
-  const row = room === null ? { card: BOARD.width, step: BOARD.width + BOARD.gap } : rowOf(room, BOARD.gap)
+  // the design's 62 (designs/142 §1), and the band is watched rather than read
+  // once, so a turned phone does not keep a width that no longer fits.
+  const { band, row } = useBoardRow(BOARD)
   // The blind this seat posted comes forward in the design's 240ms beat, and the
   // ante is not part of it: the number is the bet the room sent (palm-motion).
   const still = usePrefersReducedMotion()
