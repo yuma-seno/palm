@@ -59,10 +59,12 @@ describe('waiting for the deal', () => {
   it('makes an empty seat a way to move, not a way to sit down', () => {
     const markup = html(waiting)
     // An empty seat is pressable; the seat this device holds is drawn as the
-    // paper it is sitting on, and pressing it stays where it is.
+    // paper it is sitting on, and stays unpressed — the room refuses a move to
+    // the seat you are in, so offering it here would ask for nothing.
     expect(seatTag(markup, 4)).not.toContain('disabled')
     expect(seatTag(markup, 5)).not.toContain('disabled')
     expect(seatTag(markup, 3)).toContain('background:var(--fg)')
+    expect(seatTag(markup, 3)).toContain('disabled')
   })
 
   it('rings the seat a waiting move asked for', () => {

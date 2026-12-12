@@ -80,6 +80,7 @@ export function MoveSheet({
         chosen={chosen}
         onChoose={setChosen}
         plate
+        stayPressable
       />
 
       <div

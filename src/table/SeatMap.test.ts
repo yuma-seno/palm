@@ -13,7 +13,7 @@ const markup = (props: Partial<Parameters<typeof SeatMap>[0]> = {}) =>
   renderToStaticMarkup(
     createElement(SeatMap, {
       seats: 6,
-      taken: [false, true, false, false, false, false],
+      taken: [false, true, true, false, false, false],
       mine: 2,
       chosen: 4,
       ...props,
@@ -56,12 +56,20 @@ describe('the seat ring', () => {
     expect(seatTag(markup(), 1)).toContain('width:44px;height:44px')
   })
 
-  it('lets this device press its own seat but not somebody else’s', () => {
-    // On the move sheet the seat you hold is the way to say "stay here", so it
-    // is pressable; the taken seat beside it is not.
-    const pressable = markup({ onChoose: () => undefined })
-    expect(seatTag(pressable, 3)).not.toContain('disabled')
-    expect(seatTag(pressable, 2)).toContain('disabled')
+  it('lets this device press its own seat only where that means “stay”', () => {
+    // On the move sheet the seat you hold is the way to say "stay here", so it is
+    // pressable there.
+    const sheet = markup({ onChoose: () => undefined, stayPressable: true })
+    expect(seatTag(sheet, 3)).not.toContain('disabled')
+    expect(seatTag(sheet, 2)).toContain('disabled')
+  })
+
+  it('leaves the seat this device holds alone everywhere else', () => {
+    // The room refuses a move to the seat you are sitting in, so a ring that
+    // offered it would answer nothing. The waiting screen draws the same ring.
+    const ring = markup({ onChoose: () => undefined })
+    expect(seatTag(ring, 3)).toContain('disabled')
+    expect(seatTag(ring, 1)).not.toContain('disabled')
   })
 
   it('draws the move sheet’s plate on the seat ring and filled', () => {

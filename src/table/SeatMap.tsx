@@ -33,6 +33,7 @@ export function SeatMap({
   chosen,
   onChoose,
   plate = false,
+  stayPressable = false,
 }: {
   seats: number
   taken: boolean[]
@@ -43,6 +44,13 @@ export function SeatMap({
   onChoose?: (seat: number) => void
   /** Draw the oval as the move sheet's plate: filled, and on the ring's centre. */
   plate?: boolean
+  /**
+   * Whether the seat this device already holds can be chosen, which on the move
+   * sheet is how "stay here" is said. It is off everywhere else: the room refuses
+   * a move to the seat you are sitting in, so pressing it there asks for
+   * something that is dropped without an answer.
+   */
+  stayPressable?: boolean
 }) {
   const oval = plate ? PLATE : TABLE
   return (
@@ -75,9 +83,9 @@ export function SeatMap({
         const isMine = mine === seat
         const isChosen = chosen === seat
         const held = taken[seat] === true
-        // The seat this device already holds is the one way to say "stay where I
-        // am", so it stays pressable; somebody else's seat is not pressable.
-        const pressable = onChoose !== undefined && (!held || isMine)
+        // The seat this device already holds is pressable only where pressing it
+        // means "stay": a move to the seat you are in is refused by the room.
+        const pressable = onChoose !== undefined && (!held || (isMine && stayPressable))
         return (
           <button
             key={seat}
