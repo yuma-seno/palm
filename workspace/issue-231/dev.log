@@ -1,0 +1,51 @@
+
+> palm-poker@0.0.0 dev
+> vite --port 5173
+
+
+  VITE v8.4.2  ready in 2181 ms
+
+  ➜  Local:   http://localhost:5173/
+  ➜  Network: use --host to expose
+  ➜  Debug:   http://localhost:5173/__debug
+8:19:01 PM [vite] (client) hmr update /src/screens/JoinScan.tsx
+8:19:01 PM [vite] (client) hmr update /src/screens/AfterGame.tsx
+8:19:01 PM [vite] (client) hmr update /src/ui/PasskeySheet.tsx
+8:19:01 PM [vite] (client) hmr update /src/ui/Install.tsx
+8:19:01 PM [vite] (client) hmr invalidate /src/ui/PasskeySheet.tsx Could not Fast Refresh ("openPasskeyHelp" export is incompatible). Learn more at https://github.com/vitejs/vite-plugin-react/tree/main/packages/plugin-react#consistent-components-exports
+8:19:01 PM [vite] (client) hmr update /src/screens/Home.tsx
+8:19:04 PM [vite] (client) hmr update /src/ui/RoomCodeSheet.tsx
+8:19:04 PM [vite] (client) hmr update /src/ui/RoomInvite.tsx
+8:19:07 PM [vite] (client) hmr update /src/table/RaiseSheet.tsx
+8:19:07 PM [vite] (client) hmr update /src/screens/Stats.tsx
+8:19:07 PM [vite] (client) hmr update /src/screens/Dealer.tsx, /src/screens/SeatWait.tsx, /src/screens/Showdown.tsx, /src/screens/Table.tsx
+8:19:07 PM [vite] (client) hmr invalidate /src/screens/Showdown.tsx Could not Fast Refresh ("nearSide" export is incompatible). Learn more at https://github.com/vitejs/vite-plugin-react/tree/main/packages/plugin-react#consistent-components-exports
+8:19:07 PM [vite] (client) hmr update /src/App.tsx, /src/dev/Gallery.tsx
+8:19:07 PM [vite] (client) hmr invalidate /src/dev/Gallery.tsx Could not Fast Refresh ("board" export is incompatible). Learn more at https://github.com/vitejs/vite-plugin-react/tree/main/packages/plugin-react#consistent-components-exports
+8:19:07 PM [vite] (client) page reload src/dev/Gallery.tsx
+8:19:19 PM [vite] (client) hmr update /src/screens/SeatWait.tsx
+8:19:22 PM [vite] (client) hmr update /src/screens/SeatWait.tsx
+8:19:30 PM [vite] (client) hmr update /src/screens/Dealer.tsx
+8:19:30 PM [vite] (client) hmr update /src/screens/SeatWait.tsx
+8:19:36 PM [vite] (client) hmr update /src/screens/Create.tsx
+8:19:39 PM [vite] (client) hmr update /src/ui/LeaveConfirm.tsx
+8:22:11 PM [vite] (client) hmr update /src/ui/Install.tsx
+8:23:28 PM [vite] (client) hmr update /src/ui/RoomCode.tsx
+8:23:28 PM [vite] (client) hmr update /src/screens/Dealer.tsx
+8:24:37 PM [vite] (client) hmr update /src/screens/Showdown.tsx
+8:24:37 PM [vite] (client) hmr update /src/screens/Dealer.tsx
+8:24:37 PM [vite] (client) hmr invalidate /src/screens/Showdown.tsx Could not Fast Refresh ("nearSide" export is incompatible). Learn more at https://github.com/vitejs/vite-plugin-react/tree/main/packages/plugin-react#consistent-components-exports
+8:24:37 PM [vite] (client) hmr update /src/App.tsx, /src/dev/Gallery.tsx
+8:24:37 PM [vite] (client) hmr invalidate /src/dev/Gallery.tsx Could not Fast Refresh ("board" export is incompatible). Learn more at https://github.com/vitejs/vite-plugin-react/tree/main/packages/plugin-react#consistent-components-exports
+8:24:37 PM [vite] (client) page reload src/dev/Gallery.tsx
+8:24:41 PM [vite] (client) hmr update /src/ui/LeaveConfirm.tsx
+8:24:41 PM [vite] (client) hmr update /src/screens/Dealer.tsx
+8:24:46 PM [vite] (client) hmr update /src/dev/Gallery.tsx
+8:24:46 PM [vite] (client) hmr update /src/screens/SeatWait.tsx
+8:24:46 PM [vite] (client) hmr update /src/screens/Showdown.tsx
+8:24:46 PM [vite] (client) hmr invalidate /src/dev/Gallery.tsx Could not Fast Refresh ("board" export is incompatible). Learn more at https://github.com/vitejs/vite-plugin-react/tree/main/packages/plugin-react#consistent-components-exports
+8:24:46 PM [vite] (client) page reload src/dev/Gallery.tsx
+8:25:07 PM [vite] (client) hmr update /src/dev/Gallery.tsx
+8:25:07 PM [vite] (client) hmr invalidate /src/dev/Gallery.tsx Could not Fast Refresh ("board" export is incompatible). Learn more at https://github.com/vitejs/vite-plugin-react/tree/main/packages/plugin-react#consistent-components-exports
+8:25:07 PM [vite] (client) page reload src/dev/Gallery.tsx
+8:26:35 PM [vite] (client) hmr update /src/screens/JoinScan.tsx
