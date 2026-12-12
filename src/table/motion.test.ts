@@ -44,7 +44,7 @@ describe('the motions of the design refresh', () => {
     const fall = HAND_CY - DECK_CY
     expect(fall).toBe(290)
     const style = dealStyle(0, play, fall) as Record<string, unknown>
-    expect(style['--deal-from']).toBe('calc(100dvh / 844 * -290)')
+    expect(style['--deal-from']).toBe('calc(var(--u) * -290)')
     // Nothing turns and nothing bounces: one property, one easing, no keyframe
     // of its own beyond where the card starts.
     expect(style.animationName).toBe('deal')

@@ -3,6 +3,7 @@ import type { CSSProperties, RefObject } from 'react'
 import { CARD_RATIO, SLOTS, USED_LIFT } from '../dealerBoard'
 import type { Card } from '../game'
 import { CardFace } from './Card'
+import { u } from './design'
 
 /**
  * The row of five in the room it is given: the card's width, and the distance
@@ -20,9 +21,12 @@ export function rowOf(room: number, gap: number): { card: number; step: number }
  * band on: the screen between its two margins, at the top, with no height of its
  * own.
  *
- * The band is watched rather than read once, because a turned phone would
- * otherwise keep a width that no longer fits. Until the first paint the design's
- * own width and gap stand in for it.
+ * The band is watched rather than read once, because a phone turned or a window
+ * dragged would otherwise keep a width that no longer fits. It is read as its own
+ * width rather than as its bounding box: a screen is turned inside the frame when
+ * the glass is landscape (ui/frame.ts), and the box a turned element is drawn in
+ * is the box the wrong way round. Until the first paint the width and gap the
+ * caller gives stand in for it.
  *
  * The five cards share the room between the margins rather than each keeping
  * the design's 62: that is what a 390 phone gives them, and a 360 one has 56.7
@@ -40,7 +44,7 @@ export function useBoardRow(design: { width: number; gap: number }): {
   useLayoutEffect(() => {
     const element = band.current
     if (element === null) return
-    const read = () => setRoom(element.getBoundingClientRect().width)
+    const read = () => setRoom(element.offsetWidth)
     read()
     const watcher = new ResizeObserver(read)
     watcher.observe(element)
@@ -105,7 +109,7 @@ export function Board({
             key={index}
             style={{
               ...at,
-              transform: used.includes(index) ? `translateY(-${USED_LIFT}px)` : undefined,
+              transform: used.includes(index) ? `translateY(${u(-USED_LIFT)})` : undefined,
             }}
           >
             <CardFace rank={card.rank} suit={card.suit} width={width} />

@@ -1,4 +1,4 @@
-import { x, y } from '../ui/design'
+import { u, x, y } from '../ui/design'
 import { usePrefersReducedMotion } from '../ui/usePrefersReducedMotion'
 
 /**
@@ -38,12 +38,12 @@ export function AwayButton({
         position: 'absolute',
         right: x(24),
         top: y(74),
-        height: 36,
-        padding: '0 16px',
-        borderRadius: 18,
+        height: u(36),
+        padding: `0 ${u(16)}`,
+        borderRadius: u(18),
         background: 'var(--bg-800)',
         border: `1px solid rgba(246, 244, 238, ${away ? 0.45 : 0.18})`,
-        fontSize: 13,
+        fontSize: u(13),
         fontWeight: away ? 600 : 500,
         letterSpacing: '0.04em',
         color: disabled ? 'var(--muted)' : 'var(--fg)',
