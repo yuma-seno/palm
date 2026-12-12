@@ -25,6 +25,19 @@ describe('the hand lifted beside the odds', () => {
     expect(handAt(true, 430)).toEqual({ card: 128, step: 106, total: 234, left: 172, top: 622 })
   })
 
+  it('keeps its 8 from the odds card on a narrower screen too', () => {
+    // 375 and 360 are the widths a phone has before the design's own: the pair
+    // follows the glass rather than the mock, so it neither meets the odds card
+    // nor runs over it.
+    expect(handAt(true, 375)).toEqual({ card: 100.5, step: 78.5, total: 179, left: 172, top: 622 })
+    expect(handAt(true, 360)).toEqual({ card: 93, step: 71, total: 164, left: 172, top: 622 })
+    for (const screen of [360, 375, 390, 430]) {
+      const hand = handAt(true, screen)
+      expect(hand.left - (ODDS.left + ODDS.width)).toBe(8)
+      expect(hand.left + hand.total).toBe(screen - 24)
+    }
+  })
+
   it('covers 22 of the card beside it, not 44', () => {
     // Lifted, the pair is smaller — and the overlap with it — so the corner the
     // rank and the pip are read in stays uncovered (rule 18).

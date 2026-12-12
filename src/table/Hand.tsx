@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, useSyncExternalStore } from 'react'
 import { CardBack, CardFace } from '../ui/Card'
 import { DESIGN_W, y } from '../ui/design'
 import { usePrefersReducedMotion } from '../ui/usePrefersReducedMotion'
@@ -16,6 +16,30 @@ const HAND_CY = rest.top + (rest.card * 1.44) / 2
 
 /** How far a dealt card falls: from the deck on the felt to the hand. */
 const FALL = HAND_CY - DECK_CY
+
+/**
+ * The glass, as it is now. The lifted pair is the room the odds card leaves, and
+ * the odds card is a fixed 152 from a fixed 12 — so what is left is the screen's
+ * own width, not the design's. A phone turned or a bar sliding away changes it,
+ * and the pair has to sit in the room that is there rather than the room the
+ * mock was drawn in.
+ */
+const subscribeWidth = (onChange: () => void) => {
+  window.addEventListener('resize', onChange)
+  window.addEventListener('orientationchange', onChange)
+  return () => {
+    window.removeEventListener('resize', onChange)
+    window.removeEventListener('orientationchange', onChange)
+  }
+}
+
+/**
+ * The third answer is for a render with no window — a screen written out as
+ * markup, as `Table.test.ts` does — where the design's own width is the only one
+ * there is.
+ */
+const useViewportWidth = (): number =>
+  useSyncExternalStore(subscribeWidth, () => window.innerWidth, () => DESIGN_W)
 
 /**
  * Your two cards, side by side and named in the corner they are read from.
@@ -58,7 +82,8 @@ export function Hand({
   const peeking = fixed === true || holding
   const still = usePrefersReducedMotion()
   const m = timings(still)
-  const hand = handAt(peeking)
+  const width = useViewportWidth()
+  const hand = handAt(peeking, width)
 
   if (folded) {
     return (
@@ -104,7 +129,7 @@ export function Hand({
         left: '50%',
         // The pair slides over to make room for the odds while the face turns,
         // in the same 160ms, so the screen moves as one thing.
-        marginLeft: hand.left - DESIGN_W / 2,
+        marginLeft: hand.left - width / 2,
         transition: still ? undefined : `margin-left ${SLIDE}ms cubic-bezier(0.2, 0, 0, 1)`,
         top: y(hand.top),
         width: hand.total,

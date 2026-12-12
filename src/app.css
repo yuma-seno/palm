@@ -117,8 +117,9 @@ button {
 
 /* Measured from the cap instead of the leading: with the line box trimmed to
    the digits, two numbers of different sizes share a top by themselves, and a
-   label's box ends on its baseline (designs/111, rule 17). The line-heights
-   beside it are what a browser without text-box falls back to. */
+   label's box ends on its baseline (designs/111, rule 17). A browser without
+   text-box keeps the layout but not the shared top: the two line boxes start
+   together and the digits inside them do not. */
 .cap {
   text-box: trim-both cap alphabetic;
 }

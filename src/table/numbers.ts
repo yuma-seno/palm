@@ -1,8 +1,8 @@
 /**
  * The two numbers at the top of the table, and the four steps they may come
- * down to. The band has a fixed height and a fixed baseline: only the size
- * inside it changes, so the rest of the screen never moves when a stack grows a
- * digit (designs/111, palm-numbers).
+ * down to. The band's top is fixed and both numbers hang from it by their cap:
+ * only the size inside it changes, so the rest of the screen never moves when a
+ * stack grows a digit (designs/111, palm-numbers, rule 17).
  */
 
 /** Bet and stack, largest first: the first pair that fits the band is drawn. */
