@@ -1,8 +1,8 @@
 import { motion } from 'motion/react'
-import { usedOnBoard } from '../dealerBoard'
+import { usedOnBoard } from '../../game/hand'
 import { CardRow } from '../table/Cards'
 import { BustedSheet } from '../table/BustedSheet'
-import { Board, useBoardRow } from '../ui/Board'
+import { Board, stackedRows, useBoardRow } from '../ui/Board'
 import { LeaveConfirm } from '../ui/LeaveConfirm'
 import { LiveEdge } from '../ui/LiveEdge'
 import { Pill } from '../ui/Pill'
@@ -21,6 +21,29 @@ import { formatAmount, formatSigned, MIN_PLAYERS, type NextDeal, type TableState
  * stands in for that measure until the first paint.
  */
 const BOARD = { left: 24, width: 62, gap: 8, top: 306 }
+
+/**
+ * Where the seat's own two cards are drawn, and the width the drawing gives them.
+ * They are the near side of the screen and the board is the middle of it, so the
+ * pair is placed under the board's cards rather than at this 400 whenever a
+ * screen shorter than the design's gives the row more height than the drawing
+ * left for it — and on a phone lying sideways it gives up width to stay on the
+ * screen at all. See `stackedRows`.
+ */
+const HAND_TOP = 400
+const PAIR_W = 148
+
+/** The two rows this screen stacks, in the design px they are drawn at. */
+const ROWS = {
+  top: BOARD.top,
+  below: HAND_TOP,
+  wide: PAIR_W,
+  width: BOARD.width,
+  gap: BOARD.gap,
+}
+
+/** The pair on its own: a room with a dealer has no board on this screen to clear. */
+const PAIR_ONLY = { card: PAIR_W, top: y(HAND_TOP) }
 
 /**
  * Where 「スタック」 is written. The cards the hand used stand out of the band by
@@ -124,14 +147,21 @@ export function Showdown({
   // in a room with no dealer that person is the seat that won it — the room sends
   // it the deal the same way it sends the dealer's.
   const move = dealerMove(state.dealer, state.phase)
+  // A room with a dealer keeps its board on the dealer's screen, and this one
+  // draws no band and no cards at all rather than a second copy of a board the
+  // table already has in front of it — the rule the table itself reads with
+  // `hasDealer`. A room with none deals the board to every phone in it.
+  const showBoard = !state.hasDealer
   // The board cards this hand was made of. The room names a hand only at the
   // showdown it read, so a pot won by folds — a board and no 役 — has nothing on
   // the board to point at.
-  const used = state.handName === null ? [] : usedOnBoard(state.holeCards, state.community)
-  // The same row the table's band draws, measured from the same width: a 62 card
-  // placed by a share of the screen left the last one past the right margin on a
-  // 375 phone and the cards overlapping on a 320 one.
-  const { band, row } = useBoardRow(BOARD)
+  const used = showBoard && state.handName !== null ? usedOnBoard(state.holeCards, state.community) : []
+  // The two rows as the screen has room for them: the board keeps the width the
+  // band measures unless it is the room under it that is short, and the pair is
+  // placed under the board and sized to what is left of the screen.
+  const { band, box } = useBoardRow(BOARD)
+  const rows = stackedRows(box, ROWS)
+  const pair = showBoard ? rows.pair : PAIR_ONLY
   return (
     <div className="screen">
       <LiveEdge on={move !== null} />
@@ -228,27 +258,31 @@ export function Showdown({
       </div>
 
       {/* The room the row has to share: the screen less its two margins. */}
-      <div
-        ref={band}
-        style={{ position: 'absolute', left: x(BOARD.left), right: x(BOARD.left), top: 0, height: 0 }}
-      />
+      {showBoard && (
+        <>
+          <div
+            ref={band}
+            style={{ position: 'absolute', left: x(BOARD.left), right: x(BOARD.left), top: 0, height: 0 }}
+          />
 
-      {/* The board the hand was read on: the same row a player's phone draws on
-          the table, and the cards of it this hand took standing out of it. */}
-      <Board
-        cards={state.community}
-        used={used}
-        width={row.card}
-        top={y(BOARD.top)}
-        place={(index) => `calc(${x(BOARD.left)} + ${index * row.step}px)`}
-      />
+          {/* The board the hand was read on: the same row a player's phone draws on
+              the table, and the cards of it this hand took standing out of it. */}
+          <Board
+            cards={state.community}
+            used={used}
+            width={rows.board.card}
+            top={y(BOARD.top)}
+            place={(index) => `calc(${x(BOARD.left)} + ${rows.board.offset + index * rows.board.step}px)`}
+          />
+        </>
+      )}
 
       <div
         style={{
           position: 'absolute',
           left: 0,
           right: 0,
-          top: y(400),
+          top: pair.top,
           display: 'flex',
           justifyContent: 'center',
         }}
@@ -256,7 +290,7 @@ export function Showdown({
         {/* A hand is turned up here only when it reached the showdown. A pot
             won by folds was settled with nothing shown, and the screen that says
             the hand is over does not show it after the fact. */}
-        {state.wentToShowdown && <CardRow cards={state.holeCards} width={148} />}
+        {state.wentToShowdown && <CardRow cards={state.holeCards} width={pair.card} />}
       </div>
 
       <div

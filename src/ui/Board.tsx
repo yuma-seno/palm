@@ -3,6 +3,7 @@ import type { CSSProperties, RefObject } from 'react'
 import { CARD_RATIO, SLOTS, USED_LIFT } from '../dealerBoard'
 import type { Card } from '../game'
 import { CardFace } from './Card'
+import { DESIGN_H } from './design'
 
 /**
  * The row of five in the room it is given: the card's width, and the distance
@@ -30,25 +31,118 @@ export function rowOf(room: number, gap: number): { card: number; step: number }
  * and sized them in px would close the air between two cards to 3px at 360 and
  * leave the right margin short of the left — which is why the caller places the
  * row in px from this measure rather than through `x()`.
+ *
+ * `box` is the screen that room was taken from: its height is what the cards on
+ * it have to fit into, and it is read here rather than by a second watcher
+ * because a row can only be as tall as the screen it lies on.
  */
 export function useBoardRow(design: { width: number; gap: number }): {
   band: RefObject<HTMLDivElement | null>
   row: { card: number; step: number }
+  box: { room: number; height: number } | null
 } {
   const band = useRef<HTMLDivElement>(null)
-  const [room, setRoom] = useState<number | null>(null)
+  const [box, setBox] = useState<{ room: number; height: number } | null>(null)
   useLayoutEffect(() => {
     const element = band.current
     if (element === null) return
-    const read = () => setRoom(element.getBoundingClientRect().width)
+    // The band hangs inside the screen, which is the box every position on it is
+    // a share of: it carries the margins, and its parent carries the height.
+    const screen = element.parentElement ?? element
+    const read = () =>
+      setBox({
+        room: element.getBoundingClientRect().width,
+        height: screen.getBoundingClientRect().height,
+      })
     read()
     const watcher = new ResizeObserver(read)
     watcher.observe(element)
+    watcher.observe(screen)
     return () => watcher.disconnect()
   }, [])
   return {
     band,
-    row: room === null ? { card: design.width, step: design.width + design.gap } : rowOf(room, design.gap),
+    row:
+      box === null
+        ? { card: design.width, step: design.width + design.gap }
+        : rowOf(box.room, design.gap),
+    box,
+  }
+}
+
+/**
+ * How far under the board's cards a row of cards under it starts. The drawing
+ * puts the pair at the screen's 400 and the board's cards end at 306 + 62 × 1.44
+ * — 4.7 of air — so 4 is that air kept as the least, and the drawing's own 400
+ * still stands on the 390×844 frame it was drawn in.
+ */
+const ROW_AIR = 4
+
+/**
+ * Where a row of cards below the board starts: the design's `at`, or the board's
+ * bottom plus a line of air when the board's cards reach past it.
+ *
+ * The board's top is a share of the screen while its cards are a px measure, so a
+ * screen shorter than the design's 844 gives a row that ends below where the next
+ * one was drawn: on a 375×667 phone the pair's 400 came to 316, and the board's
+ * 59.4 cards ended at 327. Both ends here are shares of the same screen plus the
+ * cards' own px, so the browser settles which of the two is lower without a
+ * second measure of the screen.
+ */
+export function belowBoard(at: number, boardTop: number, card: number): string {
+  // `y()` writes each share as a calc() of its own; two of them summed into one
+  // calc need the share itself, and they share the height they are measured in.
+  const share = (px: number) => `100% / ${DESIGN_H} * ${px}`
+  return `max(calc(${share(at)}), calc(${share(boardTop)} + ${card * CARD_RATIO + ROW_AIR}px))`
+}
+
+/**
+ * Two rows of cards stacked on one screen: the board's five slots `gap` apart at
+ * `top` design px down it, and a second row `below` design px down whose cards
+ * are drawn at most `wide` across. `box` is the screen as it was measured; null
+ * before the first paint stands the design's own frame in for it, where the board
+ * is `width` a card.
+ *
+ * A card is a px measure while the top it hangs on is a share of the screen, so
+ * a screen shorter than the design's 844 lets the board's cards reach past the
+ * row drawn under it — and on a shorter screen still, a card at its drawn size is
+ * taller than the screen has left. The row under the board keeps the width it was
+ * drawn at wherever the screen has room for it, and the board answers for the
+ * rest: it comes down to the room above that row, and the row below gives up
+ * width only where not even a board of nothing would leave it a screen to be
+ * drawn on. So both rows are on the screen, whatever its shape.
+ *
+ * The board is centred in the room when it comes down; the row under it keeps
+ * its top a share of the screen (`belowBoard`), so what the browser places is the
+ * same rule as the `below` worked out here.
+ */
+export function stackedRows(
+  box: { room: number; height: number } | null,
+  grid: { top: number; below: number; wide: number; width: number; gap: number },
+): { board: { card: number; step: number; offset: number }; pair: { card: number; top: string } } {
+  const height = box?.height ?? DESIGN_H
+  const room = box?.room ?? grid.width * SLOTS + grid.gap * (SLOTS - 1)
+  const boardTop = (height * grid.top) / DESIGN_H
+  // The board keeps the width the margins give unless the pair's own height,
+  // with a line of air above it, is more than the screen has under the board.
+  const card = Math.min(
+    rowOf(room, grid.gap).card,
+    Math.max(height - grid.wide * CARD_RATIO - ROW_AIR - boardTop, 0) / CARD_RATIO,
+  )
+  const below = Math.max(
+    (height * grid.below) / DESIGN_H,
+    boardTop + card * CARD_RATIO + ROW_AIR,
+  )
+  return {
+    board: {
+      card,
+      step: card + grid.gap,
+      offset: (room - (card * SLOTS + grid.gap * (SLOTS - 1))) / 2,
+    },
+    pair: {
+      card: Math.min(grid.wide, Math.max(height - below, 0) / CARD_RATIO),
+      top: belowBoard(grid.below, grid.top, card),
+    },
   }
 }
 

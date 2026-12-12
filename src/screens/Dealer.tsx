@@ -248,11 +248,13 @@ export function Dealer({
 
           {/* The same board row a player's phone draws, in this screen's own
               measure: a share of the box it lies in rather than of a phone held
-              upright. Nothing stands out of the row here: the room tells this
-              screen the board and no cards (`DealerState`), so there is no hand
-              on this screen for a card of the board to be part of. */}
+              upright. The board cards the winning hand was made of stand out of
+              the row after a showdown (`DealerState.used`) — indices into the
+              board the room worked out where it holds the cards, so what the
+              table already has in front of it is all this screen is told. */}
           <Board
             cards={state.community}
+            used={state.used}
             width={CARD_W}
             top={by(CARD_Y)}
             place={(index) => bx(BOARD_X + index * (CARD_W + CARD_GAP))}
