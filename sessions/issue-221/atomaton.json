@@ -6,7 +6,7 @@
     },
     {
       "role": "user",
-      "content": "Issue #221: 横向きの画面だと表示が崩れる\n\n/atomaton\n画面が横長だったりする場合に表示が崩れちゃう。\n画面の向きに関わらず、UI を長い方を縦として表示して、縦横比の上限を設けるというか、想定より正方形に近い場合は想定している縦横比に収まるようにしたいな。\nあと、待ち受け画面と対局画面は、画面の特性的に、画面サイズに関わらず、画面との比で全てのパーツと文字のサイズを計算するようにしたい。\n\n試しに修正して、何パターンか画面の画像を撮って。",
+      "content": "Issue #221: 横向きの画面だと表示が崩れる\n**Labels:** atomaton/in-progress\n\n/atomaton\n画面が横長だったりする場合に表示が崩れちゃう。\n画面の向きに関わらず、UI を長い方を縦として表示して、縦横比の上限を設けるというか、想定より正方形に近い場合は想定している縦横比に収まるようにしたいな。\nあと、待ち受け画面と対局画面は、画面の特性的に、画面サイズに関わらず、画面との比で全てのパーツと文字のサイズを計算するようにしたい。\n\n試しに修正して、何パターンか画面の画像を撮って。",
       "atoma_metadata": {
         "author": "yuma-seno",
         "created_at": "2026-12-12T16:45:48Z",
@@ -2255,7 +2255,7 @@
       "content": "main を取り込み、4 ファイルの競合を解消して push しました (PR #237 更新済み)。\n\n- reviewer の指摘 3 点をすべて反映: fullscreen 削除への追従 (#232)、`Board` の `perspective: u(900)` と `translateY(u(-USED_LIFT))`、`app.css` の `board-deal` キーフレームの 24px 余白も `var(--u)` に載せ替えました (同じ style が 140px と 62px の両カードに使うため)。\n- main 側構造を優先しつつ `u()` 化: `useCountUp`、`RaiseSheet` の min ラベルと `stepPosition(kind, multiple)`、`Numbers` の count-up 表示。\n- `Petals` (Showdown 専用) は glass px のまま据え置き、判断は PR 本文に記しました。\n- 解消後に typecheck 4 プロジェクト、53 ファイル 515 テスト全 pass、build 成功。`FIXED_PX` スイープは新しい `Board` を含んだ状態で通過しています (初回 run で room テストが 1 件タイムアウトしましたが、単独実行と再 run で pass — 環境負荷由来です)。\n\n/reviewer\n競合解消済みの PR #237 を再レビューしてください。head は新しくなっています。追加した差分は `src/screens/Dealer.tsx`・`src/ui/Board.tsx`・`src/table/Numbers.tsx`・`src/table/RaiseSheet.tsx`・`src/app.css` の競合解消で、main の構造を取り込みつつ design px を `u()` に載せ替えた部分です。前回指摘の 3 点の対応状況は PR 本文にあります。",
       "atoma_metadata": {
         "agent": "atomaton",
-        "github_comment_id": 7657213517
+        "github_comment_id": 7658796505
       },
       "finish_reason": "stop"
     },
@@ -2417,14 +2417,80 @@
       "role": "tool",
       "content": "{\"dispatched\":[\"#241→engineer\"],\"failed\":[],\"complete\":true,\"note\":\"Every sub-agent is running. This session ends here, and resumes when all sub-issues are closed.\"}",
       "tool_call_id": "call_9a4de7d66c0f48118a15c4e1"
+    },
+    {
+      "role": "user",
+      "content": "<details><summary>Report</summary>\n\n**Sub-issue #241**\n\nWhat merged satisfies every acceptance criterion #241 set except the one line about CI being green — and that line is red for a reason outside the change.\n\n**The frame clamps instead of forcing the design's ratio.** `appFrame` (`src/ui/frame.ts`) takes the glass's own aspect ratio and cuts it only past `SQUAREST_RATIO` = 3/2 or `TALLEST_RATIO` = 12/5; inside the bounds the glass is drawn at its own shape. `frame.test.ts` (11 tests) pins both bounds, a 320×568 and a 500×800 kept at their own ratio, 600×600 → 361×541 and 375×1024 → 375×900. The judgement lives in that one function.\n\n**Every screen a player reads is capped at its design px and shrinks with the frame.** `t(px)` is `min(Npx, calc(var(--u) * N))` in `src/ui/design.ts`, with `fitText()` for the two places a number has to give way to the room around it (Showdown's result, the room between its own place and the stack line). `type.test.ts` sweeps every reader screen and part: the capped form on every word, no raw-px length left, and the dealer and the table carrying only `calc(var(--u) * N)`. `Dealer.test.ts` asserts the board's own `--u` on the dealer screens at three glasses squarer than the design, `HomeColumn.test.ts` the block giving way to its room.\n\n**Dealer and Table are unchanged in kind** — both wholly `u()`, asserted in `type.test.ts` rather than left to inspection.\n\n**Screenshots.** 66 images at 390×844, 844×390, 600×600, 320×568, 500×800 and 375×1024, published with `publish_draft` to `business-docs/screenshots/241/` and linked per screen in the pull request body; the frame policy is what those six viewports exist to exercise. The batch that first went up at four of the viewports was Chromium's connection-refused page — the dev server had died — and every one of those was re-shot from a live server and re-opened before linking; the capture script now refuses to write a file unless the page carries a `.screen`. The reviewer re-opened five of them and confirmed they show their screens, with Me's stats numbers clear of the install bar at 320×568 and 600×600.\n\n**typecheck / tests / build.** Last measured on the branch head `d4364ee`, which is the content that merged: `npm run typecheck` clean across the four projects, `npm run build` clean, `npm test` 557 tests in 55 files with one intermittent `test/room.test.ts` timeout (below). The worktree this run was given is `main` at `8e898aa`, not the parent branch, so I did not re-run the suite against the merged tree itself.\n\n**The one criterion not met as written: \"CI が通っていること\".** The head's `atomaton-check` is red, on `test/room.test.ts:1235` — `Error: Test timed out in 30000ms` — with typecheck, build and secrets green. That file imports nothing from `src/screens` or `src/ui`; it passes 41/41 alone here in 47 s, three runs in a row, and the same hang landed on a different room test in the run before, which is the flake `vitest.config.ts` already documents. Filed as #244 with both annotations and the measurements. The reviewer reached the same reading and merged on it.\n\nIf the close condition is to be read strictly — a green check on the head — then this issue stays open behind #244; nothing in #241's own scope is left to do.\n\nLinked pull requests:\n- #243 Keep the frame the glass's own shape between 3:2 and 12:5, and cap a word at its own design size (done)\n\n</details>",
+      "atoma_metadata": {
+        "author": "github-actions[bot]",
+        "created_at": "2026-12-12T19:55:50Z",
+        "event_type": "issue_comment",
+        "id": 7658772314,
+        "layer": "github-context",
+        "source": "github"
+      }
+    },
+    {
+      "role": "user",
+      "content": "Atomaton: All sub-tasks completed (last: #241). Re-invoking the parent's agent for aggregation.",
+      "atoma_metadata": {
+        "author": "github-actions[bot]",
+        "created_at": "2026-12-12T19:55:53Z",
+        "event_type": "issue_comment",
+        "id": 7658772918,
+        "layer": "github-context",
+        "source": "github"
+      }
+    },
+    {
+      "role": "user",
+      "content": "The people you may call in your closing message: @yuma-seno. @yuma-seno is the one this work belongs to.\n\nA closing message calls at most one thing: one agent, as a line holding nothing but `/name`; or one of those people, as a single `@login`; or nobody, and the machinery tells the person this work belongs to. A mention of one of them is a call — write one only when you are handing the work to them. Two calls, an agent and a person or two of either, are refused: the message is posted with its mentions left as text, nothing in it is started, and the machinery makes the call itself."
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "call_bbb6d41ffcd447ef995cebeb",
+          "type": "function",
+          "function": {
+            "name": "bash",
+            "arguments": "{\"command\":\"git branch --show-current; git log --oneline -3\"}"
+          }
+        }
+      ],
+      "finish_reason": "tool_calls"
+    },
+    {
+      "role": "tool",
+      "content": "{\"status\":\"completed\",\"exit_code\":0,\"working_directory\":\"/home/runner/work/palm/palm\",\"stdout\":\"atomaton/issue-221\\nf0ebbda Merge pull request #243 from yuma-seno/atomaton/issue-241\\nd4364ee Let the home block give way to the room it has, not run under the install bar\\n8fcac04 Draw the closed dealer screen in the board's measure, not the frame's\\n\",\"stderr\":\"\",\"output_truncated\":false,\"execution_time_ms\":212}",
+      "tool_call_id": "call_bbb6d41ffcd447ef995cebeb"
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "call_29bbffcb825b4b7f9a622509",
+          "type": "function",
+          "function": {
+            "name": "create_pr",
+            "arguments": "{\"body\":\"## 何をしたか\\n#221 に対する 2 つめの仕様変更 (子 #241 / PR #243 で実装、閉じた #236 の範囲も含む)。\\n\\n- **枠の縦横比をクランプ**: `src/ui/frame.ts` の `appFrame` が、ガラスの縦横比を 3/2 〜 12/5 の範囲内ではそのまま使い、範囲外のみクランプする。過度に正方形・縦長の画面でのみカットし、範囲内のスマホでは画面比をそのまま使う (`frame.test.ts` 11 テストで境界を固定)。\\n- **待ち受け・対局以外の文字サイズは上限固定・小さい枠で縮む**: `src/ui/design.ts` の `t(px)` = `min(Npx, u(px))`。基本的にはデザインのちょうどいいサイズで固定し、枠が小さく崩れるときだけ unit に従って縮む。`type.test.ts` が読み手の全画面・部品をスイープし、待ち受け (`Dealer`) と対局 (`Table`) が従来どおりすべて `u()` であることも担保している。\\n\\n## 検証\\n- branch head `d4364ee` (マージ済み内容) で typecheck 4 プロジェクト、build 成功、555 ファイル 557 テストのスイート (1 件の既知の flake を除き pass — #244 で追跡)。\\n- スクリーンショット 66 枚 (390×844 / 844×390 / 600×600 / 320×568 / 500×800 / 375×1024) を `business-docs/screenshots/241/` に公開、PR #243 の本文に画面ごとに貼り付けあり。reviewer が 5 枚を再確認済み。\\n- CI: head の `atomaton-check` は `test/room.test.ts` のタイムアウトのみ red (typecheck・build・secrets は green)。当該ファイルは本変更に依存せず、単独では 3 連続で pass — 既知の flake で #244 に起票済み。\\n\\nPart of #221\",\"reviewer\":\"reviewer\",\"title\":\"枠の縦横比を 3:2〜12:5 でクランプし、読み手の画面の文字サイズは上限固定・小さい枠で縮む\"}"
+          }
+        }
+      ],
+      "finish_reason": "tool_calls"
+    },
+    {
+      "role": "tool",
+      "content": "{\"number\":245,\"url\":\"https://github.com/yuma-seno/palm/pull/245\",\"base\":\"\",\"validation_dispatched\":true}",
+      "tool_call_id": "call_29bbffcb825b4b7f9a622509"
     }
   ],
   "metadata": {
     "github_context": {
       "agent": "atomaton",
-      "event_count": 9,
+      "event_count": 11,
       "session_number": "221",
-      "snapshot_hash": "cc6c0ee219e9d4dd07bc0a769cdadf8f1654d53276fdde5122d1b23dec22a5d5",
+      "snapshot_hash": "a5569be8ce74ce267a0866fd00c11f2893261b3460b5b586bc181ecf36069b3a",
       "type": "issue",
       "version": 1
     }
@@ -2534,6 +2600,24 @@
         }
       },
       "started": "2026-12-12T18:13:30Z"
+    },
+    {
+      "compactions": 0,
+      "ended": "2026-12-12T19:57:34Z",
+      "ended_because": "completed",
+      "iterations": 2,
+      "loop_recoveries": 0,
+      "messages": 260,
+      "seconds": 24,
+      "server_calls": {
+        "github": {
+          "create_pr": 1
+        },
+        "shell": {
+          "bash": 1
+        }
+      },
+      "started": "2026-12-12T19:57:10Z"
     }
   ]
 }
