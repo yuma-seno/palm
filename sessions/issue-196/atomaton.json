@@ -589,7 +589,7 @@
     },
     {
       "role": "user",
-      "content": "Atomaton: All sub-tasks completed (last: #200). Re-invoking the parent's agent for aggregation.",
+      "content": "Atomaton: All sub-tasks completed (last: #200). Re-invoking the parent's agent for aggregation.\n",
       "atoma_metadata": {
         "author": "github-actions[bot]",
         "created_at": "2026-12-12T14:04:53Z",
@@ -640,14 +640,217 @@
       "role": "tool",
       "content": "{\"number\":218,\"url\":\"https://github.com/yuma-seno/palm/pull/218\",\"base\":\"\",\"validation_dispatched\":true}",
       "tool_call_id": "call_122347824f9a471ebc68c4cc"
+    },
+    {
+      "role": "user",
+      "content": "PR #218: Issue #196 機能改善まとめ（後半）: 飛んだ席のリバイ/退出選択、待受画面の番号・QR・解散・人数表示\n**Labels:** atomaton/in-progress\n**Linked Issue:** #196\n\n/reviewer\n\nPart of #196\nIssue #196 の機能改善のうち残りの子タスク 2 件の成果を `atomaton/issue-196` に集約したブランチの PR です。先行 7 件（#198 #199 #201 #202 #203 #205 #206）は PR #215 として main にマージ済みです。\n\n- #217 飛んだ（スタック0）席に「リバイする / 抜ける」の選択を出し、選択中はその席をハンドに配らず、リバイで次の参加から復帰、抜ければ席を解放 (#204)\n- #216 着席待ちに部屋番号と QR をディーラーの有無に関わらず表示し、人数が 2 人を切ったら待受に戻し、待受に解散ボタンを置き、参加人数をリアルタイム表示 (#200)\n\n検証: 各子 PR で typecheck / `npm test`（481 件）/ build 通過、CI atomaton-check 緑。\n---\n_Opened by [`atomaton`](https://github.com/yuma-seno/palm/actions/runs/48983299381)_\n",
+      "atoma_metadata": {
+        "author": "github-actions[bot]",
+        "created_at": "2026-12-12T14:06:39Z",
+        "event_type": "pr_opened",
+        "id": "pr-218",
+        "layer": "github-context",
+        "source": "github"
+      }
+    },
+    {
+      "role": "user",
+      "content": "```\n/atomaton\n```\n\n届いている 2 件（#217 / #216）の機能そのものには、レビューで止める欠陥は見つかりませんでした。`atomaton-check` は head で success で、`game/engine.ts` の `waitingForPlayers` と `busted` の扱い、`close` を着席者に開ける条件、`join` で飛んだ席を埋めない変更、`reviveSeat` の規則は、どれも README と一致しています。直してほしいのは、#204 の run が「親ブランチの話」として残した 2 か所だけです。どちらもこの差分が作ったもので、この PR で `main` に載ります。\n\n1. `game/engine.ts:448` の `setAway` の説明が、この PR で消した `vacateSeat` を名指ししたままです。`vacateSeat` はツリーにもう無く、`grep -n 'vacateSeat'` が返すのはこの 1 行だけです。「席は残す — フラグであって `leaveSeat` ではない」のように、消した名前を外した対比に直してください。\n\n2. `src/screens/Table.tsx:456` の末尾に、`RowButton` へ移した `ActionButton` の doc コメント 1 行（`/** One of the actions: ... */`）だけが残っています。説明している関数はこのファイルに無いので、行ごと消してください。あわせて、ファイル末尾の改行も戻してください（いまは改行なしで終わっています）。\n\nこの 2 つは挙動を変えませんが、どちらも「次の読み手が存在しないものを指す」残骸です。マージすると head ブランチが消えて、直す場所が無くなります。いま直してください。\n\nなお、#204 が #196 に投げた「飛んだまま戻らない席を部屋が閉じるまで保持する」規則は、このマージで最後の未決事項になります。空き時間で手放すかどうかは製品の判断なので、`atomaton` から依頼者に一度確認しておいてください。\n\n私の run には shell が無いため、`npm test` は手元で走らせていません。検証は head の `atomaton-check`（success）にもとづきます。\n\n\n---\n_Tokens: 3641733 total (3620340 prompt + 21393 completion, 3175029 of the prompt cached)_\n_run by [reviewer](https://github.com/yuma-seno/palm/actions/runs/48983648434) · [metrics](https://github.com/yuma-seno/palm/blob/atomaton-data/metrics/report.md)_",
+      "atoma_metadata": {
+        "author": "github-actions[bot]",
+        "created_at": "2026-12-12T14:12:08Z",
+        "event_type": "pr_comment",
+        "id": 7653045782,
+        "layer": "github-context",
+        "source": "github"
+      }
+    },
+    {
+      "role": "user",
+      "content": "```diff\ndiff --git a/README.md b/README.md\nindex 7299adb1..f0d1a4eb 100644\n--- a/README.md\n+++ b/README.md\n@@ -40,7 +40,7 @@ npm run dev        # http://localhost:5173/\n | 成績 | `src/screens/Stats.tsx` | VPIP など 10 項目の値・定義・理想値 |\n | 03 参加 | `src/screens/JoinScan.tsx` | カメラで QR を読む／コードを手入力 |\n | 04a 席を選ぶ | `src/screens/SeatSelect.tsx` | 10 席のスタジアム型の卓。空席は輪郭、着席済みは面、押した席が朱 |\n-| 04 着席待ち | `src/screens/SeatWait.tsx` | 席に着くまでの待ち。同じ卓の形で、自分の席が朱 |\n+| 04 着席待ち | `src/screens/SeatWait.tsx` | 席に着くまでの待ち。同じ卓の形で、自分の席が朱。上に部屋の番号と QR（`src/ui/RoomInvite.tsx`）、下に着席している人数と「退出する」「解散」 |\n | 05〜08 対局 | `src/screens/Table.tsx` | ベット・スタック・バッジ・手札・アクションを 1 枚で兼ねる。離席は自分の数字の下 |\n | ディーラー（ボード） | `src/screens/Dealer.tsx` | 参加コードと QR、場のカードとポット。卓を立てるとここが開く。横向きに置いて使う |\n | 09 ショーダウン | `src/screens/Showdown.tsx` | 役・収支・スタック・ボード・手札、退室する（ディーラーと、ショーダウンを勝った席は「次のハンドを配る」） |\n@@ -54,10 +54,12 @@ npm run dev        # http://localhost:5173/\n \n ### ルームの戻る操作\n \n-対局画面（`/r/<code>`）とディーラー画面（`/r/<code>/dealer`）はブラウザの戻るで抜けません。ルームに入ったときに履歴へ自分の URL をもう 1 つ積み、`popstate` で戻ってきたらそれを積み直します（規則は `src/backGuard.ts`、履歴を触るのは `src/router.ts` の `useRoomBackGuard`）。積み直すとき戻った先の履歴は捨てられるので、戻るを連打しても履歴は増えません。iOS Safari のエッジスワイプも Android の戻るも `popstate` として届くため、同じように留まります。出るのはアプリの中の操作（ショーダウンの「退室する」、ディーラー画面の「解散」、着席待ちの退出）だけで、これらは今までどおり `go(path.home)` で出ます。他の画面の戻るは変わりません。\n+対局画面（`/r/<code>`）とディーラー画面（`/r/<code>/dealer`）はブラウザの戻るで抜けません。ルームに入ったときに履歴へ自分の URL をもう 1 つ積み、`popstate` で戻ってきたらそれを積み直します（規則は `src/backGuard.ts`、履歴を触るのは `src/router.ts` の `useRoomBackGuard`）。積み直すとき戻った先の履歴は捨てられるので、戻るを連打しても履歴は増えません。iOS Safari のエッジスワイプも Android の戻るも `popstate` として届くため、同じように留まります。出るのはアプリの中の操作（ショーダウンの「退室する」、着席待ちの「退出する」）だけで、これらは今までどおり `go(path.home)` で出ます。「解散」（着席待ちとディーラー画面）は出るのではなくルームを閉じます。閉じられた側は「卓がお開きになりました」の画面（`src/screens/RoomClosed.tsx`）に移り、そこからホームへ出ます。押した人がホームへ直に出るのはボードの「解散」だけで（`src/App.tsx` の `DealerRoute`、ルームを閉じるのと同時に `go(path.home)`）、着席待ちの「解散」を押した席も含め、他の全員は「卓がお開きになりました」の画面に移ります。他の画面の戻るは変わりません。\n \n ディーラーのアカウントも共有リンク `/r/<code>` からそのまま席に着けます。役割はアカウントではなく接続ごとに決まるので、ディーラー画面は同じ人が開いても `view=dealer` を付けた別の接続として卓を受け取ります。席に着いたディーラーの対局画面には、ボードと同じ「配る」「場を開く」が出ます（他のプレイヤーの画面には出ません。文言と出し分けは `src/dealerMove.ts`）。ディーラーのいないルームには配る人がいないので、ルームが自分で配らない最初のハンドの「配る」だけが、着席している全員の画面に出ます（`game/engine.ts` の `startsFirstHand`）。\n \n+着席待ちの画面には、ディーラーの有無に関わらず「解散」があります。ルームがまだ人を待っているあいだ（`game/engine.ts` の `waitingForPlayers`）は、着席しているプレイヤーからも `close` を送れます。ボードのないディーラーなしルームでは、これがテーブルを終わらせる唯一の手段だからです。ハンドが動いているあいだは今までどおりディーラーのアカウントだけが閉じられ、着席者から送ると `not_dealer` で断られます。\n+\n ### 操作\n \n | 操作 | 何が起きるか |\n@@ -93,12 +95,24 @@ npm run dev        # http://localhost:5173/\n \n 離席できるのは、手を持っていないときだけです。配られていない席、フォールドした席、オールインしている席は離席できます。オールインは降りる判断がないので手はそのまま残ります。手を持ったまま送ると `in_hand` で断られ、状態は変わりません。押せるかどうかは `state` の `canAway` が持ちます。\n \n-離席したままハンドが終わるとショーダウン画面になりますが、そこにも「復席」があります。離席はルームの状態なので、ハンドの進行中でも、画面を閉じて再接続しても変わりません。\n+離席したままハンドが終わるとショーダウン画面になりますが、そこにも「復席」があります。配れる人数が 2 人を切って着席待ちに戻ったときは、その画面のリングの下に「復席」が出ます（対局画面とショーダウンはその phase では描かれないので、戻る手段はそこにしかありません）。離席はルームの状態なので、ハンドの進行中でも、画面を閉じて再接続しても変わりません。\n \n 復席した席は、すぐにブラインドの回転へ戻りますが、配られるのはビッグブラインドがその席に回ってきたハンドからです。回転から外すとビッグブラインドが永久に来ないので、回転には入れ、配るのだけ止めています（`startHand`）。待っているあいだは `state` の `waitingForBigBlind` が `true` です。2人卓で待っている席があるときは、片方を配らないとハンドが始まらず、ボタンはハンドを配ったときにしか動かないためビッグブラインドが来ません。このときだけ、待っている席も配ってハンドを進めます。\n \n 離席は自分の `state` にだけ載ります。プレイヤー画面は自分の情報だけを描いて他人の席を並べないので、他の席に「離席中」は出ません。ディーラー画面も同じで、離席は見えません（その席は次のハンドに配られず、`dealer_state` では `inHand` が false の席として見えます）。\n \n+### 飛んだとき（リバイ / 抜ける）\n+\n+チップが 0 になった席は、それから配られるハンドに入りません。輪は `stack > 0` で絞ってあるので、`startHand` はその席を配らず、ボタンもブラインドも通り過ぎます。席はそのまま確保され、その人は「リバイする」か「抜ける」かを選びます（`src/table/BustedSheet.tsx`）。\n+\n+シートは画面の下（646 から下）だけを覆います。負けたハンドの結果・ボード・手札は上に残るので、何に負けたかを見てから決められます。覆うのはその席が打つ・配る・次のハンドを待つ帯だけで、どれも配られていない席のものではありません。\n+\n+選べるのは、ハンドが終わったあと（`showdown`）と、他の席が打っているあいだ（その席は配られていないので `inHand` は false）です。どちらも `state` の `busted` が `true` で、ショーダウン画面・対局画面・着席待ちの画面がシートを出します。着席待ちに出るのは、飛んだ席のぶん配れる人数が 2 を切ってルームが待受に戻ったときです — そのときこの 3 つのうち描かれるのは着席待ちだけなので、そこが出さないと、その席は選択肢を持てません。オールインしてスタックが 0 になっている席は「飛んだ」ではありません。チップはポットにあり、返ってくる可能性があるので `busted` は `false` で、リバイも `in_hand` で断られます。\n+\n+リバイを送ると、スタックはルームのスタック（`startingStack`）に戻り、席は回転に戻ってビッグブラインド待ちになります（`reviveSeat`）。復席と同じ規約なので、配られるのはビッグブラインドがその席に回ってきたハンドからです。抜けるを選ぶと `leave` を送り、席は空いて他の人が座れます。\n+\n+スタックが 0 の席は、入り直してもチップが配られません。切れた電話は席に戻りますが、リバイするか抜けるかを選ぶのは本人です（`worker/room.ts` の `join`）。席にチップがあるかどうかに関わらず、その席を取れるのはそれを保持している本人だけです。\n+\n ### ボード\n \n コミュニティカードは、ディーラー画面とショーダウン画面で同じ並びにします（`src/ui/Board.tsx`）: 5 枠を等間隔で、重ねず、配られる前から破線で置くので、ストリートが進んでも帯の高さもカードの位置も動きません。\n@@ -149,14 +163,15 @@ printf 'AUTH_SECRET=%s\\n' \"$(openssl rand -hex 32)\" > .dev.vars\n - 接続すると必ず 1 通スナップショットが返ります。既定はプレイヤー向けの `{\"type\":\"state\",\"state\":{...}}` で、接続 URL に `view=dealer` を付けるとルーム全体の `{\"type\":\"dealer_state\",\"state\":{...}}` になります。ただしそれはルームを作ったアカウントの接続だけで、他のアカウントが付けてもプレイヤー扱いのままです。再接続の復帰はこの 1 通で完結します\n - 席に着くには `{\"type\":\"join\",\"seat\":0}`（seat は 0〜8）。埋まっている席を頼むと `{\"type\":\"error\",\"code\":\"seat_taken\"}` が返るので、次の席を頼み直します。ルームを作った人も同じように席に着けます\n - アクションは `{\"type\":\"action\",\"action\":\"check|call|bet|fold|allin\",\"amount\":n}`。レイズは `bet` で、`amount` はそのラウンドで自分が置く合計額（例: 20 がベット済みのところで 60 に上げるなら `amount: 60`）\n+- 飛んだ席のリバイは `{\"type\":\"revive\"}` です。スタックが `startingStack` に戻り、ビッグブラインド待ちの席として回転に戻ります。チップを持っている席は `nothing_to_revive`、ポットにある手を持っている席は `in_hand` で断られます。抜けるのは `leave` です\n - 離席と復席は `{\"type\":\"away\",\"away\":true}` と `{\"type\":\"away\",\"away\":false}` です。席とチップはそのまま残り、離席中に配られるハンドには配られません。離席できるのは手を持っていないとき（配られていない・フォールドした・オールイン）だけで、手を持ったまま送ると `in_hand` で断られます。復席した席はビッグブラインドが回ってくるまで配られず、そのあいだ `state` の `waitingForBigBlind` が `true` です。離席中に `action` を送ると `not_your_turn` で断られます（ルール側でも、離席した席の番は来ません）\n - 席の移動は `{\"type\":\"move\",\"seat\":3}` です。空席ならいつでも受け付け、ハンドが動いていないあいだはその場で移り、動いていれば次のハンドを配る直前に移ります。受付の答えは本人に `{\"type\":\"move\",\"status\":\"applied\"|\"pending\",\"from\":0,\"to\":3}` で届き、適用されたことは全員に `{\"type\":\"move_applied\",\"from\":0,\"to\":3}`、保留が取りやめになったことは本人に `{\"type\":\"move_cancelled\",\"from\":0,\"to\":3,\"code\":\"seat_taken\"}` が届きます。埋まっている席は `seat_taken`、範囲外は `seat_out_of_range` で断ります\n - 保留中の移動は `{\"type\":\"move\",\"seat\":null}` で取りやめます。seat を省いた場合は範囲外として断るので、取りやめは `null` を明示します。取りやめは席を動かさないので、全員に状態が送り直されるだけです（`state` の `moveTo` が `null` になる）。保留が無いときに送っても断りません\n-- ディーラーの操作は 3 つです。`{\"type\":\"dealer\",\"action\":\"deal\"}` でハンドを配り、`{\"type\":\"dealer\",\"action\":\"reveal\"}` でベットが締まったストリート（フロップ・ターン・リバー）を開き、`{\"type\":\"dealer\",\"action\":\"close\"}` で卓をお開きにします。お開きでは全員に `{\"type\":\"room_closed\"}` が届いたあと接続が閉じ、そのコードはもうルームになりません（同じコードへの接続にも `room_closed` が返ります）。権限は接続ではなくアカウントで決まるので、席に着いたディーラーの接続からも送れます。ルームの最初のハンドはどちらのモードでもルームが自分では配らないので、手で送る `deal` はその 1 手と、役で勝負した手のあとの `deal` です。ディーラーのいないルームでは最初のハンドの `deal` だけが着席しているプレイヤーから送れます（`reveal` と `close` は送れません）。役で勝負した手のあとの `deal` は、その手を勝ち取った席からも送れます。それ以外が送ると `{\"type\":\"error\",\"code\":\"not_dealer\"}` で、状態は変わりません\n+- ディーラーの操作は 3 つです。`{\"type\":\"dealer\",\"action\":\"deal\"}` でハンドを配り、`{\"type\":\"dealer\",\"action\":\"reveal\"}` でベットが締まったストリート（フロップ・ターン・リバー）を開き、`{\"type\":\"dealer\",\"action\":\"close\"}` で卓をお開きにします。お開きでは全員に `{\"type\":\"room_closed\"}` が届いたあと接続が閉じ、そのコードはもうルームになりません（同じコードへの接続にも `room_closed` が返ります）。権限は接続ではなくアカウントで決まるので、席に着いたディーラーの接続からも送れます。ルームの最初のハンドはどちらのモードでもルームが自分では配らないので、手で送る `deal` はその 1 手と、役で勝負した手のあとの `deal` です。ディーラーのいないルームでは最初のハンドの `deal` だけが着席しているプレイヤーから送れます（`reveal` は送れません）。`close` は、ルームがまだ人を待っているあいだだけ着席者からも送れます（着席待ちの「解散」）。ハンドが動いていれば今までどおりディーラーのアカウントだけで、着席者から送ると `not_dealer` です。役で勝負した手のあとの `deal` は、その手を勝ち取った席からも送れます。それ以外が送ると `{\"type\":\"error\",\"code\":\"not_dealer\"}` で、状態は変わりません\n - 退室は `{\"type\":\"leave\"}`。socket をただ閉じるのは切断で、席は再接続のために残りますが、`leave` は席を返します。ハンドの途中で退室するとフォールド扱いになり、すでにポットへ入れたチップは残り、ハンドが決着したところで席が消えます。着席者が 1 人だけの卓には次のハンドが配られません\n - 不正なアクションには `{\"type\":\"error\",\"code\":\"...\"}` が返り、状態は変わりません\n - 状態が変わるたび、各クライアントへ自分用に絞ったスナップショットが届きます。プレイヤーに他人の手札が届くことはありません。盤面（コミュニティカード）は卓で全員が読める公開情報なので、プレイヤーの state にも**開いた分だけ**が載り、ディーラーの `dealer_state` も同じく開いた分だけを運びます（開かれていないカードは誰にも届きません）\n-- state は画面がそのまま描くのに要るものを運びます。`smallBlind`・`bigBlind` はルームの設定、`seats` は席数、`hasDealer` はこの部屋にディーラーがいるかどうか、`dealer` はその接続が手で動かせる手が入り（無ければ `null`）— ルームのディーラー、ディーラーがいないルームで最初のハンドを配れる着席者、そして役で勝負した手を勝ち取った席（同点ならボタンに一番近い席）です、`minBet` はこのラウンドで出せる最小の合計額、`handName` はショーダウンでの自分の役、`delta` はそのハンドで自分のスタックがどう動いたか、`away` は自分が離席中かどうか、`waitingForBigBlind` は復席してビッグブラインドを待っているかどうか、`canAway` はいま離席できるかどうか、`moveTo` は保留中の移動先（なければ `null`）、`nextDeal` はルームが自分で次のハンドを配るときの待ち時間の両端（`since` は測り始めた変化の時刻、`at` は配る時刻。人が配るなら `null`）です。`dealer_state` はそれに加えて `hand`・`awaitingReveal`（開くのを待っている）・`canDeal`（配れる人数がそろっている）・`wentToShowdown`（そのハンドが役で勝負して終わったか）・各席の `stack`/`bet`/`totalBet` を運びます\n+- state は画面がそのまま描くのに要るものを運びます。`smallBlind`・`bigBlind` はルームの設定、`seats` は席数、`hand` はこのルームが配ったハンドの数（最初のハンドまで 0。`phase` だけでは、ハンドを重ねた部屋とまだ 1 手も配っていない部屋のどちらも「人を待っている」に見えるので、退室した人にアカウントの案内を出すかどうかはこの値で決めます）、`hasDealer` はこの部屋にディーラーがいるかどうか、`phase` は画面の待受を決める値で、ハンドが終わったあとに配れる人数（チップの残った、離席していない席）が 2 に満たないときは `showdown` ではなく `waiting` になります（`waitingForPlayers`。ルームの内部の phase は `showdown` のままで、統計はその決着から書かれます）。`dealer` はその接続が手で動かせる手が入り（無ければ `null`）— ルームのディーラー、ディーラーがいないルームで最初のハンドを配れる着席者、そして役で勝負した手を勝ち取った席（同点ならボタンに一番近い席）です、`minBet` はこのラウンドで出せる最小の合計額、`handName` はショーダウンでの自分の役、`delta` はそのハンドで自分のスタックがどう動いたか、`away` は自分が離席中かどうか、`waitingForBigBlind` は復席してビッグブラインドを待っているかどうか、`canAway` はいま離席できるかどうか、`busted` はチップを失ってリバイか退出かを待っている席かどうか、`moveTo` は保留中の移動先（なければ `null`）、`nextDeal` はルームが自分で次のハンドを配るときの待ち時間の両端（`since` は測り始めた変化の時刻、`at` は配る時刻。人が配るなら `null`）です。`dealer_state` はそれに加えて `hand`・`awaitingReveal`（開くのを待っている）・`canDeal`（配れる人数がそろっている）・`wentToShowdown`（そのハンドが役で勝負して終わったか）・各席の `stack`/`bet`/`totalBet` を運びます\n \n ```js\n // ブラウザのコンソールで（token は /api/auth/*/verify が返したもの）\n@@ -170,13 +185,13 @@ Worker は検証に通ったリクエストへ `X-User-Id` ヘッダを付けて\n \n 画面側は `src/room.ts` がこの socket を張ります。切断は 500ms から倍々で 8 秒頭打ちの間隔で繋ぎ直し、繋がったら `join` を送り直します（state は毎回まるごと来るので、取りこぼしの再生はしません）。\n \n-ブラインド・アンティ・席数は `POST /api/rooms` で決まり、以後そのルームの state が `smallBlind`・`bigBlind`・`ante` として運びます（API を通さずに開いたルームは既定の 10/20・アンティなし・10 席で始まります）。アプリが作るルームは 2/5・ビッグブラインドのアンティ 5・10 席です（`src/App.tsx`）。アンティはビッグブラインドがブラインドの前に払うポットの金で、コールすべき額ではありません（`game/engine.ts`）。`POST /api/rooms` で作ったルームは作った人がディーラーです。ルームの最初のハンドはどちらのモードでも自動では始まらず、ディーラーありならボード（席に着いたディーラーの画面でも）の「配る」、ディーラーなしなら着席しているプレイヤーの「配る」で始まります。そのあとは、フォールドで終わった手はルームが 2 人以上そろってから最後の変化が 5 秒続くと自分で配り、役で勝負した手は人が配ります — ディーラーがいないルームでは勝った席（同点ならボタンに一番近い席）、ディーラーありのルームではその席かディーラーです。リザルト画面のバーは、ルームが自分で配るあいだだけ、ルームが配る時刻に合わせて伸びます。\n+ブラインド・アンティ・席数は `POST /api/rooms` で決まり、以後そのルームの state が `smallBlind`・`bigBlind`・`ante` として運びます（API を通さずに開いたルームは既定の 10/20・アンティなし・10 席で始まります）。アプリが作るルームは 2/5・ビッグブラインドのアンティ 5・10 席です（`src/App.tsx`）。アンティはビッグブラインドがブラインドの前に払うポットの金で、コールすべき額ではありません（`game/engine.ts`）。`POST /api/rooms` で作ったルームは作った人がディーラーです。ルームの最初のハンドはどちらのモードでも自動では始まらず、ディーラーありならボード（席に着いたディーラーの画面でも）の「配る」、ディーラーなしなら着席しているプレイヤーの「配る」で始まります。そのあとは、フォールドで終わった手はルームが 2 人以上そろってから最後の変化が 5 秒続くと自分で配り、役で勝負した手は人が配ります — ディーラーがいないルームでは勝った席（同点ならボタンに一番近い席）、ディーラーありのルームではその席かディーラーです。リザルト画面のバーは、ルームが自分で配るあいだだけ、ルームが配る時刻に合わせて伸びます。配れる人数が 2 人を切ったら（退出・離席のどちらでも）、ルームは着席待ちの画面に戻ります — そこには部屋番号と QR、いま着席している人数、そして解散があります。\n \n ルームはアラームで自分を片づけます。最後の接続が切れてから 15 分たったルーム（切断しただけの席は再接続のために残るので、socket の有無で判断します）、または誰も何もしないまま 6 時間たったルームは、ハンドの途中でもお開きにしてストレージを消します。ディーラーが `close` したとき、退室で誰もいなくなったときも同じです。お開きになったルームのコードは使いません。\n \n ### 開発用ギャラリー\n \n-`npm run dev` のあと `/dev/?s=05` を開くと、固定のデータで 1 画面ずつ出せます。使えるのは `01`・`01m`・`03`〜`09e`・`11`・`12`〜`12f`・`dealer`・`dealer-wait`・`dealer-reveal` で、`01m` はログイン後のトップ、`12` は成績（ハンドあり）、`12i` は i で開くシート、`12e` はその 0 ハンドの表示、`12f` は成績の読み込みに失敗した表示、`11` は対局後のアカウント誘導、`04a` は席を選ぶ画面、`04b` はBB待ちの着席待ち、`05` は対局画面（`06` は自分の番、`06n` はコール額 0 でチェックできる状態、`05a` は離席中の表示、`05f` はフォールドしたあと、`05m` は席の移動のシート、`05p` は移動を保留している対局画面、`05k` は離席を押せる対局画面）、`07` は手札をめくったところ（`07s` はリバーでストレートフラッシュ）、`08` はレイズシート、`09a` は離席したままハンドが終わったショーダウン、`09c` はショーダウンの退出確認中、`09d` はディーラー付きの部屋のショーダウン（次のハンドを待つバーが出ない）です。`04c`・`04w` は退出の確認中（`04w` はゲストが対局中に出るときの一文つき）、`04d`・`05r`・`09e` はディーラーのアカウントが席に着いている画面（着席待ちの「配る」、場を開くの待ち、ショーダウンの「次のハンドを配る」）、`04e` はディーラーのいないルームの着席待ちで最初のハンドの「配る」が出ている画面、`dealer`・`dealer-wait`・`dealer-reveal` はディーラー画面の 3 状態（配ったあと、参加コードを出しているところ、場を開くの待ち）で、こちらは窓を横向きにすると出ます。開発ビルドにだけ入り、`vite build` の成果物には入りません。デザインのモックと同じセーフエリア（上 59px / 下 34px）を当ててあるので、スクリーンショットの比較に使えます。\n+`npm run dev` のあと `/dev/?s=05` を開くと、固定のデータで 1 画面ずつ出せます。使えるのは `01`・`01m`・`03`〜`09e`・`11`・`12`〜`12f`・`dealer`・`dealer-wait`・`dealer-reveal` で、`01m` はログイン後のトップ、`12` は成績（ハンドあり）、`12i` は i で開くシート、`12e` はその 0 ハンドの表示、`12f` は成績の読み込みに失敗した表示、`11` は対局後のアカウント誘導、`04a` は席を選ぶ画面、`04b` はBB待ちの着席待ち、`05` は対局画面（`06` は自分の番、`06n` はコール額 0 でチェックできる状態、`05a` は離席中の表示、`05f` はフォールドしたあと、`05m` は席の移動のシート、`05p` は移動を保留している対局画面、`05k` は離席を押せる対局画面、`05x` は飛んだ席の対局画面）、`07` は手札をめくったところ（`07s` はリバーでストレートフラッシュ）、`08` はレイズシート、`09a` は離席したままハンドが終わったショーダウン、`09c` はショーダウンの退出確認中、`09d` はディーラー付きの部屋のショーダウン（次のハンドを待つバーが出ない）、`09x` は飛んだ席のショーダウンです。`04c`・`04w` は退出の確認中（`04w` はゲストが対局中に出るときの一文つき）、`04d`・`05r`・`09e` はディーラーのアカウントが席に着いている画面（着席待ちの「配る」、場を開くの待ち、ショーダウンの「次のハンドを配る」）、`04e` はディーラーのいないルームの着席待ちで最初のハンドの「配る」が出ている画面、`04f` は退出や離席で 1 人だけになった着席待ち、`04g` はその画面の離席中の席（リングの下が「復席」）、`04x` はその画面の飛んだ席（リバイするか抜けるか）、`dealer`・`dealer-wait`・`dealer-reveal` はディーラー画面の 3 状態（配ったあと、参加コードを出しているところ、場を開くの待ち）で、こちらは窓を横向きにすると出ます。開発ビルドにだけ入り、`vite build` の成果物には入りません。デザインのモックと同じセーフエリア（上 59px / 下 34px）を当ててあるので、スクリーンショットの比較に使えます。\n \n ### オフライン\n \ndiff --git a/game/engine.test.ts b/game/engine.test.ts\nindex 0ebb13cb..e3351f7d 100644\n--- a/game/engine.test.ts\n+++ b/game/engine.test.ts\n@@ -15,9 +15,11 @@ import {\n   playerAt,\n   requestMove,\n   revealStreet,\n+  reviveSeat,\n   setAway,\n   startHand,\n   viewFor,\n+  waitingForPlayers,\n   type ActionType,\n   type ErrorCode,\n   type Game,\n@@ -649,6 +651,59 @@ describe('stepping away', () => {\n   })\n })\n \n+describe('waiting for people', () => {\n+  it('is the waiting room itself, and never a hand in front of the table', () => {\n+    // A room with no hand dealt is the wait, whatever its seats hold.\n+    expect(waitingForPlayers(table([0, 1]))).toBe(true)\n+    expect(waitingForPlayers(startHand(table([0, 1]), lowRandom))).toBe(false)\n+  })\n+\n+  it('goes back to the wait when the last opponent leaves a settled hand', () => {\n+    // Heads-up played out: the result is on the table, and the room waits on it\n+    // for the next deal while there are the two a deal needs.\n+    const settled = play(startHand(table([0, 1]), lowRandom), 0, { action: 'fold' })\n+    expect(settled.phase).toBe('showdown')\n+    expect(viewFor(settled, 1).phase).toBe('showdown')\n+\n+    const left = leaveSeat(settled, 0)\n+    // The hand stays settled — the statistics are read from the settle, not from\n+    // the screen — and the one seat left is sent the wait: no hand can follow,\n+    // and the result screen offers nothing to press.\n+    expect(left.phase).toBe('showdown')\n+    expect(viewFor(left, 1).phase).toBe('waiting')\n+    expect(canDeal(left)).toBe(false)\n+  })\n+\n+  it('waits while a seat of a settled hand is away, and shows the hand again on the way back', () => {\n+    const settled = play(startHand(table([0, 1]), lowRandom), 0, { action: 'fold' })\n+    const away = stepAway(settled, 0, true)\n+    // One seat stepped away is one player to deal to, so the room waits.\n+    expect(viewFor(away, 1).phase).toBe('waiting')\n+    // Back at the table, the hand the showdown left standing is the screen again:\n+    // it is still the result nobody has dealt over.\n+    expect(viewFor(stepAway(away, 0, false), 1).phase).toBe('showdown')\n+  })\n+\n+  it('never leaves a hand in progress for the wait', () => {\n+    // A seat folds and steps away mid-hand: the two left in it play on, and the\n+    // screens go on showing the hand.\n+    let game = startHand(table([0, 1, 2]), lowRandom)\n+    game = play(game, 0, { action: 'fold' })\n+    game = stepAway(game, 0, true)\n+    expect(game.phase).toBe('preflop')\n+    expect(waitingForPlayers(game)).toBe(false)\n+    expect(viewFor(game, 2).phase).toBe('preflop')\n+  })\n+\n+  it('counts the seats a hand could be dealt to, not the seats held', () => {\n+    // A settled hand with one of its two seats out of chips: there is one player\n+    // to deal to, so the room is waiting for people however many seats are held.\n+    const settled = play(startHand(table([0, 1]), lowRandom), 0, { action: 'fold' })\n+    playerAt(settled, 1)!.stack = 0\n+    expect(waitingForPlayers(settled)).toBe(true)\n+  })\n+})\n+\n describe('coming back to the big blind', () => {\n   /** The table three-handed after seat 1 sat one hand out and came back. */\n   function cameBack(): Game {\n@@ -701,6 +756,96 @@ describe('coming back to the big blind', () => {\n   })\n })\n \n+/**\n+ * A seat that has been cleaned out is held for its player — the choice between\n+ * buying back in and giving it up is theirs — and dealt into nothing until they\n+ * make it. A stack of nothing inside a hand is the opposite: chips in a pot that\n+ * may still come back.\n+ */\n+describe('a seat that has been cleaned out', () => {\n+  /** Three-handed, between hands, with seat 1 left holding nothing. */\n+  function cleanedOut(): Game {\n+    return table([0, 1, 2], [DEFAULT_STACK, 0, DEFAULT_STACK])\n+  }\n+\n+  /** Take the buy-in the game offers, and hand back the game it leaves. */\n+  function revive(game: Game, seat: number): Game {\n+    const outcome = reviveSeat(game, seat)\n+    if (!outcome.ok) throw new Error(`seat ${seat} revive: ${outcome.code}`)\n+    return outcome.game\n+  }\n+\n+  it('is in the snapshot as waiting on its choice, and is dealt nothing', () => {\n+    expect(viewFor(cleanedOut(), 1).busted).toBe(true)\n+    // A seat with chips on it is not: there is nothing for it to answer.\n+    expect(viewFor(cleanedOut(), 2).busted).toBe(false)\n+\n+    const game = startHand(cleanedOut(), lowRandom)\n+    expect(playerAt(game, 1)).toMatchObject({ inHand: false, hole: [] })\n+    // Out of the deal and out of the blinds, and still waiting on its choice\n+    // while the others play: nothing about the hand in progress is its.\n+    expect(game.blinds?.small).not.toBe(1)\n+    expect(game.blinds?.big).not.toBe(1)\n+    expect(viewFor(game, 1).busted).toBe(true)\n+  })\n+\n+  it('is not a seat that is all-in for the hand on the table', () => {\n+    // The chips are in the pot, which may pay them back: a buy-in here would be a\n+    // second stack for a hand the seat is still in.\n+    const game = play(startHand(table([0, 1, 2]), lowRandom), 0, { action: 'allin' })\n+    expect(playerAt(game, 0)!.stack).toBe(0)\n+    expect(viewFor(game, 0).busted).toBe(false)\n+    expect(reviveSeat(game, 0)).toEqual({ ok: false, code: 'in_hand' })\n+  })\n+\n+  it('takes a fresh stack and waits for the big blind', () => {\n+    const game = revive(cleanedOut(), 1)\n+    expect(playerAt(game, 1)).toMatchObject({\n+      stack: DEFAULT_STACK,\n+      stackAtStart: DEFAULT_STACK,\n+      waitingForBigBlind: true,\n+      inHand: false,\n+    })\n+    expect(viewFor(game, 1).busted).toBe(false)\n+  })\n+\n+  it('is dealt back in by the hand the big blind reaches, and not before', () => {\n+    // First hand: the seat is in the ring — walking it is what brings the big\n+    // blind round — and posts and is dealt nothing.\n+    let game = startHand(revive(cleanedOut(), 1), lowRandom)\n+    expect(game.blinds).toEqual({ small: 1, big: 2 })\n+    expect(playerAt(game, 1)).toMatchObject({ inHand: false, hole: [], bet: 0 })\n+\n+    // Second: still nothing, the big blind has not come round to it yet.\n+    game = startHand(play(game, 0, { action: 'fold' }), lowRandom)\n+    expect(game.blinds).toEqual({ small: 2, big: 0 })\n+    expect(playerAt(game, 1)!.inHand).toBe(false)\n+\n+    // Third: the big blind lands on the seat, and its wait ends.\n+    game = startHand(play(game, 2, { action: 'fold' }), lowRandom)\n+    expect(game.blinds).toEqual({ small: 0, big: 1 })\n+    expect(playerAt(game, 1)).toMatchObject({ inHand: true, waitingForBigBlind: false })\n+    expect(playerAt(game, 1)!.hole).toHaveLength(2)\n+  })\n+\n+  it('may buy back in while the others are playing that hand', () => {\n+    const playing = startHand(cleanedOut(), lowRandom)\n+    const game = revive(playing, 1)\n+    expect(playerAt(game, 1)).toMatchObject({ stack: DEFAULT_STACK, inHand: false })\n+    // Nothing about the hand in progress changes: the chips wait for the next deal.\n+    expect(game.phase).toBe('preflop')\n+    expect(game.toAct).toBe(playing.toAct)\n+  })\n+\n+  it('refuses a seat nobody holds, and one that still has chips', () => {\n+    expect(reviveSeat(createGame({ roomId: 'room' }), 0)).toEqual({\n+      ok: false,\n+      code: 'not_seated',\n+    })\n+    expect(reviveSeat(cleanedOut(), 0)).toEqual({ ok: false, code: 'nothing_to_revive' })\n+  })\n+})\n+\n describe('moving seats', () => {\n   it('refuses a seat that is taken, out of range, or the one the player is in', () => {\n     const game = table([0, 1])\ndiff --git a/game/engine.ts b/game/engine.ts\nindex c1f6b56f..af342654 100644\n--- a/game/engine.ts\n+++ b/game/engine.ts\n@@ -28,6 +28,7 @@ export type ErrorCode =\n   | 'cannot_check'\n   | 'not_enough_chips'\n   | 'nothing_to_reveal'\n+  | 'nothing_to_revive'\n \n export interface ActionResult {\n   action: ActionType\n@@ -245,7 +246,29 @@ export function playerById(game: Game, playerId: string): Player | null {\n  */\n export function canDeal(game: Game): boolean {\n   if (game.phase !== 'waiting' && game.phase !== 'showdown') return false\n-  return game.players.filter((player) => player.stack > 0 && !player.away).length >= MIN_PLAYERS\n+  return dealtIn(game) >= MIN_PLAYERS\n+}\n+\n+/** The seats a hand could be dealt to: chips on the seat, and a player not away. */\n+function dealtIn(game: Game): number {\n+  return game.players.filter((player) => player.stack > 0 && !player.away).length\n+}\n+\n+/**\n+ * Whether the room is waiting for people rather than for a hand: the phase whose\n+ * screen has nothing on it but the room's code and QR (`screens/SeatWait.tsx`).\n+ *\n+ * A waiting room is one whatever its seats hold — that is what it was made for.\n+ * A showdown is a hand that has just been paid, and the room waits on it for the\n+ * next deal; but only while the two players that deal needs are there. Down to\n+ * one, the result screen offers nothing to press and no hand can follow it, so\n+ * the room is waiting for people again. Kept here rather than at each screen so\n+ * that `viewFor` and the room's own `close` agree on which room this is.\n+ */\n+export function waitingForPlayers(game: Game): boolean {\n+  if (game.phase === 'waiting') return true\n+  if (game.phase !== 'showdown') return false\n+  return dealtIn(game) < MIN_PLAYERS\n }\n \n /**\n@@ -387,17 +410,6 @@ export function cancelMove(game: Game, seat: number): Outcome {\n   return { ok: true, game: next }\n }\n \n-/** Empty a seat, refusing while a hand is in progress with the player in it. */\n-export function vacateSeat(game: Game, seat: number): Outcome {\n-  if (game.phase !== 'waiting' && game.phase !== 'showdown') {\n-    return { ok: false, code: 'wrong_phase' }\n-  }\n-  if (playerAt(game, seat) === null) return { ok: true, game: clone(game) }\n-  const next = clone(game)\n-  next.players = next.players.filter((player) => player.seat !== seat)\n-  return { ok: true, game: next }\n-}\n-\n /**\n  * A player leaving the table of their own accord. Between hands the seat goes at\n  * once; inside a hand the chips already committed cannot be handed back, so the\n@@ -459,6 +471,33 @@ export function setAway(game: Game, seat: number, away: boolean): Outcome {\n   return { ok: true, game: next }\n }\n \n+/**\n+ * Buy back in after being cleaned out: the seat takes a fresh `startingStack` and\n+ * comes into the rotation the way a seat back from a step away does — in the ring\n+ * at once, and dealt nothing until the big blind reaches it — so the buy-in lands\n+ * between hands rather than in the middle of one.\n+ *\n+ * A seat with chips on it has nothing to buy back, and a stack of nothing inside a\n+ * hand is an all-in the pot may still pay: neither is a seat to put chips on. The\n+ * phase is not the question here — a cleaned-out seat is dealt nothing while the\n+ * others play, and its player may take the choice at any point of that hand.\n+ */\n+export function reviveSeat(game: Game, seat: number): Outcome {\n+  const player = playerAt(game, seat)\n+  if (player === null) return { ok: false, code: 'not_seated' }\n+  if (player.stack > 0) return { ok: false, code: 'nothing_to_revive' }\n+  if (!bustedOut(game, player)) return { ok: false, code: 'in_hand' }\n+\n+  const next = clone(game)\n+  const target = playerAt(next, seat) as Player\n+  target.stack = next.startingStack\n+  // The buy-in is not what the hand in progress did to this stack: measuring the\n+  // hand's `delta` from it keeps the result the seat is shown at zero.\n+  target.stackAtStart = next.startingStack\n+  target.waitingForBigBlind = true\n+  return { ok: true, game: next }\n+}\n+\n /**\n  * Whether the hand in progress is this player's to play, so that stepping away\n  * would cost them a hand nobody folded for them. Between hands there is no such\n@@ -469,6 +508,20 @@ function holdingHand(game: Game, player: Player): boolean {\n   return player.inHand && !player.folded && !player.allIn\n }\n \n+/**\n+ * Whether this seat has been cleaned out with nothing coming to it: no chips and\n+ * no hand in the pot that might pay it back. The deals go on without it — `ring`\n+ * in `startHand` reads the stack — and the seat sits there until its player\n+ * chooses between buying back in and giving it up.\n+ *\n+ * A stack of nothing inside a hand is an all-in, which is not this: the pot may\n+ * still return it.\n+ */\n+function bustedOut(game: Game, player: Player): boolean {\n+  if (game.phase === 'waiting' || game.phase === 'showdown') return player.stack === 0\n+  return player.stack === 0 && !player.inHand\n+}\n+\n /**\n  * Deal a hand: make the moves that waited for it, move the button, post the\n  * blinds, hand out two cards each and let the first player act. Returns the game\n@@ -651,8 +704,19 @@ export function revealStreet(game: Game): Outcome {\n /** What one player is told about the game: their own cards, and the board. */\n export interface ClientState {\n   roomId: string\n+  /**\n+   * The phase the screen is drawn for, which is the game's own except between\n+   * hands: a settled hand nobody can be dealt after is the wait, not the result\n+   * (`waitingForPlayers`).\n+   */\n   phase: Phase\n   seat: number | null\n+  /**\n+   * How many hands this room has dealt: zero until the first one is out. The one\n+   * fact a screen cannot read off `phase`, because a room that has played hands\n+   * and one that has not are both waiting for people between them.\n+   */\n+  hand: number\n   /** How many seats this room has: the seat numbers this client may ask for. */\n   seats: number\n   /**\n@@ -753,6 +817,12 @@ export interface ClientState {\n   waitingForBigBlind: boolean\n   /** Whether this player may step away now: not while they hold a hand to play. */\n   canAway: boolean\n+  /**\n+   * Whether this seat has been cleaned out and is waiting on the one choice that\n+   * follows: buy back in, or give the seat up. The seat is held either way, and\n+   * the deals go on without it, so nothing is dealt here until the choice is made.\n+   */\n+  busted: boolean\n   /**\n    * The seat this player asked to move to, waiting for the next deal; null when\n    * nothing is pending. The seat they are in stays theirs until then.\n@@ -804,8 +874,11 @@ export function viewFor(\n   const advancing = player !== null && nextHandSeat(game) === player.seat\n   return {\n     roomId: game.roomId,\n-    phase: game.phase,\n+    // A showdown nobody can be dealt after is not a screen: the room is waiting\n+    // for people, and the code and QR the wait shows are what it is waiting with.\n+    phase: waitingForPlayers(game) ? 'waiting' : game.phase,\n     seat: player === null ? null : player.seat,\n+    hand: game.hand,\n     seats: game.seats,\n     taken: Array.from({ length: game.seats }, (_, index) => playerAt(game, index) !== null),\n     hasDealer: game.dealer !== null,\n@@ -849,6 +922,7 @@ export function viewFor(\n     away: player === null ? false : player.away,\n     waitingForBigBlind: player !== null && player.waitingForBigBlind,\n     canAway: player !== null && !player.away && !holdingHand(game, player),\n+    busted: player !== null && bustedOut(game, player),\n     moveTo: player === null ? null : player.moveTo,\n     nextDeal,\n   }\ndiff --git a/game/view.test.ts b/game/view.test.ts\nindex 014812b2..2776b13d 100644\n--- a/game/view.test.ts\n+++ b/game/view.test.ts\n@@ -104,12 +104,14 @@ describe('the state a client is sent', () => {\n       'away',\n       'bet',\n       'bigBlind',\n+      'busted',\n       'callAmount',\n       'canAway',\n       'community',\n       'currentBet',\n       'dealer',\n       'delta',\n+      'hand',\n       'handName',\n       'hasDealer',\n       'holeCards',\n@@ -164,6 +166,7 @@ describe('the state a client is sent', () => {\n       roomId: 'room',\n       phase: 'preflop',\n       seat: null,\n+      hand: 1,\n       seats: 10,\n       taken: [true, true, false, false, false, false, false, false, false, false],\n       hasDealer: false,\n@@ -189,6 +192,7 @@ describe('the state a client is sent', () => {\n       away: false,\n       waitingForBigBlind: false,\n       canAway: false,\n+      busted: false,\n       moveTo: null,\n       nextDeal: null,\n     })\ndiff --git a/src/App.tsx b/src/App.tsx\nindex f2bac422..288ae4b8 100644\n--- a/src/App.tsx\n+++ b/src/App.tsx\n@@ -232,8 +232,22 @@ function DealerRoute({ code, session }: { code: string; session: Session }) {\n \n function RoomRoute({ code, session }: { code: string; session: Session | null }) {\n   const player = usePlayerToken(session)\n-  const { state, connection, error, closed, join, act, setAway, move, notice, leave: leaveRoom, deal, reveal } =\n-    useRoom(code, player.token)\n+  const {\n+    state,\n+    connection,\n+    error,\n+    closed,\n+    join,\n+    act,\n+    setAway,\n+    revive,\n+    move,\n+    notice,\n+    leave: leaveRoom,\n+    deal,\n+    reveal,\n+    close: closeRoom,\n+  } = useRoom(code, player.token)\n \n   // The way out of a room is on its screens, not on the browser's back button —\n   // for as long as this route is up, whatever the hand is doing.\n@@ -245,9 +259,11 @@ function\n```\n\n*[Diff truncated at 30000 characters due to size]*",
+      "atoma_metadata": {
+        "author": "github",
+        "created_at": "2026-12-12T14:12:51Z",
+        "event_type": "pr_diff",
+        "id": "pr-218-diff",
+        "layer": "github-context",
+        "sha": "bb79d98a",
+        "source": "github"
+      }
+    },
+    {
+      "role": "user",
+      "content": "The people you may call in your closing message: @yuma-seno. @yuma-seno is the one this work belongs to.\n\nA closing message calls at most one thing: one agent, as a line holding nothing but `/name`; or one of those people, as a single `@login`; or nobody, and the machinery tells the person this work belongs to. A mention of one of them is a call — write one only when you are handing the work to them. Two calls, an agent and a person or two of either, are refused: the message is posted with its mentions left as text, nothing in it is started, and the machinery makes the call itself."
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "call_270575c255a2444d9fcd6f16",
+          "type": "function",
+          "function": {
+            "name": "bash",
+            "arguments": "{\"command\":\"grep -n 'vacateSeat' game/engine.ts && tail -c 300 src/screens/Table.tsx | cat -A | tail -8\"}"
+          }
+        }
+      ],
+      "reasoning_content": "Fix the two review points: engine.ts setAway comment referencing vacateSeat, and Table.tsx leftover doc comment + trailing newline. Read the spots.",
+      "finish_reason": "tool_calls"
+    },
+    {
+      "role": "tool",
+      "content": "{\"status\":\"completed\",\"exit_code\":0,\"working_directory\":\"/home/runner/work/palm/palm\",\"stdout\":\"448: * not `vacateSeat` and not `leaveSeat` — and a hand dealt while the seat is away\\n      }}$\\n    >$\\n      {label}$\\n    </span>$\\n  )$\\n}$\\n$\\n/** One of the actions: a pill wide enough for the longest word, and pressable. */\",\"stderr\":\"\",\"output_truncated\":false,\"execution_time_ms\":187}",
+      "tool_call_id": "call_270575c255a2444d9fcd6f16"
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "call_37d3271aa5ff4eb4a0815843",
+          "type": "function",
+          "function": {
+            "name": "read",
+            "arguments": "{\"limit\":12,\"offset\":440,\"path\":\"game/engine.ts\"}"
+          }
+        }
+      ],
+      "finish_reason": "tool_calls"
+    },
+    {
+      "role": "tool",
+      "content": "game/engine.ts lines 440-451 of 1304\n\n440\t    // the wrong side of the table.\n441\t    else if (next.toAct === seat) advance(next, seat)\n442\t  }\n443\t  return next\n444\t}\n445\t\n446\t/**\n447\t * Step away from the table, or come back to it. The seat is kept — this is a flag,\n448\t * not `vacateSeat` and not `leaveSeat` — and a hand dealt while the seat is away\n449\t * is dealt without it, so the turn never comes round to a seat that is not at the\n450\t * table.\n451\t *\n\n[853 more lines. Continue with read(path: \"game/engine.ts:452\"), or add offset: 452 to this call.]",
+      "tool_call_id": "call_37d3271aa5ff4eb4a0815843"
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "call_010bc4009fc64e74997326f7",
+          "type": "function",
+          "function": {
+            "name": "edit",
+            "arguments": "{\"new_string\":\" * Step away from the table, or come back to it. The seat is kept — this is a flag,\\n * not a `leaveSeat` — and a hand dealt while the seat is away\",\"old_string\":\" * Step away from the table, or come back to it. The seat is kept — this is a flag,\\n * not `vacateSeat` and not `leaveSeat` — and a hand dealt while the seat is away\",\"path\":\"game/engine.ts\"}"
+          }
+        }
+      ],
+      "finish_reason": "tool_calls"
+    },
+    {
+      "role": "tool",
+      "content": "Replaced 1 occurrence(s) in game/engine.ts.",
+      "tool_call_id": "call_010bc4009fc64e74997326f7"
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "call_ef7b80472d134c5ca77f7d95",
+          "type": "function",
+          "function": {
+            "name": "bash",
+            "arguments": "{\"command\":\"printf '\\\\n' >> /dev/null; python3 - <<'EOF'\\npath = 'src/screens/Table.tsx'\\ns = open(path).read()\\ndead = \\\"/** One of the actions: a pill wide enough for the longest word, and pressable. */\\\"\\nassert s.count(dead) == 1\\ns = s.replace(dead, '')\\nif not s.endswith('\\\\n'):\\n    s += '\\\\n'\\n# collapse trailing blank lines left behind\\ns = s.rstrip('\\\\n') + '\\\\n'\\nopen(path, 'w').write(s)\\nEOF\\ntail -5 src/screens/Table.tsx\"}"
+          }
+        }
+      ],
+      "finish_reason": "tool_calls"
+    },
+    {
+      "role": "tool",
+      "content": "{\"status\":\"completed\",\"exit_code\":0,\"working_directory\":\"/home/runner/work/palm/palm\",\"stdout\":\"    >\\n      {label}\\n    </span>\\n  )\\n}\\n\",\"stderr\":\"\",\"output_truncated\":false,\"execution_time_ms\":182}",
+      "tool_call_id": "call_ef7b80472d134c5ca77f7d95"
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "call_bbd989c9c71a46b9bdf6e56e",
+          "type": "function",
+          "function": {
+            "name": "bash",
+            "arguments": "{\"command\":\"npm test 2>&1 | tail -6 && npm run typecheck 2>&1 | tail -3\",\"timeout_seconds\":600}"
+          }
+        }
+      ],
+      "finish_reason": "tool_calls"
+    },
+    {
+      "role": "tool",
+      "content": "{\"status\":\"completed\",\"exit_code\":0,\"working_directory\":\"/home/runner/work/palm/palm\",\"stdout\":\"\\nnpm notice\\nnpm notice New major version of npm available! 11.19.1 -> 12.2.3\\nnpm notice Changelog: https://github.com/npm/cli/releases/tag/v12.2.3\\nnpm notice To update run: npm install -g npm@12.2.3\\nnpm notice\\n> palm-poker@0.0.0 typecheck\\n> tsc --noEmit -p tsconfig.app.json && tsc --noEmit -p tsconfig.worker.json && tsc --noEmit -p tsconfig.game.json && tsc --noEmit -p tsconfig.node.json\\n\\n\",\"stderr\":\"\",\"output_truncated\":false,\"execution_time_ms\":50306}",
+      "tool_call_id": "call_bbd989c9c71a46b9bdf6e56e"
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "call_b5dcdc19bb994bdb919e72f7",
+          "type": "function",
+          "function": {
+            "name": "bash",
+            "arguments": "{\"command\":\"npm test 2>&1 | grep -E 'Test Files|Tests '\",\"timeout_seconds\":600}"
+          }
+        }
+      ],
+      "finish_reason": "tool_calls"
+    },
+    {
+      "role": "tool",
+      "content": "{\"status\":\"completed\",\"exit_code\":0,\"working_directory\":\"/home/runner/work/palm/palm\",\"stdout\":\"\\u001b[2m Test Files \\u001b[22m \\u001b[1m\\u001b[32m51 passed\\u001b[39m\\u001b[22m\\u001b[90m (51)\\u001b[39m\\n\\u001b[2m      Tests \\u001b[22m \\u001b[1m\\u001b[32m481 passed\\u001b[39m\\u001b[22m\\u001b[90m (481)\\u001b[39m\\n\",\"stderr\":\"\",\"output_truncated\":false,\"execution_time_ms\":49083}",
+      "tool_call_id": "call_b5dcdc19bb994bdb919e72f7"
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "call_e880844f2eac4a1688e24cb5",
+          "type": "function",
+          "function": {
+            "name": "commit_and_push",
+            "arguments": "{\"message\":\"vacateSeat の名残の一文と、RowButton 移行で取り残された doc コメントを清める\"}"
+          }
+        }
+      ],
+      "finish_reason": "tool_calls"
+    },
+    {
+      "role": "tool",
+      "content": "{\"ok\":true,\"committed\":true,\"pushed\":true}",
+      "tool_call_id": "call_e880844f2eac4a1688e24cb5"
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "call_e44e87ac94fe4e4b9d0aa192",
+          "type": "function",
+          "function": {
+            "name": "update_pr",
+            "arguments": "{\"body\":\"Issue #196 の機能改善のうち残りの子タスク 2 件の成果を `atomaton/issue-196` に集約したブランチの PR です。先行 7 件（#198 #199 #201 #202 #203 #205 #206）は PR #215 として main にマージ済みです。\\n\\n- #217 飛んだ（スタック0）席に「リバイする / 抜ける」の選択を出し、選択中はその席をハンドに配らず、リバイで次の参加から復帰、抜ければ席を解放 (#204)\\n- #216 着席待ちに部屋番号と QR をディーラーの有無に関わらず表示し、人数が 2 人を切ったら待受に戻し、待受に解散ボタンを置き、参加人数をリアルタイム表示 (#200)\\n\\n検証: 各子 PR で typecheck / `npm test` / build 通過、CI atomaton-check 緑。レビュー指摘の残骸 2 か所（`game/engine.ts` の `vacateSeat` への言及、`src/screens/Table.tsx` 末尾の取り残された doc コメント）は修正済みで、手元で typecheck と `npm test`（51 ファイル / 481 テスト）が通っています。\",\"pull_number\":218}"
+          }
+        }
+      ],
+      "finish_reason": "tool_calls"
+    },
+    {
+      "role": "tool",
+      "content": "{\"number\":218,\"url\":\"https://github.com/yuma-seno/palm/pull/218\"}",
+      "tool_call_id": "call_e44e87ac94fe4e4b9d0aa192"
+    },
+    {
+      "role": "assistant",
+      "content": "/reviewer\n\nご指摘の 2 か所を直しました。`game/engine.ts:448` の `setAway` の説明から消えた `vacateSeat` の名前を外し（「not a `leaveSeat`」の対比に変更）、`src/screens/Table.tsx` 末尾の取り残された doc コメントを削除して末尾の改行を戻しました。手元で typecheck（4 プロジェクト）と `npm test`（51 ファイル / 481 テスト）が通っています。PR 本文にも検証を追記しました。再レビューをお願いします。\n\nなお「飛んだまま戻らない席を部屋が閉じるまで保持する」規則の取捨は製品判断なので、マージ後に依頼者へ確認します。",
+      "finish_reason": "stop",
+      "atoma_metadata": {
+        "github_comment_id": 7653116848,
+        "agent": "atomaton"
+      }
     }
   ],
   "metadata": {
     "github_context": {
       "agent": "atomaton",
-      "event_count": 17,
+      "event_count": 20,
       "session_number": "196",
-      "snapshot_hash": "28c25b9ef9547fc167096d6440edf128ce1b3d460f4463fc001c50ba5feb4523",
+      "snapshot_hash": "d6b06d156761604dbc0f544e9d4a6692c06ec13648426de157c3a1428233229f",
       "type": "issue",
       "version": 1
     }
@@ -751,6 +954,29 @@
         }
       },
       "started": "2026-12-12T14:06:21Z"
+    },
+    {
+      "compactions": 0,
+      "ended": "2026-12-12T14:16:44Z",
+      "ended_because": "completed",
+      "iterations": 9,
+      "loop_recoveries": 0,
+      "messages": 82,
+      "seconds": 152,
+      "server_calls": {
+        "files": {
+          "edit": 1,
+          "read": 1
+        },
+        "github": {
+          "commit_and_push": 1,
+          "update_pr": 1
+        },
+        "shell": {
+          "bash": 4
+        }
+      },
+      "started": "2026-12-12T14:14:12Z"
     }
   ]
 }
