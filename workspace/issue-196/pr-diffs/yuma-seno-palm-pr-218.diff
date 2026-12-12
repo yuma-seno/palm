@@ -259,7 +259,7 @@ index 0ebb13cb..e3351f7d 100644
    it('refuses a seat that is taken, out of range, or the one the player is in', () => {
      const game = table([0, 1])
 diff --git a/game/engine.ts b/game/engine.ts
-index c1f6b56f..af342654 100644
+index c1f6b56f..75bec3f5 100644
 --- a/game/engine.ts
 +++ b/game/engine.ts
 @@ -28,6 +28,7 @@ export type ErrorCode =
@@ -319,6 +319,15 @@ index c1f6b56f..af342654 100644
  /**
   * A player leaving the table of their own accord. Between hands the seat goes at
   * once; inside a hand the chips already committed cannot be handed back, so the
+@@ -433,7 +445,7 @@ export function leaveSeat(game: Game, seat: number): Game {
+ 
+ /**
+  * Step away from the table, or come back to it. The seat is kept — this is a flag,
+- * not `vacateSeat` and not `leaveSeat` — and a hand dealt while the seat is away
++ * not a `leaveSeat` — and a hand dealt while the seat is away
+  * is dealt without it, so the turn never comes round to a seat that is not at the
+  * table.
+  *
 @@ -459,6 +471,33 @@ export function setAway(game: Game, seat: number, away: boolean): Outcome {
    return { ok: true, game: next }
  }
@@ -1295,7 +1304,7 @@ index b375c1f1..9140313b 100644
  function awayButton(markup: string): string {
    const end = markup.indexOf('離席')
 diff --git a/src/screens/Table.tsx b/src/screens/Table.tsx
-index 635b6551..c4aec66c 100644
+index 635b6551..1912d911 100644
 --- a/src/screens/Table.tsx
 +++ b/src/screens/Table.tsx
 @@ -5,7 +5,9 @@ import { Numbers } from '../table/Numbers'
@@ -1362,10 +1371,11 @@ index 635b6551..c4aec66c 100644
      </div>
    )
  }
-@@ -443,35 +453,4 @@ function Badge({
+@@ -442,36 +452,3 @@ function Badge({
+     </span>
    )
  }
- 
+-
 -/** One of the actions: a pill wide enough for the longest word, and pressable. */
 -function ActionButton({
 -  label,
@@ -1398,8 +1408,6 @@ index 635b6551..c4aec66c 100644
 -    </button>
 -  )
 -}
-+/** One of the actions: a pill wide enough for the longest word, and pressable. */
-\ No newline at end of file
 diff --git a/src/table/BustedSheet.tsx b/src/table/BustedSheet.tsx
 new file mode 100644
 index 00000000..6df5dc25
