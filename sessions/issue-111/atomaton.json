@@ -3738,7 +3738,7 @@
       ],
       "atoma_metadata": {
         "agent": "atomaton",
-        "github_comment_id": 7643932632
+        "github_comment_id": 7644047797
       },
       "finish_reason": "tool_calls"
     },
@@ -3780,7 +3780,7 @@
     },
     {
       "role": "user",
-      "content": "Atomaton: All sub-tasks completed (last: #130). Re-invoking the parent's agent for aggregation.",
+      "content": "Atomaton: All sub-tasks completed (last: #130). Re-invoking the parent's agent for aggregation.\n",
       "atoma_metadata": {
         "author": "github-actions[bot]",
         "created_at": "2026-12-12T03:56:01Z",
@@ -3945,14 +3945,86 @@
       "role": "tool",
       "content": "{\"number\":132,\"url\":\"https://github.com/yuma-seno/palm/pull/132\",\"base\":\"\",\"validation_dispatched\":true}",
       "tool_call_id": "call_75b74b12f3124070a2fda35b"
+    },
+    {
+      "role": "user",
+      "content": "PR #132: service worker のシェルキャッシュを v2 に上げる\n**Labels:** atomaton/in-progress\n**Linked Issue:** #111\n\n/reviewer\n\nPart of #111\n# service worker のシェルキャッシュを v2 に\n\n#130 の残りの一件。`public/sw.js` は `/manifest.webmanifest` を cache-first で保持しており、キャッシュ名が変わらない限り既存のインストールには新しい description（タグラインを外した文言）が届きません。`palm-shell-v1` → `v2` に上げました。activate 時に旧キャッシュは削除されるので、既存ユーザーは次回起動で新しい manifest を受け取ります。\n\n小さな変更なので atomaton 自身で直しました。手元で test（278 件）と build を通しています。\n\n注意: iOS のホーム画面アイコンは apple-touch-icon を強くキャッシュするため、アイコンや manifest の変更が端末に見えるには PWA の一度の削除・再追加が必要です。これが「ホーム画面のアイコンがずれてる」ように見えていた場合は、再インストールで解消するはずです（アイコン自体は designs/111 の承認版と同一起源であることを #130 の調査で確認済みです）。\n---\n_Opened by [`atomaton`](https://github.com/yuma-seno/palm/actions/runs/48927882025)_\n",
+      "atoma_metadata": {
+        "author": "github-actions[bot]",
+        "created_at": "2026-12-12T03:59:16Z",
+        "event_type": "pr_opened",
+        "id": "pr-132",
+        "layer": "github-context",
+        "source": "github"
+      }
+    },
+    {
+      "role": "user",
+      "content": "\nAtomaton: the pull request for this issue merged. Decide whether what merged satisfies what this issue asked for. Say which acceptance criteria are met and which are not; conclude the issue when they are met, and carry on with the work when they are not.",
+      "atoma_metadata": {
+        "author": "github-actions[bot]",
+        "created_at": "2026-12-12T04:04:48Z",
+        "event_type": "issue_comment",
+        "id": 7644022812,
+        "layer": "github-context",
+        "source": "github"
+      }
+    },
+    {
+      "role": "user",
+      "content": "```diff\ndiff --git a/public/manifest.webmanifest b/public/manifest.webmanifest\nindex 9025719e..89cf5bd7 100644\n--- a/public/manifest.webmanifest\n+++ b/public/manifest.webmanifest\n@@ -1,7 +1,7 @@\n {\n   \"name\": \"Palm Poker\",\n   \"short_name\": \"Palm\",\n-  \"description\": \"スマホを伏せて、卓を囲む\",\n+  \"description\": \"全員のスマホを机に置いて対面で遊ぶポーカー\",\n   \"lang\": \"ja\",\n   \"start_url\": \"/\",\n   \"scope\": \"/\",\ndiff --git a/public/sw.js b/public/sw.js\nindex c6bd3f5c..84b3b971 100644\n--- a/public/sw.js\n+++ b/public/sw.js\n@@ -3,8 +3,12 @@\n  * offline, so the app opens and says it is waiting for the table. Nothing about\n  * a room is cached — a game state read from a cache would be a lie about the\n  * table, and `/api/*` is left alone entirely.\n+ *\n+ * The version moves when a cached file changes in place — v2 took the manifest\n+ * whose description dropped the old tagline. Vite's hashed assets never need\n+ * this; only the un-hashed two in SHELL do.\n  */\n-const CACHE = 'palm-shell-v1'\n+const CACHE = 'palm-shell-v2'\n const SHELL = ['/', '/manifest.webmanifest']\n \n self.addEventListener('install', (event) => {\ndiff --git a/src/copy.test.ts b/src/copy.test.ts\nindex 984ef898..e3f326a3 100644\n--- a/src/copy.test.ts\n+++ b/src/copy.test.ts\n@@ -19,6 +19,10 @@ const REPLACED = [\n   'つながりを待っています',\n   '指紋か顔で、すぐ入れます',\n   '指紋か顔で、すぐ作れます',\n+  // The tagline the home screen dropped (issue #130). It outlived that change in\n+  // the manifest and on the invitation after a hand: an installed app's\n+  // description and a player's last screen both still said it.\n+  'スマホを伏せて、卓を囲む',\n ]\n \n // Read through Vite rather than node: the suite runs in the Workers runtime,\n@@ -29,10 +33,18 @@ const FILES = import.meta.glob(['./**/*.ts', './**/*.tsx', '!./copy.test.ts'], {\n   eager: true,\n }) as Record<string, string>\n \n+// The manifest is the one place outside `src/` a phrase reaches a person: an\n+// installed app's description comes from it, not from a screen.\n+const MANIFEST = import.meta.glob(['../public/*.webmanifest'], {\n+  query: '?raw',\n+  import: 'default',\n+  eager: true,\n+}) as Record<string, string>\n+\n describe('the wording the refresh replaced', () => {\n   it('is not on any screen', () => {\n     const offenders: string[] = []\n-    for (const [file, text] of Object.entries(FILES)) {\n+    for (const [file, text] of Object.entries({ ...FILES, ...MANIFEST })) {\n       for (const phrase of REPLACED) {\n         if (text.includes(phrase)) offenders.push(`${file}: ${phrase}`)\n       }\ndiff --git a/src/screens/Brand.tsx b/src/screens/Brand.tsx\nindex e7d27db2..bf70c384 100644\n--- a/src/screens/Brand.tsx\n+++ b/src/screens/Brand.tsx\n@@ -2,9 +2,8 @@ import { x, y } from '../ui/design'\n import { CardMark } from '../ui/Card'\n \n /**\n- * The mark and the wordmark, at the numbers design 01 draws them with. The tops\n- * either side of the passkey and the invitation after a hand all open with it,\n- * so what they differ in is only what sits under it.\n+ * The lockup the invitation after a hand opens with: the mark in its glow and\n+ * the wordmark under it, at the numbers design 01 draws them with.\n  */\n export function Brand() {\n   return (\n@@ -49,20 +48,6 @@ export function Brand() {\n       >\n         PALM POKER\n       </div>\n-      <div\n-        style={{\n-          position: 'absolute',\n-          left: 0,\n-          right: 0,\n-          top: y(464),\n-          textAlign: 'center',\n-          fontSize: 15,\n-          letterSpacing: '0.02em',\n-          color: 'var(--fg-64)',\n-        }}\n-      >\n-        スマホを伏せて、卓を囲む\n-      </div>\n     </>\n   )\n }\ndiff --git a/src/ui/Card.test.ts b/src/ui/Card.test.ts\nnew file mode 100644\nindex 00000000..9a59c1b8\n--- /dev/null\n+++ b/src/ui/Card.test.ts\n@@ -0,0 +1,30 @@\n+import { createElement } from 'react'\n+import { renderToStaticMarkup } from 'react-dom/server'\n+import { describe, expect, it } from 'vitest'\n+import { CardMark } from './Card'\n+\n+/**\n+ * The mark, measured against the icon it comes from (designs/111): the card's\n+ * box is 12..80 × 10..100 and the spade's own box is 17..83 × 8..96. The spade\n+ * was placed by eye once and sat below and right of the card's middle for as\n+ * long as nobody measured it, so this measures it.\n+ */\n+const CARD = { x: [12, 80], y: [10, 100] }\n+const SPADE = { x: [17, 83], y: [8, 96] }\n+\n+const markup = renderToStaticMarkup(createElement(CardMark, { size: 100 }))\n+\n+describe('the mark', () => {\n+  it('puts the spade at the centre of the card', () => {\n+    const transform = /<g transform=\"translate\\((-?[\\d.]+) (-?[\\d.]+)\\) scale\\(([\\d.]+)\\)\">/.exec(markup)\n+    expect(transform).not.toBeNull()\n+    const [tx, ty, scale] = transform!.slice(1).map(Number)\n+    const middle = (box: number[]) => (box[0] + box[1]) / 2\n+    expect(tx + middle(SPADE.x) * scale).toBeCloseTo(middle(CARD.x), 2)\n+    expect(ty + middle(SPADE.y) * scale).toBeCloseTo(middle(CARD.y), 2)\n+  })\n+\n+  it('turns the corner up in the accent colour', () => {\n+    expect(markup).toContain('fill=\"var(--acc)\"')\n+  })\n+})\ndiff --git a/src/ui/Card.tsx b/src/ui/Card.tsx\nindex 6c57aada..f59711a1 100644\n--- a/src/ui/Card.tsx\n+++ b/src/ui/Card.tsx\n@@ -35,7 +35,7 @@ export function SuitPath({ suit, size }: { suit: Suit; size: number }) {\n export function CardMark({\n   size,\n   card = '#f4f4f2',\n-  fold = '#141417',\n+  fold = 'var(--acc)',\n   pip = INK,\n   showPip = true,\n }: {\n@@ -53,7 +53,11 @@ export function CardMark({\n       />\n       <path d=\"M56 10 l24 24 h-14 a10 10 0 0 1 -10 -10 Z\" fill={fold} />\n       {showPip && (\n-        <g transform=\"translate(31 46) scale(0.34)\">\n+        // The card's box is 12..80 × 10..100, centre (46 55); the spade's own\n+        // box is 17..83 × 8..96, centre (50 52). This transform puts the one\n+        // centre on the other, as designs/111's icon places it. Placed by eye,\n+        // the pip sat 9 units low and 2 right.\n+        <g transform=\"translate(29 37.32) scale(0.34)\">\n           <path d={PATHS.s} fill={pip} />\n         </g>\n       )}\n```",
+      "atoma_metadata": {
+        "author": "github",
+        "created_at": "2026-12-12T04:05:08Z",
+        "event_type": "pr_diff",
+        "id": "pr-132-diff",
+        "layer": "github-context",
+        "sha": "0ae35aa8",
+        "source": "github"
+      }
+    },
+    {
+      "role": "user",
+      "content": "PR #132 をマージしました。ブロッカーはありませんでした。\n\n`main` に入ったのは 6 ファイルです。本文が語る service worker のキャッシュ v2 と manifest の description に加えて、`atomaton/issue-111` に積まれていた #131 の分（`Brand.tsx` のタグライン削除、`Card.tsx` の折り返し朱とスペード中心化、`Card.test.ts`、`copy.test.ts` の manifest 走査）も同じ差分に入っていたので、そこも読んで欠陥なしと判断しています。\n\ndiff の外で確かめたのは次のとおりです。\n\n- `--acc` は `src/app.css:23` にあり、`fold` を明示的に渡す `CardMark` の呼び出しは 0 件。アプリ内のマークはすべて朱の折り返しになります。\n- 中心合わせは算術で一致（カード中心 46,55 に対し、変換後のスペード中心も 46,55）。旧変換は 2 右・8.68 下で、コメントの記述と合います。\n- タグラインの残存は全ツリーで `src/copy.test.ts:25` のガード自身のみ、`index.html` に meta description はなし。\n- `public/sw.js` は `install` で新キャッシュへ `SHELL` を入れ、`activate` で旧キャッシュを全消し、`/sw.js` 自身は横取り対象外。本文の「次回起動で新しい manifest」はこの経路と合っています。\n- `icon-180`・`icon-192`・`icon-512-maskable` の PNG を開いて見ましたが、スペードはカード中央、折り返しは朱。「ホーム画面のアイコンがずれてる」の実体はアプリ内の `CardMark` で、この PR で直ります。\n- 依存追加なし（`react-dom/server` は既存、lockfile は無変更）。\n\n確かめられなかったのは 2 点です。`copy.test.ts` の `import.meta.glob('../public/*.webmanifest')` が実際に 1 件返しているかは map が空でもテストが通るため外から判定できません（CI が緑なのは「壊れていない」までで、「manifest を見ている」証明ではありません）。もう 1 つは sw の更新が端末に届くかで、実機でしか見られません。\n\n\n---\n_Tokens: 1625338 total (1606386 prompt + 18952 completion, 1511266 of the prompt cached)_\n_run by [reviewer](https://github.com/yuma-seno/palm/actions/runs/48928380162) · [metrics](https://github.com/yuma-seno/palm/blob/atomaton-data/metrics/report.md)_",
+      "atoma_metadata": {
+        "author": "github-actions[bot]",
+        "created_at": "2026-12-12T04:05:08Z",
+        "event_type": "pr_comment",
+        "id": 7644028315,
+        "layer": "github-context",
+        "source": "github"
+      }
+    },
+    {
+      "role": "user",
+      "content": "The people you may call in your closing message: @yuma-seno. @yuma-seno is the one this work belongs to.\n\nA closing message calls at most one thing: one agent, as a line holding nothing but `/name`; or one of those people, as a single `@login`; or nobody, and the machinery tells the person this work belongs to. A mention of one of them is a call — write one only when you are handing the work to them. Two calls, an agent and a person or two of either, are refused: the message is posted with its mentions left as text, nothing in it is started, and the machinery makes the call itself."
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "call_3308ce7198524754aab8f54c",
+          "type": "function",
+          "function": {
+            "name": "request_close_issue",
+            "arguments": "{\"summary\":\"アイコン・マークまわりの整備を完了しました（PR #131、#132 を main にマージ済み）。\\n\\n**調査で確定したこと**: PWA のアイコンファイル自体（`public/icons/mark.svg` 等）は designs/111 の承認版 `palm-icon.svg` とバイト単位で同一図形で、参照（apple-touch-icon 180・favicon 192・manifest）も正しい。ずれて見えていた実体は 2 つでした。\\n\\n1. **アプリ内のマーク（`CardMark`）が古い幾何のまま**: spade がカード中心から右 2・下 8.68 ずれて描かれ、折り返しの色が朱でなく暗色だった。PR #131 で spade をカード中心（46, 55）に置き、折り返しを朱 `var(--acc)` に変更。`Card.test.ts` が中心合わせを測定で固定しました。\\n2. **削除済みタグラインの残存**: manifest の description と AfterGame 画面（Brand.tsx）に「スマホを伏せて、卓を囲む」が残っていた。両方削除し、manifest の description は「全員のスマホを机に置いて対面で遊ぶポーカー」に。`copy.test.ts` が manifest も走査対象にして再発を防ぎました。\\n3. **配信の経路**: manifest は service worker が cache-first で持つため、PR #132 でシェルキャッシュを `palm-shell-v1` → `v2` に上げました。\\n\\n**端末で確認が必要なこと**: iOS は apple-touch-icon を強くキャッシュするため、**ホーム画面アイコンの見た目が古いままだと、PWA を一度削除してから再追加する必要があります**。アイコンの図形自体は正しいので、再インストールで解消するはずです。それでもずれて見える場合は、実機のスクリーンショットをこの issue に添えていただければ、どの描画（アプリ内マークか、アイコンか）の問題かを切り分けます。\"}"
+          }
+        }
+      ],
+      "finish_reason": "tool_calls"
+    },
+    {
+      "role": "tool",
+      "content": "Issue #111 is concluded: your conclusion is on the issue. Nothing else is yours to do here.",
+      "tool_call_id": "call_3308ce7198524754aab8f54c"
     }
   ],
   "metadata": {
     "github_context": {
       "agent": "atomaton",
-      "event_count": 48,
+      "event_count": 52,
       "session_number": "111",
-      "snapshot_hash": "7dc4ab40e01d20b2c4db5bd1d3f2c2516e9bdd8da0fe8cbedc427bcceab9fb0d",
+      "snapshot_hash": "36fa9c511f6294ed4a978d8c25047a3634d9eb08aefd1036d34f03a327d51cfd",
       "type": "issue",
       "version": 1
     }
@@ -4202,6 +4274,21 @@
         }
       },
       "started": "2026-12-12T03:57:12Z"
+    },
+    {
+      "compactions": 0,
+      "ended": "2026-12-12T04:06:21Z",
+      "ended_because": "completed",
+      "iterations": 1,
+      "loop_recoveries": 0,
+      "messages": 408,
+      "seconds": 16,
+      "server_calls": {
+        "atomaton": {
+          "request_close_issue": 1
+        }
+      },
+      "started": "2026-12-12T04:06:05Z"
     }
   ]
 }
