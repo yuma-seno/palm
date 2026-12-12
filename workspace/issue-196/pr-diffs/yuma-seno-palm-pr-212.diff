@@ -126,17 +126,10 @@ index 6ed1e975..0ebb13cb 100644
 +  })
 +})
 diff --git a/game/engine.ts b/game/engine.ts
-index 550c87c4..fc46ba6e 100644
+index 550c87c4..eef5ddb6 100644
 --- a/game/engine.ts
 +++ b/game/engine.ts
-@@ -248,26 +248,62 @@ export function canDeal(game: Game): boolean {
-   return game.players.filter((player) => player.stack > 0 && !player.away).length >= MIN_PLAYERS
- }
- 
-+/**
- /**
-  * Whether the room deals the hand in front of it itself, without anybody asking.
-  *
+@@ -254,20 +254,55 @@ export function canDeal(game: Game): boolean {
   * The first hand is never one of them: a room is made for people to gather at,
   * and the deal that starts the play waits for a person — the dealer, or in a
   * room with no dealer a seat, as `startsFirstHand` says. After it, a hand the
@@ -197,7 +190,7 @@ index 550c87c4..fc46ba6e 100644
   */
  export function startsFirstHand(game: Game, player: Player | null): boolean {
    return game.dealer === null && game.hand === 0 && player !== null
-@@ -715,6 +751,15 @@ export interface ClientState {
+@@ -715,6 +750,15 @@ export interface ClientState {
     * nothing is pending. The seat they are in stays theirs until then.
     */
    moveTo: number | null
@@ -213,7 +206,7 @@ index 550c87c4..fc46ba6e 100644
  }
  
  /**
-@@ -729,16 +774,27 @@ export interface ClientState {
+@@ -729,16 +773,27 @@ export interface ClientState {
   * everybody — and they are what the screen sizes a carried bet against.
   * `dealerViewFor` is the dealer's snapshot, which adds the move that opens the
   * next street.
@@ -244,7 +237,7 @@ index 550c87c4..fc46ba6e 100644
    return {
      roomId: game.roomId,
      phase: game.phase,
-@@ -747,7 +803,7 @@ export function viewFor(game: Game, seat: number | null): ClientState {
+@@ -747,7 +802,7 @@ export function viewFor(game: Game, seat: number | null): ClientState {
      taken: Array.from({ length: game.seats }, (_, index) => playerAt(game, index) !== null),
      hasDealer: game.dealer !== null,
      dealer:
@@ -253,7 +246,7 @@ index 550c87c4..fc46ba6e 100644
          ? { canDeal: canDeal(game), canReveal: dealing && game.awaitingReveal }
          : null,
      holeCards: player === null ? [] : [...player.hole],
-@@ -786,6 +842,7 @@ export function viewFor(game: Game, seat: number | null): ClientState {
+@@ -786,6 +841,7 @@ export function viewFor(game: Game, seat: number | null): ClientState {
      waitingForBigBlind: player !== null && player.waitingForBigBlind,
      canAway: player !== null && !player.away && !holdingHand(game, player),
      moveTo: player === null ? null : player.moveTo,
@@ -379,7 +372,7 @@ index a9292f21..ece8fa80 100644
  import type { Phase } from './game'
  import type { DealerAction } from './room'
 diff --git a/src/dev/Gallery.tsx b/src/dev/Gallery.tsx
-index ab86d79b..027fdfe9 100644
+index ab86d79b..3a9f5056 100644
 --- a/src/dev/Gallery.tsx
 +++ b/src/dev/Gallery.tsx
 @@ -93,6 +93,8 @@ const idle: TableState = {
@@ -391,7 +384,17 @@ index ab86d79b..027fdfe9 100644
  }
  
  /**
-@@ -406,6 +408,9 @@ const screens: Record<string, ReactNode> = {
+@@ -186,6 +188,9 @@ const shown: TableState = {
+   stack: 1875,
+   handName: 'フラッシュ',
+   delta: 375,
++  // The seat that won it: the next hand waits on this phone's button, and the
++  // room's own timer stays out of the way (no bar under the result).
++  dealer: { canDeal: true, canReveal: false },
+ }
+ 
+ /** 128 hands as a player's statistics read once they add up. */
+@@ -406,6 +411,9 @@ const screens: Record<string, ReactNode> = {
    // 08 is the raise sheet: the one drag the design keeps, at the reference the
    // thumb starts on.
    '08': <Table state={{ ...idle, isTurn: true }} raise onAction={noop} {...dealerMoves} />,
@@ -401,7 +404,7 @@ index ab86d79b..027fdfe9 100644
    '09': <Showdown onLeave={noop} {...dealerMoves} state={shown} />,
    // 09a is 09 for a seat that is still away: the hand ended while it was gone,
    // and the way back is here rather than only on the table the next hand starts on.
-@@ -413,8 +418,8 @@ const screens: Record<string, ReactNode> = {
+@@ -413,8 +421,8 @@ const screens: Record<string, ReactNode> = {
      <Showdown onLeave={noop} {...dealerMoves} state={{ ...shown, away: true }} />
    ),
    '09c': <Showdown onLeave={noop} armed {...dealerMoves} state={shown} />,
@@ -425,18 +428,19 @@ index 24e9728f..2bf07c08 100644
    RoomMode,
  } from '../game/engine'
 diff --git a/src/room.ts b/src/room.ts
-index c4f40d99..4f5e426c 100644
+index c4f40d99..50782c81 100644
 --- a/src/room.ts
 +++ b/src/room.ts
-@@ -143,7 +143,11 @@ export class RoomSocket {
+@@ -143,7 +143,12 @@ export class RoomSocket {
      this.sendMessage(amount === undefined ? { type: 'action', action } : { type: 'action', action, amount })
    }
  
 -  /** The dealer's moves. A socket the room does not treat as the dealer is refused. */
 +  /**
-+   * The dealer's moves, and the one of them a seat may ask for: the deal of the
-+   * hand a showdown left standing belongs to the seat that won it, and a socket
-+   * the room has given neither right is refused.
++   * The dealer's moves, and the two of them a seat may ask for: the first hand of
++   * a room with no dealer belongs to any seat, and the deal of the hand a showdown
++   * left standing to the seat that won it. A socket the room has given neither
++   * right is refused.
 +   */
    dealer(action: DealerAction) {
      this.sendMessage({ type: 'dealer', action })
