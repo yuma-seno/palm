@@ -352,6 +352,10 @@ def table(state):
     b += ROOM + BLINDS + SEAT
     if accent:
         b += T(195, 100, 'あなたの番', 20, 600, ACC, 'middle', '0.14em')
+    elif state == 'wait':
+        # Whose turn it is, in grey. 朱 is this seat's own turn and nothing else,
+        # so somebody else's is said in the same place at the same size, muted.
+        b += T(195, 100, '4番の番', 20, 600, MUTED, 'middle', '0.14em')
     b += btn_pill()
     b += far_numbers(bet, '1,250', bet != '0')
     b += actions
