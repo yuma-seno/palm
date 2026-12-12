@@ -127,6 +127,24 @@ await sleep(400)
 check('08 the sheet follows the finger down', moved !== null && moved - at.sheetTop > 60, { from: at.sheetTop, to: moved })
 check('08 a swipe of 200 closes it', await closed())
 
+// 1b. the drawn bar itself, and the strip to either side of it: the whole top
+// of the sheet is the same target, since the bar answers no press of its own
+await open('/dev?s=08')
+at = await strip()
+await drag(195, at.sheetTop + 16, 200)
+await sleep(400)
+check('08 a swipe from the drawn bar closes it', await closed())
+await open('/dev?s=08')
+at = await strip()
+await drag(60, at.sheetTop + 6, 200)
+await sleep(400)
+check('08 a swipe from the left of the strip closes it', await closed())
+await open('/dev?s=08')
+at = await strip()
+await drag(330, at.sheetTop + 28, 200)
+await sleep(400)
+check('08 a swipe from the right of the strip closes it', await closed())
+
 // 2. a swipe under the threshold puts it back
 await open('/dev?s=08')
 at = await strip()
@@ -146,7 +164,7 @@ check('08 a press on the felt closes it', await closed())
 
 // 4. the track still takes its own drag, and the sheet stays put through it
 await open('/dev?s=08')
-const before = await evaluate(`document.body.textContent.match(/ポット比 ([0-9.]+)/)[1]`)
+const before = await evaluate(`(() => [...document.querySelectorAll('div')].filter((d) => d.textContent.startsWith('基準 ') && d.querySelectorAll('div').length === 0).pop().textContent)()`)
 // The track is the row 226 down from the top of the sheet, 44 high.
 at = await strip()
 const track = { x: 195, y: at.sheetTop + 226 + 22 }
@@ -157,7 +175,7 @@ for (let i = 1; i <= 10; i++) {
 }
 await release(track.x + 160, track.y)
 await sleep(200)
-const after = await evaluate(`document.body.textContent.match(/ポット比 ([0-9.]+)/)[1]`)
+const after = await evaluate(`(() => [...document.querySelectorAll('div')].filter((d) => d.textContent.startsWith('基準 ') && d.querySelectorAll('div').length === 0).pop().textContent)()`)
 check('08 the track still sets the amount', before !== after, { before, after })
 check('08 and the sheet is still up after its drag', await open_())
 
