@@ -81,3 +81,20 @@ test('a table that cannot be played is refused', async () => {
     expect((await create(session.token, body)).status).toBe(400)
   }
 })
+
+test('a room is created in one of the two modes, and in no other', async () => {
+  const { body: session } = await register('Dean')
+  const table = { smallBlind: 25, bigBlind: 50, seats: 6 }
+
+  // A room without a mode is a dealer's, which is what every room made before
+  // the mode existed is; the other mode is asked for by name.
+  for (const mode of [undefined, 'dealer', 'dealerless']) {
+    const response = await create(session.token, { ...table, mode })
+    expect(response.status).toBe(201)
+  }
+
+  // A third word names no table this server knows how to run.
+  for (const mode of ['host', 'Dealerless', 3, true]) {
+    expect((await create(session.token, { ...table, mode })).status).toBe(400)
+  }
+})

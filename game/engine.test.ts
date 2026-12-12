@@ -441,6 +441,35 @@ describe('the dealer', () => {
     expect(game.community).toHaveLength(3)
     expect(game.awaitingReveal).toBe(false)
   })
+
+  it('makes a dealerless table one with no dealer to be, whoever created it', () => {
+    // The account that asked for the room is named beside the mode, and is not
+    // its dealer: the mode decides that, and `dealer` is the one fact the deal
+    // and the streets branch on.
+    const game = createGame({ roomId: 'room', mode: 'dealerless', dealer: 'host' })
+    expect(game.dealer).toBeNull()
+
+    // The creator still sits at its own table like anybody else.
+    const host = joinSeat(game, 0, 'host')
+    if (!host.ok) throw new Error(host.code)
+    const player = joinSeat(host.game, 1, 'player-1')
+    if (!player.ok) throw new Error(player.code)
+
+    // With no dealer, nobody has to ask for the deal or for the next street: the
+    // hand runs to its showdown on the players' own actions.
+    let played = startHand(player.game, lowRandom)
+    played = play(played, 0, { action: 'call' })
+    played = play(played, 1, { action: 'check' })
+    expect(played).toMatchObject({ phase: 'flop', awaitingReveal: false })
+    for (const street of ['turn', 'river', 'showdown'] as const) {
+      played = play(played, 1, { action: 'check' })
+      played = play(played, 0, { action: 'check' })
+      expect(played.phase).toBe(street)
+    }
+    // A dealer's table leaves the hand a showdown decided standing; this one has
+    // nobody to wait for, so it is ready to deal again.
+    expect(canDeal(played)).toBe(true)
+  })
 })
 
 describe('leaving the table', () => {

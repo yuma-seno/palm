@@ -115,6 +115,116 @@ test(
   30000,
 )
 
+test(
+  'a dealerless room is dealt, opened and dealt again with nobody holding the board',
+  async () => {
+    const host = await register('Host')
+    const code = await newRoom(host.body.token, {
+      smallBlind: 5,
+      bigBlind: 10,
+      seats: 2,
+      mode: 'dealerless',
+    })
+
+    // Two phones and no board: the room is the table that runs itself, and every
+    // seat is told so — no phone is offered the dealer's moves.
+    const table: Client[] = []
+    for (const [seat, player] of [await guest(), await guest()].entries()) {
+      const client = await open(player.token, code)
+      expect((await until(client, (m) => m.type === 'state')).state).toMatchObject({
+        hasDealer: false,
+        dealer: null,
+      })
+      client.send({ type: 'join', seat })
+      await until(client, (m) => m.state?.seat === seat)
+      table.push(client)
+    }
+
+    // Nobody presses deal: the room deals once the table has been quiet a moment.
+    const dealt = await until(table[0], (m) => m.state?.phase === 'preflop')
+    expect(dealt.state?.isTurn).toBe(true)
+    // Heads-up the button is the small blind, so it owes the other 5 to call.
+    expect(dealt.state?.callAmount).toBe(5)
+    for (const client of table) {
+      const state = await until(client, (m) => m.state?.phase === 'preflop')
+      expect(state.state?.holeCards).toHaveLength(2)
+    }
+
+    // Preflop closes on the players' own actions, and the flop is on the felt by
+    // the time the check is answered: there is no screen to open it for them.
+    expect(await act(table[0], { action: 'call' })).toMatchObject({ phase: 'preflop' })
+    const flop = await act(table[1], { action: 'check' })
+    expect(flop.phase).toBe('flop')
+    expect(flop.community).toHaveLength(3)
+
+    // The board is the table's, so every phone is sent the same three cards.
+    for (const client of table) {
+      expect((await until(client, (m) => m.state?.phase === 'flop')).state?.community).toEqual(
+        flop.community,
+      )
+    }
+
+    // The rest of the hand runs on the players' checks and settles: left of the
+    // button is first on every street after the flop.
+    for (const closed of ['turn', 'river', 'showdown'] as const) {
+      await act(table[1], { action: 'check' })
+      expect((await act(table[0], { action: 'check' })).phase).toBe(closed)
+    }
+    const settled = await until(table[0], (m) => m.state?.phase === 'showdown')
+    expect(settled.state?.community).toHaveLength(5)
+
+    // This is the hand a dealer's table leaves standing until its button deals
+    // it. Nobody presses anything here, and the next hand is dealt anyway.
+    const settledMark = table[0].log.length
+    const next = await until(
+      table[0],
+      (m) => m.state?.phase === 'preflop' && m.state.community.length === 0,
+      settledMark,
+    )
+    expect(next.state?.holeCards).toHaveLength(2)
+
+    // The board's snapshot never reached them: they were players the whole time.
+    for (const client of table) {
+      expect(JSON.stringify(client.log)).not.toContain('dealer_state')
+    }
+  },
+  30000,
+)
+
+test('a dealerless room has no board to ask for', async () => {
+  const host = await register('Host')
+  const alice = await register('Alice')
+  const code = await newRoom(host.body.token, {
+    smallBlind: 5,
+    bigBlind: 10,
+    seats: 2,
+    mode: 'dealerless',
+  })
+
+  // The account that made the room asks for the dealer's view and is answered as
+  // the player it is: there is no dealer for the board to belong to.
+  const board = await open(host.body.token, code, 'dealer')
+  const first = await until(board, () => true)
+  expect(first.type).toBe('state')
+  expect(first.state).toMatchObject({ hasDealer: false, dealer: null, seat: null })
+
+  // Nothing may be asked of a dealer that does not exist.
+  board.send({ type: 'dealer', action: 'deal' })
+  expect(await until(board, (m) => m.type === 'error')).toEqual({
+    type: 'error',
+    code: 'not_dealer',
+  })
+
+  // And a seat at this table is never offered the dealer's moves.
+  const player = await open(alice.body.token, code)
+  await until(player, (m) => m.type === 'state')
+  player.send({ type: 'join', seat: 0 })
+  expect((await until(player, (m) => m.state?.seat === 0)).state).toMatchObject({
+    dealer: null,
+    hasDealer: false,
+  })
+})
+
 test('a taken seat is refused, and the next one round the table is taken instead', async () => {
   const alice = await register('Alice')
   const bob = await register('Bob')

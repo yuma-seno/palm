@@ -7,6 +7,7 @@
  * is then the room's own state, not a second copy kept on this side.
  */
 import { startAuthentication, startRegistration } from '@simplewebauthn/browser'
+import type { RoomMode } from '../game/engine'
 import type { PlayerStats } from '../game/stats'
 import type { GuestToken, Session } from './session'
 
@@ -103,7 +104,18 @@ export interface Room {
 }
 
 export async function createRoom(
-  settings: { smallBlind: number; bigBlind: number; seats: number; ante?: number },
+  settings: {
+    smallBlind: number
+    bigBlind: number
+    seats: number
+    ante?: number
+    /**
+     * Who runs the table. Omitted: this account does, and it is handed the
+     * dealer's board. `dealerless` is the phone-only room, which deals itself and
+     * has no board to open.
+     */
+    mode?: RoomMode
+  },
   token: string,
 ): Promise<Room> {
   const response = await post('/api/rooms', settings, token)

@@ -18,6 +18,7 @@ import {
   type DealerState,
   type ErrorCode,
   type Game,
+  type RoomMode,
 } from '../game/engine'
 import { extractHandPlayers, loggedAction, type LoggedAction } from '../game/stats'
 import { authenticatedUserId } from './auth/identity'
@@ -88,6 +89,11 @@ export interface RoomSettings {
   seats: number
   /** The big blind's ante, in chips. Omitted: the table plays without one. */
   ante?: number
+  /**
+   * How the table is run. Omitted: the creator deals it, which is what every room
+   * made before the room could be dealerless asked for.
+   */
+  mode?: RoomMode
   /** The verified identity that created the room: it deals and opens the board. */
   dealer?: string
 }
@@ -300,11 +306,12 @@ export class Room extends DurableObject<Env> {
   /**
    * The game, created on the room's first connection. A room that was never
    * created through the API is still playable, with the default blinds and every
-   * seat — a socket is not the place to refuse one.
+   * seat — a socket is not the place to refuse one. Nobody created it, so nobody
+   * deals it: it is the dealerless table, and it runs itself.
    */
   private async openRoom(): Promise<Game> {
     if (this.room !== null) return this.room.game
-    const game = this.newGame({})
+    const game = this.newGame({ mode: 'dealerless' })
     this.room = { game, lastActivity: Date.now(), emptyAt: null, actions: [] }
     await this.persist()
     return game
@@ -314,6 +321,7 @@ export class Room extends DurableObject<Env> {
     return createGame({
       roomId: this.ctx.id.name ?? '',
       seats: settings.seats,
+      mode: settings.mode,
       dealer: settings.dealer,
       smallBlind: settings.smallBlind,
       bigBlind: settings.bigBlind,
