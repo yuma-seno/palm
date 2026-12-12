@@ -267,7 +267,7 @@ test(
 )
 
 test(
-  'a player who steps away is written down as the fold it is',
+  'a hand a seat stepped away from is written without that seat',
   async () => {
     const accounts = [await register('Alice'), await register('Bob'), await register('Carol')]
     const host = await register('Host')
@@ -279,47 +279,28 @@ test(
     for (const [seatNumber, account] of accounts.entries()) {
       table.push(await seat(account.body.token, code, seatNumber))
     }
-    // The room deals itself once the seats fill — this test reads the hand that
-    // deals around an away seat, so it takes the one the room dealt rather than
-    // asking the dealer's connection for another.
-    await until(table[0], (m) => m.state?.phase === 'preflop')
-    // The button acts first three-handed, and it leaves the table without
-    // acting: the fold is the room's, not the player's. Two players are still
-    // in the hand, so it plays on — the walk below takes it to the showdown.
-    const leaver = table.findIndex((client) => latest(client)?.isTurn === true)
-    expect(leaver).toBeGreaterThanOrEqual(0)
-    const marks = table.map((client) => client.log.length)
-    table[leaver].send({ type: 'away', away: true })
-    await until(table[leaver], (m) => m.state?.away === true, marks[leaver])
+    await dealt(table, dealer)
     await playHand(table, dealer)
-
-    // The statistics have no column for stepping away: the hand they left is a
-    // fold, so it is counted as one — a fold on the street it happened on, no
-    // flop seen, and nothing at the showdown.
-    const rows = await handRows(code)
-    expect(rows).toHaveLength(3)
-    const folded = rows.filter((row) => row.folded_on !== null)
-    expect(folded).toHaveLength(1)
-    expect(folded[0]).toMatchObject({
-      seat: leaver,
-      folded_on: 'preflop',
-      saw_flop: 0,
-      went_showdown: 0,
-      won_hand: 0,
-    })
-    const stayed = rows.filter((row) => row.folded_on === null)
-    expect(stayed).toHaveLength(2)
-    expect(stayed.every((row) => row.saw_flop === 1 && row.went_showdown === 1)).toBe(true)
-
-    // Stepping away after the hand is over changes no hand: the rows of the hand
-    // that just settled are written once, so this adds none. The room's clock
-    // deals the next hand meanwhile, and the fold this seat's flag makes then is
-    // a fold of nothing — it is not in a hand to fold out of.
-    const other = (leaver + 1) % table.length
-    const mark = table[other].log.length
-    table[other].send({ type: 'away', away: true })
-    await until(table[other], (m) => m.state?.away === true, mark)
+    expect(phaseOf(table)).toBe('showdown')
     expect(await handRows(code)).toHaveLength(3)
+
+    // A hand has just been paid, so this seat has nothing left in it to fold: a
+    // step away is refused while a hand is held, and this one is over.
+    const away = 0
+    const mark = table[away].log.length
+    table[away].send({ type: 'away', away: true })
+    expect((await until(table[away], (m) => m.state?.away === true, mark)).state?.away).toBe(true)
+    // The rows of the hand that just settled are written once: stepping away after
+    // it adds none.
+    expect(await handRows(code)).toHaveLength(3)
+
+    // The next hand is dealt around it, and the statistics are the two seats that
+    // were dealt in — a seat that sat the hand out was never in it.
+    await dealt(table, dealer)
+    await playHand(table, dealer)
+    const rows = await handRows(code)
+    expect(rows.filter((row) => row.hand_no === 2)).toHaveLength(2)
+    expect(rows.filter((row) => row.hand_no === 2 && row.seat === away)).toEqual([])
   },
   30_000,
 )
