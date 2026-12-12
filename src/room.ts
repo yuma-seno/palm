@@ -1,9 +1,9 @@
 /**
  * The room socket (#12's contract).
  *
- * Client to server: `join`, `move`, `action`, the player's `away` and `leave`,
- * and the dealer's `dealer` — which a seat of a room with no dealer sends once,
- * to deal that room's first hand. Server to client: `state` for a player and
+ * Client to server: `join`, `move`, `action`, the player's `away`, `revive` and
+ * `leave`, and the dealer's `dealer` — which a seat of a room with no dealer sends
+ * once, to deal that room's first hand. Server to client: `state` for a player and
  * `dealer_state` for the room's creator, sent once immediately on connect and
  * again after every change, plus `move_cancelled` for the one seat whose request
  * the deal dropped, `error` and `room_closed`.
@@ -33,6 +33,12 @@ export type ClientMessage =
   | { type: 'move'; seat: number | null }
   | { type: 'action'; action: Action; amount?: number }
   | { type: 'away'; away: boolean }
+  /**
+   * Buy back in after being cleaned out: the seat takes the room's own stack
+   * again and waits for the big blind, and it is refused for a seat that has not
+   * been cleaned out. Giving the seat up instead is `leave`.
+   */
+  | { type: 'revive' }
   | { type: 'dealer'; action: DealerAction }
   /** Leaving the seat for good, unlike a socket that dropped and may come back. */
   | { type: 'leave' }
@@ -160,6 +166,15 @@ export class RoomSocket {
    */
   away(away: boolean) {
     this.sendMessage({ type: 'away', away })
+  }
+
+  /**
+   * Buy back in after being cleaned out, instead of giving the seat up with
+   * `leave`. The room refills the seat and puts it back in the rotation; the
+   * snapshot that follows says whether it is still waiting for the big blind.
+   */
+  revive() {
+    this.sendMessage({ type: 'revive' })
   }
 
   /**

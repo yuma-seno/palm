@@ -2,8 +2,9 @@ import { useState } from 'react'
 import { RoomCodeSheet } from './RoomCodeSheet'
 
 /**
- * The room's four characters on the two screens that show them before a hand
- * (designs/144 §2, `SeatWait.tsx` and `SeatSelect.tsx`).
+ * The room's four characters on the seat chooser (designs/144 §2,
+ * `SeatSelect.tsx`): the one screen before a hand that shows them as type rather
+ * than as the invite card the wait draws (`RoomInvite`).
  *
  * It looks exactly as it did: 13px, `--muted`, `0.06em`, and no mark. What it
  * does is the sheet's — a late friend is let in from here. So the press has no

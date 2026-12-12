@@ -15,9 +15,11 @@ import {
   playerAt,
   requestMove,
   revealStreet,
+  reviveSeat,
   setAway,
   startHand,
   viewFor,
+  waitingForPlayers,
   type ActionType,
   type ErrorCode,
   type Game,
@@ -649,6 +651,59 @@ describe('stepping away', () => {
   })
 })
 
+describe('waiting for people', () => {
+  it('is the waiting room itself, and never a hand in front of the table', () => {
+    // A room with no hand dealt is the wait, whatever its seats hold.
+    expect(waitingForPlayers(table([0, 1]))).toBe(true)
+    expect(waitingForPlayers(startHand(table([0, 1]), lowRandom))).toBe(false)
+  })
+
+  it('goes back to the wait when the last opponent leaves a settled hand', () => {
+    // Heads-up played out: the result is on the table, and the room waits on it
+    // for the next deal while there are the two a deal needs.
+    const settled = play(startHand(table([0, 1]), lowRandom), 0, { action: 'fold' })
+    expect(settled.phase).toBe('showdown')
+    expect(viewFor(settled, 1).phase).toBe('showdown')
+
+    const left = leaveSeat(settled, 0)
+    // The hand stays settled — the statistics are read from the settle, not from
+    // the screen — and the one seat left is sent the wait: no hand can follow,
+    // and the result screen offers nothing to press.
+    expect(left.phase).toBe('showdown')
+    expect(viewFor(left, 1).phase).toBe('waiting')
+    expect(canDeal(left)).toBe(false)
+  })
+
+  it('waits while a seat of a settled hand is away, and shows the hand again on the way back', () => {
+    const settled = play(startHand(table([0, 1]), lowRandom), 0, { action: 'fold' })
+    const away = stepAway(settled, 0, true)
+    // One seat stepped away is one player to deal to, so the room waits.
+    expect(viewFor(away, 1).phase).toBe('waiting')
+    // Back at the table, the hand the showdown left standing is the screen again:
+    // it is still the result nobody has dealt over.
+    expect(viewFor(stepAway(away, 0, false), 1).phase).toBe('showdown')
+  })
+
+  it('never leaves a hand in progress for the wait', () => {
+    // A seat folds and steps away mid-hand: the two left in it play on, and the
+    // screens go on showing the hand.
+    let game = startHand(table([0, 1, 2]), lowRandom)
+    game = play(game, 0, { action: 'fold' })
+    game = stepAway(game, 0, true)
+    expect(game.phase).toBe('preflop')
+    expect(waitingForPlayers(game)).toBe(false)
+    expect(viewFor(game, 2).phase).toBe('preflop')
+  })
+
+  it('counts the seats a hand could be dealt to, not the seats held', () => {
+    // A settled hand with one of its two seats out of chips: there is one player
+    // to deal to, so the room is waiting for people however many seats are held.
+    const settled = play(startHand(table([0, 1]), lowRandom), 0, { action: 'fold' })
+    playerAt(settled, 1)!.stack = 0
+    expect(waitingForPlayers(settled)).toBe(true)
+  })
+})
+
 describe('coming back to the big blind', () => {
   /** The table three-handed after seat 1 sat one hand out and came back. */
   function cameBack(): Game {
@@ -698,6 +753,96 @@ describe('coming back to the big blind', () => {
     expect([0, 1].map((seat) => playerAt(game, seat)!.inHand)).toEqual([true, true])
     expect(playerAt(game, 0)).toMatchObject({ waitingForBigBlind: false })
     expect(playerAt(game, 0)!.hole).toHaveLength(2)
+  })
+})
+
+/**
+ * A seat that has been cleaned out is held for its player — the choice between
+ * buying back in and giving it up is theirs — and dealt into nothing until they
+ * make it. A stack of nothing inside a hand is the opposite: chips in a pot that
+ * may still come back.
+ */
+describe('a seat that has been cleaned out', () => {
+  /** Three-handed, between hands, with seat 1 left holding nothing. */
+  function cleanedOut(): Game {
+    return table([0, 1, 2], [DEFAULT_STACK, 0, DEFAULT_STACK])
+  }
+
+  /** Take the buy-in the game offers, and hand back the game it leaves. */
+  function revive(game: Game, seat: number): Game {
+    const outcome = reviveSeat(game, seat)
+    if (!outcome.ok) throw new Error(`seat ${seat} revive: ${outcome.code}`)
+    return outcome.game
+  }
+
+  it('is in the snapshot as waiting on its choice, and is dealt nothing', () => {
+    expect(viewFor(cleanedOut(), 1).busted).toBe(true)
+    // A seat with chips on it is not: there is nothing for it to answer.
+    expect(viewFor(cleanedOut(), 2).busted).toBe(false)
+
+    const game = startHand(cleanedOut(), lowRandom)
+    expect(playerAt(game, 1)).toMatchObject({ inHand: false, hole: [] })
+    // Out of the deal and out of the blinds, and still waiting on its choice
+    // while the others play: nothing about the hand in progress is its.
+    expect(game.blinds?.small).not.toBe(1)
+    expect(game.blinds?.big).not.toBe(1)
+    expect(viewFor(game, 1).busted).toBe(true)
+  })
+
+  it('is not a seat that is all-in for the hand on the table', () => {
+    // The chips are in the pot, which may pay them back: a buy-in here would be a
+    // second stack for a hand the seat is still in.
+    const game = play(startHand(table([0, 1, 2]), lowRandom), 0, { action: 'allin' })
+    expect(playerAt(game, 0)!.stack).toBe(0)
+    expect(viewFor(game, 0).busted).toBe(false)
+    expect(reviveSeat(game, 0)).toEqual({ ok: false, code: 'in_hand' })
+  })
+
+  it('takes a fresh stack and waits for the big blind', () => {
+    const game = revive(cleanedOut(), 1)
+    expect(playerAt(game, 1)).toMatchObject({
+      stack: DEFAULT_STACK,
+      stackAtStart: DEFAULT_STACK,
+      waitingForBigBlind: true,
+      inHand: false,
+    })
+    expect(viewFor(game, 1).busted).toBe(false)
+  })
+
+  it('is dealt back in by the hand the big blind reaches, and not before', () => {
+    // First hand: the seat is in the ring — walking it is what brings the big
+    // blind round — and posts and is dealt nothing.
+    let game = startHand(revive(cleanedOut(), 1), lowRandom)
+    expect(game.blinds).toEqual({ small: 1, big: 2 })
+    expect(playerAt(game, 1)).toMatchObject({ inHand: false, hole: [], bet: 0 })
+
+    // Second: still nothing, the big blind has not come round to it yet.
+    game = startHand(play(game, 0, { action: 'fold' }), lowRandom)
+    expect(game.blinds).toEqual({ small: 2, big: 0 })
+    expect(playerAt(game, 1)!.inHand).toBe(false)
+
+    // Third: the big blind lands on the seat, and its wait ends.
+    game = startHand(play(game, 2, { action: 'fold' }), lowRandom)
+    expect(game.blinds).toEqual({ small: 0, big: 1 })
+    expect(playerAt(game, 1)).toMatchObject({ inHand: true, waitingForBigBlind: false })
+    expect(playerAt(game, 1)!.hole).toHaveLength(2)
+  })
+
+  it('may buy back in while the others are playing that hand', () => {
+    const playing = startHand(cleanedOut(), lowRandom)
+    const game = revive(playing, 1)
+    expect(playerAt(game, 1)).toMatchObject({ stack: DEFAULT_STACK, inHand: false })
+    // Nothing about the hand in progress changes: the chips wait for the next deal.
+    expect(game.phase).toBe('preflop')
+    expect(game.toAct).toBe(playing.toAct)
+  })
+
+  it('refuses a seat nobody holds, and one that still has chips', () => {
+    expect(reviveSeat(createGame({ roomId: 'room' }), 0)).toEqual({
+      ok: false,
+      code: 'not_seated',
+    })
+    expect(reviveSeat(cleanedOut(), 0)).toEqual({ ok: false, code: 'nothing_to_revive' })
   })
 })
 
