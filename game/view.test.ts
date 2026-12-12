@@ -490,7 +490,11 @@ describe('the state the dealer is sent', () => {
     game = reveal(reveal(reveal(game)))
 
     const view = dealerViewFor(game)
-    expect(view.phase).toBe('showdown')
+    // Both seats went all in and neither has chips to be dealt to: the board is
+    // sent the wait, which is the phase the seats are sent too (issue #238). The
+    // hand is still the room's — the statistics are read from the settle — and
+    // the result is the board's again once there are two to deal to.
+    expect(view.phase).toBe('waiting')
     expect(view.community).toEqual(parseCards('2c 7d 9s 3h 4c'))
     expect(view.players.map((player) => player.handName)).toEqual(['ワンペア', 'ワンペア'])
     // Both hands were read, which is the showdown the dealer deals the next hand
@@ -498,5 +502,8 @@ describe('the state the dealer is sent', () => {
     expect(view.wentToShowdown).toBe(true)
     expect(view.pots.map((pot) => pot.amount)).toEqual([2 * 2000])
     expect(view.pots.flatMap((pot) => pot.winners)).toEqual([1])
+
+    playerAt(game, 0)!.stack = 500
+    expect(dealerViewFor(game).phase).toBe('showdown')
   })
 })

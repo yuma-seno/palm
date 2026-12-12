@@ -11,7 +11,7 @@ import { rememberedSeat, useRoom } from './useRoom'
 import type { PlayerStats } from '../game/stats'
 import { AfterGame } from './screens/AfterGame'
 import { Create } from './screens/Create'
-import { Dealer } from './screens/Dealer'
+import { Dealer, DealerClosed } from './screens/Dealer'
 import { Home } from './screens/Home'
 import { JoinScan } from './screens/JoinScan'
 import { Me } from './screens/Me'
@@ -208,10 +208,13 @@ function CreateRoute({ session, onSignOut }: { session: Session; onSignOut: () =
 
 /** The board on the creator's device: the same room, seen as the whole table. */
 function DealerRoute({ code, session }: { code: string; session: Session }) {
-  const { state, connection, error, deal, reveal, close } = useDealer(code, session.token)
+  const { state, connection, error, closed, deal, reveal, close } = useDealer(code, session.token)
   // The board is a room's screen, so the way out is the one on it: the browser's
   // back button would leave a hand waiting for a dealer who is no longer there.
   useRoomBackGuard(code)
+  // A room closed from outside — disbanded on another connection, or run down by
+  // its own clock — takes the board with it, and home is the only way on (issue #238).
+  if (closed) return <DealerClosed onHome={() => go(path.home)} />
   return (
     <Dealer
       code={code}

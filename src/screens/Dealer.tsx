@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import type { CSSProperties } from 'react'
 import { boardBox, type BoardBox } from '../dealerBoard'
 import { dealerMove } from '../dealerMove'
-import { formatAmount, type DealerState } from '../game'
+import { MIN_PLAYERS, formatAmount, type DealerState } from '../game'
 import { path } from '../routes'
 import { Board } from '../ui/Board'
 import { LeaveConfirm } from '../ui/LeaveConfirm'
@@ -20,7 +20,10 @@ import type { Connection } from '../room'
  *
  * Opening a room lands here rather than on a screen of its own, so the wait for
  * the first hand and the hand itself are two states of one screen: the code and
- * the QR while the seats fill, the board once they have.
+ * the QR while the seats fill, the board once they have. A table that falls back
+ * to waiting for people — a hand that left too few to deal to — is the wait
+ * again, with the room's own count under the code (issue #238). A room that is
+ * closed takes the board with it, and that screen is `DealerClosed` below.
  *
  * The board is landscape even in an upright hand: it is turned on the spot there
  * (see `boardBox`) rather than the phone being asked to turn. Every position
@@ -65,6 +68,9 @@ const WAIT_BAND = 14
 const CORNER_CODE = 44
 const CORNER_BAND = 6
 
+/** The width the way home is drawn at on a table that is no longer there. */
+const CLOSED_W = 240
+
 /** The corner the way out sits in, per state. */
 const CORNER: CSSProperties = { left: 'auto', right: 4, bottom: 0 }
 const TOP_CORNER: CSSProperties = { left: 'auto', right: 4, top: 0, bottom: 'auto' }
@@ -90,6 +96,9 @@ export function Dealer({
   const board = useBoard()
   const waiting = state === null || state.phase === 'waiting'
   const roomId = state?.roomId ?? code
+  // How many are sitting, read off the seats the board is sent: the count the
+  // wait screen carries, and the same one a phone's wait screen counts.
+  const seated = state === null ? null : state.players.length
   // The engine's figure, the same one a player is sent: the seats carry bets,
   // and the ante is none of them. Chips going in are counted rather than
   // announced, so the number travels to what the room now holds (issue #226).
@@ -139,17 +148,34 @@ export function Dealer({
           >
             {roomId}
           </div>
+          {/* The wait is the room's own count, in the seat wait screen's words
+              (issue #238): how many are sitting, and what makes a hand dealable.
+              The board is where the room has no other screen for either — a
+              room with a dealer has no ring on it. */}
           <div
             style={{
               position: 'absolute',
               left: bx(120),
-              top: by(196),
+              top: by(190),
+              fontSize: 15,
+              fontWeight: 500,
+              lineHeight: 1,
+              color: 'var(--fg-64)',
+            }}
+          >
+            {seated === null ? '' : `${seated}人が着席`}
+          </div>
+          <div
+            style={{
+              position: 'absolute',
+              left: bx(120),
+              top: by(214),
               fontSize: 11,
               lineHeight: 1,
               color: 'var(--muted)',
             }}
           >
-            QR か、4文字のコードで参加
+            {MIN_PLAYERS} 人からはじめられます
           </div>
           <div
             style={{
@@ -295,6 +321,68 @@ export function Dealer({
           {trouble}
         </div>
       )}
+    </div>
+  )
+}
+
+/**
+ * The board of a table that is no longer there: the room was closed from
+ * outside, so the code has nobody left to invite, the cards are a hand nobody is
+ * playing and the pot is chips nobody can win. None of them is drawn — what is
+ * left is the sentence a player's phone is given (`RoomClosed`) and the way home
+ * (issue #238).
+ *
+ * It is drawn in the board's box rather than as a phone screen, because that is
+ * the screen this one replaces: the dealer's device lies the same way it did
+ * while the table was there, and the sentence is the whole of the glass.
+ */
+export function DealerClosed({ onHome }: { onHome: () => void }) {
+  const board = useBoard()
+  return (
+    <div className="screen glass gesture" style={boardStyle(board)}>
+      <div
+        style={{
+          position: 'absolute',
+          left: 0,
+          right: 0,
+          top: by(118),
+          textAlign: 'center',
+          fontSize: 30,
+          fontWeight: 500,
+          lineHeight: 1,
+          letterSpacing: '0.04em',
+        }}
+      >
+        卓がお開きになりました
+      </div>
+      <div
+        style={{
+          position: 'absolute',
+          left: 0,
+          right: 0,
+          top: by(168),
+          textAlign: 'center',
+          fontSize: 12,
+          lineHeight: 1,
+          color: 'var(--muted)',
+        }}
+      >
+        新しい卓はホームから立てられます
+      </div>
+      <Pill
+        primary
+        onPress={onHome}
+        style={{
+          left: bx((DW - CLOSED_W) / 2),
+          right: 'auto',
+          top: by(226),
+          width: bx(CLOSED_W),
+          height: 52,
+          borderRadius: 26,
+        }}
+      >
+        <span style={{ fontWeight: 600 }}>ホームへ</span>
+      </Pill>
     </div>
   )
 }

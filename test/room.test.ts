@@ -833,16 +833,22 @@ test(
     await act(table[0], { action: 'allin' })
     await act(table[1], { action: 'allin' })
     // The river's opening is the one that settles the hand: with nobody left to
-    // act, the last street and the showdown arrive as the same message.
+    // act, the last street and the result arrive as the same message. That
+    // message is the wait rather than the showdown when one seat is all the room
+    // has to deal to (issue #238), so the last street may arrive as either.
     const streets = [
-      { phase: 'flop', cards: 3 },
-      { phase: 'turn', cards: 4 },
-      { phase: 'showdown', cards: 5 },
+      { phases: ['flop'], cards: 3 },
+      { phases: ['turn'], cards: 4 },
+      { phases: ['showdown', 'waiting'], cards: 5 },
     ]
     let mark = dealer.log.length
     let last: DealerWire | undefined
     for (const street of streets) {
-      const opened = await until(dealer, (m) => m.state?.phase === street.phase, mark)
+      const opened = await until(
+        dealer,
+        (m) => m.state !== undefined && street.phases.includes(m.state.phase),
+        mark,
+      )
       mark = dealer.log.length
       // One street for each opening: the board is never all five at once.
       expect(opened.state?.community).toHaveLength(street.cards)
@@ -1506,7 +1512,9 @@ test('a player who leaves mid-hand is folded out and paid out of the seat', asyn
   // hand is folded out and settled rather than the seat vanishing under it.
   const mark = dealer.log.length
   table[1].send({ type: 'leave' })
-  const dealt = await until(dealer, (m) => m.state?.phase === 'showdown', mark)
+  // Settled with one player left, so the board is sent the wait and not the
+  // result (issue #238): nothing can be dealt after this hand.
+  const dealt = await until(dealer, (m) => m.state?.phase === 'waiting', mark)
   // Heads-up: the player left takes the 15 both blinds posted, and the seat goes.
   expect(dealt.state?.players.map((player) => player.seat)).toEqual([0])
   expect(dealt.state?.pots.reduce((sum, pot) => sum + pot.amount, 0)).toBe(15)
@@ -1537,8 +1545,12 @@ test('a hand a leave settles is written to the statistics', async () => {
   // The big blind goes home, which settles the hand there and then. The player
   // who stayed still played a hand, so the statistics have to have it — the next
   // hand that could write it is not dealt until this one has been dealt again.
+  const mark = dealer.log.length
   table[1].send({ type: 'leave' })
-  await until(dealer, (m) => m.state?.phase === 'showdown')
+  // The settle leaves one player, so the board is sent the wait (issue #238) —
+  // and the hand is written all the same. Read from the leave: the room's own
+  // first state was the wait too.
+  await until(dealer, (m) => m.state?.phase === 'waiting', mark)
 
   expect((await readStats(env.DB, alice.body.user.id)).hands).toBe(1)
   // The leaver's own row is the price of dropping the seat at the settle.
@@ -1663,7 +1675,10 @@ test('a leave with the board waiting to open ends the hand, not the reveal', asy
   const mark = dealer.log.length
   table[1].send({ type: 'leave' })
   const over = await until(dealer, (m) => m.type === 'dealer_state', mark)
-  expect(over.state?.phase).toBe('showdown')
+  // One player left, so the board is sent the wait rather than the settle
+  // (issue #238); what matters here is that the street it was waiting to open is
+  // gone with the hand.
+  expect(over.state?.phase).toBe('waiting')
   expect(over.state?.awaitingReveal).toBe(false)
 
   const revealMark = dealer.log.length

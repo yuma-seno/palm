@@ -1,7 +1,7 @@
 import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
-import { BOARD_X, CARD_GAP, CARD_W, CARD_Y, Dealer } from './Dealer'
+import { BOARD_X, CARD_GAP, CARD_W, CARD_Y, Dealer, DealerClosed } from './Dealer'
 import { CARD_RATIO } from '../dealerBoard'
 import type { DealerState } from '../game'
 
@@ -48,6 +48,33 @@ const render = (dealer: DealerState | null) =>
     }),
   )
 
+/**
+ * The wait the board falls back to once a hand has left one player at the table
+ * (issue #238): the room's code and QR, and the room's own count under them, in
+ * the words a phone in a room with no board uses (`SeatWait`).
+ */
+const oneLeft: DealerState = {
+  ...state,
+  phase: 'waiting',
+  community: [],
+  pots: [],
+  pot: 0,
+  canDeal: false,
+  players: [
+    {
+      seat: 0,
+      stack: 900,
+      bet: 0,
+      totalBet: 0,
+      inHand: false,
+      folded: false,
+      allIn: false,
+      result: null,
+      handName: null,
+    },
+  ],
+}
+
 // The board's box is measured from the viewport, and a screen drawn on the
 // server has none: these are the two numbers a phone lying on the table has.
 const landscape = {
@@ -81,6 +108,53 @@ describe('the dealer’s board', () => {
 
   it('stands nothing out of the row: this screen is told no hand', () => {
     expect(render(state)).not.toContain('translateY')
+  })
+})
+
+describe('the wait a board falls back to', () => {
+  it('is the room’s code, its QR, and how many are sitting', () => {
+    const markup = render(oneLeft)
+    expect(markup).toContain('参加コード')
+    expect(markup).toContain('1人が着席')
+    // What makes a hand dealable, in the seat wait screen's words.
+    expect(markup).toContain('2 人からはじめられます')
+  })
+
+  it('has no hand on it: no pot, no cards, and nothing but 配る to press', () => {
+    const markup = render(oneLeft)
+    expect(markup).not.toContain('ポット')
+    expect(markup.match(/<svg width="140"/g)).toBeNull()
+    // Nothing can be dealt to one player, and the screen says so by leaving its
+    // one button quiet rather than taking it away.
+    expect(markup).toMatch(/disabled[^>]*>[\s\S]*配る/)
+  })
+
+  it('counts the seats it is sent, not a full table', () => {
+    expect(render({ ...oneLeft, players: [] })).toContain('0人が着席')
+    const two = [{ ...oneLeft.players[0] }, { ...oneLeft.players[0], seat: 1 }]
+    expect(render({ ...oneLeft, players: two })).toContain('2人が着席')
+  })
+})
+
+/**
+ * A table that is no longer there is one sentence and one button: the code, the
+ * cards and the pot are all false, so none of them is drawn (issue #238).
+ */
+describe('the board of a closed table', () => {
+  const closed = () => renderToStaticMarkup(createElement(DealerClosed, { onHome: noop }))
+
+  it('says the table is over, in the words a player is given', () => {
+    expect(closed()).toContain('卓がお開きになりました')
+    expect(closed()).toContain('新しい卓はホームから立てられます')
+  })
+
+  it('offers home and nothing else', () => {
+    const markup = closed()
+    expect(markup).toContain('ホームへ')
+    expect(markup).not.toContain('参加コード')
+    expect(markup).not.toContain('7QF2')
+    expect(markup).not.toContain('ポット')
+    expect(markup).not.toContain('解散')
   })
 })
 

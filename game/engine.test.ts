@@ -4,6 +4,7 @@ import {
   cancelMove,
   canDeal,
   createGame,
+  dealerViewFor,
   dealsItself,
   DEFAULT_BIG_BLIND,
   DEFAULT_SMALL_BLIND,
@@ -693,6 +694,18 @@ describe('waiting for people', () => {
     expect(game.phase).toBe('preflop')
     expect(waitingForPlayers(game)).toBe(false)
     expect(viewFor(game, 2).phase).toBe('preflop')
+  })
+
+  it('takes the dealer’s board back to the wait with the seats', () => {
+    // The board is sent the same fallback (issue #238): a settled hand one player
+    // is left on has no cards to read and no pot to count, so the dealer's screen
+    // is the room's code and QR rather than a hand nobody can deal after.
+    const settled = play(startHand(hosted([0, 1]), lowRandom), 0, { action: 'fold' })
+    expect(dealerViewFor(settled).phase).toBe('showdown')
+
+    const left = leaveSeat(settled, 0)
+    expect(left.phase).toBe('showdown')
+    expect(dealerViewFor(left).phase).toBe('waiting')
   })
 
   it('counts the seats a hand could be dealt to, not the seats held', () => {

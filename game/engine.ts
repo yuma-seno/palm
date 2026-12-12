@@ -936,6 +936,12 @@ export function viewFor(
  */
 export interface DealerState {
   roomId: string
+  /**
+   * The phase the board is drawn for: the game's own, except that a settled hand
+   * nobody can be dealt after is the wait rather than the result
+   * (`waitingForPlayers`) — the same phase the seats are sent, so the board and
+   * the phones fall back to the room's code together.
+   */
   phase: Phase
   /** How many seats this room has: the ring is drawn from the seating chart. */
   seats: number
@@ -986,7 +992,11 @@ export interface DealerSeat {
 export function dealerViewFor(game: Game): DealerState {
   return {
     roomId: game.roomId,
-    phase: game.phase,
+    // The board and the phones read one phase, so a hand nobody can be dealt
+    // after takes both back to the wait: the seats are told the same thing by
+    // `viewFor`, and the board would otherwise keep the last hand's cards and
+    // pot on a screen with nothing left to press.
+    phase: waitingForPlayers(game) ? 'waiting' : game.phase,
     seats: game.seats,
     hand: game.hand,
     button: game.button,
