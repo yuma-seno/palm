@@ -46,7 +46,7 @@ index dd97dfd1..8748e605 100644
  ```js
  // ブラウザのコンソールで（token は /api/auth/*/verify が返したもの）
 diff --git a/game/engine.test.ts b/game/engine.test.ts
-index 37692b40..ee2ff6de 100644
+index 37692b40..bc62d835 100644
 --- a/game/engine.test.ts
 +++ b/game/engine.test.ts
 @@ -10,6 +10,7 @@ import {
@@ -164,7 +164,7 @@ index 37692b40..ee2ff6de 100644
    })
  
    it('waits rather than dealing a hand to one seat', () => {
-@@ -597,50 +608,146 @@ describe('stepping away', () => {
+@@ -597,50 +608,154 @@ describe('stepping away', () => {
        code: 'not_seated',
      })
    })
@@ -275,6 +275,14 @@ index 37692b40..ee2ff6de 100644
 +    expect(playerAt(asked.game, 4)!.hole).toEqual([])
 +  })
 +
++  it('leaves the players in seat order, so a table dealt after the move starts where it says', () => {
++    // The new chair is written into the seat order, not appended to the list of
++    // players: the first hand of a table starts at the lowest seat, read off it.
++    const game = moveTo(table([0, 1]), 0, 5).game
++    expect(game.players.map((player) => player.seat)).toEqual([1, 5])
++    expect(startHand(game, lowRandom).button).toBe(1)
++  })
++
 +  it('moves the account and not just the seat', () => {
 +    const alice = joinSeat(createGame({ roomId: 'room' }), 3, 'alice')
 +    if (!alice.ok) throw new Error(alice.code)
@@ -347,7 +355,7 @@ index 37692b40..ee2ff6de 100644
  })
  
 diff --git a/game/engine.ts b/game/engine.ts
-index 99f3f095..c721e37c 100644
+index 99f3f095..ef0d31b6 100644
 --- a/game/engine.ts
 +++ b/game/engine.ts
 @@ -23,6 +23,7 @@ export type ErrorCode =
@@ -628,7 +636,7 @@ index 99f3f095..c721e37c 100644
    }
  }
  
-@@ -729,9 +807,50 @@ function clone(game: Game): Game {
+@@ -729,9 +807,54 @@ function clone(game: Game): Game {
    return structuredClone(game)
  }
  
@@ -636,12 +644,17 @@ index 99f3f095..c721e37c 100644
 + * Put a player in another seat. The stack, the account and everything the hand
 + * has done to them stay as they are: a move is a chair, not a seat taken — the
 + * seat is neither emptied nor paid into, so nothing of `joinSeat` applies here.
++ *
++ * The players are read in seat order — the first button of a table and the walk
++ * the blinds take are both read off that list — so the new chair is written into
++ * it rather than left at the end of the array it was moved from.
 + */
 +function reseat(game: Game, from: number, to: number): void {
 +  const player = playerAt(game, from)
 +  if (player === null) return
 +  player.seat = to
 +  player.moveTo = null
++  game.players.sort((a, b) => a.seat - b.seat)
 +}
 +
 +/**
@@ -668,7 +681,6 @@ index 99f3f095..c721e37c 100644
 +    if (asked.get(target) === 1 && playerAt(game, target) === null) reseat(game, mover.seat, target)
 +    else mover.moveTo = null
 +  }
-+  game.players.sort((a, b) => a.seat - b.seat)
 +}
 +
  function postBlind(game: Game, seat: number, blind: number): void {
@@ -680,7 +692,7 @@ index 99f3f095..c721e37c 100644
    commit(player, Math.min(blind, player.stack))
  }
  
-@@ -742,7 +861,7 @@ function postBlind(game: Game, seat: number, blind: number): void {
+@@ -742,7 +865,7 @@ function postBlind(game: Game, seat: number, blind: number): void {
   */
  function postAnte(game: Game, seat: number, ante: number): void {
    const player = playerAt(game, seat)
@@ -689,21 +701,161 @@ index 99f3f095..c721e37c 100644
    const paid = Math.min(ante, player.stack)
    player.stack -= paid
    // Into the pot, not into `totalBet`: see `Game.antePaid` for what putting it
+diff --git a/game/stats.test.ts b/game/stats.test.ts
+index 18f9cf8d..f55dbd7e 100644
+--- a/game/stats.test.ts
++++ b/game/stats.test.ts
+@@ -4,6 +4,7 @@ import {
+   createGame,
+   joinSeat,
+   playerAt,
++  setAway,
+   startHand,
+   type ActionType,
+   type Game,
+@@ -53,6 +54,22 @@ function fixCards(hand: Hand, holes: string[], board: string): void {
+   hand.game.deck = parseCards(board)
+ }
+ 
++/** End the hand by folding every seat still to act until one is left in it. */
++function foldRound(hand: Hand): void {
++  for (let guard = 0; guard < 8 && hand.game.phase !== 'showdown'; guard += 1) {
++    const seat = hand.game.toAct
++    if (seat === null) throw new Error('nobody to act')
++    play(hand, seat, { action: 'fold' })
++  }
++}
++
++/** Step away from the seat, or come back to it, on a table that allows it. */
++function away(game: Game, seat: number, steppedAway: boolean): Game {
++  const outcome = setAway(game, seat, steppedAway)
++  if (!outcome.ok) throw new Error(`seat ${seat} away ${steppedAway}: ${outcome.code}`)
++  return outcome.game
++}
++
+ function row(rows: HandPlayerRow[], seat: number): HandPlayerRow {
+   const found = rows.find((candidate) => candidate.seat === seat)
+   if (found === undefined) throw new Error(`no row for seat ${seat}`)
+@@ -382,3 +399,41 @@ describe('who gets a row', () => {
+     expect(rows.map((entry) => entry.userId)).toEqual(['alice'])
+   })
+ })
++
++describe('a hand whose button is waiting for the big blind', () => {
++  it('names the blinds from the seats that posted them', () => {
++    // Seat 2 sits a hand out and comes back while the next deal is waiting: it is
++    // in the ring the button walks, so the button reaches it, and it is dealt
++    // nothing until the big blind does.
++    const satOut = away(table(['alice', 'bob', 'carol', 'dave']), 2, true)
++    let hand = deal(satOut)
++    foldRound(hand)
++    hand = deal(away(hand.game, 2, false))
++    // The hand the returning seat sits out, then the one the button lands on it.
++    expect(hand.game.blinds).toEqual({ small: 2, big: 3 })
++    foldRound(hand)
++    hand = deal(hand.game)
++    expect(hand.game.button).toBe(2)
++    expect(hand.game.blinds).toEqual({ small: 3, big: 0 })
++    expect(hand.game.players.filter((player) => player.inHand).map((player) => player.seat)).toEqual([
++      0, 1, 3,
++    ])
++    foldRound(hand)
++
++    // Counting seats from the button would hand the button's own name to seat 0, so
++    // the names come from the seats the chips came off.
++    const rows = extractHandPlayers(hand.game, hand.log, NOW)
++    expect(rows.map((entry) => [entry.seat, entry.position])).toEqual([
++      [0, 'bb'],
++      [1, 'co'],
++      [3, 'sb'],
++    ])
++    // The names reach the statistics: the big blind pays the blind it is named for,
++    // and the seat that posted the small blind is the one counted as such.
++    // The names carry the chips: the seat named the small blind is the one that
++    // paid it, and the hand went to the seat the names call the big blind.
++    expect(row(rows, 3)).toMatchObject({ foldedOn: 'preflop', chipsWon: -10 })
++    expect(row(rows, 0)).toMatchObject({ foldedOn: null, chipsWon: 10 })
++    expect(rows.find((entry) => entry.seat === 2)).toBeUndefined()
++  })
++})
 diff --git a/game/stats.ts b/game/stats.ts
-index 71197715..0067cb75 100644
+index 71197715..ff37f333 100644
 --- a/game/stats.ts
 +++ b/game/stats.ts
-@@ -293,8 +293,9 @@ function emptyActions(): StreetActions {
- function seatsFromButton(seats: readonly number[], button: number | null): number[] {
-   const ordered = [...seats].sort((a, b) => a - b)
-   const at = button === null ? -1 : ordered.indexOf(button)
+@@ -145,9 +145,10 @@ export function extractHandPlayers(
+   playedAt: number,
+ ): HandPlayerRow[] {
+   const dealtIn = game.players.filter((player) => player.inHand)
+-  const order = seatsFromButton(dealtIn.map((player) => player.seat), game.button)
+-  const positions = new Map<number, Position>()
+-  order.forEach((seat, index) => positions.set(seat, positionAt(index, order.length)))
++  const positions = positionsOf(
++    game,
++    dealtIn.map((player) => player.seat),
++  )
+ 
+   const counts = new Map<number, StreetActions>()
+   const foldedOn = new Map<number, Street>()
+@@ -289,29 +290,37 @@ function emptyActions(): StreetActions {
+   }
+ }
+ 
+-/** The seats in the order the hand reaches them: clockwise, from the button. */
+-function seatsFromButton(seats: readonly number[], button: number | null): number[] {
+-  const ordered = [...seats].sort((a, b) => a - b)
+-  const at = button === null ? -1 : ordered.indexOf(button)
 -  // A button at the lowest seat is no rotation at all; a game with no button in
 -  // its dealt-in seats has not dealt a hand, and its seat order is the best it has.
-+  // A button at the lowest seat is no rotation at all; a button on a seat that is
-+  // not dealt in — a seat waiting for the big blind can hold it for a hand — has
-+  // no dealt-in seat to count from, and the seat order is the best it has.
-   if (at <= 0) return ordered
-   return [...ordered.slice(at), ...ordered.slice(0, at)]
+-  if (at <= 0) return ordered
+-  return [...ordered.slice(at), ...ordered.slice(0, at)]
+-}
+-
+ /**
+- * A seat's name for the hand, counting clockwise from the button. Heads-up the
+- * button is the small blind, so it is named `sb` there. `co` is the seat
+- * immediately before the button, which three-handed is the big blind and takes
+- * that name instead; whatever is left over between the big blind and the cut-off
+- * is early position.
++ * What each seat dealt into the hand is called on it. The blind seats are the
++ * engine's own — a hand can be dealt with its button on a seat that is waiting for
++ * the big blind, so counting seats from the button would name the wrong seat the
++ * blind it did not post — and the button is the seat the engine dealt from.
++ *
++ * The rest are read clockwise from the big blind, which is always dealt: the seat
++ * just before the button is the cut-off, the one before that the middle, and the
++ * earlier ones are early position. Heads-up the button is the small blind and is
++ * named that rather than both.
+  */
+-function positionAt(index: number, players: number): Position {
+-  if (players === 2) return index === 0 ? 'sb' : 'bb'
+-  if (index === 0) return 'btn'
+-  if (index === 1) return 'sb'
+-  if (index === 2) return 'bb'
+-  if (index === players - 1) return 'co'
+-  if (index === players - 2) return 'mp'
+-  return 'ep'
++function positionsOf(game: Game, seats: readonly number[]): Map<number, Position> {
++  const positions = new Map<number, Position>()
++  const blinds = game.blinds
++  if (blinds === null) return positions
++  if (seats.includes(blinds.big)) positions.set(blinds.big, 'bb')
++  if (seats.includes(blinds.small)) positions.set(blinds.small, 'sb')
++  if (game.button !== null && game.button !== blinds.small && seats.includes(game.button)) {
++    positions.set(game.button, 'btn')
++  }
++
++  // Everything the walk from the big blind passes before it comes back round, less
++  // the seats the blinds and the button have already named.
++  const between: number[] = []
++  for (let step = 1; step < game.seats; step += 1) {
++    const seat = (blinds.big + step) % game.seats
++    if (seats.includes(seat) && !positions.has(seat)) between.push(seat)
++  }
++  between.forEach((seat, index) => {
++    const beforeButton = between.length - 1 - index
++    positions.set(seat, beforeButton === 0 ? 'co' : beforeButton === 1 ? 'mp' : 'ep')
++  })
++  return positions
  }
 diff --git a/game/view.test.ts b/game/view.test.ts
 index d2b2c52a..98a6e9f4 100644
@@ -921,7 +1073,7 @@ index 4227b801..bc13a864 100644
    30_000,
  )
 diff --git a/test/room.test.ts b/test/room.test.ts
-index 905028be..ae158bf4 100644
+index 905028be..6062c273 100644
 --- a/test/room.test.ts
 +++ b/test/room.test.ts
 @@ -221,13 +221,16 @@ test(
@@ -943,7 +1095,7 @@ index 905028be..ae158bf4 100644
    const dealer = await open<DealerWire>(host.body.token, code, 'dealer')
    await until(dealer, () => true)
  
-@@ -629,65 +632,159 @@ test(
+@@ -629,65 +632,167 @@ test(
  
  
  test(
@@ -1082,10 +1234,10 @@ index 905028be..ae158bf4 100644
 +    const moved = await until(table[0], (m) => m.state?.phase === 'preflop', marks[0])
 +    expect(moved.state).toMatchObject({ seat: 3, moveTo: null, away: false })
 +    expect(moved.state?.holeCards).toHaveLength(2)
-+  },
-+  30_000,
-+)
-+
+   },
+   30_000,
+ )
+ 
 +test(
 +  'a move that waited is cancelled when somebody takes the seat',
 +  async () => {
@@ -1120,19 +1272,27 @@ index 905028be..ae158bf4 100644
 +    const kept = await until(table[0], (m) => m.state?.phase === 'preflop', mark)
 +    expect(kept.state).toMatchObject({ seat: 0, moveTo: null })
 +    expect(kept.state?.holeCards).toHaveLength(2)
-   },
-   30_000,
- )
- 
++  },
++  30_000,
++)
++
 +test('a move asked for between hands is made at once', async () => {
 +  const { table } = await dealerTable(2, 3)
 +
 +  // Nothing is dealt yet, so there is nothing for the move to wait for.
 +  const asked = table[0].log.length
++  const seatMate = table[1].log.length
 +  table[0].send({ type: 'move', seat: 2 })
 +  expect(await until(table[0], (m) => m.type === 'move', asked)).toMatchObject({
 +    type: 'move',
 +    status: 'applied',
++    from: 0,
++    to: 2,
++  })
++  // The chair is the table's news here too: the other seat is told, the same way
++  // it is told a move that waited for the deal.
++  expect(await until(table[1], (m) => m.type === 'move_applied', seatMate)).toMatchObject({
++    type: 'move_applied',
 +    from: 0,
 +    to: 2,
 +  })
@@ -1197,7 +1357,7 @@ index 3bc28478..8a28cc77 100644
    })
  })
 diff --git a/worker/room.ts b/worker/room.ts
-index 1db53306..505cf249 100644
+index 1db53306..ec02962f 100644
 --- a/worker/room.ts
 +++ b/worker/room.ts
 @@ -8,6 +8,7 @@ import {
@@ -1264,7 +1424,7 @@ index 1db53306..505cf249 100644
      if (payload.type === 'action') return this.take(room, socket, payload.action, payload.amount)
      if (payload.type === 'away') return this.away(room, socket, payload.away)
      if (payload.type === 'dealer') return this.dealer(room, socket, payload.action)
-@@ -388,35 +392,49 @@ export class Room extends DurableObject<Env> {
+@@ -388,35 +392,54 @@ export class Room extends DurableObject<Env> {
      this.broadcast()
    }
  
@@ -1292,6 +1452,11 @@ index 1db53306..505cf249 100644
 +      { type: 'move', status: outcome.status, from: attachment.seat, to: target },
 +      attachment.playerId,
 +    )
++    // A chair changing is the table's own news, whether it changed now or at the
++    // deal: the answer above is the request, and this is the seat going round.
++    if (outcome.status === 'applied') {
++      this.announce({ type: 'move_applied', from: attachment.seat, to: target })
++    }
 +    this.broadcast()
 +  }
 +
@@ -1331,7 +1496,7 @@ index 1db53306..505cf249 100644
      this.broadcast()
    }
  
-@@ -483,12 +501,41 @@ export class Room extends DurableObject<Env> {
+@@ -483,12 +506,41 @@ export class Room extends DurableObject<Env> {
     */
    private async deal(room: Stored): Promise<boolean> {
      if (!canDeal(room.game)) return false
@@ -1373,7 +1538,7 @@ index 1db53306..505cf249 100644
      this.broadcast()
      return true
    }
-@@ -619,6 +666,31 @@ export class Room extends DurableObject<Env> {
+@@ -619,6 +671,31 @@ export class Room extends DurableObject<Env> {
      }
    }
  
@@ -1405,7 +1570,7 @@ index 1db53306..505cf249 100644
    private broadcast(): void {
      const room = this.room
      if (room === null) return
-@@ -643,6 +715,23 @@ export class Room extends DurableObject<Env> {
+@@ -643,6 +720,23 @@ export class Room extends DurableObject<Env> {
      socket.send(JSON.stringify({ type: 'dealer_state', state }))
    }
  
