@@ -40,6 +40,7 @@ const ended: TableState = {
   away: false,
   waitingForBigBlind: false,
   canAway: true,
+  busted: false,
   moveTo: null,
   nextDeal: null,
 }
@@ -51,6 +52,7 @@ const render = (state: TableState) =>
       onDealerMove: () => undefined,
       onLeave: () => undefined,
       onAway: () => undefined,
+      onRevive: () => undefined,
     }),
   )
 
@@ -62,6 +64,37 @@ describe('the showdown of a seat that is away', () => {
   it('offers nothing to a seat that is at the table', () => {
     // The way in is the table's: this screen only undoes an away.
     expect(render(ended)).not.toContain('復席')
+  })
+})
+
+/**
+ * A hand that took the last of the seat's chips: the result and the cards it lost
+ * with are read above, and the band under them is the one question left — buy
+ * back in, or give the seat up.
+ */
+describe('the showdown of a seat that has been cleaned out', () => {
+  const cleaned: TableState = {
+    ...ended,
+    stack: 0,
+    delta: -2000,
+    busted: true,
+  }
+
+  it('asks whether to buy back in or give the seat up, and keeps the result', () => {
+    const markup = render(cleaned)
+    expect(markup).toContain('チップが無くなりました')
+    expect(markup).toContain('リバイする')
+    expect(markup).toContain('抜ける')
+    // The hand that cleaned it out is why the sheet takes the bottom of the
+    // screen rather than all of it: the result, the board and its own cards are
+    // above it.
+    expect(markup).toContain('-2,000')
+    expect(markup).toContain('スタック 0')
+  })
+
+  it('asks nothing of a seat that still has chips', () => {
+    expect(render(ended)).not.toContain('リバイする')
+    expect(render(ended)).not.toContain('抜ける')
   })
 })
 

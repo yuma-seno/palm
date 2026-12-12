@@ -1,6 +1,7 @@
 import { motion } from 'motion/react'
 import { usedOnBoard } from '../dealerBoard'
 import { CardRow } from '../table/Cards'
+import { BustedSheet } from '../table/BustedSheet'
 import { Board, useBoardRow } from '../ui/Board'
 import { LeaveConfirm } from '../ui/LeaveConfirm'
 import { LiveEdge } from '../ui/LiveEdge'
@@ -102,6 +103,7 @@ export function Showdown({
   onDealerMove,
   onLeave,
   onAway,
+  onRevive,
   warnLostSeat = false,
   armed = false,
 }: {
@@ -111,6 +113,8 @@ export function Showdown({
   onLeave: () => void
   /** Step back in from the seat this screen was reached on. */
   onAway: (away: boolean) => void
+  /** Buy back in after being cleaned out: the two answers `BustedSheet` offers. */
+  onRevive: () => void
   warnLostSeat?: boolean
   /** Dev gallery only: show the way out already asking. */
   armed?: boolean
@@ -291,6 +295,11 @@ export function Showdown({
       )}
 
       <LeaveConfirm onLeave={onLeave} warnLostSeat={warnLostSeat} armed={armed} label="退室する" />
+
+      {/* Last, so it covers the band the seat would wait in: a seat that has been
+          cleaned out is not waiting for the next hand, it is choosing whether
+          there is one. The result and the cards it lost with stay above it. */}
+      {state.busted && <BustedSheet onRevive={onRevive} onLeave={onLeave} />}
     </div>
   )
 }

@@ -104,6 +104,7 @@ describe('the state a client is sent', () => {
       'away',
       'bet',
       'bigBlind',
+      'busted',
       'callAmount',
       'canAway',
       'community',
@@ -189,6 +190,7 @@ describe('the state a client is sent', () => {
       away: false,
       waitingForBigBlind: false,
       canAway: false,
+      busted: false,
       moveTo: null,
       nextDeal: null,
     })

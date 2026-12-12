@@ -93,6 +93,7 @@ const idle: TableState = {
   // A hand is running, so this seat cannot step away: the button sits at 40%.
   waitingForBigBlind: false,
   canAway: false,
+  busted: false,
   moveTo: null,
   // A hand is on the felt, so the room runs no countdown to the next one.
   nextDeal: null,
@@ -138,8 +139,19 @@ const board: DealerState = {
 
 const noop = () => undefined
 
-/** The dealer's moves in a gallery frame: nothing is connected, so they do nothing. */
-const dealerMoves = { onDealerMove: noop, onAway: noop, onMove: noop }
+/**
+ * The moves the play screens share in a gallery frame: nothing is connected, so
+ * they do nothing. `onRevive` and `onLeave` sit beside the rest rather than only
+ * on the two frames that offer them, so a frame is wired to the same props the
+ * room wires its screens to.
+ */
+const dealerMoves = {
+  onDealerMove: noop,
+  onAway: noop,
+  onMove: noop,
+  onRevive: noop,
+  onLeave: noop,
+}
 
 /**
  * The table the play screens are drawn on, carrying the design's own chips: the
@@ -340,9 +352,7 @@ const screens: Record<string, ReactNode> = {
     <Table
       state={{ ...playing, dealer: { canDeal: false, canReveal: true } }}
       onAction={noop}
-      onDealerMove={noop}
-      onAway={noop}
-      onMove={noop}
+      {...dealerMoves}
     />
   ),
   // 05f is the hand already folded: the cards are gone and the word is what the
@@ -357,6 +367,16 @@ const screens: Record<string, ReactNode> = {
   // 05b is 05 on a river of a dealerless room: the board sits between the
   // numbers and the row of actions, in the room the design leaves empty.
   '05b': <Table state={river} onAction={noop} {...dealerMoves} />,
+  // 05x is 05 for a seat that has been cleaned out: it is dealt nothing, so the
+  // band it would wait in is the one question it has left — buy back in, or give
+  // the seat up.
+  '05x': (
+    <Table
+      state={{ ...idle, stack: 0, bet: 0, post: null, holeCards: [], canAway: true, busted: true }}
+      onAction={noop}
+      {...dealerMoves}
+    />
+  ),
   // 05d is the same river in a room with a dealer: that screen carries the
   // board, so this one draws no band and the middle stays as it was.
   '05d': <Table state={{ ...river, hasDealer: true }} onAction={noop} {...dealerMoves} />,
@@ -416,27 +436,28 @@ const screens: Record<string, ReactNode> = {
   // 09 is the winner's screen of a hand the showdown decided: the next hand is
   // this seat's to start, so the deal is under the result and no bar runs — the
   // room leaves the hand standing rather than dealing over it.
-  '09': <Showdown onLeave={noop} {...dealerMoves} state={shown} />,
+  '09': <Showdown {...dealerMoves} state={shown} />,
   // 09a is 09 for a seat that is still away: the hand ended while it was gone,
   // and the way back is here rather than only on the table the next hand starts on.
-  '09a': (
-    <Showdown onLeave={noop} {...dealerMoves} state={{ ...shown, away: true }} />
+  '09a': <Showdown {...dealerMoves} state={{ ...shown, away: true }} />,
+  '09c': <Showdown armed {...dealerMoves} state={shown} />,
+  // 09x is 09 for the seat that lost the hand it is reading: the result and the
+  // cards stay above, and the band under them asks what happens to the seat.
+  '09x': (
+    <Showdown
+      {...dealerMoves}
+      state={{ ...shown, stack: 0, delta: -2000, busted: true, dealer: null }}
+    />
   ),
-  '09c': <Showdown onLeave={noop} armed {...dealerMoves} state={shown} />,
   // 09d is 09 in a room with a dealer: the hand is the winner's to deal too, and
   // no countdown bar runs under it either.
   '09d': (
-    <Showdown
-      onLeave={noop}
-      {...dealerMoves}
-      state={{ ...shown, hasDealer: true, dealer: null }}
-    />
+    <Showdown {...dealerMoves} state={{ ...shown, hasDealer: true, dealer: null }} />
   ),
   // 09e is the same showdown on the dealer's own phone: the line hands the deal
   // to the player holding it, and the deal button is under the result.
   '09e': (
     <Showdown
-      onLeave={noop}
       {...dealerMoves}
       state={{ ...shown, hasDealer: true, dealer: { canDeal: true, canReveal: false } }}
     />

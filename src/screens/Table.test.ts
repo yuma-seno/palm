@@ -41,6 +41,7 @@ const dealt: TableState = {
   away: false,
   waitingForBigBlind: false,
   canAway: true,
+  busted: false,
   moveTo: null,
   nextDeal: null,
 }
@@ -54,6 +55,8 @@ const html = (state: TableState, props: Record<string, unknown> = {}) =>
       onAway: () => undefined,
       onMove: () => undefined,
       onDealerMove: () => undefined,
+      onRevive: () => undefined,
+      onLeave: () => undefined,
       ...props,
     }),
   )
@@ -381,6 +384,42 @@ describe('the board a dealerless room deals to every phone', () => {
     // placement), which is the strip the board's five cards need.
     const away = awayButton(html(flop))
     expect(away).toContain('top:calc(100% / 844 * 74)')
+  })
+})
+
+/**
+ * The hand that took the last of this seat's chips: it is dealt nothing, so the
+ * band it would act from is the one question it has left.
+ */
+describe('the seat that has been cleaned out', () => {
+  const cleaned: TableState = {
+    ...dealt,
+    stack: 0,
+    holeCards: [],
+    post: null,
+    isTurn: false,
+    canAway: true,
+    busted: true,
+  }
+
+  it('asks whether to buy back in or give the seat up', () => {
+    const markup = html(cleaned)
+    expect(markup).toContain('チップが無くなりました')
+    expect(markup).toContain('リバイする')
+    expect(markup).toContain('抜ける')
+  })
+
+  it('asks nothing while the seat still has chips', () => {
+    expect(html(dealt)).not.toContain('リバイする')
+    expect(html(dealt)).not.toContain('抜ける')
+  })
+
+  it('takes the bottom of the screen, under the row of actions', () => {
+    // From 646, which is under everything a hand leaves drawn: nothing of the
+    // table this seat is not in is left for it to press.
+    const sheet = tagFor(html(cleaned), 'top:calc(100% / 844 * 646)')
+    expect(sheet).toContain('background:var(--bg-950)')
+    expect(sheet).toContain('border-top-left-radius:24px')
   })
 })
 
