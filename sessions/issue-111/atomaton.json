@@ -2574,7 +2574,7 @@
     },
     {
       "role": "user",
-      "content": "Issue #111: デザインの刷新\n**Labels:** atomaton/waiting-for-person\n\n/designer\n全体的にデザインが AI チックでしょぼい。\nもっとモダンで洗練されたデザインにしたいな。\n参考として、offsuitっていうポーカーのアプリがあるんだけど、調べて画像を見れる？",
+      "content": "Issue #111: デザインの刷新\n**Labels:** atomaton/in-progress\n\n/designer\n全体的にデザインが AI チックでしょぼい。\nもっとモダンで洗練されたデザインにしたいな。\n参考として、offsuitっていうポーカーのアプリがあるんだけど、調べて画像を見れる？",
       "atoma_metadata": {
         "author": "yuma-seno",
         "created_at": "2026-12-11T15:09:29Z",
@@ -3532,7 +3532,7 @@
       "content": "@yuma-seno PR #137 は修正済み（`c8a3fd3` push 済み）で、CI 待ちのうえ merge readiness は `governance-change` のみを残しています。パッチを読み込むエントリを実測で確認済み（`web-patched.ts` の 18142 行がパッチ後の条件になっていることを実測）、`fetch` の実呼び出しの確認だけマージ後に残っています。マージするかどうか、および構成の妥当性判断は、起票した #138 と PR の diff でご判断ください。",
       "atoma_metadata": {
         "agent": "atomaton",
-        "github_comment_id": 7645641804
+        "github_comment_id": 7646257579
       },
       "finish_reason": "stop"
     },
@@ -3907,14 +3907,104 @@
       "role": "tool",
       "content": "{\"dispatched\":[\"#147→engineer\",\"#148→engineer\",\"#149→engineer\"],\"failed\":[],\"complete\":true,\"note\":\"Every sub-agent is running. This session ends here, and resumes when all sub-issues are closed.\"}",
       "tool_call_id": "call_a41fda31b6c74f4c901ac955"
+    },
+    {
+      "role": "user",
+      "content": "<details><summary>Report</summary>\n\n**Sub-issue #147**\n\n#147 の検収は満たされています。PR #150 は親ブランチ `atomaton/issue-111` にマージされ（merge commit `a11b6ac`）、PR head `44d1784` の `atomaton-check` は success です。390×844 の描画も、マージ後のコードを別ディレクトリに写して headless Chromium で測り直し、design の座標と一致しました。\n\n| 検収項目 | 結果 |\n| --- | --- |\n| `?s=01` / `?s=01m` でカード間隔が均等 | 満たす（01・01m とも間隔 20、design の 20 と一致） |\n| ブロックが縦中央（390×844、±4px） | 満たす（01 は上下 167 / 167、01m は 83 / 83。design と同じ） |\n| ログイン前の「卓を開く」でシートが出る | 満たす（`[role=dialog]` が 1 つ、上端 511、下端 844 から迫り上がる） |\n| 「パスキーで続ける」でパスキー登録が始まる | 経路は満たす（シートを閉じて `src/screens/Home.tsx` の `onContinue` → `src/App.tsx:169` の `signIn`。ヘッダーのログインと同じ）。認証器が要るため、実際にプロンプトが出るところは未確認 |\n| 「あとで」で閉じる | 満たす（ダイアログ数 1 → 0 を実測） |\n| `npm run typecheck` / `test` / `build` | 満たす（ローカルで typecheck exit 0、34 ファイル 288 件 passed、build exit 0。CI も同じ 3 コマンドを緑で通している） |\n| 390×844 の描画比較を PR 本文に記載 | 満たす（PR 本文の表と `business-docs` の `designs/147/` の 3 枚） |\n\n<details><summary>実測値（マージ後のコード、390×844）</summary>\n\n| 画面 | 要素 | design | 実測 |\n| --- | --- | --- | --- |\n| 01 | 卓に入る | 251–435 | 251–435 |\n| 01 | 卓を開く | 455–573 | 455–573 |\n| 01m | 卓を開く | 167–351 | 167–351 |\n| 01m | 卓に入る | 371–489 | 371–489 |\n| 01m | 成績 | 509–657 | 509–657（ブロック下端 657 − 148） |\n| 両方 | インストールバー | 740–808 | 740–808 |\n\ndesign の値は `business-docs` の `designs/111/palm-home.svg` / `palm-home-me.svg` のカードの `rect` から取っています。差分はどれも 0 で、許容の ±4 に収まっています。\n\nシートの文言は `palm-home-passkey.svg` の `text` と 1 文字単位で突き合わせ、「卓を開くには」「この端末にパスキーを作ります。」「友達は QR を読み取るだけで入れます。」「パスキーで続ける」「あとで」が一致しています。\n</details>\n\ndesign の `palm-home-passkey` にある「パスキーとは ›」の行（y660–716）は入っていません。押した先がどこにも決まっておらず、#147 のスコープもシートの中身を見出し・2 行・2 ボタンとして列挙しているので、検収の不足ではありません（シートの上端が design の 470 ではなく 511 なのはこの 41 の差によるもの）。入れるなら開く先を決めてから 1 行足す話で、この issue ではなく design 側の判断です。\n\nLinked pull requests:\n- #150 ホーム: カードの等間隔・縦中央化と、ログイン前「卓を開く」のパスキーシート (done)\n\n</details>",
+      "atoma_metadata": {
+        "author": "github-actions[bot]",
+        "created_at": "2026-12-12T06:08:58Z",
+        "event_type": "issue_comment",
+        "id": 7646041246,
+        "layer": "github-context",
+        "source": "github"
+      }
+    },
+    {
+      "role": "user",
+      "content": "<details><summary>Report</summary>\n\n**Sub-issue #148**\n\n#148 の受け入れ基準は 3 つとも、`atomaton/issue-111` にマージされた内容で満たされています。\n\n- **ギャラリー `?s=12` / `?s=12i` が designs/111 と一致（390×844）** — カード 3 枚（x 24・142・260、y 96、106×144）、リングの溝、6 項目カードの棒の溝（x 44–345.5 / y 296–299.5）、基準線（ATS の 50%、x 194–195.5）、折りたたみバー、シートの閉じるボタン（x 24–366 / y 740–796）はいずれも設計と 0px、文字の ink が ±1px。基準線の色は `--fg` を面 `--bg-800` の上に 85% で置いた #D4D2CD で、設計の #D4D2CC とは 1/255 差（丸め）。\n- **i のシートが中身の高さで出て、ボタンが文字に被らない** — 固定 `top` をやめて中身で高さが決まる形にしました。390 幅で本文とボタンの間は 37、定義が 3 行になる 200px 幅ではシート上端が 30 上がって間隔 44、閉じるボタンは下端から 48 のままです。\n- **typecheck / test / build** — 実装時に自分で走らせて通過（282 passed）。head commit の CI も success でマージされました。\n\n## 親ブランチへ持ち越す点\n\nレビューでも同じ指摘が出ており（PR #151）、いずれもこの葉の受け入れ基準の外なので、マージ済みの内容には手を入れていません。\n\n1. `src/screens/Stats.tsx:415` のコメントが実装と食い違ったままです。コードは `0.14` で割り、数字は棒の上に移っていますが、コメントは「15%」「棒の横」のままです。\n2. `BAND` の `vpip` / `pfr` は、輪から目盛りを外した結果読む場所がありません。\n3. 高さ 806.5px 未満では 6 項目カード（固定 344）とフォールドカード（固定 156）が重なります（`256/844·H + 344 > 616/844·H`）。iPhone SE（667）では最後の行が隠れる計算です。390×844 では 16 の間隔があり、`src/ui/design.ts` の「位置だけ画面に比例、サイズは px」という規約どおりなので、この葉では決めていません。成績画面をスクロールにするかカードの高さを可変にするかは #111 の判断が要ります。\n\n## 確かめていないこと\n\n実機 iOS のフォント（Hiragino Sans）での折り返しです。見たのは Noto Sans JP を fontconfig で読ませた Chromium で、3 行になる境目は端末で変わり得ます（シートの高さは中身で決まるので、行が増えれば上に伸びるだけです）。\n\ndesigns/111 の SVG 本文は `fetch` が 3 回とも同じエラーで返さなかったため読めていません（#153 として起票）。突き合わせの根拠は、設計 PNG と実装のレンダリングを領域ごとの ink bbox で比べた数値です。\n\nLinked pull requests:\n- #151 成績: カード化と色の沈め、基準線のグレー化、シートの高さ（#148） (done)\n\n</details>",
+      "atoma_metadata": {
+        "author": "github-actions[bot]",
+        "created_at": "2026-12-12T06:09:09Z",
+        "event_type": "issue_comment",
+        "id": 7646044213,
+        "layer": "github-context",
+        "source": "github"
+      }
+    },
+    {
+      "role": "user",
+      "content": "<details><summary>Report</summary>\n\n**Sub-issue #149**\n\nissue #149 の検収 4 項目はすべて満たしています。PR #152 が親ブランチ `atomaton/issue-111` にマージされ、`atomaton-check` は head `4d3664c` で success です。親ブランチの `src/table/Hand.tsx` を取得して中身を確認し、届けた版（ビューポート幅の購読、`handAt(peeking, width)`、`marginLeft: hand.left - width / 2`、左カードが上）と一致していました。\n\n| 検収 | 結果 | 根拠 |\n| --- | --- | --- |\n| `?s=05`/`06`/`06n`/`07` が designs/111 と一致（390×844、±4px） | 満たす | headless Chromium で 390×844・device scale 2、design と同じ Noto Sans JP を注入してインク領域を比較。範囲内の要素はすべて ±4px 以内、大半は ±0.5px（ラベル・確率の 1 行目と 7 行目は 0） |\n| 番待ちは「N番の番」が灰色で、ボタンも朱の線も出ない。番が来ても手札が動かない | 満たす | 語のインク色 154,153,158（= `--muted` #9A999E）、design と 0.5px。`?s=05` と `?s=06` のピクセル差分は上端の線と語の帯（y59〜103）とアクション行（y470〜527）だけで、手札と数字は同一 |\n| 覗きで左カードの右下マークが右カードに隠れない | 満たす | 左カードが上（`zIndex: cards.length - index`）、重なり 22px。390 の描画で左 [172,622→228,780.5]、右 [262,622→366,787.5] |\n| `typecheck` / `test` / `build` が通る。Table 関連テストを更新 | 満たす | 33 ファイル 295 件が通り、`npm run build` も成功。`Table.test.ts` に 8 件（番待ちのボタン非表示・語・ベットの薄さ・2/3 ボタン・左カードが上）、`peek.test.ts` に 5 件を追加 |\n\nissue 本文と design が食い違っていた点が 1 つあります。覗きの確率の行は本文では「656 から 20 間隔」ですが、`palm-table-peek.png` の 1 行目のインクは 646〜660 にあり、PNG を正としました（1 行目・7 行目とも design と差 0）。検収は「designs/111 と一致」なので PNG 側に合わせています。\n\n残した差は PR 本文の「範囲外」に列挙したとおりで、いずれもこの issue の外の共有部品です。カードの裏が濃色で表のランクが design より低い位置にあること（`src/ui/Card.tsx`、ショーダウン・ディーラーと共有）、BTN バッジが 52 で design は 48、上端の朱の線が `--safe-top` にあること、手札の影が dy8/blur18 で design は dy2/blur5。`text-box` を持たないブラウザでの数字の上端ずれは未測定で、`src/app.css` のコメントにその旨を書いてあります。\n\n<details>\n<summary>レビュー後の修正（2 巡目）</summary>\n\n覗きの手札が 2 つの物差しを混ぜていました。位置は `left: 50%`（ビューポート）で決まる一方、寸法は design px だったため、幅 375 では確率カードとの間隔が 0.5px、360 では 7px 重なっていました。`window.innerWidth` を購読して `handAt(peeking, width)` と `marginLeft: hand.left - width / 2` の両方に渡すよう直し、幅 360/375/390/430 で手札 1 枚が 93/100.5/108/128、確率カードの右端 164 から 8、右端が `幅 − 24` になることを実ブラウザで測っています。390 の矩形は修正前と同じ 172,622,194×155.5 です。\n\nあわせて `src/table/numbers.ts` の「fixed baseline」と `src/app.css` の `.cap` の fallback 記述を、実際の挙動（上端を cap で揃える／fallback では揃わない）に合わせました。\n\n</details>\n\n確かめていないこと: マージ後の親ブランチのツリーを描画し直してはいません。比較は届けた head の描画にもとづき、親ブランチの `Hand.tsx` がそれと同一であることは取得して確認しましたが、他のファイルについては PR が同じ head を取り込んだという記録にもとづく判断です。\n\nLinked pull requests:\n- #152 対局: アクションの出し分け、ベット/スタックの上揃え、覗きの再設計 (done)\n\n</details>",
+      "atoma_metadata": {
+        "author": "github-actions[bot]",
+        "created_at": "2026-12-12T06:20:19Z",
+        "event_type": "issue_comment",
+        "id": 7646225278,
+        "layer": "github-context",
+        "source": "github"
+      }
+    },
+    {
+      "role": "user",
+      "content": "Atomaton: All sub-tasks completed (last: #149). Re-invoking the parent's agent for aggregation.",
+      "atoma_metadata": {
+        "author": "github-actions[bot]",
+        "created_at": "2026-12-12T06:20:21Z",
+        "event_type": "issue_comment",
+        "id": 7646225989,
+        "layer": "github-context",
+        "source": "github"
+      }
+    },
+    {
+      "role": "user",
+      "content": "The people you may call in your closing message: @yuma-seno. @yuma-seno is the one this work belongs to.\n\nA closing message calls at most one thing: one agent, as a line holding nothing but `/name`; or one of those people, as a single `@login`; or nobody, and the machinery tells the person this work belongs to. A mention of one of them is a call — write one only when you are handing the work to them. Two calls, an agent and a person or two of either, are refused: the message is posted with its mentions left as text, nothing in it is started, and the machinery makes the call itself."
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "call_47540a80f7164a869ecfc74a",
+          "type": "function",
+          "function": {
+            "name": "get_pr",
+            "arguments": "{\"pull_number\":128}"
+          }
+        }
+      ],
+      "finish_reason": "tool_calls"
+    },
+    {
+      "role": "tool",
+      "content": "{\"baseRefName\":\"main\",\"createdAt\":\"2026-12-11T20:37:37Z\",\"headRefName\":\"atomaton/issue-111\",\"number\":128,\"state\":\"MERGED\",\"title\":\"デザイン刷新「墨と朱」の実装\",\"body\":\"/reviewer\\n\\nPart of #111\\n# デザイン刷新「墨と朱」（designs/111 の実装）\\n\\n`business-docs` ブランチ `designs/111/` のデザイン一式を、4 つの子 issue で実装しました。\\n\\n- **#120 トークン基盤**（PR #124）: `app.css` を墨 `#070708` / 紙 `#F6F4EE` / 朱 `#EE5A3C` に、テクスチャ 3 層を削除、Noto Sans JP、manifest のテーマ色。\\n- **#121 対局系画面**（PR #126）: 対局・レイズシート・席選択（10 席スタジアム型）・待ち・ショーダウン。奥=ベット額主役・数字の段と万丸め、手前=手札＋役の確率 7 行、押すだけの操作。ブラインド 2/5・BB アンティ 5。アンティまわりのポット計算の不具合 3 件も同じ PR で直し、テストで押さえています。\\n- **#122 ホーム・ディーラー・成績・文言**（PR #125）: ホーム 2 状態＋インストール誘導バー、ディーラー画面（部屋を立てたら即開く）、成績のリング/横棒＋ i のシート、文言の「卓」寄せとラベル削除（`src/copy.test.ts` が退けた文言を検出）。\\n- **#123 アニメーション**（PR #127）: 配る 120ms・めくる 160ms・ブラインド/アンティ 240ms、reduced-motion 対応。\\n\\nREADME の旧文言 1 語（「ルームを出る」→「退室する」）は集約時に直しました。\\n\\n## 実機での確認をお願いしたいこと\\n\\n- 速さの最終調整（動きの ms は仕様値のままです）\\n- インストール誘導バーの iOS での手順シートと、パスキーのプロンプト\\n- 大きめの机で離れた席からベット額・BTN が読めるか\\n---\\n_Opened by [`atomaton`](https://github.com/yuma-seno/palm/actions/runs/48869852390)_\\n\"}",
+      "tool_call_id": "call_47540a80f7164a869ecfc74a"
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "call_483523c415254f38bf2b21e2",
+          "type": "function",
+          "function": {
+            "name": "create_pr",
+            "arguments": "{\"body\":\"# デザイン改訂の第 2 巡（ホーム・成績・対局の 7 点）\\n\\ndesigns/111 改訂版（designer 承認済み）の実装。3 つの子 issue で実装し、親ブランチにマージ済みです。\\n\\n- **#147 ホーム**（PR #150）: カード間隔を全部 20 に揃え、ブロックをヘッダーとバーの間の縦中央へ。ログイン前の「卓を開く」を押すとパスキー説明のシートが出て、「パスキーで続ける」で登録に進む。\\n- **#148 成績**（PR #151）: 輪と棒をカードの面に載せ、指標を紙色 72% に沈め、基準線を `#D4D2CC` に。i のシートは中身の高さで決まり、ボタンが文字に被らない。\\n- **#149 対局**（PR #152）: 自分の番でないときはボタン・朱の線を出さず「N番の番」を灰色で出す（番が来ても手札は動かない）。チェックできる場面はフォールドを消して 2 ボタン。ベット/スタックは上端揃え。覗きは左カードが上、手札の幅は画面幅から計算（幅 360〜430 で実測）。\\n\\n各子 issue が 390×844 の描画比較を PR 本文に載せています（差分は大半 ±0.5〜4px 以内）。\\n\\n## 持ち越し（この PR には入れていない、判断が要るもの）\\n\\n- **成績画面の短い画面での重なり**: 高さ 806px 未満で 6 項目カード（固定 344）とフォールドカードが重なる。iPhone SE では最後の行が隠れる計算。スクロールにするかカード高を可変にするかは判断が要る。\\n- **「パスキーとは ›」の行**: designs/111 `palm-home-passkey` にあるが押した先が未決のため未実装。design 側の判断。\\n- **`Stats.tsx:415` のコメントが実装（0.14 刻み・数字は棒の上）と食い違い**、`BAND` の `vpip`/`pfr` は輪から目盛りを外した結果読む場所がない。\\n\\n## 実機で確認をお願いしたいこと\\n\\n- パスキー登録のプロンプト（シートの「パスキーで続ける」→ 認証器）。\\n- 短い画面（iPhone SE 級）での成績画面。\\n- 離れた席から「N番の番」の灰色が読めるか。\",\"reviewer\":\"reviewer\",\"title\":\"デザイン改訂の第 2 巡（ホーム・成績・対局の 7 点）\"}"
+          }
+        }
+      ],
+      "finish_reason": "tool_calls"
+    },
+    {
+      "role": "tool",
+      "content": "{\"number\":156,\"url\":\"https://github.com/yuma-seno/palm/pull/156\",\"base\":\"\",\"validation_dispatched\":true}",
+      "tool_call_id": "call_483523c415254f38bf2b21e2"
     }
   ],
   "metadata": {
     "github_context": {
       "agent": "atomaton",
-      "event_count": 68,
+      "event_count": 72,
       "session_number": "111",
-      "snapshot_hash": "c107da6aa3ff752d2cac4119e6c0de89fe1f2d050d0daf0503840a5b66f3b513",
+      "snapshot_hash": "215d941e12f39e40dc82fafec3c28c8d0697e75d04dab7998c4bde8be1b0fbf0",
       "type": "issue",
       "version": 1
     }
@@ -4292,6 +4382,22 @@
         }
       },
       "started": "2026-12-12T05:42:30Z"
+    },
+    {
+      "compactions": 0,
+      "ended": "2026-12-12T06:22:21Z",
+      "ended_because": "completed",
+      "iterations": 2,
+      "loop_recoveries": 0,
+      "messages": 404,
+      "seconds": 31,
+      "server_calls": {
+        "github": {
+          "create_pr": 1,
+          "get_pr": 1
+        }
+      },
+      "started": "2026-12-12T06:21:50Z"
     }
   ]
 }
