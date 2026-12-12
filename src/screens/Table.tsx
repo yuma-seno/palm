@@ -13,7 +13,8 @@ import { blindStyle, timings } from '../table/motion'
 import { Board, useBoardRow } from '../ui/Board'
 import { LiveEdge } from '../ui/LiveEdge'
 import { Pill } from '../ui/Pill'
-import { x, y } from '../ui/design'
+import { u, x, y } from '../ui/design'
+import { useUnit } from '../ui/Stage'
 import { usePrefersReducedMotion } from '../ui/usePrefersReducedMotion'
 import { dealerMove, type DealerAction } from '../dealerMove'
 import { enterFullscreenOnce } from '../fullscreenOnce'
@@ -107,7 +108,8 @@ export function Table({
   // The five cards share the room between the margins rather than each keeping
   // the design's 62 (designs/142 §1), and the band is watched rather than read
   // once, so a turned phone does not keep a width that no longer fits.
-  const { band, row } = useBoardRow(BOARD)
+  const unit = useUnit()
+  const { band, row } = useBoardRow({ width: BOARD.width * unit, gap: BOARD.gap * unit })
   // The blind this seat posted comes forward in the design's 240ms beat, and the
   // ante is not part of it: the number is the bet the room sent (palm-motion).
   const still = usePrefersReducedMotion()
@@ -165,7 +167,7 @@ export function Table({
           display: 'flex',
           justifyContent: 'space-between',
           alignItems: 'baseline',
-          fontSize: 13,
+          fontSize: u(13),
           color: 'var(--muted)',
         }}
       >
@@ -176,7 +178,7 @@ export function Table({
         </span>
         {/* The seat chip's lane: it is placed on its own so its 30px height sits
             where the design draws it, and this keeps the blinds in the middle. */}
-        <span style={{ width: 72 }} />
+        <span style={{ width: u(72) }} />
       </div>
 
       {state.seat !== null && (
@@ -196,7 +198,7 @@ export function Table({
           left: x(24),
           right: x(24),
           top: y(68),
-          height: 48,
+          height: u(48),
           display: 'flex',
           alignItems: 'center',
         }}
@@ -211,7 +213,7 @@ export function Table({
           right: 0,
           top: y(TURN.top),
           textAlign: 'center',
-          fontSize: 20,
+          fontSize: u(20),
           fontWeight: 600,
           letterSpacing: '0.14em',
           color: state.isTurn ? 'var(--acc)' : 'var(--muted)',
@@ -255,7 +257,7 @@ export function Table({
             right: x(24),
             top: y(126),
             textAlign: 'center',
-            fontSize: 13,
+            fontSize: u(13),
             color: 'var(--acc)',
           }}
         >
@@ -282,7 +284,7 @@ export function Table({
               right: x(ACTIONS.left),
               top: y(ACTIONS.top),
               display: 'flex',
-              gap: canCheck ? ACTIONS.gap.two : ACTIONS.gap.three,
+              gap: u(canCheck ? ACTIONS.gap.two : ACTIONS.gap.three),
             }}
           >
             {!canCheck && (
@@ -336,7 +338,7 @@ export function Table({
               right: 0,
               top: y(BOARD.potLabel),
               textAlign: 'center',
-              fontSize: 11,
+              fontSize: u(11),
               fontWeight: 500,
               letterSpacing: '0.12em',
               color: 'var(--muted)',
@@ -355,7 +357,7 @@ export function Table({
               right: 0,
               top: y(BOARD.potValue),
               textAlign: 'center',
-              fontSize: BOARD.potSize,
+              fontSize: u(BOARD.potSize),
               lineHeight: 1,
               color: 'var(--acc)',
             }}
@@ -436,10 +438,10 @@ function Badge({
       style={{
         display: 'grid',
         placeItems: 'center',
-        height: 48,
-        padding: '0 18px',
-        borderRadius: 24,
-        fontSize: 21,
+        height: u(48),
+        padding: `0 ${u(18)}`,
+        borderRadius: u(24),
+        fontSize: u(21),
         lineHeight: 1,
         whiteSpace: 'nowrap',
         background: filled ? 'var(--acc)' : 'transparent',

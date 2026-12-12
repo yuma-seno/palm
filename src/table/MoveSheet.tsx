@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { SeatMap } from './SeatMap'
 import { moveWords } from './move'
 import { Pill } from '../ui/Pill'
-import { y } from '../ui/design'
+import { u, y } from '../ui/design'
 
 /**
  * 席を移動 — the sheet a seat is changed on (designs/134, palm-seat-move).
@@ -52,8 +52,8 @@ export function MoveSheet({
           top: y(126),
           bottom: 0,
           background: 'var(--bg-950)',
-          borderTopLeftRadius: 24,
-          borderTopRightRadius: 24,
+          borderTopLeftRadius: u(24),
+          borderTopRightRadius: u(24),
           borderTop: '1px solid rgba(242, 240, 234, 0.08)',
         }}
       />
@@ -65,7 +65,7 @@ export function MoveSheet({
           right: 0,
           top: y(160),
           textAlign: 'center',
-          fontSize: 20,
+          fontSize: u(20),
           fontWeight: 600,
           letterSpacing: '0.14em',
           color: 'var(--fg-64)',
@@ -91,7 +91,7 @@ export function MoveSheet({
           right: 0,
           top: y(600),
           textAlign: 'center',
-          fontSize: 13,
+          fontSize: u(13),
           fontWeight: 500,
           color: words.noteAccent ? 'var(--acc)' : 'var(--muted)',
         }}
@@ -104,7 +104,7 @@ export function MoveSheet({
         quiet={!words.enabled}
         disabled={!words.enabled}
         onPress={() => onMove(words.withdraw ? null : chosen)}
-        style={{ top: y(660), height: 62, borderRadius: 31, fontSize: 18, letterSpacing: 0 }}
+        style={{ top: y(660), height: u(62), borderRadius: u(31), fontSize: u(18), letterSpacing: 0 }}
       >
         {words.label}
       </Pill>
@@ -117,10 +117,10 @@ export function MoveSheet({
           left: 0,
           right: 0,
           top: y(756),
-          height: 28,
+          height: u(28),
           lineHeight: '28px',
           textAlign: 'center',
-          fontSize: 14,
+          fontSize: u(14),
           fontWeight: 500,
           color: 'var(--fg-50)',
         }}

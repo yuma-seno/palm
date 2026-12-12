@@ -122,7 +122,7 @@ const read: TableState = {
 /** The same board, and a hand a fold settled: no 役 was read on it. */
 const folded: TableState = { ...read, handName: null, wentToShowdown: false }
 
-const LIFT = 'translateY(-8px)'
+const LIFT = 'translateY(calc(var(--u) * -8))'
 
 /** How many board cards the screen draws standing out of the row. */
 const lifted = (markup: string) => markup.split(LIFT).length - 1

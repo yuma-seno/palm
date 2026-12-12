@@ -5,7 +5,7 @@ import { LeaveConfirm } from '../ui/LeaveConfirm'
 import { LiveEdge } from '../ui/LiveEdge'
 import { Pill } from '../ui/Pill'
 import { RoomInvite } from '../ui/RoomInvite'
-import { x, y } from '../ui/design'
+import { u, x, y } from '../ui/design'
 import { dealerMove, type DealerAction } from '../dealerMove'
 import { MIN_PLAYERS, type TableState } from '../game'
 
@@ -90,7 +90,7 @@ export function SeatWait({
           display: 'flex',
           justifyContent: 'space-between',
           alignItems: 'baseline',
-          fontSize: 13,
+          fontSize: u(13),
           color: 'var(--muted)',
         }}
       >
@@ -116,11 +116,11 @@ export function SeatWait({
       <div
         style={{
           position: 'absolute',
-          left: 0,
-          right: 0,
+          left: u(0),
+          right: u(0),
           top: y(556),
           textAlign: 'center',
-          fontSize: 17,
+          fontSize: u(17),
         }}
       >
         {seated === null ? '' : `${seated + 1}番に着席しました`}
@@ -134,11 +134,11 @@ export function SeatWait({
       <div
         style={{
           position: 'absolute',
-          left: 0,
-          right: 0,
+          left: u(0),
+          right: u(0),
           top: y(590),
           textAlign: 'center',
-          fontSize: 13,
+          fontSize: u(13),
           color: 'var(--fg-64)',
         }}
       >
@@ -150,8 +150,8 @@ export function SeatWait({
             type="button"
             onClick={() => onAway(false)}
             style={{
-              padding: '6px 24px',
-              fontSize: 13,
+              padding: `${u(6)} ${u(24)}`,
+              fontSize: u(13),
               lineHeight: 1,
               letterSpacing: '0.08em',
               color: 'var(--fg)',
@@ -174,11 +174,11 @@ export function SeatWait({
       <div
         style={{
           position: 'absolute',
-          left: 0,
-          right: 0,
+          left: u(0),
+          right: u(0),
           top: y(624),
           textAlign: 'center',
-          fontSize: 12,
+          fontSize: u(12),
           color: 'var(--muted)',
         }}
       >

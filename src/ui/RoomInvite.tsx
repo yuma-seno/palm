@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { path } from '../routes'
 import { Qr } from './Qr'
 import { RoomCodeSheet } from './RoomCodeSheet'
-import { y } from './design'
+import { u, y } from './design'
 
 /**
  * The room as the table shows it while it waits (designs/144, designs/111).
@@ -37,8 +37,8 @@ export function RoomInvite({ code, open = false }: { code: string; open?: boolea
     <div
       style={{
         position: 'absolute',
-        left: 0,
-        right: 0,
+        left: u(0),
+        right: u(0),
         top: y(80),
         display: 'flex',
         flexDirection: 'column',
@@ -54,7 +54,7 @@ export function RoomInvite({ code, open = false }: { code: string; open?: boolea
         <span style={{ display: 'flex', flexDirection: 'column' }}>
           <span
             style={{
-              fontSize: 9.5,
+              fontSize: u(9.5),
               fontWeight: 600,
               lineHeight: 1,
               letterSpacing: '0.2em',
@@ -66,8 +66,8 @@ export function RoomInvite({ code, open = false }: { code: string; open?: boolea
           <span
             className="num"
             style={{
-              marginTop: 10,
-              fontSize: 36,
+              marginTop: u(10),
+              fontSize: u(36),
               lineHeight: 1,
               // The tracking is the gap to the plate: the letter-space is paid
               // after the last character too, and there it reads as one.
@@ -81,7 +81,7 @@ export function RoomInvite({ code, open = false }: { code: string; open?: boolea
           style={{
             width: QR_CARD,
             height: QR_CARD,
-            borderRadius: 16,
+            borderRadius: u(16),
             background: 'var(--fg)',
             display: 'flex',
             alignItems: 'center',
@@ -91,7 +91,7 @@ export function RoomInvite({ code, open = false }: { code: string; open?: boolea
           <Qr text={url} size={QR_INK} />
         </span>
       </button>
-      <div style={{ marginTop: 12, fontSize: 11, lineHeight: 1, color: 'var(--muted)' }}>
+      <div style={{ marginTop: u(12), fontSize: u(11), lineHeight: 1, color: 'var(--muted)' }}>
         QR か、4文字のコードで参加
       </div>
       {asked && <RoomCodeSheet code={code} onClose={() => setAsked(false)} />}

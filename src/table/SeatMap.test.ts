@@ -30,7 +30,7 @@ describe('the seat ring', () => {
   it('draws the seat this device holds on paper, with ink for its number', () => {
     expect(seatTag(markup(), 3)).toContain('background:var(--fg)')
     expect(seatTag(markup(), 3)).toContain('color:var(--ink-on-paper)')
-    expect(seatTag(markup(), 3)).toContain('font-size:13px;font-weight:700')
+    expect(seatTag(markup(), 3)).toContain('font-size:calc(var(--u) * 13);font-weight:700')
   })
 
   it('draws the seat it is moving to as a 朱 ring with a halo, never a disc', () => {
@@ -39,21 +39,23 @@ describe('the seat ring', () => {
     // A hairline at r30 frames the ring at r22; a filled halo would read as a
     // second disc and be mistaken for the seat already held.
     expect(target).toContain('outline:1px solid rgba(238, 90, 60, 0.28)')
-    expect(target).toContain('outline-offset:7px')
+    // …and the halo frames it at the frame's scale, so the two rings stay 7
+    // design px apart at any size the seat is drawn at.
+    expect(target).toContain('outline-offset:calc(var(--u) * 7)')
     expect(target).toContain('color:var(--acc)')
     expect(target).not.toContain('background:var(--fg)')
   })
 
   it('draws a seat with somebody in it as a face, and an empty one as a ring', () => {
     expect(seatTag(markup(), 2)).toContain('background:var(--bg-600)')
-    expect(seatTag(markup(), 2)).toContain('font-size:11px;font-weight:600')
+    expect(seatTag(markup(), 2)).toContain('font-size:calc(var(--u) * 11);font-weight:600')
     expect(seatTag(markup(), 1)).toContain('border:1px solid rgba(246, 244, 238, 0.22)')
     expect(seatTag(markup(), 1)).toContain('color:var(--muted)')
-    expect(seatTag(markup(), 1)).toContain('font-size:11px;font-weight:500')
+    expect(seatTag(markup(), 1)).toContain('font-size:calc(var(--u) * 11);font-weight:500')
   })
 
   it('sizes every seat at r22', () => {
-    expect(seatTag(markup(), 1)).toContain('width:44px;height:44px')
+    expect(seatTag(markup(), 1)).toContain('width:calc(var(--u) * 44);height:calc(var(--u) * 44)')
   })
 
   it('lets this device press its own seat only where that means “stay”', () => {
