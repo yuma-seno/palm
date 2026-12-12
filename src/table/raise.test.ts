@@ -29,6 +29,28 @@ describe('the raise track', () => {
     expect(raiseAmount(stepPosition(2), track)).toBe(1200)
   })
 
+  it('asks for the fraction it names, or for the end it cannot reach', () => {
+    // A size the table cannot pay is never turned into some other size: it asks
+    // for the smallest raise or for the stack. A short stack, a raised preflop
+    // and a pot over the stack are the three ways that happens.
+    const tracks = [
+      track,
+      { pot: 600, min: 100, max: 900 },
+      { pot: 875, min: 500, max: 1375 },
+      { pot: 25, min: 20, max: 2000 },
+    ]
+    for (const one of tracks) {
+      for (const { fraction } of POT_STEPS) {
+        const amount = raiseAmount(stepPosition(fraction), one)
+        // A mark asks for its own fraction of the pot — to the chip, since a
+        // position is a float and half of an odd pot is not a whole one — or
+        // for the end it falls outside of.
+        if (amount === one.min || amount === one.max) continue
+        expect(Math.abs(amount - Math.round(fraction * one.pot))).toBeLessThanOrEqual(1)
+      }
+    }
+  })
+
   it('starts on half the pot', () => {
     expect(raiseReference(track)).toBe(300)
     expect(raisePosition(raiseReference(track), track)).toBeCloseTo(stepPosition(1 / 2))
@@ -39,16 +61,25 @@ describe('the raise track', () => {
     // is a fraction of the way from one to the other.
     expect(raiseAmount(0.85, track)).toBe(1600)
     expect(raiseAmount(stepPosition(2) + 0.1, track)).toBeGreaterThan(2 * track.pot)
-    expect(raiseAmount(1, track)).toBe(track.max)
     const amounts = Array.from({ length: 21 }, (_, index) => raiseAmount(index / 20, track))
     expect(amounts).toEqual([...amounts].sort((a, b) => a - b))
+  })
+
+  it('draws the two ends where the smallest raise and the all-in are', () => {
+    // The left end is the smallest legal raise and the right end is the stack,
+    // so the thumb is on the end when the amount is, whichever way it moved.
+    expect(raiseAmount(0, track)).toBe(track.min)
+    expect(raisePosition(track.min, track)).toBe(0)
+    expect(raiseAmount(1, track)).toBe(track.max)
+    expect(raisePosition(track.max, track)).toBe(1)
+    expect(raisePosition(raiseAmount(0, track), track)).toBe(0)
+    expect(raisePosition(raiseAmount(1, track), track)).toBe(1)
   })
 
   it('draws the thumb where a stepper put the amount', () => {
     expect(raisePosition(200, track)).toBeCloseTo(stepPosition(1 / 3))
     expect(raisePosition(900, track)).toBeCloseTo(stepPosition(1.5))
     expect(raisePosition(1200, track)).toBeCloseTo(stepPosition(2))
-    expect(raisePosition(track.max, track)).toBeCloseTo(1)
     expect(raisePosition(raiseAmount(0.42, track), track)).toBeCloseTo(0.42)
   })
 
@@ -60,9 +91,10 @@ describe('the raise track', () => {
     }
   })
 
-  it('keeps the fraction and clamps the amount where half the pot is under a raise', () => {
-    // Preflop, half of what a caller sees is short of a full raise: the labels
-    // stay where they are and the amount is the smallest one the engine takes.
+  it('opens on the smallest raise where half the pot is under one', () => {
+    // Preflop, half of what a caller sees is short of a full raise: the marks
+    // stay where they are and ask for the smallest raise, and the thumb sits on
+    // the left end with them.
     const preflop = { pot: 100, min: 100, max: 2000 }
     expect(raiseAmount(stepPosition(1 / 3), preflop)).toBe(100)
     expect(raiseAmount(stepPosition(1 / 2), preflop)).toBe(100)
@@ -71,11 +103,15 @@ describe('the raise track', () => {
     expect(raiseReference(preflop)).toBe(100)
   })
 
-  it('spreads a short stack over the whole track instead of ending at twice the pot', () => {
-    // 900 is a pot and a half: every position is still reachable.
+  it('keeps every size honest on a stack too short for twice the pot', () => {
+    // 900 is a pot and a half: the sizes under it still ask for their fraction,
+    // and only the part the stack cannot reach lands on the all-in.
     const short = { pot: 600, min: 100, max: 900 }
-    expect(raiseAmount(0, short)).toBe(100)
-    expect(raiseAmount(1, short)).toBe(900)
-    expect(raisePosition(900, short)).toBeCloseTo(1)
+    expect(raiseAmount(stepPosition(1 / 3), short)).toBe(200)
+    expect(raiseAmount(stepPosition(1 / 2), short)).toBe(300)
+    expect(raiseAmount(stepPosition(1), short)).toBe(600)
+    expect(raiseAmount(stepPosition(1.5), short)).toBe(900)
+    expect(raiseAmount(stepPosition(2), short)).toBe(900)
+    expect(raisePosition(900, short)).toBe(1)
   })
 })

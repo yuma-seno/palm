@@ -378,9 +378,9 @@ export function Table({
       {raising && (
         <RaiseSheet
           track={{
-            // Read against the pot a caller sees: the middle plus the bet to
-            // match, which is what a fraction of the pot is measured on.
-            pot: state.pot + state.currentBet,
+            // The pot after calling: the middle plus the chips it takes to
+            // call, which is what a fraction of the pot is measured against.
+            pot: state.pot + state.callAmount,
             min: state.minBet,
             max: state.stack + state.bet,
           }}

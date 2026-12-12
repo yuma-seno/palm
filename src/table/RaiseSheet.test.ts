@@ -28,4 +28,15 @@ describe('the raise sheet', () => {
     expect(markup).toContain('>300<')
     expect(markup).toContain('基準 300・ポット比 0.5')
   })
+
+  it('keeps all five marks where the table cannot pay the small ones', () => {
+    // A raised preflop: half of 875 is under the smallest raise, so the sheet
+    // opens on the smallest raise — and every size still has its mark.
+    const markup = sheet({ pot: 875, min: 500, max: 1375 })
+    for (const label of ['1/3', '1/2', '1', '1.5', '2']) {
+      expect(markup).toContain(`>${label}<`)
+    }
+    expect(markup).toContain('>500<')
+    expect(markup).toContain('基準 500・ポット比 0.6')
+  })
 })

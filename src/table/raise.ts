@@ -11,12 +11,13 @@
  * few pixels from an all-in once the pot grew.
  *
  * A fraction is read against the pot a caller is looking at — the middle of the
- * table plus the bet to match (`RaiseTrack.pot`) — and picks a total for the
- * round, which is what a `bet` carries on the wire. The two ends belong to the
- * engine: the smallest legal raise on the left, the whole stack on the right. A
- * fraction that lands outside them is clamped to them here and never judged
- * here, so the amount the sheet sends is one the engine accepts or refuses on
- * its own terms.
+ * table plus the chips it costs to call (`RaiseTrack.pot`) — and picks a total
+ * for the round, which is what a `bet` carries on the wire. The two ends belong
+ * to the engine and are the two answers a fraction cannot give: the smallest
+ * legal raise at the left, the whole stack at the right. A fraction the table
+ * cannot pay asks for the end it falls outside of rather than for an amount the
+ * engine would refuse, and the thumb parks on that end with it. Nothing here
+ * judges legality; that stays the engine's alone.
  */
 
 /** The sizes the track labels, left to right, and the fraction of the pot each asks for. */
@@ -40,7 +41,7 @@ const clamp = (value: number, low: number, high: number) =>
 
 /** What the track is drawn against: the pot it counts, and the chips at either end. */
 export interface RaiseTrack {
-  /** The pot the fractions are read against: the middle of the table plus the bet to match. */
+  /** The pot the fractions are read against: the middle of the table plus the chips to call. */
   pot: number
   /** The smallest legal total for the round. */
   min: number
@@ -53,17 +54,16 @@ export function stepPosition(fraction: number): number {
   return clamp((fraction / 2) * TWO_POTS_POSITION, 0, TWO_POTS_POSITION)
 }
 
-/** The amount the track asks for at `position`, kept inside what the table pays. */
-export function raiseAmount(position: number, track: RaiseTrack): number {
+/** The chips at either end of the track, and twice the pot, which divides it. */
+function ends(track: RaiseTrack) {
   const max = Math.max(track.max, 1)
   const min = clamp(track.min, Math.min(1, max), max)
-  const low = Math.max(1, Math.min(min, max))
-  const two = Math.max(track.pot, 0) * 2
-  if (two >= max) {
-    // A stack too short for twice the pot: the whole track is the range
-    // between the smallest raise and the stack itself.
-    return clamp(Math.round(low + position * (max - low)), low, max)
-  }
+  return { low: Math.max(1, Math.min(min, max)), max, two: Math.max(track.pot, 0) * 2 }
+}
+
+/** The amount the track asks for at `position`, kept inside what the table pays. */
+export function raiseAmount(position: number, track: RaiseTrack): number {
+  const { low, max, two } = ends(track)
   if (position <= TWO_POTS_POSITION) {
     return clamp(Math.round((position / TWO_POTS_POSITION) * two), low, max)
   }
@@ -74,20 +74,19 @@ export function raiseAmount(position: number, track: RaiseTrack): number {
 /**
  * The reverse: where an amount sits along the track. The thumb is drawn from
  * this, so an amount set by a stepper and one set by a finger land in the same
- * place.
+ * place, and an amount at an end of what the table pays lands on that end, where
+ * the smallest raise and the all-in are drawn.
  */
 export function raisePosition(amount: number, track: RaiseTrack): number {
-  const max = Math.max(track.max, 1)
-  const min = clamp(track.min, Math.min(1, max), max)
-  const two = Math.max(track.pot, 0) * 2
-  if (two >= max) return clamp((amount - min) / Math.max(max - min, 1), 0, 1)
-  if (amount <= two) {
-    return clamp((amount / Math.max(two, 1)) * TWO_POTS_POSITION, 0, TWO_POTS_POSITION)
-  }
-  return TWO_POTS_POSITION + ((amount - two) / Math.max(max - two, 1)) * (1 - TWO_POTS_POSITION)
+  const { low, max, two } = ends(track)
+  if (amount <= low) return 0
+  if (amount >= max) return 1
+  if (amount <= two) return (amount / two) * TWO_POTS_POSITION
+  return TWO_POTS_POSITION + ((amount - two) / (max - two)) * (1 - TWO_POTS_POSITION)
 }
 
 /** The reference: half the pot, where the thumb starts, kept inside what the table pays. */
 export function raiseReference(track: RaiseTrack): number {
-  return clamp(Math.round(track.pot / 2), Math.min(track.min, track.max), track.max)
+  const { low, max } = ends(track)
+  return clamp(Math.round(track.pot / 2), low, max)
 }
