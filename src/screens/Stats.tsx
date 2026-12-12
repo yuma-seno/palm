@@ -110,6 +110,26 @@ const STREETS = [
 /** A face on the black, the ground of one group. */
 const FACE: CSSProperties = { background: 'var(--bg-800)' }
 
+/**
+ * Where the three cards sit on the 844 the design was drawn at, and the heights
+ * it draws them at. The row of rings starts 96 under the top, every pair of
+ * cards keeps the same 16, and 96 + 144 + 16 + 344 + 16 + 156 leaves the
+ * design's own 72 under the fold card — which is the whole screen, neither more
+ * nor less. The heights stay px: only where a card sits depends on the screen.
+ */
+const CARD_TOP = 96
+const CARD_GAP = 16
+const FOOT = 72
+const ROWS_H = 344
+const FOLDS_H = 156
+
+/**
+ * The line under the title: the 44-high box the word is drawn in ends at 84, and
+ * the column is clipped here so that a card travelling up on a short screen does
+ * not pass through the word, which has no ground of its own to pass behind.
+ */
+const HEADER_BOTTOM = 84
+
 const INFO: CSSProperties = {
   display: 'flex',
   alignItems: 'center',
@@ -247,192 +267,209 @@ export function Stats({
 
   return (
     <div className="screen">
-      <Title onBack={onBack} hands={stats.hands} />
-
-      {/* Three cards, one number each: the ring sits 56 below the card's top,
-          and the name and the count under it are read as the caption. */}
+      {/* The three cards laid in flow in one column, the shape both home screens
+          took (src/ui/HomeColumn.tsx). Each card used to keep an absolute y — a
+          share of a screen 844 tall — while its height stayed px, so on anything
+          shorter the cards moved up and the fold card landed on the six rows:
+          below about 806 the two overlapped, and at 667 the last row was under
+          it. In flow a card follows the card above it, so the screen's height
+          decides only whether the column scrolls — and at 844 the cards land on
+          the design's own y, 96, 256 and 616, with nothing to scroll. */}
       <div
         style={{
           position: 'absolute',
-          left: x(24),
-          right: x(24),
-          top: y(96),
+          inset: 0,
           display: 'flex',
-          justifyContent: 'space-between',
+          flexDirection: 'column',
+          gap: CARD_GAP,
+          overflowY: 'auto',
+          clipPath: `inset(${HEADER_BOTTOM}px 0 0 0)`,
+          paddingTop: CARD_TOP,
+          // The design's 72 under the fold card is also what keeps the last card
+          // clear of the home indicator once the column scrolls.
+          paddingBottom: FOOT,
+          // Both cards are inset 24 by the design, and the rings' row with them.
+          paddingLeft: x(24),
+          paddingRight: x(24),
         }}
       >
-        {RINGED.map((ring) => {
-          const ratio = stats[ring.key]
-          return (
-            <div
-              key={ring.key}
-              style={{
-                position: 'relative',
-                width: 106,
-                height: 144,
-                borderRadius: 22,
-                ...FACE,
-              }}
-            >
-              <div style={{ position: 'absolute', left: 17, top: 20, width: RING, height: RING }}>
-                <Ring value={rate(ratio)} />
-                <div
-                  className="num"
-                  style={{
-                    position: 'absolute',
-                    inset: 0,
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    fontSize: 18,
-                    fontWeight: 600,
-                    pointerEvents: 'none',
-                  }}
-                >
-                  {percent(ratio)}
-                </div>
-              </div>
-              <div
-                style={{
-                  position: 'absolute',
-                  left: 14,
-                  top: 95,
-                  height: 20,
-                  display: 'flex',
-                  alignItems: 'center',
-                  whiteSpace: 'nowrap',
-                  fontSize: 12,
-                  lineHeight: 1,
-                  fontWeight: 500,
-                }}
-              >
-                {ring.name}
-                <InfoButton onPress={() => setOpen(ring.name)} label={ring.name} />
-              </div>
-              <div
-                style={{
-                  position: 'absolute',
-                  left: 14,
-                  top: 121,
-                  whiteSpace: 'nowrap',
-                  fontSize: 10,
-                  lineHeight: 1,
-                  color: 'var(--fg-50)',
-                }}
-              >
-                {ring.key === 'won'
-                  ? `${ratio.numerator} 勝`
-                  : `${ratio.numerator} / ${ratio.denominator}`}
-              </div>
-            </div>
-          )
-        })}
-      </div>
-
-      {/* The six lines, one card, a row every 56: the name and the number on
-          the row above the bar they belong to. */}
-      <div
-        style={{
-          position: 'absolute',
-          left: x(24),
-          right: x(24),
-          top: y(256),
-          height: 344,
-          borderRadius: 24,
-          ...FACE,
-        }}
-      >
-        {ROWED.map((row, index) => {
-          const ratio = stats[row.key]
-          return (
-            <div key={row.key} style={{ position: 'absolute', left: 20, right: 20, top: 2 + index * 56 }}>
-              <div
-                style={{
-                  height: 44,
-                  display: 'flex',
-                  alignItems: 'center',
-                  fontSize: 13,
-                  lineHeight: 1,
-                  fontWeight: 500,
-                }}
-              >
-                {row.name}
-                <InfoButton onPress={() => setOpen(row.name)} label={row.name} />
-                <span className="num" style={{ marginLeft: 'auto', fontSize: 15, fontWeight: 600 }}>
-                  {percent(ratio)}
-                </span>
-              </div>
-              <RateBar value={rate(ratio)} band={BAND[row.key]} height={4} style={{ left: 0, right: 0, top: 38 }} />
-            </div>
-          )
-        })}
-      </div>
-
-      {/* The three folds, on their own card: one scale for the three streets, so
-          the bars share a floor and the numbers above them say where each fell. */}
-      <div
-        style={{
-          position: 'absolute',
-          left: x(24),
-          right: x(24),
-          top: y(616),
-          height: 156,
-          borderRadius: 24,
-          ...FACE,
-        }}
-      >
-        <div
-          style={{
-            position: 'absolute',
-            left: 20,
-            top: 5,
-            height: 44,
-            display: 'flex',
-            alignItems: 'center',
-            fontSize: 13,
-            lineHeight: 1,
-            fontWeight: 500,
-            color: 'var(--muted)',
-          }}
-        >
-          ストリート別フォールド
-          <InfoButton onPress={() => setOpen('ストリート別フォールド')} label="ストリート別フォールド" />
-        </div>
-        <div
-          style={{
-            position: 'absolute',
-            left: 36,
-            right: 36,
-            top: 0,
-            bottom: 17,
-            display: 'flex',
-            alignItems: 'flex-end',
-            justifyContent: 'space-between',
-          }}
-        >
-          {STREETS.map((street) => {
-            const ratio = stats.folds[street.key]
-            // The column is the scale, so a rate past 15% fills it and stops
-            // rather than climbing into the row above. The number beside it
-            // still says which side of the scale it fell on.
-            const height = Math.min(1, (rate(ratio) ?? 0) / 0.14) * 46
+        {/* Three cards, one number each: the ring sits 56 below the card's top,
+            and the name and the count under it are read as the caption. */}
+        <div style={{ display: 'flex', justifyContent: 'space-between', flexShrink: 0 }}>
+          {RINGED.map((ring) => {
+            const ratio = stats[ring.key]
             return (
               <div
-                key={street.key}
-                style={{ width: 64, display: 'flex', flexDirection: 'column', alignItems: 'center' }}
+                key={ring.key}
+                style={{
+                  position: 'relative',
+                  width: 106,
+                  height: 144,
+                  borderRadius: 22,
+                  ...FACE,
+                }}
               >
-                <div style={{ fontSize: 12, lineHeight: 1, fontWeight: 600, marginBottom: 8 }}>
-                  {percent(ratio)}
+                <div style={{ position: 'absolute', left: 17, top: 20, width: RING, height: RING }}>
+                  <Ring value={rate(ratio)} />
+                  <div
+                    className="num"
+                    style={{
+                      position: 'absolute',
+                      inset: 0,
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      fontSize: 18,
+                      fontWeight: 600,
+                      pointerEvents: 'none',
+                    }}
+                  >
+                    {percent(ratio)}
+                  </div>
                 </div>
-                <div style={{ width: 64, height, borderRadius: 4, background: 'var(--fg)', opacity: 0.72 }} />
-                <div style={{ fontSize: 11, lineHeight: 1, fontWeight: 500, color: 'var(--fg-50)', marginTop: 14 }}>
-                  {street.name}
+                <div
+                  style={{
+                    position: 'absolute',
+                    left: 14,
+                    top: 95,
+                    height: 20,
+                    display: 'flex',
+                    alignItems: 'center',
+                    whiteSpace: 'nowrap',
+                    fontSize: 12,
+                    lineHeight: 1,
+                    fontWeight: 500,
+                  }}
+                >
+                  {ring.name}
+                  <InfoButton onPress={() => setOpen(ring.name)} label={ring.name} />
+                </div>
+                <div
+                  style={{
+                    position: 'absolute',
+                    left: 14,
+                    top: 121,
+                    whiteSpace: 'nowrap',
+                    fontSize: 10,
+                    lineHeight: 1,
+                    color: 'var(--fg-50)',
+                  }}
+                >
+                  {ring.key === 'won'
+                    ? `${ratio.numerator} 勝`
+                    : `${ratio.numerator} / ${ratio.denominator}`}
                 </div>
               </div>
             )
           })}
         </div>
+
+        {/* The six lines, one card, a row every 56: the name and the number on
+            the row above the bar they belong to. */}
+        <div
+          style={{
+            position: 'relative',
+            height: ROWS_H,
+            borderRadius: 24,
+            flexShrink: 0,
+            ...FACE,
+          }}
+        >
+          {ROWED.map((row, index) => {
+            const ratio = stats[row.key]
+            return (
+              <div key={row.key} style={{ position: 'absolute', left: 20, right: 20, top: 2 + index * 56 }}>
+                <div
+                  style={{
+                    height: 44,
+                    display: 'flex',
+                    alignItems: 'center',
+                    fontSize: 13,
+                    lineHeight: 1,
+                    fontWeight: 500,
+                  }}
+                >
+                  {row.name}
+                  <InfoButton onPress={() => setOpen(row.name)} label={row.name} />
+                  <span className="num" style={{ marginLeft: 'auto', fontSize: 15, fontWeight: 600 }}>
+                    {percent(ratio)}
+                  </span>
+                </div>
+                <RateBar value={rate(ratio)} band={BAND[row.key]} height={4} style={{ left: 0, right: 0, top: 38 }} />
+              </div>
+            )
+          })}
+        </div>
+
+        {/* The three folds, on their own card: one scale for the three streets, so
+            the bars share a floor and the numbers above them say where each fell. */}
+        <div
+          style={{
+            position: 'relative',
+            height: FOLDS_H,
+            borderRadius: 24,
+            flexShrink: 0,
+            ...FACE,
+          }}
+        >
+          <div
+            style={{
+              position: 'absolute',
+              left: 20,
+              top: 5,
+              height: 44,
+              display: 'flex',
+              alignItems: 'center',
+              fontSize: 13,
+              lineHeight: 1,
+              fontWeight: 500,
+              color: 'var(--muted)',
+            }}
+          >
+            ストリート別フォールド
+            <InfoButton onPress={() => setOpen('ストリート別フォールド')} label="ストリート別フォールド" />
+          </div>
+          <div
+            style={{
+              position: 'absolute',
+              left: 36,
+              right: 36,
+              top: 0,
+              bottom: 17,
+              display: 'flex',
+              alignItems: 'flex-end',
+              justifyContent: 'space-between',
+            }}
+          >
+            {STREETS.map((street) => {
+              const ratio = stats.folds[street.key]
+              // The column is the scale, so a rate past 15% fills it and stops
+              // rather than climbing into the row above. The number beside it
+              // still says which side of the scale it fell on.
+              const height = Math.min(1, (rate(ratio) ?? 0) / 0.14) * 46
+              return (
+                <div
+                  key={street.key}
+                  style={{ width: 64, display: 'flex', flexDirection: 'column', alignItems: 'center' }}
+                >
+                  <div style={{ fontSize: 12, lineHeight: 1, fontWeight: 600, marginBottom: 8 }}>
+                    {percent(ratio)}
+                  </div>
+                  <div style={{ width: 64, height, borderRadius: 4, background: 'var(--fg)', opacity: 0.72 }} />
+                  <div style={{ fontSize: 11, lineHeight: 1, fontWeight: 500, color: 'var(--fg-50)', marginTop: 14 }}>
+                    {street.name}
+                  </div>
+                </div>
+              )
+            })}
+          </div>
+        </div>
       </div>
+
+      {/* Drawn after the column, so the word and the count stay above it on a
+          screen short enough to scroll: the title is the way back, and it is the
+          one thing here that must not move. */}
+      <Title onBack={onBack} hands={stats.hands} />
 
       {sheet !== undefined && sheet !== null && open !== null && (
         <InfoSheet
