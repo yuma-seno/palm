@@ -1,7 +1,7 @@
 import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it } from 'vitest'
-import { BOARD_X, CARD_GAP, CARD_W, CARD_Y, Dealer } from './Dealer'
+import { BOARD_X, CARD_GAP, CARD_W, CARD_Y, Dealer, DealerClosed } from './Dealer'
 import { BOARD_W, CARD_RATIO, boardBox } from '../dealerBoard'
 import { FrameContext } from '../ui/Stage'
 import { DESIGN_FRAME, appFrame, frameUnit } from '../ui/frame'
@@ -56,6 +56,46 @@ const render = (dealer: DealerState | null, frame: Frame = DESIGN_FRAME) =>
       }),
     ),
   )
+
+/**
+ * The board of a room that is no longer there: the screen a closed table leaves
+ * (issue #238), in the same frame the board is drawn in.
+ */
+const renderClosed = () =>
+  renderToStaticMarkup(
+    createElement(
+      FrameContext.Provider,
+      { value: DESIGN_FRAME },
+      createElement(DealerClosed, { onHome: noop }),
+    ),
+  )
+
+/**
+ * The wait a board falls back to once a hand has left one player at the table
+ * (issue #238): the room's code and QR, and the room's own count under them, in
+ * the words a phone in a room with no board uses (`SeatWait`).
+ */
+const oneLeft: DealerState = {
+  ...state,
+  phase: 'waiting',
+  community: [],
+  pots: [],
+  pot: 0,
+  canDeal: false,
+  players: [
+    {
+      seat: 0,
+      stack: 900,
+      bet: 0,
+      totalBet: 0,
+      inHand: false,
+      folded: false,
+      allIn: false,
+      result: null,
+      handName: null,
+    },
+  ],
+}
 
 // A screen drawn on the server has no window to read a board out of: the address
 // the QR carries is the one thing it needs.
@@ -179,6 +219,51 @@ describe('the box the board lies in', () => {
   })
 })
 
+describe('the wait a board falls back to', () => {
+  it('is the room’s code, its QR, and how many are sitting', () => {
+    const markup = render(oneLeft)
+    expect(markup).toContain('参加コード')
+    expect(markup).toContain('1人が着席')
+    // What makes a hand dealable, in the seat wait screen's words.
+    expect(markup).toContain('2 人からはじめられます')
+  })
+
+  it('has no hand on it: no pot, no cards, and nothing but 配る to press', () => {
+    const markup = render(oneLeft)
+    expect(markup).not.toContain('ポット')
+    expect(markup.match(/<svg width="140"/g)).toBeNull()
+    // Nothing can be dealt to one player, and the screen says so by leaving its
+    // one button quiet rather than taking it away.
+    expect(markup).toMatch(/disabled[^>]*>[\s\S]*配る/)
+  })
+
+  it('counts the seats it is sent, not a full table', () => {
+    expect(render({ ...oneLeft, players: [] })).toContain('0人が着席')
+    const two = [{ ...oneLeft.players[0] }, { ...oneLeft.players[0], seat: 1 }]
+    expect(render({ ...oneLeft, players: two })).toContain('2人が着席')
+  })
+})
+
+/**
+ * A table that is no longer there is one sentence and one button: the code, the
+ * cards and the pot are all false, so none of them is drawn (issue #238).
+ */
+describe('the board of a closed table', () => {
+  it('says the table is over, in the words a player is given', () => {
+    expect(renderClosed()).toContain('卓がお開きになりました')
+    expect(renderClosed()).toContain('新しい卓はホームから立てられます')
+  })
+
+  it('offers home and nothing else', () => {
+    const markup = renderClosed()
+    expect(markup).toContain('ホームへ')
+    expect(markup).not.toContain('参加コード')
+    expect(markup).not.toContain('7QF2')
+    expect(markup).not.toContain('ポット')
+    expect(markup).not.toContain('解散')
+  })
+})
+
 /**
  * The card the code is drawn on is the code plus a fixed band round it — 150
  * round 参加コード's 122, 56 round the 44 in the hand's corner — in design px of
@@ -246,7 +331,7 @@ describe('the sizes on the dealer’s screen', () => {
     // the card's size, not the screen's; a border is a hairline and stays one; and
     // the box the board is drawn in is the frame's own two sides, which is px in
     // the frame's own measure (`the box the board lies in` above).
-    for (const markup of [render(state), render(null)]) {
+    for (const markup of [render(state), render(oneLeft), render(null), renderClosed()]) {
       expect(markup).not.toMatch(FIXED_PX)
     }
     // The code the room is joined by on the waiting screen, and the pot on the

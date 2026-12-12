@@ -9,7 +9,7 @@ import { SeatWait } from '../screens/SeatWait'
 import { Showdown } from '../screens/Showdown'
 import { Stats } from '../screens/Stats'
 import { Table } from '../screens/Table'
-import { Dealer } from '../screens/Dealer'
+import { Dealer, DealerClosed } from '../screens/Dealer'
 import { RoomCodeSheet } from '../ui/RoomCodeSheet'
 import { Stage } from '../ui/Stage'
 import type { DealerState, TableState } from '../game'
@@ -60,7 +60,10 @@ import type { PlayerStats } from '../../game/stats'
  * by everyone but one seat, which is the wait a settled hand falls back to.
  *
  * `dealer` is the room creator's board — the one screen that is not a phone
- * held upright, so it needs a window wider than it is tall.
+ * held upright, so it needs a window wider than it is tall. `dealer-wait-one`
+ * and `dealer-closed` are its two ways off the table (designs/238): the wait it
+ * falls back to with one player left — the code, the QR, and the room's own
+ * count — and the screen a room closed from outside leaves behind.
  *
  * The state below is the Room's own `ClientState`: a screen added here cannot be
  * given a field the server does not send.
@@ -141,6 +144,22 @@ const board: DealerState = {
     { seat: 3, stack: 1875, bet: 250, totalBet: 750, inHand: true, folded: false, allIn: false, result: null, handName: null },
     { seat: 4, stack: 640, bet: 250, totalBet: 750, inHand: true, folded: false, allIn: false, result: null, handName: null },
     { seat: 5, stack: 2200, bet: 250, totalBet: 400, inHand: true, folded: false, allIn: false, result: null, handName: null },
+  ],
+}
+
+/**
+ * The wait the board falls back to once a hand has left one player at the table
+ * (designs/238): no cards and no pot, because nothing is being played.
+ */
+const oneLeft: DealerState = {
+  ...board,
+  phase: 'waiting',
+  community: [],
+  pots: [],
+  pot: 0,
+  canDeal: false,
+  players: [
+    { seat: 3, stack: 1875, bet: 0, totalBet: 0, inHand: false, folded: false, allIn: false, result: null, handName: null },
   ],
 }
 
@@ -645,7 +664,7 @@ const screens: Record<string, ReactNode> = {
   'dealer-wait': (
     <Dealer
       code="7QF2"
-      state={{ ...board, phase: 'waiting', hand: 0, community: [], canDeal: true, players: [] }}
+      state={{ ...board, phase: 'waiting', hand: 0, community: [], canDeal: false, players: [] }}
       connection="open"
       error={null}
       onDeal={noop}
@@ -653,6 +672,22 @@ const screens: Record<string, ReactNode> = {
       onLeave={noop}
     />
   ),
+  // The board's wait after a hand has left one player at the table
+  // (designs/238): the code and the QR, and the room's own count under them —
+  // what a phone in a room with no board is told on the same screen.
+  'dealer-wait-one': (
+    <Dealer
+      code="7QF2"
+      state={oneLeft}
+      connection="open"
+      error={null}
+      onDeal={noop}
+      onReveal={noop}
+      onLeave={noop}
+    />
+  ),
+  // …and the table closed from outside: designs/238's last frame.
+  'dealer-closed': <DealerClosed onHome={noop} />,
   'dealer-reveal': (
     <Dealer
       code="7QF2"

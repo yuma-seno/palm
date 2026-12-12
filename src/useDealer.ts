@@ -20,6 +20,8 @@ export function useDealer(code: string, token: string | null) {
   const [state, setState] = useState<DealerState | null>(null)
   const [connection, setConnection] = useState<Connection>('connecting')
   const [error, setError] = useState<string | null>(null)
+  /** The table has been closed: the board is gone, and there is nothing to go back to. */
+  const [closed, setClosed] = useState(false)
   const socket = useRef<RoomSocket | null>(null)
 
   useEffect(() => {
@@ -39,7 +41,9 @@ export function useDealer(code: string, token: string | null) {
       onState: () => setError('この卓のディーラーではありません'),
       onError: (errorCode) => setError(errorCode),
       onConnection: setConnection,
-      onClosed: () => setError('この卓はお開きになりました'),
+      // The room is gone rather than this connection: it is the screen that
+      // changes, so this is a state of its own and not a line about the socket.
+      onClosed: () => setClosed(true),
     })
     socket.current = room
     // No seat is asked for: this connection is the board, and the first
@@ -57,5 +61,5 @@ export function useDealer(code: string, token: string | null) {
   /** The dealer's way out: closing the table, since it holds no seat to leave. */
   const close = useCallback(() => socket.current?.dealer('close'), [])
 
-  return { state, connection, error, deal, reveal, close }
+  return { state, connection, error, closed, deal, reveal, close }
 }
