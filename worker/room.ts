@@ -18,6 +18,7 @@ import {
   startsFirstHand,
   vacateSeat,
   viewFor,
+  waitingForPlayers,
   type ActionType,
   type ClientState,
   type DealerState,
@@ -504,10 +505,10 @@ export class Room extends DurableObject<Env> {
    * The dealer's moves: deal a hand, open the street the betting closed, or close
    * the table. The socket's identity is checked against the room's own dealer, so
    * a player who asks is refused and the game is left alone — except for the
-   * deals a seat holds: the first hand of a room that has no dealer
-   * (`startsFirstHand`), and the hand a showdown left standing, which is the
-   * winning seat's (`nextHandSeat`). There is nobody else to start either, and
-   * nothing else of the dealer's is a seat's to make.
+   * moves a seat holds: the deals (`startsFirstHand`, `nextHandSeat`), and the one
+   * close a room with nobody dealing it has, which is a seat's while the room is
+   * only waiting for people (`waitingForPlayers`). There is nobody else to start
+   * the first hand, and nobody else to end a table that has no board.
    *
    * The room deals and opens for itself, so the moves left to ask for by hand are
    * the ones it never makes — the first hand of a room, and the one a showdown
@@ -521,7 +522,12 @@ export class Room extends DurableObject<Env> {
     const starting = action === 'deal' && startsFirstHand(room.game, player)
     const advancing =
       action === 'deal' && player !== null && nextHandSeat(room.game) === player.seat
-    if (!starting && !advancing && !this.isDealer(attachment.playerId)) {
+    // A waiting room has no dealer behind it to ask when it was made dealerless,
+    // and its seats are the only people at it: the disband button on the waiting
+    // screen is theirs. A hand in progress is not that room, and `deal`/`reveal`
+    // are never a seat's, so the permission is closing and nothing else.
+    const closing = action === 'close' && player !== null && waitingForPlayers(room.game)
+    if (!starting && !advancing && !closing && !this.isDealer(attachment.playerId)) {
       return this.fail(socket, 'not_dealer')
     }
     if (typeof action !== 'string' || !DEALER_ACTIONS.includes(action)) {

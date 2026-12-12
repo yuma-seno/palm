@@ -86,11 +86,14 @@ export function useRoom(code: string, token: string | null) {
     [],
   )
 
-  // A seat does not take the dealer's authority away: these two go up the same
+  // A seat does not take the dealer's authority away: these go up the same
   // socket as the table's actions, and the room checks the account, not the
-  // screen the connection came from.
+  // screen the connection came from. `close` is the one a seat may also send,
+  // and only while the room is waiting for people: a waiting screen with no
+  // board on it has nobody else to ask.
   const deal = useCallback(() => socket.current?.dealer('deal'), [])
   const reveal = useCallback(() => socket.current?.dealer('reveal'), [])
+  const close = useCallback(() => socket.current?.dealer('close'), [])
 
   /**
    * Give the seat up on the way out. A socket that closes keeps the seat for a
@@ -108,7 +111,7 @@ export function useRoom(code: string, token: string | null) {
    */
   const move = useCallback((seat: number | null) => socket.current?.move(seat), [])
 
-  return { state, connection, error, closed, join, act, setAway, move, notice, leave, deal, reveal }
+  return { state, connection, error, closed, join, act, setAway, move, notice, leave, deal, reveal, close }
 }
 
 /** The widest table a room may be made with, which the chooser also assumes. */

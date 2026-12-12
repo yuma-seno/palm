@@ -49,10 +49,13 @@ import type { PlayerStats } from '../../game/stats'
  * row of actions, and on the turn with the cards lifted — and 05d is that river
  * in a room with a dealer, which draws no band on a player's phone.
  *
- * 04q is the room-code sheet (designs/144) over the wait screen: a dealerless
- * room has no screen that draws its QR, so the four characters at the top open
- * one. 04r is the same sheet where the platform offers to share it — this browser
- * has no `navigator.share`, so 04q is the one with nothing but コピー.
+ * 04q is the room-code sheet (designs/144) over the wait screen: the sheet is the
+ * bigger QR, the address, and the two ways to pass it on. 04r is the same sheet
+ * where the platform offers to share it — this browser has no `navigator.share`,
+ * so 04q is the one with nothing but コピー. 04 is also where a dealerless room's
+ * code and QR live now (`ui/RoomInvite.tsx`), in the same place the dealer's board
+ * puts them while the seats fill; 04f is that screen after the room has been left
+ * by everyone but one seat, which is the wait a settled hand falls back to.
  *
  * `dealer` is the room creator's board — the one screen that is not a phone
  * held upright, so it needs a window wider than it is tall.
@@ -259,12 +262,25 @@ const screens: Record<string, ReactNode> = {
       onLeave={noop}
     />
   ),
-  '04': <SeatWait state={{ ...idle, phase: 'waiting', post: null, toAct: null }} {...dealerMoves} onLeave={noop} />,
+  '04': (
+    <SeatWait
+      state={{ ...idle, phase: 'waiting', post: null, toAct: null }}
+      {...dealerMoves}
+      onClose={noop}
+      onLeave={noop}
+    />
+  ),
   // 04q is 04 with the code pressed: the QR, the code, the address and the way to
   // pass it on (designs/144). The page has no `navigator.share`, so this is the
   // sheet with コピー on the paper; 04r is the one a phone draws.
   '04q': (
-    <SeatWait state={{ ...idle, phase: 'waiting', post: null, toAct: null }} {...dealerMoves} sheet onLeave={noop} />
+    <SeatWait
+      state={{ ...idle, phase: 'waiting', post: null, toAct: null }}
+      {...dealerMoves}
+      sheet
+      onClose={noop}
+      onLeave={noop}
+    />
   ),
   '04r': <RoomCodeSheet code="7QF2" shareable onClose={noop} />,
   // 04b is the wait for a seat that came back and is waiting for the big blind:
@@ -273,11 +289,35 @@ const screens: Record<string, ReactNode> = {
     <SeatWait
       state={{ ...idle, phase: 'waiting', post: null, toAct: null, waitingForBigBlind: true }}
       {...dealerMoves}
+      onClose={noop}
       onLeave={noop}
     />
   ),
   '04c': (
-    <SeatWait state={{ ...idle, phase: 'waiting', post: null, toAct: null }} {...dealerMoves} armed onLeave={noop} />
+    <SeatWait
+      state={{ ...idle, phase: 'waiting', post: null, toAct: null }}
+      {...dealerMoves}
+      armed
+      onClose={noop}
+      onLeave={noop}
+    />
+  ),
+  // 04f is the screen a room falls back to when the last hand's opponents have
+  // gone: one seat holds the table, nothing is dealt after it, and the code and
+  // QR are the only move left — with the same 解散 the dealer's board offers.
+  '04f': (
+    <SeatWait
+      state={{
+        ...idle,
+        phase: 'waiting',
+        post: null,
+        toAct: null,
+        taken: [false, false, false, true, false, false, false, false, false, false],
+      }}
+      {...dealerMoves}
+      onClose={noop}
+      onLeave={noop}
+    />
   ),
   '04w': (
     <SeatWait
@@ -285,6 +325,7 @@ const screens: Record<string, ReactNode> = {
       {...dealerMoves}
       armed
       warnLostSeat
+      onClose={noop}
       onLeave={noop}
     />
   ),
@@ -300,6 +341,7 @@ const screens: Record<string, ReactNode> = {
         dealer: { canDeal: true, canReveal: false },
       }}
       {...dealerMoves}
+      onClose={noop}
       onLeave={noop}
     />
   ),
@@ -316,6 +358,7 @@ const screens: Record<string, ReactNode> = {
         dealer: { canDeal: true, canReveal: false },
       }}
       {...dealerMoves}
+      onClose={noop}
       onLeave={noop}
     />
   ),

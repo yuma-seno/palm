@@ -18,6 +18,7 @@ import {
   setAway,
   startHand,
   viewFor,
+  waitingForPlayers,
   type ActionType,
   type ErrorCode,
   type Game,
@@ -646,6 +647,59 @@ describe('stepping away', () => {
       ok: false,
       code: 'not_seated',
     })
+  })
+})
+
+describe('waiting for people', () => {
+  it('is the waiting room itself, and never a hand in front of the table', () => {
+    // A room with no hand dealt is the wait, whatever its seats hold.
+    expect(waitingForPlayers(table([0, 1]))).toBe(true)
+    expect(waitingForPlayers(startHand(table([0, 1]), lowRandom))).toBe(false)
+  })
+
+  it('goes back to the wait when the last opponent leaves a settled hand', () => {
+    // Heads-up played out: the result is on the table, and the room waits on it
+    // for the next deal while there are the two a deal needs.
+    const settled = play(startHand(table([0, 1]), lowRandom), 0, { action: 'fold' })
+    expect(settled.phase).toBe('showdown')
+    expect(viewFor(settled, 1).phase).toBe('showdown')
+
+    const left = leaveSeat(settled, 0)
+    // The hand stays settled — the statistics are read from the settle, not from
+    // the screen — and the one seat left is sent the wait: no hand can follow,
+    // and the result screen offers nothing to press.
+    expect(left.phase).toBe('showdown')
+    expect(viewFor(left, 1).phase).toBe('waiting')
+    expect(canDeal(left)).toBe(false)
+  })
+
+  it('waits while a seat of a settled hand is away, and shows the hand again on the way back', () => {
+    const settled = play(startHand(table([0, 1]), lowRandom), 0, { action: 'fold' })
+    const away = stepAway(settled, 0, true)
+    // One seat stepped away is one player to deal to, so the room waits.
+    expect(viewFor(away, 1).phase).toBe('waiting')
+    // Back at the table, the hand the showdown left standing is the screen again:
+    // it is still the result nobody has dealt over.
+    expect(viewFor(stepAway(away, 0, false), 1).phase).toBe('showdown')
+  })
+
+  it('never leaves a hand in progress for the wait', () => {
+    // A seat folds and steps away mid-hand: the two left in it play on, and the
+    // screens go on showing the hand.
+    let game = startHand(table([0, 1, 2]), lowRandom)
+    game = play(game, 0, { action: 'fold' })
+    game = stepAway(game, 0, true)
+    expect(game.phase).toBe('preflop')
+    expect(waitingForPlayers(game)).toBe(false)
+    expect(viewFor(game, 2).phase).toBe('preflop')
+  })
+
+  it('counts the seats a hand could be dealt to, not the seats held', () => {
+    // A settled hand with one of its two seats out of chips: there is one player
+    // to deal to, so the room is waiting for people however many seats are held.
+    const settled = play(startHand(table([0, 1]), lowRandom), 0, { action: 'fold' })
+    playerAt(settled, 1)!.stack = 0
+    expect(waitingForPlayers(settled)).toBe(true)
   })
 })
 

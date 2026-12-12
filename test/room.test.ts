@@ -1167,6 +1167,85 @@ test('the dealer closing the table tells every player and ends the room', async 
   expect(await until(again, (m) => m.type === 'room_closed')).toEqual({ type: 'room_closed' })
 })
 
+test('a waiting room is disbanded from a seat, whoever is dealing it', async () => {
+  const host = await register('Host')
+  const code = await newRoom(host.body.token, { smallBlind: 5, bigBlind: 10, seats: 2 })
+  const dealer = await open<DealerWire>(host.body.token, code, 'dealer')
+  await until(dealer, () => true)
+
+  const table: Client[] = []
+  for (const [seat, player] of [await guest(), await guest()].entries()) {
+    const client = await open(player.token, code)
+    await until(client, (m) => m.type === 'state')
+    client.send({ type: 'join', seat })
+    await until(client, (m) => m.state?.seat === seat)
+    table.push(client)
+  }
+
+  // A connection that holds no seat is not at this table, so ending it is not
+  // its to ask — the button is the waiting screen's, and only a seat sees it.
+  const outsider = await open((await guest()).token, code)
+  await until(outsider, (m) => m.type === 'state')
+  outsider.send({ type: 'dealer', action: 'close' })
+  expect(await until(outsider, (m) => m.type === 'error')).toEqual({
+    type: 'error',
+    code: 'not_dealer',
+  })
+
+  // The room waits for people and the seats are the only people at it: the 解散
+  // on that screen is theirs, and it ends the table for everybody — the board
+  // included, which may have gone to sleep without one.
+  const marks = table.map((client) => client.log.length)
+  const dealerMark = dealer.log.length
+  table[0].send({ type: 'dealer', action: 'close' })
+  for (const [index, client] of table.entries()) {
+    expect(await until(client, (m) => m.type === 'room_closed', marks[index])).toEqual({
+      type: 'room_closed',
+    })
+  }
+  expect(await until(dealer, (m) => m.type === 'room_closed', dealerMark)).toEqual({
+    type: 'room_closed',
+  })
+})
+
+test('a hand in progress is not a waiting room, so a seat cannot close it', async () => {
+  const { dealer, table } = await dealerTable(2)
+  await until(dealer, (m) => m.state?.canDeal === true)
+  dealer.send({ type: 'dealer', action: 'deal' })
+  await until(table[0], (m) => m.state?.phase === 'preflop')
+
+  const mark = table[0].log.length
+  table[0].send({ type: 'dealer', action: 'close' })
+  expect(await until(table[0], (m) => m.type === 'error', mark)).toEqual({
+    type: 'error',
+    code: 'not_dealer',
+  })
+})
+
+test('a room left with one player shows that seat the waiting screen', async () => {
+  const { dealer, table } = await dealerTable(2)
+  await until(dealer, (m) => m.state?.canDeal === true)
+  dealer.send({ type: 'dealer', action: 'deal' })
+  await until(table[0], (m) => m.state?.phase === 'preflop')
+
+  // The big blind goes home mid-hand, which settles it with one seat left. There
+  // is nobody to deal to, so the seat that stayed is sent the wait — the screen
+  // with the code and the QR on it — and not a result nothing can follow.
+  const mark = table[0].log.length
+  table[1].send({ type: 'leave' })
+  const back = await until(table[0], (m) => m.state?.phase === 'waiting', mark)
+  expect(back.state?.nextDeal).toBeNull()
+  expect(back.state?.dealer).toBeNull()
+
+  // And the screen it is sent is the wait, whose 解散 the room takes: this is a
+  // room waiting for people, not the settled hand it fell back from.
+  const closed = table[0].log.length
+  table[0].send({ type: 'dealer', action: 'close' })
+  expect(await until(table[0], (m) => m.type === 'room_closed', closed)).toEqual({
+    type: 'room_closed',
+  })
+})
+
 test('a table one player is left at is not dealt to', async () => {
   const host = await register('Host')
   const code = await newRoom(host.body.token, { smallBlind: 5, bigBlind: 10, seats: 3 })

@@ -5,13 +5,12 @@ import { Qr } from './Qr'
 import { usePrefersReducedMotion } from './usePrefersReducedMotion'
 
 /**
- * 友達を呼ぶ — what the room's four characters open (designs/144).
+ * 友達を呼ぶ — what a room's code opens (designs/144).
  *
- * A room with no dealer screen has nowhere that draws its QR: the dealer's board
- * is the only screen that does, and that room has none. So the code a late friend
- * would type is also the way to hand them the room without reading it out — the
- * code is pressed, and this sheet puts the QR, the address, and the two ways to
- * pass it on under the thumb.
+ * The waiting screen draws the code and the QR itself (`RoomInvite`), and the
+ * chooser still shows the code as type. This is what either of them opens: the
+ * QR at the size a camera across a room reads, the address under it, and the two
+ * ways to pass it on — all of it under the thumb.
  *
  * The order is the order a friend needs it in: the QR largest, because a camera
  * 20cm away in a dark room is the one thing that has to work; the code under it,

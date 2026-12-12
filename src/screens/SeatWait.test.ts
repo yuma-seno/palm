@@ -1,6 +1,6 @@
 import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
-import { describe, expect, it } from 'vitest'
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 import { SeatWait } from './SeatWait'
 import type { TableState } from '../game'
 
@@ -43,15 +43,24 @@ const waiting: TableState = {
   nextDeal: null,
 }
 
-const html = (state: TableState) =>
+const html = (state: TableState, sheet = false) =>
   renderToStaticMarkup(
     createElement(SeatWait, {
       state,
       onMove: () => undefined,
       onDealerMove: () => undefined,
       onLeave: () => undefined,
+      onClose: () => undefined,
+      sheet,
     }),
   )
+
+// The invite card is a room's address, and a markup render has no browser to take
+// the origin from.
+beforeAll(() => {
+  vi.stubGlobal('window', { location: { origin: 'https://palm.test' } })
+})
+afterAll(() => vi.unstubAllGlobals())
 
 function seatTag(markup: string, seat: number): string {
   const at = markup.indexOf(`aria-label="${seat}番"`)
@@ -109,9 +118,36 @@ describe('waiting for the deal', () => {
     )
   })
 
-  it('opens the room’s own QR from the code at the top', () => {
-    // designs/144: a room with no dealer screen has no QR on it anywhere, so the
-    // code a late friend would type is also the way to hand them one.
-    expect(html(waiting)).toContain('aria-label="部屋コード 7QF2 の QR を出す"')
+  it('shows the room’s code and QR to the next person who joins', () => {
+    // designs/144 and the dealer's board while the seats fill: a room with no
+    // board has nowhere else to draw the pair, so the wait does — the code to
+    // read out, and the plate a camera takes at arm's length.
+    const markup = html(waiting)
+    expect(markup).toContain('aria-label="部屋コード 7QF2 の QR を出す"')
+    expect(markup).toContain('参加コード')
+    expect(markup).toContain('7QF2')
+    expect(markup).toContain('QR か、4文字のコードで参加')
+    expect(markup).toContain('width:112px;height:112px')
+  })
+
+  it('opens the full sheet from the card, and nothing until it is pressed', () => {
+    // The sheet is the bigger QR, the address, and the two ways to pass it on.
+    expect(html(waiting)).not.toContain('友達を呼ぶ')
+    expect(html(waiting, true)).toContain('友達を呼ぶ')
+  })
+
+  it('says how many are seated, as the room sends it on every change', () => {
+    expect(html(waiting)).toContain('1人が着席')
+    expect(html({ ...waiting, taken: [true, true, true, ...waiting.taken.slice(3)] })).toContain(
+      '3人が着席',
+    )
+  })
+
+  it('offers to disband the room beside the way out of the seat', () => {
+    // A room with no dealer screen has no other place to end the table from, and
+    // the room takes the ask from a seat while it is waiting for people.
+    const markup = html(waiting)
+    expect(markup).toContain('解散')
+    expect(markup).toContain('退出する')
   })
 })
