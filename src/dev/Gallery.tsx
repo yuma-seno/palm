@@ -40,7 +40,8 @@ import type { PlayerStats } from '../../game/stats'
  *
  * 04d, 05r and 09e are the dealer's own phone: the same screens with the room's
  * account in the seat, which is the one case the deal and the reveal are shown
- * in at all.
+ * in a room that has a dealer. 04e is the other case: a room with no dealer, and
+ * the first hand — the one the room never deals itself — on a seat's screen.
  *
  * 02 and 02b are making a room (designs/142 §4): the two ways a table is run,
  * once with the phone-only room chosen and once with the dealer's screen. 05b and
@@ -283,6 +284,22 @@ const screens: Record<string, ReactNode> = {
   // 04d is 04 on the dealer's own phone: the seat holds the room's account, so
   // the deal is offered here rather than waited for.
   '04d': (
+    <SeatWait
+      state={{
+        ...idle,
+        phase: 'waiting',
+        post: null,
+        toAct: null,
+        dealer: { canDeal: true, canReveal: false },
+      }}
+      {...dealerMoves}
+      onLeave={noop}
+    />
+  ),
+  // 04e is 04 in a room with no dealer, once two seats hold someone: the first
+  // hand is that table's own to start, so the pill 04d carries is here too — on
+  // a phone that has no dealer behind it.
+  '04e': (
     <SeatWait
       state={{
         ...idle,

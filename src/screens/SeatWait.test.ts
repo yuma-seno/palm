@@ -8,7 +8,7 @@ import type { TableState } from '../game'
  * 04 — the seat that is waiting for the first hand (designs/111, palm-wait, and
  * designs/134 for the seat that changed): the ring is now the way to another
  * seat, and a seat that came back waits for the big blind. A dealerless room
- * (designs/142 §4) starts itself instead.
+ * (designs/142 §4) has no dealer to start it, so its first hand is a seat's.
  */
 const waiting: TableState = {
   roomId: '7QF2',
@@ -79,15 +79,22 @@ describe('waiting for the deal', () => {
     expect(html(waiting)).not.toContain('BBが回ると配られます')
   })
 
-  it('says when the room starts itself, and it is not when every seat is filled', () => {
+  it('offers the first deal to a seat, rather than starting the room itself', () => {
     // designs/142 §4: a dealerless room has nobody to wait on, so naming one
-    // would be a promise the room does not keep. The promise it does keep is the
-    // engine's own — two seats with someone in them — and this room has ten, so a
-    // line that waited for all ten would never come true.
-    const markup = html(waiting)
-    expect(markup).toContain('2 人そろうと自動ではじまります')
-    expect(markup).not.toContain('全員そろうと')
-    expect(markup).not.toContain('ディーラーがはじめるのを待っています')
+    // would be a promise the room does not keep. It does not start itself
+    // either — the table's first hand is a seat's — so the offer is the same one
+    // the dealer's phone gets, on a room that has no dealer at all.
+    expect(html(waiting)).not.toContain('配る')
+    expect(html(waiting)).not.toContain('自動で')
+    expect(html(waiting)).toContain('2 人からはじめられます')
+    expect(html(waiting)).not.toContain('ディーラーがはじめるのを待っています')
+
+    // Two seats with someone in them is what makes it dealable — the engine's
+    // own count (`canDeal`), and not every one of the ten this room has.
+    const offered = html({ ...waiting, dealer: { canDeal: true, canReveal: false } })
+    expect(offered).toContain('あなたが配ります')
+    expect(offered).toContain('配る')
+    expect(offered).not.toContain('全員そろうと')
   })
 
   it('still waits for the person who holds the dealer', () => {

@@ -25,7 +25,7 @@ export interface WireState {
   canAway: boolean
   /** The seat this player asked to move to, waiting for the next deal; null when nothing is. */
   moveTo: number | null
-  /** The dealer's moves, for the one seat whose account is the room's dealer. */
+  /** The moves this connection may make by hand: the dealer's, and a seat's first deal. */
   dealer: { canDeal: boolean; canReveal: boolean } | null
   /** Whether the room is run by a dealer: false for the table that deals itself. */
   hasDealer: boolean
