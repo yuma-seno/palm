@@ -1,0 +1,12 @@
+
+> palm-poker@0.0.0 dev
+> vite --port 5199
+
+
+  VITE v8.4.2  ready in 1572 ms
+
+  ➜  Local:   http://localhost:5199/
+  ➜  Network: use --host to expose
+  ➜  Debug:   http://localhost:5199/__debug
+7:23:16 AM [vite] (client) hmr update /src/table/Cards.tsx
+7:23:16 AM [vite] (client) hmr update /src/screens/Stats.tsx
