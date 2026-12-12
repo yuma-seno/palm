@@ -40,10 +40,22 @@ describe('the move sheet', () => {
     expect(words(4).noteAccent).toBe(false)
   })
 
-  it('does not ask again for the seat a move is already waiting for', () => {
-    // There is no way to take a waiting request back yet, so the pill says what
-    // is waiting rather than offering a press that would change nothing.
-    expect(words(4, { pending: 4 })).toMatchObject({ label: '5番へ移動', enabled: false })
-    expect(words(5, { pending: 4 })).toMatchObject({ label: '6番へ移動', enabled: true })
+  it('takes the waiting request back from the seat it is asking for', () => {
+    // Asking for that seat again would change nothing, so the pill there is the
+    // way out of it: the seat under the finger is the one the request named.
+    expect(words(4, { pending: 4 })).toMatchObject({
+      label: '移動をやめる',
+      enabled: true,
+      withdraw: true,
+    })
+  })
+
+  it('asks for any other seat while one is waiting', () => {
+    // A second seat replaces the request rather than waiting beside it.
+    expect(words(5, { pending: 4 })).toMatchObject({
+      label: '6番へ移動',
+      enabled: true,
+      withdraw: false,
+    })
   })
 })

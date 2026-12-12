@@ -1,6 +1,7 @@
 import { DurableObject } from 'cloudflare:workers'
 import {
   act,
+  cancelMove,
   canDeal,
   createGame,
   dealerViewFor,
@@ -393,15 +394,18 @@ export class Room extends DurableObject<Env> {
   }
 
   /**
-   * Ask to sit in another seat. Nothing is dealt or opened here: the rules decide
-   * whether the move is made now — nothing is running, so there is nothing to wait
-   * for — or waits for the next deal, and the answer says which. A request that
-   * waits is the game's own state, so a phone that drops and comes back has not
-   * lost it.
+   * Ask to sit in another seat, or — with no seat — take back the request already
+   * waiting. Nothing is dealt or opened here: the rules decide whether the move is
+   * made now — nothing is running, so there is nothing to wait for — or waits for
+   * the next deal, and the answer says which. A request that waits is the game's
+   * own state, so a phone that drops and comes back has not lost it.
    */
   private async move(room: Stored, socket: WebSocket, target: unknown): Promise<void> {
     const attachment = this.attachmentOf(socket)
     if (attachment.seat === null) return this.fail(socket, 'not_seated')
+    // One message carries both halves of the question, the way `away` does: the
+    // seat asked for, or null for none.
+    if (target === null) return this.takeBack(room, socket, attachment.seat)
     if (typeof target !== 'number') return this.fail(socket, 'seat_out_of_range')
 
     const outcome = requestMove(room.game, attachment.seat, target)
@@ -421,6 +425,21 @@ export class Room extends DurableObject<Env> {
     if (outcome.status === 'applied') {
       this.announce({ type: 'move_applied', from: attachment.seat, to: target })
     }
+    this.broadcast()
+  }
+
+  /**
+   * Take back the move this connection asked for. A chair does not change, so
+   * there is no news for the table to hear: the request is in the snapshot —
+   * every seat is sent its own again, the one that asked included — and the
+   * request being gone is in it too (`moveTo`).
+   */
+  private async takeBack(room: Stored, socket: WebSocket, seat: number): Promise<void> {
+    const outcome = cancelMove(room.game, seat)
+    if (!outcome.ok) return this.fail(socket, outcome.code)
+    room.game = outcome.game
+
+    await this.persist()
     this.broadcast()
   }
 

@@ -30,7 +30,8 @@ export function MoveSheet({
   moveTo: number | null
   /** This seat is the one to act: the note says so before the move is asked for. */
   isTurn: boolean
-  onMove: (seat: number) => void
+  /** Ask for a seat, or `null` to take back the request already waiting. */
+  onMove: (seat: number | null) => void
   onClose: () => void
 }) {
   // Opening on the request that is already waiting says what the next deal will
@@ -102,7 +103,7 @@ export function MoveSheet({
         primary={words.enabled}
         quiet={!words.enabled}
         disabled={!words.enabled}
-        onPress={() => onMove(chosen)}
+        onPress={() => onMove(words.withdraw ? null : chosen)}
         style={{ top: y(660), height: 62, borderRadius: 31, fontSize: 18, letterSpacing: 0 }}
       >
         {words.label}

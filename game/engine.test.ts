@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import {
   act,
+  cancelMove,
   canDeal,
   createGame,
   DEFAULT_BIG_BLIND,
@@ -73,6 +74,13 @@ function moveTo(
   const outcome = requestMove(game, seat, target)
   if (!outcome.ok) throw new Error(`seat ${seat} → ${target}: ${outcome.code}`)
   return { game: outcome.game, status: outcome.status }
+}
+
+/** Take back the seat a player asked for, and hand back the game it leaves. */
+function takeBack(game: Game, seat: number): Game {
+  const outcome = cancelMove(game, seat)
+  if (!outcome.ok) throw new Error(`seat ${seat} take back: ${outcome.code}`)
+  return outcome.game
 }
 
 function reject(
@@ -756,6 +764,40 @@ describe('moving seats', () => {
     expect(playerAt(game, 4)).toBeNull()
     expect(playerAt(game, 0)!.moveTo).toBeNull()
     expect(playerAt(game, 1)!.moveTo).toBeNull()
+  })
+
+  it('takes back a request made during a hand, and the next deal leaves the seat there', () => {
+    let game = moveTo(startHand(table([0, 1, 2]), lowRandom), 0, 4).game
+    game = takeBack(game, 0)
+
+    // The request is the whole of what a cancel undoes: the seat is still the one
+    // the hand is being played in, and nothing about the hand changed.
+    expect(playerAt(game, 0)).toMatchObject({ seat: 0, moveTo: null, inHand: true })
+    expect(viewFor(game, 0).moveTo).toBeNull()
+
+    game = play(game, 0, { action: 'fold' })
+    game = play(game, 1, { action: 'fold' })
+    game = startHand(game, lowRandom)
+    expect(playerAt(game, 0)).toMatchObject({ seat: 0, moveTo: null })
+    expect(playerAt(game, 4)).toBeNull()
+  })
+
+  it('answers a seat with nothing waiting the same way, and refuses one nobody is in', () => {
+    const game = table([0, 1])
+    const nothing = takeBack(game, 0)
+    // Nothing was asked for, which is what a cancel asks for: not an error, so a
+    // screen that pressed twice has nothing to handle.
+    expect(playerAt(nothing, 0)).toMatchObject({ seat: 0, moveTo: null })
+    expect(cancelMove(game, 5)).toEqual({ ok: false, code: 'not_seated' })
+  })
+
+  it('replaces the request when a second seat is asked for', () => {
+    let game = moveTo(startHand(table([0, 1, 2]), lowRandom), 0, 4).game
+    game = moveTo(game, 0, 5).game
+    // One request per player: the seat asked for last is the one the deal reads.
+    expect(playerAt(game, 0)!.moveTo).toBe(5)
+    expect(playerAt(game, 4)).toBeNull()
+    expect(playerAt(game, 5)).toBeNull()
   })
 })
 

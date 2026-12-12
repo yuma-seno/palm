@@ -12,6 +12,11 @@ describe('the seat being moved', () => {
     expect(encode({ type: 'move', seat: 3 })).toBe('{"type":"move","seat":3}')
   })
 
+  it('is taken back by asking for no seat', () => {
+    // The cancel rides on the same message as the request: a seat, or none.
+    expect(encode({ type: 'move', seat: null })).toBe('{"type":"move","seat":null}')
+  })
+
   it('says which seat it wanted when the deal dropped it', () => {
     expect(decode('{"type":"move_cancelled","from":0,"to":6,"code":"seat_taken"}')).toEqual({
       type: 'move_cancelled',

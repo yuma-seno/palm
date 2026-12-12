@@ -16,6 +16,11 @@ export interface MoveWords {
   note: string
   /** That line is 朱 when it is not the plain answer. */
   noteAccent: boolean
+  /**
+   * The pill takes back the request already waiting rather than asking for a
+   * seat — the one press the sheet has on the seat it opened on.
+   */
+  withdraw: boolean
 }
 
 export function moveWords({
@@ -38,14 +43,21 @@ export function moveWords({
 }): MoveWords {
   const staying = chosen === seat
   const occupied = !staying && taken[chosen] === true
-  // The room has no way to take a waiting request back, so asking for the same
-  // seat again would change nothing: the pill says what is waiting and stays
-  // where it is until the request can be withdrawn.
+  // Asking for the seat that is already waiting changes nothing, so the pill
+  // there is the way out of the request instead: the seat under the finger is the
+  // one it would be asking for a second time.
   const asked = !staying && !occupied && chosen === pending
   return {
-    label: staying ? '今の席です' : occupied ? 'その席は埋まっています' : `${chosen + 1}番へ移動`,
-    enabled: !staying && !occupied && !asked,
+    label: staying
+      ? '今の席です'
+      : occupied
+        ? 'その席は埋まっています'
+        : asked
+          ? '移動をやめる'
+          : `${chosen + 1}番へ移動`,
+    enabled: !staying && !occupied,
     note: isTurn ? 'あなたの番です' : occupied ? 'その席は埋まっています' : '次のハンドから',
     noteAccent: isTurn || occupied,
+    withdraw: asked,
   }
 }
