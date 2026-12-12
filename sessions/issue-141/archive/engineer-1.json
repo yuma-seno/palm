@@ -1,0 +1,32 @@
+{
+  "messages": [
+    {
+      "role": "user",
+      "content": "Issue #141: 席の移動 UI と離席ボタンの配置変更（クライアント）\n**Labels:** atomaton/sub-issue, atomaton/launched\n**Sub-issue of:** #134\n\nissue #134 のクライアント側。離席ボタンの配置変更と、席の移動 UI。デザインは確定済みで、原本は business-docs ブランチ `designs/134/` の SVG。PNG も隣にある。\n\n## 前提\n\nこの issue は #140（engine / worker のサーバー実装）に依存する。#140 が定義する移動の受付・保留・適用・取りやめのメッセージを使う。#140 がマージされてから着手すること。\n\n## スコープ（src/ のみ。engine と worker には触れない）\n\n- **席のボタン**: 上段右、「3番」があった位置。右端366、高さ30、角丸15、縁 `rgba(246,244,238,0.18)`、13px/500、右端に幅6のシェブロン。押すと席を選ぶシートが開く。移動待ちは「3番 → 7番」表示（矢印はパスで描く、グリフに頼らない）。席番号は適用されるまで動かさない。\n- **離席ボタン**: バッジ行の右端（右24、上74、高さ36、角丸18、13px/500、幅は文字＋32）。状態4つ: 押せる（ハンドを持っていない）/ 40%（ハンド中）/ 復席（離席中）/ 出さない（覗き中とシート表示中）。\n- **席の印**（`SeatMap`）: r22。今いる=紙の面にインク13px/700、移る先=朱2pxの輪に r30 28% ハロー＋朱13px/700、人がいる=面 `#2A2A2E` に紙11px/600、空席=縁22%に `#9A999E` 11px/500。`#2A2A2E` はパレットに足す。いまの `SeatMap` は `mine` と `chosen` が同じ見た目なので、2状態に分けるのが唯一の見た目の変更。\n- **押せないものは40%**: 現在の `ActionButton` は disabled でも見た目が変わらない（`src/screens/Table.tsx:290`）。40% に落とす。既存のアクションボタン全部に効く。\n- **シート**: `palm-seat-move.svg` のとおり。タイトル y182、リング 308〜546、注記 y636、確定ピル 24/672/342×62、閉じる y786。ピル文言: 空席→「N番へ移動」、今の席で保留なし→「今の席です」（無効）、保留あり→「移動をやめる」。注記は優先度で: 自分の番→朱「あなたの番です」、確定不可→朱「その席は埋まっています」、それ以外→「次のハンドから」。\n- **移動を取りやめたとき**: 「7番は埋まりました」を出す。\n- 寸法は 390×844（`src/ui/design.ts` の `x()`/`y()`）。カード覗き中（peek）は離席ボタンを隠す（フェード120ms、`prefers-reduced-motion` では即時）。着席待ち（04）は空席を押せるようにするだけで移動になり、副文は「BBが回ると配られます」。手番の語に「BB待ち」を足す。\n\n## 検証\n\n- `npm run typecheck` / `npm run build` が通ること。既存テストに壊れがないこと。\n- 対局画面のスクリーンショット（またはテスト用レンダリング）で、ボタンの位置・状態遷移が `designs/134/` の SVG と一致することを PR 本文に示すこと。\n\n## 完了条件（close condition）\n\n`designs/134/` の6枚の SVG に沿った画面が実装され、上の検証を満たす PR がこのブランチにマージされていること。エンジニアがレビュー承認で close。",
+      "atoma_metadata": {
+        "source": "github",
+        "layer": "github-context",
+        "event_type": "issue_opened",
+        "id": "issue-141",
+        "author": "github-actions[bot]",
+        "created_at": "2026-12-12T05:13:49Z"
+      }
+    },
+    {
+      "role": "user",
+      "content": "The people you may call in your closing message: @yuma-seno. @yuma-seno is the one this work belongs to.\n\nA closing message calls at most one thing: one agent, as a line holding nothing but `/name`; or one of those people, as a single `@login`; or nobody, and the machinery tells the person this work belongs to. A mention of one of them is a call — write one only when you are handing the work to them. Two calls, an agent and a person or two of either, are refused: the message is posted with its mentions left as text, nothing in it is started, and the machinery makes the call itself."
+    },
+    {
+      "role": "user",
+      "content": "This run was started by the `atomaton` agent, which is waiting on your result. When you finish, report back to it: end your response with a line holding nothing but `/atomaton`, followed by what you concluded and what it should do next. Do not end with a plain comment and no such line -- the agent that started you would never be told the work is done."
+    }
+  ],
+  "metadata": {
+    "github_context": {
+      "version": 1,
+      "snapshot_hash": "d2856c85064ffab5f66b0075e1c4280fd0ed3ea9736d48bbbed6a208dbb00f51",
+      "event_count": 1,
+      "agent": "engineer"
+    }
+  }
+}
