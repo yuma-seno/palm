@@ -1,24 +1,18 @@
 import { useState } from 'react'
 import { CardBack, CardFace } from '../ui/Card'
-import { y } from '../ui/design'
+import { DESIGN_W, y } from '../ui/design'
 import { usePrefersReducedMotion } from '../ui/usePrefersReducedMotion'
 import type { Card } from '../game'
-import { CARD_STEP, CARD_W, CARDS_W } from './Cards'
 import { DECK_CY, dealStyle, flipStyle, timings } from './motion'
-
-/** The card, and the pair's own measurements, come from the shared row. */
-const W = CARD_W
-const STEP = CARD_STEP
-const TOTAL = CARDS_W
-
-/** How far the hand slides over while a thumb is on it, in px. */
-export const LIFT = 55
+import { handAt } from './peek'
 
 /** How long the pair takes to slide over, in ms. */
 const SLIDE = 160
 
+const rest = handAt(false)
+
 /** Where the middle of the hand sits, in design px from the top. */
-const HAND_CY = 712
+const HAND_CY = rest.top + (rest.card * 1.44) / 2
 
 /** How far a dealt card falls: from the deck on the felt to the hand. */
 const FALL = HAND_CY - DECK_CY
@@ -30,11 +24,14 @@ const FALL = HAND_CY - DECK_CY
  * from the middle of the table, in its own 120ms, one after the other
  * (palm-motion, strip B). Pressing one turns them over — the back folds away
  * over the card's top edge and the face is laid down in its place — and slides
- * the pair to the right, the odds taking the room that opens on the left;
- * lifting the thumb turns them back. That is the whole of the hand's own
- * behaviour: folding is a button now, on the row above, so nothing here can fold
- * a hand by accident (designs/111, rule 5: everything is a press, and the only
- * drag is the raise's amount).
+ * the pair over to the odds card's right edge, which takes the room that opens
+ * on the left; lifting the thumb turns them back. That is the whole of the hand's
+ * own behaviour: folding is a button now, on the row above, so nothing here can
+ * fold a hand by accident (designs/111, rule 5: everything is a press, and the
+ * only drag is the raise's amount).
+ *
+ * The left card is the one on top (rule 18): the rank and the pip are read in the
+ * bottom-right corner, and the card to the right would cover them.
  *
  * The timings are in `motion.ts` beside the rest of the spec, and `timings`
  * hands back zeroes instead when the phone asks for less movement — the cards
@@ -61,6 +58,7 @@ export function Hand({
   const peeking = fixed === true || holding
   const still = usePrefersReducedMotion()
   const m = timings(still)
+  const hand = handAt(peeking)
 
   if (folded) {
     return (
@@ -106,11 +104,11 @@ export function Hand({
         left: '50%',
         // The pair slides over to make room for the odds while the face turns,
         // in the same 160ms, so the screen moves as one thing.
-        marginLeft: -TOTAL / 2 + (peeking ? LIFT : 0),
+        marginLeft: hand.left - DESIGN_W / 2,
         transition: still ? undefined : `margin-left ${SLIDE}ms cubic-bezier(0.2, 0, 0, 1)`,
-        top: y(HAND_CY - (W * 1.44) / 2),
-        width: TOTAL,
-        height: W * 1.44,
+        top: y(hand.top),
+        width: hand.total,
+        height: hand.card * 1.44,
       }}
     >
       {cards.map((card, index) => (
@@ -120,10 +118,12 @@ export function Hand({
           key={index}
           style={{
             position: 'absolute',
-            left: index * STEP,
+            left: index * hand.step,
             top: 0,
-            width: W,
-            height: W * 1.44,
+            width: hand.card,
+            height: hand.card * 1.44,
+            // The first card is the left one, and the left one is on top.
+            zIndex: cards.length - index,
             filter: 'drop-shadow(0 8px 18px rgba(0, 0, 0, 0.55))',
             // The turn is seen from this far, in px: the card stands up as the
             // back goes rather than shrinking flat.
@@ -132,10 +132,10 @@ export function Hand({
           }}
         >
           <div style={flip.back}>
-            <CardBack width={W} dim={dimmed ? 0.45 : 1} />
+            <CardBack width={hand.card} dim={dimmed ? 0.45 : 1} />
           </div>
           <div style={flip.face}>
-            <CardFace rank={card.rank} suit={card.suit} width={W} />
+            <CardFace rank={card.rank} suit={card.suit} width={hand.card} />
           </div>
         </div>
       ))}

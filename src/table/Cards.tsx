@@ -1,12 +1,9 @@
 import { CardFace } from '../ui/Card'
 import type { Card } from '../game'
 
-/** One card's width, how much of it the next covers, and how far along it sits. */
+/** One card's width, and how much of it the next covers. */
 export const CARD_W = 140
 export const CARD_OVERLAP = 33
-export const CARD_STEP = CARD_W - CARD_OVERLAP
-/** The whole pair, edge to edge. */
-export const CARDS_W = CARD_W + CARD_STEP
 
 /**
  * The two cards side by side, face up: the showdown's only picture, and the

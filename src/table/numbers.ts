@@ -29,10 +29,12 @@ export function textWidth(text: string, size: number): number {
 }
 
 /**
- * The height of the band, and where the two numbers sit in it: a label, the
- * numbers under it, and the baseline they share.
+ * The height of the band, and where it starts: the labels' cap top, and the room
+ * the numbers keep under their labels' baseline. Both rows are measured from
+ * their cap (`.cap`), so the label's baseline is the bottom of its box and the
+ * 14 is the design's own distance from the stack's label to the stack.
  */
-export const BAND = { label: 150, baseline: 262 }
+export const BAND = { label: 147, gap: 14 }
 
 /**
  * Which of the tiers the pair fits in, given the room between the margins.
