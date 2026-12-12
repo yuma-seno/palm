@@ -2,7 +2,8 @@ import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it } from 'vitest'
 import { parseCards } from '../../game/testing'
-import { Board, cardWidth } from './Board'
+import { Board, rowOf } from './Board'
+import { DESIGN_W } from './design'
 
 const LIFT = 'translateY(-8px)'
 
@@ -13,10 +14,8 @@ const board = (cards: string, used: number[] = []) =>
       cards: parseCards(cards),
       used,
       width: 62,
-      gap: 8,
-      left: 24,
       top: 'top',
-      unit: (px: number) => `x${px}`,
+      place: (index: number) => `x${24 + index * 70}`,
     }),
   )
 
@@ -41,21 +40,35 @@ describe('the board', () => {
   })
 })
 
-describe('the width a card takes in the row', () => {
-  it('divides the room between the margins five ways, less the air between them', () => {
-    // designs/142 §1: the row is measured, not fixed. A 390 phone leaves 342
-    // between the 24 margins and gives each of the five 62 (342 = 5×62 + 4×8).
-    expect(cardWidth(342, 8)).toBe(62)
+/** The row on a phone `screen` px wide, placed as the table places it: from the margin, in px. */
+const rowOn = (screen: number) => {
+  const margin = (screen * 24) / DESIGN_W
+  const { card, step } = rowOf(screen - margin * 2, 8)
+  const slots = [0, 1, 2, 3, 4].map((index) => margin + index * step)
+  return { card, step, slots, margin }
+}
+
+describe('the row of five on a phone', () => {
+  it('gives a 390 phone the design’s 62 a card, eight apart', () => {
+    // 342 between the 24 margins, which is 5×62 + 4×8.
+    expect(rowOf(342, 8)).toEqual({ card: 62, step: 70 })
   })
 
-  it('gives a narrower phone narrower cards rather than a row that runs off it', () => {
-    // A 360 phone leaves 315.7 between the same two margins. The five fill it
-    // exactly; at a fixed 62 the row would end four px past the right edge.
-    const margin = (360 * 24) / 390
-    const room = 360 - margin * 2
-    const card = cardWidth(room, 8)
+  it('keeps the two margins equal and the air at eight on a 360 phone', () => {
+    const { card, step, slots, margin } = rowOn(360)
     expect(card).toBeCloseTo(56.74, 2)
-    expect(card * 5 + 8 * 4).toBeCloseTo(room, 6)
-    expect(margin + 62 * 5 + 8 * 4).toBeGreaterThan(360)
+    expect(step - card).toBeCloseTo(8, 6)
+    expect(slots.map((at) => +at.toFixed(2))).toEqual([22.15, 86.89, 151.63, 216.37, 281.11])
+    // The last card ends where the right margin begins.
+    expect(slots[4] + card).toBeCloseTo(360 - margin, 6)
+  })
+
+  it('keeps the air at eight on a 428 phone as well', () => {
+    const { card, step, slots, margin } = rowOn(428)
+    expect(card).toBeCloseTo(68.66, 2)
+    expect(step - card).toBeCloseTo(8, 6)
+    expect(slots[4] + card).toBeCloseTo(428 - margin, 6)
+    // Pinned at the design's 62 and placed by a share of the screen, a 428 phone
+    // spaced the five 14.8 apart and left 32.4 on the right against 26.3 left.
   })
 })

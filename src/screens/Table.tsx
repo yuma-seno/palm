@@ -8,7 +8,7 @@ import { AwayButton } from '../table/AwayButton'
 import { MoveSheet } from '../table/MoveSheet'
 import { SeatChip } from '../table/SeatChip'
 import { blindStyle, timings } from '../table/motion'
-import { Board, cardWidth } from '../ui/Board'
+import { Board, rowOf } from '../ui/Board'
 import { LiveEdge } from '../ui/LiveEdge'
 import { Pill } from '../ui/Pill'
 import { x, y } from '../ui/design'
@@ -98,10 +98,12 @@ export function Table({
   const folded = state.actionResult?.action === 'fold'
   // The five cards share the room between the margins rather than each keeping
   // the design's 62: that is what a 390 phone gives them, and a 360 one has 56.7
-  // for each, where a fixed 62 would run the last card off the right edge
-  // (designs/142 §1). The band is watched rather than read once, because the
-  // width the row was drawn at is what it has to fit — a turned phone that kept
-  // the old measure would overflow exactly the way this is here to prevent.
+  // for each (designs/142 §1). Placing them through x() would scale the
+  // positions with the screen while the width stayed px, so the air between two
+  // cards would close to 3px at 360 and the row would leave the right margin
+  // short of the left — which is why the row is placed in px from the measure.
+  // The band is watched rather than read once, because a turned phone would
+  // otherwise keep a width that no longer fits.
   const band = useRef<HTMLDivElement>(null)
   const [room, setRoom] = useState<number | null>(null)
   useLayoutEffect(() => {
@@ -113,7 +115,7 @@ export function Table({
     watcher.observe(element)
     return () => watcher.disconnect()
   }, [])
-  const cardSize = room === null ? BOARD.width : cardWidth(room, BOARD.gap)
+  const row = room === null ? { card: BOARD.width, step: BOARD.width + BOARD.gap } : rowOf(room, BOARD.gap)
   // The blind this seat posted comes forward in the design's 240ms beat, and the
   // ante is not part of it: the number is the bet the room sent (palm-motion).
   const still = usePrefersReducedMotion()
@@ -370,11 +372,9 @@ export function Table({
           </span>
           <Board
             cards={state.community}
-            width={cardSize}
-            gap={BOARD.gap}
-            left={BOARD.left}
+            width={row.card}
             top={y(BOARD.top)}
-            unit={x}
+            place={(index) => `calc(${x(BOARD.left)} + ${index * row.step}px)`}
           />
         </>
       )}

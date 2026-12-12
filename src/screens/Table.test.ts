@@ -318,10 +318,14 @@ describe('the board a dealerless room deals to every phone', () => {
     const markup = html(flop)
     expect(times(markup, slot)).toBe(5)
     expect(times(markup, '1px dashed')).toBe(2)
-    // The row is 62-wide cards eight apart from the 24 margin: the second slot
-    // starts at 94 and the last ends flush with the right margin at 366.
-    expect(markup).toContain('left:calc(100% / 390 * 94)')
-    // Three faces 62 wide and two empty boxes the same size.
+    // The row is placed from the margin in one measure — the 24 margin as the
+    // screen's share of it, then 70 of card and air in px — so that the air is
+    // eight whatever the screen's width (Board.test.ts measures the row at 360
+    // and 428). Before the band is measured it is the design's 62 and 70.
+    expect(markup).toContain('left:calc(calc(100% / 390 * 24) + 70px)')
+    expect(markup).toContain('left:calc(calc(100% / 390 * 24) + 280px)')
+    // Three faces 62 wide and two empty boxes the same size, the last ending
+    // flush with the right margin: 24 + 4×70 + 62 = 366.
     expect(times(markup, '<svg width="62" height="89.28"')).toBe(3)
     expect(times(markup, 'width:62px')).toBe(2)
   })
