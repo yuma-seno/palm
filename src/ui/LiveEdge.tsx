@@ -11,7 +11,9 @@ export function LiveEdge({ on }: { on: boolean }) {
         position: 'absolute',
         left: 0,
         right: 0,
-        top: 'var(--safe-top)',
+        // The screen's box already starts below the notch (`.screen` in
+        // app.css), so the hairline lies on its own top edge.
+        top: 0,
         height: 2,
         pointerEvents: 'none',
       }}

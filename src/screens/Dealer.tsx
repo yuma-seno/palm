@@ -83,7 +83,11 @@ export function Dealer({
         )
 
   return (
-    <div className="screen gesture" style={boardStyle(board)} onPointerDown={enterFullscreenOnce}>
+    <div
+      className="screen glass gesture"
+      style={boardStyle(board)}
+      onPointerDown={enterFullscreenOnce}
+    >
       {waiting ? (
         <>
           <div
