@@ -1,4 +1,4 @@
-import { x, y } from '../ui/design'
+import { u, x, y } from '../ui/design'
 
 /**
  * 〔3番 ⌄〕 — the seat this device holds, made pressable (designs/134,
@@ -29,15 +29,15 @@ export function SeatChip({
         position: 'absolute',
         right: x(24),
         top: y(33),
-        height: 30,
-        padding: '0 12px',
+        height: u(30),
+        padding: `0 ${u(12)}`,
         display: 'inline-flex',
         alignItems: 'center',
-        gap: 6,
-        borderRadius: 15,
+        gap: u(6),
+        borderRadius: u(15),
         background: 'var(--bg-800)',
         border: '1px solid rgba(246, 244, 238, 0.18)',
-        fontSize: 13,
+        fontSize: u(13),
         fontWeight: 500,
         color: 'var(--fg)',
         fontVariantNumeric: 'tabular-nums',

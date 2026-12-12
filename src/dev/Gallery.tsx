@@ -11,6 +11,7 @@ import { Stats } from '../screens/Stats'
 import { Table } from '../screens/Table'
 import { Dealer } from '../screens/Dealer'
 import { RoomCodeSheet } from '../ui/RoomCodeSheet'
+import { Stage } from '../ui/Stage'
 import type { DealerState, TableState } from '../game'
 import type { PlayerStats } from '../../game/stats'
 
@@ -674,5 +675,8 @@ export function Gallery() {
     style.setProperty('--safe-bottom', '34px')
   }, [])
 
-  return screens[wanted] ?? screens['01']
+  // The frame the app draws every screen in (ui/Stage.tsx): the gallery is a
+  // screen on a glass like any other, and a screen outside the frame has no
+  // `--u` for its sizes to be multiples of.
+  return <Stage>{screens[wanted] ?? screens['01']}</Stage>
 }
