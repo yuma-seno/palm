@@ -2574,7 +2574,7 @@
     },
     {
       "role": "user",
-      "content": "Issue #111: デザインの刷新\n**Labels:** atomaton/in-progress\n\n/designer\n全体的にデザインが AI チックでしょぼい。\nもっとモダンで洗練されたデザインにしたいな。\n参考として、offsuitっていうポーカーのアプリがあるんだけど、調べて画像を見れる？",
+      "content": "Issue #111: デザインの刷新\n**Labels:** atomaton/waiting-for-person\n\n/designer\n全体的にデザインが AI チックでしょぼい。\nもっとモダンで洗練されたデザインにしたいな。\n参考として、offsuitっていうポーカーのアプリがあるんだけど、調べて画像を見れる？",
       "atoma_metadata": {
         "author": "yuma-seno",
         "created_at": "2026-12-11T15:09:29Z",
@@ -3532,7 +3532,7 @@
       "content": "@yuma-seno PR #137 は修正済み（`c8a3fd3` push 済み）で、CI 待ちのうえ merge readiness は `governance-change` のみを残しています。パッチを読み込むエントリを実測で確認済み（`web-patched.ts` の 18142 行がパッチ後の条件になっていることを実測）、`fetch` の実呼び出しの確認だけマージ後に残っています。マージするかどうか、および構成の妥当性判断は、起票した #138 と PR の diff でご判断ください。",
       "atoma_metadata": {
         "agent": "atomaton",
-        "github_comment_id": 7647013779
+        "github_comment_id": 7647115119
       },
       "finish_reason": "stop"
     },
@@ -4174,7 +4174,7 @@
     },
     {
       "role": "user",
-      "content": "PR #163: 成績: 短い画面でスクロール可能にする\n**Labels:** atomaton/in-progress\n**Linked Issue:** #111\n\n/reviewer\n\nPart of #111\n# 成績画面を短い画面でスクロール可能にする（#158）\n\n`Stats.tsx` を縦スクロール列に組み替えました。390×844 では現行と同じ見た目・スクロール 0、375×667（iPhone SE 相当）ではフォールドカードまでスクロールして到達でき、カード同士は重なりません。\n\n- 844: `scrollHeight 844 / clientHeight 844`、カードは design 座標どおり（変更前とのピクセル差 0.12%、フォールド見出しの 1/64px 丸めのみ）。\n- 667: `scrollHeight 844 / clientHeight 667`、最大スクロール 177px、末尾に 72px の余白。i のシートは列の外で下端に固定。\n- 再発防止として、比例 y の再導入で落ちるテスト（`src/screens/Stats.test.ts` 3 件）を追加。\n\n実機での確認が残ります: iOS Safari のスクロール感とセーフエリア下端。対局画面の手札が 667px で下端を約 23px 超える件（申し送り 2 件目）はこの PR には含まれていません。\n---\n_Opened by [`atomaton`](https://github.com/yuma-seno/palm/actions/runs/48944700956)_\n",
+      "content": "PR #163: 成績: 短い画面でスクロール可能にする\n**Linked Issue:** #111\n\n/reviewer\n\nPart of #111\n# 成績画面を短い画面でスクロール可能にする（#158）\n\n`Stats.tsx` を縦スクロール列に組み替えました。390×844 では現行と同じ見た目・スクロール 0、375×667（iPhone SE 相当）ではフォールドカードまでスクロールして到達でき、カード同士は重なりません。\n\n- 844: `scrollHeight 844 / clientHeight 844`、カードは design 座標どおり（変更前とのピクセル差 0.12%、フォールド見出しの 1/64px 丸めのみ）。\n- 667: `scrollHeight 844 / clientHeight 667`、最大スクロール 177px、末尾に 72px の余白。i のシートは列の外で下端に固定。\n- 再発防止として、比例 y の再導入で落ちるテスト（`src/screens/Stats.test.ts` 3 件）を追加。\n\n実機での確認が残ります: iOS Safari のスクロール感とセーフエリア下端。対局画面の手札が 667px で下端を約 23px 超える件（申し送り 2 件目）はこの PR には含まれていません。\n---\n_Opened by [`atomaton`](https://github.com/yuma-seno/palm/actions/runs/48944700956)_\n",
       "atoma_metadata": {
         "author": "github-actions[bot]",
         "created_at": "2026-12-12T07:03:07Z",
@@ -4186,7 +4186,7 @@
     },
     {
       "role": "user",
-      "content": "\nAtomaton: the pull request for this issue merged. Decide whether what merged satisfies what this issue asked for. Say which acceptance criteria are met and which are not; conclude the issue when they are met, and carry on with the work when they are not.",
+      "content": "\nAtomaton: the pull request for this issue merged. Decide whether what merged satisfies what this issue asked for. Say which acceptance criteria are met and which are not; conclude the issue when they are met, and carry on with the work when they are not.\n",
       "atoma_metadata": {
         "author": "github-actions[bot]",
         "created_at": "2026-12-12T07:09:34Z",
@@ -4201,7 +4201,7 @@
       "content": "```diff\ndiff --git a/src/screens/Stats.test.ts b/src/screens/Stats.test.ts\nnew file mode 100644\nindex 0000000..c0e25aa\n--- /dev/null\n+++ b/src/screens/Stats.test.ts\n@@ -0,0 +1,101 @@\n+import { createElement } from 'react'\n+import { renderToStaticMarkup } from 'react-dom/server'\n+import { describe, expect, it } from 'vitest'\n+import type { PlayerStats } from '../../game/stats'\n+import { Stats } from './Stats'\n+\n+/** 128 hands with a sample in every rate — the screen the design draws. */\n+const played: PlayerStats = {\n+  hands: 128,\n+  vpip: { numerator: 31, denominator: 128 },\n+  pfr: { numerator: 25, denominator: 128 },\n+  ats: { numerator: 14, denominator: 38 },\n+  threeBet: { numerator: 6, denominator: 84 },\n+  wtsd: { numerator: 22, denominator: 84 },\n+  wsd: { numerator: 12, denominator: 22 },\n+  wwsf: { numerator: 26, denominator: 84 },\n+  folds: {\n+    flop: { numerator: 12, denominator: 84 },\n+    turn: { numerator: 6, denominator: 61 },\n+    river: { numerator: 3, denominator: 44 },\n+  },\n+  aggression: { numerator: 96, denominator: 180 },\n+  won: { numerator: 46, denominator: 128 },\n+}\n+\n+const noop = () => undefined\n+\n+const markup = renderToStaticMarkup(\n+  createElement(Stats, { stats: played, failed: false, onBack: noop, onRetry: noop }),\n+)\n+\n+/**\n+ * Every opening tag that carries an inline style, as React wrote it — whatever\n+ * other attributes come before the style, so a button or a classed div is not\n+ * quietly left out of what these tests look at.\n+ */\n+function styled(markup: string): Record<string, string>[] {\n+  return [...markup.matchAll(/<(\\w+)[^>]*\\sstyle=\"([^\"]*)\"/g)].map((match) => ({\n+    tag: match[1],\n+    ...Object.fromEntries(\n+      match[2]\n+        .split(';')\n+        .filter(Boolean)\n+        .map((declaration) => declaration.split(':') as [string, string]),\n+    ),\n+  }))\n+}\n+\n+const parts = styled(markup)\n+const find = (style: (part: Record<string, string>) => boolean) => parts.find(style)\n+\n+/**\n+ * How palm-stats is drawn: three cards of fixed height in one column, the column\n+ * in flow under the title. Each card used to take its own absolute y, a share of\n+ * a screen 844 tall, while keeping its height — so from about 806 the fold card\n+ * landed on the six rows, and by 667 the last row was under it. A layout engine\n+ * is what measures the result (390x844 and 375x667 are measured in the pull\n+ * request); what is pinned here is the structure that produced it, so a card\n+ * going back to a proportional y fails in this suite rather than only in a\n+ * rendering nobody repeats.\n+ */\n+describe('the column the statistics cards stack in', () => {\n+  it('lays them under the title in flow, and scrolls what does not fit', () => {\n+    const column = find((part) => part['overflow-y'] === 'auto')\n+    expect(column).toMatchObject({\n+      position: 'absolute',\n+      inset: '0',\n+      display: 'flex',\n+      'flex-direction': 'column',\n+      // The design's own air: the first card at 96, 16 between the cards, and\n+      // 72 under the fold card — which at 844 is the whole screen.\n+      'padding-top': '96px',\n+      gap: '16px',\n+      'padding-bottom': '72px',\n+      // The title's box ends at 84, and the column is clipped there so a card\n+      // never travels through the word on a screen short enough to scroll.\n+      'clip-path': 'inset(84px 0 0 0)',\n+    })\n+  })\n+\n+  it('gives each card its own height and lets the column squeeze none of them', () => {\n+    const cards = parts.filter((part) => part['flex-shrink'] === '0')\n+    // The ring row takes the height of the three cards in it; the other two are\n+    // the design's fixed heights.\n+    expect(cards.map((card) => card.height)).toEqual([undefined, '344px', '156px'])\n+    for (const card of cards) {\n+      expect(card.top).toBeUndefined()\n+      expect(card.position).not.toBe('absolute')\n+    }\n+  })\n+\n+  it('places no card at a share of the screen height', () => {\n+    const proportional = parts\n+      .filter((part) => part.top !== undefined && part.top.startsWith('calc(100%'))\n+      .map((part) => part.top)\n+    // Only the word and the hand count beside it, both inside the 84 the column\n+    // is clipped at. The cards' own y — 96, 256 and 616 — is the column's now,\n+    // and that is what keeps them apart on a screen shorter than the design.\n+    expect(proportional).toEqual(['calc(100% / 844 * 40)', 'calc(100% / 844 * 59)'])\n+  })\n+})\ndiff --git a/src/screens/Stats.tsx b/src/screens/Stats.tsx\nindex 235ae1a..44948a7 100644\n--- a/src/screens/Stats.tsx\n+++ b/src/screens/Stats.tsx\n@@ -110,6 +110,26 @@ const STREETS = [\n /** A face on the black, the ground of one group. */\n const FACE: CSSProperties = { background: 'var(--bg-800)' }\n \n+/**\n+ * Where the three cards sit on the 844 the design was drawn at, and the heights\n+ * it draws them at. The row of rings starts 96 under the top, every pair of\n+ * cards keeps the same 16, and 96 + 144 + 16 + 344 + 16 + 156 leaves the\n+ * design's own 72 under the fold card — which is the whole screen, neither more\n+ * nor less. The heights stay px: only where a card sits depends on the screen.\n+ */\n+const CARD_TOP = 96\n+const CARD_GAP = 16\n+const FOOT = 72\n+const ROWS_H = 344\n+const FOLDS_H = 156\n+\n+/**\n+ * The line under the title: the 44-high box the word is drawn in ends at 84, and\n+ * the column is clipped here so that a card travelling up on a short screen does\n+ * not pass through the word, which has no ground of its own to pass behind.\n+ */\n+const HEADER_BOTTOM = 84\n+\n const INFO: CSSProperties = {\n   display: 'flex',\n   alignItems: 'center',\n@@ -247,193 +267,210 @@ export function Stats({\n \n   return (\n     <div className=\"screen\">\n-      <Title onBack={onBack} hands={stats.hands} />\n-\n-      {/* Three cards, one number each: the ring sits 56 below the card's top,\n-          and the name and the count under it are read as the caption. */}\n+      {/* The three cards laid in flow in one column, the shape both home screens\n+          took (src/ui/HomeColumn.tsx). Each card used to keep an absolute y — a\n+          share of a screen 844 tall — while its height stayed px, so on anything\n+          shorter the cards moved up and the fold card landed on the six rows:\n+          below about 806 the two overlapped, and at 667 the last row was under\n+          it. In flow a card follows the card above it, so the screen's height\n+          decides only whether the column scrolls — and at 844 the cards land on\n+          the design's own y, 96, 256 and 616, with nothing to scroll. */}\n       <div\n         style={{\n           position: 'absolute',\n-          left: x(24),\n-          right: x(24),\n-          top: y(96),\n+          inset: 0,\n           display: 'flex',\n-          justifyContent: 'space-between',\n+          flexDirection: 'column',\n+          gap: CARD_GAP,\n+          overflowY: 'auto',\n+          clipPath: `inset(${HEADER_BOTTOM}px 0 0 0)`,\n+          paddingTop: CARD_TOP,\n+          // The design's 72 under the fold card is also what keeps the last card\n+          // clear of the home indicator once the column scrolls.\n+          paddingBottom: FOOT,\n+          // Both cards are inset 24 by the design, and the rings' row with them.\n+          paddingLeft: x(24),\n+          paddingRight: x(24),\n         }}\n       >\n-        {RINGED.map((ring) => {\n-          const ratio = stats[ring.key]\n-          return (\n-            <div\n-              key={ring.key}\n-              style={{\n-                position: 'relative',\n-                width: 106,\n-                height: 144,\n-                borderRadius: 22,\n-                ...FACE,\n-              }}\n-            >\n-              <div style={{ position: 'absolute', left: 17, top: 20, width: RING, height: RING }}>\n-                <Ring value={rate(ratio)} />\n+        {/* Three cards, one number each: the ring sits 56 below the card's top,\n+            and the name and the count under it are read as the caption. */}\n+        <div style={{ display: 'flex', justifyContent: 'space-between', flexShrink: 0 }}>\n+          {RINGED.map((ring) => {\n+            const ratio = stats[ring.key]\n+            return (\n+              <div\n+                key={ring.key}\n+                style={{\n+                  position: 'relative',\n+                  width: 106,\n+                  height: 144,\n+                  borderRadius: 22,\n+                  ...FACE,\n+                }}\n+              >\n+                <div style={{ position: 'absolute', left: 17, top: 20, width: RING, height: RING }}>\n+                  <Ring value={rate(ratio)} />\n+                  <div\n+                    className=\"num\"\n+                    style={{\n+                      position: 'absolute',\n+                      inset: 0,\n+                      display: 'flex',\n+                      alignItems: 'center',\n+                      justifyContent: 'center',\n+                      fontSize: 18,\n+                      fontWeight: 600,\n+                      pointerEvents: 'none',\n+                    }}\n+                  >\n+                    {percent(ratio)}\n+                  </div>\n+                </div>\n                 <div\n-                  className=\"num\"\n                   style={{\n                     position: 'absolute',\n-                    inset: 0,\n+                    left: 14,\n+                    top: 95,\n+                    height: 20,\n                     display: 'flex',\n                     alignItems: 'center',\n-                    justifyContent: 'center',\n-                    fontSize: 18,\n-                    fontWeight: 600,\n-                    pointerEvents: 'none',\n+                    whiteSpace: 'nowrap',\n+                    fontSize: 12,\n+                    lineHeight: 1,\n+                    fontWeight: 500,\n                   }}\n                 >\n-                  {percent(ratio)}\n+                  {ring.name}\n+                  <InfoButton onPress={() => setOpen(ring.name)} label={ring.name} />\n+                </div>\n+                <div\n+                  style={{\n+                    position: 'absolute',\n+                    left: 14,\n+                    top: 121,\n+                    whiteSpace: 'nowrap',\n+                    fontSize: 10,\n+                    lineHeight: 1,\n+                    color: 'var(--fg-50)',\n+                  }}\n+                >\n+                  {ring.key === 'won'\n+                    ? `${ratio.numerator} 勝`\n+                    : `${ratio.numerator} / ${ratio.denominator}`}\n                 </div>\n               </div>\n-              <div\n-                style={{\n-                  position: 'absolute',\n-                  left: 14,\n-                  top: 95,\n-                  height: 20,\n-                  display: 'flex',\n-                  alignItems: 'center',\n-                  whiteSpace: 'nowrap',\n-                  fontSize: 12,\n-                  lineHeight: 1,\n-                  fontWeight: 500,\n-                }}\n-              >\n-                {ring.name}\n-                <InfoButton onPress={() => setOpen(ring.name)} label={ring.name} />\n-              </div>\n-              <div\n-                style={{\n-                  position: 'absolute',\n-                  left: 14,\n-                  top: 121,\n-                  whiteSpace: 'nowrap',\n-                  fontSize: 10,\n-                  lineHeight: 1,\n-                  color: 'var(--fg-50)',\n-                }}\n-              >\n-                {ring.key === 'won'\n-                  ? `${ratio.numerator} 勝`\n-                  : `${ratio.numerator} / ${ratio.denominator}`}\n-              </div>\n-            </div>\n-          )\n-        })}\n-      </div>\n-\n-      {/* The six lines, one card, a row every 56: the name and the number on\n-          the row above the bar they belong to. */}\n-      <div\n-        style={{\n-          position: 'absolute',\n-          left: x(24),\n-          right: x(24),\n-          top: y(256),\n-          height: 344,\n-          borderRadius: 24,\n-          ...FACE,\n-        }}\n-      >\n-        {ROWED.map((row, index) => {\n-          const ratio = stats[row.key]\n-          return (\n-            <div key={row.key} style={{ position: 'absolute', left: 20, right: 20, top: 2 + index * 56 }}>\n-              <div\n-                style={{\n-                  height: 44,\n-                  display: 'flex',\n-                  alignItems: 'center',\n-                  fontSize: 13,\n-                  lineHeight: 1,\n-                  fontWeight: 500,\n-                }}\n-              >\n-                {row.name}\n-                <InfoButton onPress={() => setOpen(row.name)} label={row.name} />\n-                <span className=\"num\" style={{ marginLeft: 'auto', fontSize: 15, fontWeight: 600 }}>\n-                  {percent(ratio)}\n-                </span>\n-              </div>\n-              <RateBar value={rate(ratio)} band={BAND[row.key]} height={4} style={{ left: 0, right: 0, top: 38 }} />\n-            </div>\n-          )\n-        })}\n-      </div>\n+            )\n+          })}\n+        </div>\n \n-      {/* The three folds, on their own card: one scale for the three streets, so\n-          the bars share a floor and the numbers above them say where each fell. */}\n-      <div\n-        style={{\n-          position: 'absolute',\n-          left: x(24),\n-          right: x(24),\n-          top: y(616),\n-          height: 156,\n-          borderRadius: 24,\n-          ...FACE,\n-        }}\n-      >\n+        {/* The six lines, one card, a row every 56: the name and the number on\n+            the row above the bar they belong to. */}\n         <div\n           style={{\n-            position: 'absolute',\n-            left: 20,\n-            top: 5,\n-            height: 44,\n-            display: 'flex',\n-            alignItems: 'center',\n-            fontSize: 13,\n-            lineHeight: 1,\n-            fontWeight: 500,\n-            color: 'var(--muted)',\n+            position: 'relative',\n+            height: ROWS_H,\n+            borderRadius: 24,\n+            flexShrink: 0,\n+            ...FACE,\n           }}\n         >\n-          ストリート別フォールド\n-          <InfoButton onPress={() => setOpen('ストリート別フォールド')} label=\"ストリート別フォールド\" />\n+          {ROWED.map((row, index) => {\n+            const ratio = stats[row.key]\n+            return (\n+              <div key={row.key} style={{ position: 'absolute', left: 20, right: 20, top: 2 + index * 56 }}>\n+                <div\n+                  style={{\n+                    height: 44,\n+                    display: 'flex',\n+                    alignItems: 'center',\n+                    fontSize: 13,\n+                    lineHeight: 1,\n+                    fontWeight: 500,\n+                  }}\n+                >\n+                  {row.name}\n+                  <InfoButton onPress={() => setOpen(row.name)} label={row.name} />\n+                  <span className=\"num\" style={{ marginLeft: 'auto', fontSize: 15, fontWeight: 600 }}>\n+                    {percent(ratio)}\n+                  </span>\n+                </div>\n+                <RateBar value={rate(ratio)} band={BAND[row.key]} height={4} style={{ left: 0, right: 0, top: 38 }} />\n+              </div>\n+            )\n+          })}\n         </div>\n+\n+        {/* The three folds, on their own card: one scale for the three streets, so\n+            the bars share a floor and the numbers above them say where each fell. */}\n         <div\n           style={{\n-            position: 'absolute',\n-            left: 36,\n-            right: 36,\n-            top: 0,\n-            bottom: 17,\n-            display: 'flex',\n-            alignItems: 'flex-end',\n-            justifyContent: 'space-between',\n+            position: 'relative',\n+            height: FOLDS_H,\n+            borderRadius: 24,\n+            flexShrink: 0,\n+            ...FACE,\n           }}\n         >\n-          {STREETS.map((street) => {\n-            const ratio = stats.folds[street.key]\n-            // The column is the scale, so a rate past 15% fills it and stops\n-            // rather than climbing into the row above. The number beside it\n-            // still says which side of the scale it fell on.\n-            const height = Math.min(1, (rate(ratio) ?? 0) / 0.14) * 46\n-            return (\n-              <div\n-                key={street.key}\n-                style={{ width: 64, display: 'flex', flexDirection: 'column', alignItems: 'center' }}\n-              >\n-                <div style={{ fontSize: 12, lineHeight: 1, fontWeight: 600, marginBottom: 8 }}>\n-                  {percent(ratio)}\n-                </div>\n-                <div style={{ width: 64, height, borderRadius: 4, background: 'var(--fg)', opacity: 0.72 }} />\n-                <div style={{ fontSize: 11, lineHeight: 1, fontWeight: 500, color: 'var(--fg-50)', marginTop: 14 }}>\n-                  {street.name}\n+          <div\n+            style={{\n+              position: 'absolute',\n+              left: 20,\n+              top: 5,\n+              height: 44,\n+              display: 'flex',\n+              alignItems: 'center',\n+              fontSize: 13,\n+              lineHeight: 1,\n+              fontWeight: 500,\n+              color: 'var(--muted)',\n+            }}\n+          >\n+            ストリート別フォールド\n+            <InfoButton onPress={() => setOpen('ストリート別フォールド')} label=\"ストリート別フォールド\" />\n+          </div>\n+          <div\n+            style={{\n+              position: 'absolute',\n+              left: 36,\n+              right: 36,\n+              top: 0,\n+              bottom: 17,\n+              display: 'flex',\n+              alignItems: 'flex-end',\n+              justifyContent: 'space-between',\n+            }}\n+          >\n+            {STREETS.map((street) => {\n+              const ratio = stats.folds[street.key]\n+              // The column is the scale, so a rate past 15% fills it and stops\n+              // rather than climbing into the row above. The number beside it\n+              // still says which side of the scale it fell on.\n+              const height = Math.min(1, (rate(ratio) ?? 0) / 0.14) * 46\n+              return (\n+                <div\n+                  key={street.key}\n+                  style={{ width: 64, display: 'flex', flexDirection: 'column', alignItems: 'center' }}\n+                >\n+                  <div style={{ fontSize: 12, lineHeight: 1, fontWeight: 600, marginBottom: 8 }}>\n+                    {percent(ratio)}\n+                  </div>\n+                  <div style={{ width: 64, height, borderRadius: 4, background: 'var(--fg)', opacity: 0.72 }} />\n+                  <div style={{ fontSize: 11, lineHeight: 1, fontWeight: 500, color: 'var(--fg-50)', marginTop: 14 }}>\n+                    {street.name}\n+                  </div>\n                 </div>\n-              </div>\n-            )\n-          })}\n+              )\n+            })}\n+          </div>\n         </div>\n       </div>\n \n+      {/* Drawn after the column, so the word and the count stay above it on a\n+          screen short enough to scroll: the title is the way back, and it is the\n+          one thing here that must not move. */}\n+      <Title onBack={onBack} hands={stats.hands} />\n+\n       {sheet !== undefined && sheet !== null && open !== null && (\n         <InfoSheet\n           name={open}\n```",
       "atoma_metadata": {
         "author": "github",
-        "created_at": "2026-12-12T07:09:55Z",
+        "created_at": "2026-12-12T07:10:32Z",
         "event_type": "pr_diff",
         "id": "pr-163-diff",
         "layer": "github-context",
@@ -4243,14 +4243,87 @@
       "role": "tool",
       "content": "Issue #111 is concluded: your conclusion is on the issue. Nothing else is yours to do here.",
       "tool_call_id": "call_2bd2c17cd1314c0c8c847cb0"
+    },
+    {
+      "role": "user",
+      "content": "/atomaton\n残り2件をお願いします。ショーダウンのカードの重なりは、覗き見と揃えて左のカードを上にしてください。「パスキーとは ›」は、説明のダイアログを作って見せるか、https://safety.google/intl/ja_ALL/safety/authentication/passkey/ へ飛ばすか、どちらかで実装してください。",
+      "atoma_metadata": {
+        "author": "yuma-seno",
+        "created_at": "2026-12-12T07:15:23Z",
+        "event_type": "issue_comment",
+        "id": 7647071452,
+        "layer": "github-context",
+        "source": "github"
+      }
+    },
+    {
+      "role": "user",
+      "content": "The people you may call in your closing message: @yuma-seno. @yuma-seno is the one this work belongs to.\n\nA closing message calls at most one thing: one agent, as a line holding nothing but `/name`; or one of those people, as a single `@login`; or nobody, and the machinery tells the person this work belongs to. A mention of one of them is a call — write one only when you are handing the work to them. Two calls, an agent and a person or two of either, are refused: the message is posted with its mentions left as text, nothing in it is started, and the machinery makes the call itself."
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "call_004ba4ff4ef84017bcbd45d0",
+          "type": "function",
+          "function": {
+            "name": "create_sub_issue",
+            "arguments": "{\"body\":\"**Sub-issue of:** #111\\n\\n# ショーダウンのカードの重なりを覗き見と揃える（左のカードを上）\\n\\n#111 の申し送り 3 件目。ショーダウン画面で使う `src/table/Cards.tsx` の `CardRow` は**右のカードが上**で、左カードの右下のランクとピップの右端が約 8px 隠れます（幅 148・重なり 33、ランクは `x=0.82×幅` で終わる）。対局画面の `Hand`（`src/table/Hand.tsx`）では designs/111 規則 18 どおり**左のカードを上**に直してあり、`zIndex: cards.length - index` の形になっているので、それと同じに揃えてください。\\n\\n## スコープ\\n\\n- `CardRow` の重なりを左が上に直す。下のカードの右下のマークが上のカードに隠れないこと（design の重なり 33px のままで判定できるか、隠れるなら重なりを詰める）。\\n- ショーダウン・ディーラーなど `CardRow` の全利用箇所で見た目を確認（`Showdown.tsx:159` ほか）。\\n- 「カードの数字とマークは右下」という規則 10 自体は変えない。\\n\\n## 検収\\n\\n- dev ギャラリーのショーダウン `?s=09` で、左カードの右下のランクとピップが完全に見えること（headless Chromium で描画して確認）。\\n- `npm run typecheck` / `npm run test` / `npm run build` が通ること。既存テストの期待が重なりの向きに依存している場合は更新。\\n\\n## クローズ条件\\n\\n親ブランチへの PR がマージされ CI が緑であること。ショーダウンでの描画確認を PR 本文に記載すること。\",\"title\":\"ショーダウンのカードの重なりを左が上に（覗き見と揃える）\"}"
+          }
+        }
+      ],
+      "finish_reason": "tool_calls"
+    },
+    {
+      "role": "tool",
+      "content": "{\"number\":168,\"url\":\"https://github.com/yuma-seno/palm/issues/168\",\"parent\":111}",
+      "tool_call_id": "call_004ba4ff4ef84017bcbd45d0"
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "call_d7d113603ab8487d9e9e11df",
+          "type": "function",
+          "function": {
+            "name": "create_sub_issue",
+            "arguments": "{\"body\":\"**Sub-issue of:** #111\\n\\n# パスキー説明シートに「パスキーとは ›」を入れる\\n\\n#111 の申し送り 2 件目。designs/111 `palm-home-passkey.svg` のシートに「パスキーとは ›」の行（y660–716）があるが、押した先が未決のため PR #150 では未実装でした。依頼者の指示: **説明のダイアログ（シート）を作って見せるか、https://safety.google/intl/ja_ALL/safety/authentication/passkey/ へ飛ばすか、どちらかで実装する**。\\n\\n## スコープ\\n\\n- どちらの形にするかは実装側で決めてよい（両方の短所と長所を比べて選ぶ。判断の理由を PR に書くこと）。私の推し: **外部リンク** — パスキーの説明は Google の安全センターの内容のほうが正確で保守が要らず、アプリ内で説明文を持つと文言の管理場所が増える。ただし外部リンクはアプリを離れるので、端末側で開く前に「ブラウザで開きます」の文を 1 行出すかどうかは実装判断。\\n- 外部リンクなら `window.open(url, '_blank', 'noopener,noreferrer')`（SPA のナビゲーションにはしない。外のサイトなので戻ってくる経路はブラウザに任せる）。\\n- 行の見た目は design どおり（シート内・縦のリストの 1 行、紙色の文字、右端に ›）。\\n- 開いた先がどこであるか分かる文言を 1 行添える（「パスキーについて（Google 安全センター）」のような）。\\n\\n## 検収\\n\\n- dev ギャラリー `?s=01` でログイン前の「卓を開く」→ シートに「パスキーとは ›」の行が出ること。\\n- 行を押すと、選んだ形（シートか外部リンク）が動作すること（外部リンクなら `window.open` が呼ばれること。テストは `window.open` のモックで押さえる）。\\n- シートの中で文言とボタンが被らないこと（既存の InfoSheet と同じ、中身の高さで決まる形）。\\n- `npm run typecheck` / `npm run test` / `npm run build` が通ること。\\n\\n## クローズ条件\\n\\n親ブランチへの PR がマージされ CI が緑であること。選んだ形と理由を PR 本文に記載すること。\",\"title\":\"パスキー説明シートに「パスキーとは ›」を入れる\"}"
+          }
+        }
+      ],
+      "finish_reason": "tool_calls"
+    },
+    {
+      "role": "tool",
+      "content": "{\"number\":169,\"url\":\"https://github.com/yuma-seno/palm/issues/169\",\"parent\":111}",
+      "tool_call_id": "call_d7d113603ab8487d9e9e11df"
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "call_cc4cda07d1cc4f6bb6f92157",
+          "type": "function",
+          "function": {
+            "name": "launch_sub_agent",
+            "arguments": "{\"tasks\":[{\"agent\": \"engineer\", \"issue\": 168}, {\"agent\": \"engineer\", \"issue\": 169}]}"
+          }
+        }
+      ],
+      "finish_reason": "tool_calls"
+    },
+    {
+      "role": "tool",
+      "content": "{\"dispatched\":[\"#168→engineer\",\"#169→engineer\"],\"failed\":[],\"complete\":true,\"note\":\"Every sub-agent is running. This session ends here, and resumes when all sub-issues are closed.\"}",
+      "tool_call_id": "call_cc4cda07d1cc4f6bb6f92157"
     }
   ],
   "metadata": {
     "github_context": {
       "agent": "atomaton",
-      "event_count": 83,
+      "event_count": 84,
       "session_number": "111",
-      "snapshot_hash": "c679bdbed1e2d55e3bd4e9afc3a3af663d5ef631e65689bb686a93f39b7c3b6f",
+      "snapshot_hash": "caad554eb14d336324c5dfb18497dda02de368d71cbe4a0ffabd4c2e8c423195",
       "type": "issue",
       "version": 1
     }
@@ -4707,6 +4780,24 @@
         }
       },
       "started": "2026-12-12T07:11:19Z"
+    },
+    {
+      "compactions": 0,
+      "ended": "2026-12-12T07:18:14Z",
+      "ended_because": "completed",
+      "iterations": 3,
+      "loop_recoveries": 0,
+      "messages": 437,
+      "seconds": 62,
+      "server_calls": {
+        "atomaton": {
+          "launch_sub_agent": 1
+        },
+        "github": {
+          "create_sub_issue": 2
+        }
+      },
+      "started": "2026-12-12T07:17:12Z"
     }
   ]
 }
