@@ -8106,6 +8106,69 @@
     "runs": []
   },
   {
+    "path": "sessions/issue-160/engineer.json",
+    "agent": "engineer",
+    "messages": 213,
+    "calls": 113,
+    "failed": 1,
+    "refused": 3,
+    "skills": [
+      "japanese"
+    ],
+    "reported": false,
+    "tools": {
+      "bash": 62,
+      "get_issue": 1,
+      "get_issue_comments": 2,
+      "search_issues": 1,
+      "fetch": 5,
+      "read": 13,
+      "edit": 20,
+      "write": 5,
+      "commit_and_push": 2,
+      "load_skill": 1,
+      "create_pr": 1
+    },
+    "acts": {
+      "other": 59,
+      "edit": 3
+    },
+    "runs": [
+      {
+        "compactions": 1,
+        "ended": "2026-12-12T07:10:26Z",
+        "ended_because": "completed",
+        "iterations": 108,
+        "loop_recoveries": 0,
+        "messages": 213,
+        "seconds": 797,
+        "server_calls": {
+          "files": {
+            "edit": 20,
+            "read": 21,
+            "write": 5
+          },
+          "github": {
+            "commit_and_push": 2,
+            "create_pr": 1,
+            "get_issue": 3,
+            "get_issue_comments": 3
+          },
+          "search": {
+            "search_issues": 1
+          },
+          "shell": {
+            "bash": 71
+          },
+          "web": {
+            "fetch": 6
+          }
+        },
+        "started": "2026-12-12T06:57:09Z"
+      }
+    ]
+  },
+  {
     "path": "sessions/issue-161/engineer.json",
     "agent": "engineer",
     "messages": 163,
