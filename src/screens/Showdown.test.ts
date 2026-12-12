@@ -254,19 +254,18 @@ describe('the wait to the next hand the room deals', () => {
     expect(fill(render(ended))).toBeNull()
   })
 
-  it('gives the band to the button when this seat may deal first', () => {
+  it('draws the bar for the dealer’s own seat on a hand the room deals', () => {
     // A room with a dealer, on a hand a fold settled: the room deals that one
-    // itself in five seconds, and the dealer's own phone may start it before
-    // then. The bar is drawn in the button's band, so the button is what the
-    // screen says — the bar would cross it and count down a second answer.
+    // itself in five seconds, and the dealer's phone is not offered a press that
+    // would start it first. The bar is what the screen says.
     const markup = render({
       ...counting,
       hasDealer: true,
-      dealer: { canDeal: true, canReveal: false },
+      dealer: { canDeal: false, canReveal: false },
     })
-    expect(markup).toContain('次のハンドを配る')
-    expect(markup).toContain('あなたが次のハンドを配ります')
-    expect(fill(markup)).toBeNull()
+    expect(markup).not.toContain('次のハンドを配る')
+    expect(markup).toContain('まもなく次の手')
+    expect(fill(markup)).toBe('100%')
   })
 
   it('draws the bar for a seat with no button to press', () => {
@@ -288,6 +287,18 @@ describe('the hand a showdown leaves standing', () => {
 
   it('offers it to nobody else at the table', () => {
     const markup = render({ ...ended, hasDealer: false })
+    expect(markup).toContain('勝った人が次のハンドを配ります')
+    expect(markup).not.toContain('次のハンドを配る')
+  })
+
+  it('tells the seat holding the room’s dealer that the winner deals', () => {
+    // The dealer's account is a player at the result: the deal belongs to the
+    // winning seat, so the dealer's phone names whose press the table waits on.
+    const markup = render({
+      ...ended,
+      hasDealer: true,
+      dealer: { canDeal: false, canReveal: false },
+    })
     expect(markup).toContain('勝った人が次のハンドを配ります')
     expect(markup).not.toContain('次のハンドを配る')
   })

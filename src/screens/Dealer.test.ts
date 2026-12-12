@@ -96,6 +96,30 @@ describe('the dealer’s board', () => {
 })
 
 /**
+ * The board's move: the street the betting closed is the one the room would
+ * otherwise wait on, and this screen presses it for the table. The hand a
+ * showdown leaves standing is not its move — that deal belongs to the seat that
+ * won the hand, and the result screen is where it is pressed.
+ */
+describe('the move the board offers', () => {
+  it('opens the street the betting closed', () => {
+    expect(render(state)).toContain('場を開く')
+  })
+
+  it('never deals a hand, the one a showdown left standing included', () => {
+    const markup = render({
+      ...state,
+      phase: 'showdown' as const,
+      awaitingReveal: false,
+      canDeal: true,
+      wentToShowdown: true,
+    })
+    expect(markup).not.toContain('次のハンドを配る')
+    expect(markup).not.toContain('場を開く')
+  })
+})
+
+/**
  * The board has 844×390 of design px to itself, and the row of five shares it
  * with the pot above and the move pill below. The cards fill the band between
  * the two, so these are the bounds that band sets: a margin at each end of the
