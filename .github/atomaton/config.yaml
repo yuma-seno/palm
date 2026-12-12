@@ -17,7 +17,14 @@ base_branch: ""
 
 # Run before checks, before deployments, and before an agent starts.
 environment:
-  setup_commands: ["npm ci"]
+  setup_commands:
+    - "npm ci"
+    # Japanese text must render for anything a run looks at -- designer's SVG
+    # rasterising and reviewer's screenshots both draw tofu (□) without a CJK
+    # font, and this image ships none (`fc-list :lang=ja` is empty). Installed
+    # here rather than fetched per-run because fontconfig needs a system dir and
+    # per-run fetches land in /tmp, which does not survive a run. yuma-seno/palm#182.
+    - "sudo apt-get install -y fonts-noto-cjk"
   # Rebuilds of the environment one piece of work may ask for. The refusal goes
   # to the agent, which carries on -- unlike the counters under `chain`.
   max_reloads: 3
