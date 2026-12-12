@@ -1,0 +1,217 @@
+diff --git a/src/screens/Showdown.test.ts b/src/screens/Showdown.test.ts
+index b01d291..bfdc062 100644
+--- a/src/screens/Showdown.test.ts
++++ b/src/screens/Showdown.test.ts
+@@ -96,4 +96,23 @@ describe('the showdown board', () => {
+   it('points at nothing when the pot was won without a hand being read', () => {
+     expect(lifted(render({ ...read, handName: null }))).toBe(0)
+   })
++
++  it('draws the row in the room between its margins, as the table’s band does', () => {
++    // Five slots of one measure, from the band the screen measures, so the two
++    // screens agree whatever the phone: the cards a 390 width gives are 62 and
++    // 70 (Board.test.ts measures the row at 360, 375 and 428 too). Drawn at a
++    // fixed 62 from a position that scaled with the screen, the row left the
++    // right margin short of the left on a 375 phone and the cards overlapped on
++    // a 320 one.
++    const markup = render(read)
++    // The measure: the screen less its two margins, and nothing else.
++    expect(markup).toContain('left:calc(100% / 390 * 24);right:calc(100% / 390 * 24);top:0;height:0')
++    // The row: from the left margin, 70 of card and air in px. The last slot
++    // ends where the right margin begins — 24 + 4×70 + 62 = 366.
++    for (const at of [0, 70, 140, 210, 280]) {
++      expect(markup).toContain(`left:calc(calc(100% / 390 * 24) + ${at}px)`)
++    }
++    expect(markup.match(/<svg width="62"/g)).toHaveLength(5)
++    expect(markup).not.toContain('left:calc(100% / 390 * 304)')
++  })
+ })
+diff --git a/src/screens/Showdown.tsx b/src/screens/Showdown.tsx
+index 059776f..69974c5 100644
+--- a/src/screens/Showdown.tsx
++++ b/src/screens/Showdown.tsx
+@@ -1,7 +1,7 @@
+ import { motion } from 'motion/react'
+ import { usedOnBoard } from '../dealerBoard'
+ import { CardRow } from '../table/Cards'
+-import { Board } from '../ui/Board'
++import { Board, useBoardRow } from '../ui/Board'
+ import { LeaveConfirm } from '../ui/LeaveConfirm'
+ import { LiveEdge } from '../ui/LiveEdge'
+ import { Pill } from '../ui/Pill'
+@@ -10,9 +10,13 @@ import { dealerMove, type DealerAction } from '../dealerMove'
+ import { formatAmount, formatSigned, MIN_PLAYERS, type TableState } from '../game'
+ 
+ /**
+- * The board band (designs/142): five 62px cards, 8 apart, from the 24 margin —
+- * the whole width of the screen between the same margins, and no label, since
+- * there is one board on this screen and nothing to tell it from.
++ * The board band (designs/142): five slots eight apart from the 24 margin — the
++ * whole width of the screen between the same margins, and no label, since there
++ * is one board on this screen and nothing to tell it from.
++ *
++ * The 62 is the width a 390 phone gives a card, which is the frame the design is
++ * drawn in; the band is measured before the row is placed, so it is also what
++ * stands in for that measure until the first paint.
+  */
+ const BOARD = { left: 24, width: 62, gap: 8, top: 306 }
+ 
+@@ -71,6 +75,10 @@ export function Showdown({
+   // showdown it read, so a pot won by folds — a board and no 役 — has nothing on
+   // the board to point at.
+   const used = state.handName === null ? [] : usedOnBoard(state.holeCards, state.community)
++  // The same row the table's band draws, measured from the same width: a 62 card
++  // placed by a share of the screen left the last one past the right margin on a
++  // 375 phone and the cards overlapping on a 320 one.
++  const { band, row } = useBoardRow(BOARD)
+   return (
+     <div className="screen">
+       <LiveEdge on={move !== null} />
+@@ -166,14 +174,20 @@ export function Showdown({
+         スタック {formatAmount(state.stack)}
+       </div>
+ 
++      {/* The room the row has to share: the screen less its two margins. */}
++      <div
++        ref={band}
++        style={{ position: 'absolute', left: x(BOARD.left), right: x(BOARD.left), top: 0, height: 0 }}
++      />
++
+       {/* The board the hand was read on: the same row a player's phone draws on
+           the table, and the cards of it this hand took standing out of it. */}
+       <Board
+         cards={state.community}
+         used={used}
+-        width={BOARD.width}
++        width={row.card}
+         top={y(BOARD.top)}
+-        place={(index) => x(BOARD.left + index * (BOARD.width + BOARD.gap))}
++        place={(index) => `calc(${x(BOARD.left)} + ${index * row.step}px)`}
+       />
+ 
+       <div
+diff --git a/src/screens/Table.tsx b/src/screens/Table.tsx
+index 7dff0c1..a222dbb 100644
+--- a/src/screens/Table.tsx
++++ b/src/screens/Table.tsx
+@@ -1,4 +1,4 @@
+-import { useLayoutEffect, useRef, useState } from 'react'
++import { useState } from 'react'
+ import type { CSSProperties } from 'react'
+ import { Hand } from '../table/Hand'
+ import { Numbers } from '../table/Numbers'
+@@ -8,7 +8,7 @@ import { AwayButton } from '../table/AwayButton'
+ import { MoveSheet } from '../table/MoveSheet'
+ import { SeatChip } from '../table/SeatChip'
+ import { blindStyle, timings } from '../table/motion'
+-import { Board, rowOf } from '../ui/Board'
++import { Board, useBoardRow } from '../ui/Board'
+ import { LiveEdge } from '../ui/LiveEdge'
+ import { Pill } from '../ui/Pill'
+ import { x, y } from '../ui/design'
+@@ -97,25 +97,9 @@ export function Table({
+   const move = dealerMove(state.dealer, state.phase)
+   const folded = state.actionResult?.action === 'fold'
+   // The five cards share the room between the margins rather than each keeping
+-  // the design's 62: that is what a 390 phone gives them, and a 360 one has 56.7
+-  // for each (designs/142 §1). Placing them through x() would scale the
+-  // positions with the screen while the width stayed px, so the air between two
+-  // cards would close to 3px at 360 and the row would leave the right margin
+-  // short of the left — which is why the row is placed in px from the measure.
+-  // The band is watched rather than read once, because a turned phone would
+-  // otherwise keep a width that no longer fits.
+-  const band = useRef<HTMLDivElement>(null)
+-  const [room, setRoom] = useState<number | null>(null)
+-  useLayoutEffect(() => {
+-    const element = band.current
+-    if (element === null) return
+-    const read = () => setRoom(element.getBoundingClientRect().width)
+-    read()
+-    const watcher = new ResizeObserver(read)
+-    watcher.observe(element)
+-    return () => watcher.disconnect()
+-  }, [])
+-  const row = room === null ? { card: BOARD.width, step: BOARD.width + BOARD.gap } : rowOf(room, BOARD.gap)
++  // the design's 62 (designs/142 §1), and the band is watched rather than read
++  // once, so a turned phone does not keep a width that no longer fits.
++  const { band, row } = useBoardRow(BOARD)
+   // The blind this seat posted comes forward in the design's 240ms beat, and the
+   // ante is not part of it: the number is the bet the room sent (palm-motion).
+   const still = usePrefersReducedMotion()
+diff --git a/src/ui/Board.test.ts b/src/ui/Board.test.ts
+index 10c32cb..933cc87 100644
+--- a/src/ui/Board.test.ts
++++ b/src/ui/Board.test.ts
+@@ -63,6 +63,17 @@ describe('the row of five on a phone', () => {
+     expect(slots[4] + card).toBeCloseTo(360 - margin, 6)
+   })
+ 
++  it('keeps the two margins equal and the air at eight on a 375 phone', () => {
++    // The width the showdown drew its board at until it took this measure: a 62
++    // card placed by a share of the screen put the last one 2.4px past the right
++    // margin, and two of them 4.6px into each other at 320.
++    const { card, step, slots, margin } = rowOn(375)
++    expect(card).toBeCloseTo(59.37, 2)
++    expect(step - card).toBeCloseTo(8, 6)
++    expect(slots[4] + card).toBeCloseTo(375 - margin, 6)
++    expect((375 / DESIGN_W) * 304 + 62).toBeGreaterThan(375 - margin)
++  })
++
+   it('keeps the air at eight on a 428 phone as well', () => {
+     const { card, step, slots, margin } = rowOn(428)
+     expect(card).toBeCloseTo(68.66, 2)
+diff --git a/src/ui/Board.tsx b/src/ui/Board.tsx
+index 64dec9c..f4abdce 100644
+--- a/src/ui/Board.tsx
++++ b/src/ui/Board.tsx
+@@ -1,4 +1,5 @@
+-import type { CSSProperties } from 'react'
++import { useLayoutEffect, useRef, useState } from 'react'
++import type { CSSProperties, RefObject } from 'react'
+ import { CARD_RATIO, SLOTS, USED_LIFT } from '../dealerBoard'
+ import type { Card } from '../game'
+ import { CardFace } from './Card'
+@@ -14,6 +15,43 @@ export function rowOf(room: number, gap: number): { card: number; step: number }
+   return { card, step: card + gap }
+ }
+ 
++/**
++ * The row of five in the room its band leaves, and the empty box to hang that
++ * band on: the screen between its two margins, at the top, with no height of its
++ * own.
++ *
++ * The band is watched rather than read once, because a turned phone would
++ * otherwise keep a width that no longer fits. Until the first paint the design's
++ * own width and gap stand in for it.
++ *
++ * The five cards share the room between the margins rather than each keeping
++ * the design's 62: that is what a 390 phone gives them, and a 360 one has 56.7
++ * for each (designs/142 §1). A screen that placed them by a share of the screen
++ * and sized them in px would close the air between two cards to 3px at 360 and
++ * leave the right margin short of the left — which is why the caller places the
++ * row in px from this measure rather than through `x()`.
++ */
++export function useBoardRow(design: { width: number; gap: number }): {
++  band: RefObject<HTMLDivElement | null>
++  row: { card: number; step: number }
++} {
++  const band = useRef<HTMLDivElement>(null)
++  const [room, setRoom] = useState<number | null>(null)
++  useLayoutEffect(() => {
++    const element = band.current
++    if (element === null) return
++    const read = () => setRoom(element.getBoundingClientRect().width)
++    read()
++    const watcher = new ResizeObserver(read)
++    watcher.observe(element)
++    return () => watcher.disconnect()
++  }, [])
++  return {
++    band,
++    row: room === null ? { card: design.width, step: design.width + design.gap } : rowOf(room, design.gap),
++  }
++}
++
+ /**
+  * The board, drawn one way everywhere it appears: five slots from the first
+  * street, so the row never moves as the cards come, and the cards a hand used
