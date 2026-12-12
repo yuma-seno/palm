@@ -64,11 +64,11 @@ const render = (dealer: DealerState | null, frame: Frame = DESIGN_FRAME) =>
  * The board of a room that is no longer there: the screen a closed table leaves
  * (issue #238), in the same frame the board is drawn in.
  */
-const renderClosed = () =>
+const renderClosed = (frame: Frame = DESIGN_FRAME) =>
   renderToStaticMarkup(
     createElement(
       FrameContext.Provider,
-      { value: DESIGN_FRAME },
+      { value: frame },
       createElement(DealerClosed, { onHome: noop }),
     ),
   )
@@ -269,6 +269,23 @@ describe('the board of a closed table', () => {
     expect(markup).not.toContain('7QF2')
     expect(markup).not.toContain('ポット')
     expect(markup).not.toContain('解散')
+  })
+
+  it('draws itself in the board’s measure, not the frame’s', () => {
+    // The screen is the board's box, as the board itself is, so one design px of
+    // it is the board's: 0.67 of a 320 phone's glass where the frame's is 0.82,
+    // and 0.71 of a square window's where the frame's is 1.03. A screen that left
+    // `--u` to `Stage` drew its sentence up to 44% larger than the board it
+    // replaces, and no screenshot at the design's own frame could show it.
+    // The two measures agree only where the frame is taller than the board's own
+    // 844:390 — a 375x900 window is width-limited as the board is — so the
+    // glasses to test are the ones squarer than it.
+    for (const [width, height] of [[320, 568], [500, 800], [600, 600]]) {
+      const frame = appFrame(width, height)
+      const unit = boardUnit(frame)
+      expect(unit, `${width}x${height}`).not.toBeCloseTo(frameUnit(frame))
+      expect(renderClosed(frame), `${width}x${height}`).toContain(`--u:${unit}px`)
+    }
   })
 })
 

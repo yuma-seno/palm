@@ -38,6 +38,20 @@ import type { Connection } from '../room'
 const DW = BOARD_W
 const DH = BOARD_H
 
+/**
+ * The root both screens are drawn on: the board's box, turned as the glass asks,
+ * and the box's own measure as `--u`.
+ *
+ * The board keeps its 844 x 390 whatever the frame is (`boardBox`), so one design
+ * px of the board is not one design px of the frame: on a 320 x 568 phone the
+ * frame's is 0.82 of the glass and the board's is 0.67. Everything on these
+ * screens is a multiple of the board's — the places below, and the words and the
+ * parts that draw themselves in `u()` — so the screen hands the measure down
+ * rather than letting `Stage`'s frame unit decide it.
+ */
+const boardRoot = (board: BoardBox, turned: boolean) =>
+  ({ ...boardStyle(board, turned), '--u': `${board.width / BOARD_W}px` }) as CSSProperties
+
 const bx = (px: number) => `calc(100% / ${DW} * ${px})`
 const by = (px: number) => `calc(100% / ${DH} * ${px})`
 
@@ -100,11 +114,6 @@ export function Dealer({
 }) {
   const frame = useFrame()
   const board = boardBox(frame.width, frame.height)
-  // One design px of the board, which is not one design px of the frame: the
-  // board keeps its 844 x 390 (`boardBox`), so a frame of another shape gives it
-  // felt at two edges and a measure of its own. Every size on this screen is a
-  // multiple of that measure, and the screen says so with `--u`, so the type and
-  // the positions it sits between are the same scale.
   const unit = board.width / BOARD_W
   const waiting = state === null || state.phase === 'waiting'
   const roomId = state?.roomId ?? code
@@ -130,7 +139,7 @@ export function Dealer({
   return (
     <div
       className="screen glass gesture"
-      style={{ ...boardStyle(board, frame.turned), '--u': `${unit}px` } as CSSProperties}
+      style={boardRoot(board, frame.turned)}
     >
       {waiting ? (
         <>
@@ -369,7 +378,7 @@ export function DealerClosed({ onHome }: { onHome: () => void }) {
   const frame = useFrame()
   const board = boardBox(frame.width, frame.height)
   return (
-    <div className="screen glass gesture" style={boardStyle(board, frame.turned)}>
+    <div className="screen glass gesture" style={boardRoot(board, frame.turned)}>
       <div
         style={{
           position: 'absolute',
