@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { parseRoute, path, roomCodeFrom, roomCodeInput } from '../src/routes'
+import { afterCreate, parseRoute, path, roomCodeFrom, roomCodeInput } from '../src/routes'
 
 test('the two tops are two routes', () => {
   expect(parseRoute('/')).toEqual({ name: 'home' })
@@ -56,4 +56,12 @@ test('the code field stops at the longest code after folding', () => {
 
 test('what the field holds is what joining parses', () => {
   expect(roomCodeFrom(roomCodeInput('７ｑｆ２'))).toBe('7QF2')
+})
+
+test('a made room opens on the screen its kind of room has', () => {
+  // The maker's own device is the board in a room with a dealer, and one of the
+  // seats in a room without: a dealerless room has no such screen, so it may
+  // never be opened on one.
+  expect(afterCreate('dealer', '7QF2')).toBe('/r/7QF2/dealer')
+  expect(afterCreate('dealerless', '7QF2')).toBe('/r/7QF2')
 })

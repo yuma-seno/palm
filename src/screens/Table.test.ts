@@ -40,10 +40,11 @@ const dealt: TableState = {
   away: false,
 }
 
-const html = (state: TableState) =>
+const html = (state: TableState, props: { peek?: boolean } = {}) =>
   renderToStaticMarkup(
     createElement(Table, {
       state,
+      ...props,
       onAction: () => undefined,
       onAway: () => undefined,
       onDealerMove: () => undefined,
@@ -174,3 +175,84 @@ describe('the pair of cards', () => {
     expect(html(dealt)).toContain('width:150px')
   })
 })
+
+describe('the board a dealerless room deals to every phone', () => {
+  const flop: TableState = {
+    ...dealt,
+    phase: 'flop',
+    community: [
+      { rank: 12, suit: 's' },
+      { rank: 9, suit: 'h' },
+      { rank: 3, suit: 'h' },
+    ],
+    isTurn: true,
+  }
+  /** One slot of the band, card or dashed: five of these are the row. */
+  const slot = 'calc(100% / 844 * 330)'
+
+  it('takes the five slots before the flop, so the row never moves as the streets come', () => {
+    // designs/142 §2: an empty board is five dashed slots, not nothing — the
+    // cards are dealt into the boxes they will be read in.
+    const markup = html(dealt)
+    expect(times(markup, slot)).toBe(5)
+    expect(times(markup, '1px dashed')).toBe(5)
+    expect(markup).toContain('ボード')
+  })
+
+  it('shows the cards that have been opened, in the design’s band', () => {
+    // Flop: three faces at y330 and the two slots still to come, dashed. The
+    // band is the room between the numbers and the row of actions, and the label
+    // above it is the design's 322 baseline trimmed to its cap (11px).
+    const markup = html(flop)
+    expect(times(markup, slot)).toBe(5)
+    expect(times(markup, '1px dashed')).toBe(2)
+    expect(markup).toContain('calc(100% / 844 * 314)')
+    // The row is 62-wide cards eight apart from the 24 margin: the second slot
+    // starts at 94 and the last ends flush with the right margin at 366.
+    expect(markup).toContain('left:calc(100% / 390 * 94)')
+    // Three faces 62 wide and two empty boxes the same size.
+    expect(times(markup, '<svg width="62" height="89.28"')).toBe(3)
+    expect(times(markup, 'width:62px')).toBe(2)
+  })
+
+  it('draws no band at all in a room with a dealer', () => {
+    // The dealer's screen is the board in that room (designs/142 §1): a second
+    // copy on every player's phone would be the same cards twice.
+    const markup = html({ ...flop, hasDealer: true })
+    expect(times(markup, slot)).toBe(0)
+    expect(markup).not.toContain('ボード')
+  })
+
+  it('stays lit while the cards are lifted, because the odds are counted on it', () => {
+    // designs/142 §3: the veil goes back over the felt and takes the numbers,
+    // the buttons and the badge with it, but the board is what the two cards in
+    // hand are read against. In a screen of absolutely placed parts it is the
+    // document order that decides which of them the veil covers.
+    const markup = html(flop, { peek: true })
+    expect(markup.indexOf('ボード')).toBeGreaterThan(markup.indexOf('class="layer"'))
+  })
+
+  it('takes the way out with it, in the design’s 120ms', () => {
+    const lifted = awayButton(html(flop, { peek: true }))
+    expect(lifted).toContain('opacity:0')
+    expect(lifted).toContain('pointer-events:none')
+    expect(lifted).toContain('transition:opacity 120ms linear')
+
+    const resting = awayButton(html(flop))
+    expect(resting).toContain('opacity:1')
+    expect(resting).toContain('transition:opacity 120ms linear')
+  })
+
+  it('keeps the way out off the band the board takes', () => {
+    // designs/142 draws it under the seat's number at the top right (#141's
+    // placement), which is the strip the board's five cards need.
+    const away = awayButton(html(flop))
+    expect(away).toContain('top:calc(100% / 844 * 74)')
+  })
+})
+
+/** The way-out button's own tag, from where it is written on the screen. */
+function awayButton(markup: string): string {
+  const end = markup.indexOf('離席')
+  return markup.slice(markup.lastIndexOf('<button', end), end)
+}
