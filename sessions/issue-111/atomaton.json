@@ -6,7 +6,7 @@
     },
     {
       "role": "user",
-      "content": "Issue #111: デザインの刷新\n**Labels:** atomaton/in-progress\n\n/designer\n全体的にデザインが AI チックでしょぼい。\nもっとモダンで洗練されたデザインにしたいな。\n参考として、offsuitっていうポーカーのアプリがあるんだけど、調べて画像を見れる？",
+      "content": "Issue #111: デザインの刷新\n**Labels:** atomaton/waiting-for-person\n\n/designer\n全体的にデザインが AI チックでしょぼい。\nもっとモダンで洗練されたデザインにしたいな。\n参考として、offsuitっていうポーカーのアプリがあるんだけど、調べて画像を見れる？",
       "atoma_metadata": {
         "author": "yuma-seno",
         "created_at": "2026-12-11T15:09:29Z",
@@ -3738,7 +3738,7 @@
       ],
       "atoma_metadata": {
         "agent": "atomaton",
-        "github_comment_id": 7644047797
+        "github_comment_id": 7644205345
       },
       "finish_reason": "tool_calls"
     },
@@ -3948,7 +3948,7 @@
     },
     {
       "role": "user",
-      "content": "PR #132: service worker のシェルキャッシュを v2 に上げる\n**Labels:** atomaton/in-progress\n**Linked Issue:** #111\n\n/reviewer\n\nPart of #111\n# service worker のシェルキャッシュを v2 に\n\n#130 の残りの一件。`public/sw.js` は `/manifest.webmanifest` を cache-first で保持しており、キャッシュ名が変わらない限り既存のインストールには新しい description（タグラインを外した文言）が届きません。`palm-shell-v1` → `v2` に上げました。activate 時に旧キャッシュは削除されるので、既存ユーザーは次回起動で新しい manifest を受け取ります。\n\n小さな変更なので atomaton 自身で直しました。手元で test（278 件）と build を通しています。\n\n注意: iOS のホーム画面アイコンは apple-touch-icon を強くキャッシュするため、アイコンや manifest の変更が端末に見えるには PWA の一度の削除・再追加が必要です。これが「ホーム画面のアイコンがずれてる」ように見えていた場合は、再インストールで解消するはずです（アイコン自体は designs/111 の承認版と同一起源であることを #130 の調査で確認済みです）。\n---\n_Opened by [`atomaton`](https://github.com/yuma-seno/palm/actions/runs/48927882025)_\n",
+      "content": "PR #132: service worker のシェルキャッシュを v2 に上げる\n**Linked Issue:** #111\n\n/reviewer\n\nPart of #111\n# service worker のシェルキャッシュを v2 に\n\n#130 の残りの一件。`public/sw.js` は `/manifest.webmanifest` を cache-first で保持しており、キャッシュ名が変わらない限り既存のインストールには新しい description（タグラインを外した文言）が届きません。`palm-shell-v1` → `v2` に上げました。activate 時に旧キャッシュは削除されるので、既存ユーザーは次回起動で新しい manifest を受け取ります。\n\n小さな変更なので atomaton 自身で直しました。手元で test（278 件）と build を通しています。\n\n注意: iOS のホーム画面アイコンは apple-touch-icon を強くキャッシュするため、アイコンや manifest の変更が端末に見えるには PWA の一度の削除・再追加が必要です。これが「ホーム画面のアイコンがずれてる」ように見えていた場合は、再インストールで解消するはずです（アイコン自体は designs/111 の承認版と同一起源であることを #130 の調査で確認済みです）。\n---\n_Opened by [`atomaton`](https://github.com/yuma-seno/palm/actions/runs/48927882025)_\n",
       "atoma_metadata": {
         "author": "github-actions[bot]",
         "created_at": "2026-12-12T03:59:16Z",
@@ -3960,7 +3960,7 @@
     },
     {
       "role": "user",
-      "content": "\nAtomaton: the pull request for this issue merged. Decide whether what merged satisfies what this issue asked for. Say which acceptance criteria are met and which are not; conclude the issue when they are met, and carry on with the work when they are not.",
+      "content": "\nAtomaton: the pull request for this issue merged. Decide whether what merged satisfies what this issue asked for. Say which acceptance criteria are met and which are not; conclude the issue when they are met, and carry on with the work when they are not.\n",
       "atoma_metadata": {
         "author": "github-actions[bot]",
         "created_at": "2026-12-12T04:04:48Z",
@@ -3972,10 +3972,10 @@
     },
     {
       "role": "user",
-      "content": "```diff\ndiff --git a/public/manifest.webmanifest b/public/manifest.webmanifest\nindex 9025719e..89cf5bd7 100644\n--- a/public/manifest.webmanifest\n+++ b/public/manifest.webmanifest\n@@ -1,7 +1,7 @@\n {\n   \"name\": \"Palm Poker\",\n   \"short_name\": \"Palm\",\n-  \"description\": \"スマホを伏せて、卓を囲む\",\n+  \"description\": \"全員のスマホを机に置いて対面で遊ぶポーカー\",\n   \"lang\": \"ja\",\n   \"start_url\": \"/\",\n   \"scope\": \"/\",\ndiff --git a/public/sw.js b/public/sw.js\nindex c6bd3f5c..84b3b971 100644\n--- a/public/sw.js\n+++ b/public/sw.js\n@@ -3,8 +3,12 @@\n  * offline, so the app opens and says it is waiting for the table. Nothing about\n  * a room is cached — a game state read from a cache would be a lie about the\n  * table, and `/api/*` is left alone entirely.\n+ *\n+ * The version moves when a cached file changes in place — v2 took the manifest\n+ * whose description dropped the old tagline. Vite's hashed assets never need\n+ * this; only the un-hashed two in SHELL do.\n  */\n-const CACHE = 'palm-shell-v1'\n+const CACHE = 'palm-shell-v2'\n const SHELL = ['/', '/manifest.webmanifest']\n \n self.addEventListener('install', (event) => {\ndiff --git a/src/copy.test.ts b/src/copy.test.ts\nindex 984ef898..e3f326a3 100644\n--- a/src/copy.test.ts\n+++ b/src/copy.test.ts\n@@ -19,6 +19,10 @@ const REPLACED = [\n   'つながりを待っています',\n   '指紋か顔で、すぐ入れます',\n   '指紋か顔で、すぐ作れます',\n+  // The tagline the home screen dropped (issue #130). It outlived that change in\n+  // the manifest and on the invitation after a hand: an installed app's\n+  // description and a player's last screen both still said it.\n+  'スマホを伏せて、卓を囲む',\n ]\n \n // Read through Vite rather than node: the suite runs in the Workers runtime,\n@@ -29,10 +33,18 @@ const FILES = import.meta.glob(['./**/*.ts', './**/*.tsx', '!./copy.test.ts'], {\n   eager: true,\n }) as Record<string, string>\n \n+// The manifest is the one place outside `src/` a phrase reaches a person: an\n+// installed app's description comes from it, not from a screen.\n+const MANIFEST = import.meta.glob(['../public/*.webmanifest'], {\n+  query: '?raw',\n+  import: 'default',\n+  eager: true,\n+}) as Record<string, string>\n+\n describe('the wording the refresh replaced', () => {\n   it('is not on any screen', () => {\n     const offenders: string[] = []\n-    for (const [file, text] of Object.entries(FILES)) {\n+    for (const [file, text] of Object.entries({ ...FILES, ...MANIFEST })) {\n       for (const phrase of REPLACED) {\n         if (text.includes(phrase)) offenders.push(`${file}: ${phrase}`)\n       }\ndiff --git a/src/screens/Brand.tsx b/src/screens/Brand.tsx\nindex e7d27db2..bf70c384 100644\n--- a/src/screens/Brand.tsx\n+++ b/src/screens/Brand.tsx\n@@ -2,9 +2,8 @@ import { x, y } from '../ui/design'\n import { CardMark } from '../ui/Card'\n \n /**\n- * The mark and the wordmark, at the numbers design 01 draws them with. The tops\n- * either side of the passkey and the invitation after a hand all open with it,\n- * so what they differ in is only what sits under it.\n+ * The lockup the invitation after a hand opens with: the mark in its glow and\n+ * the wordmark under it, at the numbers design 01 draws them with.\n  */\n export function Brand() {\n   return (\n@@ -49,20 +48,6 @@ export function Brand() {\n       >\n         PALM POKER\n       </div>\n-      <div\n-        style={{\n-          position: 'absolute',\n-          left: 0,\n-          right: 0,\n-          top: y(464),\n-          textAlign: 'center',\n-          fontSize: 15,\n-          letterSpacing: '0.02em',\n-          color: 'var(--fg-64)',\n-        }}\n-      >\n-        スマホを伏せて、卓を囲む\n-      </div>\n     </>\n   )\n }\ndiff --git a/src/ui/Card.test.ts b/src/ui/Card.test.ts\nnew file mode 100644\nindex 00000000..9a59c1b8\n--- /dev/null\n+++ b/src/ui/Card.test.ts\n@@ -0,0 +1,30 @@\n+import { createElement } from 'react'\n+import { renderToStaticMarkup } from 'react-dom/server'\n+import { describe, expect, it } from 'vitest'\n+import { CardMark } from './Card'\n+\n+/**\n+ * The mark, measured against the icon it comes from (designs/111): the card's\n+ * box is 12..80 × 10..100 and the spade's own box is 17..83 × 8..96. The spade\n+ * was placed by eye once and sat below and right of the card's middle for as\n+ * long as nobody measured it, so this measures it.\n+ */\n+const CARD = { x: [12, 80], y: [10, 100] }\n+const SPADE = { x: [17, 83], y: [8, 96] }\n+\n+const markup = renderToStaticMarkup(createElement(CardMark, { size: 100 }))\n+\n+describe('the mark', () => {\n+  it('puts the spade at the centre of the card', () => {\n+    const transform = /<g transform=\"translate\\((-?[\\d.]+) (-?[\\d.]+)\\) scale\\(([\\d.]+)\\)\">/.exec(markup)\n+    expect(transform).not.toBeNull()\n+    const [tx, ty, scale] = transform!.slice(1).map(Number)\n+    const middle = (box: number[]) => (box[0] + box[1]) / 2\n+    expect(tx + middle(SPADE.x) * scale).toBeCloseTo(middle(CARD.x), 2)\n+    expect(ty + middle(SPADE.y) * scale).toBeCloseTo(middle(CARD.y), 2)\n+  })\n+\n+  it('turns the corner up in the accent colour', () => {\n+    expect(markup).toContain('fill=\"var(--acc)\"')\n+  })\n+})\ndiff --git a/src/ui/Card.tsx b/src/ui/Card.tsx\nindex 6c57aada..f59711a1 100644\n--- a/src/ui/Card.tsx\n+++ b/src/ui/Card.tsx\n@@ -35,7 +35,7 @@ export function SuitPath({ suit, size }: { suit: Suit; size: number }) {\n export function CardMark({\n   size,\n   card = '#f4f4f2',\n-  fold = '#141417',\n+  fold = 'var(--acc)',\n   pip = INK,\n   showPip = true,\n }: {\n@@ -53,7 +53,11 @@ export function CardMark({\n       />\n       <path d=\"M56 10 l24 24 h-14 a10 10 0 0 1 -10 -10 Z\" fill={fold} />\n       {showPip && (\n-        <g transform=\"translate(31 46) scale(0.34)\">\n+        // The card's box is 12..80 × 10..100, centre (46 55); the spade's own\n+        // box is 17..83 × 8..96, centre (50 52). This transform puts the one\n+        // centre on the other, as designs/111's icon places it. Placed by eye,\n+        // the pip sat 9 units low and 2 right.\n+        <g transform=\"translate(29 37.32) scale(0.34)\">\n           <path d={PATHS.s} fill={pip} />\n         </g>\n       )}\n```",
+      "content": "```diff\ndiff --git a/public/manifest.webmanifest b/public/manifest.webmanifest\nindex 9025719..89cf5bd 100644\n--- a/public/manifest.webmanifest\n+++ b/public/manifest.webmanifest\n@@ -1,7 +1,7 @@\n {\n   \"name\": \"Palm Poker\",\n   \"short_name\": \"Palm\",\n-  \"description\": \"スマホを伏せて、卓を囲む\",\n+  \"description\": \"全員のスマホを机に置いて対面で遊ぶポーカー\",\n   \"lang\": \"ja\",\n   \"start_url\": \"/\",\n   \"scope\": \"/\",\ndiff --git a/public/sw.js b/public/sw.js\nindex c6bd3f5..84b3b97 100644\n--- a/public/sw.js\n+++ b/public/sw.js\n@@ -3,8 +3,12 @@\n  * offline, so the app opens and says it is waiting for the table. Nothing about\n  * a room is cached — a game state read from a cache would be a lie about the\n  * table, and `/api/*` is left alone entirely.\n+ *\n+ * The version moves when a cached file changes in place — v2 took the manifest\n+ * whose description dropped the old tagline. Vite's hashed assets never need\n+ * this; only the un-hashed two in SHELL do.\n  */\n-const CACHE = 'palm-shell-v1'\n+const CACHE = 'palm-shell-v2'\n const SHELL = ['/', '/manifest.webmanifest']\n \n self.addEventListener('install', (event) => {\ndiff --git a/src/copy.test.ts b/src/copy.test.ts\nindex 984ef89..e3f326a 100644\n--- a/src/copy.test.ts\n+++ b/src/copy.test.ts\n@@ -19,6 +19,10 @@ const REPLACED = [\n   'つながりを待っています',\n   '指紋か顔で、すぐ入れます',\n   '指紋か顔で、すぐ作れます',\n+  // The tagline the home screen dropped (issue #130). It outlived that change in\n+  // the manifest and on the invitation after a hand: an installed app's\n+  // description and a player's last screen both still said it.\n+  'スマホを伏せて、卓を囲む',\n ]\n \n // Read through Vite rather than node: the suite runs in the Workers runtime,\n@@ -29,10 +33,18 @@ const FILES = import.meta.glob(['./**/*.ts', './**/*.tsx', '!./copy.test.ts'], {\n   eager: true,\n }) as Record<string, string>\n \n+// The manifest is the one place outside `src/` a phrase reaches a person: an\n+// installed app's description comes from it, not from a screen.\n+const MANIFEST = import.meta.glob(['../public/*.webmanifest'], {\n+  query: '?raw',\n+  import: 'default',\n+  eager: true,\n+}) as Record<string, string>\n+\n describe('the wording the refresh replaced', () => {\n   it('is not on any screen', () => {\n     const offenders: string[] = []\n-    for (const [file, text] of Object.entries(FILES)) {\n+    for (const [file, text] of Object.entries({ ...FILES, ...MANIFEST })) {\n       for (const phrase of REPLACED) {\n         if (text.includes(phrase)) offenders.push(`${file}: ${phrase}`)\n       }\ndiff --git a/src/screens/Brand.tsx b/src/screens/Brand.tsx\nindex e7d27db..bf70c38 100644\n--- a/src/screens/Brand.tsx\n+++ b/src/screens/Brand.tsx\n@@ -2,9 +2,8 @@ import { x, y } from '../ui/design'\n import { CardMark } from '../ui/Card'\n \n /**\n- * The mark and the wordmark, at the numbers design 01 draws them with. The tops\n- * either side of the passkey and the invitation after a hand all open with it,\n- * so what they differ in is only what sits under it.\n+ * The lockup the invitation after a hand opens with: the mark in its glow and\n+ * the wordmark under it, at the numbers design 01 draws them with.\n  */\n export function Brand() {\n   return (\n@@ -49,20 +48,6 @@ export function Brand() {\n       >\n         PALM POKER\n       </div>\n-      <div\n-        style={{\n-          position: 'absolute',\n-          left: 0,\n-          right: 0,\n-          top: y(464),\n-          textAlign: 'center',\n-          fontSize: 15,\n-          letterSpacing: '0.02em',\n-          color: 'var(--fg-64)',\n-        }}\n-      >\n-        スマホを伏せて、卓を囲む\n-      </div>\n     </>\n   )\n }\ndiff --git a/src/ui/Card.test.ts b/src/ui/Card.test.ts\nnew file mode 100644\nindex 0000000..9a59c1b\n--- /dev/null\n+++ b/src/ui/Card.test.ts\n@@ -0,0 +1,30 @@\n+import { createElement } from 'react'\n+import { renderToStaticMarkup } from 'react-dom/server'\n+import { describe, expect, it } from 'vitest'\n+import { CardMark } from './Card'\n+\n+/**\n+ * The mark, measured against the icon it comes from (designs/111): the card's\n+ * box is 12..80 × 10..100 and the spade's own box is 17..83 × 8..96. The spade\n+ * was placed by eye once and sat below and right of the card's middle for as\n+ * long as nobody measured it, so this measures it.\n+ */\n+const CARD = { x: [12, 80], y: [10, 100] }\n+const SPADE = { x: [17, 83], y: [8, 96] }\n+\n+const markup = renderToStaticMarkup(createElement(CardMark, { size: 100 }))\n+\n+describe('the mark', () => {\n+  it('puts the spade at the centre of the card', () => {\n+    const transform = /<g transform=\"translate\\((-?[\\d.]+) (-?[\\d.]+)\\) scale\\(([\\d.]+)\\)\">/.exec(markup)\n+    expect(transform).not.toBeNull()\n+    const [tx, ty, scale] = transform!.slice(1).map(Number)\n+    const middle = (box: number[]) => (box[0] + box[1]) / 2\n+    expect(tx + middle(SPADE.x) * scale).toBeCloseTo(middle(CARD.x), 2)\n+    expect(ty + middle(SPADE.y) * scale).toBeCloseTo(middle(CARD.y), 2)\n+  })\n+\n+  it('turns the corner up in the accent colour', () => {\n+    expect(markup).toContain('fill=\"var(--acc)\"')\n+  })\n+})\ndiff --git a/src/ui/Card.tsx b/src/ui/Card.tsx\nindex 6c57aad..f59711a 100644\n--- a/src/ui/Card.tsx\n+++ b/src/ui/Card.tsx\n@@ -35,7 +35,7 @@ export function SuitPath({ suit, size }: { suit: Suit; size: number }) {\n export function CardMark({\n   size,\n   card = '#f4f4f2',\n-  fold = '#141417',\n+  fold = 'var(--acc)',\n   pip = INK,\n   showPip = true,\n }: {\n@@ -53,7 +53,11 @@ export function CardMark({\n       />\n       <path d=\"M56 10 l24 24 h-14 a10 10 0 0 1 -10 -10 Z\" fill={fold} />\n       {showPip && (\n-        <g transform=\"translate(31 46) scale(0.34)\">\n+        // The card's box is 12..80 × 10..100, centre (46 55); the spade's own\n+        // box is 17..83 × 8..96, centre (50 52). This transform puts the one\n+        // centre on the other, as designs/111's icon places it. Placed by eye,\n+        // the pip sat 9 units low and 2 right.\n+        <g transform=\"translate(29 37.32) scale(0.34)\">\n           <path d={PATHS.s} fill={pip} />\n         </g>\n       )}\n```",
       "atoma_metadata": {
         "author": "github",
-        "created_at": "2026-12-12T04:05:08Z",
+        "created_at": "2026-12-12T04:05:44Z",
         "event_type": "pr_diff",
         "id": "pr-132-diff",
         "layer": "github-context",
@@ -4017,14 +4017,92 @@
       "role": "tool",
       "content": "Issue #111 is concluded: your conclusion is on the issue. Nothing else is yours to do here.",
       "tool_call_id": "call_3308ce7198524754aab8f54c"
+    },
+    {
+      "role": "user",
+      "content": "/designer\nホーム画面、「PALM POKER」っていう文言とアイコンの縦の位置がそろってないのが気になる。\nあと、アイコン、カードの周りにもう少し余白を持たせれない？",
+      "atoma_metadata": {
+        "author": "yuma-seno",
+        "created_at": "2026-12-12T04:08:07Z",
+        "event_type": "issue_comment",
+        "id": 7644076641,
+        "layer": "github-context",
+        "source": "github"
+      }
+    },
+    {
+      "role": "user",
+      "content": "2 点とも直しました。ロゴの縦位置を揃え、アイコンのカードに均等な余白をとっています。\n\n![ホーム。アイコンと「PALM POKER」の中心が同じ高さ](https://raw.githubusercontent.com/yuma-seno/palm/business-docs/designs/111/palm-home.png)\n\n**縦位置。** 原因は、wordmark のベースラインが 66 にあったことです。アイコンのカードは 40.8〜66 に描かれていて中心は 53.4、文字の大文字は 56.6〜66 で中心は 61.3 でした。見た目の中心で 8px ずれていたので、ベースラインを 58.2 に上げ、大文字の箱（48.7〜58.2、中心 53.45）をアイコンの中心に合わせました。左右の間隔（アイコンの右端から 37.6）は変えていません。\n\n![アイコン。カードの上下左右に均等な余白](https://raw.githubusercontent.com/yuma-seno/palm/business-docs/designs/111/palm-icon-512.png)\n\n**アイコンの余白。** カードは 96 の箱のうち縦 86.4 を占めていて、上端から 4.8 しか空いていませんでした（左右は 18）。縦 64・横 44.4 に縮めて、上下 16・左右 25.8 にしました。 portrait の図形を正方形の箱に入れるときは、こうして上下に 16 を確保すると四辺の余白が揃って見えます。小さくした分、24px でもカードの形として読めることは確認しました。\n\n<details><summary>実装に渡すときの数値と、確かめていないこと</summary>\n\n**ホームのヘッダー（`Home.tsx` / `Me.tsx`）**: いまはアイコンが `top: 40` の 27px 箱、wordmark が `top: 66` の絶対配置です。wordmark を「アイコンの 27px 箱と同じ高さの行の中で上下中央」に置いてください（`top: 40; height: 27; display: flex; align-items: center`）。`top: 58.2` のような数値を直接入れるより、箱に対して中央寄せにしたほうが、あとでアイコンの大きさが変わっても崩れません。\n\n**アイコン（`public/icons/`）**: 新しい `palm-icon.svg` から 180 / 192 / 512 を書き出してください。マスカブル（`palm-icon-maskable.svg`）はもともと四辺 16 の余白があり、安全域にも収まっているので変更していません。\n\n**確かめていないこと。**\n\n- 実機のホーム画面では見ていません。確認は Chromium のレンダリングだけです。\n- 24px ではスペードが点になります（元からそうで、今回さらに小さくなりました）。favicon として見分けたいなら、24px 用だけスペードを省いたり大きくしたりする別案があります。\n- 今回、モックの生成スクリプト（`build.mjs`）が作業ディレクトリに残っていなかったため、公開済みの SVG を直接編集しました。画面一覧も作り直して同じブランチに上げています。\n\n</details>\n\n@yuma-seno この 2 点で確認をお願いします。アイコンの余白は 16 にしましたが、もっと空けたい／カードを大きく戻したい場合は言ってください。\n\n\n---\n_Tokens: 2927878 total (2913434 prompt + 14444 completion, 2692438 of the prompt cached)_\n_run by [designer](https://github.com/yuma-seno/palm/actions/runs/48929013544) · [metrics](https://github.com/yuma-seno/palm/blob/atomaton-data/metrics/report.md)_\n_Counted from the session: 1 refused or errored tool call._",
+      "atoma_metadata": {
+        "author": "github-actions[bot]",
+        "created_at": "2026-12-12T04:11:56Z",
+        "event_type": "issue_comment",
+        "id": 7644140187,
+        "layer": "github-context",
+        "source": "github"
+      }
+    },
+    {
+      "role": "user",
+      "content": "/atomaton\nこのデザインで実装して",
+      "atoma_metadata": {
+        "author": "yuma-seno",
+        "created_at": "2026-12-12T04:13:50Z",
+        "event_type": "issue_comment",
+        "id": 7644171648,
+        "layer": "github-context",
+        "source": "github"
+      }
+    },
+    {
+      "role": "user",
+      "content": "The people you may call in your closing message: @yuma-seno. @yuma-seno is the one this work belongs to.\n\nA closing message calls at most one thing: one agent, as a line holding nothing but `/name`; or one of those people, as a single `@login`; or nobody, and the machinery tells the person this work belongs to. A mention of one of them is a call — write one only when you are handing the work to them. Two calls, an agent and a person or two of either, are refused: the message is posted with its mentions left as text, nothing in it is started, and the machinery makes the call itself."
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "call_8952f69f10d24dafa689e8c3",
+          "type": "function",
+          "function": {
+            "name": "create_sub_issue",
+            "arguments": "{\"body\":\"**Sub-issue of:** #111\\n\\n# ホームヘッダーの縦位置合わせとアイコンの余白\\n\\ndesigner が承認した改訂（designs/111 `palm-home.png` 最新版・`palm-icon-512.png`）の実装。\\n\\n## スコープ\\n\\n1. **ホームヘッダーの縦位置（`src/screens/Home.tsx` と `src/screens/Me.tsx`）**\\n   - 現状: アイコンが `top: 40` の 27px 箱（`CardMark size={27}`）、wordmark「PALM POKER」が `top: 66` の絶対配置。ベースライン合わせのため見た目の中心が 8px ずれている。\\n   - 変更: wordmark を「アイコンの 27px 箱と同じ高さの行の中で上下中央」に置く。designer 指定の形は `top: 40; height: 27; display: flex; align-items: center` の行で、その中に wordmark を入れる。`top: 58.2` のような絶対値を直接入れない。\\n   - 左右の間隔（アイコン右端から wordmark まで、アイコンの右端から 37.6 の位置）は現状維持。ログインボタンはそのまま。\\n   - `Me.tsx` は同じヘッダー構造なので同じ修正を。\\n\\n2. **アイコンの余白（`public/icons/`）**\\n   - designer が改訂した `palm-icon.svg`（business-docs ブランチ `designs/111/palm-icon.svg`）を正として、180 / 192 / 512 の PNG を書き出し直す。`mark.svg`（SVG ソース）も新しい図形に置き換える。\\n   - 変更内容: カードを 96 箱のうち縦 64・横 44.4 に縮小し、上下 16・左右 25.8 の均等な余白。色は既定どおり（墨 `#070708` / 紙 `#F6F4EE` / 朱の折り返し `#EE5A3C` / spade `#161618`）。\\n   - **`mark-maskable.svg` と `icon-512-maskable.png` は変更しない**（designer 判断: すでに四辺 16 の余白があり安全域に収まっている）。\\n   - 書き出しは SVG からのレンダリング（sharp が手元にある。SVG → PNG のレンダリングは Chromium/satyr のどれでも可、precision は目視確認で十分）。\\n   - `index.html` の参照先は変わらないので触らない。\\n\\n## 検収\\n\\n- dev ギャラリー `?s=01` / `?s=01m` で、アイコンと「PALM POKER」の視覚中心の高さが一致していること（27px 箱の中央に wordmark が来ている）。\\n- 書き出した PNG のカード bbox が、縮小後の設計値（96 箱で x 25.8〜70.2、y 16〜80 ＝ ±0.5px 精度）に収まっていること（sharp などで実測）。\\n- `mark.svg` と designs/111 `palm-icon.svg` の図形が同一（パスの数値比較）であること。\\n- `npm run typecheck` / `npm run test` / `npm run build` が通ること。\\n\\n## 制約\\n\\n- ヘッダー行の構造変更は Home / Me の 2 ファイルのみ。`CardMark` の本体（`src/ui/Card.tsx`）は触らない（spade 中心・朱折り返しは #131 で直済み）。\\n- アイコンのリサイズは `designs/111` の SVG から。designer の SVG を直接 material 化するので、独自の再設計をしない。\\n\\n## クローズ条件\\n\\nこの PR が親ブランチにマージされ、CI が緑であること。書き出し PNG の bbox 実測値を PR 本文に記載すること。\",\"title\":\"ホームヘッダーの縦位置合わせとアイコンの余白\"}"
+          }
+        }
+      ],
+      "finish_reason": "tool_calls"
+    },
+    {
+      "role": "tool",
+      "content": "{\"number\":133,\"url\":\"https://github.com/yuma-seno/palm/issues/133\",\"parent\":111}",
+      "tool_call_id": "call_8952f69f10d24dafa689e8c3"
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "call_bbfedbb435114f0eb5be768a",
+          "type": "function",
+          "function": {
+            "name": "launch_sub_agent",
+            "arguments": "{\"tasks\":[{\"agent\": \"engineer\", \"issue\": 133}]}"
+          }
+        }
+      ],
+      "finish_reason": "tool_calls"
+    },
+    {
+      "role": "tool",
+      "content": "{\"dispatched\":[\"#133→engineer\"],\"failed\":[],\"complete\":true,\"note\":\"Every sub-agent is running. This session ends here, and resumes when all sub-issues are closed.\"}",
+      "tool_call_id": "call_bbfedbb435114f0eb5be768a"
     }
   ],
   "metadata": {
     "github_context": {
       "agent": "atomaton",
-      "event_count": 52,
+      "event_count": 55,
       "session_number": "111",
-      "snapshot_hash": "36fa9c511f6294ed4a978d8c25047a3634d9eb08aefd1036d34f03a327d51cfd",
+      "snapshot_hash": "1657b0cd883d476ebfbcf70518ce9833eee5b73c19e0c1528f2eb161a16febc8",
       "type": "issue",
       "version": 1
     }
@@ -4289,6 +4367,24 @@
         }
       },
       "started": "2026-12-12T04:06:05Z"
+    },
+    {
+      "compactions": 0,
+      "ended": "2026-12-12T04:15:53Z",
+      "ended_because": "completed",
+      "iterations": 2,
+      "loop_recoveries": 0,
+      "messages": 416,
+      "seconds": 35,
+      "server_calls": {
+        "atomaton": {
+          "launch_sub_agent": 1
+        },
+        "github": {
+          "create_sub_issue": 1
+        }
+      },
+      "started": "2026-12-12T04:15:18Z"
     }
   ]
 }
