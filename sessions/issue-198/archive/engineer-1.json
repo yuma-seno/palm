@@ -1,0 +1,52 @@
+{
+  "messages": [
+    {
+      "role": "user",
+      "content": "Issue #198: ルーム作成後のゲーム自動開始をやめる\n**Labels:** atomaton/waiting-for-person, atomaton/sub-issue, atomaton/launched\n**Sub-issue of:** #196\n\n## 内容\nルーム作成直後にゲームが自動で開始されないようにする。作成後は待機状態のままにし、開始は明示的な操作（ディーラーの操作）で行う。\n\n## 実装箇所の見込み\n- ルーム作成・開始フロー: `src/screens/Create.tsx:55`、`src/useRoom.ts:73` (`room.start(null)`)、`worker/room.ts` (join/dealer 周辺)\n\n## 受け入れ条件\n- ルーム作成後、クライアントは waiting 状態で止まり、deal は人の操作で発火する\n- 既存の開始操作経路は壊れない（テスト `src/` 配下＋`test/` が通る）\n\n## 検証\n- `npm test`（vitest）が通ること\n- 作成 → 待機 → 手動開始のフローを dev ギャラリー（`src/dev/Gallery.tsx`）または手動確認で目視\n\n## close 条件\nこのサブタスクのブランチにマージされた PR の head で「作成直後に deal が自動発火しない」ことがテストで観測できたとき。`/atomaton` が親に成果を返してクローズ。\n\n## 関係\n他サブタスクとファイル重複なし。並列進行可。",
+      "atoma_metadata": {
+        "source": "github",
+        "layer": "github-context",
+        "event_type": "issue_opened",
+        "id": "issue-198",
+        "author": "github-actions[bot]",
+        "created_at": "2026-12-12T11:17:55Z"
+      }
+    },
+    {
+      "role": "user",
+      "content": "> [!WARNING]\n> This run's closing message calls more than one thing, or has a call-shaped line no reader would start, so none of its calls was made\n> and nothing it named was started or notified. Below is what it wrote.\n\n/engineer\n\nルーム作成直後にゲームが自動開始しないようにしてください（issue #198、親 #196）。\n\n**スコープ**\n- 自動ディールの起点は `worker/room.ts:592` の `dealsItself`（`canDeal && (dealer === null || !wentToShowdown)`）で、`alarm()`（worker/room.ts:288）と `schedule()`（worker/room.ts:642、`DEAL_DELAY_MS = 5_000`）から呼ばれます。作成直後の最初のハンドもこれで自動配りされます。\n- 方針：**初回の手のみ**人による開始を必須にする。ハンド終了後の自動継続は現状のままで壊さないこと。実装の裁量はエンジニアにあります。案としては「`game.hand === 0` のときは `dealsItself` を false にする」など、既存の状態で判定できる形が望ましいです。`game/engine.ts` の `canDeal`（engine.ts:246）を触る場合は既存テストへの波及に注意してください。\n- 開始の操作主体：ディーラーなしルームには現在 dealer 権限が存在しません（`createGame` が `dealer: null` に強制、`isDealer` はこれを読む、test/room.test.ts:212 で `not_dealer` を検証済み）。したがってディーラーなしルームの初回開始は **着席しているプレイヤーが送れるメッセージ** として実装してください。`dealer()` は既に手動 deal 経路なので、「初回の手に限り座席所有者にも許可」が最小変更です。メッセージ契約は `src/room.ts` の `ClientMessage` に反映してください。ディーラーありルームは既存の dealer deal 経路をそのまま使えます。\n- UI：waiting 状態の `src/screens/SeatWait.tsx` で、ディーラーなしルームの初回にも「配る」ボタン（既存の `dealerMove`）が出ることを確認してください。`src/screens/Create.tsx:55` 周辺が作成直後に start 相当を送っていないことは確認済みです。\n\n**受け入れ条件**\n1. ルーム作成（両モード）後、人数が揃っても deal が自動発火せず phase は `waiting` のまま止まること。`test/room.test.ts` の「a hand is dealt by the room itself…」（:59）と「a dealerless room is dealt…」（:119）は初回が自動という前提なので、初回を手動開始する形に書き換えて通るようにすること。\n2. 「作成 → 全員着席 → 数秒待っても preflop にならない → 手動開始 → preflop になる」をテストで観測できること（`test/table.ts` の `newRoom`/`open`/`until` を使用）。\n3. ハンド終了後の自動ディール（dealerless）とディーラーありの手動 deal/reveal は従来どおり動くこと。\n\n**検証**\n- `npm test`（vitest）全件が通ること。\n- dealerless ルームで dealer メッセージが拒否される既存テスト（room.test.ts:194-226）との整合を保ち、初回開始を許すならその期待値を更新すること。\n\n**制約**\n- 他サブタスク（#199〜#206）とファイル重複なし。ブランチは親 #196 のブランチから切ってそこへ戻すこと。\n- `Game` の保存フォーマットを変える場合は `worker/room.ts` コンストラクタの既存フォールバック（:129-152）の形に合わせること。\n\n**close 条件**：このサブタスクのブランチにマージされた PR の head で「作成直後に deal が自動発火しない」ことがテストで観測できたとき。\n\n/atomaton\n\n\n@yuma-seno — **atomaton** task completed. No agent runs next; review the results or say what to do.\n\n---\n_Tokens: 1638791 total (1625819 prompt + 12972 completion, 1560832 of the prompt cached)_\n_run by [atomaton](https://github.com/yuma-seno/palm/actions/runs/48967876608) · [metrics](https://github.com/yuma-seno/palm/blob/atomaton-data/metrics/report.md)_\n_Counted from the session: 1 refused or errored tool call._",
+      "atoma_metadata": {
+        "source": "github",
+        "layer": "github-context",
+        "event_type": "issue_comment",
+        "id": 7650715698,
+        "author": "github-actions[bot]",
+        "created_at": "2026-12-12T11:26:04Z"
+      }
+    },
+    {
+      "role": "user",
+      "content": "/engineer",
+      "atoma_metadata": {
+        "source": "github",
+        "layer": "github-context",
+        "event_type": "issue_comment",
+        "id": 7650772562,
+        "author": "yuma-seno",
+        "created_at": "2026-12-12T11:30:19Z"
+      }
+    },
+    {
+      "role": "user",
+      "content": "The people you may call in your closing message: @yuma-seno. @yuma-seno is the one this work belongs to.\n\nA closing message calls at most one thing: one agent, as a line holding nothing but `/name`; or one of those people, as a single `@login`; or nobody, and the machinery tells the person this work belongs to. A mention of one of them is a call — write one only when you are handing the work to them. Two calls, an agent and a person or two of either, are refused: the message is posted with its mentions left as text, nothing in it is started, and the machinery makes the call itself."
+    }
+  ],
+  "metadata": {
+    "github_context": {
+      "version": 1,
+      "snapshot_hash": "ad623fd330f4fa0fce4fcfce6b0e43bb2d2c0571a350fc2896850ef8a1689a60",
+      "event_count": 3,
+      "agent": "engineer"
+    }
+  }
+}
