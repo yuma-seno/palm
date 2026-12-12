@@ -42,13 +42,32 @@ export function categoryName(category: number): string {
 
 /** The best five-card hand in `cards` (5, 6 or 7 of them — seven at a showdown). */
 export function evaluate(cards: readonly Card[]): HandValue {
+  return bestOf(cards).value
+}
+
+/**
+ * Which of `cards` make the hand, as the five indices it used — `evaluate` is the
+ * same search without them. A player's hand is five of the seven cards they can
+ * see, so a board can stand out the cards of itself the hand took and leave the
+ * rest.
+ *
+ * Where two fives are equally good — four to a flush on the board and the fifth
+ * in hand, say — the first found wins, and the walk starts from the cards as they
+ * were given, so the held cards are preferred to the board's: the hand is read as
+ * the player's, not as the table's.
+ */
+export function bestFive(cards: readonly Card[]): number[] {
+  return bestOf(cards).indices
+}
+
+function bestOf(cards: readonly Card[]): { value: HandValue; indices: number[] } {
   if (cards.length < 5) throw new Error('a hand needs at least five cards')
-  let best: HandValue | null = null
-  for (const five of combinations(cards, 5)) {
-    const value = evaluateFive(five)
-    if (best === null || compare(value, best) > 0) best = value
+  let best: { value: HandValue; indices: number[] } | null = null
+  for (const indices of combinations(cards.length, 5)) {
+    const value = evaluateFive(indices.map((index) => cards[index]))
+    if (best === null || compare(value, best.value) > 0) best = { value, indices }
   }
-  return best as HandValue
+  return best as { value: HandValue; indices: number[] }
 }
 
 /** Negative when `a` loses to `b`, zero when they are the same hand. */
@@ -99,16 +118,17 @@ function straightHighCard(ranks: readonly number[]): number | null {
   return null
 }
 
-function combinations(cards: readonly Card[], size: number): Card[][] {
-  const result: Card[][] = []
-  const chosen: Card[] = []
+/** Every `size`-long increasing run of card indices, from `count` cards. */
+function combinations(count: number, size: number): number[][] {
+  const result: number[][] = []
+  const chosen: number[] = []
   const walk = (start: number): void => {
     if (chosen.length === size) {
       result.push([...chosen])
       return
     }
-    for (let i = start; i < cards.length; i += 1) {
-      chosen.push(cards[i])
+    for (let i = start; i < count; i += 1) {
+      chosen.push(i)
       walk(i + 1)
       chosen.pop()
     }
