@@ -248,6 +248,66 @@ export function canDeal(game: Game): boolean {
   return game.players.filter((player) => player.stack > 0 && !player.away).length >= MIN_PLAYERS
 }
 
+/**
+ * Whether the room deals the hand in front of it itself, without anybody asking.
+ *
+ * The first hand is never one of them: a room is made for people to gather at,
+ * and the deal that starts the play waits for a person — the dealer, or in a
+ * room with no dealer a seat, as `startsFirstHand` says. After it, a hand the
+ * showdown decided is the winning seat's to deal again, and a timer that dealt
+ * over it would take the button out of that seat's hand and the result off the
+ * table before anybody had said they were done with it. Every other hand settles
+ * into a screen with no hand to read, so the room deals those itself.
+ */
+export function dealsItself(game: Game): boolean {
+  if (game.hand === 0) return false
+  return canDeal(game) && !game.wentToShowdown
+}
+
+/**
+ * The two ends of the wait a room runs to a hand it deals itself: the change it
+ * is measured from, and the moment it deals. Wall clock, because two machines
+ * read it — the room's alarm and the phone's bar.
+ */
+export interface NextDeal {
+  since: number
+  at: number
+}
+
+/**
+ * The seat that deals the hand a showdown left standing: the main pot's winner,
+ * or — when the pot was split — the best position among the seats that took a
+ * share of it, which is the first one reached going back from the button. Null
+ * while a hand is running, and for one nobody won by comparing hands.
+ *
+ * The right is a seat's and not a player's, so a winner who leaves takes nothing
+ * with them: with every winner gone, the rest of the table deals in the same
+ * order rather than a settled hand standing on the felt that nobody may clear.
+ */
+export function nextHandSeat(game: Game): number | null {
+  if (game.phase !== 'showdown' || !game.wentToShowdown) return null
+  const seated = game.players.map((player) => player.seat)
+  const winners = (game.pots[0]?.winners ?? []).filter((seat) => seated.includes(seat))
+  return bestPosition(game, winners.length > 0 ? winners : seated)
+}
+
+/** The best position among `seats`: the button first, then the seat before it, and so on. */
+function bestPosition(game: Game, seats: number[]): number | null {
+  const order = seatsAfter(game, game.button ?? -1).reverse()
+  return order.find((seat) => seats.includes(seat)) ?? null
+}
+
+/**
+ * Whether this player deals the first hand of the table by hand. Every room's
+ * first hand waits for a person: a room with a dealer for that dealer, and a
+ * room with none — where there is no dealer to be — for any seat. It is the one
+ * deal a seat holds besides the hand a showdown leaves standing, and the one
+ * hand `dealsItself` never deals.
+ */
+export function startsFirstHand(game: Game, player: Player | null): boolean {
+  return game.dealer === null && game.hand === 0 && player !== null
+}
+
 export function joinSeat(game: Game, seat: number, playerId: string | null): Outcome {
   if (!Number.isInteger(seat) || seat < 0 || seat >= game.seats) {
     return { ok: false, code: 'seat_out_of_range' }
@@ -610,11 +670,13 @@ export interface ClientState {
    */
   hasDealer: boolean
   /**
-   * The dealer's two moves, filled in for the one seat that is the room's dealer
-   * and null for every other. The dealer may sit down, and the screen it plays
-   * on then offers what its other screen does — the same account either way.
-   * Both flags are public facts (whether a hand may be dealt, and whether a
-   * street waits to be opened), so no seat learns anything the table hides.
+   * The moves this connection may make by hand, or null when it makes none. The
+   * room's dealer is offered both; in a room with no dealer the first hand — the
+   * one the room does not deal itself — is offered to every seat, and the deal is
+   * the only half of them a seat is offered. The dealer may sit down, and the
+   * screen it plays on then offers what its other screen does. Both flags are
+   * public facts (whether a hand may be dealt, and whether a street waits to be
+   * opened), so no seat learns anything the table hides.
    */
   dealer: { canDeal: boolean; canReveal: boolean } | null
   holeCards: Card[]
@@ -696,6 +758,15 @@ export interface ClientState {
    * nothing is pending. The seat they are in stays theirs until then.
    */
   moveTo: number | null
+  /**
+   * The room's own wait to the next hand: `since` is the change it is measured
+   * from and `at` the moment the room deals, both wall clock. Null when the next
+   * hand is a person's to start — a dealer's, or the seat that won the showdown —
+   * because a bar counting down to a hand nobody has promised is a promise the
+   * room does not keep. The showdown screen draws it, and its end is the very
+   * alarm the room deals on.
+   */
+  nextDeal: NextDeal | null
 }
 
 /**
@@ -710,13 +781,27 @@ export interface ClientState {
  * everybody — and they are what the screen sizes a carried bet against.
  * `dealerViewFor` is the dealer's snapshot, which adds the move that opens the
  * next street.
+ *
+ * `nextDeal` is the room's own clock rather than the game's: the caller knows
+ * when the last change was and how long the room waits, so it hands the two
+ * numbers in and this function does not have to know them. The bar on the result
+ * screen is drawn from them and reaches its end when the room deals.
  */
-export function viewFor(game: Game, seat: number | null): ClientState {
+export function viewFor(
+  game: Game,
+  seat: number | null,
+  nextDeal: NextDeal | null = null,
+): ClientState {
   const player = seat === null ? null : playerAt(game, seat)
   // The deal waits for a person in a room with a dealer, and that person may be
   // in one of the seats: the seat holding the dealer's account is the one told
-  // what the dealer may do, and no other seat is.
+  // what the dealer may do, and no other seat is. A room with no dealer has no
+  // such account, so its seats are told about the two deals a seat holds — the
+  // first hand (`startsFirstHand`) and the hand a showdown left standing
+  // (`nextHandSeat`) — and about nothing else.
   const dealing = player !== null && game.dealer !== null && player.playerId === game.dealer
+  const starting = startsFirstHand(game, player)
+  const advancing = player !== null && nextHandSeat(game) === player.seat
   return {
     roomId: game.roomId,
     phase: game.phase,
@@ -724,7 +809,10 @@ export function viewFor(game: Game, seat: number | null): ClientState {
     seats: game.seats,
     taken: Array.from({ length: game.seats }, (_, index) => playerAt(game, index) !== null),
     hasDealer: game.dealer !== null,
-    dealer: dealing ? { canDeal: canDeal(game), canReveal: game.awaitingReveal } : null,
+    dealer:
+      dealing || starting || advancing
+        ? { canDeal: canDeal(game), canReveal: dealing && game.awaitingReveal }
+        : null,
     holeCards: player === null ? [] : [...player.hole],
     community: [...game.community],
     stack: player === null ? 0 : player.stack,
@@ -762,6 +850,7 @@ export function viewFor(game: Game, seat: number | null): ClientState {
     waitingForBigBlind: player !== null && player.waitingForBigBlind,
     canAway: player !== null && !player.away && !holdingHand(game, player),
     moveTo: player === null ? null : player.moveTo,
+    nextDeal,
   }
 }
 
@@ -797,9 +886,9 @@ export interface DealerState {
   /** Whether there is a hand to deal: what the dealer's "deal" is offered on. */
   canDeal: boolean
   /**
-   * The hand on the table was decided by comparing hands. Every other hand is
-   * dealt again by the room itself, so this is what the dealer's "next hand"
-   * button is offered on.
+   * The hand on the table was decided by comparing hands. Every hand after a
+   * showdown is the dealer's to deal by hand, and every other one is dealt again
+   * by the room itself — beside the room's first, which nobody deals for it.
    */
   wentToShowdown: boolean
   players: DealerSeat[]
