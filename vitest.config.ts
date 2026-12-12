@@ -24,11 +24,16 @@ export default defineConfig({
   test: {
     include: ['game/**/*.test.ts', 'src/**/*.test.ts', 'test/**/*.test.ts', 'test/**/*.test.mjs'],
     setupFiles: ['./test/setup.ts'],
-    // The room tests drive real WebSocket round trips in the Workers runtime, and
-    // a parallel CI runner can push one past the 5s default (`a cleaned-out seat…`
-    // timed out on a loaded runner while passing at ~170ms in isolation — the same
-    // flake landed on a different room test on the next run). 30s keeps the flake
-    // off CI without loosening any assertion.
+    // Vitest builds a fresh pool runner per test file, and each Cloudflare pool
+    // runner starts (and disposes) its own Miniflare — so running files in
+    // parallel means several concurrent workerd processes, up to cpus − 1 of
+    // them, sharing nothing but the runner's CPU and memory. On a small CI
+    // runner that contention pushed a room test's WebSocket round trip past
+    // 30s while the same file passed 41/41 alone, a different test each run.
+    // Serialising the files removes the contention and costs roughly 48s →
+    // 115s of wall clock on the full suite, measured locally.
+    fileParallelism: false,
+    // Room round trips still need headroom on a loaded runner.
     testTimeout: 30_000,
   },
 })
