@@ -2647,8 +2647,8 @@
   {
     "path": "sessions/issue-111/atomaton.json",
     "agent": "atomaton",
-    "messages": 429,
-    "calls": 165,
+    "messages": 437,
+    "calls": 168,
     "failed": 10,
     "refused": 4,
     "skills": [],
@@ -2660,8 +2660,8 @@
       "sync_branch": 1,
       "fetch": 9,
       "delegate": 1,
-      "create_sub_issue": 6,
-      "launch_sub_agent": 4,
+      "create_sub_issue": 8,
+      "launch_sub_agent": 5,
       "edit": 10,
       "commit_and_push": 3,
       "create_pr": 4,
@@ -3134,6 +3134,24 @@
           }
         },
         "started": "2026-12-12T07:11:19Z"
+      },
+      {
+        "compactions": 0,
+        "ended": "2026-12-12T07:18:14Z",
+        "ended_because": "completed",
+        "iterations": 3,
+        "loop_recoveries": 0,
+        "messages": 437,
+        "seconds": 62,
+        "server_calls": {
+          "atomaton": {
+            "launch_sub_agent": 1
+          },
+          "github": {
+            "create_sub_issue": 2
+          }
+        },
+        "started": "2026-12-12T07:17:12Z"
       }
     ]
   },
@@ -8137,6 +8155,69 @@
     "tools": {},
     "acts": {},
     "runs": []
+  },
+  {
+    "path": "sessions/issue-160/archive/engineer-2.json",
+    "agent": "engineer",
+    "messages": 219,
+    "calls": 113,
+    "failed": 1,
+    "refused": 3,
+    "skills": [
+      "japanese"
+    ],
+    "reported": false,
+    "tools": {
+      "bash": 62,
+      "get_issue": 1,
+      "get_issue_comments": 2,
+      "search_issues": 1,
+      "fetch": 5,
+      "read": 13,
+      "edit": 20,
+      "write": 5,
+      "commit_and_push": 2,
+      "load_skill": 1,
+      "create_pr": 1
+    },
+    "acts": {
+      "other": 59,
+      "edit": 3
+    },
+    "runs": [
+      {
+        "compactions": 1,
+        "ended": "2026-12-12T07:10:26Z",
+        "ended_because": "completed",
+        "iterations": 108,
+        "loop_recoveries": 0,
+        "messages": 213,
+        "seconds": 797,
+        "server_calls": {
+          "files": {
+            "edit": 20,
+            "read": 21,
+            "write": 5
+          },
+          "github": {
+            "commit_and_push": 2,
+            "create_pr": 1,
+            "get_issue": 3,
+            "get_issue_comments": 3
+          },
+          "search": {
+            "search_issues": 1
+          },
+          "shell": {
+            "bash": 71
+          },
+          "web": {
+            "fetch": 6
+          }
+        },
+        "started": "2026-12-12T06:57:09Z"
+      }
+    ]
   },
   {
     "path": "sessions/issue-160/engineer.json",
