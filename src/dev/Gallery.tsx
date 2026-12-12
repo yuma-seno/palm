@@ -120,6 +120,30 @@ const noop = () => undefined
 /** The dealer's moves in a gallery frame: nothing is connected, so they do nothing. */
 const dealerMoves = { onDealerMove: noop, onAway: noop }
 
+/**
+ * The showdown the 09 frames are drawn on: A♠ K♠ in the seat and the board the
+ * flush was read on. Three of the five cards made it — the queen, the jack and
+ * the 9 — so those are the three that stand out of the row.
+ */
+const shown: TableState = {
+  ...idle,
+  phase: 'showdown',
+  holeCards: [
+    { rank: 14, suit: 's' },
+    { rank: 13, suit: 's' },
+  ],
+  community: [
+    { rank: 12, suit: 's' },
+    { rank: 11, suit: 's' },
+    { rank: 2, suit: 'h' },
+    { rank: 9, suit: 's' },
+    { rank: 3, suit: 'd' },
+  ],
+  stack: 1875,
+  handName: 'フラッシュ',
+  delta: 375,
+}
+
 /** 128 hands as a player's statistics read once they add up. */
 const played: PlayerStats = {
   hands: 128,
@@ -268,64 +292,20 @@ const screens: Record<string, ReactNode> = {
   // 08 is the raise sheet: the one drag the design keeps, at the reference the
   // thumb starts on.
   '08': <Table state={{ ...idle, isTurn: true }} raise onAction={noop} {...dealerMoves} />,
-  '09': (
-    <Showdown
-      onLeave={noop}
-      {...dealerMoves}
-      state={{
-        ...idle,
-        phase: 'showdown',
-        stack: 1875,
-        handName: 'フラッシュ',
-        delta: 375,
-      }}
-    />
-  ),
+  '09': <Showdown onLeave={noop} {...dealerMoves} state={shown} />,
   // 09a is 09 for a seat that is still away: the hand ended while it was gone,
   // and the way back is here rather than only on the table the next hand starts on.
   '09a': (
-    <Showdown
-      onLeave={noop}
-      {...dealerMoves}
-      state={{
-        ...idle,
-        phase: 'showdown',
-        away: true,
-        stack: 1875,
-        handName: 'フラッシュ',
-        delta: 375,
-      }}
-    />
+    <Showdown onLeave={noop} {...dealerMoves} state={{ ...shown, away: true }} />
   ),
-  '09c': (
-    <Showdown
-      onLeave={noop}
-      armed
-      {...dealerMoves}
-      state={{
-        ...idle,
-        phase: 'showdown',
-        stack: 1875,
-        handName: 'フラッシュ',
-        delta: 375,
-      }}
-    />
-  ),
+  '09c': <Showdown onLeave={noop} armed {...dealerMoves} state={shown} />,
   // 09d is 09 in a room with a dealer: the next hand begins when that person
   // deals it, so the line says so and no countdown bar runs under it.
   '09d': (
     <Showdown
       onLeave={noop}
       {...dealerMoves}
-      state={{
-        ...idle,
-        phase: 'showdown',
-        hasDealer: true,
-        dealer: null,
-        stack: 1875,
-        handName: 'フラッシュ',
-        delta: 375,
-      }}
+      state={{ ...shown, hasDealer: true, dealer: null }}
     />
   ),
   // 09e is the same showdown on the dealer's own phone: the line hands the deal
@@ -334,15 +314,7 @@ const screens: Record<string, ReactNode> = {
     <Showdown
       onLeave={noop}
       {...dealerMoves}
-      state={{
-        ...idle,
-        phase: 'showdown',
-        hasDealer: true,
-        dealer: { canDeal: true, canReveal: false },
-        stack: 1875,
-        handName: 'フラッシュ',
-        delta: 375,
-      }}
+      state={{ ...shown, hasDealer: true, dealer: { canDeal: true, canReveal: false } }}
     />
   ),
   '11': <AfterGame busy={false} error={null} onContinue={noop} onLater={noop} />,

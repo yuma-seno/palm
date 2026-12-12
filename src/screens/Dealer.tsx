@@ -5,7 +5,7 @@ import { dealerMove } from '../dealerMove'
 import { enterFullscreenOnce } from '../fullscreenOnce'
 import { formatAmount, type DealerState } from '../game'
 import { path } from '../routes'
-import { CardFace } from '../ui/Card'
+import { Board } from '../ui/Board'
 import { LeaveConfirm } from '../ui/LeaveConfirm'
 import { Pill } from '../ui/Pill'
 import { Qr } from '../ui/Qr'
@@ -214,28 +214,19 @@ export function Dealer({
             {formatAmount(pot)}
           </div>
 
-          {Array.from({ length: 5 }, (_, index) => {
-            const card = state.community[index]
-            const left = bx(BOARD_X + index * (CARD_W + CARD_GAP))
-            return card === undefined ? (
-              <div
-                key={index}
-                style={{
-                  position: 'absolute',
-                  left,
-                  top: by(CARD_Y),
-                  width: CARD_W,
-                  height: CARD_W * 1.44,
-                  borderRadius: 8,
-                  border: '1px dashed rgba(246,244,238,0.16)',
-                }}
-              />
-            ) : (
-              <div key={index} style={{ position: 'absolute', left, top: by(CARD_Y) }}>
-                <CardFace rank={card.rank} suit={card.suit} width={CARD_W} />
-              </div>
-            )
-          })}
+          {/* The same board row a player's phone draws, in this screen's own
+              measure: a share of the box it lies in rather than of a phone held
+              upright. Nothing stands out of the row here: the room tells this
+              screen the board and no cards (`DealerState`), so there is no hand
+              on this screen for a card of the board to be part of. */}
+          <Board
+            cards={state.community}
+            width={CARD_W}
+            gap={CARD_GAP}
+            left={BOARD_X}
+            top={by(CARD_Y)}
+            unit={bx}
+          />
 
           {move !== null && (
             <Pill
