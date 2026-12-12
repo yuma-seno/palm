@@ -34,7 +34,9 @@ export function newRoomCode(): string {
  * instead of a live table's blinds being overwritten under its players.
  *
  * `dealer` is the verified creator, taken from the request's session rather than
- * from its body: the one who made the room is the one who deals at it.
+ * from its body: the one who made the room is the one who deals at it. A request
+ * that asks for a dealerless table names the creator all the same — `createGame`
+ * keeps no dealer for that mode — because making the room is still the account's.
  */
 export async function createRoom(
   request: Request,
@@ -70,12 +72,16 @@ function readSettings(body: Record<string, unknown> | null): RoomSettings | null
   const bigBlind = body.bigBlind ?? DEFAULT_BIG_BLIND
   const seats = body.seats ?? MAX_SEATS
   const ante = body.ante ?? 0
+  const mode = body.mode ?? 'dealer'
   if (!positiveInteger(smallBlind) || !positiveInteger(bigBlind)) return null
   if (bigBlind < smallBlind) return null
   if (!positiveInteger(seats) || seats < MIN_PLAYERS || seats > MAX_SEATS) return null
   // An ante is chips like any other: a whole positive number, or none at all.
   if (ante !== 0 && !positiveInteger(ante)) return null
-  return { smallBlind, bigBlind, seats, ante }
+  // The two ways a table is run are the ones the room knows how to be: it has no
+  // meaning for a third, and guessing one would create a table nobody asked for.
+  if (mode !== 'dealer' && mode !== 'dealerless') return null
+  return { smallBlind, bigBlind, seats, ante, mode }
 }
 
 function positiveInteger(value: unknown): value is number {

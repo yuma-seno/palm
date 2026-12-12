@@ -1,5 +1,6 @@
 import { SELF } from 'cloudflare:test'
 import { expect } from 'vitest'
+import type { RoomMode } from '../game/engine'
 import { ORIGIN } from './account'
 
 /** The snapshot a room sends a player. Only the fields a test reads back are named. */
@@ -26,6 +27,8 @@ export interface WireState {
   moveTo: number | null
   /** The dealer's moves, for the one seat whose account is the room's dealer. */
   dealer: { canDeal: boolean; canReveal: boolean } | null
+  /** Whether the room is run by a dealer: false for the table that deals itself. */
+  hasDealer: boolean
 }
 
 /**
@@ -87,7 +90,7 @@ export interface DealerWire {
 /** A room made the way the screen makes one: through the API, with its settings. */
 export async function newRoom(
   token: string,
-  settings: { smallBlind: number; bigBlind: number; seats: number },
+  settings: { smallBlind: number; bigBlind: number; seats: number; mode?: RoomMode },
 ): Promise<string> {
   const response = await SELF.fetch(`${ORIGIN}/api/rooms`, {
     method: 'POST',

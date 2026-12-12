@@ -250,6 +250,19 @@ describe('the state a client is sent', () => {
     expect(body).not.toContain('host')
   })
 
+  it('offers no dealer’s moves at a dealerless table, even to the identity that made it', () => {
+    // The creator of a dealerless room sits down like anybody else, and its
+    // phone is offered nothing: the room has no dealer to be one.
+    const game = createGame({ roomId: 'room', mode: 'dealerless', dealer: 'host' })
+    const host = joinSeat(game, 0, 'host')
+    if (!host.ok) throw new Error(host.code)
+    const player = joinSeat(host.game, 1, 'player-1')
+    if (!player.ok) throw new Error(player.code)
+
+    expect(viewFor(player.game, 0)).toMatchObject({ hasDealer: false, dealer: null })
+    expect(viewFor(player.game, 1).dealer).toBeNull()
+  })
+
   it('offers the dealer’s moves to the dealer’s own seat and to no other', () => {
     const seated = dealerSeated()
     // Nothing is dealt and two players are seated, so the hand can start; the

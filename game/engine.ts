@@ -90,6 +90,18 @@ export interface Pot {
   winners: number[]
 }
 
+/**
+ * How a table is run. A dealer's screen makes the two moves that wait for a
+ * person — dealing a hand, and opening a street — and a dealerless table, which
+ * is what a phone-only room is, makes them itself.
+ *
+ * The mode is the word the table is created with, and it lands in `Game.dealer`:
+ * a dealerless room has no dealer to be, and every branch that would wait for
+ * one — `advance`, the room's own alarm, the board's connection — already reads
+ * that one fact. A field of its own would be a second copy of it to keep in step.
+ */
+export type RoomMode = 'dealer' | 'dealerless'
+
 export interface Game {
   roomId: string
   /** How many seats this room has. Never more than `MAX_SEATS`. */
@@ -97,8 +109,9 @@ export interface Game {
   /**
    * The verified identity that opened the room. It deals each hand and opens
    * each street, from its own screen or from a seat it took itself, and the
-   * button is `button`, not this. Null for a room nobody owns, which deals and
-   * opens itself.
+   * button is `button`, not this. Null for a dealerless room, which deals and
+   * opens itself — and for a room nobody created through the API, which has no
+   * dealer for the same reason: nobody was named.
    */
   dealer: string | null
   /** Betting has closed and the next street waits for the dealer to open it. */
@@ -159,6 +172,13 @@ export interface RoomConfig {
   roomId: string
   /** The table's size, decided when the room is created. Defaults to every seat. */
   seats?: number
+  /**
+   * How the table is run. Omitted: a dealer runs it, which is the one mode a room
+   * could be created in before this key existed. A dealerless room keeps no
+   * dealer, whatever identity the caller names beside it, so nothing waits for a
+   * screen that is not there.
+   */
+  mode?: RoomMode
   /** The created room's owner, who deals and opens the board. Omitted: the room runs itself. */
   dealer?: string
   smallBlind?: number
@@ -176,7 +196,7 @@ export function createGame(config: RoomConfig): Game {
   return {
     roomId: config.roomId,
     seats: config.seats ?? MAX_SEATS,
-    dealer: config.dealer ?? null,
+    dealer: config.mode === 'dealerless' ? null : config.dealer ?? null,
     awaitingReveal: false,
     wentToShowdown: false,
     smallBlind,

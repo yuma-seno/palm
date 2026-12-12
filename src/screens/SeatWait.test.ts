@@ -7,7 +7,8 @@ import type { TableState } from '../game'
 /**
  * 04 — the seat that is waiting for the first hand (designs/111, palm-wait, and
  * designs/134 for the seat that changed): the ring is now the way to another
- * seat, and a seat that came back waits for the big blind.
+ * seat, and a seat that came back waits for the big blind. A dealerless room
+ * (designs/142 §4) starts itself instead.
  */
 const waiting: TableState = {
   roomId: '7QF2',
@@ -76,5 +77,26 @@ describe('waiting for the deal', () => {
     // nothing is dealt to it.
     expect(html({ ...waiting, waitingForBigBlind: true })).toContain('BBが回ると配られます')
     expect(html(waiting)).not.toContain('BBが回ると配られます')
+  })
+
+  it('says when the room starts itself, and it is not when every seat is filled', () => {
+    // designs/142 §4: a dealerless room has nobody to wait on, so naming one
+    // would be a promise the room does not keep. The promise it does keep is the
+    // engine's own — two seats with someone in them — and this room has ten, so a
+    // line that waited for all ten would never come true.
+    const markup = html(waiting)
+    expect(markup).toContain('2 人そろうと自動ではじまります')
+    expect(markup).not.toContain('全員そろうと')
+    expect(markup).not.toContain('ディーラーがはじめるのを待っています')
+  })
+
+  it('still waits for the person who holds the dealer', () => {
+    expect(html({ ...waiting, hasDealer: true })).toContain('ディーラーがはじめるのを待っています')
+  })
+
+  it('offers the deal to the seat that holds the room’s account', () => {
+    expect(html({ ...waiting, hasDealer: true, dealer: { canDeal: true, canReveal: false } })).toContain(
+      'あなたが配ります',
+    )
   })
 })

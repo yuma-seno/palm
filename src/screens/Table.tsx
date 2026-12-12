@@ -8,6 +8,7 @@ import { AwayButton } from '../table/AwayButton'
 import { MoveSheet } from '../table/MoveSheet'
 import { SeatChip } from '../table/SeatChip'
 import { blindStyle, timings } from '../table/motion'
+import { Board } from '../ui/Board'
 import { LiveEdge } from '../ui/LiveEdge'
 import { Pill } from '../ui/Pill'
 import { x, y } from '../ui/design'
@@ -24,6 +25,15 @@ const ACTIONS = { left: 24, top: 470, gap: { three: 9, two: 12 } }
 
 /** Where 「あなたの番」 is written: the design's 100 baseline at 20px, trimmed to its cap. */
 const TURN = { top: 85.5 }
+
+/**
+ * The board band of a room with no dealer (designs/142): five 62-wide slots,
+ * eight apart from the 24 margin, in the room between the numbers and the row of
+ * actions. The design gives the label's baseline at 322 and the cards at 330; a
+ * cap is trimmed to its baseline rather than to its box, so the label is placed
+ * at 322 less the 11px cap that ends on it.
+ */
+const BOARD = { left: 24, width: 62, gap: 8, top: 330, label: 314 }
 
 /**
  * 05, 06 and 08 — the table (designs/111, palm-table).
@@ -276,6 +286,42 @@ export function Table({
       {/* Lifting the cards puts everything above them back: the bet, the
           buttons, the badge. Only the hand and its odds stay lit. */}
       {peeking && <div className="layer" style={{ background: 'rgba(7, 7, 8, 0.55)' }} />}
+
+      {/* A room with no dealer deals the board to every phone in it (designs/142):
+          the same five slots the dealer's screen draws, between the numbers above
+          and the row of actions below. A room with a dealer keeps its board on
+          that screen, so this one draws no band at all rather than a second copy
+          of the cards the table already has in front of it.
+
+          It comes after the veil on purpose: the lifted cards are read against
+          these, and the odds beside them are counted on these, so a board left
+          under the veil would leave the numbers without their grounds. */}
+      {!state.hasDealer && (
+        <>
+          <span
+            className="cap"
+            style={{
+              position: 'absolute',
+              left: x(BOARD.left),
+              top: y(BOARD.label),
+              fontSize: 11,
+              fontWeight: 500,
+              letterSpacing: '0.12em',
+              color: 'var(--muted)',
+            }}
+          >
+            ボード
+          </span>
+          <Board
+            cards={state.community}
+            width={BOARD.width}
+            gap={BOARD.gap}
+            left={BOARD.left}
+            top={y(BOARD.top)}
+            unit={x}
+          />
+        </>
+      )}
 
       {state.holeCards.length > 0 && (
         <Hand

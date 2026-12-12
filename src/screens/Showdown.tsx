@@ -1,11 +1,27 @@
 import { motion } from 'motion/react'
+import { usedOnBoard } from '../dealerBoard'
 import { CardRow } from '../table/Cards'
+import { Board } from '../ui/Board'
 import { LeaveConfirm } from '../ui/LeaveConfirm'
 import { LiveEdge } from '../ui/LiveEdge'
 import { Pill } from '../ui/Pill'
 import { x, y } from '../ui/design'
 import { dealerMove, type DealerAction } from '../dealerMove'
 import { formatAmount, formatSigned, MIN_PLAYERS, type TableState } from '../game'
+
+/**
+ * The board band (designs/142): five 62px cards, 8 apart, from the 24 margin —
+ * the whole width of the screen between the same margins, and no label, since
+ * there is one board on this screen and nothing to tell it from.
+ */
+const BOARD = { left: 24, width: 62, gap: 8, top: 306 }
+
+/**
+ * Where 「スタック」 is written. The cards the hand used stand out of the band by
+ * eight, so the line above it moved up to keep clear of them; the number above
+ * that line has the room to spare.
+ */
+const STACK_TOP = 280
 
 /**
  * The result is drawn as big as its sign allows: four digits and a sign still
@@ -51,6 +67,10 @@ export function Showdown({
 }) {
   const delta = state.delta
   const move = dealerMove(state.dealer, state.phase)
+  // The board cards this hand was made of. The room names a hand only at the
+  // showdown it read, so a pot won by folds — a board and no 役 — has nothing on
+  // the board to point at.
+  const used = state.handName === null ? [] : usedOnBoard(state.holeCards, state.community)
   return (
     <div className="screen">
       <LiveEdge on={move !== null} />
@@ -137,7 +157,7 @@ export function Showdown({
           position: 'absolute',
           left: 0,
           right: 0,
-          top: y(292),
+          top: y(STACK_TOP),
           textAlign: 'center',
           fontSize: 13,
           color: 'var(--muted)',
@@ -145,6 +165,18 @@ export function Showdown({
       >
         スタック {formatAmount(state.stack)}
       </div>
+
+      {/* The board the hand was read on: the same row a player's phone draws on
+          the table, and the cards of it this hand took standing out of it. */}
+      <Board
+        cards={state.community}
+        used={used}
+        width={BOARD.width}
+        gap={BOARD.gap}
+        left={BOARD.left}
+        top={y(BOARD.top)}
+        unit={x}
+      />
 
       <div
         style={{

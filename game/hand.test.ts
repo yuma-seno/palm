@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
+  bestFive,
   compare,
   evaluate,
   FLUSH,
@@ -15,6 +16,7 @@ import {
 import { parseCards } from './testing'
 
 const value = (text: string) => evaluate(parseCards(text))
+const five = (text: string) => bestFive(parseCards(text))
 
 describe('evaluate', () => {
   it('names every category from seven cards', () => {
@@ -59,5 +61,26 @@ describe('evaluate', () => {
     expect(compare(value('Ah Kd Qc Js 9h'), value('As Kh Qd Jc 8h'))).toBeGreaterThan(0)
     expect(compare(value('Ah Ad 7c 5s 2h'), value('Ah Ad 7c 5s 2c'))).toBe(0)
     expect(compare(value('9h 8h 7h 6h 5h'), value('Ah Ad Ac As 2h'))).toBeGreaterThan(0)
+  })
+})
+
+describe('bestFive', () => {
+  it('names the five cards of the hand, not the first five dealt', () => {
+    // The ace-high flush: the two hearts held and three of the board's.
+    expect(five('Ah Kh Qh 9h 2c 3d 4h')).toEqual([0, 1, 2, 3, 6])
+  })
+
+  it('leaves out a card that would only make a smaller hand of the same kind', () => {
+    // Six hearts: the best five are the top five, so the 3 is not one of them.
+    expect(five('Ah Kh Qh 9h 4h 3h 2c')).toEqual([0, 1, 2, 3, 4])
+  })
+
+  it('takes the board alone when the cards held do not improve it', () => {
+    // A royal flush out: the two held make nothing better and take no part.
+    expect(five('2c 3d As Ks Qs Js Ts')).toEqual([2, 3, 4, 5, 6])
+  })
+
+  it('refuses fewer than five cards, the same as evaluate', () => {
+    expect(() => five('Ah Kh')).toThrow('a hand needs at least five cards')
   })
 })

@@ -62,3 +62,38 @@ describe('the showdown of a seat that is away', () => {
     expect(render(ended)).not.toContain('復席')
   })
 })
+
+/**
+ * The same hand read on a board: A♠ K♠ in the seat, Q♠ J♠ 2♥ 9♠ 3♦ out. The
+ * flush is A K Q J 9, so three of the five board cards made it and the heart and
+ * the 3 did not.
+ */
+const read: TableState = {
+  ...ended,
+  holeCards: [
+    { rank: 14, suit: 's' },
+    { rank: 13, suit: 's' },
+  ],
+  community: [
+    { rank: 12, suit: 's' },
+    { rank: 11, suit: 's' },
+    { rank: 2, suit: 'h' },
+    { rank: 9, suit: 's' },
+    { rank: 3, suit: 'd' },
+  ],
+}
+
+const LIFT = 'translateY(-8px)'
+
+/** How many board cards the screen draws standing out of the row. */
+const lifted = (markup: string) => markup.split(LIFT).length - 1
+
+describe('the showdown board', () => {
+  it('stands out the board cards the hand was made of', () => {
+    expect(lifted(render(read))).toBe(3)
+  })
+
+  it('points at nothing when the pot was won without a hand being read', () => {
+    expect(lifted(render({ ...read, handName: null }))).toBe(0)
+  })
+})

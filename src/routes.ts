@@ -1,8 +1,10 @@
 /**
- * The URL grammar, kept apart from the browser: which path is which screen, and
- * how a QR's payload becomes a room code. Nothing here touches `window`, so the
- * rules can be tested where the poker rules are.
+ * The URL grammar, kept apart from the browser: which path is which screen, how
+ * a QR's payload becomes a room code, and which screen a made room opens. Nothing
+ * here touches `window`, so the rules can be tested where the poker rules are.
  */
+import type { RoomMode } from '../game/engine'
+
 export type Route =
   | { name: 'home' }
   | { name: 'me' }
@@ -21,6 +23,17 @@ export const path = {
   room: (code: string) => `/r/${code}`,
   /** The room creator's own screen: the board on the table, not a seat at it. */
   dealer: (code: string) => `/r/${code}/dealer`,
+}
+
+/**
+ * Where the maker of a room lands once it exists: on the board if this device is
+ * the dealer's screen, and on the room's own link otherwise. A room with no
+ * dealer has no board screen to open, so nothing may send its maker to one — the
+ * two answers are the two kinds of room, and picking the wrong one lands a player
+ * in front of a screen that is not there.
+ */
+export function afterCreate(mode: RoomMode, code: string): string {
+  return mode === 'dealer' ? path.dealer(code) : path.room(code)
 }
 
 /** Everything the app serves is a route here; an unknown path is the home. */
