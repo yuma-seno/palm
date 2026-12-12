@@ -99,6 +99,83 @@ index f629a5b7..69f8a12c 100644
    margin-top: 0;
  }
  
+diff --git a/src/dealerBoard.test.ts b/src/dealerBoard.test.ts
+index eb5d9b62..b5746541 100644
+--- a/src/dealerBoard.test.ts
++++ b/src/dealerBoard.test.ts
+@@ -11,8 +11,20 @@ describe('boardBox', () => {
+     expect(boardBox(844, 390)).toEqual({ turned: false, width: 844, height: 390 })
+   })
+ 
+-  it('has no long edge to turn on a square screen', () => {
+-    expect(boardBox(500, 500)).toEqual({ turned: false, width: 500, height: 500 })
++  it('gives a square screen a board of the design’s own shape, not a square one', () => {
++    // 500 across holds 500 / 2.164 of the board's 390 side; the felt above and
++    // below is what keeps a card's width and its height the same design px.
++    expect(boardBox(500, 500)).toEqual({ turned: false, width: 500, height: 500 * (390 / 844) })
++  })
++
++  it('keeps the design’s shape in a box squarer than it, so a card and its slot agree', () => {
++    // A 331-wide frame — a landscape glass less its notch — would otherwise give
++    // the board 844 x 331: the slots 152 apart and the cards 118.8 wide, with the
++    // cards standing into the pill under them.
++    const box = boardBox(331, 844)
++    expect(box.width / box.height).toBeCloseTo(844 / 390)
++    expect(box.width).toBeCloseTo(331 * (844 / 390))
++    expect(box.height).toBeCloseTo(331)
+   })
+ })
+ 
+diff --git a/src/dealerBoard.ts b/src/dealerBoard.ts
+index 78f81839..adfbb36f 100644
+--- a/src/dealerBoard.ts
++++ b/src/dealerBoard.ts
+@@ -4,9 +4,9 @@ import type { Card } from './game'
+ /**
+  * The dealer's board lies landscape, while the phone in the dealer's hand is
+  * usually upright. Rather than ask for the phone to be turned, the board is
+- * turned into the screen: it is drawn in a box with the viewport's two sides
+- * swapped, and that box is centred and rotated a quarter turn, so the board lies
+- * landscape on a phone that was never turned.
++ * turned into the screen: it is drawn in a landscape box, and that box is
++ * centred and rotated a quarter turn, so the board lies landscape on a phone that
++ * was never turned.
+  *
+  * Swapping the sides rather than rotating the screen is what keeps the board's
+  * own layout untouched — every position on it is a share of its box, and the box
+@@ -14,9 +14,30 @@ import type { Card } from './game'
+  */
+ export type BoardBox = { turned: boolean; width: number; height: number }
+ 
+-/** The box to draw the board in, and whether it has to be turned to lie in it. */
++/** The box the design draws the board in (designs/111). */
++export const BOARD_W = 844
++export const BOARD_H = 390
++
++/**
++ * The box to draw the board in, and whether it has to be turned to lie in it:
++ * the largest box of the design's own 844 x 390 that fits in what it is given.
++ *
++ * A box that does not keep that shape puts the board's two axes on two scales.
++ * Its positions are shares of the box, so x and y each stretch to fill their own
++ * side — but a card's width comes from x and its height from its own 1.44, so on
++ * a box squarer than the design the cards stand taller than the row's band and
++ * into the pill under them, and on a wider one they leave the design's 12
++ * between them for a gap of 33. Keeping the design's shape costs a band of felt
++ * at two edges, the same price the frame pays on a glass that is not the
++ * design's own (ui/frame.ts).
++ */
+ export function boardBox(width: number, height: number): BoardBox {
+-  return width < height ? { turned: true, width: height, height: width } : { turned: false, width, height }
++  const turned = width < height
++  // The side the board's 844 lies along, and the side its 390 has to fit across.
++  const along = turned ? height : width
++  const across = turned ? width : height
++  const wide = Math.min(along, across * (BOARD_W / BOARD_H))
++  return { turned, width: wide, height: wide * (BOARD_H / BOARD_W) }
+ }
+ 
+ /**
 diff --git a/src/dev/Gallery.tsx b/src/dev/Gallery.tsx
 index 7b85ffc9..23970b8e 100644
 --- a/src/dev/Gallery.tsx
@@ -122,7 +199,7 @@ index 7b85ffc9..23970b8e 100644
 +  return <Stage>{screens[wanted] ?? screens['01']}</Stage>
  }
 diff --git a/src/screens/Dealer.test.ts b/src/screens/Dealer.test.ts
-index 51ade24d..aaf6aaaf 100644
+index 51ade24d..f28f8802 100644
 --- a/src/screens/Dealer.test.ts
 +++ b/src/screens/Dealer.test.ts
 @@ -1,8 +1,11 @@
@@ -131,7 +208,8 @@ index 51ade24d..aaf6aaaf 100644
 -import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 +import { describe, expect, it } from 'vitest'
  import { BOARD_X, CARD_GAP, CARD_W, CARD_Y, Dealer } from './Dealer'
- import { CARD_RATIO } from '../dealerBoard'
+-import { CARD_RATIO } from '../dealerBoard'
++import { BOARD_W, CARD_RATIO, boardBox } from '../dealerBoard'
 +import { FrameContext } from '../ui/Stage'
 +import { DESIGN_FRAME, appFrame, frameUnit } from '../ui/frame'
 +import type { Frame } from '../ui/frame'
@@ -198,15 +276,20 @@ index 51ade24d..aaf6aaaf 100644
      expect(markup.match(/<svg width="140"/g)).toHaveLength(4)
      expect(markup.match(/border:1px dashed/g)).toHaveLength(1)
    })
-@@ -102,57 +100,109 @@ describe('the room the cards have', () => {
+@@ -102,57 +100,129 @@ describe('the room the cards have', () => {
      expect(CARD_Y + CARD_W * CARD_RATIO).toBeLessThan(390 - 6 - 44)
      expect(CARD_Y).toBeGreaterThanOrEqual(56 + 58)
    })
 +
-+  it('draws a card at the frame’s own scale, so the row keeps its bed', () => {
-+    // A design px of the board is a design px of the frame: on a smaller frame
-+    // the five are smaller and the gaps between them are too.
++  it('draws a card and its slot in the same design px, on any frame', () => {
++    // The board's box keeps the design's 844 x 390, so the frame's unit is the
++    // board's own design px: a card is CARD_W of them wide and its slot is placed
++    // CARD_W + CARD_GAP from the last in the same measure. A box stretched to the
++    // frame would put the two on different scales — 152 apart with cards 118.8
++    // wide on a 331x844 frame, gaps of 33 where the design has 12.
 +    const small = appFrame(320, 568)
++    const box = boardBox(small.width, small.height)
++    expect(box.width / BOARD_W).toBeCloseTo(frameUnit(small))
 +    expect(render(state, small)).toContain(`<svg width="${CARD_W * frameUnit(small)}"`)
 +  })
  })
@@ -319,13 +402,28 @@ index 51ade24d..aaf6aaaf 100644
 + * every size and in either orientation. A px left in would be a part that does
 + * not move when the rest of the screen does.
 + */
++/**
++ * A length the screen sets in CSS px rather than as a multiple of the frame's
++ * design px. A font size is only the one that is easiest to notice: a gap, a
++ * padding and a line box are lengths too, and a line box left at 28 sits its word
++ * low in a box that has shrunk.
++ *
++ * Widths and heights are left out: the two that are px by construction are the
++ * box the board lies in, which is the frame's own two sides, and the slot of an
++ * empty one, which is the measured card — the card's own size is asserted above,
++ * and the QR plate's own in `SeatWait.test.ts`.
++ */
++const FIXED_PX = /(?:font-size|line-height|gap|padding|margin|letter-spacing)[a-z-]*:[^;"]*\dpx/
++
 +describe('the sizes on the dealer’s screen', () => {
 +  it('are all multiples of one design px of the frame', () => {
-+    // No word on the screen is given a size in px. The card faces draw their rank
-+    // in the units of their own viewBox, which is the card's size, not the
-+    // screen's; the dashes round an empty slot are a hairline and stay one.
++    // Nothing on the screen is a length in px — not a word, not a card, not a gap.
++    // The card faces draw their rank in the units of their own viewBox, which is
++    // the card's size, not the screen's; a border is a hairline and stays one; and
++    // the box the board is drawn in is the frame's own two sides, which is px in
++    // the frame's own measure (`the box the board lies in` above).
 +    for (const markup of [render(state), render(null)]) {
-+      expect(markup).not.toMatch(/font-size:\d/)
++      expect(markup).not.toMatch(FIXED_PX)
 +    }
 +    // The code the room is joined by on the waiting screen, and the pot on the
 +    // board: the two numbers this screen is read for, both a multiple of it.
@@ -342,14 +440,17 @@ index 51ade24d..aaf6aaaf 100644
    })
  })
 diff --git a/src/screens/Dealer.tsx b/src/screens/Dealer.tsx
-index f12d1b46..5ebdb356 100644
+index f12d1b46..902d2753 100644
 --- a/src/screens/Dealer.tsx
 +++ b/src/screens/Dealer.tsx
-@@ -1,4 +1,3 @@
+@@ -1,6 +1,5 @@
 -import { useEffect, useState } from 'react'
  import type { CSSProperties } from 'react'
- import { boardBox, type BoardBox } from '../dealerBoard'
+-import { boardBox, type BoardBox } from '../dealerBoard'
++import { BOARD_H, BOARD_W, boardBox, type BoardBox } from '../dealerBoard'
  import { dealerMove } from '../dealerMove'
+ import { enterFullscreenOnce } from '../fullscreenOnce'
+ import { formatAmount, type DealerState } from '../game'
 @@ -9,6 +8,8 @@ import { Board } from '../ui/Board'
  import { LeaveConfirm } from '../ui/LeaveConfirm'
  import { Pill } from '../ui/Pill'
@@ -359,7 +460,7 @@ index f12d1b46..5ebdb356 100644
  import type { Connection } from '../room'
  
  /**
-@@ -22,9 +23,11 @@ import type { Connection } from '../room'
+@@ -22,14 +23,16 @@ import type { Connection } from '../room'
   * the first hand and the hand itself are two states of one screen: the code and
   * the QR while the seats fill, the board once they have.
   *
@@ -373,7 +474,15 @@ index f12d1b46..5ebdb356 100644
 + * px of it, so the board lies the same at every size.
   */
  
- /** The box the design draws the board in. */
+-/** The box the design draws the board in. */
+-const DW = 844
+-const DH = 390
++/** The box the design draws the board in (`dealerBoard`). */
++const DW = BOARD_W
++const DH = BOARD_H
+ 
+ const bx = (px: number) => `calc(100% / ${DW} * ${px})`
+ const by = (px: number) => `calc(100% / ${DH} * ${px})`
 @@ -53,11 +56,12 @@ export const BOARD_X = DW / 2 - (5 * CARD_W + 4 * CARD_GAP) / 2
   * twice over — 14 a side round 参加コード's, 6 round the corner's. `qrCard`
   * rather than `card`, because the cards this screen deals are the other kind.
@@ -530,8 +639,19 @@ index f12d1b46..5ebdb356 100644
                lineHeight: 1,
                color: 'var(--acc)',
              }}
-@@ -253,7 +259,7 @@ export function Dealer({
-               on this screen for a card of the board to be part of. */}
+@@ -248,12 +254,15 @@ export function Dealer({
+ 
+           {/* The same board row a player's phone draws, in this screen's own
+               measure: a share of the box it lies in rather than of a phone held
+-              upright. Nothing stands out of the row here: the room tells this
+-              screen the board and no cards (`DealerState`), so there is no hand
+-              on this screen for a card of the board to be part of. */}
++              upright. The box keeps the design's 844 x 390 (`boardBox`), so the
++              frame's unit is the board's own design px and a card is the same
++              width as the slot it is placed in. Nothing stands out of the row
++              here: the room tells this screen the board and no cards
++              (`DealerState`), so there is no hand on this screen for a card of the
++              board to be part of. */}
            <Board
              cards={state.community}
 -            width={CARD_W}
@@ -539,7 +659,7 @@ index f12d1b46..5ebdb356 100644
              top={by(CARD_Y)}
              place={(index) => bx(BOARD_X + index * (CARD_W + CARD_GAP))}
            />
-@@ -265,16 +271,16 @@ export function Dealer({
+@@ -265,16 +274,16 @@ export function Dealer({
                style={{
                  left: '50%',
                  right: 'auto',
@@ -562,7 +682,7 @@ index f12d1b46..5ebdb356 100644
              </Pill>
            )}
            <LeaveConfirm closing onLeave={onLeave} style={CORNER} />
-@@ -287,7 +293,7 @@ export function Dealer({
+@@ -287,7 +296,7 @@ export function Dealer({
              position: 'absolute',
              left: bx(24),
              bottom: by(18),
@@ -571,7 +691,7 @@ index f12d1b46..5ebdb356 100644
              lineHeight: 1,
              color: 'var(--fg-50)',
            }}
-@@ -300,16 +306,18 @@ export function Dealer({
+@@ -300,16 +309,18 @@ export function Dealer({
  }
  
  /**
@@ -596,7 +716,7 @@ index f12d1b46..5ebdb356 100644
    if (!board.turned) return undefined
    return {
      position: 'fixed',
-@@ -317,25 +325,6 @@ function boardStyle(board: BoardBox): CSSProperties | undefined {
+@@ -317,25 +328,6 @@ function boardStyle(board: BoardBox): CSSProperties | undefined {
      top: '50%',
      width: board.width,
      height: board.height,
@@ -623,6 +743,84 @@ index f12d1b46..5ebdb356 100644
 -  }, [])
 -  return board
 -}
+diff --git a/src/screens/SeatWait.test.ts b/src/screens/SeatWait.test.ts
+index 549fbf33..6174a247 100644
+--- a/src/screens/SeatWait.test.ts
++++ b/src/screens/SeatWait.test.ts
+@@ -2,6 +2,9 @@ import { createElement } from 'react'
+ import { renderToStaticMarkup } from 'react-dom/server'
+ import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
+ import { SeatWait } from './SeatWait'
++import { FrameContext } from '../ui/Stage'
++import { appFrame, frameUnit } from '../ui/frame'
++import type { Frame } from '../ui/frame'
+ import type { TableState } from '../game'
+ 
+ /**
+@@ -45,18 +48,22 @@ const waiting: TableState = {
+   nextDeal: null,
+ }
+ 
+-const html = (state: TableState, sheet = false) =>
++const html = (state: TableState, sheet = false, frame?: Frame) =>
+   renderToStaticMarkup(
+-    createElement(SeatWait, {
+-      state,
+-      onMove: () => undefined,
+-      onDealerMove: () => undefined,
+-      onLeave: () => undefined,
+-      onClose: () => undefined,
+-      onAway: () => undefined,
+-      onRevive: () => undefined,
+-      sheet,
+-    }),
++    createElement(
++      FrameContext.Provider,
++      { value: frame ?? appFrame(390, 844) },
++      createElement(SeatWait, {
++        state,
++        onMove: () => undefined,
++        onDealerMove: () => undefined,
++        onLeave: () => undefined,
++        onClose: () => undefined,
++        onAway: () => undefined,
++        onRevive: () => undefined,
++        sheet,
++      }),
++    ),
+   )
+ 
+ // The invite card is a room's address, and a markup render has no browser to take
+@@ -180,3 +187,29 @@ describe('waiting for the deal', () => {
+     expect(markup).toContain('退出する')
+   })
+ })
++
++/**
++ * The invite is the screen's reason to be looked at, and it is a plate with a
++ * code's ink on it: both are design px of the frame like the code beside them, so
++ * a camera reads the same band round the ink at any size. A plate left in glass px
++ * grows against its neighbours on a frame smaller than the design — at 320 x 568
++ * it would take 43% of the frame where the design puts it at 29%.
++ */
++describe('the plate the invite’s QR is drawn on', () => {
++  /** 88 of ink and 12 a side of margin, from `RoomInvite`. */
++  const INK = 88
++  const CARD = INK + 12 * 2
++
++  it('is the design’s band at the design’s own frame', () => {
++    const markup = html(waiting)
++    expect(markup).toContain(`width:${CARD}px;height:${CARD}px`)
++    expect(markup).toContain(`gap:calc(var(--u) * 20)`)
++  })
++
++  it('shrinks with the frame, ink and margin together', () => {
++    const unit = frameUnit(appFrame(320, 568))
++    const markup = html(waiting, false, appFrame(320, 568))
++    expect(markup).toContain(`width:${CARD * unit}px;height:${CARD * unit}px`)
++    expect(INK * unit).toBeLessThan(INK)
++  })
++})
 diff --git a/src/screens/SeatWait.tsx b/src/screens/SeatWait.tsx
 index f9811b01..6448db9e 100644
 --- a/src/screens/SeatWait.tsx
@@ -715,7 +913,7 @@ index 8ab09f37..4fa391a7 100644
  /** How many board cards the screen draws standing out of the row. */
  const lifted = (markup: string) => markup.split(LIFT).length - 1
 diff --git a/src/screens/Table.test.ts b/src/screens/Table.test.ts
-index 9140313b..a1bd6aec 100644
+index 9140313b..6290283b 100644
 --- a/src/screens/Table.test.ts
 +++ b/src/screens/Table.test.ts
 @@ -96,7 +96,7 @@ describe('the hand being dealt on the table', () => {
@@ -791,7 +989,7 @@ index 9140313b..a1bd6aec 100644
    })
  })
  
-@@ -429,3 +429,32 @@ function awayButton(markup: string): string {
+@@ -429,3 +429,46 @@ function awayButton(markup: string): string {
    const end = markup.indexOf('離席')
    return markup.slice(markup.lastIndexOf('<button', end), end)
  }
@@ -802,18 +1000,32 @@ index 9140313b..a1bd6aec 100644
 + * table on any glass, in either orientation, rather than a layout that holds
 + * still while its parts do not.
 + */
++/**
++ * A length the screen sets in CSS px rather than as a multiple of the frame's
++ * design px. A font size is only the one that is easiest to notice: a gap, a
++ * padding and a line box are lengths too, and a line box left at 28 sits its word
++ * low in a box that has shrunk.
++ */
++const FIXED_PX = /(?:font-size|line-height|gap|padding|margin|letter-spacing)[a-z-]*:[^;"]*\dpx/
++
 +describe('the sizes on the table', () => {
 +  it('are all multiples of one design px of the frame', () => {
-+    // A fixed px here would be a part that does not move when the rest does. The
-+    // cards draw their rank in the units of their own viewBox — the card's size,
-+    // which is itself a share of the frame — and a border is a hairline.
++    // A length in px here would be a part that does not move when the rest does —
++    // a box, a gap, a line box as much as a word. The cards draw their rank in the
++    // units of their own viewBox — the card's size, which is itself a share of the
++    // frame — and a border is a hairline.
 +    const streets: TableState[] = [
 +      dealt,
 +      { ...dealt, isTurn: true },
 +      { ...dealt, isTurn: true, community: [{ rank: 12, suit: 's' }, { rank: 9, suit: 'h' }, { rank: 3, suit: 'h' }] },
 +    ]
 +    for (const state of streets) {
-+      expect(html(state)).not.toMatch(/font-size:\d/)
++      expect(html(state)).not.toMatch(FIXED_PX)
++    }
++    // …and every sheet a street can lay over it: the raise's, the move's, and the
++    // bust that takes the table away.
++    for (const props of [{ sheet: true }, { sheet: true, moveTo: 7 }, { busted: true }]) {
++      expect(html({ ...dealt, moveTo: props.moveTo ?? null }, props)).not.toMatch(FIXED_PX)
 +    }
 +  })
 +
@@ -1018,7 +1230,7 @@ index 6df5dc25..7840dda8 100644
        >
          <RowButton label="リバイする" fontSize={15} tone="fill" onPress={onRevive} />
 diff --git a/src/table/Hand.tsx b/src/table/Hand.tsx
-index 44f7202f..38da58c6 100644
+index 44f7202f..d87328a9 100644
 --- a/src/table/Hand.tsx
 +++ b/src/table/Hand.tsx
 @@ -1,6 +1,7 @@
@@ -1089,7 +1301,7 @@ index 44f7202f..38da58c6 100644
          // The pair slides over to make room for the odds while the face turns,
          // in the same 160ms, so the screen moves as one thing.
 -        marginLeft: hand.left - width / 2,
-+        marginLeft: (hand.left - DESIGN_W / 2) * unit,
++        marginLeft: u(hand.left - DESIGN_W / 2),
          transition: still ? undefined : `margin-left ${SLIDE}ms cubic-bezier(0.2, 0, 0, 1)`,
          top: y(hand.top),
 -        width: hand.total,
@@ -1131,7 +1343,7 @@ index 44f7202f..38da58c6 100644
          </div>
        ))}
 diff --git a/src/table/MoveSheet.tsx b/src/table/MoveSheet.tsx
-index d9880f36..90eb0558 100644
+index d9880f36..d5cc1012 100644
 --- a/src/table/MoveSheet.tsx
 +++ b/src/table/MoveSheet.tsx
 @@ -2,7 +2,7 @@ import { useState } from 'react'
@@ -1186,8 +1398,9 @@ index d9880f36..90eb0558 100644
            right: 0,
            top: y(756),
 -          height: 28,
+-          lineHeight: '28px',
 +          height: u(28),
-           lineHeight: '28px',
++          lineHeight: u(28),
            textAlign: 'center',
 -          fontSize: 14,
 +          fontSize: u(14),
@@ -1934,19 +2147,39 @@ index 3520feca..1ffac3a9 100644
          ...style,
        }}
 diff --git a/src/ui/RoomInvite.tsx b/src/ui/RoomInvite.tsx
-index b9009de4..4508217e 100644
+index b9009de4..bb096b9a 100644
 --- a/src/ui/RoomInvite.tsx
 +++ b/src/ui/RoomInvite.tsx
-@@ -2,7 +2,7 @@ import { useState } from 'react'
+@@ -2,7 +2,8 @@ import { useState } from 'react'
  import { path } from '../routes'
  import { Qr } from './Qr'
  import { RoomCodeSheet } from './RoomCodeSheet'
 -import { y } from './design'
++import { useUnit } from './Stage'
 +import { u, y } from './design'
  
  /**
   * The room as the table shows it while it waits (designs/144, designs/111).
-@@ -37,8 +37,8 @@ export function RoomInvite({ code, open = false }: { code: string; open?: boolea
+@@ -24,12 +25,18 @@ import { y } from './design'
+  * The plate the QR is drawn on, in design px. 88 of ink is a module just over 3px
+  * for a room's address, and the 12 round it is the four-module margin a camera
+  * needs (`RoomCodeSheet` draws its own at the same ratio, bigger).
++ *
++ * Design px, so the plate and the ink on it are multiplied by the frame's unit
++ * like the code beside them: a plate left in glass px grows against its
++ * neighbours on a frame smaller than the design, and the band a camera needs
++ * becomes the wrong share of it.
+  */
+ const QR_INK = 88
+ const QR_BAND = 12
+ const QR_CARD = QR_INK + QR_BAND * 2
+ 
+ export function RoomInvite({ code, open = false }: { code: string; open?: boolean }) {
++  const unit = useUnit()
+   const [asked, setAsked] = useState(open)
+   const url = `${window.location.origin}${path.room(code)}`
+ 
+@@ -37,8 +44,8 @@ export function RoomInvite({ code, open = false }: { code: string; open?: boolea
      <div
        style={{
          position: 'absolute',
@@ -1957,7 +2190,13 @@ index b9009de4..4508217e 100644
          top: y(80),
          display: 'flex',
          flexDirection: 'column',
-@@ -54,7 +54,7 @@ export function RoomInvite({ code, open = false }: { code: string; open?: boolea
+@@ -49,12 +56,12 @@ export function RoomInvite({ code, open = false }: { code: string; open?: boolea
+         type="button"
+         onClick={() => setAsked(true)}
+         aria-label={`部屋コード ${code} の QR を出す`}
+-        style={{ display: 'flex', alignItems: 'center', gap: 20 }}
++        style={{ display: 'flex', alignItems: 'center', gap: u(20) }}
+       >
          <span style={{ display: 'flex', flexDirection: 'column' }}>
            <span
              style={{
@@ -1966,7 +2205,7 @@ index b9009de4..4508217e 100644
                fontWeight: 600,
                lineHeight: 1,
                letterSpacing: '0.2em',
-@@ -66,8 +66,8 @@ export function RoomInvite({ code, open = false }: { code: string; open?: boolea
+@@ -66,8 +73,8 @@ export function RoomInvite({ code, open = false }: { code: string; open?: boolea
            <span
              className="num"
              style={{
@@ -1977,17 +2216,24 @@ index b9009de4..4508217e 100644
                lineHeight: 1,
                // The tracking is the gap to the plate: the letter-space is paid
                // after the last character too, and there it reads as one.
-@@ -81,7 +81,7 @@ export function RoomInvite({ code, open = false }: { code: string; open?: boolea
+@@ -79,19 +86,19 @@ export function RoomInvite({ code, open = false }: { code: string; open?: boolea
+         </span>
+         <span
            style={{
-             width: QR_CARD,
-             height: QR_CARD,
+-            width: QR_CARD,
+-            height: QR_CARD,
 -            borderRadius: 16,
++            width: QR_CARD * unit,
++            height: QR_CARD * unit,
 +            borderRadius: u(16),
              background: 'var(--fg)',
              display: 'flex',
              alignItems: 'center',
-@@ -91,7 +91,7 @@ export function RoomInvite({ code, open = false }: { code: string; open?: boolea
-           <Qr text={url} size={QR_INK} />
+             justifyContent: 'center',
+           }}
+         >
+-          <Qr text={url} size={QR_INK} />
++          <Qr text={url} size={QR_INK * unit} />
          </span>
        </button>
 -      <div style={{ marginTop: 12, fontSize: 11, lineHeight: 1, color: 'var(--muted)' }}>
