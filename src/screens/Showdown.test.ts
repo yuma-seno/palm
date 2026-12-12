@@ -159,6 +159,28 @@ describe('the wait to the next hand the room deals', () => {
     // count down to, and a bar filling to nothing is a promise nobody keeps.
     expect(fill(render(ended))).toBeNull()
   })
+
+  it('gives the band to the button when this seat may deal first', () => {
+    // A room with a dealer, on a hand a fold settled: the room deals that one
+    // itself in five seconds, and the dealer's own phone may start it before
+    // then. The bar is drawn in the button's band, so the button is what the
+    // screen says — the bar would cross it and count down a second answer.
+    const markup = render({
+      ...counting,
+      hasDealer: true,
+      dealer: { canDeal: true, canReveal: false },
+    })
+    expect(markup).toContain('次のハンドを配る')
+    expect(markup).toContain('あなたが次のハンドを配ります')
+    expect(fill(markup)).toBeNull()
+  })
+
+  it('draws the bar for a seat with no button to press', () => {
+    const markup = render({ ...counting, hasDealer: true, dealer: null })
+    expect(markup).toContain('まもなく次の手')
+    expect(fill(markup)).toBe('100%')
+    expect(markup).not.toContain('次のハンドを配る')
+  })
 })
 
 describe('the hand a showdown leaves standing', () => {

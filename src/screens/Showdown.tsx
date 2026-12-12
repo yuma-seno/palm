@@ -269,13 +269,15 @@ export function Showdown({
           {move.label}
         </Pill>
       )}
-      {/* The bar belongs to the countdown the room runs itself. A hand the
-          showdown decided is a person's to deal again, and a bar filling to
-          nothing would be a promise the room does not keep. The wait itself can
-          move — a seat stepping away changes what the room measures from — and
-          the key makes that a new countdown rather than an old one still
-          running to an end the room no longer deals at. */}
-      {state.nextDeal !== null && (
+      {/* The bar belongs to the countdown the room runs itself, and it is drawn
+          in the band the deal button takes — so a seat that may deal now is
+          offered the button and no bar. The button starts the hand before the
+          room's own timer would; two answers to the same question on one screen
+          is the one thing this must not do. The wait itself can move — a seat
+          stepping away changes what the room measures from — and the key makes
+          that a new countdown rather than an old one still running to an end the
+          room no longer deals at. */}
+      {state.nextDeal !== null && move === null && (
         <NextHandBar
           key={`${state.nextDeal.since}:${state.nextDeal.at}`}
           since={state.nextDeal.since}
