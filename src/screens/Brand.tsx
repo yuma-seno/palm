@@ -2,9 +2,8 @@ import { x, y } from '../ui/design'
 import { CardMark } from '../ui/Card'
 
 /**
- * The mark and the wordmark, at the numbers design 01 draws them with. The tops
- * either side of the passkey and the invitation after a hand all open with it,
- * so what they differ in is only what sits under it.
+ * The lockup the invitation after a hand opens with: the mark in its glow and
+ * the wordmark under it, at the numbers design 01 draws them with.
  */
 export function Brand() {
   return (
@@ -48,20 +47,6 @@ export function Brand() {
         }}
       >
         PALM POKER
-      </div>
-      <div
-        style={{
-          position: 'absolute',
-          left: 0,
-          right: 0,
-          top: y(464),
-          textAlign: 'center',
-          fontSize: 15,
-          letterSpacing: '0.02em',
-          color: 'var(--fg-64)',
-        }}
-      >
-        スマホを伏せて、卓を囲む
       </div>
     </>
   )
