@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { SeatMap } from '../table/SeatMap'
 import { LeaveConfirm } from '../ui/LeaveConfirm'
 import { LiveEdge } from '../ui/LiveEdge'
+import { RoomCode } from '../ui/RoomCode'
 import { x, y } from '../ui/design'
 import { enterFullscreenOnce } from '../fullscreenOnce'
 import { formatAmount, type TableState } from '../game'
@@ -23,6 +24,7 @@ export function SeatSelect({
   onLeave,
   warnLostSeat = false,
   armed = false,
+  sheet = false,
 }: {
   state: TableState
   /** The seat this device held last time, clamped to this table. */
@@ -33,6 +35,8 @@ export function SeatSelect({
   warnLostSeat?: boolean
   /** Dev gallery only: show the way out already asking. */
   armed?: boolean
+  /** Dev gallery only: show the room-code sheet already open (designs/144). */
+  sheet?: boolean
 }) {
   const [chosen, setChosen] = useState(preferred)
   const held = state.taken[chosen] === true
@@ -55,7 +59,7 @@ export function SeatSelect({
           color: 'var(--muted)',
         }}
       >
-        <span style={{ letterSpacing: '0.06em' }}>{state.roomId}</span>
+        <RoomCode code={state.roomId} open={sheet} />
         <span>
           {state.smallBlind}/{state.bigBlind}
           {state.ante > 0 ? ` ・ アンティ ${formatAmount(state.ante)}` : ''}

@@ -3,6 +3,7 @@ import { enterFullscreen } from '../fullscreen'
 import { LeaveConfirm } from '../ui/LeaveConfirm'
 import { LiveEdge } from '../ui/LiveEdge'
 import { Pill } from '../ui/Pill'
+import { RoomCode } from '../ui/RoomCode'
 import { x, y } from '../ui/design'
 import { dealerMove, type DealerAction } from '../dealerMove'
 import { MIN_PLAYERS, type TableState } from '../game'
@@ -23,6 +24,7 @@ export function SeatWait({
   onLeave,
   warnLostSeat = false,
   armed = false,
+  sheet = false,
 }: {
   state: TableState
   /** Ask for another seat: here every empty seat on the ring is one press away. */
@@ -32,6 +34,8 @@ export function SeatWait({
   warnLostSeat?: boolean
   /** Dev gallery only: show the way out already asking. */
   armed?: boolean
+  /** Dev gallery only: show the room-code sheet already open (designs/144). */
+  sheet?: boolean
 }) {
   const move = dealerMove(state.dealer, 'waiting')
   const seated = state.seat
@@ -56,7 +60,7 @@ export function SeatWait({
           color: 'var(--muted)',
         }}
       >
-        <span style={{ letterSpacing: '0.06em' }}>{state.roomId}</span>
+        <RoomCode code={state.roomId} open={sheet} />
         <span>
           {state.smallBlind}/{state.bigBlind}
           {state.ante > 0 ? ` ・ アンティ ${state.ante}` : ''}

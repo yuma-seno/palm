@@ -10,6 +10,7 @@ import { Showdown } from '../screens/Showdown'
 import { Stats } from '../screens/Stats'
 import { Table } from '../screens/Table'
 import { Dealer } from '../screens/Dealer'
+import { RoomCodeSheet } from '../ui/RoomCodeSheet'
 import type { DealerState, TableState } from '../game'
 import type { PlayerStats } from '../../game/stats'
 
@@ -46,6 +47,11 @@ import type { PlayerStats } from '../../game/stats'
  * 07b are a dealerless room's board — on the river between the numbers and the
  * row of actions, and on the turn with the cards lifted — and 05d is that river
  * in a room with a dealer, which draws no band on a player's phone.
+ *
+ * 04q is the room-code sheet (designs/144) over the wait screen: a dealerless
+ * room has no screen that draws its QR, so the four characters at the top open
+ * one. 04r is the same sheet where the platform offers to share it — this browser
+ * has no `navigator.share`, so 04q is the one with nothing but コピー.
  *
  * `dealer` is the room creator's board — the one screen that is not a phone
  * held upright, so it needs a window wider than it is tall.
@@ -246,6 +252,13 @@ const screens: Record<string, ReactNode> = {
     />
   ),
   '04': <SeatWait state={{ ...idle, phase: 'waiting', post: null, toAct: null }} {...dealerMoves} onLeave={noop} />,
+  // 04q is 04 with the code pressed: the QR, the code, the address and the way to
+  // pass it on (designs/144). The page has no `navigator.share`, so this is the
+  // sheet with コピー on the paper; 04r is the one a phone draws.
+  '04q': (
+    <SeatWait state={{ ...idle, phase: 'waiting', post: null, toAct: null }} {...dealerMoves} sheet onLeave={noop} />
+  ),
+  '04r': <RoomCodeSheet code="7QF2" shareable onClose={noop} />,
   // 04b is the wait for a seat that came back and is waiting for the big blind:
   // the ring holds it, and the line under it says when it is dealt again.
   '04b': (
