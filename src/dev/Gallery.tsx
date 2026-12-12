@@ -550,12 +550,13 @@ const screens: Record<string, ReactNode> = {
   '09d': (
     <Showdown {...dealerMoves} state={{ ...shown, hasDealer: true, dealer: null }} />
   ),
-  // 09e is the same showdown on the dealer's own phone: the line hands the deal
-  // to the player holding it, and the deal button is under the result.
+  // 09e is the same showdown on the dealer's own phone: the deal is the winning
+  // seat's even for the seat holding the room's account, so this phone is told
+  // whose press the table waits on and is offered nothing to press.
   '09e': (
     <Showdown
       {...dealerMoves}
-      state={{ ...shown, hasDealer: true, dealer: { canDeal: true, canReveal: false } }}
+      state={{ ...shown, hasDealer: true, dealer: { canDeal: false, canReveal: false } }}
     />
   ),
   '11': <AfterGame busy={false} error={null} onContinue={noop} onLater={noop} />,

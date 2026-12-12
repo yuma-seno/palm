@@ -102,17 +102,15 @@ export function Dealer({
   const pot = useCountUp(state === null ? 0 : state.pot)
   const url = `${window.location.origin}${path.room(roomId)}`
   const trouble = connection === 'lost' ? '接続しています' : error
-  // The room deals and opens a street on its own timer too, so the board offers
-  // the moves it would otherwise take: the hand a showdown decided (the room
-  // leaves that one standing) and a street the room is about to open. The words
-  // come from `dealerMove`, so the board and the dealer's own phone agree.
+  // The board offers the one move the room would otherwise wait on: a street the
+  // betting closed. The hand a showdown left standing is the winning seat's to
+  // deal — the result screen is where that deal is pressed — so the board never
+  // offers it, whoever is watching. The words come from `dealerMove`, so the
+  // board and the phones agree.
   const move =
     state === null
       ? null
-      : dealerMove(
-          { canDeal: state.canDeal && state.wentToShowdown, canReveal: state.awaitingReveal },
-          state.phase,
-        )
+      : dealerMove({ canDeal: false, canReveal: state.awaitingReveal }, state.phase)
 
   return (
     <div className="screen glass gesture" style={boardStyle(board, frame.turned)}>
@@ -269,7 +267,7 @@ export function Dealer({
           {move !== null && (
             <Pill
               primary
-              onPress={move.move === 'deal' ? onDeal : onReveal}
+              onPress={onReveal}
               style={{
                 left: '50%',
                 right: 'auto',
