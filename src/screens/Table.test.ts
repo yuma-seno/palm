@@ -339,13 +339,15 @@ describe('the board a dealerless room deals to every phone', () => {
   it('writes the pot in 朱 above the board, because a call is priced against it', () => {
     // A room with no dealer has no screen that draws the pot, and the call and
     // the raise are both sized against it: it sits on the band, under the words
-    // that name it and over the cards that were dealt into it.
+    // that name it. It is drawn after the cards rather than before them, so a
+    // card on its way down to the row passes behind the number instead of across
+    // it (issue #226): the row is what is being dealt, the pot is what is read.
     const markup = html({ ...flop, pot: 1250 })
     expect(markup).toContain(potValue)
     expect(markup).toContain('font-size:28px')
     expect(markup).toContain('1,250')
     expect(markup.indexOf('ポット')).toBeLessThan(markup.indexOf('1,250'))
-    expect(markup.indexOf('1,250')).toBeLessThan(markup.indexOf(slot))
+    expect(markup.indexOf(slot)).toBeLessThan(markup.indexOf('1,250'))
   })
 
   it('draws no band at all in a room with a dealer', () => {
