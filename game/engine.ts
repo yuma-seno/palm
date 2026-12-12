@@ -289,6 +289,24 @@ export function requestMove(game: Game, seat: number, target: number): MoveResul
   return { ok: true, game: next, status: 'pending' }
 }
 
+/**
+ * Take back the seat this player asked for. Nothing had moved yet — the request
+ * is made at the next deal — so there is nothing to undo but the request: the
+ * hand in progress goes on in the seat they hold, and the next deal leaves them
+ * there.
+ *
+ * A player with nothing waiting is answered the same way, because what a cancel
+ * asks for is already true. It is not a refusal: the request is either waiting or
+ * it is not, and there is no third answer a screen could do anything with.
+ */
+export function cancelMove(game: Game, seat: number): Outcome {
+  if (playerAt(game, seat) === null) return { ok: false, code: 'not_seated' }
+  const next = clone(game)
+  const player = playerAt(next, seat) as Player
+  player.moveTo = null
+  return { ok: true, game: next }
+}
+
 /** Empty a seat, refusing while a hand is in progress with the player in it. */
 export function vacateSeat(game: Game, seat: number): Outcome {
   if (game.phase !== 'waiting' && game.phase !== 'showdown') {

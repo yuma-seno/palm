@@ -50,8 +50,11 @@ export function Table({
   onAction: (action: Action, amount?: number) => void
   /** Step away from the table, or come back to it. The room keeps the seat. */
   onAway: (away: boolean) => void
-  /** Ask for another seat. A hand in progress makes the room hold it for the deal. */
-  onMove: (seat: number) => void
+  /**
+   * Ask for another seat, or `null` to take the request back. A hand in progress
+   * makes the room hold it for the deal.
+   */
+  onMove: (seat: number | null) => void
   onDealerMove: (move: DealerAction) => void
   /** A line the room said about this table, such as a move it had to drop. */
   notice?: string | null

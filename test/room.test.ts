@@ -730,6 +730,42 @@ test(
 )
 
 test(
+  'a move taken back before the deal is not made, and every seat is sent the state again',
+  async () => {
+    const { dealer, table } = await dealerTable(3, 4)
+    await until(dealer, (m) => m.state?.canDeal === true)
+    dealer.send({ type: 'dealer', action: 'deal' })
+    await until(table[0], (m) => m.state?.phase === 'preflop')
+
+    // Seat 0 asks for a seat that waits for the deal, then takes it back: the
+    // same message with no seat in it.
+    table[0].send({ type: 'move', seat: 3 })
+    await until(table[0], (m) => m.state?.moveTo === 3)
+
+    const asked = table[0].log.length
+    const theirs = table[1].log.length
+    table[0].send({ type: 'move', seat: null })
+    expect((await until(table[0], (m) => m.state?.moveTo === null, asked)).state).toMatchObject({
+      seat: 0,
+    })
+    // The request is the room's own state, so every seat is sent its own again
+    // rather than only the one that asked being answered.
+    await until(table[1], (m) => m.type === 'state', theirs)
+
+    // The deal is where the move would have been made, and the seat it would have
+    // left stays its own.
+    await act(table[0], { action: 'fold' })
+    await act(table[1], { action: 'fold' })
+    const mark = table[0].log.length
+    dealer.send({ type: 'dealer', action: 'deal' })
+    const dealt = await until(table[0], (m) => m.state?.phase === 'preflop', mark)
+    expect(dealt.state).toMatchObject({ seat: 0, moveTo: null })
+    expect(dealt.state?.holeCards).toHaveLength(2)
+  },
+  30_000,
+)
+
+test(
   'a move that waited is cancelled when somebody takes the seat',
   async () => {
     const { code, dealer, table } = await dealerTable(3, 4)

@@ -102,8 +102,11 @@ export function useRoom(code: string, token: string | null) {
   /** Away is the room's state, not this screen's: it comes back in the next snapshot. */
   const setAway = useCallback((away: boolean) => socket.current?.away(away), [])
 
-  /** Ask for another seat. A hand in progress makes the room hold it for the deal. */
-  const move = useCallback((seat: number) => socket.current?.move(seat), [])
+  /**
+   * Ask for another seat, or `null` to take the request back. A hand in progress
+   * makes the room hold it for the deal.
+   */
+  const move = useCallback((seat: number | null) => socket.current?.move(seat), [])
 
   return { state, connection, error, closed, join, act, setAway, move, notice, leave, deal, reveal }
 }

@@ -20,8 +20,11 @@ export type DealerAction = 'deal' | 'reveal' | 'close'
 
 export type ClientMessage =
   | { type: 'join'; seat: number }
-  /** Another seat at the same table: the chips and the account come along. */
-  | { type: 'move'; seat: number }
+  /**
+   * Another seat at the same table, or `null` to take back the request already
+   * waiting: the chips and the account come along.
+   */
+  | { type: 'move'; seat: number | null }
   | { type: 'action'; action: Action; amount?: number }
   | { type: 'away'; away: boolean }
   | { type: 'dealer'; action: DealerAction }
@@ -117,11 +120,12 @@ export class RoomSocket {
   }
 
   /**
-   * Ask for another seat. The room answers whether the move is made now or waits
-   * for the next deal, and the snapshot that follows carries which — a request is
-   * the game's own state, so a phone that drops has not lost it.
+   * Ask for another seat, or pass `null` to take the request back. The room
+   * answers whether the move is made now or waits for the next deal, and the
+   * snapshot that follows carries which — a request is the game's own state, so a
+   * phone that drops has not lost it.
    */
-  move(seat: number) {
+  move(seat: number | null) {
     this.sendMessage({ type: 'move', seat })
   }
 
