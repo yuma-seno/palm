@@ -1,7 +1,8 @@
 import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { Showdown } from './Showdown'
+import { PAIR_TOP, Showdown, nearSide } from './Showdown'
+import { DESIGN_FRAME, SQUAREST_RATIO, TALLEST_RATIO, frameUnit } from '../ui/frame'
 import type { TableState } from '../game'
 
 /**
@@ -163,11 +164,13 @@ describe('the showdown board', () => {
     expect(markup).not.toContain('left:calc(100% / 390 * 304)')
   })
 
-  it('turns the pair up where the drawing puts it', () => {
-    // The frame is always the design's 390×844 shape (ui/frame.ts), so the drawn
-    // 400 is always under the board's cards — 306 + 62 × 1.44 = 395.3 — and the
-    // drawing needs no answer to the screen it lands on.
-    expect(render(read)).toContain('top:calc(100% / 844 * 400)')
+  it('turns the pair up under the board, where the drawing puts it', () => {
+    // The hand hangs from the board's bottom edge rather than from the drawing's
+    // 400: a 390 phone gives a card 62 of width and 89.28 of height, so the edge
+    // is at 306 + 89.28 + 8 = 403.28 and the two agree — and a frame of another
+    // shape, where they do not, has the hand under the board rather than in it.
+    expect(render(read)).toContain(`top:${306 + 62 * 1.44 + 8}px`)
+    expect(render(read)).toContain('<svg width="148"')
   })
 })
 
@@ -207,7 +210,10 @@ describe('the board of a room with a dealer', () => {
   })
 
   it('keeps the pair where the drawing puts it, with no board under it to clear', () => {
-    expect(render(hosted)).toContain('top:calc(100% / 844 * 400)')
+    // No board to hang under, so the hand is where the design drew it — still
+    // fitted to the line below, which on the design's own frame it has room for.
+    expect(render(hosted)).toContain(`top:${PAIR_TOP}px`)
+    expect(render(hosted)).toContain('<svg width="148"')
   })
 })
 
@@ -301,5 +307,45 @@ describe('the hand a showdown leaves standing', () => {
     })
     expect(markup).toContain('勝った人が次のハンドを配ります')
     expect(markup).not.toContain('次のハンドを配る')
+  })
+})
+
+describe('the near side of the showdown', () => {
+  /**
+   * The design's own frame, and one card of the board as the band draws it: the
+   * band is the width less its two 24 margins, five cards and four 8 gaps, which
+   * comes to a 62 card for every 390 of width.
+   */
+  const design = nearSide(DESIGN_FRAME, (62 * DESIGN_FRAME.width) / 390)
+
+  it('is the hand the design draws, on the frame the design was drawn in', () => {
+    // designs/111: the two cards 148 wide, hung under a board that ends where the
+    // band's cards do.
+    expect(design.width).toBeCloseTo(148)
+    expect(design.top).toBeCloseTo((844 * 306) / 844 + 62 * 1.44 + 8)
+  })
+
+  it('stays under the board and above the line under it, at every shape a frame is drawn at', () => {
+    // A board card is sized from the frame's width and the board's top is a share
+    // of its height, so a frame squarer than the design's grows the board down
+    // into the hand: the two overlap on a 320 phone and on a square window (issue
+    // #241). Wherever the frame is between the bounds, the hand clears both.
+    for (let ratio = SQUAREST_RATIO; ratio <= TALLEST_RATIO; ratio += 0.02) {
+      const frame = { turned: false, width: 390, height: 390 * ratio }
+      const boardCard = 62 * frameUnit(frame)
+      const near = nearSide(frame, boardCard)
+      const boardBottom = (frame.height * 306) / 844 + boardCard * 1.44
+      const waitTop = (frame.height * 648) / 844
+      expect(near.top).toBeGreaterThanOrEqual(boardBottom)
+      expect(near.top + near.width * 1.44).toBeLessThanOrEqual(waitTop)
+      expect(near.width).toBeLessThanOrEqual(148 * frameUnit(frame) + 0.001)
+    }
+  })
+
+  it('is as small as the frame leaves room for, not smaller', () => {
+    // On the design's frame the room is more than the hand needs, so the hand is
+    // the design's size; a squarer one has to give some of it up.
+    const square = { turned: false, width: 390, height: 390 * SQUAREST_RATIO }
+    expect(nearSide(square, 62 * frameUnit(square)).width).toBeLessThan(design.width)
   })
 })

@@ -7,7 +7,7 @@ import { Board } from '../ui/Board'
 import { LeaveConfirm } from '../ui/LeaveConfirm'
 import { Pill } from '../ui/Pill'
 import { Qr } from '../ui/Qr'
-import { useFrame, useUnit } from '../ui/Stage'
+import { useFrame } from '../ui/Stage'
 import { u } from '../ui/design'
 import { useCountUp } from '../ui/countUp'
 import type { Connection } from '../room'
@@ -30,12 +30,27 @@ import type { Connection } from '../room'
  * is a phone held upright (ui/frame.ts), so the board is turned on the spot
  * inside it (see `boardStyle`) rather than the phone being asked to turn. Every
  * position below is a share of that box and every size is a multiple of a design
- * px of it, so the board lies the same at every size.
+ * px of it — `--u`, set below from the box's own width, so the board lies the
+ * same at every size and on a frame of any shape.
  */
 
 /** The box the design draws the board in (`dealerBoard`). */
 const DW = BOARD_W
 const DH = BOARD_H
+
+/**
+ * The root both screens are drawn on: the board's box, turned as the glass asks,
+ * and the box's own measure as `--u`.
+ *
+ * The board keeps its 844 x 390 whatever the frame is (`boardBox`), so one design
+ * px of the board is not one design px of the frame: on a 320 x 568 phone the
+ * frame's is 0.82 of the glass and the board's is 0.67. Everything on these
+ * screens is a multiple of the board's — the places below, and the words and the
+ * parts that draw themselves in `u()` — so the screen hands the measure down
+ * rather than letting `Stage`'s frame unit decide it.
+ */
+const boardRoot = (board: BoardBox, turned: boolean) =>
+  ({ ...boardStyle(board, turned), '--u': `${board.width / BOARD_W}px` }) as CSSProperties
 
 const bx = (px: number) => `calc(100% / ${DW} * ${px})`
 const by = (px: number) => `calc(100% / ${DH} * ${px})`
@@ -72,9 +87,12 @@ const WAIT_BAND = 14
 const CORNER_CODE = 44
 const CORNER_BAND = 6
 
-/** The corner the way out sits in, per state. */
-const CORNER: CSSProperties = { left: 'auto', right: u(4), bottom: 0 }
-const TOP_CORNER: CSSProperties = { left: 'auto', right: u(4), top: 0, bottom: 'auto' }
+/**
+ * The corner the way out sits in, per state. Its word is the board's own size
+ * rather than the cap a reader's screen draws it at (`LeaveConfirm`).
+ */
+const CORNER: CSSProperties = { left: 'auto', right: u(4), bottom: 0, fontSize: u(13) }
+const TOP_CORNER: CSSProperties = { left: 'auto', right: u(4), top: 0, bottom: 'auto', fontSize: u(13) }
 
 export function Dealer({
   code,
@@ -95,8 +113,8 @@ export function Dealer({
   onLeave: () => void
 }) {
   const frame = useFrame()
-  const unit = useUnit()
   const board = boardBox(frame.width, frame.height)
+  const unit = board.width / BOARD_W
   const waiting = state === null || state.phase === 'waiting'
   const roomId = state?.roomId ?? code
   // How many are sitting, read off the seats the board is sent: the count the
@@ -119,7 +137,10 @@ export function Dealer({
       : dealerMove({ canDeal: false, canReveal: state.awaitingReveal }, state.phase)
 
   return (
-    <div className="screen glass gesture" style={boardStyle(board, frame.turned)}>
+    <div
+      className="screen glass gesture"
+      style={boardRoot(board, frame.turned)}
+    >
       {waiting ? (
         <>
           <div
@@ -199,9 +220,19 @@ export function Dealer({
             quiet={state === null || !state.canDeal}
             disabled={state === null || !state.canDeal}
             onPress={onDeal}
-            style={{ left: bx(120), right: 'auto', top: by(246), width: bx(200), height: u(50) }}
+            style={{
+              left: bx(120),
+              right: 'auto',
+              top: by(246),
+              width: bx(200),
+              height: u(50),
+              // The pill's word is part of the picture here (design.ts: `t()` is
+              // for the screens a reader reads, not for the board).
+              fontSize: u(15),
+              fontWeight: 600,
+            }}
           >
-            <span style={{ fontSize: u(15), fontWeight: 600 }}>配る</span>
+            配る
           </Pill>
           <LeaveConfirm closing onLeave={onLeave} style={TOP_CORNER} />
         </>
@@ -303,9 +334,11 @@ export function Dealer({
                 // Clear of the board: the cards end at 330 in the design's box,
                 // and a pill sitting on them hides the river.
                 bottom: u(6),
+                fontSize: u(15),
+                fontWeight: 600,
               }}
             >
-              <span style={{ fontSize: u(15), fontWeight: 600 }}>{move.label}</span>
+              {move.label}
             </Pill>
           )}
           <LeaveConfirm closing onLeave={onLeave} style={CORNER} />
@@ -345,7 +378,7 @@ export function DealerClosed({ onHome }: { onHome: () => void }) {
   const frame = useFrame()
   const board = boardBox(frame.width, frame.height)
   return (
-    <div className="screen glass gesture" style={boardStyle(board, frame.turned)}>
+    <div className="screen glass gesture" style={boardRoot(board, frame.turned)}>
       <div
         style={{
           position: 'absolute',
@@ -386,6 +419,8 @@ export function DealerClosed({ onHome }: { onHome: () => void }) {
           marginLeft: u(-120),
           height: u(52),
           borderRadius: u(26),
+          // The pill's word is part of the picture here too (see `CORNER`).
+          fontSize: u(17),
         }}
       >
         <span style={{ fontWeight: 600 }}>ホームへ</span>

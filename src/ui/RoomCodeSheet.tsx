@@ -1,3 +1,4 @@
+import { u, t } from './design'
 import { useState } from 'react'
 import { motion } from 'motion/react'
 import { path } from '../routes'
@@ -85,9 +86,9 @@ export function RoomCodeSheet({
           left: 0,
           right: 0,
           bottom: 0,
-          padding: '16px 24px calc(var(--safe-bottom) + 8px)',
+          padding: `${u(16)} ${u(24)} calc(var(--safe-bottom) + ${u(8)})`,
           background: 'var(--bg-800)',
-          borderRadius: '28px 28px 0 0',
+          borderRadius: `${u(28)} ${u(28)} 0 0`,
           boxShadow: '0 -1px 0 rgba(246, 244, 238, 0.06)',
         }}
       >
@@ -97,16 +98,16 @@ export function RoomCodeSheet({
         <div {...handle} />
         <div
           style={{
-            width: 40,
-            height: 4,
+            width: u(40),
+            height: u(4),
             margin: '0 auto',
-            borderRadius: 2,
+            borderRadius: u(2),
             background: 'var(--fg)',
             opacity: 0.16,
             pointerEvents: 'none',
           }}
         />
-        <div style={{ marginTop: 38, fontSize: 22, fontWeight: 600, lineHeight: 1.32 }}>友達を呼ぶ</div>
+        <div style={{ marginTop: u(38), fontSize: t(22), fontWeight: 600, lineHeight: 1.32 }}>友達を呼ぶ</div>
         {/* The paper the code is read off, and the quiet band it needs: `Qr` draws
             its own ink and no margin, so the 24 left round the 168 is the margin
             the camera needs — 4.1 modules at 29. The two sizes it is drawn at are
@@ -116,10 +117,10 @@ export function RoomCodeSheet({
           style={{
             width: 'var(--plate)',
             height: 'var(--plate)',
-            marginTop: 22,
+            marginTop: u(22),
             marginLeft: 'auto',
             marginRight: 'auto',
-            borderRadius: 20,
+            borderRadius: u(20),
             background: 'var(--fg)',
             display: 'flex',
             alignItems: 'center',
@@ -131,8 +132,8 @@ export function RoomCodeSheet({
         <div
           className="num"
           style={{
-            marginTop: 18,
-            fontSize: 34,
+            marginTop: u(18),
+            fontSize: t(34),
             lineHeight: 1.2,
             letterSpacing: '0.18em',
             // The letter-space is paid after the last character too, so centred
@@ -149,8 +150,8 @@ export function RoomCodeSheet({
             the whole address. */}
         <div
           style={{
-            marginTop: 10,
-            fontSize: 12,
+            marginTop: u(10),
+            fontSize: t(12),
             lineHeight: 1.5,
             color: 'var(--muted)',
             textAlign: 'center',
@@ -162,7 +163,7 @@ export function RoomCodeSheet({
           {url.replace(/^https?:\/\//, '')}
         </div>
         {shares && (
-          <button type="button" onClick={share} style={{ ...BUTTON, marginTop: 24, ...PAPER }}>
+          <button type="button" onClick={share} style={{ ...BUTTON, marginTop: u(24), ...PAPER }}>
             リンクを共有
           </button>
         )}
@@ -187,7 +188,7 @@ export function RoomCodeSheet({
               height="10"
               viewBox="0 0 13 10"
               aria-hidden="true"
-              style={{ marginRight: 9, overflow: 'visible' }}
+              style={{ marginRight: u(9), overflow: 'visible' }}
             >
               <path
                 d="M1 5 L5 9 L12 1"
@@ -204,7 +205,7 @@ export function RoomCodeSheet({
         <button
           type="button"
           onClick={onClose}
-          style={{ width: '100%', height: 44, marginTop: 8, fontSize: 14, color: 'var(--muted)' }}
+          style={{ width: '100%', height: u(44), marginTop: u(8), fontSize: t(14), color: 'var(--muted)' }}
         >
           閉じる
         </button>
@@ -213,7 +214,7 @@ export function RoomCodeSheet({
   )
 }
 
-const BUTTON = { width: '100%', height: 56, borderRadius: 28, fontSize: 17, fontWeight: 600 } as const
+const BUTTON = { width: '100%', height: u(56), borderRadius: u(28), fontSize: t(17), fontWeight: 600 } as const
 const PAPER = { background: 'var(--fg)', color: 'var(--ink-on-paper)' } as const
 const QUIET = {
   background: 'var(--bg-700)',

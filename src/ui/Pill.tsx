@@ -1,11 +1,16 @@
 import type { CSSProperties, ReactNode } from 'react'
-import { u } from './design'
+import { u, t } from './design'
 
 /**
  * The app's only button (design 01). `quiet` is the state it has before the
  * room is ready to start: the same shape, no accent. The press is neumorphic
  * and lives here alone among buttons (issue #64): `.pill` in app.css carries
  * the top light that goes out under the finger.
+ *
+ * The button is the frame's, its word the reader's: 17 is the design's size and
+ * is the largest the label is drawn at (`t()` in design.ts). A screen drawn
+ * wholly in the frame's unit — the table's — passes the label's size in `style`
+ * instead, because there the word is part of the picture.
  */
 export function Pill({
   children,
@@ -42,7 +47,7 @@ export function Pill({
             ? 'none'
             : '1px solid rgba(246,244,238,0.45)',
         color: quiet ? 'var(--fg-50)' : primary ? 'var(--ink-on-paper)' : 'var(--fg)',
-        fontSize: u(17),
+        fontSize: t(17),
         letterSpacing: '0.04em',
         ...style,
       }}

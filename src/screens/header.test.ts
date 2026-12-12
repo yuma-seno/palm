@@ -34,6 +34,19 @@ function styleOf(tag: string): Record<string, string> {
 }
 
 /**
+ * A length as the design px it is drawn from. Every size on a screen is a
+ * multiple of the frame's own design px (`u()`, and `t()` for a word, in
+ * ui/design.ts), and a screen rendered with no glass round it is drawn at one
+ * design px to the px: the numbers below read the design's own figures out of
+ * `calc(var(--u) * 33)`, which is the 33 the mock-up drew.
+ */
+function designPx(length: string): number {
+  const multiple = /\*\s*(-?[\d.]+)\)/.exec(length)
+  const fixed = /^(?:min\()?(-?[\d.]+)px/.exec(length)
+  return Number(multiple?.[1] ?? fixed?.[1])
+}
+
+/**
  * How many divs are open at `index`. Two elements at the same depth with nothing
  * between them are children of the same row.
  */
@@ -73,18 +86,17 @@ describe.each([
   it('is the mark and the wordmark in one centred row, the design’s 33 apart', () => {
     const lockup = lockupOf(markup)
     expect(lockup.mark).toBeGreaterThan(-1)
-    expect(lockup.style).toMatchObject({
-      display: 'flex',
-      'align-items': 'center',
-      // 24 + 27 + 33 = 84, the x design 01 draws the wordmark at.
-      gap: '33px',
-    })
+    expect(lockup.style).toMatchObject({ display: 'flex', 'align-items': 'center' })
+    // 24 + 27 + 33 = 84, the x design 01 draws the wordmark at.
+    expect(designPx(lockup.style.gap)).toBe(33)
   })
 
   it('gives the wordmark no height of its own', () => {
     const { mark } = lockupOf(markup)
+    // The wordmark is drawn at its own 13 and no larger on any glass (`t()`),
+    // and a line box of 1 keeps it on the mark's centre.
     expect(markup.slice(mark + MARK.length)).toMatch(
-      /^<div style="font-size:13px;font-weight:700;line-height:1;letter-spacing:0\.22em">PALM POKER<\/div><\/div>/,
+      /^<div style="font-size:min\(13px, calc\(var\(--u\) \* 13\)\);font-weight:700;line-height:1;letter-spacing:0\.22em">PALM POKER<\/div><\/div>/,
     )
   })
 })
@@ -104,27 +116,22 @@ describe('the header row of 01', () => {
   it('places the lockup and the way in in one row, 44 tall, between 24 and 24', () => {
     expect(row).toMatchObject({
       position: 'absolute',
-      left: '24px',
-      right: '24px',
-      height: '44px',
       display: 'flex',
       'align-items': 'center',
       'justify-content': 'space-between',
     })
+    expect([designPx(row.left), designPx(row.right), designPx(row.height)]).toEqual([24, 24, 44])
   })
 
   it('keeps the lockup on the band design 01 draws it at, 40 to 67', () => {
     // The mark is 27 tall and centred in the row, so where the row sits decides
     // the band its top is on.
-    expect(parseFloat(row.top) + (parseFloat(row.height) - 27) / 2).toBe(40)
+    expect(designPx(row.top) + (designPx(row.height) - 27) / 2).toBe(40)
   })
 
   it('makes the button the row’s other child, as tall as the row', () => {
-    expect(styleOf(tagAt(home, buttonAt))).toMatchObject({
-      'min-height': '44px',
-      display: 'flex',
-      'align-items': 'center',
-    })
+    expect(styleOf(tagAt(home, buttonAt))).toMatchObject({ display: 'flex', 'align-items': 'center' })
+    expect(designPx(styleOf(tagAt(home, buttonAt))['min-height'])).toBe(44)
     // The lockup opens and closes one div, so its sibling is at the lockup's own
     // depth — the same parent, and so the same centre.
     expect(divsOpenAt(home, buttonAt)).toBe(divsOpenAt(home, lockup.row))
@@ -137,11 +144,8 @@ describe('the header row of 01', () => {
  */
 describe('the header of 01m', () => {
   it('draws the lockup at the design’s 40, 27 tall', () => {
-    expect(lockupOf(me).style).toMatchObject({
-      position: 'absolute',
-      left: '24px',
-      top: '40px',
-      height: '27px',
-    })
+    const style = lockupOf(me).style
+    expect(style).toMatchObject({ position: 'absolute' })
+    expect([designPx(style.left), designPx(style.top), designPx(style.height)]).toEqual([24, 40, 27])
   })
 })

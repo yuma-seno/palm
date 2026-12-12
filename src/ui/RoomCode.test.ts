@@ -34,7 +34,7 @@ describe('the room code', () => {
     // height of its own would move every word on it. What is hit is an empty
     // child, 13 and 8 past the type on each side.
     const markup = html()
-    expect(markup).toContain('position:absolute;inset:-13px -8px')
+    expect(markup).toContain('position:absolute;inset:calc(var(--u) * -13) calc(var(--u) * -8)')
     expect(markup).not.toContain('min-height')
   })
 

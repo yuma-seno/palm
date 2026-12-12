@@ -1,4 +1,5 @@
-import { DESIGN_W } from '../ui/design'
+import { DESIGN_W, u, t } from '../ui/design'
+import { useUnit } from '../ui/Stage'
 import type { PlayerStats } from '../../game/stats'
 import { CardMark } from '../ui/Card'
 import { CardSlot, HomeColumn } from '../ui/HomeColumn'
@@ -38,6 +39,7 @@ export function Me({
   onJoin: () => void
   onStats: () => void
 }) {
+  const unit = useUnit()
   return (
     <div className="screen">
       {/* The top of the stack: the column is a full-screen scroll area. */}
@@ -47,22 +49,22 @@ export function Me({
         <div
           style={{
             position: 'absolute',
-            left: 24,
-            top: 40,
-            height: 27,
+            left: u(24),
+            top: u(40),
+            height: u(27),
             display: 'flex',
             alignItems: 'center',
-            gap: 33,
+            gap: u(33),
           }}
         >
-          <CardMark size={27} />
-          <div style={{ fontSize: 13, fontWeight: 700, lineHeight: 1, letterSpacing: '0.22em' }}>
+          <CardMark size={27 * unit} />
+          <div style={{ fontSize: t(13), fontWeight: 700, lineHeight: 1, letterSpacing: '0.22em' }}>
             PALM POKER
           </div>
         </div>
       </div>
 
-      <HomeColumn>
+      <HomeColumn heights={[HERO, CARD, STATS]}>
         <CardSlot height={HERO}>
           <TableCard
             hero
@@ -88,10 +90,10 @@ export function Me({
           onClick={onStats}
           style={{
             position: 'relative',
-            margin: '0 24px',
+            margin: `0 ${u(24)}`,
             flexShrink: 0,
-            height: STATS,
-            borderRadius: 26,
+            height: u(STATS),
+            borderRadius: u(26),
             background: 'var(--bg-800)',
             textAlign: 'left',
           }}
@@ -99,9 +101,9 @@ export function Me({
           <div
             style={{
               position: 'absolute',
-              left: 24,
-              top: 22,
-              fontSize: 11,
+              left: u(24),
+              top: u(22),
+              fontSize: t(11),
               lineHeight: 1,
               fontWeight: 600,
               letterSpacing: '0.14em',
@@ -112,16 +114,16 @@ export function Me({
           </div>
           <div
             className="num"
-            style={{ position: 'absolute', left: 24, top: 55, fontSize: 36, lineHeight: 1 }}
+            style={{ position: 'absolute', left: u(24), top: u(55), fontSize: t(36), lineHeight: 1 }}
           >
             {stats === null ? '—' : stats.hands.toLocaleString('en-US')}
           </div>
           <div
             style={{
               position: 'absolute',
-              left: 24,
-              top: 103,
-              fontSize: 11,
+              left: u(24),
+              top: u(103),
+              fontSize: t(11),
               lineHeight: 1,
               fontWeight: 500,
               color: 'var(--muted)',
@@ -141,21 +143,21 @@ export function Me({
                   style={{
                     position: 'absolute',
                     left,
-                    top: 59,
-                    fontSize: 22,
+                    top: u(59),
+                    fontSize: t(22),
                     fontWeight: 500,
                     lineHeight: 1,
                   }}
                 >
                   {value === null ? '—' : `${Math.round(value * 100)}%`}
                 </div>
-                <RateBar value={value} style={{ left, width: cardX(96), top: 93 }} />
+                <RateBar value={value} style={{ left, width: cardX(96), top: u(93) }} />
                 <div
                   style={{
                     position: 'absolute',
                     left,
-                    top: 103,
-                    fontSize: 11,
+                    top: u(103),
+                    fontSize: t(11),
                     lineHeight: 1,
                     fontWeight: 500,
                     color: 'var(--muted)',

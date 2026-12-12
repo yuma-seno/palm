@@ -23,9 +23,52 @@ export const x = (px: number) => `calc(100% / ${DESIGN_W} * ${px})`;
 /** A vertical position, in design px from the top. */
 export const y = (px: number) => `calc(100% / ${DESIGN_H} * ${px})`;
 
-/**
- * A size in design px: a font size, a height, a radius, a padding, a gap. It
+/** A size in design px: a font size, a height, a radius, a padding, a gap. It
  * scales with the frame, so a card and the type on it keep the same relation at
- * every size the frame is drawn at.
+ * every size the frame is drawn at. It is what a box, a line and a position are
+ * drawn in: those are the layout, and a layout that does not move with the frame
+ * comes apart on a small one.
+ *
+ * A word is not laid out that way (see `t()`).
  */
 export const u = (px: number) => `calc(var(--u) * ${px})`;
+
+/**
+ * A type size in design px, capped at its own px: the design's size on any frame
+ * that is at least the design's width, and a share of the frame's unit on one
+ * that is narrower — `min(px, u(px))`. This is the one place that decides it.
+ *
+ * The type on the screens a player reads is the size it was drawn at, not a
+ * share of the glass: a browser window twice the phone is not a screen with
+ * twice the words on it. What the type does follow is a frame too narrow to hold
+ * it — a phone smaller than the design — where a word left at its design size
+ * runs into the card beside it. Below the design's width the cap and the unit
+ * agree, so the word keeps the same relation to every box on the screen; above
+ * it the boxes widen round a word that stays put.
+ *
+ * The dealer and the table are drawn wholly in `u()` instead: a card taken
+ * across the room is read at the size of the picture, not of the word.
+ */
+export const t = (px: number) => `min(${px}px, calc(var(--u) * ${px}))`;
+
+/**
+ * The size `t()` gives, as a number, for the places a CSS length cannot go: an
+ * SVG's own width, a font size in a viewBox, a drawing measured before it is
+ * placed. `unit` is `frameUnit` of the frame it is drawn in (`useUnit()`).
+ */
+export const capped = (px: number, unit: number) => Math.min(px, px * unit);
+
+/**
+ * A word's size capped by the room it is written in: the design's px, no larger
+ * than the frame's unit gives, and no larger than `room` px holds at `line` — so
+ * a word written between two places on the screen is as big as the room between
+ * them, and the design's own size wherever that room is the design's.
+ *
+ * This is the second way a word gives way, after `t()`. A word is sized from the
+ * frame's width and the places it is written between are shares of the frame's
+ * height, so on a frame squarer than the design's the design's size can be more
+ * than the room there is: the showdown's result over the line naming the stack it
+ * left. Where the room is enough, the cap decides and nothing changes.
+ */
+export const fitText = (px: number, room: number, line = 1.05) =>
+  `min(${px}px, calc(var(--u) * ${px}), ${Math.max(0, Math.round((room / line) * 100) / 100)}px)`;

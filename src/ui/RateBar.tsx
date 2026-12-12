@@ -1,4 +1,5 @@
 import type { CSSProperties } from 'react'
+import { useUnit } from './Stage'
 
 /**
  * One rate on a line (palm-stats): the bar is the value, and the ideal is a
@@ -24,16 +25,20 @@ export function RateBar({
   height?: number
   style?: CSSProperties
 }) {
+  const unit = useUnit()
   const filled = value === null ? 0 : Math.max(0, Math.min(1, value))
+  // The bar's own measures are design px like the `style` it is placed by: a
+  // groove, a mark and the 2 of paper the tick is drawn in, all of the frame.
+  const groove = height * unit
   /** How far the mark runs past the bar on either side. */
-  const past = 6
+  const past = 6 * unit
   return (
-    <div style={{ position: 'absolute', height, ...style }}>
+    <div style={{ position: 'absolute', height: groove, ...style }}>
       <div
         style={{
           position: 'absolute',
           inset: 0,
-          borderRadius: height / 2,
+          borderRadius: groove / 2,
           background: 'var(--fg)',
           opacity: 0.06,
         }}
@@ -44,9 +49,9 @@ export function RateBar({
             position: 'absolute',
             left: 0,
             top: 0,
-            height,
+            height: groove,
             width: `${filled * 100}%`,
-            borderRadius: height / 2,
+            borderRadius: groove / 2,
             background: 'var(--fg)',
             opacity: 0.72,
           }}
@@ -59,8 +64,8 @@ export function RateBar({
               position: 'absolute',
               left: `calc(${at * 100}% - 1px)`,
               top: -past,
-              width: 2,
-              height: height + past * 2,
+              width: 2 * unit,
+              height: groove + past * 2,
               background: 'var(--fg)',
               opacity: 0.85,
             }}
@@ -71,8 +76,8 @@ export function RateBar({
                 position: 'absolute',
                 left: `calc(${at * 100}% - 1px)`,
                 top: 0,
-                width: 2,
-                height,
+                width: 2 * unit,
+                height: groove,
                 background: 'var(--bg-800)',
               }}
             />

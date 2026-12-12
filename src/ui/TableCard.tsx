@@ -1,5 +1,6 @@
 import type { CSSProperties, ReactNode } from 'react'
-import { y } from './design'
+import { useUnit } from './Stage'
+import { y, u, t } from './design'
 import { QrGlyph } from './Qr'
 
 /**
@@ -28,12 +29,13 @@ export function TableCard({
   trailing?: ReactNode
   onPress: () => void
 }) {
+  const unit = useUnit()
   const base: CSSProperties = {
     position: 'absolute',
-    left: 24,
-    right: 24,
+    left: u(24),
+    right: u(24),
     top: y(top),
-    height,
+    height: u(height),
     display: 'block',
     textAlign: 'left',
   }
@@ -42,14 +44,14 @@ export function TableCard({
       <button
         type="button"
         onClick={onPress}
-        style={{ ...base, borderRadius: 30, background: 'var(--fg)' }}
+        style={{ ...base, borderRadius: u(30), background: 'var(--fg)' }}
       >
         <div
           style={{
             position: 'absolute',
-            left: 24,
-            top: 66,
-            fontSize: 38,
+            left: u(24),
+            top: u(66),
+            fontSize: t(38),
             fontWeight: 600,
             lineHeight: 1,
             letterSpacing: '-0.01em',
@@ -61,21 +63,22 @@ export function TableCard({
         <div
           style={{
             position: 'absolute',
-            left: 24,
-            top: 120,
-            fontSize: 15,
+            left: u(24),
+            top: u(120),
+            fontSize: t(15),
             lineHeight: 1,
             color: 'var(--sub-on-paper)',
           }}
         >
           {sub}
         </div>
-        {/* Right-anchored 88 of the card's 342. Below a 340-wide screen the
-            glyph meets the title; the type stays 38 rather than shrinking with
-            the screen (design.ts: fonts are px), because 360 is the narrowest
-            phone the app draws for. */}
-        <div style={{ position: 'absolute', right: 26, top: 62 }}>
-          <QrGlyph size={88} />
+        {/* Right-anchored 88 of the card's 342, and the title at 38: below the
+            design's width both take the frame's share of it (design.ts), so the
+            two keep the gap the design draws. At the design's width the gap is
+            228 - 152; the 340-wide screen the glyph used to meet the title on
+            was a drawing that did not shrink meeting a word that did. */}
+        <div style={{ position: 'absolute', right: u(26), top: u(62) }}>
+          <QrGlyph size={88 * unit} />
         </div>
       </button>
     )
@@ -84,14 +87,14 @@ export function TableCard({
     <button
       type="button"
       onClick={onPress}
-      style={{ ...base, borderRadius: 26, background: 'var(--bg-800)' }}
+      style={{ ...base, borderRadius: u(26), background: 'var(--bg-800)' }}
     >
       <div
         style={{
           position: 'absolute',
-          left: 24,
-          top: 34,
-          fontSize: 26,
+          left: u(24),
+          top: u(34),
+          fontSize: t(26),
           fontWeight: 600,
           lineHeight: 1,
           letterSpacing: '-0.01em',
@@ -102,9 +105,9 @@ export function TableCard({
       <div
         style={{
           position: 'absolute',
-          left: 24,
-          top: 77,
-          fontSize: 14,
+          left: u(24),
+          top: u(77),
+          fontSize: t(14),
           lineHeight: 1,
           color: 'var(--muted)',
         }}
@@ -115,15 +118,15 @@ export function TableCard({
         <div
           style={{
             position: 'absolute',
-            right: 28,
-            top: 34,
-            height: 34,
-            padding: '0 16px',
+            right: u(28),
+            top: u(34),
+            height: u(34),
+            padding: `0 ${u(16)}`,
             display: 'flex',
             alignItems: 'center',
-            borderRadius: 17,
+            borderRadius: u(17),
             background: 'var(--bg-700)',
-            fontSize: 12,
+            fontSize: t(12),
             color: 'var(--muted)',
           }}
         >
