@@ -1,0 +1,182 @@
+diff --git a/public/icons/icon-180.png b/public/icons/icon-180.png
+index 58040c7f..c5a7d376 100644
+Binary files a/public/icons/icon-180.png and b/public/icons/icon-180.png differ
+diff --git a/public/icons/icon-192.png b/public/icons/icon-192.png
+index e8953509..0d8ca13d 100644
+Binary files a/public/icons/icon-192.png and b/public/icons/icon-192.png differ
+diff --git a/public/icons/icon-512.png b/public/icons/icon-512.png
+index 0287dd68..5f2a1d2d 100644
+Binary files a/public/icons/icon-512.png and b/public/icons/icon-512.png differ
+diff --git a/public/icons/mark.svg b/public/icons/mark.svg
+index d69dfad5..fc0cc48f 100644
+--- a/public/icons/mark.svg
++++ b/public/icons/mark.svg
+@@ -1 +1 @@
+-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96"><rect x="0" y="0" width="96" height="96" rx="22" fill="#070708" /><path d="M25.2 4.800000000000004 H66 L78 16.800000000000004 V83.99999999999999 A7.199999999999999 7.199999999999999 0 0 1 70.8 91.19999999999999 H25.2 A7.199999999999999 7.199999999999999 0 0 1 18 83.99999999999999 V12.000000000000004 A7.199999999999999 7.199999999999999 0 0 1 25.2 4.800000000000004 Z" fill="#F6F4EE"/><path d="M66 4.800000000000004 L78 16.800000000000004 L66 16.800000000000004 Z" fill="#EE5A3C"/><g transform="translate(36 36.5088) scale(0.24)"><path d="M50 8 C46 34 17 47 17 64 c0 11 8 19 18 19 3 0 6-1 8-3 l-5 16 h24 l-5-16 c2 2 5 3 8 3 10 0 18-8 18-19 0-17-29-30-33-56Z" fill="#161618"/></g></svg>
++<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96"><rect x="0" y="0" width="96" height="96" rx="22" fill="#070708" /><path d="M31.11111111111111 16 H61.33333333333334 L70.22222222222223 24.88888888888889 V74.66666666666667 A5.333333333333333 5.333333333333333 0 0 1 64.8888888888889 80.0 H31.11111111111111 A5.333333333333333 5.333333333333333 0 0 1 25.77777777777778 74.66666666666667 V21.333333333333332 A5.333333333333333 5.333333333333333 0 0 1 31.11111111111111 16 Z" fill="#F6F4EE"/><path d="M61.33333333333334 16 L70.22222222222223 24.88888888888889 L61.33333333333334 24.88888888888889 Z" fill="#EE5A3C"/><g transform="translate(39.111111111111114 39.488) scale(0.17777777777777778)"><path d="M50 8 C46 34 17 47 17 64 c0 11 8 19 18 19 3 0 6-1 8-3 l-5 16 h24 l-5-16 c2 2 5 3 8 3 10 0 18-8 18-19 0-17-29-30-33-56Z" fill="#161618"/></g></svg>
+diff --git a/src/screens/Home.tsx b/src/screens/Home.tsx
+index 2293bd62..48bdeb6d 100644
+--- a/src/screens/Home.tsx
++++ b/src/screens/Home.tsx
+@@ -34,21 +34,24 @@ export function Home({
+       {/* The top of the stack. The column is a full-screen scroll area, and the
+           login button reaches below the line it is clipped at. */}
+       <div style={{ position: 'absolute', left: 0, right: 0, top: 0, zIndex: 1 }}>
+-        <div style={{ position: 'absolute', left: 24, top: 40 }}>
+-          <CardMark size={27} />
+-        </div>
++        {/* The mark and the word are one row, and the word is centred in it.
++            Placed at a top of its own, the wordmark had to be measured against
++            the mark's box and drifted; a flex row gives both the same centre. */}
+         <div
+           style={{
+             position: 'absolute',
+-            left: 84,
+-            top: 66,
+-            fontSize: 13,
+-            fontWeight: 700,
+-            lineHeight: 1,
+-            letterSpacing: '0.22em',
++            left: 24,
++            top: 40,
++            height: 27,
++            display: 'flex',
++            alignItems: 'center',
++            gap: 33,
+           }}
+         >
+-          PALM POKER
++          <CardMark size={27} />
++          <div style={{ fontSize: 13, fontWeight: 700, lineHeight: 1, letterSpacing: '0.22em' }}>
++            PALM POKER
++          </div>
+         </div>
+         <button
+           type="button"
+diff --git a/src/screens/Me.tsx b/src/screens/Me.tsx
+index 1cddc92e..0eb07314 100644
+--- a/src/screens/Me.tsx
++++ b/src/screens/Me.tsx
+@@ -42,21 +42,23 @@ export function Me({
+     <div className="screen">
+       {/* The top of the stack: the column is a full-screen scroll area. */}
+       <div style={{ position: 'absolute', left: 0, right: 0, top: 0, zIndex: 1 }}>
+-        <div style={{ position: 'absolute', left: 24, top: 40 }}>
+-          <CardMark size={27} />
+-        </div>
++        {/* The mark and the word are one row, and the word is centred in it —
++            the same header 01 draws. */}
+         <div
+           style={{
+             position: 'absolute',
+-            left: 84,
+-            top: 66,
+-            fontSize: 13,
+-            fontWeight: 700,
+-            lineHeight: 1,
+-            letterSpacing: '0.22em',
++            left: 24,
++            top: 40,
++            height: 27,
++            display: 'flex',
++            alignItems: 'center',
++            gap: 33,
+           }}
+         >
+-          PALM POKER
++          <CardMark size={27} />
++          <div style={{ fontSize: 13, fontWeight: 700, lineHeight: 1, letterSpacing: '0.22em' }}>
++            PALM POKER
++          </div>
+         </div>
+       </div>
+ 
+diff --git a/src/screens/header.test.ts b/src/screens/header.test.ts
+new file mode 100644
+index 00000000..dbb0dc27
+--- /dev/null
++++ b/src/screens/header.test.ts
+@@ -0,0 +1,83 @@
++import { createElement, type ReactNode } from 'react'
++import { renderToStaticMarkup } from 'react-dom/server'
++import { describe, expect, it, vi } from 'vitest'
++import { CardMark } from '../ui/Card'
++import { Home } from './Home'
++import { Me } from './Me'
++
++// The column and the install bar read the browser's own install state through
++// `useSyncExternalStore`, which has no server snapshot and so cannot be rendered
++// here. Neither is part of the header, so both are reduced to what they wrap.
++vi.mock('../ui/HomeColumn', async () => {
++  const { createElement, Fragment } = await import('react')
++  const pass = ({ children }: { children?: ReactNode }) => createElement(Fragment, null, children)
++  return { HomeColumn: pass, CardSlot: pass }
++})
++vi.mock('../ui/Install', () => ({ InstallBar: () => null, INSTALL_BAR_H: 68 }))
++
++const noop = () => {}
++
++/** The opening tag of the element that starts at `index`. */
++function tagAt(markup: string, index: number): string {
++  return markup.slice(index, markup.indexOf('>', index) + 1)
++}
++
++/** An opening tag's inline style, as the declarations React wrote. */
++function styleOf(tag: string): Record<string, string> {
++  const inline = /style="([^"]*)"/.exec(tag)?.[1] ?? ''
++  return Object.fromEntries(
++    inline
++      .split(';')
++      .filter(Boolean)
++      .map((declaration) => declaration.split(':') as [string, string]),
++  )
++}
++
++const MARK = renderToStaticMarkup(createElement(CardMark, { size: 27 }))
++
++/**
++ * Both home screens draw the same header: the mark, the wordmark, and — on 01 —
++ * the way in. The wordmark used to be placed at a `top` of its own, measured
++ * against the mark's box, so the two centres could drift apart without anything
++ * failing. It is now a child of the row the mark fills, and the two centres are
++ * one number by construction; the browser is where that shows (designs/111 was
++ * checked against a 390x844 render), and what is pinned here is what the browser
++ * is given.
++ */
++describe.each([
++  ['01', renderToStaticMarkup(createElement(Home, {
++    busy: false,
++    error: null,
++    onContinue: noop,
++    onJoin: noop,
++  }))],
++  ['01m', renderToStaticMarkup(createElement(Me, {
++    stats: null,
++    onCreate: noop,
++    onJoin: noop,
++    onStats: noop,
++  }))],
++])('the header of %s', (_screen, markup) => {
++  const mark = markup.indexOf(MARK)
++
++  it('puts the mark and the wordmark in one row, 27 tall like the mark', () => {
++    expect(mark).toBeGreaterThan(-1)
++    const row = styleOf(tagAt(markup, markup.lastIndexOf('<div', mark)))
++    expect(row).toMatchObject({
++      position: 'absolute',
++      left: '24px',
++      top: '40px',
++      height: '27px',
++      display: 'flex',
++      'align-items': 'center',
++      // 24 + 27 + 33 = 84, the x design 01 draws the wordmark at.
++      gap: '33px',
++    })
++  })
++
++  it('gives the wordmark no height of its own', () => {
++    expect(markup.slice(mark + MARK.length)).toMatch(
++      /^<div style="font-size:13px;font-weight:700;line-height:1;letter-spacing:0\.22em">PALM POKER<\/div><\/div>/,
++    )
++  })
++})
