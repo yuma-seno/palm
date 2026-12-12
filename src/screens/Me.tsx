@@ -103,7 +103,7 @@ export function Me({
             style={{
               position: 'absolute',
               left: 24,
-              top: 27,
+              top: 22,
               fontSize: 11,
               lineHeight: 1,
               fontWeight: 600,
@@ -115,7 +115,7 @@ export function Me({
           </div>
           <div
             className="num"
-            style={{ position: 'absolute', left: 24, top: 66, fontSize: 36, lineHeight: 1 }}
+            style={{ position: 'absolute', left: 24, top: 55, fontSize: 36, lineHeight: 1 }}
           >
             {stats === null ? '—' : stats.hands.toLocaleString('en-US')}
           </div>
@@ -123,7 +123,7 @@ export function Me({
             style={{
               position: 'absolute',
               left: 24,
-              top: 111,
+              top: 103,
               fontSize: 11,
               lineHeight: 1,
               fontWeight: 500,
@@ -144,19 +144,20 @@ export function Me({
                   style={{
                     position: 'absolute',
                     left,
-                    top: 67,
-                    fontSize: 24,
+                    top: 59,
+                    fontSize: 22,
+                    fontWeight: 500,
                     lineHeight: 1,
                   }}
                 >
                   {value === null ? '—' : `${Math.round(value * 100)}%`}
                 </div>
-                <RateBar value={value} style={{ left, width: cardX(96), top: 100 }} />
+                <RateBar value={value} style={{ left, width: cardX(96), top: 93 }} />
                 <div
                   style={{
                     position: 'absolute',
                     left,
-                    top: 111,
+                    top: 103,
                     fontSize: 11,
                     lineHeight: 1,
                     fontWeight: 500,
