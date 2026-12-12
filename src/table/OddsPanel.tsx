@@ -1,26 +1,26 @@
 import { categoryName } from '../../game/hand'
 import { y } from '../ui/design'
 import { usePrefersReducedMotion } from '../ui/usePrefersReducedMotion'
+import { ODDS } from './peek'
 
-/** Where the seven rows start, how far apart they are and how wide, in design px. */
-const TOP = 618
-const LINE = 17.5
-const WIDTH = 86
+/** Where the seven rows start inside the card, how far apart they are, in design px. */
+const ROWS = { top: 42, line: 20 }
 
 /**
  * What the hand is likely to become, read while a thumb is on the cards
  * (designs/111, palm-table-peek).
  *
- * The rows are "this or better" — a table asks whether it will make a flush,
- * not whether a flush will be exactly what it ends with — so each is the sum of
- * that category and every stronger one. Seven rows, one pair through four of a
- * kind: a straight flush is rare enough to live inside the flush row, and a high
- * card is not a hand anyone is waiting for.
+ * It is a face of its own on the felt rather than text laid on the ground: the
+ * odds arrive over the dimmed table, beside the hand they are about, so they sit
+ * in the corner as one object (rule 18 — 確率のカードは幅 152 まで). The rows are
+ * "this or better" — a table asks whether it will make a flush, not whether a
+ * flush will be exactly what it ends with — so each is the sum of that category
+ * and every stronger one. Seven rows, one pair through four of a kind: a straight
+ * flush is rare enough to live inside the flush row, and a high card is not a
+ * hand anyone is waiting for.
  *
- * It sits in the room the hand opens by sliding right, to the left of the cards,
- * and takes no pointer events: the thumb stays the hand's. The rows rise from
- * one pair to four of a kind, so the numbers fall as the hand gets rarer — the
- * shape reads at a glance without reading a word.
+ * The rows rise from one pair to four of a kind, so the numbers fall as the hand
+ * gets rarer — the shape reads at a glance without reading a word.
  */
 export function OddsPanel({
   odds,
@@ -34,29 +34,60 @@ export function OddsPanel({
     <div
       style={{
         position: 'absolute',
-        left: 24,
-        width: WIDTH,
-        top: y(TOP),
+        left: ODDS.left,
+        top: y(ODDS.top),
+        width: ODDS.width,
+        height: ODDS.height,
+        borderRadius: 24,
+        background: 'var(--bg-800)',
+        boxShadow: 'inset 0 0 0 1px rgba(246, 244, 238, 0.06)',
         pointerEvents: 'none',
-        fontSize: 12,
-        lineHeight: `${LINE}px`,
-        color: 'var(--muted)',
         opacity: peeking ? 1 : 0,
         transition: still ? undefined : 'opacity 120ms linear',
       }}
     >
-      {odds.map((odd) => (
-        <div key={odd.category} style={{ display: 'flex', justifyContent: 'space-between', gap: 6 }}>
-          <span style={{ whiteSpace: 'nowrap' }}>{categoryName(odd.category)}</span>
-          <span className="num" style={{ color: 'var(--fg)', flexShrink: 0 }}>
-            {format(odd.probability)}
-          </span>
-        </div>
-      ))}
+      <span className="cap" style={title}>
+        役の確率
+      </span>
+      <div style={{ position: 'absolute', left: 16, right: 16, top: ROWS.top }}>
+        {odds.map((odd) => (
+          <div
+            key={odd.category}
+            style={{
+              display: 'flex',
+              alignItems: 'flex-start',
+              justifyContent: 'space-between',
+              gap: 6,
+              height: ROWS.line,
+            }}
+          >
+            <span className="cap" style={{ ...row, whiteSpace: 'nowrap', color: 'var(--muted)' }}>
+              {categoryName(odd.category)}
+            </span>
+            <span className="cap num" style={{ ...row, flexShrink: 0, fontWeight: 600, color: 'var(--fg)' }}>
+              {format(odd.probability)}
+            </span>
+          </div>
+        ))}
+      </div>
     </div>
   )
 }
 
+const title = {
+  position: 'absolute',
+  left: 16,
+  top: 19,
+  fontSize: 10,
+  fontWeight: 600,
+  letterSpacing: '0.14em',
+  color: 'var(--muted)',
+} as const
+
+const row = {
+  fontSize: 11,
+  lineHeight: 1,
+} as const
 /** A whole percentage as a whole number, and anything smaller with one decimal. */
 function format(probability: number): string {
   const percent = probability * 100

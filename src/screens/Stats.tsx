@@ -11,6 +11,12 @@ import { RateBar, rate } from '../ui/RateBar'
  * the three folds are bars side by side, because they are one measure on three
  * streets and the shape is the point.
  *
+ * Each group is one card (rule 19): a face laid on the black with 20 of padding
+ * inside, so nine numbers are read as three things. The values stay paper and
+ * only the arcs and the bars sit back at 72%, which leaves the digits the
+ * brightest mark on the card. The band a good rate sits in is the paper at 85%
+ * and lives on the bars alone — a ring has no scale to read a tick against.
+ *
  * Nothing here is red. 朱 means a bet, a turn, or the dealer button (rule 4),
  * and none of these numbers is any of those.
  *
@@ -62,7 +68,7 @@ const DEFS: Record<string, { definition: string; ideal: string }> = {
   },
 }
 
-/** The bands the bars and rings mark: the range a good rate sits in. */
+/** The bands the bars mark: the range a good rate sits in. */
 const BAND = {
   vpip: [0.2, 0.3],
   pfr: [0.16, 0.24],
@@ -101,6 +107,9 @@ const STREETS = [
   { name: 'リバー', key: 'river' },
 ] as const
 
+/** A face on the black, the ground of one group. */
+const FACE: CSSProperties = { background: 'var(--bg-800)' }
+
 const INFO: CSSProperties = {
   display: 'flex',
   alignItems: 'center',
@@ -125,48 +134,47 @@ function InfoButton({ onPress, label }: { onPress: () => void; label: string }) 
   )
 }
 
+/** The square a ring is drawn in, and the arc inside it. */
+const RING = 72
+const RING_R = 30
+const RING_W = 5.5
+
 /**
- * One ring: the track, the arc the value draws, and the band as two ticks
- * outside it. The ticks are on the outside because the arc already owns the
- * inside, where a tick would be read as part of the value.
+ * One ring: the groove, and the arc the value draws. No band marks: a ring has
+ * no ends to read a tick between, so the range a good rate sits in is shown on
+ * the bars, where the scale is a line.
  */
-function Ring({ value, band }: { value: number | null; band?: readonly number[] }) {
-  const r = 44
-  const w = 7
-  const c = 56
-  const end = (share: number, radius: number) => {
-    const a = -Math.PI / 2 + share * 2 * Math.PI
-    return [c + radius * Math.cos(a), c + radius * Math.sin(a)]
-  }
+function Ring({ value }: { value: number | null }) {
+  const c = RING / 2
   const share = value ?? 0
-  const arc = share <= 0.01 ? null : end(share, r)
+  const arc =
+    share <= 0.01
+      ? null
+      : (() => {
+          const a = -Math.PI / 2 + share * 2 * Math.PI
+          return [c + RING_R * Math.cos(a), c + RING_R * Math.sin(a)]
+        })()
   return (
-    <svg width={112} height={112} viewBox="0 0 112 112" aria-hidden="true">
-      <circle cx={c} cy={c} r={r} fill="none" stroke="var(--fg)" strokeOpacity={0.07} strokeWidth={w} />
+    <svg width={RING} height={RING} viewBox={`0 0 ${RING} ${RING}`} aria-hidden="true">
+      <circle
+        cx={c}
+        cy={c}
+        r={RING_R}
+        fill="none"
+        stroke="var(--fg)"
+        strokeOpacity={0.06}
+        strokeWidth={RING_W}
+      />
       {arc !== null && (
         <path
-          d={`M${c} ${c - r} A${r} ${r} 0 ${share > 0.5 ? 1 : 0} 1 ${arc[0]} ${arc[1]}`}
+          d={`M${c} ${c - RING_R} A${RING_R} ${RING_R} 0 ${share > 0.5 ? 1 : 0} 1 ${arc[0]} ${arc[1]}`}
           fill="none"
           stroke="var(--fg)"
-          strokeWidth={w}
+          strokeOpacity={0.72}
+          strokeWidth={RING_W}
+          strokeLinecap="butt"
         />
       )}
-      {band?.map((at) => {
-        const [x0, y0] = end(at, r + w / 2 + 2)
-        const [x1, y1] = end(at, r + w / 2 + 8)
-        return (
-          <line
-            key={at}
-            x1={x0}
-            y1={y0}
-            x2={x1}
-            y2={y1}
-            stroke="var(--fg)"
-            strokeOpacity={0.9}
-            strokeWidth={2}
-          />
-        )
-      })}
     </svg>
   )
 }
@@ -241,176 +249,199 @@ export function Stats({
     <div className="screen">
       <Title onBack={onBack} hands={stats.hands} />
 
-      {RINGED.map((ring, index) => {
-        const ratio = stats[ring.key]
-        return (
-          <div key={ring.key} style={{ position: 'absolute', left: x(40 + index * 99), top: y(144) }}>
-            <Ring value={rate(ratio)} band={ring.key === 'won' ? undefined : BAND[ring.key]} />
-            <div
-              className="num"
-              style={{
-                position: 'absolute',
-                inset: 0,
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                fontSize: 22,
-                fontWeight: 600,
-                pointerEvents: 'none',
-              }}
-            >
-              {percent(ratio)}
-            </div>
-            <div
-              style={{
-                position: 'absolute',
-                left: '50%',
-                top: 110,
-                height: 44,
-                transform: 'translateX(-50%)',
-                display: 'flex',
-                alignItems: 'center',
-                whiteSpace: 'nowrap',
-                fontSize: 15,
-                lineHeight: 1,
-              }}
-            >
-              {ring.name}
-              <InfoButton onPress={() => setOpen(ring.name)} label={ring.name} />
-            </div>
-            <div
-              className="num"
-              style={{
-                position: 'absolute',
-                left: '50%',
-                top: 147,
-                transform: 'translateX(-50%)',
-                whiteSpace: 'nowrap',
-                fontSize: 11,
-                lineHeight: 1,
-                color: 'var(--fg-50)',
-                pointerEvents: 'none',
-              }}
-            >
-              {ring.key === 'won'
-                ? `${ratio.numerator} 勝`
-                : `${ratio.numerator} / ${ratio.denominator}`}
-            </div>
-          </div>
-        )
-      })}
-
+      {/* Three cards, one number each: the ring sits 56 below the card's top,
+          and the name and the count under it are read as the caption. */}
       <div
         style={{
           position: 'absolute',
-          left: 24,
-          right: 24,
-          top: y(336),
-          height: 1,
-          background: 'var(--fg)',
-          opacity: 0.07,
+          left: x(24),
+          right: x(24),
+          top: y(96),
+          display: 'flex',
+          justifyContent: 'space-between',
         }}
-      />
-
-      {ROWED.map((row, index) => {
-        const ratio = stats[row.key]
-        return (
-          <div key={row.key} style={{ position: 'absolute', left: 0, right: 0, top: y(352 + index * 50) }}>
+      >
+        {RINGED.map((ring) => {
+          const ratio = stats[ring.key]
+          return (
             <div
+              key={ring.key}
               style={{
-                position: 'absolute',
-                left: 24,
-                right: 24,
-                top: 0,
-                height: 44,
-                display: 'flex',
-                alignItems: 'center',
-                fontSize: 15,
-                lineHeight: 1,
+                position: 'relative',
+                width: 106,
+                height: 144,
+                borderRadius: 22,
+                ...FACE,
               }}
             >
-              {row.name}
-              <InfoButton onPress={() => setOpen(row.name)} label={row.name} />
-              <span className="num" style={{ marginLeft: 'auto', fontSize: 17 }}>
-                {percent(ratio)}
-              </span>
+              <div style={{ position: 'absolute', left: 17, top: 20, width: RING, height: RING }}>
+                <Ring value={rate(ratio)} />
+                <div
+                  className="num"
+                  style={{
+                    position: 'absolute',
+                    inset: 0,
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    fontSize: 18,
+                    fontWeight: 600,
+                    pointerEvents: 'none',
+                  }}
+                >
+                  {percent(ratio)}
+                </div>
+              </div>
+              <div
+                style={{
+                  position: 'absolute',
+                  left: 14,
+                  top: 95,
+                  height: 20,
+                  display: 'flex',
+                  alignItems: 'center',
+                  whiteSpace: 'nowrap',
+                  fontSize: 12,
+                  lineHeight: 1,
+                  fontWeight: 500,
+                }}
+              >
+                {ring.name}
+                <InfoButton onPress={() => setOpen(ring.name)} label={ring.name} />
+              </div>
+              <div
+                style={{
+                  position: 'absolute',
+                  left: 14,
+                  top: 121,
+                  whiteSpace: 'nowrap',
+                  fontSize: 10,
+                  lineHeight: 1,
+                  color: 'var(--fg-50)',
+                }}
+              >
+                {ring.key === 'won'
+                  ? `${ratio.numerator} 勝`
+                  : `${ratio.numerator} / ${ratio.denominator}`}
+              </div>
             </div>
-            <RateBar value={rate(ratio)} band={BAND[row.key]} style={{ left: 24, right: 24, top: 38 }} />
-          </div>
-        )
-      })}
+          )
+        })}
+      </div>
 
-      <div style={{ position: 'absolute', left: 24, right: 0, top: y(660) }}>
+      {/* The six lines, one card, a row every 56: the name and the number on
+          the row above the bar they belong to. */}
+      <div
+        style={{
+          position: 'absolute',
+          left: x(24),
+          right: x(24),
+          top: y(256),
+          height: 344,
+          borderRadius: 24,
+          ...FACE,
+        }}
+      >
+        {ROWED.map((row, index) => {
+          const ratio = stats[row.key]
+          return (
+            <div key={row.key} style={{ position: 'absolute', left: 20, right: 20, top: 2 + index * 56 }}>
+              <div
+                style={{
+                  height: 44,
+                  display: 'flex',
+                  alignItems: 'center',
+                  fontSize: 13,
+                  lineHeight: 1,
+                  fontWeight: 500,
+                }}
+              >
+                {row.name}
+                <InfoButton onPress={() => setOpen(row.name)} label={row.name} />
+                <span className="num" style={{ marginLeft: 'auto', fontSize: 15, fontWeight: 600 }}>
+                  {percent(ratio)}
+                </span>
+              </div>
+              <RateBar value={rate(ratio)} band={BAND[row.key]} height={4} style={{ left: 0, right: 0, top: 38 }} />
+            </div>
+          )
+        })}
+      </div>
+
+      {/* The three folds, on their own card: one scale for the three streets, so
+          the bars share a floor and the numbers above them say where each fell. */}
+      <div
+        style={{
+          position: 'absolute',
+          left: x(24),
+          right: x(24),
+          top: y(616),
+          height: 156,
+          borderRadius: 24,
+          ...FACE,
+        }}
+      >
         <div
           style={{
+            position: 'absolute',
+            left: 20,
+            top: 5,
             height: 44,
             display: 'flex',
             alignItems: 'center',
             fontSize: 13,
             lineHeight: 1,
+            fontWeight: 500,
             color: 'var(--muted)',
           }}
         >
           ストリート別フォールド
-          <InfoButton
-            onPress={() => setOpen('ストリート別フォールド')}
-            label="ストリート別フォールド"
-          />
+          <InfoButton onPress={() => setOpen('ストリート別フォールド')} label="ストリート別フォールド" />
+        </div>
+        <div
+          style={{
+            position: 'absolute',
+            left: 36,
+            right: 36,
+            top: 0,
+            bottom: 17,
+            display: 'flex',
+            alignItems: 'flex-end',
+            justifyContent: 'space-between',
+          }}
+        >
+          {STREETS.map((street) => {
+            const ratio = stats.folds[street.key]
+            // The column is the scale, so a rate past 15% fills it and stops
+            // rather than climbing into the row above. The number beside it
+            // still says which side of the scale it fell on.
+            const height = Math.min(1, (rate(ratio) ?? 0) / 0.14) * 46
+            return (
+              <div
+                key={street.key}
+                style={{ width: 64, display: 'flex', flexDirection: 'column', alignItems: 'center' }}
+              >
+                <div style={{ fontSize: 12, lineHeight: 1, fontWeight: 600, marginBottom: 8 }}>
+                  {percent(ratio)}
+                </div>
+                <div style={{ width: 64, height, borderRadius: 4, background: 'var(--fg)', opacity: 0.72 }} />
+                <div style={{ fontSize: 11, lineHeight: 1, fontWeight: 500, color: 'var(--fg-50)', marginTop: 14 }}>
+                  {street.name}
+                </div>
+              </div>
+            )
+          })}
         </div>
       </div>
-      {STREETS.map((street, index) => {
-        const ratio = stats.folds[street.key]
-        const value = rate(ratio)
-        // The column is the scale, so a rate past 15% fills it and stops rather
-        // than climbing into the row above. The number beside it still says
-        // which side of the scale it fell on.
-        const height = Math.min(1, (value ?? 0) / 0.15) * 78
-        return (
-          <div key={street.key} style={{ position: 'absolute', left: x(24 + index * 118), top: y(698) }}>
-            <div
-              className="num"
-              style={{
-                position: 'absolute',
-                left: 64,
-                top: 82 - height,
-                transform: 'translateX(-100%)',
-                fontSize: 13,
-                color: 'var(--muted)',
-              }}
-            >
-              {percent(ratio)}
-            </div>
-            <div
-              style={{
-                position: 'absolute',
-                left: 0,
-                top: 102 - height,
-                width: 64,
-                height,
-                borderRadius: 3,
-                background: 'var(--fg)',
-              }}
-            />
-            <div
-              style={{
-                position: 'absolute',
-                left: 0,
-                top: 112,
-                width: 96,
-                fontSize: 12,
-                lineHeight: 1,
-                whiteSpace: 'nowrap',
-                color: 'var(--fg-50)',
-              }}
-            >
-              {street.name}
-            </div>
-          </div>
-        )
-      })}
 
       {sheet !== undefined && sheet !== null && open !== null && (
-        <InfoSheet name={open} value={valueOf(stats, open)} definition={sheet.definition} ideal={sheet.ideal} onClose={() => setOpen(null)} />
+        <InfoSheet
+          name={open}
+          value={valueOf(stats, open)}
+          definition={sheet.definition}
+          ideal={sheet.ideal}
+          onClose={() => setOpen(null)}
+        />
       )}
     </div>
   )
@@ -446,6 +477,7 @@ function Title({ onBack, hands }: { onBack: () => void; hands?: number }) {
             right: 24,
             top: y(59),
             fontSize: 13,
+            fontWeight: 500,
             color: 'var(--fg-50)',
           }}
         >
@@ -466,7 +498,14 @@ function valueOf(stats: PlayerStats, name: string): string {
   return ''
 }
 
-/** What the i opens: the name, the value, what it counts, and the band. */
+/**
+ * What the i opens: the name, the value, what it counts, and the band.
+ *
+ * The sheet is as tall as what it holds. The body is laid out first and the
+ * button follows it — 36 under the body, 48 above the bottom of the screen — so
+ * a definition that wraps to three lines carries the sheet up instead of
+ * running under the button.
+ */
 function InfoSheet({
   name,
   value,
@@ -504,68 +543,50 @@ function InfoSheet({
           left: 0,
           right: 0,
           bottom: 0,
-          top: y(500),
-          borderTopLeftRadius: 24,
-          borderTopRightRadius: 24,
-          background: 'var(--bg-700)',
+          display: 'flex',
+          flexDirection: 'column',
+          padding: '16px 24px 48px',
+          borderTopLeftRadius: 28,
+          borderTopRightRadius: 28,
+          ...FACE,
         }}
       >
         <div
           style={{
-            position: 'absolute',
-            left: '50%',
-            top: 14,
-            width: 36,
+            width: 40,
             height: 4,
-            marginLeft: -18,
             borderRadius: 2,
             background: 'var(--fg)',
-            opacity: 0.18,
+            opacity: 0.16,
+            margin: '0 auto',
           }}
         />
-        <div style={{ position: 'absolute', left: 32, top: 64, display: 'flex', alignItems: 'baseline', right: 32 }}>
+        <div
+          style={{
+            marginTop: 32,
+            display: 'flex',
+            alignItems: 'baseline',
+            justifyContent: 'space-between',
+            lineHeight: '30px',
+          }}
+        >
           <div style={{ fontSize: 24, fontWeight: 600 }}>{name}</div>
-          <div className="num" style={{ marginLeft: 'auto', fontSize: 24, color: 'var(--muted)' }}>
+          <div className="num" style={{ fontSize: 26 }}>
             {value}
           </div>
         </div>
-        <div
-          style={{
-            position: 'absolute',
-            left: 32,
-            right: 32,
-            top: 110,
-            fontSize: 14,
-            lineHeight: 1.85,
-          }}
-        >
-          {definition}
-        </div>
-        <div
-          style={{
-            position: 'absolute',
-            left: 32,
-            right: 32,
-            top: 192,
-            fontSize: 12,
-            color: 'var(--fg-50)',
-          }}
-        >
-          {ideal}
-        </div>
+        <div style={{ marginTop: 20, fontSize: 15, lineHeight: '30px' }}>{definition}</div>
+        <div style={{ marginTop: 22, fontSize: 13, lineHeight: 1, color: 'var(--muted)' }}>{ideal}</div>
         <button
           type="button"
           onClick={onClose}
           style={{
-            position: 'absolute',
-            left: 32,
-            right: 32,
-            bottom: 52,
+            marginTop: 36,
             height: 56,
             borderRadius: 28,
             background: 'var(--fg)',
             color: 'var(--ink-on-paper)',
-            fontSize: 16,
+            fontSize: 17,
             fontWeight: 600,
           }}
         >
