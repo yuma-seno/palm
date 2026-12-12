@@ -9,7 +9,7 @@ import { Pill } from '../ui/Pill'
 import { x, y } from '../ui/design'
 import { countdownFraction } from '../countdown'
 import { dealerMove, type DealerAction, type DealerMove } from '../dealerMove'
-import { formatAmount, formatSigned, MIN_PLAYERS, type NextDeal, type TableState } from '../game'
+import { formatAmount, formatSigned, type NextDeal, type TableState } from '../game'
 
 /**
  * The board band (designs/142): five slots eight apart from the 24 margin — the
@@ -68,8 +68,6 @@ function NextHandBar({ since, at }: NextDeal) {
 function waitLine(state: TableState, move: DealerMove | null): string {
   if (move !== null) return 'あなたが次のハンドを配ります'
   if (state.nextDeal !== null) return 'まもなく次の手'
-  // The room's own dealer with nothing to deal: not enough players at the table.
-  if (state.dealer !== null) return `${MIN_PLAYERS} 人からはじめられます`
   return '勝った人が次のハンドを配ります'
 }
 

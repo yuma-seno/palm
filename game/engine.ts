@@ -870,8 +870,13 @@ export function viewFor(
   // first hand (`startsFirstHand`) and the hand a showdown left standing
   // (`nextHandSeat`) — and about nothing else.
   const dealing = player !== null && game.dealer !== null && player.playerId === game.dealer
+  // The first hand is a seat's — the dealer's account, or any seat of a room
+  // with none — and so is the hand a showdown leaves standing. Between hands the
+  // dealer's account holds no deal: the result screen offers that one to the seat
+  // that won it, and to nobody else.
   const starting = startsFirstHand(game, player)
   const advancing = player !== null && nextHandSeat(game) === player.seat
+  const mayDeal = starting || advancing || (dealing && game.hand === 0)
   return {
     roomId: game.roomId,
     // A showdown nobody can be dealt after is not a screen: the room is waiting
@@ -884,7 +889,7 @@ export function viewFor(
     hasDealer: game.dealer !== null,
     dealer:
       dealing || starting || advancing
-        ? { canDeal: canDeal(game), canReveal: dealing && game.awaitingReveal }
+        ? { canDeal: mayDeal && canDeal(game), canReveal: dealing && game.awaitingReveal }
         : null,
     holeCards: player === null ? [] : [...player.hole],
     community: [...game.community],

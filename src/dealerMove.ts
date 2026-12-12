@@ -24,8 +24,9 @@ export interface DealerMove {
  * What the dealer may do next, or null when there is nothing to do. `may` is
  * either the player's own `dealer` field (`ClientState.dealer`, non-null for the
  * seats that may make these moves: the room's dealer, and any seat of a room with
- * no dealer until its first hand is dealt) or the board's `canDeal`/`awaitingReveal`,
- * which say the same two things.
+ * no dealer until its first hand is dealt) or the board's `awaitingReveal`, which
+ * says the same about the street it opens. The board never deals a hand: the one
+ * a showdown leaves standing is the winning seat's, pressed on the result screen.
  *
  * Opening a closed street comes before dealing the next hand: the hand in front
  * of the table is not over until it has been played out.
