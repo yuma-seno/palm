@@ -261,10 +261,36 @@
     {
       "role": "assistant",
       "content": "原因がほぼ確定しました。**アンインストールしても「×で閉じた／手順シートを閉じた」記録が消えない**ためです。\n\n`InstallBar` では、×ボタンを押したとき（`src/ui/Install.tsx:90`）だけでなく**手順シートを「共有を開く」または「あとで」で閉じたときにも** `dismissInstall()` が呼ばれ（`src/ui/Install.tsx:111-114`）、localStorage の `palm.install.dismissed` に時刻が書かれます。このフラグで7日間はカードが出なくなります（`src/install.ts:72`）。\n\nアンインストールはこのキーを消しません。iOS はインストール済み判定の API を持たないので、Safari のタブから見ると「前回閉じた人」のままで、`installState()` は `'none'` を返し続けます。前回ホーム画面に追加する操作をした時点でシートを閉じているので、フラグが立った日から7日以内なら再現します。iPadOS だからといって特別な条件は不要です。\n\n確認と対処はこの2つです:\n\n1. Safari で `javascript:localStorage.getItem('palm.install.dismissed')`（または開発メニューのストレージ検査）を見る。7日以内の日付が入っていれば確定です。\n2. 該当サイトのデータを消す（設定 → Safari → 詳細 → Webサイトデータ）か、7日待てばカードは戻ります。\n\n動作として変えるなら、「手順シートを開いて閉じた」は読んだ証拠として今のスヌーズが妥当かどうか、という判断になります。×で閉じたときだけスヌーズにする、という変更もありですが、挙動の好みの問題なのでこちらで決めません。変えるなら言ってください。直す場合は実機確認（iPadOS の Safari でカードが出ること）が必要です。\n\n@yuma-seno",
+      "atoma_metadata": {
+        "agent": "atomaton",
+        "github_comment_id": 7647791346
+      },
       "reasoning_content": "User installed once, then uninstalled. iPadOS. Card doesn't show. Cause: `palm.install.dismissed` — when they installed, likely the ShareSheet onClose called `dismissInstall()`, writing the flag. localStorage persists per-origin even after removing the PWA? Actually uninstalling the home-screen app doesn't clear Safari's storage... it might, but localStorage from Safari browsing persists. So dismissedAt is within 7 days → 'none'. Also iPadOS: Safari has no beforeinstallprompt, ios detection via maxTouchPoints. The most likely cause: dismissed flag set (from using share sheet or closing bar) within 7 days → bar hidden. Ask them to wait 7 days or clear site data — or change behavior. This is a product decision? Could propose: don't dismiss when share sheet opened, or reset. Let me explain and ask if they want behavior change.",
+      "finish_reason": "stop"
+    },
+    {
+      "role": "user",
+      "content": "/atomaton\nそもそも閉じるボタンを用意しなくてもいい気がする。スヌーズという概念も消す。\nどうかな？",
+      "atoma_metadata": {
+        "author": "yuma-seno",
+        "created_at": "2026-12-12T08:03:36Z",
+        "event_type": "issue_comment",
+        "id": 7647823026,
+        "layer": "github-context",
+        "source": "github"
+      }
+    },
+    {
+      "role": "user",
+      "content": "The people you may call in your closing message: @yuma-seno. @yuma-seno is the one this work belongs to.\n\nA closing message calls at most one thing: one agent, as a line holding nothing but `/name`; or one of those people, as a single `@login`; or nobody, and the machinery tells the person this work belongs to. A mention of one of them is a call — write one only when you are handing the work to them. Two calls, an agent and a person or two of either, are refused: the message is posted with its mentions left as text, nothing in it is started, and the machinery makes the call itself."
+    },
+    {
+      "role": "assistant",
+      "content": "賛成です。この設計では消していいと思います。\n\n理由は、カードの出し分けの条件が「インストール済みなら出さない」に一本化されるからです。今のコードは standalone 判定とスヌーズの二重管理になっていて、今回の不具合はまさにその二重管理が生んだものです（インストールをやめた人の状態を localStorage が持ち続ける）。スヌーズを消すと、`dismissInstall`・`dismissedAt`・`SNOOZE_MS`・`DISMISS_KEY` とそのテストが丸ごと刪れ、`installState()` は「standalone なら出さない、iOS なら手順、それ以外は prompt があれば出す」の3行になります。\n\n×ボタンを消すことの代償は、ブラウザで開いている間はカードが常に下端に居続けることです。ただカードは小さく、インストールすれば消えるので、常駐の害は小さいと読みます。手順シートの「あとで」ボタンも不要になります（シートを閉じたらカードに戻るだけでいい）。\n\n一つだけ決めどころがあります: Chrome のネイティブプロンプト（`promptInstall`）を**閉じて拒否した人**にも、以後カードを出し続けるかどうかです。Android では `userChoice` が `dismissed` を返すので、それを検知して以後出さない、という残し方は可能です（API があるので iOS のような二重管理になりません）。出し続けるなら完全に一本化、拒否は尊重するならこの1条件だけ残ります。個人的には「拒否したら以後出さない」を残すほうが押しつけがましくないと思います。\n\nどちらにするか言ってもらえれば、その仕様で `/engineer` に渡します。\n\n@yuma-seno",
+      "reasoning_content": "User asks opinion (\"どうかな？\"). Answer as judgement. Consider: bar appears on home screens (Home + Me), installed detection hides it in standalone. Removing dismiss removes snooze concept entirely — bar always shows in browser until installed. That's actually simple and coherent: the bar's purpose is to get installed; once installed it disappears. Share sheet closes → after closing steps, bar remains? They said remove close button and snooze. My opinion: reasonable, simplifies code (delete dismissInstall, dismissedAt, SNOOZE_MS, DISMISS_KEY, tests). One caveat: bar occupies screen space permanently in browser; but card is small and bottom; acceptable. Also the ShareSheet \"あとで\" button becomes obsolete — sheet close returns to bar still showing; fine. This is a question, answer and end. Also note the change is small but behavior change — offer to dispatch engineer? Person asked \"どうかな？\" — answer opinion; they decide. End with mention? Asking their decision back — just give answer; the thread reply starts next run. Per role: opinion ask → answer is the deliverable, leave open, no dispatch.",
       "finish_reason": "stop",
       "atoma_metadata": {
-        "github_comment_id": 7647791346,
+        "github_comment_id": 7647850344,
         "agent": "atomaton"
       }
     }
@@ -272,9 +298,9 @@
   "metadata": {
     "github_context": {
       "agent": "atomaton",
-      "event_count": 2,
+      "event_count": 3,
       "session_number": "173",
-      "snapshot_hash": "881f20130d927cc599c42b1685f821e33dde9e7ec36a5c2eb7b0152e637e122f",
+      "snapshot_hash": "2e4b218d5724f26b523644ae7180dd642835c96feeb807e4ff9f91b3ddca2137",
       "type": "issue",
       "version": 1
     }
@@ -324,6 +350,17 @@
       "seconds": 18,
       "server_calls": {},
       "started": "2026-12-12T08:01:13Z"
+    },
+    {
+      "compactions": 0,
+      "ended": "2026-12-12T08:05:09Z",
+      "ended_because": "completed",
+      "iterations": 1,
+      "loop_recoveries": 0,
+      "messages": 32,
+      "seconds": 17,
+      "server_calls": {},
+      "started": "2026-12-12T08:04:52Z"
     }
   ]
 }
