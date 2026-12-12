@@ -161,6 +161,29 @@ button {
   box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.45);
 }
 
+/* The QR on the room-code sheet, at the two sizes designs/144 §6 draws it: 216 of
+   paper round a 168 code, and a step down where a full sheet would not stand. The
+   cut is at 700 because that is where the sheet's own 649.84 — home indicator
+   included — stops leaving a band of dim above it. `Qr` is given one size and
+   scales its viewBox, so the smaller tier is this rule rather than a second
+   number passed to it. */
+.room-code-qr {
+  --plate: 216px;
+  --qr: 168px;
+}
+
+.room-code-qr > svg {
+  width: var(--qr);
+  height: var(--qr);
+}
+
+@media (max-height: 700px) {
+  .room-code-qr {
+    --plate: 184px;
+    --qr: 144px;
+  }
+}
+
 /* 配る (designs/111, palm-motion): a card falls from the middle of the table
    straight down to the hand. It does not turn and does not bounce, so the only
    thing the keyframe says is where it starts — `--deal-from` is the distance,

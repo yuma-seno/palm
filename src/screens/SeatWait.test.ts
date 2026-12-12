@@ -99,4 +99,10 @@ describe('waiting for the deal', () => {
       'あなたが配ります',
     )
   })
+
+  it('opens the room’s own QR from the code at the top', () => {
+    // designs/144: a room with no dealer screen has no QR on it anywhere, so the
+    // code a late friend would type is also the way to hand them one.
+    expect(html(waiting)).toContain('aria-label="部屋コード 7QF2 の QR を出す"')
+  })
 })
