@@ -4,6 +4,16 @@ import type { Card } from '../game'
 import { CardFace } from './Card'
 
 /**
+ * How wide one card in the row is: the room between the margins, less the air
+ * between the five, split five ways (designs/142 §1). The row is measured on the
+ * screen that draws it rather than fixed at the design's 62, which is the width
+ * a 390 phone happens to give it: at 360 the five would run off the right edge.
+ */
+export function cardWidth(room: number, gap: number): number {
+  return (room - gap * (SLOTS - 1)) / SLOTS
+}
+
+/**
  * The board, drawn one way everywhere it appears: five slots from the first
  * street, so the row never moves as the cards come, and the cards a hand used
  * standing out of it. The dealer's landscape screen and a player's phone place

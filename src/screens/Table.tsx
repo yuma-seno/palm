@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useLayoutEffect, useRef, useState } from 'react'
 import type { CSSProperties } from 'react'
 import { Hand } from '../table/Hand'
 import { Numbers } from '../table/Numbers'
@@ -8,7 +8,7 @@ import { AwayButton } from '../table/AwayButton'
 import { MoveSheet } from '../table/MoveSheet'
 import { SeatChip } from '../table/SeatChip'
 import { blindStyle, timings } from '../table/motion'
-import { Board } from '../ui/Board'
+import { Board, cardWidth } from '../ui/Board'
 import { LiveEdge } from '../ui/LiveEdge'
 import { Pill } from '../ui/Pill'
 import { x, y } from '../ui/design'
@@ -28,8 +28,8 @@ const TURN = { top: 85.5 }
 
 /**
  * The board band of a room with no dealer (designs/142 §4): the pot, then five
- * 62-wide slots eight apart from the 24 margin, in the room between the numbers
- * and the row of actions.
+ * slots eight apart from the 24 margin, in the room between the numbers and the
+ * row of actions.
  *
  * The pot is here because nothing else in such a room shows it: the dealer's
  * screen does, and a room without one has no such screen, so a call and a raise
@@ -39,6 +39,10 @@ const TURN = { top: 85.5 }
  * The design gives the pot's label its baseline at 300 and its value at 332, and
  * the cards at 346. A cap is trimmed to its baseline rather than to its box, so
  * each line is placed at its baseline less its cap: 8 at 11px, 20.4 at 28.
+ *
+ * The 62 is the width a 390 phone gives a card, which is the frame the design is
+ * drawn in; the band is measured before the row is placed, so it is also what
+ * stands in for that measure until the first paint.
  */
 const BOARD = { left: 24, width: 62, gap: 8, top: 346, potLabel: 292, potValue: 311.6, potSize: 28 }
 
@@ -92,6 +96,24 @@ export function Table({
   )
   const move = dealerMove(state.dealer, state.phase)
   const folded = state.actionResult?.action === 'fold'
+  // The five cards share the room between the margins rather than each keeping
+  // the design's 62: that is what a 390 phone gives them, and a 360 one has 56.7
+  // for each, where a fixed 62 would run the last card off the right edge
+  // (designs/142 §1). The band is watched rather than read once, because the
+  // width the row was drawn at is what it has to fit — a turned phone that kept
+  // the old measure would overflow exactly the way this is here to prevent.
+  const band = useRef<HTMLDivElement>(null)
+  const [room, setRoom] = useState<number | null>(null)
+  useLayoutEffect(() => {
+    const element = band.current
+    if (element === null) return
+    const read = () => setRoom(element.getBoundingClientRect().width)
+    read()
+    const watcher = new ResizeObserver(read)
+    watcher.observe(element)
+    return () => watcher.disconnect()
+  }, [])
+  const cardSize = room === null ? BOARD.width : cardWidth(room, BOARD.gap)
   // The blind this seat posted comes forward in the design's 240ms beat, and the
   // ante is not part of it: the number is the bet the room sent (palm-motion).
   const still = usePrefersReducedMotion()
@@ -307,6 +329,11 @@ export function Table({
           is the other half of that count and stays lit with them. */}
       {!state.hasDealer && (
         <>
+          {/* The room the row has to share: the screen less its two margins. */}
+          <div
+            ref={band}
+            style={{ position: 'absolute', left: x(BOARD.left), right: x(BOARD.left), top: 0, height: 0 }}
+          />
           <span
             className="cap"
             style={{
@@ -343,7 +370,7 @@ export function Table({
           </span>
           <Board
             cards={state.community}
-            width={BOARD.width}
+            width={cardSize}
             gap={BOARD.gap}
             left={BOARD.left}
             top={y(BOARD.top)}

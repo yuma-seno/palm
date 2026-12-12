@@ -2,7 +2,7 @@ import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it } from 'vitest'
 import { parseCards } from '../../game/testing'
-import { Board } from './Board'
+import { Board, cardWidth } from './Board'
 
 const LIFT = 'translateY(-8px)'
 
@@ -38,5 +38,24 @@ describe('the board', () => {
 
   it('draws a board nobody has read flat', () => {
     expect(board('As Ks Qs')).not.toContain(LIFT)
+  })
+})
+
+describe('the width a card takes in the row', () => {
+  it('divides the room between the margins five ways, less the air between them', () => {
+    // designs/142 §1: the row is measured, not fixed. A 390 phone leaves 342
+    // between the 24 margins and gives each of the five 62 (342 = 5×62 + 4×8).
+    expect(cardWidth(342, 8)).toBe(62)
+  })
+
+  it('gives a narrower phone narrower cards rather than a row that runs off it', () => {
+    // A 360 phone leaves 315.7 between the same two margins. The five fill it
+    // exactly; at a fixed 62 the row would end four px past the right edge.
+    const margin = (360 * 24) / 390
+    const room = 360 - margin * 2
+    const card = cardWidth(room, 8)
+    expect(card).toBeCloseTo(56.74, 2)
+    expect(card * 5 + 8 * 4).toBeCloseTo(room, 6)
+    expect(margin + 62 * 5 + 8 * 4).toBeGreaterThan(360)
   })
 })
