@@ -250,17 +250,25 @@ describe('the state a client is sent', () => {
     expect(body).not.toContain('host')
   })
 
-  it('offers no dealer’s moves at a dealerless table, even to the identity that made it', () => {
-    // The creator of a dealerless room sits down like anybody else, and its
-    // phone is offered nothing: the room has no dealer to be one.
+  it('offers the first deal at a dealerless table, and no dealer’s move after it', () => {
+    // A dealerless room has no dealer to be, so the room's first hand — the one
+    // it does not deal itself — is offered to the seats in it, whoever made the
+    // room. The reveal is never a seat's, and neither is any hand after that one.
     const game = createGame({ roomId: 'room', mode: 'dealerless', dealer: 'host' })
     const host = joinSeat(game, 0, 'host')
     if (!host.ok) throw new Error(host.code)
     const player = joinSeat(host.game, 1, 'player-1')
     if (!player.ok) throw new Error(player.code)
 
-    expect(viewFor(player.game, 0)).toMatchObject({ hasDealer: false, dealer: null })
-    expect(viewFor(player.game, 1).dealer).toBeNull()
+    expect(viewFor(player.game, 0)).toMatchObject({
+      hasDealer: false,
+      dealer: { canDeal: true, canReveal: false },
+    })
+    expect(viewFor(player.game, 1).dealer).toEqual({ canDeal: true, canReveal: false })
+
+    const dealt = startHand(player.game, lowRandom)
+    expect(viewFor(dealt, 0).dealer).toBeNull()
+    expect(viewFor(dealt, 1).dealer).toBeNull()
   })
 
   it('offers the dealer’s moves to the dealer’s own seat and to no other', () => {

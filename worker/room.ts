@@ -5,6 +5,7 @@ import {
   canDeal,
   createGame,
   dealerViewFor,
+  dealsItself,
   joinSeat,
   leaveSeat,
   playerAt,
@@ -13,6 +14,7 @@ import {
   revealStreet,
   setAway,
   startHand,
+  startsFirstHand,
   vacateSeat,
   viewFor,
   type ActionType,
@@ -285,7 +287,7 @@ export class Room extends DurableObject<Env> {
       await this.open(room)
       return
     }
-    if (this.dealsItself(room)) {
+    if (dealsItself(room.game)) {
       await this.deal(room)
       return
     }
@@ -499,15 +501,22 @@ export class Room extends DurableObject<Env> {
   /**
    * The dealer's moves: deal a hand, open the street the betting closed, or close
    * the table. The socket's identity is checked against the room's own dealer, so
-   * a player who asks is refused and the game is left alone.
+   * a player who asks is refused and the game is left alone — except for the one
+   * move a seat holds, which is the first hand of a room that has no dealer
+   * (`startsFirstHand`): there is nobody else to start that table, and nothing
+   * else of the dealer's is a seat's to make.
    *
-   * The room makes both deal and open itself, so what is left to ask for by hand
-   * is the hand it leaves standing: the one a showdown decided. Asking for a move
-   * that is not due is refused and changes nothing, which is also what keeps a
-   * manual move from landing twice on the one the room has already made.
+   * The room deals and opens for itself, so the moves left to ask for by hand are
+   * the one it never makes — the first hand of a room — and the one a showdown
+   * leaves standing. Asking for a move that is not due is refused and changes
+   * nothing, which is also what keeps a manual move from landing twice on the one
+   * the room has already made.
    */
   private async dealer(room: Stored, socket: WebSocket, action: unknown): Promise<void> {
-    if (!this.isDealer(this.attachmentOf(socket).playerId)) {
+    const attachment = this.attachmentOf(socket)
+    const starting =
+      action === 'deal' && startsFirstHand(room.game, playerById(room.game, attachment.playerId))
+    if (!starting && !this.isDealer(attachment.playerId)) {
       return this.fail(socket, 'not_dealer')
     }
     if (typeof action !== 'string' || !DEALER_ACTIONS.includes(action)) {
@@ -588,15 +597,6 @@ export class Room extends DurableObject<Env> {
     return true
   }
 
-  /** Whether the next hand is the room's to deal, without the dealer asking. */
-  private dealsItself(room: Stored): boolean {
-    const game = room.game
-    // A hand the showdown decided is the dealer's to deal again: that is the one
-    // the table waits on a button for. A room nobody owns has no button, so it
-    // deals itself whatever ended the hand.
-    return canDeal(game) && (game.dealer === null || !game.wentToShowdown)
-  }
-
   /**
    * End the room: every socket is told the table has closed, its game goes, and
    * the code is left dead. Closing is what a dealer does instead of leaving a
@@ -639,7 +639,7 @@ export class Room extends DurableObject<Env> {
     if (room === null) return
     let wakeAt = room.lastActivity + ROOM_TTL_MS
     if (room.game.awaitingReveal) wakeAt = Math.min(wakeAt, room.lastActivity + REVEAL_DELAY_MS)
-    else if (this.dealsItself(room)) wakeAt = Math.min(wakeAt, room.lastActivity + DEAL_DELAY_MS)
+    else if (dealsItself(room.game)) wakeAt = Math.min(wakeAt, room.lastActivity + DEAL_DELAY_MS)
     const emptyAt = room.emptyAt === null ? Number.POSITIVE_INFINITY : room.emptyAt + EMPTY_TTL_MS
     await this.ctx.storage.setAlarm(Math.min(wakeAt, emptyAt))
   }
