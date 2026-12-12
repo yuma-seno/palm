@@ -1,4 +1,4 @@
-import { seatPoint } from './seats'
+import { SEAT_RING, seatPoint, type Ring } from './seats'
 import { x, y } from '../ui/design'
 
 /**
@@ -9,14 +9,22 @@ import { x, y } from '../ui/design'
  * place to be, and the buttons belong to the screen around it.
  */
 
-/** The stadium's own outline, inside the seat ring. */
+/** The stadium the chooser draws the table as, inside the seat ring. */
 const TABLE = { cx: 195, cy: 405, rx: 126, ry: 76 }
 
 /**
- * The seat ring, shared by the seat chooser and the screen that waits for the
- * deal. A seat with nobody in it is an outline; one that is taken is a face; the
- * one this device holds is ringed in 朱. Nothing here is a way to deal — the
- * seats are the table's, and the buttons belong to the screen around them.
+ * The plate the move sheet draws under its seats (designs/134, palm-seat-move).
+ * It is the seat ring's own oval rather than the table's, because on that sheet
+ * the stadium is the surface the seats stand on, not the felt seen from above.
+ */
+const PLATE: Ring = { ...SEAT_RING, rx: 128, ry: 78 }
+
+/**
+ * The seat ring, shared by the seat chooser, the screen that waits for the deal
+ * and the sheet a seat is moved from. A seat with nobody in it is an outline; one
+ * that is taken is a face; the one this device holds is the paper the numbers are
+ * written on; and the one it is moving to is 朱, drawn as a ring so it can never
+ * be read as the seat already held.
  */
 export function SeatMap({
   seats,
@@ -24,35 +32,40 @@ export function SeatMap({
   mine,
   chosen,
   onChoose,
+  plate = false,
 }: {
   seats: number
   taken: boolean[]
   /** The seat this device holds, if it holds one. */
   mine: number | null
-  /** The seat under the finger, before it is sat in. */
+  /** The seat this screen is asking for: the one under the finger, or the move waiting. */
   chosen?: number | null
   onChoose?: (seat: number) => void
+  /** Draw the oval as the move sheet's plate: filled, and on the ring's centre. */
+  plate?: boolean
 }) {
+  const oval = plate ? PLATE : TABLE
   return (
     <>
       <div
         style={{
           position: 'absolute',
-          left: x(TABLE.cx - TABLE.rx),
-          top: y(TABLE.cy - TABLE.ry),
-          width: x(TABLE.rx * 2),
-          height: y(TABLE.ry * 2),
+          left: x(oval.cx - oval.rx),
+          top: y(oval.cy - oval.ry),
+          width: x(oval.rx * 2),
+          height: y(oval.ry * 2),
           borderRadius: '50%',
+          background: plate ? 'var(--bg-900)' : undefined,
           border: '1px solid rgba(246, 244, 238, 0.12)',
         }}
       />
       <div
         style={{
           position: 'absolute',
-          left: x(TABLE.cx - TABLE.rx + 8),
-          top: y(TABLE.cy - TABLE.ry + 6),
-          width: x(TABLE.rx * 2 - 16),
-          height: y(TABLE.ry * 2 - 12),
+          left: x(oval.cx - oval.rx + 8),
+          top: y(oval.cy - oval.ry + 6),
+          width: x(oval.rx * 2 - 16),
+          height: y(oval.ry * 2 - 12),
           borderRadius: '50%',
           border: '1px solid rgba(246, 244, 238, 0.05)',
         }}
@@ -62,11 +75,14 @@ export function SeatMap({
         const isMine = mine === seat
         const isChosen = chosen === seat
         const held = taken[seat] === true
+        // The seat this device already holds is the one way to say "stay where I
+        // am", so it stays pressable; somebody else's seat is not pressable.
+        const pressable = onChoose !== undefined && (!held || isMine)
         return (
           <button
             key={seat}
             type="button"
-            disabled={onChoose === undefined || held}
+            disabled={!pressable}
             aria-label={`${seat + 1}番`}
             aria-pressed={isMine || isChosen}
             onPointerDown={() => onChoose?.(seat)}
@@ -74,22 +90,40 @@ export function SeatMap({
               position: 'absolute',
               left: x(point.x),
               top: y(point.y),
-              width: 46,
-              height: 46,
-              marginLeft: -23,
-              marginTop: -23,
+              width: 44,
+              height: 44,
+              marginLeft: -22,
+              marginTop: -22,
               borderRadius: '50%',
               display: 'grid',
               placeItems: 'center',
-              fontSize: 12,
               fontVariantNumeric: 'tabular-nums',
-              color: held || isMine || isChosen ? 'var(--fg)' : 'var(--fg-50)',
-              background: held ? 'var(--bg-700)' : 'transparent',
-              border: isMine || isChosen ? '2px solid var(--acc)' : '1px solid rgba(246, 244, 238, 0.18)',
-              // The ring around the seat you are taking is the one thing that
-              // says the choice is yours, so it is drawn outside the seat too.
-              boxShadow: isMine || isChosen ? '0 0 0 4px var(--bg-950)' : undefined,
-              cursor: onChoose === undefined || held ? 'default' : 'pointer',
+              cursor: pressable ? 'pointer' : 'default',
+              ...(isMine
+                ? { background: 'var(--fg)', color: 'var(--ink-on-paper)', fontSize: 13, fontWeight: 700 }
+                : isChosen
+                  ? {
+                      // A ring and a 28% halo, never a disc: the seat being asked
+                      // for must not read as the seat already held. The halo is a
+                      // hairline at r30 — the seat's 22 plus 7px of offset — so it
+                      // frames the ring instead of becoming a second disc.
+                      background: 'transparent',
+                      color: 'var(--acc)',
+                      fontSize: 13,
+                      fontWeight: 700,
+                      border: '2px solid var(--acc)',
+                      outline: '1px solid rgba(238, 90, 60, 0.28)',
+                      outlineOffset: 7,
+                    }
+                  : held
+                    ? { background: 'var(--bg-600)', color: 'var(--fg)', fontSize: 11, fontWeight: 600 }
+                    : {
+                        background: 'transparent',
+                        color: 'var(--muted)',
+                        fontSize: 11,
+                        fontWeight: 500,
+                        border: '1px solid rgba(246, 244, 238, 0.22)',
+                      }),
             }}
           >
             {seat + 1}
