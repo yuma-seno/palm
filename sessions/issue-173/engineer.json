@@ -2184,7 +2184,7 @@
       "content": "```diff\ndiff --git a/docs/deploy.md b/docs/deploy.md\nindex e5cb4475..cdf926a0 100644\n--- a/docs/deploy.md\n+++ b/docs/deploy.md\n@@ -81,7 +81,7 @@ gh workflow run atomaton-deploy.yml -f target=production\n \n - **パスキー** — 公開 URL にスマホでアクセスし、Face ID などの実認証器で登録・ログインする。workers.dev ドメインでパスキーが使えるかは未検証の項目だった（iOS Safari / Android Chrome のいずれかで確認する）\n - **操作感** — 押す操作（フォールド／コール（チェック）／レイズと、レイズシートの目盛り・−5/−1/+1/+5）と、手札を押さえて覗く動作を実際に指で確認する\n-- **PWA** — トップ画面を開くと下端に「ホーム画面に追加」のバーが出る。Android / デスクトップ Chrome はその「追加」がネイティブのプロンプトを開き、iOS Safari は説明シートの「共有を開く」から共有メニューの「ホーム画面に追加」へ進む。追加したあとは全画面（standalone）で開き、トップ画面の下端にインストールの案内が何も残っていないことを iOS / Android の両方で確認する\n+- **PWA** — トップ画面を開くと下端に「ホーム画面に追加」のバーが出る。Android / デスクトップ Chrome はその「追加」がネイティブのプロンプトを開き、iOS Safari は説明シートの手順どおり、ツールバーの共有ボタンから「ホーム画面に追加」へ進む。追加したあとは全画面（standalone）で開き、トップ画面の下端にインストールの案内が何も残っていないことを iOS / Android の両方で確認する\n \n ## 手元からデプロイする\n \ndiff --git a/src/ui/Install.test.ts b/src/ui/Install.test.ts\nnew file mode 100644\nindex 00000000..b1ac7b3b\n--- /dev/null\n+++ b/src/ui/Install.test.ts\n@@ -0,0 +1,29 @@\n+import { createElement } from 'react'\n+import { renderToStaticMarkup } from 'react-dom/server'\n+import { describe, expect, it } from 'vitest'\n+import { ShareSheet } from './Install'\n+\n+const noop = () => {}\n+const markup = renderToStaticMarkup(createElement(ShareSheet, { onClose: noop }))\n+\n+/**\n+ * The steps iOS installs by. `navigator.share` raises a sheet of the page's own\n+ * making, and that one has no 「ホーム画面に追加」 row — only the sheet Safari's\n+ * toolbar button raises does — so the words send the reader to the toolbar and\n+ * the sheet itself offers nothing to press.\n+ */\n+describe('the steps iOS installs by', () => {\n+  it('sends the reader to the toolbar and the row hidden below the fold', () => {\n+    expect(markup).toContain('ツールバーの共有')\n+    expect(markup).toContain('「ホーム画面に追加」')\n+  })\n+\n+  it('says which switch decides between a web app and a shortcut', () => {\n+    expect(markup).toContain('「ウェブアプリとして開く」')\n+    expect(markup).toContain('ショートカット')\n+  })\n+\n+  it('raises no share sheet of its own: that one cannot install anything', () => {\n+    expect(markup).not.toContain('共有を開く')\n+  })\n+})\ndiff --git a/src/ui/Install.tsx b/src/ui/Install.tsx\nindex e2bbb240..d3f19d1b 100644\n--- a/src/ui/Install.tsx\n+++ b/src/ui/Install.tsx\n@@ -1,7 +1,6 @@\n import { useState, useSyncExternalStore } from 'react'\n import { installSnapshot, promptInstall, subscribeInstall } from '../install'\n import { CardMark } from './Card'\n-import { Pill } from './Pill'\n \n /** The bar's height, as palm-home draws it. The home column keeps this clear. */\n export const INSTALL_BAR_H = 68\n@@ -19,8 +18,8 @@ export const INSTALL_BAR_H = 68\n  * this puts the bar's top edge on the design's own 740.\n  *\n  * The browser's prompt is used when Chrome has given us one. iOS has no such\n- * event, so the button opens the steps instead, ending in the share sheet — the\n- * only place iOS installs from, and one it opens solely from a tap.\n+ * event, so the button opens the steps instead, which end at Safari's own share\n+ * sheet — the only place iOS installs from.\n  */\n export function InstallBar() {\n   const state = useSyncExternalStore(subscribeInstall, installSnapshot)\n@@ -86,27 +85,20 @@ export function InstallBar() {\n   )\n }\n \n-function ShareSheet({ onClose }: { onClose: () => void }) {\n-  // Where the share sheet does not exist the steps still read, without a\n-  // button that would do nothing.\n-  const canShare = typeof (navigator as { share?: unknown }).share === 'function'\n-\n-  const share = () => {\n-    navigator\n-      .share({ title: 'Palm Poker', url: window.location.origin })\n-      .catch(() => undefined)\n-    // What happens in the sheet is the platform's; the steps have been read.\n-    onClose()\n-  }\n-\n+/**\n+ * The steps iOS installs by. They are read rather than acted on from here: the\n+ * row that installs lives in the sheet Safari's own share button raises, and a\n+ * sheet raised from the page (`navigator.share`) does not carry it, so there is\n+ * nothing here to press.\n+ */\n+export function ShareSheet({ onClose }: { onClose: () => void }) {\n   return (\n     <div\n       role=\"dialog\"\n       aria-modal=\"true\"\n       aria-label=\"ホーム画面に追加\"\n       // The steps ask for nothing to be agreed to, so there is no way to refuse\n-      // them: tapping off the column is the way back to the bar, and it is the\n-      // only one a browser without `share` leaves.\n+      // them: tapping off the column is the way back to the bar.\n       onClick={onClose}\n       style={{\n         position: 'absolute',\n@@ -137,27 +129,23 @@ function ShareSheet({ onClose }: { onClose: () => void }) {\n         </div>\n \n         <div style={{ marginTop: 24, fontSize: 13, lineHeight: 1.9, color: 'var(--fg-64)' }}>\n-          共有をタップして、下へスクロール。\n+          ツールバーの共有をタップ。\n           <br />\n-          「ホーム画面に追加」を選びます。\n+          下へスクロールして「ホーム画面に追加」。\n         </div>\n \n-        {canShare && (\n-          <Pill\n-            onPress={share}\n-            style={{ position: 'static', width: '100%', maxWidth: 280, height: 54, marginTop: 28 }}\n-          >\n-            共有を開く\n-          </Pill>\n-        )}\n+        <div style={{ marginTop: 18, fontSize: 12, lineHeight: 1.8, color: 'var(--fg-50)' }}>\n+          「ウェブアプリとして開く」をオンにすると全画面のアプリ、オフだとタブを開くショートカットになります。\n+        </div>\n       </div>\n     </div>\n   )\n }\n \n /**\n- * The two taps iOS asks for: the share icon in Safari, then the row the sheet\n- * hides below the fold. Drawn rather than captured so it follows the palette.\n+ * The two taps iOS asks for: the share icon in Safari's toolbar, then the row\n+ * the sheet hides below the fold. Drawn rather than captured so it follows the\n+ * palette.\n  */\n function ShareDiagram() {\n   return (\n```",
       "atoma_metadata": {
         "author": "github",
-        "created_at": "2026-12-12T09:33:37Z",
+        "created_at": "2026-12-12T09:39:57Z",
         "event_type": "pr_diff",
         "id": "pr-186-diff",
         "layer": "github-context",
@@ -2443,6 +2443,10 @@
     {
       "role": "assistant",
       "content": "`/reviewer`\nPR #186 の head を更新したので、再レビューをお願いします。注記は設定アプリの経路ではなく、追加ダイアログの「ウェブアプリとして開く」トグルの説明に差し替え済みです。\n\n- `src/ui/Install.tsx:140` — 「「ウェブアプリとして開く」をオンにすると全画面のアプリ、オフだとタブを開くショートカットになります。」\n- `src/ui/Install.test.ts:21` — 期待文字列とテスト名をトグルに合わせて更新。\n- `docs/deploy.md:84` と「共有を開く」削除は前回の head から変更なし。\n\n<details><summary>検証と、確かめていないこと</summary>\n\n更新後の head で `npx vitest run` は 45ファイル / 400テスト pass、`npm run typecheck` は exit 0、`npm run build` は exit 0 でした。\n\n「ウェブアプリとして開く」というトグルの文言と iPadOS のバージョン差は、Apple のサポートページ本体が 404、追加検索も DuckDuckGo のボット判定で返らず、検索結果の抜粋より先を読めていません。iPadOS 実機での「オンで全画面／オフでショートカット」の確認も未実施です。\n\n</details>",
+      "atoma_metadata": {
+        "agent": "engineer",
+        "github_comment_id": 7649334424
+      },
       "provider_items": [
         {
           "content": [
@@ -2457,19 +2461,155 @@
           "type": "reasoning"
         }
       ],
-      "finish_reason": "stop",
+      "finish_reason": "stop"
+    },
+    {
+      "role": "user",
+      "content": "\nAtomaton: the pull request for this issue merged. Decide whether what merged satisfies what this issue asked for. Say which acceptance criteria are met and which are not; conclude the issue when they are met, and carry on with the work when they are not.",
       "atoma_metadata": {
-        "github_comment_id": 7649265575,
-        "agent": "engineer"
+        "author": "github-actions[bot]",
+        "created_at": "2026-12-12T09:39:43Z",
+        "event_type": "issue_comment",
+        "id": 7649300115,
+        "layer": "github-context",
+        "source": "github"
       }
+    },
+    {
+      "role": "user",
+      "content": "マージしました。前回指摘した注記の修正が入り、`src/ui/Install.tsx:138` は追加ダイアログの「ウェブアプリとして開く」を指し、`src/ui/Install.test.ts:22` の期待文字列も揃っています。「設定 → アプリ」を指す記述はツリー全体に残っていません。\n\n削除側にも残骸はありません。`navigator.share` の呼び出し、「共有を開く」ボタン、`Pill` の import のいずれも消えており、残るのは理由を書いたコメントと、ボタンが無いことを固定するテストだけです。`docs/deploy.md:84` も新しい文言と一致しています。\n\n`atomaton-check` は head で success でした。このチェックは secrets スキャン・`npm run typecheck`・`npm run test`・`npm run build` を走らせるので、テスト・型チェック・ビルドの pass は CI 側の結果として確認できています。\n\n<details><summary>確かめていないこと</summary>\n\n「ウェブアプリとして開く」というトグルの文言と iPadOS のバージョン差は、Apple のサポートページ本体が 404、追加の検索も DuckDuckGo のボット判定で返らず、検索結果の抜粋より先を読めていません。iPadOS 実機での「オンで全画面／オフでショートカット」の確認も未実施です。この2点は実機を持つ人の確認として残ります。\n\n</details>\n\n\n---\n_Tokens: 512235 total (509084 prompt + 3151 completion, 468275 of the prompt cached)_\n_run by [reviewer](https://github.com/yuma-seno/palm/actions/runs/48958724587) · [metrics](https://github.com/yuma-seno/palm/blob/atomaton-data/metrics/report.md)_",
+      "atoma_metadata": {
+        "author": "github-actions[bot]",
+        "created_at": "2026-12-12T09:39:57Z",
+        "event_type": "pr_comment",
+        "id": 7649303171,
+        "layer": "github-context",
+        "source": "github"
+      }
+    },
+    {
+      "role": "user",
+      "content": "The people you may call in your closing message: @yuma-seno. @yuma-seno is the one this work belongs to.\n\nA closing message calls at most one thing: one agent, as a line holding nothing but `/name`; or one of those people, as a single `@login`; or nobody, and the machinery tells the person this work belongs to. A mention of one of them is a call — write one only when you are handing the work to them. Two calls, an agent and a person or two of either, are refused: the message is posted with its mentions left as text, nothing in it is started, and the machinery makes the call itself."
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "chatcmpl-tool-a8d0e48f2b027e09",
+          "type": "function",
+          "function": {
+            "name": "bash",
+            "arguments": "{\"command\": \"cd /home/runner/work/palm/palm && git log --oneline -3 && git status --short && grep -rn \\\"navigator.share\\\\|共有を開く\\\\|Webアプリ\\\\|設定 → アプリ\\\" src docs README.md || echo \\\"NONE-LEFT\\\"\"}"
+          }
+        },
+        {
+          "id": "chatcmpl-tool-98f5f5f5459dc757",
+          "type": "function",
+          "function": {
+            "name": "bash",
+            "arguments": "{\"command\": \"cd /home/runner/work/palm/palm && sed -n 125,145p src/ui/Install.tsx\"}"
+          }
+        }
+      ],
+      "provider_items": [
+        {
+          "content": [
+            {
+              "text": "PR #186 merged. Now verify merged head on main against the acceptance criteria, then request_close_issue if satisfied.\n\nAcceptance criteria (from the work order):\n- シート内から navigator.share への参照がなく、手順が Safari の共有ボタンを指すこと。\n- テスト・型チェック・ビルドが pass.\n- Plus reviewer's follow-up: note points at the add dialog toggle.\n\nLet me verify on main: git log, read Install.tsx, grep navigator.share/共有を開く, run tests/typecheck/build on merged head.",
+              "type": "reasoning_text"
+            }
+          ],
+          "id": "rs_2004eccf-e111-4cca-9893-7774999cf889",
+          "status": "completed",
+          "summary": [],
+          "type": "reasoning"
+        }
+      ],
+      "finish_reason": "stop"
+    },
+    {
+      "role": "tool",
+      "content": "{\"status\":\"completed\",\"exit_code\":0,\"working_directory\":\"/home/runner/work/palm/palm\",\"stdout\":\"da29942 Merge pull request #186 from yuma-seno/atomaton/issue-173\\nsrc/ui/Install.test.ts:10: * The steps iOS installs by. `navigator.share` raises a sheet of the page's own\\nsrc/ui/Install.test.ts:27:    expect(markup).not.toContain('共有を開く')\\nsrc/ui/Install.tsx:91: * sheet raised from the page (`navigator.share`) does not carry it, so there is\\n\",\"stderr\":\"\",\"output_truncated\":false,\"execution_time_ms\":367}",
+      "tool_call_id": "chatcmpl-tool-a8d0e48f2b027e09"
+    },
+    {
+      "role": "tool",
+      "content": "{\"status\":\"completed\",\"exit_code\":0,\"working_directory\":\"/home/runner/work/palm/palm\",\"stdout\":\"        <div style={{ fontSize: 17, letterSpacing: '0.04em' }}>ホーム画面に追加</div>\\n\\n        <div style={{ marginTop: 22 }}>\\n          <ShareDiagram />\\n        </div>\\n\\n        <div style={{ marginTop: 24, fontSize: 13, lineHeight: 1.9, color: 'var(--fg-64)' }}>\\n          ツールバーの共有をタップ。\\n          <br />\\n          下へスクロールして「ホーム画面に追加」。\\n        </div>\\n\\n        <div style={{ marginTop: 18, fontSize: 12, lineHeight: 1.8, color: 'var(--fg-50)' }}>\\n          「ウェブアプリとして開く」をオンにすると全画面のアプリ、オフだとタブを開くショートカットになります。\\n        </div>\\n      </div>\\n    </div>\\n  )\\n}\\n\\n/**\\n\",\"stderr\":\"\",\"output_truncated\":false,\"execution_time_ms\":173}",
+      "tool_call_id": "chatcmpl-tool-98f5f5f5459dc757"
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "chatcmpl-tool-879257c5d0884707",
+          "type": "function",
+          "function": {
+            "name": "bash",
+            "arguments": "{\"command\": \"cd /home/runner/work/palm/palm && npm run typecheck >/tmp/tcm.log 2>&1; echo \\\"typecheck exit=$?\\\"; npm run build >/tmp/bdm.log 2>&1; echo \\\"build exit=$?\\\"; npx vitest run >/tmp/vtm.log 2>&1; echo \\\"vitest exit=$?\\\"; grep -E \\\"Test Files|Tests \\\" /tmp/vtm.log | tail -2\", \"timeout_seconds\": 400}"
+          }
+        }
+      ],
+      "provider_items": [
+        {
+          "content": [
+            {
+              "text": "Merged head (da29942) has the right copy. The only `navigator.share` occurrences are comments/test text — no call.\n\nNow measure: run full test, typecheck, build on merged head.",
+              "type": "reasoning_text"
+            }
+          ],
+          "id": "rs_acef1108-e02c-425f-89c6-5f45f78db9cd",
+          "status": "completed",
+          "summary": [],
+          "type": "reasoning"
+        }
+      ],
+      "finish_reason": "stop"
+    },
+    {
+      "role": "tool",
+      "content": "{\"status\":\"completed\",\"exit_code\":0,\"working_directory\":\"/home/runner/work/palm/palm\",\"stdout\":\"typecheck exit=0\\nbuild exit=0\\nvitest exit=0\\n\\u001b[2m Test Files \\u001b[22m \\u001b[1m\\u001b[32m45 passed\\u001b[39m\\u001b[22m\\u001b[90m (45)\\u001b[39m\\n\\u001b[2m      Tests \\u001b[22m \\u001b[1m\\u001b[32m400 passed\\u001b[39m\\u001b[22m\\u001b[90m (400)\\u001b[39m\\n\",\"stderr\":\"\",\"output_truncated\":false,\"execution_time_ms\":74944}",
+      "tool_call_id": "chatcmpl-tool-879257c5d0884707"
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "chatcmpl-tool-8ba6680f41c49279",
+          "type": "function",
+          "function": {
+            "name": "request_close_issue",
+            "arguments": "{\"summary\": \"マージ後の main（`da29942`）は今回の依頼を満たしています。iOS の手順シートは、実際に届く経路（Safari のツールバーの共有 → 「ホーム画面に追加」）と、追加ダイアログの「ウェブアプリとして開く」トグルの説明になっています。\\n\\n- `navigator.share` の呼び出し、「共有を開く」ボタン、`Pill` の import はありません（`src` を grep して確認。残る `navigator.share` は `src/ui/Install.tsx:91` の理由コメントと、ボタンが無いことを固定する `src/ui/Install.test.ts:27` だけです）。\\n- `src/ui/Install.tsx:131` の手順は「ツールバーの共有をタップ / 下へスクロールして「ホーム画面に追加」」、`src/ui/Install.tsx:139` の注記は「「ウェブアプリとして開く」をオンにすると全画面のアプリ、オフだとタブを開くショートカットになります。」。「設定 → アプリ」を指す記述はツリーに残っていません。\\n- `docs/deploy.md:84` の実機確認手順もツールバーの共有ボタンに揃っています。\\n- マージ後の main で `npx vitest run` が 45ファイル / 400テスト pass、`npm run typecheck` が exit 0、`npm run build` が exit 0 でした。\\n\\n確かめていないこと: 「ウェブアプリとして開く」というトグルの文言と iPadOS のバージョン差は、Apple のサポートページ本体が 404、追加の検索も DuckDuckGo のボット判定で結果が返らず、検索結果の抜粋より先を読めていません。iPadOS 実機での「オンで全画面／オフでショートカット」の確認も未実施で、この2点は実機を持つ人の確認として残ります。\"}"
+          }
+        }
+      ],
+      "provider_items": [
+        {
+          "content": [
+            {
+              "text": "All verified on merged main. Criteria:\n\n1. navigator.share への参照がなく（呼び出しなし、コメントとテストの文字列のみ）、手順が Safari の共有ボタンを指す → met: `src/ui/Install.tsx:132-133`.\n2. 注記が追加ダイアログのトグル → met: `src/ui/Install.tsx:139`.\n3. テスト・型チェック・ビルド pass → measured on merged head: 45 files/400 tests, typecheck exit 0, build exit 0.\n4. docs updated: docs/deploy.md:84.\n\nNot established: the toggle wording/version (no source read; search refused), real-device check.\n\nConclude with request_close_issue. Summary in Japanese.\n\nNote: issue #173 — but is the issue still open? The earlier run concluded #173 already via request_close_issue (\"Issue #173 is concluded\"). Hmm — the earlier engineer run concluded #173 after PR #181 merged. Then the atomaton agent reopened/reused #173 for the follow-up work (PR #186 also \"Part of #173\"). The current run is on issue #173 presumably, and the close request may be refused if already closed? request_close_issue on an already-closed issue — probably fine or refused. Let's try; if refused with an error, report.\n\nActually the prompt says \"the pull request for this issue merged... conclude the issue when they are met.\" So call request_close_issue.",
+              "type": "reasoning_text"
+            }
+          ],
+          "id": "rs_531746f3-84a6-45cc-89dd-24a1d036e9c7",
+          "status": "completed",
+          "summary": [],
+          "type": "reasoning"
+        }
+      ],
+      "finish_reason": "stop"
+    },
+    {
+      "role": "tool",
+      "content": "Issue #173 is concluded: your conclusion is on the issue. Nothing else is yours to do here.",
+      "tool_call_id": "chatcmpl-tool-8ba6680f41c49279"
     }
   ],
   "metadata": {
     "github_context": {
       "agent": "engineer",
-      "event_count": 17,
+      "event_count": 19,
       "session_number": "173",
-      "snapshot_hash": "95bc02c061209aa948c9f607eeca8d8d9f1cf00608c3c95b905eb65670607e24",
+      "snapshot_hash": "77f082821e9e8b19d94c6eb97be2eb67649b551ec2797f70c51efe967c79a7f7",
       "type": "issue",
       "version": 1
     }
@@ -2580,6 +2720,24 @@
       "seconds": 5,
       "server_calls": {},
       "started": "2026-12-12T09:36:49Z"
+    },
+    {
+      "compactions": 0,
+      "ended": "2026-12-12T09:42:21Z",
+      "ended_because": "completed",
+      "iterations": 3,
+      "loop_recoveries": 0,
+      "messages": 189,
+      "seconds": 86,
+      "server_calls": {
+        "atomaton_env": {
+          "request_close_issue": 1
+        },
+        "shell": {
+          "bash": 3
+        }
+      },
+      "started": "2026-12-12T09:40:55Z"
     }
   ]
 }
