@@ -1,0 +1,1416 @@
+diff --git a/src/App.tsx b/src/App.tsx
+index fb26dbc0..dc03b9c9 100644
+--- a/src/App.tsx
++++ b/src/App.tsx
+@@ -257,7 +257,7 @@ function DealerRoute({ code, session }: { code: string; session: Session }) {
+ 
+ function RoomRoute({ code, session }: { code: string; session: Session | null }) {
+   const player = usePlayerToken(session)
+-  const { state, connection, error, closed, join, act, setAway, leave: leaveRoom, deal, reveal } =
++  const { state, connection, error, closed, join, act, setAway, move, notice, leave: leaveRoom, deal, reveal } =
+     useRoom(code, player.token)
+ 
+   // The way out of a room is on its screens, not on the browser's back button —
+@@ -332,6 +332,7 @@ function RoomRoute({ code, session }: { code: string; session: Session | null })
+     return (
+       <SeatWait
+         state={state}
++        onMove={move}
+         onDealerMove={dealerAction}
+         onLeave={leave}
+         warnLostSeat={seatNotComingBack}
+@@ -353,7 +354,9 @@ function RoomRoute({ code, session }: { code: string; session: Session | null })
+       state={state}
+       onAction={(action: Action, amount?: number) => act(action, amount)}
+       onAway={setAway}
++      onMove={move}
+       onDealerMove={dealerAction}
++      notice={notice}
+     />
+   )
+ }
+diff --git a/src/app.css b/src/app.css
+index 3485e11a..e2bf0ad4 100644
+--- a/src/app.css
++++ b/src/app.css
+@@ -1,15 +1,21 @@
+-/* 墨と朱 (designs/111, palm-direction.svg). Six colours, nothing between them:
+-   one flat black ground, paper for text, and a single red that means a bet,
+-   your turn, or the dealer button. The ground carries no gradient, no weave and
+-   no vignette (rule 1); strength comes from the size and weight of the type
+-   (rule 2), and only what is in hand carries a shadow (rule 3). */
++/* 墨と朱 (designs/111, palm-direction.svg). One flat black ground with two
++   plates above it, paper for text, and a single red that means a bet, your turn,
++   or the dealer button. The ground carries no gradient, no weave and no vignette
++   (rule 1); strength comes from the size and weight of the type (rule 2), and
++   only what is in hand carries a shadow (rule 3). */
+ :root {
+   /* 墨 — the ground. */
+   --bg-950: #070708;
++  /* 板 — the plate the move sheet's seats sit round: one step up from the
++     ground, and still under the faces on it (designs/134, palm-seat-move). */
++  --bg-900: #0d0d10;
+   /* 面 — a face laid on it. */
+   --bg-800: #121214;
+   /* 面 2 — the face that is raised. */
+   --bg-700: #1c1c1f;
++  /* 面 3 — a seat with somebody in it (designs/134): a face you can see from
++     across the table, where 面 2 read as another outline. */
++  --bg-600: #2a2a2e;
+   /* 紙 — text, and the card. */
+   --fg: #f6f4ee;
+   --fg-64: rgba(246, 244, 238, 0.64);
+diff --git a/src/dev/Gallery.tsx b/src/dev/Gallery.tsx
+index 50f577c8..c612a00c 100644
+--- a/src/dev/Gallery.tsx
++++ b/src/dev/Gallery.tsx
+@@ -75,8 +75,9 @@ const idle: TableState = {
+   handName: null,
+   delta: 0,
+   away: false,
++  // A hand is running, so this seat cannot step away: the button sits at 40%.
+   waitingForBigBlind: false,
+-  canAway: true,
++  canAway: false,
+   moveTo: null,
+ }
+ 
+@@ -121,7 +122,7 @@ const board: DealerState = {
+ const noop = () => undefined
+ 
+ /** The dealer's moves in a gallery frame: nothing is connected, so they do nothing. */
+-const dealerMoves = { onDealerMove: noop, onAway: noop }
++const dealerMoves = { onDealerMove: noop, onAway: noop, onMove: noop }
+ 
+ /** 128 hands as a player's statistics read once they add up. */
+ const played: PlayerStats = {
+@@ -182,6 +183,15 @@ const screens: Record<string, ReactNode> = {
+     />
+   ),
+   '04': <SeatWait state={{ ...idle, phase: 'waiting', post: null, toAct: null }} {...dealerMoves} onLeave={noop} />,
++  // 04b is the wait for a seat that came back and is waiting for the big blind:
++  // the ring holds it, and the line under it says when it is dealt again.
++  '04b': (
++    <SeatWait
++      state={{ ...idle, phase: 'waiting', post: null, toAct: null, waitingForBigBlind: true }}
++      {...dealerMoves}
++      onLeave={noop}
++    />
++  ),
+   '04c': (
+     <SeatWait state={{ ...idle, phase: 'waiting', post: null, toAct: null }} {...dealerMoves} armed onLeave={noop} />
+   ),
+@@ -210,6 +220,17 @@ const screens: Record<string, ReactNode> = {
+     />
+   ),
+   '05': <Table state={idle} onAction={noop} {...dealerMoves} />,
++  // 05m is the sheet a seat is moved from (designs/134, palm-seat-move): the
++  // ring with the seat held as paper, the one asked for in 朱, and the one pill
++  // under them. It opens on the request when one is waiting, which is what the
++  // mock draws.
++  '05m': <Table state={{ ...idle, moveTo: 7 }} sheet onAction={noop} {...dealerMoves} />,
++  // 05p is that request waiting for the deal: the chip reads 3番 → 7番, and the
++  // seat number beside it does not move until the seat does.
++  '05p': <Table state={{ ...idle, moveTo: 7 }} onAction={noop} {...dealerMoves} />,
++  // 05k is a seat with no hand in it, which is the only time the way out is
++  // pressable: the button is at full strength and says 離席.
++  '05k': <Table state={{ ...idle, canAway: true }} onAction={noop} {...dealerMoves} />,
+   // 05a is the seat that has stepped away: the far side says so and the one
+   // control it offers is the way back. The room keeps the seat and the chips.
+   '05a': <Table state={{ ...idle, away: true }} onAction={noop} {...dealerMoves} />,
+@@ -221,6 +242,7 @@ const screens: Record<string, ReactNode> = {
+       onAction={noop}
+       onDealerMove={noop}
+       onAway={noop}
++      onMove={noop}
+     />
+   ),
+   // 05f is the hand already folded: the cards are gone and the word is what the
+diff --git a/src/room.test.ts b/src/room.test.ts
+new file mode 100644
+index 00000000..c1b0c561
+--- /dev/null
++++ b/src/room.test.ts
+@@ -0,0 +1,34 @@
++import { describe, expect, it } from 'vitest'
++import { decode, encode } from './room'
++
++/**
++ * The one message designs/134 adds to what this client reads. A request to move
++ * is answered by the snapshot that follows it (the seat, and the seat it waits
++ * for), so nothing about it is kept here; a request the deal dropped is the one
++ * thing no snapshot can say, because by then it is simply not happening.
++ */
++describe('the seat being moved', () => {
++  it('is asked for with the seat number the room counts in', () => {
++    expect(encode({ type: 'move', seat: 3 })).toBe('{"type":"move","seat":3}')
++  })
++
++  it('says which seat it wanted when the deal dropped it', () => {
++    expect(decode('{"type":"move_cancelled","from":0,"to":6,"code":"seat_taken"}')).toEqual({
++      type: 'move_cancelled',
++      from: 0,
++      to: 6,
++      code: 'seat_taken',
++    })
++  })
++
++  it('leaves the seat that changed to the snapshot that follows it', () => {
++    // A move that happened is already in `state`: there is nothing here for the
++    // screen to hold on to, so the announcement is not a message this side reads.
++    expect(decode('{"type":"move_applied","from":0,"to":6}')).toBeNull()
++    expect(decode('{"type":"move","status":"pending","from":0,"to":6}')).toBeNull()
++  })
++
++  it('does not read a dropped move that names no seat', () => {
++    expect(decode('{"type":"move_cancelled","code":"seat_taken"}')).toBeNull()
++  })
++})
+diff --git a/src/room.ts b/src/room.ts
+index b9e67617..18074767 100644
+--- a/src/room.ts
++++ b/src/room.ts
+@@ -1,10 +1,11 @@
+ /**
+  * The room socket (#12's contract).
+  *
+- * Client to server: `join`, `action`, the player's `away` and `leave`, and the
+- * dealer's `dealer`. Server to client: `state` for a player and `dealer_state`
+- * for the room's creator, sent once immediately on connect and again after every
+- * change, plus `error` and `room_closed`.
++ * Client to server: `join`, `move`, `action`, the player's `away` and `leave`,
++ * and the dealer's `dealer`. Server to client: `state` for a player and
++ * `dealer_state` for the room's creator, sent once immediately on connect and
++ * again after every change, plus `move_cancelled` for the one seat whose request
++ * the deal dropped, `error` and `room_closed`.
+  * Because every state is a whole filtered snapshot, a dropped connection
+  * recovers by reconnecting — there is no gap to replay.
+  */
+@@ -19,6 +20,8 @@ export type DealerAction = 'deal' | 'reveal' | 'close'
+ 
+ export type ClientMessage =
+   | { type: 'join'; seat: number }
++  /** Another seat at the same table: the chips and the account come along. */
++  | { type: 'move'; seat: number }
+   | { type: 'action'; action: Action; amount?: number }
+   | { type: 'away'; away: boolean }
+   | { type: 'dealer'; action: DealerAction }
+@@ -28,6 +31,12 @@ export type ClientMessage =
+ export type ServerMessage =
+   | { type: 'state'; state: TableState }
+   | { type: 'dealer_state'; state: DealerState }
++  /**
++   * A request to change seats that was dropped at the deal, sent to the player
++   * who asked: the seat it wanted is somebody else's now. The seat going round
++   * itself is not a message the screen keeps — the next snapshot carries it.
++   */
++  | { type: 'move_cancelled'; from: number; to: number; code: string }
+   | { type: 'room_closed' }
+   | { type: 'error'; code: string }
+ 
+@@ -42,13 +51,21 @@ export function decode(raw: string): ServerMessage | null {
+     return null
+   }
+   if (typeof value !== 'object' || value === null) return null
+-  const message = value as { type?: unknown; state?: unknown; code?: unknown }
++  const message = value as { type?: unknown; state?: unknown; code?: unknown; from?: unknown; to?: unknown }
+   if (typeof message.state === 'object' && message.state !== null) {
+     if (message.type === 'state') return { type: 'state', state: message.state as TableState }
+     if (message.type === 'dealer_state') {
+       return { type: 'dealer_state', state: message.state as DealerState }
+     }
+   }
++  if (message.type === 'move_cancelled' && typeof message.from === 'number' && typeof message.to === 'number') {
++    return {
++      type: 'move_cancelled',
++      from: message.from,
++      to: message.to,
++      code: typeof message.code === 'string' ? message.code : 'seat_taken',
++    }
++  }
+   if (message.type === 'room_closed') return { type: 'room_closed' }
+   if (message.type === 'error' && typeof message.code === 'string') {
+     return { type: 'error', code: message.code }
+@@ -68,6 +85,8 @@ export interface RoomHandlers {
+   onDealerState?: (state: DealerState) => void
+   /** The table is gone: nobody at it has a seat to come back to. */
+   onClosed?: () => void
++  /** A requested move was dropped at the deal: `to` is the seat it wanted. */
++  onMoveCancelled?: (to: number) => void
+   onError: (code: string) => void
+   onConnection: (connection: Connection) => void
+ }
+@@ -97,6 +116,15 @@ export class RoomSocket {
+     this.sendMessage({ type: 'join', seat })
+   }
+ 
++  /**
++   * Ask for another seat. The room answers whether the move is made now or waits
++   * for the next deal, and the snapshot that follows carries which — a request is
++   * the game's own state, so a phone that drops has not lost it.
++   */
++  move(seat: number) {
++    this.sendMessage({ type: 'move', seat })
++  }
++
+   /**
+    * An action lost to a closed socket is not resent: the state that arrives on
+    * reconnect says what actually happened at the table.
+@@ -152,6 +180,7 @@ export class RoomSocket {
+       if (message === null) return
+       if (message.type === 'state') this.handlers.onState?.(message.state)
+       else if (message.type === 'dealer_state') this.handlers.onDealerState?.(message.state)
++      else if (message.type === 'move_cancelled') this.handlers.onMoveCancelled?.(message.to)
+       else if (message.type === 'room_closed') {
+         // There is no room left to reconnect to, so the retry this socket would
+         // otherwise start has nothing to reach.
+diff --git a/src/screens/SeatWait.test.ts b/src/screens/SeatWait.test.ts
+new file mode 100644
+index 00000000..62b0c651
+--- /dev/null
++++ b/src/screens/SeatWait.test.ts
+@@ -0,0 +1,78 @@
++import { createElement } from 'react'
++import { renderToStaticMarkup } from 'react-dom/server'
++import { describe, expect, it } from 'vitest'
++import { SeatWait } from './SeatWait'
++import type { TableState } from '../game'
++
++/**
++ * 04 — the seat that is waiting for the first hand (designs/111, palm-wait, and
++ * designs/134 for the seat that changed): the ring is now the way to another
++ * seat, and a seat that came back waits for the big blind.
++ */
++const waiting: TableState = {
++  roomId: '7QF2',
++  phase: 'waiting',
++  seat: 2,
++  seats: 10,
++  taken: [false, false, true, false, false, false, false, false, false, false],
++  hasDealer: false,
++  dealer: null,
++  holeCards: [],
++  community: [],
++  stack: 1000,
++  bet: 0,
++  pot: 0,
++  currentBet: 0,
++  isTurn: false,
++  toAct: null,
++  callAmount: 0,
++  minBet: 5,
++  smallBlind: 2,
++  bigBlind: 5,
++  ante: 5,
++  post: null,
++  actionResult: null,
++  handName: null,
++  delta: 0,
++  away: false,
++  waitingForBigBlind: false,
++  canAway: true,
++  moveTo: null,
++}
++
++const html = (state: TableState) =>
++  renderToStaticMarkup(
++    createElement(SeatWait, {
++      state,
++      onMove: () => undefined,
++      onDealerMove: () => undefined,
++      onLeave: () => undefined,
++    }),
++  )
++
++function seatTag(markup: string, seat: number): string {
++  const at = markup.indexOf(`aria-label="${seat}番"`)
++  return markup.slice(markup.lastIndexOf('<', at), markup.indexOf('>', at) + 1)
++}
++
++describe('waiting for the deal', () => {
++  it('makes an empty seat a way to move, not a way to sit down', () => {
++    const markup = html(waiting)
++    // An empty seat is pressable; the seat this device holds is drawn as the
++    // paper it is sitting on, and pressing it stays where it is.
++    expect(seatTag(markup, 4)).not.toContain('disabled')
++    expect(seatTag(markup, 5)).not.toContain('disabled')
++    expect(seatTag(markup, 3)).toContain('background:var(--fg)')
++  })
++
++  it('rings the seat a waiting move asked for', () => {
++    expect(seatTag(html({ ...waiting, moveTo: 4 }), 5)).toContain('border:2px solid var(--acc)')
++  })
++
++  it('says when a seat that came back will be dealt again', () => {
++    // The big blind has not come round yet: the ring includes the seat, but
++    // nothing is dealt to it.
++    expect(html({ ...waiting, waitingForBigBlind: true })).toContain('BBが回ると配られます')
++    expect(html(waiting)).not.toContain('BBが回ると配られます')
++  })
++})
+diff --git a/src/screens/SeatWait.tsx b/src/screens/SeatWait.tsx
+index 3f368363..503bf216 100644
+--- a/src/screens/SeatWait.tsx
++++ b/src/screens/SeatWait.tsx
+@@ -18,12 +18,15 @@ import { MIN_PLAYERS, type TableState } from '../game'
+  */
+ export function SeatWait({
+   state,
++  onMove,
+   onDealerMove,
+   onLeave,
+   warnLostSeat = false,
+   armed = false,
+ }: {
+   state: TableState
++  /** Ask for another seat: here every empty seat on the ring is one press away. */
++  onMove: (seat: number) => void
+   onDealerMove: (move: DealerAction) => void
+   onLeave: () => void
+   warnLostSeat?: boolean
+@@ -63,7 +66,13 @@ export function SeatWait({
+         </span>
+       </div>
+ 
+-      <SeatMap seats={state.seats} taken={state.taken} mine={seated} />
++      <SeatMap
++        seats={state.seats}
++        taken={state.taken}
++        mine={seated}
++        chosen={state.moveTo}
++        onChoose={seated === null ? undefined : onMove}
++      />
+ 
+       <div
+         style={{
+@@ -88,11 +97,15 @@ export function SeatWait({
+           color: 'var(--fg-64)',
+         }}
+       >
+-        {state.dealer === null
+-          ? 'ディーラーがはじめるのを待っています'
+-          : move !== null
+-            ? 'あなたが配ります'
+-            : `${MIN_PLAYERS} 人からはじめられます`}
++        {state.waitingForBigBlind
++          ? // The seat is back and the ring includes it, but nothing is dealt
++            // until the big blind reaches it.
++            'BBが回ると配られます'
++          : state.dealer === null
++            ? 'ディーラーがはじめるのを待っています'
++            : move !== null
++              ? 'あなたが配ります'
++              : `${MIN_PLAYERS} 人からはじめられます`}
+       </div>
+       <div
+         style={{
+diff --git a/src/screens/Table.test.ts b/src/screens/Table.test.ts
+index efd7d77a..e5f7eb08 100644
+--- a/src/screens/Table.test.ts
++++ b/src/screens/Table.test.ts
+@@ -43,18 +43,32 @@ const dealt: TableState = {
+   moveTo: null,
+ }
+ 
+-const html = (state: TableState) =>
++const html = (state: TableState, props: Record<string, unknown> = {}) =>
+   renderToStaticMarkup(
+     createElement(Table, {
+       state,
+       onAction: () => undefined,
+       onAway: () => undefined,
++      onMove: () => undefined,
+       onDealerMove: () => undefined,
++      ...props,
+     }),
+   )
+ 
+ const times = (markup: string, needle: string) => markup.split(needle).length - 1
+ 
++/** The opening tag that carries `needle`, as the browser would receive it. */
++function tagFor(markup: string, needle: string): string {
++  const at = markup.indexOf(needle)
++  return markup.slice(markup.lastIndexOf('<', at), markup.indexOf('>', at) + 1)
++}
++
++/** The opening tag of the element whose text is exactly `label`. */
++function buttonFor(markup: string, label: string): string {
++  const at = markup.indexOf(`>${label}<`)
++  return markup.slice(markup.lastIndexOf('<', at), at + 1)
++}
++
+ describe('the hand being dealt on the table', () => {
+   it('shows the blind this seat posted, with the ante kept out of it', () => {
+     // palm-motion, strip A: アンティ 5 は BB の数字に足さずポットへ. The number
+@@ -98,3 +112,107 @@ describe('the hand being dealt on the table', () => {
+     expect(times(markup, 'transition:transform 80ms var(--ease-out) 80ms')).toBe(2)
+   })
+ })
++
++/**
++ * The two controls designs/134 moves and adds: the seat number becomes the way
++ * into the move sheet, and 離席 sits at the right end of the badge row with four
++ * states of its own.
++ */
++describe('the seat button', () => {
++  it('is the seat this device holds, 30 tall on the top line’s right end', () => {
++    // 〔4番 ⌄〕 at the position the plain number used to have (designs/134,
++    // palm-away-states): right 24, 30 tall, fully rounded, with the chevron
++    // drawn rather than typed.
++    const chip = tagFor(html(dealt), 'aria-label="4番から席を移動"')
++    expect(chip).toContain('right:calc(100% / 390 * 24)')
++    expect(chip).toContain('top:calc(100% / 844 * 33)')
++    expect(chip).toContain('height:30px')
++    expect(chip).toContain('border-radius:15px')
++  })
++
++  it('says where the seat is going without moving the number it holds', () => {
++    // 〔4番 → 7番〕 while the request waits: which seat this is stays the room's
++    // to move, and it does not move until the deal does.
++    const waiting = html({ ...dealt, moveTo: 6 })
++    expect(waiting).toContain('>4番<')
++    expect(waiting).toContain('>7番<')
++    // The arrow is a path, not a glyph: no font on the phone can decide whether
++    // the screen has one.
++    expect(waiting).toContain('M0.75 4H12.25M8.5 1 11.5 4 8.5 7')
++  })
++
++  it('is not drawn as a change of seat when no move is waiting', () => {
++    expect(html(dealt)).not.toContain('M0.75 4H12.25M8.5 1 11.5 4 8.5 7')
++  })
++})
++
++describe('the away button', () => {
++  it('sits at the right end of the badge row', () => {
++    const button = tagFor(html(dealt), 'top:calc(100% / 844 * 74)')
++    expect(button).toContain('right:calc(100% / 390 * 24)')
++    expect(button).toContain('height:36px')
++    expect(button).toContain('border-radius:18px')
++  })
++
++  it('is pressable while this seat holds no hand', () => {
++    const button = tagFor(html({ ...dealt, canAway: true, isTurn: false }), 'top:calc(100% / 844 * 74)')
++    expect(button).toContain('opacity:1')
++    expect(button).not.toContain('disabled')
++  })
++
++  it('drops to 40% while this seat holds a hand', () => {
++    // The room refuses a step away from a hand, so the button says so before it
++    // is pressed rather than after.
++    const button = tagFor(html({ ...dealt, canAway: false }), 'top:calc(100% / 844 * 74)')
++    expect(button).toContain('opacity:0.4')
++    expect(button).toContain('disabled')
++  })
++
++  it('says 復席 for a seat that stepped away, and is pressable again', () => {
++    const away = html({ ...dealt, away: true, canAway: false })
++    expect(away).toContain('>復席<')
++    const button = tagFor(away, 'top:calc(100% / 844 * 74)')
++    expect(button).toContain('opacity:1')
++    expect(button).toContain('font-weight:600')
++  })
++
++  it('leaves the screen while the cards are lifted', () => {
++    // designs/134, palm-table-peek: the peeked screen carries no away button, so
++    // what is under the thumb is the cards and nothing else. It fades rather
++    // than vanishing, which is why it is drawn at 0.
++    const peeking = html(dealt, { peek: true })
++    const button = tagFor(peeking, 'top:calc(100% / 844 * 74)')
++    expect(button).toContain('opacity:0')
++    expect(button).toContain('pointer-events:none')
++  })
++})
++
++describe('the action row', () => {
++  it('drops every button this seat cannot press to 40%', () => {
++    // The row used to hold three pills at full strength through the other seats'
++    // turns, which read as three things to press.
++    const waiting = html({ ...dealt, isTurn: false, canAway: true })
++    for (const label of ['フォールド', 'チェック', 'レイズ']) {
++      expect(buttonFor(waiting, label)).toContain('opacity:0.4')
++    }
++    const mine = html({ ...dealt, isTurn: true })
++    for (const label of ['フォールド', 'チェック', 'レイズ']) {
++      expect(buttonFor(mine, label)).toContain('opacity:1')
++    }
++  })
++})
++
++describe('the word for whose turn it is', () => {
++  it('says BB待ち for a seat that is back and waiting for the big blind', () => {
++    expect(html({ ...dealt, waitingForBigBlind: true, toAct: 5 })).toContain('>BB待ち<')
++    // It outranks the seat that is to act: the wait is this seat's own news.
++    expect(html({ ...dealt, waitingForBigBlind: true, toAct: 5 })).not.toContain('>6番の番<')
++  })
++})
++
++describe('a move the deal dropped', () => {
++  it('is said in a line of its own above the bet', () => {
++    expect(html(dealt, { notice: '7番は埋まりました' })).toContain('7番は埋まりました')
++    expect(html(dealt)).not.toContain('埋まりました')
++  })
++})
+diff --git a/src/screens/Table.tsx b/src/screens/Table.tsx
+index 62884832..4b9a47a0 100644
+--- a/src/screens/Table.tsx
++++ b/src/screens/Table.tsx
+@@ -4,6 +4,9 @@ import { Hand } from '../table/Hand'
+ import { Numbers } from '../table/Numbers'
+ import { OddsPanel } from '../table/OddsPanel'
+ import { RaiseSheet } from '../table/RaiseSheet'
++import { AwayButton } from '../table/AwayButton'
++import { MoveSheet } from '../table/MoveSheet'
++import { SeatChip } from '../table/SeatChip'
+ import { blindStyle, timings } from '../table/motion'
+ import { LiveEdge } from '../ui/LiveEdge'
+ import { Pill } from '../ui/Pill'
+@@ -36,21 +39,30 @@ export function Table({
+   state,
+   onAction,
+   onAway,
++  onMove,
+   onDealerMove,
++  notice = null,
+   peek,
+   raise: openRaise,
++  sheet: openSheet = false,
+ }: {
+   state: TableState
+   onAction: (action: Action, amount?: number) => void
+   /** Step away from the table, or come back to it. The room keeps the seat. */
+   onAway: (away: boolean) => void
++  /** Ask for another seat. A hand in progress makes the room hold it for the deal. */
++  onMove: (seat: number) => void
+   onDealerMove: (move: DealerAction) => void
+-  /** Dev gallery only: hold the cards lifted, or the raise sheet open. */
++  /** A line the room said about this table, such as a move it had to drop. */
++  notice?: string | null
++  /** Dev gallery only: hold the cards lifted, the raise sheet or the move sheet open. */
+   peek?: boolean
+   raise?: boolean
++  sheet?: boolean
+ }) {
+   const [held, setHolding] = useState(false)
+   const [raising, setRaising] = useState(openRaise === true)
++  const [moving, setMoving] = useState(openSheet)
+   const peeking = peek === true || held
+   const [odds, setOdds] = useState<{ category: number; probability: number }[]>(() =>
+     peek === true ? atLeastOdds(handOdds(state.holeCards, state.community)) : [],
+@@ -97,7 +109,8 @@ export function Table({
+       <LiveEdge on={state.isTurn || move !== null} />
+ 
+       {/* The top line is the room's own: which table this is, what it costs to
+-          sit in it, and which seat you took. */}
++          sit in it, and — in the lane on the right — the seat you took, which is
++          also the way to another one. */}
+       <div
+         style={{
+           position: 'absolute',
+@@ -116,11 +129,15 @@ export function Table({
+           {state.smallBlind}/{state.bigBlind}
+           {state.ante > 0 ? ` ・ アンティ ${formatAmount(state.ante)}` : ''}
+         </span>
+-        <span style={{ fontVariantNumeric: 'tabular-nums' }}>
+-          {state.seat === null ? '' : `${state.seat + 1}番`}
+-        </span>
++        {/* The seat chip's lane: it is placed on its own so its 30px height sits
++            where the design draws it, and this keeps the blinds in the middle. */}
++        <span style={{ width: 72 }} />
+       </div>
+ 
++      {state.seat !== null && (
++        <SeatChip seat={state.seat} moveTo={state.moveTo} onPress={() => setMoving(true)} />
++      )}
++
+       {/* The far side: the badge this seat wears, and the word for whose turn it
+           is. Both are read from across the table, so both are the size of text
+           rather than the size of a caption. */}
+@@ -149,32 +166,47 @@ export function Table({
+             ? '離席中'
+             : state.isTurn
+               ? 'あなたの番'
+-              : state.toAct === null
+-                ? ''
+-                : `${state.toAct + 1}番の番`}
++              : state.waitingForBigBlind
++                ? // Back at the table, but the big blind has not come round yet:
++                  // the seat is in the ring and is dealt nothing until it does.
++                  'BB待ち'
++                : state.toAct === null
++                  ? ''
++                  : `${state.toAct + 1}番の番`}
+         </span>
+       </div>
+ 
+       <Numbers bet={state.bet} stack={state.stack} dim={!state.isTurn} arrive={arrive} />
+ 
+-      {/* Stepping away sits under the seat's own number, out of the lane the bet
+-          and the stack own: it is what a player reaches for when putting the
+-          phone down, not something to catch on the way to a raise. */}
+-      <button
+-        type="button"
+-        onClick={() => onAway(!state.away)}
+-        style={{
+-          position: 'absolute',
+-          right: x(24),
+-          top: y(320),
+-          padding: '8px 0 8px 12px',
+-          fontSize: 11,
+-          letterSpacing: '0.08em',
+-          color: state.away ? 'var(--fg)' : 'var(--fg-50)',
+-        }}
+-      >
+-        {state.away ? '復席' : '離席'}
+-      </button>
++      {/* Stepping away sits at the right end of the badge row (designs/134):
++          out of the lane the bet and the stack own, and the first thing a thumb
++          reaching for the phone's edge would otherwise find by accident. It is
++          not on the screen at all once the cards are lifted. */}
++      <AwayButton
++        away={state.away}
++        canAway={state.canAway}
++        hidden={peeking || moving}
++        onPress={onAway}
++      />
++
++      {/* What the room said about this table, in the gap between the badge row
++          and the bet: a move it had to drop because the seat went to somebody
++          else while the hand was running. */}
++      {notice !== null && (
++        <div
++          style={{
++            position: 'absolute',
++            left: x(24),
++            right: x(24),
++            top: y(126),
++            textAlign: 'center',
++            fontSize: 13,
++            color: 'var(--acc)',
++          }}
++        >
++          {notice}
++        </div>
++      )}
+ 
+       {/* The middle of the screen is the row of actions, or the dealer's one
+           button where a street is waiting to be opened. It cannot be both: a
+@@ -247,6 +279,22 @@ export function Table({
+           onClose={() => setRaising(false)}
+         />
+       )}
++
++      {moving && state.seat !== null && (
++        <MoveSheet
++          seats={state.seats}
++          taken={state.taken}
++          seat={state.seat}
++          moveTo={state.moveTo}
++          isTurn={state.isTurn}
++          onMove={(seat) => {
++            vibrate('light')
++            setMoving(false)
++            onMove(seat)
++          }}
++          onClose={() => setMoving(false)}
++        />
++      )}
+     </div>
+   )
+ }
+@@ -314,6 +362,9 @@ function ActionButton({
+         background: tone === 'fill' ? 'var(--fg)' : 'transparent',
+         color: tone === 'fill' ? 'var(--bg-950)' : 'var(--fg)',
+         border: tone === 'fill' ? 'none' : '1px solid rgba(246, 244, 238, 0.18)',
++        // A button this seat cannot press says so before it is pressed: the row
++        // is one shape at full strength all through the other seats' turns.
++        opacity: disabled ? 0.4 : 1,
+         cursor: disabled ? 'default' : 'pointer',
+       }}
+     >
+diff --git a/src/table/AwayButton.tsx b/src/table/AwayButton.tsx
+new file mode 100644
+index 00000000..44e8d332
+--- /dev/null
++++ b/src/table/AwayButton.tsx
+@@ -0,0 +1,59 @@
++import { x, y } from '../ui/design'
++import { usePrefersReducedMotion } from '../ui/usePrefersReducedMotion'
++
++/**
++ * 離席 / 復席 at the right end of the badge row (designs/134, palm-away-states).
++ *
++ * Only a button that can be pressed is drawn at full strength: a seat holding a
++ * hand is refused by the room, so it sits at 40% and says so before it is
++ * pressed. Coming back is always allowed, which is why 復席 is never dimmed. The
++ * control is not on the screen at all while the cards are lifted or the move
++ * sheet is open, and it leaves by fading rather than vanishing, so what was under
++ * the thumb is not a hole (120ms; immediately when the phone asks for less
++ * motion).
++ */
++export function AwayButton({
++  away,
++  canAway,
++  hidden = false,
++  onPress,
++}: {
++  away: boolean
++  /** Whether the room would take a step away now: false while this seat holds a hand. */
++  canAway: boolean
++  /** Off the screen: the cards are lifted, or the move sheet is open. */
++  hidden?: boolean
++  onPress: (away: boolean) => void
++}) {
++  const still = usePrefersReducedMotion()
++  const disabled = !away && !canAway
++  return (
++    <button
++      type="button"
++      disabled={disabled}
++      aria-hidden={hidden}
++      tabIndex={hidden ? -1 : undefined}
++      onClick={() => onPress(!away)}
++      style={{
++        position: 'absolute',
++        right: x(24),
++        top: y(74),
++        height: 36,
++        padding: '0 16px',
++        borderRadius: 18,
++        background: 'var(--bg-800)',
++        border: `1px solid rgba(246, 244, 238, ${away ? 0.45 : 0.18})`,
++        fontSize: 13,
++        fontWeight: away ? 600 : 500,
++        letterSpacing: '0.04em',
++        color: disabled ? 'var(--muted)' : 'var(--fg)',
++        opacity: hidden ? 0 : disabled ? 0.4 : 1,
++        pointerEvents: hidden ? 'none' : undefined,
++        cursor: disabled ? 'default' : 'pointer',
++        transition: still ? 'none' : 'opacity 120ms var(--ease-out)',
++      }}
++    >
++      {away ? '復席' : '離席'}
++    </button>
++  )
++}
+diff --git a/src/table/MoveSheet.tsx b/src/table/MoveSheet.tsx
+new file mode 100644
+index 00000000..76d5227a
+--- /dev/null
++++ b/src/table/MoveSheet.tsx
+@@ -0,0 +1,130 @@
++import { useState } from 'react'
++import { SeatMap } from './SeatMap'
++import { moveWords } from './move'
++import { Pill } from '../ui/Pill'
++import { y } from '../ui/design'
++
++/**
++ * 席を移動 — the sheet a seat is changed on (designs/134, palm-seat-move).
++ *
++ * The sheet is the ring, not a list: the seat you hold is the paper disc, the one
++ * you are asking for is the 朱 ring, and the pill under them is the one word the
++ * question needs. Nothing here moves a seat by itself — the room decides whether
++ * the move is made now or at the next deal, and the screen says the answer under
++ * the ring.
++ */
++export function MoveSheet({
++  seats,
++  taken,
++  seat,
++  moveTo,
++  isTurn,
++  onMove,
++  onClose,
++}: {
++  seats: number
++  taken: boolean[]
++  /** The seat this device holds now: the one the request starts from. */
++  seat: number
++  /** The seat a move is already waiting for, if one is. */
++  moveTo: number | null
++  /** This seat is the one to act: the note says so before the move is asked for. */
++  isTurn: boolean
++  onMove: (seat: number) => void
++  onClose: () => void
++}) {
++  // Opening on the request that is already waiting says what the next deal will
++  // do; opening with none says where you are, which is not an action.
++  const [chosen, setChosen] = useState(moveTo ?? seat)
++  const words = moveWords({ chosen, seat, taken, isTurn })
++
++  return (
++    <>
++      {/* The sheet's own surface, from under the badge row down: the top line and
++          the seat chip stay readable above it, which is what says which seat the
++          question is about. */}
++      <div
++        style={{
++          position: 'absolute',
++          left: 0,
++          right: 0,
++          top: y(126),
++          bottom: 0,
++          background: 'var(--bg-950)',
++          borderTopLeftRadius: 24,
++          borderTopRightRadius: 24,
++          borderTop: '1px solid rgba(242, 240, 234, 0.08)',
++        }}
++      />
++
++      <div
++        style={{
++          position: 'absolute',
++          left: 0,
++          right: 0,
++          top: y(160),
++          textAlign: 'center',
++          fontSize: 20,
++          fontWeight: 600,
++          letterSpacing: '0.14em',
++          color: 'var(--fg-64)',
++        }}
++      >
++        席を移動
++      </div>
++
++      <SeatMap
++        seats={seats}
++        taken={taken}
++        mine={seat}
++        chosen={chosen}
++        onChoose={setChosen}
++        plate
++      />
++
++      <div
++        style={{
++          position: 'absolute',
++          left: 0,
++          right: 0,
++          top: y(600),
++          textAlign: 'center',
++          fontSize: 13,
++          fontWeight: 500,
++          color: words.noteAccent ? 'var(--acc)' : 'var(--muted)',
++        }}
++      >
++        {words.note}
++      </div>
++
++      <Pill
++        primary={words.enabled}
++        quiet={!words.enabled}
++        disabled={!words.enabled}
++        onPress={() => onMove(chosen)}
++        style={{ top: y(660), height: 62, borderRadius: 31, fontSize: 18, letterSpacing: 0 }}
++      >
++        {words.label}
++      </Pill>
++
++      <button
++        type="button"
++        onClick={onClose}
++        style={{
++          position: 'absolute',
++          left: 0,
++          right: 0,
++          top: y(756),
++          height: 28,
++          lineHeight: '28px',
++          textAlign: 'center',
++          fontSize: 14,
++          fontWeight: 500,
++          color: 'var(--fg-50)',
++        }}
++      >
++        閉じる
++      </button>
++    </>
++  )
++}
+diff --git a/src/table/SeatChip.tsx b/src/table/SeatChip.tsx
+new file mode 100644
+index 00000000..66f8c1fd
+--- /dev/null
++++ b/src/table/SeatChip.tsx
+@@ -0,0 +1,87 @@
++import { x, y } from '../ui/design'
++
++/**
++ * 〔3番 ⌄〕 — the seat this device holds, made pressable (designs/134,
++ * palm-away-states). Pressing it opens the sheet the seat is moved from.
++ *
++ * While a move waits it reads 〔3番 → 7番〕: the seat number does not move until
++ * the deal moves it, so the chip says where this seat is *and* where it asked to
++ * be. The arrow is drawn rather than typed, because the phone's font is not a
++ * font this app controls.
++ */
++export function SeatChip({
++  seat,
++  moveTo,
++  onPress,
++}: {
++  seat: number
++  /** The seat a move is waiting for, if one is. */
++  moveTo?: number | null
++  onPress: () => void
++}) {
++  const waiting = moveTo !== null && moveTo !== undefined
++  return (
++    <button
++      type="button"
++      aria-label={`${seat + 1}番から席を移動`}
++      onClick={onPress}
++      style={{
++        position: 'absolute',
++        right: x(24),
++        top: y(33),
++        height: 30,
++        padding: '0 12px',
++        display: 'inline-flex',
++        alignItems: 'center',
++        gap: 6,
++        borderRadius: 15,
++        background: 'var(--bg-800)',
++        border: '1px solid rgba(246, 244, 238, 0.18)',
++        fontSize: 13,
++        fontWeight: 500,
++        color: 'var(--fg)',
++        fontVariantNumeric: 'tabular-nums',
++        cursor: 'pointer',
++      }}
++    >
++      <span>{seat + 1}番</span>
++      {waiting && (
++        <>
++          <svg
++            width="12"
++            height="8"
++            viewBox="0 0 13 8"
++            fill="none"
++            aria-hidden="true"
++            style={{ display: 'block', color: 'var(--fg-50)' }}
++          >
++            <path
++              d="M0.75 4H12.25M8.5 1 11.5 4 8.5 7"
++              stroke="currentColor"
++              strokeWidth="1.5"
++              strokeLinecap="round"
++              strokeLinejoin="round"
++            />
++          </svg>
++          <span>{moveTo + 1}番</span>
++        </>
++      )}
++      <svg
++        width="6"
++        height="4"
++        viewBox="0 0 6 4"
++        fill="none"
++        aria-hidden="true"
++        style={{ display: 'block', color: 'var(--fg-50)' }}
++      >
++        <path
++          d="M0.75 0.75 3 3l2.25-2.25"
++          stroke="currentColor"
++          strokeWidth="1.5"
++          strokeLinecap="round"
++          strokeLinejoin="round"
++        />
++      </svg>
++    </button>
++  )
++}
+diff --git a/src/table/SeatMap.test.ts b/src/table/SeatMap.test.ts
+new file mode 100644
+index 00000000..61bb05db
+--- /dev/null
++++ b/src/table/SeatMap.test.ts
+@@ -0,0 +1,75 @@
++import { createElement } from 'react'
++import { renderToStaticMarkup } from 'react-dom/server'
++import { describe, expect, it } from 'vitest'
++import { SeatMap } from './SeatMap'
++
++/**
++ * The four marks a seat can carry (designs/134, palm-away-states): an outline,
++ * a face, the paper this device sits on, and the 朱 ring it is moving to. They
++ * are read off the markup because the difference between them is the only thing
++ * this component is.
++ */
++const markup = (props: Partial<Parameters<typeof SeatMap>[0]> = {}) =>
++  renderToStaticMarkup(
++    createElement(SeatMap, {
++      seats: 6,
++      taken: [false, true, false, false, false, false],
++      mine: 2,
++      chosen: 4,
++      ...props,
++    }),
++  )
++
++/** The button of one seat, as the browser would receive it. */
++function seatTag(html: string, seat: number): string {
++  const at = html.indexOf(`aria-label="${seat}番"`)
++  return html.slice(html.lastIndexOf('<', at), html.indexOf('>', at) + 1)
++}
++
++describe('the seat ring', () => {
++  it('draws the seat this device holds on paper, with ink for its number', () => {
++    expect(seatTag(markup(), 3)).toContain('background:var(--fg)')
++    expect(seatTag(markup(), 3)).toContain('color:var(--ink-on-paper)')
++    expect(seatTag(markup(), 3)).toContain('font-size:13px;font-weight:700')
++  })
++
++  it('draws the seat it is moving to as a 朱 ring with a halo, never a disc', () => {
++    const target = seatTag(markup(), 5)
++    expect(target).toContain('border:2px solid var(--acc)')
++    // A hairline at r30 frames the ring at r22; a filled halo would read as a
++    // second disc and be mistaken for the seat already held.
++    expect(target).toContain('outline:1px solid rgba(238, 90, 60, 0.28)')
++    expect(target).toContain('outline-offset:7px')
++    expect(target).toContain('color:var(--acc)')
++    expect(target).not.toContain('background:var(--fg)')
++  })
++
++  it('draws a seat with somebody in it as a face, and an empty one as a ring', () => {
++    expect(seatTag(markup(), 2)).toContain('background:var(--bg-600)')
++    expect(seatTag(markup(), 2)).toContain('font-size:11px;font-weight:600')
++    expect(seatTag(markup(), 1)).toContain('border:1px solid rgba(246, 244, 238, 0.22)')
++    expect(seatTag(markup(), 1)).toContain('color:var(--muted)')
++    expect(seatTag(markup(), 1)).toContain('font-size:11px;font-weight:500')
++  })
++
++  it('sizes every seat at r22', () => {
++    expect(seatTag(markup(), 1)).toContain('width:44px;height:44px')
++  })
++
++  it('lets this device press its own seat but not somebody else’s', () => {
++    // On the move sheet the seat you hold is the way to say "stay here", so it
++    // is pressable; the taken seat beside it is not.
++    const pressable = markup({ onChoose: () => undefined })
++    expect(seatTag(pressable, 3)).not.toContain('disabled')
++    expect(seatTag(pressable, 2)).toContain('disabled')
++  })
++
++  it('draws the move sheet’s plate on the seat ring and filled', () => {
++    // The sheet's oval is the seats' own (designs/134), and it is a surface
++    // rather than the table seen from above.
++    const plate = markup({ plate: true })
++    expect(plate).toContain('background:var(--bg-900)')
++    const oval = plate.slice(0, plate.indexOf('<button'))
++    expect(oval).toContain('top:calc(100% / 844 * 334)')
++  })
++})
+diff --git a/src/table/SeatMap.tsx b/src/table/SeatMap.tsx
+index 1c5d101c..04f2e6cd 100644
+--- a/src/table/SeatMap.tsx
++++ b/src/table/SeatMap.tsx
+@@ -1,4 +1,4 @@
+-import { seatPoint } from './seats'
++import { SEAT_RING, seatPoint, type Ring } from './seats'
+ import { x, y } from '../ui/design'
+ 
+ /**
+@@ -9,14 +9,22 @@ import { x, y } from '../ui/design'
+  * place to be, and the buttons belong to the screen around it.
+  */
+ 
+-/** The stadium's own outline, inside the seat ring. */
++/** The stadium the chooser draws the table as, inside the seat ring. */
+ const TABLE = { cx: 195, cy: 405, rx: 126, ry: 76 }
+ 
+ /**
+- * The seat ring, shared by the seat chooser and the screen that waits for the
+- * deal. A seat with nobody in it is an outline; one that is taken is a face; the
+- * one this device holds is ringed in 朱. Nothing here is a way to deal — the
+- * seats are the table's, and the buttons belong to the screen around them.
++ * The plate the move sheet draws under its seats (designs/134, palm-seat-move).
++ * It is the seat ring's own oval rather than the table's, because on that sheet
++ * the stadium is the surface the seats stand on, not the felt seen from above.
++ */
++const PLATE: Ring = { ...SEAT_RING, rx: 128, ry: 78 }
++
++/**
++ * The seat ring, shared by the seat chooser, the screen that waits for the deal
++ * and the sheet a seat is moved from. A seat with nobody in it is an outline; one
++ * that is taken is a face; the one this device holds is the paper the numbers are
++ * written on; and the one it is moving to is 朱, drawn as a ring so it can never
++ * be read as the seat already held.
+  */
+ export function SeatMap({
+   seats,
+@@ -24,35 +32,40 @@ export function SeatMap({
+   mine,
+   chosen,
+   onChoose,
++  plate = false,
+ }: {
+   seats: number
+   taken: boolean[]
+   /** The seat this device holds, if it holds one. */
+   mine: number | null
+-  /** The seat under the finger, before it is sat in. */
++  /** The seat this screen is asking for: the one under the finger, or the move waiting. */
+   chosen?: number | null
+   onChoose?: (seat: number) => void
++  /** Draw the oval as the move sheet's plate: filled, and on the ring's centre. */
++  plate?: boolean
+ }) {
++  const oval = plate ? PLATE : TABLE
+   return (
+     <>
+       <div
+         style={{
+           position: 'absolute',
+-          left: x(TABLE.cx - TABLE.rx),
+-          top: y(TABLE.cy - TABLE.ry),
+-          width: x(TABLE.rx * 2),
+-          height: y(TABLE.ry * 2),
++          left: x(oval.cx - oval.rx),
++          top: y(oval.cy - oval.ry),
++          width: x(oval.rx * 2),
++          height: y(oval.ry * 2),
+           borderRadius: '50%',
++          background: plate ? 'var(--bg-900)' : undefined,
+           border: '1px solid rgba(246, 244, 238, 0.12)',
+         }}
+       />
+       <div
+         style={{
+           position: 'absolute',
+-          left: x(TABLE.cx - TABLE.rx + 8),
+-          top: y(TABLE.cy - TABLE.ry + 6),
+-          width: x(TABLE.rx * 2 - 16),
+-          height: y(TABLE.ry * 2 - 12),
++          left: x(oval.cx - oval.rx + 8),
++          top: y(oval.cy - oval.ry + 6),
++          width: x(oval.rx * 2 - 16),
++          height: y(oval.ry * 2 - 12),
+           borderRadius: '50%',
+           border: '1px solid rgba(246, 244, 238, 0.05)',
+         }}
+@@ -62,11 +75,14 @@ export function SeatMap({
+         const isMine = mine === seat
+         const isChosen = chosen === seat
+         const held = taken[seat] === true
++        // The seat this device already holds is the one way to say "stay where I
++        // am", so it stays pressable; somebody else's seat is not pressable.
++        const pressable = onChoose !== undefined && (!held || isMine)
+         return (
+           <button
+             key={seat}
+             type="button"
+-            disabled={onChoose === undefined || held}
++            disabled={!pressable}
+             aria-label={`${seat + 1}番`}
+             aria-pressed={isMine || isChosen}
+             onPointerDown={() => onChoose?.(seat)}
+@@ -74,22 +90,40 @@ export function SeatMap({
+               position: 'absolute',
+               left: x(point.x),
+               top: y(point.y),
+-              width: 46,
+-              height: 46,
+-              marginLeft: -23,
+-              marginTop: -23,
++              width: 44,
++              height: 44,
++              marginLeft: -22,
++              marginTop: -22,
+               borderRadius: '50%',
+               display: 'grid',
+               placeItems: 'center',
+-              fontSize: 12,
+               fontVariantNumeric: 'tabular-nums',
+-              color: held || isMine || isChosen ? 'var(--fg)' : 'var(--fg-50)',
+-              background: held ? 'var(--bg-700)' : 'transparent',
+-              border: isMine || isChosen ? '2px solid var(--acc)' : '1px solid rgba(246, 244, 238, 0.18)',
+-              // The ring around the seat you are taking is the one thing that
+-              // says the choice is yours, so it is drawn outside the seat too.
+-              boxShadow: isMine || isChosen ? '0 0 0 4px var(--bg-950)' : undefined,
+-              cursor: onChoose === undefined || held ? 'default' : 'pointer',
++              cursor: pressable ? 'pointer' : 'default',
++              ...(isMine
++                ? { background: 'var(--fg)', color: 'var(--ink-on-paper)', fontSize: 13, fontWeight: 700 }
++                : isChosen
++                  ? {
++                      // A ring and a 28% halo, never a disc: the seat being asked
++                      // for must not read as the seat already held. The halo is a
++                      // hairline at r30 — the seat's 22 plus 7px of offset — so it
++                      // frames the ring instead of becoming a second disc.
++                      background: 'transparent',
++                      color: 'var(--acc)',
++                      fontSize: 13,
++                      fontWeight: 700,
++                      border: '2px solid var(--acc)',
++                      outline: '1px solid rgba(238, 90, 60, 0.28)',
++                      outlineOffset: 7,
++                    }
++                  : held
++                    ? { background: 'var(--bg-600)', color: 'var(--fg)', fontSize: 11, fontWeight: 600 }
++                    : {
++                        background: 'transparent',
++                        color: 'var(--muted)',
++                        fontSize: 11,
++                        fontWeight: 500,
++                        border: '1px solid rgba(246, 244, 238, 0.22)',
++                      }),
+             }}
+           >
+             {seat + 1}
+diff --git a/src/table/move.test.ts b/src/table/move.test.ts
+new file mode 100644
+index 00000000..6c0b7d95
+--- /dev/null
++++ b/src/table/move.test.ts
+@@ -0,0 +1,42 @@
++import { describe, expect, it } from 'vitest'
++import { moveWords } from './move'
++
++/**
++ * The sheet's two lines (designs/134, palm-seat-move): the pill and the note.
++ * What they say is the whole question the sheet asks, so it is measured here
++ * rather than read off the markup.
++ */
++const words = (chosen: number, extra: Partial<Parameters<typeof moveWords>[0]> = {}) =>
++  moveWords({ chosen, seat: 2, taken: [false, false, true, false, false, false], isTurn: false, ...extra })
++
++describe('the move sheet', () => {
++  it('asks to move to an empty seat', () => {
++    expect(words(4)).toMatchObject({ label: '5番へ移動', enabled: true, note: '次のハンドから' })
++  })
++
++  it('does not ask for the seat this device is already in', () => {
++    // 〔今の席です〕 is the answer to opening the sheet and leaving the finger
++    // where it is: the seat number and the pill both say nothing is being asked.
++    expect(words(2)).toMatchObject({ label: '今の席です', enabled: false })
++  })
++
++  it('will not ask for a seat somebody else holds', () => {
++    expect(words(3, { taken: [false, false, false, true, false, false] })).toMatchObject({
++      label: 'その席は埋まっています',
++      enabled: false,
++      note: 'その席は埋まっています',
++      noteAccent: true,
++    })
++  })
++
++  it('says whose turn it is before anything else about the seat', () => {
++    // Your turn outranks both answers: the seat being played is the one you
++    // are in, which is what a move waits for.
++    expect(words(4, { isTurn: true })).toMatchObject({ note: 'あなたの番です', noteAccent: true })
++    expect(words(2, { isTurn: true })).toMatchObject({ note: 'あなたの番です', noteAccent: true })
++  })
++
++  it('leaves the plain answer in the ground’s grey', () => {
++    expect(words(4).noteAccent).toBe(false)
++  })
++})
+diff --git a/src/table/move.ts b/src/table/move.ts
+new file mode 100644
+index 00000000..ea0d17ff
+--- /dev/null
++++ b/src/table/move.ts
+@@ -0,0 +1,44 @@
++/**
++ * What the move sheet says under its ring (designs/134, palm-seat-move): one pill
++ * and one line.
++ *
++ * Both are decided here rather than in the markup, because the note has three
++ * answers and their order is the rule: your turn is the fact the seat is living
++ * in, a seat somebody already has cannot be asked for at all, and every other
++ * request is simply answered "from the next hand" — a move is made at the deal.
++ */
++export interface MoveWords {
++  /** The pill's word. */
++  label: string
++  /** Whether the pill can be pressed: asking for the seat you are in is not a move. */
++  enabled: boolean
++  /** The line under the ring. */
++  note: string
++  /** That line is 朱 when it is not the plain answer. */
++  noteAccent: boolean
++}
++
++export function moveWords({
++  chosen,
++  seat,
++  taken,
++  isTurn,
++}: {
++  /** The seat the sheet has under the finger. */
++  chosen: number
++  /** The seat this device holds. */
++  seat: number
++  /** Which seats hold a player, as the room last said. */
++  taken: boolean[]
++  /** This seat is the one to act. */
++  isTurn: boolean
++}): MoveWords {
++  const staying = chosen === seat
++  const occupied = !staying && taken[chosen] === true
++  return {
++    label: staying ? '今の席です' : occupied ? 'その席は埋まっています' : `${chosen + 1}番へ移動`,
++    enabled: !staying && !occupied,
++    note: isTurn ? 'あなたの番です' : occupied ? 'その席は埋まっています' : '次のハンドから',
++    noteAccent: isTurn || occupied,
++  }
++}
+diff --git a/src/useRoom.ts b/src/useRoom.ts
+index 3d05e809..22b4544a 100644
+--- a/src/useRoom.ts
++++ b/src/useRoom.ts
+@@ -13,14 +13,29 @@ export function rememberedSeat(code: string, seats: number): number {
+ /** What the room says when the seat under the finger went to somebody else. */
+ const SEAT_TAKEN = 'その席は埋まりました'
+ 
++/** How long a line about a dropped move stays up, in ms. */
++const NOTICE_MS = 4000
++
+ export function useRoom(code: string, token: string | null) {
+   const [state, setState] = useState<TableState | null>(null)
+   const [connection, setConnection] = useState<Connection>('connecting')
+   const [error, setError] = useState<string | null>(null)
+   /** The table was closed: there is no seat to hold and nothing to go back to. */
+   const [closed, setClosed] = useState(false)
++  /**
++   * A line about the table rather than a snapshot of it: the move this seat asked
++   * for was dropped at the deal. It is read once and taken down again, because
++   * nothing in the next snapshot is about it.
++   */
++  const [notice, setNotice] = useState<string | null>(null)
+   const socket = useRef<RoomSocket | null>(null)
+ 
++  useEffect(() => {
++    if (notice === null) return
++    const timer = setTimeout(() => setNotice(null), NOTICE_MS)
++    return () => clearTimeout(timer)
++  }, [notice])
++
+   useEffect(() => {
+     // No token yet is a guest who is still being signed in: nothing to connect.
+     if (code === '' || token === null) return
+@@ -47,6 +62,10 @@ export function useRoom(code: string, token: string | null) {
+       },
+       onConnection: (next) => setConnection(next),
+       onClosed: () => setClosed(true),
++      // The seat it asked for is somebody else's now, and the snapshot that
++      // follows says where the seat still is: the number in the line is the one
++      // the request wanted, not the one this player is sitting in.
++      onMoveCancelled: (to) => setNotice(`${to + 1}番は埋まりました`),
+     })
+     socket.current = room
+     // Nothing is joined here: the screen asks for a seat by name, and the room
+@@ -83,7 +102,10 @@ export function useRoom(code: string, token: string | null) {
+   /** Away is the room's state, not this screen's: it comes back in the next snapshot. */
+   const setAway = useCallback((away: boolean) => socket.current?.away(away), [])
+ 
+-  return { state, connection, error, closed, join, act, setAway, leave, deal, reveal }
++  /** Ask for another seat. A hand in progress makes the room hold it for the deal. */
++  const move = useCallback((seat: number) => socket.current?.move(seat), [])
++
++  return { state, connection, error, closed, join, act, setAway, move, notice, leave, deal, reveal }
+ }
+ 
+ /** The widest table a room may be made with, which the chooser also assumes. */
