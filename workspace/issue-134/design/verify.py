@@ -9,16 +9,14 @@ render, so it is checked here instead of by eye.
 import glob
 import json
 import re
-import sys
 from pathlib import Path
 
-sys.path.insert(0, '/tmp/atomaton-workspace/design')
-from gen_font_extra import palm_chars  # noqa: E402
+HERE = Path('/tmp/atomaton-workspace/design')
+EXTRA = {ord(k) for k in json.loads((HERE / 'font-extra.json').read_text())}
+# Palm's own coverage, recorded once, so this check needs no font toolchain.
+PALM = set(json.loads((HERE / 'palm-cmap.json').read_text()))
 
-EXTRA = {ord(k) for k in json.loads(
-    Path('/tmp/atomaton-workspace/design/font-extra.json').read_text())}
-
-have = palm_chars() | EXTRA
+have = PALM | EXTRA
 bad = {}
 for path in sorted(glob.glob('/tmp/atomaton-workspace/design/out2/*.svg')):
     for body in re.findall(r'<text[^>]*>(.*?)</text>', Path(path).read_text(), re.S):

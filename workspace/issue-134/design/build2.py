@@ -150,10 +150,10 @@ def seat_chip(seat, target=None, right=366, cy=48):
     return box + ''.join(reversed(items))
 
 
-def away_button(state, right=366, top=540, height=44):
-    """離席 / 復席 at the bottom right, made of the action row's own material."""
+def away_button(state, right=366, top=540, height=44, size=13, pad=36):
+    """離席 / 復席, made of the action row's own material."""
     label = '復席' if state == 'away' else '離席'
-    w = width(label, 13) + 36
+    w = width(label, size) + pad
     if state == 'hidden':
         return (f'<rect x="{right - w:.1f}" y="{top}" width="{w:.1f}" height="{height}" '
                 f'rx="{height / 2}" fill="none" stroke="{PAPER}" stroke-opacity="0.12" '
@@ -164,7 +164,7 @@ def away_button(state, right=366, top=540, height=44):
         f'<g opacity="{opacity}">'
         f'<rect x="{right - w:.1f}" y="{top}" width="{w:.1f}" height="{height}" rx="{height / 2}" '
         f'fill="{FACE}" stroke="{PAPER}" stroke-opacity="{stroke}"/>'
-        + text(right - w / 2, top + height / 2 + 4.6, 13, 600 if state == 'away' else 500,
+        + text(right - w / 2, top + height / 2 + 4.6, size, 600 if state == 'away' else 500,
                PAPER64 if state == 'disabled' else PAPER, label, 'middle', '0.04em')
         + '</g>'
     )
@@ -181,7 +181,8 @@ def with_turn_word(body, word, lit=False):
     return body
 
 
-def table_screen(*, turn, lit, chip, away, row_dim=1.0, hand='cards', hand_dim=1.0):
+def table_screen(*, turn, lit, chip, away, row_dim=1.0, hand='cards', hand_dim=1.0,
+                 slot='bottom'):
     """A table screen. `hand='folded'` is what src/table/Hand.tsx draws once you
     have folded: the cards go and one word stands where they were."""
     assert SEAT_NUMBER in TABLE
@@ -195,7 +196,19 @@ def table_screen(*, turn, lit, chip, away, row_dim=1.0, hand='cards', hand_dim=1
     body = (body[:row]
             + f'<g opacity="{row_dim}">{body[row:hand_at]}</g>'
             + tail)
-    return body + away_button(away)
+    return body + away_control(away, slot)
+
+
+def away_control(state, slot):
+    """Three candidate homes for 離席, plus the one the last round used."""
+    if slot == 'above':
+        return away_button(state, right=366, top=404, height=40, size=13, pad=34)
+    if slot == 'toprow':
+        # left of the seat chip, in the chip's own material and height
+        return away_button(state, right=300, top=33, height=30, size=12, pad=18)
+    if slot == 'badgerow':
+        return away_button(state, right=366, top=74, height=36, size=13, pad=32)
+    return away_button(state, right=366, top=540, height=44)
 
 
 def peek_screen():
@@ -306,3 +319,11 @@ def doc(body, w=390, h=844):
 (OUT / 'palm-away-states.svg').write_text(doc(states_board(), 780, 1440))
 for p in sorted(OUT.glob('*.svg')):
     print(p.name, p.stat().st_size)
+
+
+for name, slot in (('above', 'above'), ('toprow', 'toprow'), ('corner', 'badgerow')):
+    (OUT / f'palm-away-{name}.svg').write_text(doc(table_screen(
+        turn='あなたの番', lit=True, chip=seat_chip(3), away='disabled', slot=slot)))
+(OUT / 'palm-away-corner-away.svg').write_text(doc(table_screen(
+    turn='離席中', lit=False, chip=seat_chip(3), away='away', row_dim=0.4,
+    hand_dim=0.45, slot='badgerow')))
