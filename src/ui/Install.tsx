@@ -5,15 +5,23 @@ import {
   promptInstall,
   subscribeInstall,
 } from '../install'
-import { y } from './design'
 import { CardMark } from './Card'
 import { Pill } from './Pill'
+
+/** The bar's height, as palm-home draws it. The home column keeps this clear. */
+export const INSTALL_BAR_H = 68
 
 /**
  * The install offer at the foot of both home screens (palm-home): a bar with the
  * app's own mark, the words, the one button, and a way to close it. It is
  * rendered here and nowhere else, so a table cannot show it: the offer belongs
  * to the moment someone is choosing between the app and the browser tab.
+ *
+ * It is pinned to the foot rather than placed at the design's y, which only
+ * holds on an 844 screen: the bar has a height, so a proportional top has it
+ * riding up into the last card as the screen gets shorter. The 2 is the gap the
+ * mock-up leaves between the bar and the home indicator; on 844 with a 34 inset
+ * this puts the bar's top edge on the design's own 740.
  *
  * The browser's prompt is used when Chrome has given us one. iOS has no such
  * event, so the button opens the steps instead, ending in the share sheet — the
@@ -32,8 +40,8 @@ export function InstallBar() {
           position: 'absolute',
           left: 24,
           right: 24,
-          top: y(740),
-          height: 68,
+          bottom: 'calc(var(--safe-bottom) + 2px)',
+          height: INSTALL_BAR_H,
           borderRadius: 22,
           background: 'var(--bg-800)',
           boxShadow: 'inset 0 0 0 1px rgba(246,244,238,0.10)',
