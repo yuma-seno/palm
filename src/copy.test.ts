@@ -19,6 +19,10 @@ const REPLACED = [
   'つながりを待っています',
   '指紋か顔で、すぐ入れます',
   '指紋か顔で、すぐ作れます',
+  // The tagline the home screen dropped (issue #130). It outlived that change in
+  // the manifest and on the invitation after a hand: an installed app's
+  // description and a player's last screen both still said it.
+  'スマホを伏せて、卓を囲む',
 ]
 
 // Read through Vite rather than node: the suite runs in the Workers runtime,
@@ -29,10 +33,18 @@ const FILES = import.meta.glob(['./**/*.ts', './**/*.tsx', '!./copy.test.ts'], {
   eager: true,
 }) as Record<string, string>
 
+// The manifest is the one place outside `src/` a phrase reaches a person: an
+// installed app's description comes from it, not from a screen.
+const MANIFEST = import.meta.glob(['../public/*.webmanifest'], {
+  query: '?raw',
+  import: 'default',
+  eager: true,
+}) as Record<string, string>
+
 describe('the wording the refresh replaced', () => {
   it('is not on any screen', () => {
     const offenders: string[] = []
-    for (const [file, text] of Object.entries(FILES)) {
+    for (const [file, text] of Object.entries({ ...FILES, ...MANIFEST })) {
       for (const phrase of REPLACED) {
         if (text.includes(phrase)) offenders.push(`${file}: ${phrase}`)
       }

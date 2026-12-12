@@ -3,8 +3,12 @@
  * offline, so the app opens and says it is waiting for the table. Nothing about
  * a room is cached — a game state read from a cache would be a lie about the
  * table, and `/api/*` is left alone entirely.
+ *
+ * The version moves when a cached file changes in place — v2 took the manifest
+ * whose description dropped the old tagline. Vite's hashed assets never need
+ * this; only the un-hashed two in SHELL do.
  */
-const CACHE = 'palm-shell-v1'
+const CACHE = 'palm-shell-v2'
 const SHELL = ['/', '/manifest.webmanifest']
 
 self.addEventListener('install', (event) => {
