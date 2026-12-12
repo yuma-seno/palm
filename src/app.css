@@ -101,12 +101,30 @@ button {
   -webkit-touch-callout: none;
 }
 
+/* The notch and the status bar are the top of the glass, not the top of the
+   screen: one inset here puts every screen under them, and the same room comes
+   off the height so nothing is pushed off the bottom. `env()` is 0 where there
+   is no notch, and then this is the box it was.
+
+   `y()` is a share of this box, so on a notched phone every screen draws itself
+   into the shorter one: the picture keeps its shape and shrinks with the inset
+   (designs/144). */
 .screen {
   position: relative;
   width: 100%;
-  height: 100dvh;
+  height: calc(100dvh - var(--safe-top));
+  margin-top: var(--safe-top);
   overflow: hidden;
   isolation: isolate;
+}
+
+/* The dealer's board is measured against the glass, not against a screen with a
+   bar across its top: `boardBox()` takes the viewport's two sides and a turned
+   board is fixed to the glass, so an inset would move it off the middle it
+   turns about. This screen is the whole viewport and keeps the box it had. */
+.glass {
+  height: 100dvh;
+  margin-top: 0;
 }
 
 .layer {
