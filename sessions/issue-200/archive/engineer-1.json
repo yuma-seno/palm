@@ -1,0 +1,40 @@
+{
+  "messages": [
+    {
+      "role": "user",
+      "content": "Issue #200: ディーラーなしルームの待受画面（番号+QR・解散ボタン・リアルタイム人数）\n**Labels:** atomaton/in-progress, atomaton/sub-issue, atomaton/launched\n**Sub-issue of:** #196\n\n## 内容\nディーラー有無に関わらず「部屋番号とQRコードだけの待受画面」を用意する。具体的には:\n- ディーラーなしルームでも、ディーラーありと同じ待受画面（部屋番号 + QR）を出せるようにする\n- ディーラーなしルームで退出・離席により人数が2人を切ったとき、その待受画面に戻す\n- 待受画面に解散ボタンを置く（ディーラー有無に関わらず）\n- 現在参加している人数をリアルタイム表示する\n\n## 実装箇所の見込み\n- 待受画面: `src/screens/SeatWait.tsx`（phase 'waiting'）、`src/screens/RoomClosed.tsx`\n- 人数の配信: `worker/room.ts`（DO, WebSocket 同期）— 参加人数は既に state に含まれる想定\n- ディーラー側待受: `src/screens/Dealer.tsx:47`、`src/dealerBoard.ts`\n\n## 受け入れ条件\n- ディーラーなしルームで、部屋番号 + QR の待受画面が表示される\n- 人数が 2 人未満になると待受画面に戻る\n- 待受画面に解散ボタンがあり、押すとルームが解散する\n- 参加人数がリアルタイム（WebSocket 更新のタイミング）で表示される\n\n## 検証\n- `npm test` が通ること\n- 人数減少 → 待受画面復帰の遷移テスト（state マッピングのテストを追加）\n\n## close 条件\nこのサブタスクのブランチにマージされた PR の head で、上記 4 条件がテストまたはギャラリー表示で観測できたとき。\n\n## 関係\n依存: 「カードオープン制御（ショーダウンまで）」の完了後。`src/screens/Showdown.tsx` と phase 遷移を共有するため競合回避のため後から着手すること。",
+      "atoma_metadata": {
+        "source": "github",
+        "layer": "github-context",
+        "event_type": "issue_opened",
+        "id": "issue-200",
+        "author": "github-actions[bot]",
+        "created_at": "2026-12-12T11:18:04Z"
+      }
+    },
+    {
+      "role": "user",
+      "content": "要件を確認しました。ルームエンジン (`game/engine.ts`)、ワーカー (`worker/room.ts`)、および待機画面 (`src/screens/SeatWait.tsx`) の現在の状態を調査しました。これは、単一の一貫したリーフタスクです。依存関係 #202 (カードオープン制御) は完了済みなので、ブロックされることなく進めることができます。\n\n私が確認した主な情報：\n- `SeatWait` には既に `RoomCode` (タップ → QR シート) とリアルタイムの `{count}人が着席` ライン (`src/screens/SeatWait.tsx:117`) が表示されています。WebSocket スナップショットによって更新されます。人数表示の部分はすでに実装済みです。\n- 解散は現在 `dealer 'close'` を通じてのみ行われ、`worker/room.ts:511-522` の `dealer()` 内で `isDealer`、`startsFirstHand`、または次のハンドの席の所有者によって保護されています。待機中のディーラーなしルームにいるプレイヤーは `not_dealer` エラーを受け取ります。この保護を緩和する必要があります (phase が `waiting` の間、着席しているプレイヤーは close を要求できるようにする)。\n- 人数が 2 人を切った場合の状態遷移はどこにも存在しません: `leaveSeat`/`setAway` (`game/engine.ts:409`, `:443`) は 2 人未満になった後でもゲームを継続します。ハンド間 (`waiting`/`showdown`) にプレイヤー数が `MIN_PLAYERS` を下回った場合、エンジンは `waiting` にフォールバックする必要があります。よって、これを `showdown` から `waiting` への状態遷移として追加します。\n- QR の目立つ表示: ディーラーボード (`src/screens/Dealer.tsx:91-116`) は待機中、大きな番号 + QR カードを表示します。SeatWait の QR はシートの後ろに隠れているので、ディーラーボードの待機パターンに合わせるため、これを目立たせる必要があります。\n\nこれは `engineer` の担当として引き継ぎます。\n\n/engineer\n\nディーラーなしルームにディーラーありと同等の待受画面を用意する（部屋番号+QR・解散ボタン・リアルタイム人数）、および人数が2人未満になった際の待受画面への自動復帰を実装する。対象ブランチ: `atomaton/issue-196` (親ブランチ) から切って、そこへマージする。\n\n**スコープ**\n1. **待受画面のQR**: `src/screens/SeatWait.tsx` で、部屋番号 + QR をディーラーボードの待機画面 (`src/screens/Dealer.tsx` の QR カードパターン) と同等の目立つ度合いで表示する。既存の `RoomCode`/`RoomCodeSheet` を再利用する。座席が埋まっていなくても (着席しているかどうかにかかわらず) 表示されること。既存のタップで QR シートを開く動作は維持すること。\n2. **解散ボタン**: `SeatWait` の待機画面 (phase `waiting`) に解散ボタンを置く。ディーラーの有無に関わらず表示する。押すと既存の dealer `close` アクション (`src/useRoom.ts` 経由) を送り、全員が `RoomClosed` に遷移すること。\n3. **close の権限**: `worker/room.ts` の `dealer()` (500 行目付近) で、phase が `waiting` の間の `close` に限り、着席プレイヤーにも許す。ハンド進行中は今まで通り `not_dealer` を返すこと。\n4. **人数 2 人未満 → 待受画面復帰**: `game/engine.ts` の `leaveSeat` / `setAway` 後、ハンド間 (`phase` が `waiting` または `showdown`) に実質参加人数 (`stack > 0 && !away`、`canDeal` の基準に揃える) が `MIN_PLAYERS` を切ったら `phase` を `waiting` に戻す。ハンド進行中の退出は既存の `settle` 経路に従い、その結果 2 人を切った場合も次のマッピングで待受画面に戻ること。\n\n**受け入れ条件**\n- ディーラーなしルームで、部屋番号 + QR が待受画面に表示される\n- 人数が 2 人未満になると (退出・離席いずれでも) 待受画面 (`phase: waiting`) に戻る\n- 待受画面に解散ボタンがあり (ディーラーあり/なし双方で)、押すとルームが解散する (全員 `room_closed` → `RoomClosed`)\n- 参加人数が WebSocket 更新のタイミングで表示される (既存行の維持確認)\n\n**検証**\n- `npm test` が通ること\n- state マッピング (人数減少 → `phase: waiting` 復帰) のテストを `game/engine.test.ts` に追加\n- close 権限 (waiting で着席プレイヤー可 / 進行中は拒否) のテストを追加 (worker 側または engine 側の既存テスト構成に合わせる)\n- 画面の遷移テストは既存の `src/screens/SeatWait.test.ts` に合わせる\n\n**制約**\n- 競合回避: #202 は完了済みだが、`Showdown.tsx` と phase 遷移を共有するので差分は最小に\n- 既存の日本語コメント文化に従い、新しい分岐には理由を書くこと\n- backward-compat のための fallback は既存の storage マイグレーション (`worker/room.ts` 133-153 行目) パターン以外に追加しない\n\n**close 条件**\nこのサブタスクのブランチにマージされた PR の head で、上記 4 条件がテストまたはギャラリー表示で観測できたとき。\n\n\n---\n_Tokens: 687273 total (682897 prompt + 4376 completion, 636288 of the prompt cached)_\n_run by [atomaton](https://github.com/yuma-seno/palm/actions/runs/48976843329) · [metrics](https://github.com/yuma-seno/palm/blob/atomaton-data/metrics/report.md)_\n_Counted from the session: 1 refused or errored tool call._",
+      "atoma_metadata": {
+        "source": "github",
+        "layer": "github-context",
+        "event_type": "issue_comment",
+        "id": 7652010172,
+        "author": "github-actions[bot]",
+        "created_at": "2026-12-12T12:59:40Z"
+      }
+    },
+    {
+      "role": "user",
+      "content": "The people you may call in your closing message: @yuma-seno. @yuma-seno is the one this work belongs to.\n\nA closing message calls at most one thing: one agent, as a line holding nothing but `/name`; or one of those people, as a single `@login`; or nobody, and the machinery tells the person this work belongs to. A mention of one of them is a call — write one only when you are handing the work to them. Two calls, an agent and a person or two of either, are refused: the message is posted with its mentions left as text, nothing in it is started, and the machinery makes the call itself."
+    }
+  ],
+  "metadata": {
+    "github_context": {
+      "version": 1,
+      "snapshot_hash": "36920629d2f09474b7c019d7522a869a3e4ec458f0979e7a424ca4e1398b5968",
+      "event_count": 2,
+      "agent": "engineer"
+    }
+  }
+}
