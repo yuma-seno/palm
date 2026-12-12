@@ -1,0 +1,2563 @@
+diff --git a/README.md b/README.md
+index 0a59f6f7..7299adb1 100644
+--- a/README.md
++++ b/README.md
+@@ -43,7 +43,7 @@ npm run dev        # http://localhost:5173/
+ | 04 着席待ち | `src/screens/SeatWait.tsx` | 席に着くまでの待ち。同じ卓の形で、自分の席が朱 |
+ | 05〜08 対局 | `src/screens/Table.tsx` | ベット・スタック・バッジ・手札・アクションを 1 枚で兼ねる。離席は自分の数字の下 |
+ | ディーラー（ボード） | `src/screens/Dealer.tsx` | 参加コードと QR、場のカードとポット。卓を立てるとここが開く。横向きに置いて使う |
+-| 09 ショーダウン | `src/screens/Showdown.tsx` | 役・収支・スタック・ボード・手札、退室する（ディーラーは「次のハンドを配る」） |
++| 09 ショーダウン | `src/screens/Showdown.tsx` | 役・収支・スタック・ボード・手札、退室する（ディーラーと、ショーダウンを勝った席は「次のハンドを配る」） |
+ | 11 アカウントの誘導 | `src/screens/AfterGame.tsx` | 対局のあとに出すパスキー登録の案内 |
+ 
+ ### トップ
+@@ -56,7 +56,7 @@ npm run dev        # http://localhost:5173/
+ 
+ 対局画面（`/r/<code>`）とディーラー画面（`/r/<code>/dealer`）はブラウザの戻るで抜けません。ルームに入ったときに履歴へ自分の URL をもう 1 つ積み、`popstate` で戻ってきたらそれを積み直します（規則は `src/backGuard.ts`、履歴を触るのは `src/router.ts` の `useRoomBackGuard`）。積み直すとき戻った先の履歴は捨てられるので、戻るを連打しても履歴は増えません。iOS Safari のエッジスワイプも Android の戻るも `popstate` として届くため、同じように留まります。出るのはアプリの中の操作（ショーダウンの「退室する」、ディーラー画面の「解散」、着席待ちの退出）だけで、これらは今までどおり `go(path.home)` で出ます。他の画面の戻るは変わりません。
+ 
+-ディーラーのアカウントも共有リンク `/r/<code>` からそのまま席に着けます。役割はアカウントではなく接続ごとに決まるので、ディーラー画面は同じ人が開いても `view=dealer` を付けた別の接続として卓を受け取ります。席に着いたディーラーの対局画面には、ボードと同じ「配る」「場を開く」が出ます（他のプレイヤーの画面には出ません。文言と出し分けは `src/dealerMove.ts`）。
++ディーラーのアカウントも共有リンク `/r/<code>` からそのまま席に着けます。役割はアカウントではなく接続ごとに決まるので、ディーラー画面は同じ人が開いても `view=dealer` を付けた別の接続として卓を受け取ります。席に着いたディーラーの対局画面には、ボードと同じ「配る」「場を開く」が出ます（他のプレイヤーの画面には出ません。文言と出し分けは `src/dealerMove.ts`）。ディーラーのいないルームには配る人がいないので、ルームが自分で配らない最初のハンドの「配る」だけが、着席している全員の画面に出ます（`game/engine.ts` の `startsFirstHand`）。
+ 
+ ### 操作
+ 
+@@ -65,13 +65,13 @@ npm run dev        # http://localhost:5173/
+ | 手札を押さえる | めくる。離すと戻る（160ms、札の上辺を軸に倒れる）。めくっているあいだ、役の確率が手札の左に出る |
+ | フォールド / コール（チェック）を押す | そのまま送る。確認はありません |
+ | レイズを押す | レイズシートが下から上がる |
+-| 目盛りを横に払う | 額が動く。左端が 2 倍、3 倍（基準）が初期位置、5 倍が幅の 6 割、右端がオールイン |
+-| −5 / −1 / +1 / +5 を押す | 額をチップ単位で刻む。2 倍より下、オールインより上へは行きません |
++| 目盛りを横に払う | 額が動く。左端が最小レイズ、1/2 ポット（基準）が初期位置、2 ポットが幅の 7 割、右端がオールイン |
++| −5 / −1 / +1 / +5 を押す | 額をチップ単位で刻む。最小レイズより下、オールインより上へは行きません |
+ | レイズ / 戻るを押す | その額を送る／シートを閉じる |
+ 
+ 卓そのものはドラッグを受けません。額を運ぶ操作も確定ラインもなく、指を離した場所で何かが決まることはありません（issue #121）。
+ 
+-レイズの額は `src/table/raise.ts` が持ちます。基準はベット額の 3 倍（`raiseReference`）、目盛りの位置は `stepPosition`、その位置の額は `raiseAmount` です。最小ベットとスタック上限はそのまま守るので、浅いスタックではバー全体が 2 倍からオールインに縮みます。倍率は`基準 750・3倍`のようにシートに出すので、目盛りの数字を読まなくても意図した額かどうか分かります。
++レイズの額は `src/table/raise.ts` が持ちます。目盛りはポット比で、1/3・1/2（基準・初期位置）・1・1.5・2 ポットを並べ、2 ポットが幅の 7 割、そこから右はオールインまでのびます（`stepPosition` が位置、`raiseAmount` がその位置の額、`raiseReference` が基準）。割合はコール後のポット（中央のチップ＋コール額）に対する額で、最小レイズとスタック上限はそのまま守るので、割合がそこへ届かない場面では額がその端に留まり、浅いスタックではバー全体が最小レイズからオールインに縮みます。ポット比は`基準 750・ポット比 0.5`のようにシートに出すので、目盛りの数字を読まなくても意図した額かどうか分かります。
+ 
+ 押したことは振動と音（`src/haptics.ts` / `src/sound.ts`）で返します。触覚は補助で、iOS では鳴りません。画面はルームから返ってきた state で書き換わるので、押した瞬間に手元で額が動くことはありません。
+ 
+@@ -152,11 +152,11 @@ printf 'AUTH_SECRET=%s\n' "$(openssl rand -hex 32)" > .dev.vars
+ - 離席と復席は `{"type":"away","away":true}` と `{"type":"away","away":false}` です。席とチップはそのまま残り、離席中に配られるハンドには配られません。離席できるのは手を持っていないとき（配られていない・フォールドした・オールイン）だけで、手を持ったまま送ると `in_hand` で断られます。復席した席はビッグブラインドが回ってくるまで配られず、そのあいだ `state` の `waitingForBigBlind` が `true` です。離席中に `action` を送ると `not_your_turn` で断られます（ルール側でも、離席した席の番は来ません）
+ - 席の移動は `{"type":"move","seat":3}` です。空席ならいつでも受け付け、ハンドが動いていないあいだはその場で移り、動いていれば次のハンドを配る直前に移ります。受付の答えは本人に `{"type":"move","status":"applied"|"pending","from":0,"to":3}` で届き、適用されたことは全員に `{"type":"move_applied","from":0,"to":3}`、保留が取りやめになったことは本人に `{"type":"move_cancelled","from":0,"to":3,"code":"seat_taken"}` が届きます。埋まっている席は `seat_taken`、範囲外は `seat_out_of_range` で断ります
+ - 保留中の移動は `{"type":"move","seat":null}` で取りやめます。seat を省いた場合は範囲外として断るので、取りやめは `null` を明示します。取りやめは席を動かさないので、全員に状態が送り直されるだけです（`state` の `moveTo` が `null` になる）。保留が無いときに送っても断りません
+-- ディーラーの操作は 3 つです。`{"type":"dealer","action":"deal"}` でハンドを配り、`{"type":"dealer","action":"reveal"}` でベットが締まったストリート（フロップ・ターン・リバー）を開き、`{"type":"dealer","action":"close"}` で卓をお開きにします。お開きでは全員に `{"type":"room_closed"}` が届いたあと接続が閉じ、そのコードはもうルームになりません（同じコードへの接続にも `room_closed` が返ります）。権限は接続ではなくアカウントで決まるので、席に着いたディーラーの接続からも送れます。ディーラーありのルームは deal と reveal を自分でも行うので（下記）、手で送るのは役で勝負した手のあとの `deal` だけです。ディーラー以外が送ると `{"type":"error","code":"not_dealer"}` で、状態は変わりません
++- ディーラーの操作は 3 つです。`{"type":"dealer","action":"deal"}` でハンドを配り、`{"type":"dealer","action":"reveal"}` でベットが締まったストリート（フロップ・ターン・リバー）を開き、`{"type":"dealer","action":"close"}` で卓をお開きにします。お開きでは全員に `{"type":"room_closed"}` が届いたあと接続が閉じ、そのコードはもうルームになりません（同じコードへの接続にも `room_closed` が返ります）。権限は接続ではなくアカウントで決まるので、席に着いたディーラーの接続からも送れます。ルームの最初のハンドはどちらのモードでもルームが自分では配らないので、手で送る `deal` はその 1 手と、役で勝負した手のあとの `deal` です。ディーラーのいないルームでは最初のハンドの `deal` だけが着席しているプレイヤーから送れます（`reveal` と `close` は送れません）。役で勝負した手のあとの `deal` は、その手を勝ち取った席からも送れます。それ以外が送ると `{"type":"error","code":"not_dealer"}` で、状態は変わりません
+ - 退室は `{"type":"leave"}`。socket をただ閉じるのは切断で、席は再接続のために残りますが、`leave` は席を返します。ハンドの途中で退室するとフォールド扱いになり、すでにポットへ入れたチップは残り、ハンドが決着したところで席が消えます。着席者が 1 人だけの卓には次のハンドが配られません
+ - 不正なアクションには `{"type":"error","code":"..."}` が返り、状態は変わりません
+ - 状態が変わるたび、各クライアントへ自分用に絞ったスナップショットが届きます。プレイヤーに他人の手札が届くことはありません。盤面（コミュニティカード）は卓で全員が読める公開情報なので、プレイヤーの state にも**開いた分だけ**が載り、ディーラーの `dealer_state` も同じく開いた分だけを運びます（開かれていないカードは誰にも届きません）
+-- state は画面がそのまま描くのに要るものを運びます。`smallBlind`・`bigBlind` はルームの設定、`seats` は席数、`hasDealer` はこの部屋にディーラーがいるかどうか（いる部屋では次のハンドを配るのがルーム自身かディーラーのボタンなので、ショーダウンは待ち時間を数えません）、`dealer` はその席のプレイヤーがルームのディーラーであるときだけ `{ canDeal, canReveal }` が入り（他の席では `null`）、`minBet` はこのラウンドで出せる最小の合計額、`handName` はショーダウンでの自分の役、`delta` はそのハンドで自分のスタックがどう動いたか、`away` は自分が離席中かどうか、`waitingForBigBlind` は復席してビッグブラインドを待っているかどうか、`canAway` はいま離席できるかどうか、`moveTo` は保留中の移動先（なければ `null`）です。`dealer_state` はそれに加えて `hand`・`awaitingReveal`（開くのを待っている）・`canDeal`（配れる人数がそろっている）・`wentToShowdown`（そのハンドが役で勝負して終わったか）・各席の `stack`/`bet`/`totalBet` を運びます
++- state は画面がそのまま描くのに要るものを運びます。`smallBlind`・`bigBlind` はルームの設定、`seats` は席数、`hasDealer` はこの部屋にディーラーがいるかどうか、`dealer` はその接続が手で動かせる手が入り（無ければ `null`）— ルームのディーラー、ディーラーがいないルームで最初のハンドを配れる着席者、そして役で勝負した手を勝ち取った席（同点ならボタンに一番近い席）です、`minBet` はこのラウンドで出せる最小の合計額、`handName` はショーダウンでの自分の役、`delta` はそのハンドで自分のスタックがどう動いたか、`away` は自分が離席中かどうか、`waitingForBigBlind` は復席してビッグブラインドを待っているかどうか、`canAway` はいま離席できるかどうか、`moveTo` は保留中の移動先（なければ `null`）、`nextDeal` はルームが自分で次のハンドを配るときの待ち時間の両端（`since` は測り始めた変化の時刻、`at` は配る時刻。人が配るなら `null`）です。`dealer_state` はそれに加えて `hand`・`awaitingReveal`（開くのを待っている）・`canDeal`（配れる人数がそろっている）・`wentToShowdown`（そのハンドが役で勝負して終わったか）・各席の `stack`/`bet`/`totalBet` を運びます
+ 
+ ```js
+ // ブラウザのコンソールで（token は /api/auth/*/verify が返したもの）
+@@ -170,13 +170,13 @@ Worker は検証に通ったリクエストへ `X-User-Id` ヘッダを付けて
+ 
+ 画面側は `src/room.ts` がこの socket を張ります。切断は 500ms から倍々で 8 秒頭打ちの間隔で繋ぎ直し、繋がったら `join` を送り直します（state は毎回まるごと来るので、取りこぼしの再生はしません）。
+ 
+-ブラインド・アンティ・席数は `POST /api/rooms` で決まり、以後そのルームの state が `smallBlind`・`bigBlind`・`ante` として運びます（API を通さずに開いたルームは既定の 10/20・アンティなし・10 席で始まります）。アプリが作るルームは 2/5・ビッグブラインドのアンティ 5・10 席です（`src/App.tsx`）。アンティはビッグブラインドがブラインドの前に払うポットの金で、コールすべき額ではありません（`game/engine.ts`）。`POST /api/rooms` で作ったルームは作った人がディーラーで、ディーラーのいないルームは今までどおり、2 人以上そろってから最後の変化が 5 秒続くと次のハンドが自動で始まります。
++ブラインド・アンティ・席数は `POST /api/rooms` で決まり、以後そのルームの state が `smallBlind`・`bigBlind`・`ante` として運びます（API を通さずに開いたルームは既定の 10/20・アンティなし・10 席で始まります）。アプリが作るルームは 2/5・ビッグブラインドのアンティ 5・10 席です（`src/App.tsx`）。アンティはビッグブラインドがブラインドの前に払うポットの金で、コールすべき額ではありません（`game/engine.ts`）。`POST /api/rooms` で作ったルームは作った人がディーラーです。ルームの最初のハンドはどちらのモードでも自動では始まらず、ディーラーありならボード（席に着いたディーラーの画面でも）の「配る」、ディーラーなしなら着席しているプレイヤーの「配る」で始まります。そのあとは、フォールドで終わった手はルームが 2 人以上そろってから最後の変化が 5 秒続くと自分で配り、役で勝負した手は人が配ります — ディーラーがいないルームでは勝った席（同点ならボタンに一番近い席）、ディーラーありのルームではその席かディーラーです。リザルト画面のバーは、ルームが自分で配るあいだだけ、ルームが配る時刻に合わせて伸びます。
+ 
+ ルームはアラームで自分を片づけます。最後の接続が切れてから 15 分たったルーム（切断しただけの席は再接続のために残るので、socket の有無で判断します）、または誰も何もしないまま 6 時間たったルームは、ハンドの途中でもお開きにしてストレージを消します。ディーラーが `close` したとき、退室で誰もいなくなったときも同じです。お開きになったルームのコードは使いません。
+ 
+ ### 開発用ギャラリー
+ 
+-`npm run dev` のあと `/dev/?s=05` を開くと、固定のデータで 1 画面ずつ出せます。使えるのは `01`・`01m`・`03`〜`09e`・`11`・`12`〜`12f`・`dealer`・`dealer-wait`・`dealer-reveal` で、`01m` はログイン後のトップ、`12` は成績（ハンドあり）、`12i` は i で開くシート、`12e` はその 0 ハンドの表示、`12f` は成績の読み込みに失敗した表示、`11` は対局後のアカウント誘導、`04a` は席を選ぶ画面、`04b` はBB待ちの着席待ち、`05` は対局画面（`06` は自分の番、`06n` はコール額 0 でチェックできる状態、`05a` は離席中の表示、`05f` はフォールドしたあと、`05m` は席の移動のシート、`05p` は移動を保留している対局画面、`05k` は離席を押せる対局画面）、`07` は手札をめくったところ（`07s` はリバーでストレートフラッシュ）、`08` はレイズシート、`09a` は離席したままハンドが終わったショーダウン、`09c` はショーダウンの退出確認中、`09d` はディーラー付きの部屋のショーダウン（次のハンドを待つバーが出ない）です。`04c`・`04w` は退出の確認中（`04w` はゲストが対局中に出るときの一文つき）、`04d`・`05r`・`09e` はディーラーのアカウントが席に着いている画面（着席待ちの「配る」、場を開くの待ち、ショーダウンの「次のハンドを配る」）、`dealer`・`dealer-wait`・`dealer-reveal` はディーラー画面の 3 状態（配ったあと、参加コードを出しているところ、場を開くの待ち）で、こちらは窓を横向きにすると出ます。開発ビルドにだけ入り、`vite build` の成果物には入りません。デザインのモックと同じセーフエリア（上 59px / 下 34px）を当ててあるので、スクリーンショットの比較に使えます。
++`npm run dev` のあと `/dev/?s=05` を開くと、固定のデータで 1 画面ずつ出せます。使えるのは `01`・`01m`・`03`〜`09e`・`11`・`12`〜`12f`・`dealer`・`dealer-wait`・`dealer-reveal` で、`01m` はログイン後のトップ、`12` は成績（ハンドあり）、`12i` は i で開くシート、`12e` はその 0 ハンドの表示、`12f` は成績の読み込みに失敗した表示、`11` は対局後のアカウント誘導、`04a` は席を選ぶ画面、`04b` はBB待ちの着席待ち、`05` は対局画面（`06` は自分の番、`06n` はコール額 0 でチェックできる状態、`05a` は離席中の表示、`05f` はフォールドしたあと、`05m` は席の移動のシート、`05p` は移動を保留している対局画面、`05k` は離席を押せる対局画面）、`07` は手札をめくったところ（`07s` はリバーでストレートフラッシュ）、`08` はレイズシート、`09a` は離席したままハンドが終わったショーダウン、`09c` はショーダウンの退出確認中、`09d` はディーラー付きの部屋のショーダウン（次のハンドを待つバーが出ない）です。`04c`・`04w` は退出の確認中（`04w` はゲストが対局中に出るときの一文つき）、`04d`・`05r`・`09e` はディーラーのアカウントが席に着いている画面（着席待ちの「配る」、場を開くの待ち、ショーダウンの「次のハンドを配る」）、`04e` はディーラーのいないルームの着席待ちで最初のハンドの「配る」が出ている画面、`dealer`・`dealer-wait`・`dealer-reveal` はディーラー画面の 3 状態（配ったあと、参加コードを出しているところ、場を開くの待ち）で、こちらは窓を横向きにすると出ます。開発ビルドにだけ入り、`vite build` の成果物には入りません。デザインのモックと同じセーフエリア（上 59px / 下 34px）を当ててあるので、スクリーンショットの比較に使えます。
+ 
+ ### オフライン
+ 
+diff --git a/game/engine.test.ts b/game/engine.test.ts
+index 6ed1e975..0ebb13cb 100644
+--- a/game/engine.test.ts
++++ b/game/engine.test.ts
+@@ -4,12 +4,14 @@ import {
+   cancelMove,
+   canDeal,
+   createGame,
++  dealsItself,
+   DEFAULT_BIG_BLIND,
+   DEFAULT_SMALL_BLIND,
+   DEFAULT_STACK,
+   joinSeat,
+   leaveSeat,
+   MAX_SEATS,
++  nextHandSeat,
+   playerAt,
+   requestMove,
+   revealStreet,
+@@ -933,3 +935,71 @@ describe('the big blind ante', () => {
+     expect(game.players.reduce((sum, other) => sum + other.totalBet, 0)).toBe(30)
+   })
+ })
++
++describe('the next hand the table waits on', () => {
++  /** Three seats, every street checked out: the hands are compared. */
++  function showdown(): Game {
++    let game = startHand(table([0, 1, 2]), lowRandom)
++    game = play(game, 0, { action: 'call' })
++    game = play(game, 1, { action: 'call' })
++    game = play(game, 2, { action: 'check' })
++    for (const phase of ['flop', 'turn', 'river'] as const) {
++      expect(game.phase).toBe(phase)
++      for (const seat of [1, 2, 0]) game = play(game, seat, { action: 'check' })
++    }
++    return game
++  }
++
++  it('is the seat that won the hand', () => {
++    const game = showdown()
++    const winners = game.pots[0].winners
++    expect(winners.length).toBeGreaterThan(0)
++    expect(winners).toContain(nextHandSeat(game))
++    expect(game.pots[0].amount).toBeGreaterThan(0)
++  })
++
++  it('is the best position among the seats that split the pot', () => {
++    let game = startHand(table([0, 1, 2]), lowRandom)
++    // A royal flush on the board: no hole card improves it, so every seat still
++    // in plays it and the pot is split. Popped from the end: Ts Js Qs, Ks, As.
++    game.deck = parseCards('As Ks Qs Js Ts')
++    playerAt(game, 0)!.hole = parseCards('2c 3d')
++    playerAt(game, 1)!.hole = parseCards('2d 3c')
++    playerAt(game, 2)!.hole = parseCards('2h 3s')
++    game = play(game, 0, { action: 'call' })
++    game = play(game, 1, { action: 'call' })
++    game = play(game, 2, { action: 'check' })
++    for (const phase of ['flop', 'turn', 'river'] as const) {
++      expect(game.phase).toBe(phase)
++      for (const seat of [1, 2, 0]) game = play(game, seat, { action: 'check' })
++    }
++
++    expect(game.pots[0].winners.slice().sort()).toEqual([0, 1, 2])
++    // The button is the position that acts last, so it is the one the split is
++    // left to: going back from it, no other seat comes first.
++    expect(nextHandSeat(game)).toBe(game.button)
++  })
++
++  it('is the room’s to deal when a fold settled the hand', () => {
++    const folded = play(startHand(table([0, 1]), lowRandom), 0, { action: 'fold' })
++    expect(folded.wentToShowdown).toBe(false)
++    expect(nextHandSeat(folded)).toBeNull()
++    expect(dealsItself(folded)).toBe(true)
++  })
++
++  it('falls to the rest of the table when every winner has left', () => {
++    // A settled hand is on the felt with nobody to clear it, which is a table
++    // that can never deal again: the right is a seat's, so it passes on.
++    const game = showdown()
++    const winner = nextHandSeat(game) as number
++    const after = leaveSeat(game, winner)
++    const next = nextHandSeat(after)
++    expect(next).not.toBe(winner)
++    expect(after.players.map((player) => player.seat)).toContain(next)
++  })
++
++  it('stays with the hand while it is being played', () => {
++    expect(nextHandSeat(startHand(table([0, 1]), lowRandom))).toBeNull()
++    expect(dealsItself(startHand(table([0, 1]), lowRandom))).toBe(false)
++  })
++})
+diff --git a/game/engine.ts b/game/engine.ts
+index 4b2fe470..c1f6b56f 100644
+--- a/game/engine.ts
++++ b/game/engine.ts
+@@ -248,6 +248,66 @@ export function canDeal(game: Game): boolean {
+   return game.players.filter((player) => player.stack > 0 && !player.away).length >= MIN_PLAYERS
+ }
+ 
++/**
++ * Whether the room deals the hand in front of it itself, without anybody asking.
++ *
++ * The first hand is never one of them: a room is made for people to gather at,
++ * and the deal that starts the play waits for a person — the dealer, or in a
++ * room with no dealer a seat, as `startsFirstHand` says. After it, a hand the
++ * showdown decided is the winning seat's to deal again, and a timer that dealt
++ * over it would take the button out of that seat's hand and the result off the
++ * table before anybody had said they were done with it. Every other hand settles
++ * into a screen with no hand to read, so the room deals those itself.
++ */
++export function dealsItself(game: Game): boolean {
++  if (game.hand === 0) return false
++  return canDeal(game) && !game.wentToShowdown
++}
++
++/**
++ * The two ends of the wait a room runs to a hand it deals itself: the change it
++ * is measured from, and the moment it deals. Wall clock, because two machines
++ * read it — the room's alarm and the phone's bar.
++ */
++export interface NextDeal {
++  since: number
++  at: number
++}
++
++/**
++ * The seat that deals the hand a showdown left standing: the main pot's winner,
++ * or — when the pot was split — the best position among the seats that took a
++ * share of it, which is the first one reached going back from the button. Null
++ * while a hand is running, and for one nobody won by comparing hands.
++ *
++ * The right is a seat's and not a player's, so a winner who leaves takes nothing
++ * with them: with every winner gone, the rest of the table deals in the same
++ * order rather than a settled hand standing on the felt that nobody may clear.
++ */
++export function nextHandSeat(game: Game): number | null {
++  if (game.phase !== 'showdown' || !game.wentToShowdown) return null
++  const seated = game.players.map((player) => player.seat)
++  const winners = (game.pots[0]?.winners ?? []).filter((seat) => seated.includes(seat))
++  return bestPosition(game, winners.length > 0 ? winners : seated)
++}
++
++/** The best position among `seats`: the button first, then the seat before it, and so on. */
++function bestPosition(game: Game, seats: number[]): number | null {
++  const order = seatsAfter(game, game.button ?? -1).reverse()
++  return order.find((seat) => seats.includes(seat)) ?? null
++}
++
++/**
++ * Whether this player deals the first hand of the table by hand. Every room's
++ * first hand waits for a person: a room with a dealer for that dealer, and a
++ * room with none — where there is no dealer to be — for any seat. It is the one
++ * deal a seat holds besides the hand a showdown leaves standing, and the one
++ * hand `dealsItself` never deals.
++ */
++export function startsFirstHand(game: Game, player: Player | null): boolean {
++  return game.dealer === null && game.hand === 0 && player !== null
++}
++
+ export function joinSeat(game: Game, seat: number, playerId: string | null): Outcome {
+   if (!Number.isInteger(seat) || seat < 0 || seat >= game.seats) {
+     return { ok: false, code: 'seat_out_of_range' }
+@@ -610,11 +670,13 @@ export interface ClientState {
+    */
+   hasDealer: boolean
+   /**
+-   * The dealer's two moves, filled in for the one seat that is the room's dealer
+-   * and null for every other. The dealer may sit down, and the screen it plays
+-   * on then offers what its other screen does — the same account either way.
+-   * Both flags are public facts (whether a hand may be dealt, and whether a
+-   * street waits to be opened), so no seat learns anything the table hides.
++   * The moves this connection may make by hand, or null when it makes none. The
++   * room's dealer is offered both; in a room with no dealer the first hand — the
++   * one the room does not deal itself — is offered to every seat, and the deal is
++   * the only half of them a seat is offered. The dealer may sit down, and the
++   * screen it plays on then offers what its other screen does. Both flags are
++   * public facts (whether a hand may be dealt, and whether a street waits to be
++   * opened), so no seat learns anything the table hides.
+    */
+   dealer: { canDeal: boolean; canReveal: boolean } | null
+   holeCards: Card[]
+@@ -668,6 +730,14 @@ export interface ClientState {
+   actionResult: ActionResult | null
+   /** The hand this player turned over at the showdown, named; null before then. */
+   handName: string | null
++  /**
++   * Whether the hand on the table was decided by turning the hands up and
++   * reading them, rather than by everybody else folding. False between the deal
++   * and the settle, and false for a hand a fold settled: only a showdown ever had
++   * the cards to show, so this is what the result screen turns the seat's own up
++   * on.
++   */
++  wentToShowdown: boolean
+   /** What the hand in progress has done to this player's stack, signed. */
+   delta: number
+   /**
+@@ -688,6 +758,15 @@ export interface ClientState {
+    * nothing is pending. The seat they are in stays theirs until then.
+    */
+   moveTo: number | null
++  /**
++   * The room's own wait to the next hand: `since` is the change it is measured
++   * from and `at` the moment the room deals, both wall clock. Null when the next
++   * hand is a person's to start — a dealer's, or the seat that won the showdown —
++   * because a bar counting down to a hand nobody has promised is a promise the
++   * room does not keep. The showdown screen draws it, and its end is the very
++   * alarm the room deals on.
++   */
++  nextDeal: NextDeal | null
+ }
+ 
+ /**
+@@ -702,13 +781,27 @@ export interface ClientState {
+  * everybody — and they are what the screen sizes a carried bet against.
+  * `dealerViewFor` is the dealer's snapshot, which adds the move that opens the
+  * next street.
++ *
++ * `nextDeal` is the room's own clock rather than the game's: the caller knows
++ * when the last change was and how long the room waits, so it hands the two
++ * numbers in and this function does not have to know them. The bar on the result
++ * screen is drawn from them and reaches its end when the room deals.
+  */
+-export function viewFor(game: Game, seat: number | null): ClientState {
++export function viewFor(
++  game: Game,
++  seat: number | null,
++  nextDeal: NextDeal | null = null,
++): ClientState {
+   const player = seat === null ? null : playerAt(game, seat)
+   // The deal waits for a person in a room with a dealer, and that person may be
+   // in one of the seats: the seat holding the dealer's account is the one told
+-  // what the dealer may do, and no other seat is.
++  // what the dealer may do, and no other seat is. A room with no dealer has no
++  // such account, so its seats are told about the two deals a seat holds — the
++  // first hand (`startsFirstHand`) and the hand a showdown left standing
++  // (`nextHandSeat`) — and about nothing else.
+   const dealing = player !== null && game.dealer !== null && player.playerId === game.dealer
++  const starting = startsFirstHand(game, player)
++  const advancing = player !== null && nextHandSeat(game) === player.seat
+   return {
+     roomId: game.roomId,
+     phase: game.phase,
+@@ -716,7 +809,10 @@ export function viewFor(game: Game, seat: number | null): ClientState {
+     seats: game.seats,
+     taken: Array.from({ length: game.seats }, (_, index) => playerAt(game, index) !== null),
+     hasDealer: game.dealer !== null,
+-    dealer: dealing ? { canDeal: canDeal(game), canReveal: game.awaitingReveal } : null,
++    dealer:
++      dealing || starting || advancing
++        ? { canDeal: canDeal(game), canReveal: dealing && game.awaitingReveal }
++        : null,
+     holeCards: player === null ? [] : [...player.hole],
+     community: [...game.community],
+     stack: player === null ? 0 : player.stack,
+@@ -748,11 +844,13 @@ export function viewFor(game: Game, seat: number | null): ClientState {
+               : null,
+     actionResult: player === null ? null : player.result,
+     handName: player === null ? null : player.handName,
++    wentToShowdown: game.wentToShowdown,
+     delta: player === null ? 0 : player.stack - player.stackAtStart,
+     away: player === null ? false : player.away,
+     waitingForBigBlind: player !== null && player.waitingForBigBlind,
+     canAway: player !== null && !player.away && !holdingHand(game, player),
+     moveTo: player === null ? null : player.moveTo,
++    nextDeal,
+   }
+ }
+ 
+@@ -788,9 +886,9 @@ export interface DealerState {
+   /** Whether there is a hand to deal: what the dealer's "deal" is offered on. */
+   canDeal: boolean
+   /**
+-   * The hand on the table was decided by comparing hands. Every other hand is
+-   * dealt again by the room itself, so this is what the dealer's "next hand"
+-   * button is offered on.
++   * The hand on the table was decided by comparing hands. Every hand after a
++   * showdown is the dealer's to deal by hand, and every other one is dealt again
++   * by the room itself — beside the room's first, which nobody deals for it.
+    */
+   wentToShowdown: boolean
+   players: DealerSeat[]
+diff --git a/game/view.test.ts b/game/view.test.ts
+index 586e8364..014812b2 100644
+--- a/game/view.test.ts
++++ b/game/view.test.ts
+@@ -116,6 +116,7 @@ describe('the state a client is sent', () => {
+       'isTurn',
+       'minBet',
+       'moveTo',
++      'nextDeal',
+       'phase',
+       'post',
+       'pot',
+@@ -127,6 +128,7 @@ describe('the state a client is sent', () => {
+       'taken',
+       'toAct',
+       'waitingForBigBlind',
++      'wentToShowdown',
+     ])
+   })
+ 
+@@ -182,11 +184,13 @@ describe('the state a client is sent', () => {
+       post: null,
+       actionResult: null,
+       handName: null,
++      wentToShowdown: false,
+       delta: 0,
+       away: false,
+       waitingForBigBlind: false,
+       canAway: false,
+       moveTo: null,
++      nextDeal: null,
+     })
+ 
+     const joined = joinSeat(game, 2, null)
+@@ -250,17 +254,25 @@ describe('the state a client is sent', () => {
+     expect(body).not.toContain('host')
+   })
+ 
+-  it('offers no dealer’s moves at a dealerless table, even to the identity that made it', () => {
+-    // The creator of a dealerless room sits down like anybody else, and its
+-    // phone is offered nothing: the room has no dealer to be one.
++  it('offers the first deal at a dealerless table, and no dealer’s move after it', () => {
++    // A dealerless room has no dealer to be, so the room's first hand — the one
++    // it does not deal itself — is offered to the seats in it, whoever made the
++    // room. The reveal is never a seat's, and neither is any hand after that one.
+     const game = createGame({ roomId: 'room', mode: 'dealerless', dealer: 'host' })
+     const host = joinSeat(game, 0, 'host')
+     if (!host.ok) throw new Error(host.code)
+     const player = joinSeat(host.game, 1, 'player-1')
+     if (!player.ok) throw new Error(player.code)
+ 
+-    expect(viewFor(player.game, 0)).toMatchObject({ hasDealer: false, dealer: null })
+-    expect(viewFor(player.game, 1).dealer).toBeNull()
++    expect(viewFor(player.game, 0)).toMatchObject({
++      hasDealer: false,
++      dealer: { canDeal: true, canReveal: false },
++    })
++    expect(viewFor(player.game, 1).dealer).toEqual({ canDeal: true, canReveal: false })
++
++    const dealt = startHand(player.game, lowRandom)
++    expect(viewFor(dealt, 0).dealer).toBeNull()
++    expect(viewFor(dealt, 1).dealer).toBeNull()
+   })
+ 
+   it('offers the dealer’s moves to the dealer’s own seat and to no other', () => {
+@@ -319,6 +331,17 @@ describe('the showdown a client is sent', () => {
+     expect(viewFor(game, 0).stack).toBe(2020)
+   })
+ 
++  it('hands the next hand to the seat that won it, and to nobody else', () => {
++    const game = toShowdown()
++    // A seat flushes the board and the other holds a pair: one winner, and the
++    // next hand waits on that seat's press — the room sends it the deal the way
++    // it sends the dealer's, and tells no other seat about one.
++    expect(viewFor(game, 0).dealer).toEqual({ canDeal: true, canReveal: false })
++    expect(viewFor(game, 1).dealer).toBeNull()
++    // A spectator holds no seat, so it is offered nothing to press.
++    expect(viewFor(game, null).dealer).toBeNull()
++  })
++
+   it('has no hand to name when everyone else folded', () => {
+     let game = startHand(table([0, 1]), lowRandom)
+     game = play(game, 0, { action: 'fold' })
+@@ -328,6 +351,31 @@ describe('the showdown a client is sent', () => {
+     expect(viewFor(game, 0).delta).toBe(-10)
+     expect(viewFor(game, 1).delta).toBe(10)
+   })
++
++  it('says whether the hand reached the showdown, so the result knows whether to turn it up', () => {
++    // The hands were compared: the cards were shown at the table, and the result
++    // repeats them.
++    expect(viewFor(toShowdown(), 0).wentToShowdown).toBe(true)
++
++    // A pot won by folds was settled with nothing turned up, and every seat is
++    // told so.
++    const folded = play(startHand(table([0, 1]), lowRandom), 0, { action: 'fold' })
++    expect(folded.phase).toBe('showdown')
++    expect(viewFor(folded, 1).wentToShowdown).toBe(false)
++    expect(viewFor(folded, 0).wentToShowdown).toBe(false)
++  })
++
++  it('carries the room’s own wait, and none when the next hand is a person’s', () => {
++    // The room decides when it deals; the client is handed the two ends of that
++    // wait rather than a length of its own, and the screen draws between them.
++    const folded = play(startHand(table([0, 1]), lowRandom), 0, { action: 'fold' })
++    const wait = { since: 1_000, at: 6_000 }
++    expect(viewFor(folded, 0, wait).nextDeal).toEqual(wait)
++
++    // A hand the showdown decided waits on a seat, not a timer, so there is
++    // nothing for a bar to count down to.
++    expect(viewFor(toShowdown(), 0, null).nextDeal).toBeNull()
++  })
+ })
+ 
+ describe('what the table reads from a seat across it', () => {
+diff --git a/src/countdown.test.ts b/src/countdown.test.ts
+new file mode 100644
+index 00000000..e1f70af4
+--- /dev/null
++++ b/src/countdown.test.ts
+@@ -0,0 +1,19 @@
++import { describe, expect, it } from 'vitest'
++import { countdownFraction } from './countdown'
++
++describe('the room’s countdown to the next hand', () => {
++  it('is empty at the change it is measured from and full when the room deals', () => {
++    expect(countdownFraction(1_000, 6_000, 1_000)).toBe(0)
++    expect(countdownFraction(1_000, 6_000, 3_500)).toBe(0.5)
++    expect(countdownFraction(1_000, 6_000, 6_000)).toBe(1)
++  })
++
++  it('stays at its ends when the phone hears about the wait late', () => {
++    // A snapshot that arrived after the room had already dealt is a bar that is
++    // full, not one that runs backwards.
++    expect(countdownFraction(1_000, 6_000, 0)).toBe(0)
++    expect(countdownFraction(1_000, 6_000, 99_000)).toBe(1)
++    // A wait with no length behind it is one the room has run out.
++    expect(countdownFraction(6_000, 6_000, 6_000)).toBe(1)
++  })
++})
+diff --git a/src/countdown.ts b/src/countdown.ts
+new file mode 100644
+index 00000000..69c5cbde
+--- /dev/null
++++ b/src/countdown.ts
+@@ -0,0 +1,13 @@
++/**
++ * How far the room's own wait to the next hand has run.
++ *
++ * The room sends the two ends of the wait — the change it is measured from, and
++ * the moment its alarm deals — and the result screen draws the bar from them.
++ * Reaching the end at `at` is the whole point of it: a bar with a length of its
++ * own is still half full when the room deals.
++ */
++export function countdownFraction(since: number, at: number, now: number): number {
++  // A wait with no length behind it is one the room has already run out.
++  if (at <= since) return 1
++  return Math.min(Math.max((now - since) / (at - since), 0), 1)
++}
+diff --git a/src/dealerMove.test.ts b/src/dealerMove.test.ts
+index e011b820..6a915344 100644
+--- a/src/dealerMove.test.ts
++++ b/src/dealerMove.test.ts
+@@ -2,9 +2,9 @@ import { describe, expect, it } from 'vitest'
+ import { dealerMove } from './dealerMove'
+ 
+ describe('the dealer’s moves on a screen', () => {
+-  it('offers nothing to a player who is not the room’s dealer', () => {
+-    // `ClientState.dealer` is null for every other seat, whatever the table is
+-    // doing: those screens carry no deal and no reveal at all.
++  it('offers nothing to a seat the room gives no moves to', () => {
++    // `ClientState.dealer` is null for every seat the room offers nothing to,
++    // whatever the table is doing: those screens carry no deal and no reveal.
+     expect(dealerMove(null, 'waiting')).toBeNull()
+     expect(dealerMove(null, 'flop')).toBeNull()
+     expect(dealerMove(null, 'showdown')).toBeNull()
+diff --git a/src/dealerMove.ts b/src/dealerMove.ts
+index d4063a5d..ece8fa80 100644
+--- a/src/dealerMove.ts
++++ b/src/dealerMove.ts
+@@ -1,11 +1,14 @@
+ /**
+  * The dealer's two moves, and the words the screens offer them with.
+  *
+- * One vocabulary for three places: the board (`screens/Dealer.tsx`), the phone
+- * that took the dealer's own seat (`screens/SeatWait`, `Showdown` and `Table`),
+- * and the wire (`room.ts` sends the same two names). They have to agree — it is
+- * the same hand being dealt from a smaller screen — so the choice of move and
+- * its label are made here rather than in each of them.
++ * One vocabulary for three places: the board (`screens/Dealer.tsx`), the phones
++ * that may make them (`screens/SeatWait`, `Showdown` and `Table`), and the wire
++ * (`room.ts` sends the same two names). They have to agree — it is the same hand
++ * being dealt from a smaller screen — so the choice of move and its label are
++ * made here rather than in each of them. The screens ask this of whatever moves
++ * the connection holds, which is the dealer's on the board and on its own phone,
++ * a seat's first deal in a room with no dealer, and the deal of the hand a
++ * showdown left standing, which belongs to the seat that won it.
+  */
+ import type { Phase } from './game'
+ import type { DealerAction } from './room'
+@@ -20,7 +23,8 @@ export interface DealerMove {
+ /**
+  * What the dealer may do next, or null when there is nothing to do. `may` is
+  * either the player's own `dealer` field (`ClientState.dealer`, non-null for the
+- * one seat holding the room's account) or the board's `canDeal`/`awaitingReveal`,
++ * seats that may make these moves: the room's dealer, and any seat of a room with
++ * no dealer until its first hand is dealt) or the board's `canDeal`/`awaitingReveal`,
+  * which say the same two things.
+  *
+  * Opening a closed street comes before dealing the next hand: the hand in front
+diff --git a/src/dev/Gallery.tsx b/src/dev/Gallery.tsx
+index 7bd61701..4feb1b34 100644
+--- a/src/dev/Gallery.tsx
++++ b/src/dev/Gallery.tsx
+@@ -40,7 +40,8 @@ import type { PlayerStats } from '../../game/stats'
+  *
+  * 04d, 05r and 09e are the dealer's own phone: the same screens with the room's
+  * account in the seat, which is the one case the deal and the reveal are shown
+- * in at all.
++ * in a room that has a dealer. 04e is the other case: a room with no dealer, and
++ * the first hand — the one the room never deals itself — on a seat's screen.
+  *
+  * 02 and 02b are making a room (designs/142 §4): the two ways a table is run,
+  * once with the phone-only room chosen and once with the dealer's screen. 05b and
+@@ -86,12 +87,15 @@ const idle: TableState = {
+   post: 'button',
+   actionResult: null,
+   handName: null,
++  wentToShowdown: false,
+   delta: 0,
+   away: false,
+   // A hand is running, so this seat cannot step away: the button sits at 40%.
+   waitingForBigBlind: false,
+   canAway: false,
+   moveTo: null,
++  // A hand is on the felt, so the room runs no countdown to the next one.
++  nextDeal: null,
+ }
+ 
+ /**
+@@ -184,7 +188,11 @@ const shown: TableState = {
+   ],
+   stack: 1875,
+   handName: 'フラッシュ',
++  wentToShowdown: true,
+   delta: 375,
++  // The seat that won it: the next hand waits on this phone's button, and the
++  // room's own timer stays out of the way (no bar under the result).
++  dealer: { canDeal: true, canReveal: false },
+ }
+ 
+ /** 128 hands as a player's statistics read once they add up. */
+@@ -295,6 +303,22 @@ const screens: Record<string, ReactNode> = {
+       onLeave={noop}
+     />
+   ),
++  // 04e is 04 in a room with no dealer, once two seats hold someone: the first
++  // hand is that table's own to start, so the pill 04d carries is here too — on
++  // a phone that has no dealer behind it.
++  '04e': (
++    <SeatWait
++      state={{
++        ...idle,
++        phase: 'waiting',
++        post: null,
++        toAct: null,
++        dealer: { canDeal: true, canReveal: false },
++      }}
++      {...dealerMoves}
++      onLeave={noop}
++    />
++  ),
+   '05': <Table state={playing} onAction={noop} {...dealerMoves} />,
+   // 05m is the sheet a seat is moved from (designs/134, palm-seat-move): the
+   // ring with the seat held as paper, the one asked for in 朱, and the one pill
+@@ -389,6 +413,9 @@ const screens: Record<string, ReactNode> = {
+   // 08 is the raise sheet: the one drag the design keeps, at the reference the
+   // thumb starts on.
+   '08': <Table state={{ ...idle, isTurn: true }} raise onAction={noop} {...dealerMoves} />,
++  // 09 is the winner's screen of a hand the showdown decided: the next hand is
++  // this seat's to start, so the deal is under the result and no bar runs — the
++  // room leaves the hand standing rather than dealing over it.
+   '09': <Showdown onLeave={noop} {...dealerMoves} state={shown} />,
+   // 09a is 09 for a seat that is still away: the hand ended while it was gone,
+   // and the way back is here rather than only on the table the next hand starts on.
+@@ -396,8 +423,8 @@ const screens: Record<string, ReactNode> = {
+     <Showdown onLeave={noop} {...dealerMoves} state={{ ...shown, away: true }} />
+   ),
+   '09c': <Showdown onLeave={noop} armed {...dealerMoves} state={shown} />,
+-  // 09d is 09 in a room with a dealer: the next hand begins when that person
+-  // deals it, so the line says so and no countdown bar runs under it.
++  // 09d is 09 in a room with a dealer: the hand is the winner's to deal too, and
++  // no countdown bar runs under it either.
+   '09d': (
+     <Showdown
+       onLeave={noop}
+diff --git a/src/game.ts b/src/game.ts
+index 812f4a2a..2bf07c08 100644
+--- a/src/game.ts
++++ b/src/game.ts
+@@ -20,6 +20,7 @@ export type {
+   ClientState as TableState,
+   DealerSeat,
+   DealerState,
++  NextDeal,
+   Phase,
+   RoomMode,
+ } from '../game/engine'
+@@ -50,7 +51,7 @@ export function formatSigned(n: number): string {
+   return `${n >= 0 ? '+' : '-'}${formatAmount(Math.abs(n))}`
+ }
+ 
+-/** `0.5` / `1` / `1.5` — the multiple of the bet a raise is being sized at. */
++/** `0.5` / `1` / `1.5` — one decimal at most: a size read against the pot. */
+ export function formatMultiple(n: number): string {
+   const rounded = Math.round(n * 10) / 10
+   return Number.isInteger(rounded) ? `${rounded}` : rounded.toFixed(1)
+diff --git a/src/room.ts b/src/room.ts
+index 57169979..50782c81 100644
+--- a/src/room.ts
++++ b/src/room.ts
+@@ -2,7 +2,8 @@
+  * The room socket (#12's contract).
+  *
+  * Client to server: `join`, `move`, `action`, the player's `away` and `leave`,
+- * and the dealer's `dealer`. Server to client: `state` for a player and
++ * and the dealer's `dealer` — which a seat of a room with no dealer sends once,
++ * to deal that room's first hand. Server to client: `state` for a player and
+  * `dealer_state` for the room's creator, sent once immediately on connect and
+  * again after every change, plus `move_cancelled` for the one seat whose request
+  * the deal dropped, `error` and `room_closed`.
+@@ -15,6 +16,11 @@ import type { Action, DealerState, TableState } from './game'
+  * What a dealer may do: deal a hand, open the street the betting closed, or close
+  * the table. A dealer does not leave a seat — it never held one — so its way out
+  * is the table's: closing it tells every player and ends the room.
++ *
++ * A room with no dealer holds none of this, but the deal of its first hand: the
++ * room never deals that one for itself, so `deal` may come from any seat of a
++ * room with no dealer until the hand is out. `reveal` and `close` stay the
++ * dealer's.
+  */
+ export type DealerAction = 'deal' | 'reveal' | 'close'
+ 
+@@ -137,7 +143,12 @@ export class RoomSocket {
+     this.sendMessage(amount === undefined ? { type: 'action', action } : { type: 'action', action, amount })
+   }
+ 
+-  /** The dealer's moves. A socket the room does not treat as the dealer is refused. */
++  /**
++   * The dealer's moves, and the two of them a seat may ask for: the first hand of
++   * a room with no dealer belongs to any seat, and the deal of the hand a showdown
++   * left standing to the seat that won it. A socket the room has given neither
++   * right is refused.
++   */
+   dealer(action: DealerAction) {
+     this.sendMessage({ type: 'dealer', action })
+   }
+diff --git a/src/screens/Dealer.test.ts b/src/screens/Dealer.test.ts
+index 2ee2c9d7..c6edc557 100644
+--- a/src/screens/Dealer.test.ts
++++ b/src/screens/Dealer.test.ts
+@@ -1,7 +1,8 @@
+ import { createElement } from 'react'
+ import { renderToStaticMarkup } from 'react-dom/server'
+ import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
+-import { Dealer } from './Dealer'
++import { BOARD_X, CARD_GAP, CARD_W, CARD_Y, Dealer } from './Dealer'
++import { CARD_RATIO } from '../dealerBoard'
+ import type { DealerState } from '../game'
+ 
+ /**
+@@ -70,7 +71,7 @@ afterAll(() => vi.unstubAllGlobals())
+ describe('the dealer’s board', () => {
+   it('draws the five slots, with the cards out and the rest dashed', () => {
+     const markup = render(state)
+-    expect(markup.match(/<svg width="118"/g)).toHaveLength(4)
++    expect(markup.match(/<svg width="140"/g)).toHaveLength(4)
+     expect(markup.match(/border:1px dashed/g)).toHaveLength(1)
+   })
+ 
+@@ -83,6 +84,26 @@ describe('the dealer’s board', () => {
+   })
+ })
+ 
++/**
++ * The board has 844×390 of design px to itself, and the row of five shares it
++ * with the pot above and the move pill below. The cards fill the band between
++ * the two, so these are the bounds that band sets: a margin at each end of the
++ * box, and a card that ends before the pill starts.
++ */
++describe('the room the cards have', () => {
++  it('centres the five, a margin at each end', () => {
++    expect(BOARD_X * 2 + 5 * CARD_W + 4 * CARD_GAP).toBe(844)
++    expect(BOARD_X).toBeGreaterThan(0)
++  })
++
++  it('ends them clear of the move pill, and starts them under the pot', () => {
++    // The pill is 44 high and 6 off the box's bottom; the pot's number is drawn
++    // at the box's 56 and is 58 high.
++    expect(CARD_Y + CARD_W * CARD_RATIO).toBeLessThan(390 - 6 - 44)
++    expect(CARD_Y).toBeGreaterThanOrEqual(56 + 58)
++  })
++})
++
+ /**
+  * Upright, the board lies landscape in a box with the viewport's two sides
+  * swapped, and that box is pinned to the glass. The glass is the whole viewport
+diff --git a/src/screens/Dealer.tsx b/src/screens/Dealer.tsx
+index e161fa11..fc85406f 100644
+--- a/src/screens/Dealer.tsx
++++ b/src/screens/Dealer.tsx
+@@ -34,11 +34,19 @@ const DH = 390
+ const bx = (px: number) => `calc(100% / ${DW} * ${px})`
+ const by = (px: number) => `calc(100% / ${DH} * ${px})`
+ 
+-const CARD_W = 118
+-const CARD_GAP = 12
+-const CARD_Y = 160
++/**
++ * The board's five, and the band they lie in, in the design px of the 844×390
++ * box. A card is 1.44 times its width (`CARD_RATIO`), so it is the band that
++ * bounds the width: the row comes out under the pot and ends clear of the move
++ * pill (`bottom: 6`, 44 high), and a card wider than that band runs into the
++ * pill — the pill and the pot take the rest of the height between them.
++ * `BOARD_X` centres what the five slots and their four gaps leave of the width.
++ */
++export const CARD_W = 140
++export const CARD_GAP = 12
++export const CARD_Y = 128
+ /** The five slots centred in the box, wherever the box's edges are. */
+-const BOARD_X = DW / 2 - (5 * CARD_W + 4 * CARD_GAP) / 2
++export const BOARD_X = DW / 2 - (5 * CARD_W + 4 * CARD_GAP) / 2
+ 
+ /** The corner the way out sits in, per state. */
+ const CORNER: CSSProperties = { left: 'auto', right: 4, bottom: 0 }
+@@ -188,11 +196,14 @@ export function Dealer({
+             <Qr text={url} size={44} />
+           </div>
+ 
++          {/* The pot is at the top of the box rather than a third of the way
++              down it: the height it holds is the band the cards take (see
++              `CARD_Y`), and the room's code and the QR share that top line. */}
+           <div
+             style={{
+               position: 'absolute',
+               left: '50%',
+-              top: by(64),
++              top: by(40),
+               transform: 'translateX(-50%)',
+               fontSize: 10,
+               fontWeight: 600,
+@@ -208,7 +219,7 @@ export function Dealer({
+             style={{
+               position: 'absolute',
+               left: '50%',
+-              top: by(92),
++              top: by(56),
+               transform: 'translateX(-50%)',
+               fontSize: 58,
+               lineHeight: 1,
+diff --git a/src/screens/Home.tsx b/src/screens/Home.tsx
+index e1beaf77..82adaa86 100644
+--- a/src/screens/Home.tsx
++++ b/src/screens/Home.tsx
+@@ -9,6 +9,18 @@ import { TableCard } from '../ui/TableCard'
+ const HERO = 184
+ const CARD = 118
+ 
++/** The 44 a button keeps as its tap target, and the header row's own height. */
++const TAP = 44
++
++/**
++ * Where the header row sits: the mark's centre — design 01 draws it at 40, 27
++ * tall — less half the row. The lockup and the way in are the row's two
++ * children and are centred in it, so the mark, the word and the button share one
++ * centre by construction. A `top` of its own is what put the button 20 below the
++ * wordmark once; nothing in the numbers kept the two together.
++ */
++const HEADER_TOP = 40 + 27 / 2 - TAP / 2
++
+ /**
+  * 01 — the top without an account (palm-home). The header is the whole of the
+  * chrome: the mark, the word, and the one way in. Under it the two ways to a
+@@ -38,45 +50,49 @@ export function Home({
+   return (
+     <div className="screen">
+       {/* The top of the stack. The column is a full-screen scroll area, and the
+-          login button reaches below the line it is clipped at. */}
++          header stands over it rather than inside it, so the cards scroll under
++          it instead of carrying it away. */}
+       <div style={{ position: 'absolute', left: 0, right: 0, top: 0, zIndex: 1 }}>
+-        {/* The mark and the word are one row, and the word is centred in it.
+-            Placed at a top of its own, the wordmark had to be measured against
+-            the mark's box and drifted; a flex row gives both the same centre. */}
++        {/* The lockup and the way in are one row: the mark at its left, the
++            button at its right. */}
+         <div
+           style={{
+             position: 'absolute',
+             left: 24,
+-            top: 40,
+-            height: 27,
++            right: 24,
++            top: HEADER_TOP,
++            height: TAP,
+             display: 'flex',
+             alignItems: 'center',
+-            gap: 33,
++            justifyContent: 'space-between',
+           }}
+         >
+-          <CardMark size={27} />
+-          <div style={{ fontSize: 13, fontWeight: 700, lineHeight: 1, letterSpacing: '0.22em' }}>
+-            PALM POKER
++          {/* The mark and the word are one group, and the word is centred on the
++              mark. Placed at a top of its own, the wordmark had to be measured
++              against the mark's box and drifted; a flex row gives both the same
++              centre. */}
++          <div style={{ display: 'flex', alignItems: 'center', gap: 33 }}>
++            <CardMark size={27} />
++            <div style={{ fontSize: 13, fontWeight: 700, lineHeight: 1, letterSpacing: '0.22em' }}>
++              PALM POKER
++            </div>
+           </div>
++          <button
++            type="button"
++            onClick={onContinue}
++            disabled={busy}
++            style={{
++              minHeight: TAP,
++              padding: '0 0 0 12px',
++              display: 'flex',
++              alignItems: 'center',
++              fontSize: 15,
++              color: 'var(--muted)',
++            }}
++          >
++            {busy ? '接続しています…' : 'ログイン'}
++          </button>
+         </div>
+-        <button
+-          type="button"
+-          onClick={onContinue}
+-          disabled={busy}
+-          style={{
+-            position: 'absolute',
+-            right: 24,
+-            top: 52,
+-            minHeight: 44,
+-            padding: '0 0 0 12px',
+-            display: 'flex',
+-            alignItems: 'center',
+-            fontSize: 15,
+-            color: 'var(--muted)',
+-          }}
+-        >
+-          {busy ? '接続しています…' : 'ログイン'}
+-        </button>
+       </div>
+ 
+       <HomeColumn>
+diff --git a/src/screens/SeatSelect.test.ts b/src/screens/SeatSelect.test.ts
+index 581d66e0..ade4371b 100644
+--- a/src/screens/SeatSelect.test.ts
++++ b/src/screens/SeatSelect.test.ts
+@@ -29,11 +29,13 @@ const choosing: TableState = {
+   post: null,
+   actionResult: null,
+   handName: null,
++  wentToShowdown: false,
+   delta: 0,
+   away: false,
+   waitingForBigBlind: false,
+   canAway: true,
+   moveTo: null,
++  nextDeal: null,
+ }
+ 
+ const html = renderToStaticMarkup(
+diff --git a/src/screens/SeatWait.test.ts b/src/screens/SeatWait.test.ts
+index 0651045e..0af6b98e 100644
+--- a/src/screens/SeatWait.test.ts
++++ b/src/screens/SeatWait.test.ts
+@@ -8,7 +8,7 @@ import type { TableState } from '../game'
+  * 04 — the seat that is waiting for the first hand (designs/111, palm-wait, and
+  * designs/134 for the seat that changed): the ring is now the way to another
+  * seat, and a seat that came back waits for the big blind. A dealerless room
+- * (designs/142 §4) starts itself instead.
++ * (designs/142 §4) has no dealer to start it, so its first hand is a seat's.
+  */
+ const waiting: TableState = {
+   roomId: '7QF2',
+@@ -34,11 +34,13 @@ const waiting: TableState = {
+   post: null,
+   actionResult: null,
+   handName: null,
++  wentToShowdown: false,
+   delta: 0,
+   away: false,
+   waitingForBigBlind: false,
+   canAway: true,
+   moveTo: null,
++  nextDeal: null,
+ }
+ 
+ const html = (state: TableState) =>
+@@ -79,15 +81,22 @@ describe('waiting for the deal', () => {
+     expect(html(waiting)).not.toContain('BBが回ると配られます')
+   })
+ 
+-  it('says when the room starts itself, and it is not when every seat is filled', () => {
++  it('offers the first deal to a seat, rather than starting the room itself', () => {
+     // designs/142 §4: a dealerless room has nobody to wait on, so naming one
+-    // would be a promise the room does not keep. The promise it does keep is the
+-    // engine's own — two seats with someone in them — and this room has ten, so a
+-    // line that waited for all ten would never come true.
+-    const markup = html(waiting)
+-    expect(markup).toContain('2 人そろうと自動ではじまります')
+-    expect(markup).not.toContain('全員そろうと')
+-    expect(markup).not.toContain('ディーラーがはじめるのを待っています')
++    // would be a promise the room does not keep. It does not start itself
++    // either — the table's first hand is a seat's — so the offer is the same one
++    // the dealer's phone gets, on a room that has no dealer at all.
++    expect(html(waiting)).not.toContain('配る')
++    expect(html(waiting)).not.toContain('自動で')
++    expect(html(waiting)).toContain('2 人からはじめられます')
++    expect(html(waiting)).not.toContain('ディーラーがはじめるのを待っています')
++
++    // Two seats with someone in them is what makes it dealable — the engine's
++    // own count (`canDeal`), and not every one of the ten this room has.
++    const offered = html({ ...waiting, dealer: { canDeal: true, canReveal: false } })
++    expect(offered).toContain('あなたが配ります')
++    expect(offered).toContain('配る')
++    expect(offered).not.toContain('全員そろうと')
+   })
+ 
+   it('still waits for the person who holds the dealer', () => {
+diff --git a/src/screens/SeatWait.tsx b/src/screens/SeatWait.tsx
+index fa1fc8d2..16ffa1f7 100644
+--- a/src/screens/SeatWait.tsx
++++ b/src/screens/SeatWait.tsx
+@@ -14,8 +14,10 @@ import { MIN_PLAYERS, type TableState } from '../game'
+  * screen that says you are in the room is the same picture as the one that put
+  * you there.
+  *
+- * The dealer's own phone deals from here too: a waiting hand is on this screen,
+- * so this is where the deal button belongs for the one seat that may start it.
++ * The first hand is dealt from here too: a waiting table is on this screen, so
++ * this is where the deal button belongs — for the dealer's own seat, and for any
++ * seat of a room that has no dealer, which is the room with nobody else to start
++ * it.
+  */
+ export function SeatWait({
+   state,
+@@ -90,11 +92,12 @@ export function SeatWait({
+       >
+         {seated === null ? '' : `${seated + 1}番に着席しました`}
+       </div>
+-      {/* A room with no dealer has nobody to wait for, so the line names the
+-          room's own condition rather than a person who is not there (designs/142
+-          §4): it deals itself as soon as two seats hold someone with chips who has
+-          not stepped away — `canDeal` in game/engine.ts — and not when every one
+-          of the ten is filled. */}
++      {/* The line names this seat's own condition rather than a person who may not
++          be there (designs/142 §4). A room with no dealer has nobody to wait for:
++          its first hand is the table's to start, so the seat holding the deal is
++          told so, and every other seat is told how many make it dealable — two
++          seats with someone in them who has not stepped away, `canDeal` in
++          game/engine.ts, and not every one of the ten. */}
+       <div
+         style={{
+           position: 'absolute',
+@@ -110,12 +113,10 @@ export function SeatWait({
+           ? // The seat is back and the ring includes it, but nothing is dealt
+             // until the big blind reaches it.
+             'BBが回ると配られます'
+-          : !state.hasDealer
+-            ? `${MIN_PLAYERS} 人そろうと自動ではじまります`
+-            : state.dealer === null
+-            ? 'ディーラーがはじめるのを待っています'
+-            : move !== null
+-              ? 'あなたが配ります'
++          : move !== null
++            ? 'あなたが配ります'
++            : state.hasDealer && state.dealer === null
++              ? 'ディーラーがはじめるのを待っています'
+               : `${MIN_PLAYERS} 人からはじめられます`}
+       </div>
+       <div
+diff --git a/src/screens/Showdown.test.ts b/src/screens/Showdown.test.ts
+index bfdc0629..34c726aa 100644
+--- a/src/screens/Showdown.test.ts
++++ b/src/screens/Showdown.test.ts
+@@ -1,6 +1,6 @@
+ import { createElement } from 'react'
+ import { renderToStaticMarkup } from 'react-dom/server'
+-import { describe, expect, it } from 'vitest'
++import { afterEach, describe, expect, it, vi } from 'vitest'
+ import { Showdown } from './Showdown'
+ import type { TableState } from '../game'
+ 
+@@ -35,11 +35,13 @@ const ended: TableState = {
+   post: 'button',
+   actionResult: null,
+   handName: 'フラッシュ',
++  wentToShowdown: true,
+   delta: 375,
+   away: false,
+   waitingForBigBlind: false,
+   canAway: true,
+   moveTo: null,
++  nextDeal: null,
+ }
+ 
+ const render = (state: TableState) =>
+@@ -83,18 +85,27 @@ const read: TableState = {
+   ],
+ }
+ 
++/** The same board, and a hand a fold settled: no 役 was read on it. */
++const folded: TableState = { ...read, handName: null, wentToShowdown: false }
++
+ const LIFT = 'translateY(-8px)'
+ 
+ /** How many board cards the screen draws standing out of the row. */
+ const lifted = (markup: string) => markup.split(LIFT).length - 1
+ 
++/**
++ * How many of the seat's own cards the screen turns up: the pair is drawn at the
++ * showdown's 148, where the board's are the band's own width.
++ */
++const turnedUp = (markup: string) => markup.split('<svg width="148"').length - 1
++
+ describe('the showdown board', () => {
+   it('stands out the board cards the hand was made of', () => {
+     expect(lifted(render(read))).toBe(3)
+   })
+ 
+   it('points at nothing when the pot was won without a hand being read', () => {
+-    expect(lifted(render({ ...read, handName: null }))).toBe(0)
++    expect(lifted(render(folded))).toBe(0)
+   })
+ 
+   it('draws the row in the room between its margins, as the table’s band does', () => {
+@@ -116,3 +127,99 @@ describe('the showdown board', () => {
+     expect(markup).not.toContain('left:calc(100% / 390 * 304)')
+   })
+ })
++
++describe('the cards the result turns up', () => {
++  it('turns the seat’s two cards up when the hands were compared', () => {
++    expect(turnedUp(render(read))).toBe(2)
++  })
++
++  it('leaves them down when a fold settled the hand', () => {
++    // What a fold settles is the cards the seats were holding, not the ones the
++    // table showed: the board is the hand's either way, and stays.
++    const markup = render(folded)
++    expect(turnedUp(markup)).toBe(0)
++    expect(markup.match(/<svg width="62"/g)).toHaveLength(5)
++  })
++})
++
++/**
++ * The same hand in a room that deals itself, waiting on nothing: a fold settled
++ * it, so the room's own alarm deals the next one five seconds after the change.
++ */
++const counting: TableState = {
++  ...ended,
++  handName: null,
++  wentToShowdown: false,
++  hasDealer: false,
++  nextDeal: { since: 1_000, at: 6_000 },
++}
++
++afterEach(() => {
++  vi.useRealTimers()
++})
++
++/** The bar's fill, as the width the screen draws it at. */
++function fill(markup: string): string | null {
++  return markup.match(/background:var\(--fg-64\);width:([0-9.]+%)/)?.[1] ?? null
++}
++
++describe('the wait to the next hand the room deals', () => {
++  it('reaches its end when the room deals, not on a length of its own', () => {
++    // The room sent the two ends of its own wait. Half of it has run at the
++    // midpoint, and the bar is full at the moment the alarm deals: a bar with a
++    // length of its own is still half full when the room deals.
++    vi.useFakeTimers()
++    for (const [now, drawn] of [
++      [1_000, '0%'],
++      [3_500, '50%'],
++      [6_000, '100%'],
++    ] as const) {
++      vi.setSystemTime(now)
++      expect(fill(render(counting))).toBe(drawn)
++    }
++  })
++
++  it('draws nothing when the next hand waits on a person', () => {
++    // A hand the showdown decided is not the room's to deal: there is no alarm to
++    // count down to, and a bar filling to nothing is a promise nobody keeps.
++    expect(fill(render(ended))).toBeNull()
++  })
++
++  it('gives the band to the button when this seat may deal first', () => {
++    // A room with a dealer, on a hand a fold settled: the room deals that one
++    // itself in five seconds, and the dealer's own phone may start it before
++    // then. The bar is drawn in the button's band, so the button is what the
++    // screen says — the bar would cross it and count down a second answer.
++    const markup = render({
++      ...counting,
++      hasDealer: true,
++      dealer: { canDeal: true, canReveal: false },
++    })
++    expect(markup).toContain('次のハンドを配る')
++    expect(markup).toContain('あなたが次のハンドを配ります')
++    expect(fill(markup)).toBeNull()
++  })
++
++  it('draws the bar for a seat with no button to press', () => {
++    const markup = render({ ...counting, hasDealer: true, dealer: null })
++    expect(markup).toContain('まもなく次の手')
++    expect(fill(markup)).toBe('100%')
++    expect(markup).not.toContain('次のハンドを配る')
++  })
++})
++
++describe('the hand a showdown leaves standing', () => {
++  it('offers the next hand to the seat that won it', () => {
++    // The room hands the winning seat the deal the same way it hands it to the
++    // dealer, so this is the field the screens already read.
++    const markup = render({ ...ended, hasDealer: false, dealer: { canDeal: true, canReveal: false } })
++    expect(markup).toContain('あなたが次のハンドを配ります')
++    expect(markup).toContain('次のハンドを配る')
++  })
++
++  it('offers it to nobody else at the table', () => {
++    const markup = render({ ...ended, hasDealer: false })
++    expect(markup).toContain('勝った人が次のハンドを配ります')
++    expect(markup).not.toContain('次のハンドを配る')
++  })
++})
+diff --git a/src/screens/Showdown.tsx b/src/screens/Showdown.tsx
+index 69974c5c..2fb5260f 100644
+--- a/src/screens/Showdown.tsx
++++ b/src/screens/Showdown.tsx
+@@ -6,8 +6,9 @@ import { LeaveConfirm } from '../ui/LeaveConfirm'
+ import { LiveEdge } from '../ui/LiveEdge'
+ import { Pill } from '../ui/Pill'
+ import { x, y } from '../ui/design'
+-import { dealerMove, type DealerAction } from '../dealerMove'
+-import { formatAmount, formatSigned, MIN_PLAYERS, type TableState } from '../game'
++import { countdownFraction } from '../countdown'
++import { dealerMove, type DealerAction, type DealerMove } from '../dealerMove'
++import { formatAmount, formatSigned, MIN_PLAYERS, type NextDeal, type TableState } from '../game'
+ 
+ /**
+  * The board band (designs/142): five slots eight apart from the 24 margin — the
+@@ -27,6 +28,50 @@ const BOARD = { left: 24, width: 62, gap: 8, top: 306 }
+  */
+ const STACK_TOP = 280
+ 
++/**
++ * The room's own wait to the next hand, drawn between the two ends it sent: the
++ * bar reaches its end when the room's alarm deals, so the next hand cannot
++ * arrive with the bar still half full. A length of its own drifts from the room
++ * the moment either side of it changes.
++ */
++function NextHandBar({ since, at }: NextDeal) {
++  const now = Date.now()
++  return (
++    <div
++      style={{
++        position: 'absolute',
++        left: 24,
++        right: 24,
++        top: y(700),
++        height: 2,
++        borderRadius: 1,
++        background: 'var(--bg-700)',
++        overflow: 'hidden',
++      }}
++    >
++      <motion.div
++        initial={{ width: `${countdownFraction(since, at, now) * 100}%` }}
++        animate={{ width: '100%' }}
++        transition={{ duration: Math.max(at - now, 0) / 1000, ease: 'linear' }}
++        style={{ height: 2, background: 'var(--fg-64)' }}
++      />
++    </div>
++  )
++}
++
++/**
++ * What this seat is waiting for, under the hand. A room that deals the next hand
++ * itself says so; one that waits for a person names the person — this seat, or
++ * the one that won the hand the showdown read.
++ */
++function waitLine(state: TableState, move: DealerMove | null): string {
++  if (move !== null) return 'あなたが次のハンドを配ります'
++  if (state.nextDeal !== null) return 'まもなく次の手'
++  // The room's own dealer with nothing to deal: not enough players at the table.
++  if (state.dealer !== null) return `${MIN_PLAYERS} 人からはじめられます`
++  return '勝った人が次のハンドを配ります'
++}
++
+ /**
+  * The result is drawn as big as its sign allows: four digits and a sign still
+  * have to fit between the margins, and a number that runs off the screen is a
+@@ -40,16 +85,17 @@ function resultSize(delta: number): number {
+  * 09 — the showdown (designs/111, palm-showdown), read in the same three
+  * depths as the table: the far side at the top is the stack this hand left you,
+  * the middle is what the hand was and what it paid, and the near side is your
+- * two cards, turned up. Nobody else's cards: whoever won is visible across the
+- * table.
++ * two cards, turned up — but only for the hand that was read at the showdown,
++ * because a hand a fold settled never turned one up. Nobody else's cards:
++ * whoever won is visible across the table.
+  *
+  * The way out of the room is here rather than only on the way in: a hand ends
+  * and another one comes, so a player who is done has to be able to say so from
+  * the screen that says the hand is over.
+  *
+- * The dealer's own phone deals the next hand from here, and after a hand the
+- * two seats compared it is the only place that can: the room deals every other
+- * one itself.
++ * The dealer's own phone deals the next hand from here, and so does the seat
++ * that won the hand: it is the one the table waits on, so the room leaves a
++ * showdown standing rather than dealing over the result. See `waitLine`.
+  */
+ export function Showdown({
+   state,
+@@ -70,6 +116,9 @@ export function Showdown({
+   armed?: boolean
+ }) {
+   const delta = state.delta
++  // Who starts the next hand. The room waits for a person after a showdown, and
++  // in a room with no dealer that person is the seat that won it — the room sends
++  // it the deal the same way it sends the dealer's.
+   const move = dealerMove(state.dealer, state.phase)
+   // The board cards this hand was made of. The room names a hand only at the
+   // showdown it read, so a pot won by folds — a board and no 役 — has nothing on
+@@ -200,7 +249,10 @@ export function Showdown({
+           justifyContent: 'center',
+         }}
+       >
+-        <CardRow cards={state.holeCards} width={148} />
++        {/* A hand is turned up here only when it reached the showdown. A pot
++            won by folds was settled with nothing shown, and the screen that says
++            the hand is over does not show it after the fact. */}
++        {state.wentToShowdown && <CardRow cards={state.holeCards} width={148} />}
+       </div>
+ 
+       <div
+@@ -215,42 +267,27 @@ export function Showdown({
+           color: 'var(--fg-50)',
+         }}
+       >
+-        {state.dealer === null
+-          ? state.hasDealer
+-            ? 'ディーラーが次のハンドを配ります'
+-            : 'まもなく次の手'
+-          : move !== null
+-            ? 'あなたが次のハンドを配ります'
+-            : `${MIN_PLAYERS} 人からはじめられます`}
++        {waitLine(state, move)}
+       </div>
+       {move !== null && (
+         <Pill primary onPress={() => onDealerMove(move.move)} style={{ top: y(678) }}>
+           {move.label}
+         </Pill>
+       )}
+-      {/* The bar belongs to the countdown a dealerless room runs: a room with a
+-          dealer deals when that person says so, and a bar filling to nothing
+-          would be a promise the room does not keep. */}
+-      {!state.hasDealer && (
+-        <div
+-          style={{
+-            position: 'absolute',
+-            left: 24,
+-            right: 24,
+-            top: y(700),
+-            height: 2,
+-            borderRadius: 1,
+-            background: 'var(--bg-700)',
+-            overflow: 'hidden',
+-          }}
+-        >
+-          <motion.div
+-            initial={{ width: '0%' }}
+-            animate={{ width: '100%' }}
+-            transition={{ duration: 8, ease: 'linear' }}
+-            style={{ height: 2, background: 'var(--fg-64)' }}
+-          />
+-        </div>
++      {/* The bar belongs to the countdown the room runs itself, and it is drawn
++          in the band the deal button takes — so a seat that may deal now is
++          offered the button and no bar. The button starts the hand before the
++          room's own timer would; two answers to the same question on one screen
++          is the one thing this must not do. The wait itself can move — a seat
++          stepping away changes what the room measures from — and the key makes
++          that a new countdown rather than an old one still running to an end the
++          room no longer deals at. */}
++      {state.nextDeal !== null && move === null && (
++        <NextHandBar
++          key={`${state.nextDeal.since}:${state.nextDeal.at}`}
++          since={state.nextDeal.since}
++          at={state.nextDeal.at}
++        />
+       )}
+ 
+       <LeaveConfirm onLeave={onLeave} warnLostSeat={warnLostSeat} armed={armed} label="退室する" />
+diff --git a/src/screens/Table.test.ts b/src/screens/Table.test.ts
+index 4dd34c38..b375c1f1 100644
+--- a/src/screens/Table.test.ts
++++ b/src/screens/Table.test.ts
+@@ -36,11 +36,13 @@ const dealt: TableState = {
+   post: 'big',
+   actionResult: null,
+   handName: null,
++  wentToShowdown: false,
+   delta: 0,
+   away: false,
+   waitingForBigBlind: false,
+   canAway: true,
+   moveTo: null,
++  nextDeal: null,
+ }
+ 
+ const html = (state: TableState, props: Record<string, unknown> = {}) =>
+diff --git a/src/screens/Table.tsx b/src/screens/Table.tsx
+index a222dbbd..635b6551 100644
+--- a/src/screens/Table.tsx
++++ b/src/screens/Table.tsx
+@@ -378,7 +378,9 @@ export function Table({
+       {raising && (
+         <RaiseSheet
+           track={{
+-            unit: state.currentBet > 0 ? state.currentBet : state.bigBlind,
++            // The pot after calling: the middle plus the chips it takes to
++            // call, which is what a fraction of the pot is measured against.
++            pot: state.pot + state.callAmount,
+             min: state.minBet,
+             max: state.stack + state.bet,
+           }}
+diff --git a/src/screens/header.test.ts b/src/screens/header.test.ts
+index dbb0dc27..1d9dac5f 100644
+--- a/src/screens/header.test.ts
++++ b/src/screens/header.test.ts
+@@ -33,41 +33,47 @@ function styleOf(tag: string): Record<string, string> {
+   )
+ }
+ 
++/**
++ * How many divs are open at `index`. Two elements at the same depth with nothing
++ * between them are children of the same row.
++ */
++function divsOpenAt(markup: string, index: number): number {
++  const head = markup.slice(0, index)
++  return (head.match(/<div\b/g)?.length ?? 0) - (head.match(/<\/div>/g)?.length ?? 0)
++}
++
+ const MARK = renderToStaticMarkup(createElement(CardMark, { size: 27 }))
+ 
++const home = renderToStaticMarkup(
++  createElement(Home, { busy: false, error: null, onContinue: noop, onJoin: noop }),
++)
++const me = renderToStaticMarkup(
++  createElement(Me, { stats: null, onCreate: noop, onJoin: noop, onStats: noop }),
++)
++
++/** The row the mark is drawn in, and the div above it. */
++function lockupOf(markup: string) {
++  const mark = markup.indexOf(MARK)
++  const row = markup.lastIndexOf('<div', mark)
++  return { mark, row, parent: markup.lastIndexOf('<div', row - 1), style: styleOf(tagAt(markup, row)) }
++}
++
+ /**
+- * Both home screens draw the same header: the mark, the wordmark, and — on 01 —
+- * the way in. The wordmark used to be placed at a `top` of its own, measured
+- * against the mark's box, so the two centres could drift apart without anything
+- * failing. It is now a child of the row the mark fills, and the two centres are
+- * one number by construction; the browser is where that shows (designs/111 was
+- * checked against a 390x844 render), and what is pinned here is what the browser
+- * is given.
++ * Both home screens draw the same lockup: the mark, and the wordmark centred on
++ * it. The wordmark used to be placed at a `top` of its own, measured against the
++ * mark's box, so the two centres could drift apart without anything failing. It
++ * is a child of the row the mark fills now, and the two centres are one number
++ * by construction; the browser is where that shows (checked against a 390x844
++ * render), and what is pinned here is what the browser is given.
+  */
+ describe.each([
+-  ['01', renderToStaticMarkup(createElement(Home, {
+-    busy: false,
+-    error: null,
+-    onContinue: noop,
+-    onJoin: noop,
+-  }))],
+-  ['01m', renderToStaticMarkup(createElement(Me, {
+-    stats: null,
+-    onCreate: noop,
+-    onJoin: noop,
+-    onStats: noop,
+-  }))],
+-])('the header of %s', (_screen, markup) => {
+-  const mark = markup.indexOf(MARK)
+-
+-  it('puts the mark and the wordmark in one row, 27 tall like the mark', () => {
+-    expect(mark).toBeGreaterThan(-1)
+-    const row = styleOf(tagAt(markup, markup.lastIndexOf('<div', mark)))
+-    expect(row).toMatchObject({
+-      position: 'absolute',
+-      left: '24px',
+-      top: '40px',
+-      height: '27px',
++  ['01', home],
++  ['01m', me],
++])('the lockup of %s', (_screen, markup) => {
++  it('is the mark and the wordmark in one centred row, the design’s 33 apart', () => {
++    const lockup = lockupOf(markup)
++    expect(lockup.mark).toBeGreaterThan(-1)
++    expect(lockup.style).toMatchObject({
+       display: 'flex',
+       'align-items': 'center',
+       // 24 + 27 + 33 = 84, the x design 01 draws the wordmark at.
+@@ -76,8 +82,66 @@ describe.each([
+   })
+ 
+   it('gives the wordmark no height of its own', () => {
++    const { mark } = lockupOf(markup)
+     expect(markup.slice(mark + MARK.length)).toMatch(
+       /^<div style="font-size:13px;font-weight:700;line-height:1;letter-spacing:0\.22em">PALM POKER<\/div><\/div>/,
+     )
+   })
+ })
++
++/**
++ * 01 is the one header with a way in. The button used to sit at a `top` of its
++ * own — 52, which put its centre 20 below the wordmark's — and nothing made the
++ * two agree. It is now the lockup's sibling in one row that centres its
++ * children, so the centres are one number by construction, and the row is as
++ * tall as the button's tap target rather than the lockup's 27.
++ */
++describe('the header row of 01', () => {
++  const lockup = lockupOf(home)
++  const row = styleOf(tagAt(home, lockup.parent))
++  const buttonAt = home.indexOf('<button')
++
++  it('places the lockup and the way in in one row, 44 tall, between 24 and 24', () => {
++    expect(row).toMatchObject({
++      position: 'absolute',
++      left: '24px',
++      right: '24px',
++      height: '44px',
++      display: 'flex',
++      'align-items': 'center',
++      'justify-content': 'space-between',
++    })
++  })
++
++  it('keeps the lockup on the band design 01 draws it at, 40 to 67', () => {
++    // The mark is 27 tall and centred in the row, so where the row sits decides
++    // the band its top is on.
++    expect(parseFloat(row.top) + (parseFloat(row.height) - 27) / 2).toBe(40)
++  })
++
++  it('makes the button the row’s other child, as tall as the row', () => {
++    expect(styleOf(tagAt(home, buttonAt))).toMatchObject({
++      'min-height': '44px',
++      display: 'flex',
++      'align-items': 'center',
++    })
++    // The lockup opens and closes one div, so its sibling is at the lockup's own
++    // depth — the same parent, and so the same centre.
++    expect(divsOpenAt(home, buttonAt)).toBe(divsOpenAt(home, lockup.row))
++  })
++})
++
++/**
++ * 01m has no way in, so its header is the lockup where design 01 draws it. The
++ * row 01 groups it in is 01's alone, and must not have moved this screen.
++ */
++describe('the header of 01m', () => {
++  it('draws the lockup at the design’s 40, 27 tall', () => {
++    expect(lockupOf(me).style).toMatchObject({
++      position: 'absolute',
++      left: '24px',
++      top: '40px',
++      height: '27px',
++    })
++  })
++})
+diff --git a/src/table/RaiseSheet.test.ts b/src/table/RaiseSheet.test.ts
+new file mode 100644
+index 00000000..37585916
+--- /dev/null
++++ b/src/table/RaiseSheet.test.ts
+@@ -0,0 +1,42 @@
++import { createElement } from 'react'
++import { renderToStaticMarkup } from 'react-dom/server'
++import { describe, expect, it } from 'vitest'
++import { RaiseSheet } from './RaiseSheet'
++
++/**
++ * The sizes the sheet offers, as a player reads them: fractions of the pot, and
++ * the amount it opens on (issue 199).
++ */
++const sheet = (track = { pot: 600, min: 100, max: 2000 }) =>
++  renderToStaticMarkup(
++    createElement(RaiseSheet, { track, onConfirm: () => undefined, onClose: () => undefined }),
++  )
++
++describe('the raise sheet', () => {
++  it('labels the track in fractions of the pot, with an all-in at the right', () => {
++    const markup = sheet()
++    for (const label of ['1/3', '1/2', '1', '1.5', '2']) {
++      expect(markup).toContain(`>${label}<`)
++    }
++    expect(markup).toContain('オールイン')
++  })
++
++  it('opens on half the pot', () => {
++    // 300 of a 600 pot: the amount is on the sheet, and the readout says where
++    // it sits against the pot.
++    const markup = sheet()
++    expect(markup).toContain('>300<')
++    expect(markup).toContain('基準 300・ポット比 0.5')
++  })
++
++  it('keeps all five marks where the table cannot pay the small ones', () => {
++    // A raised preflop: half of 875 is under the smallest raise, so the sheet
++    // opens on the smallest raise — and every size still has its mark.
++    const markup = sheet({ pot: 875, min: 500, max: 1375 })
++    for (const label of ['1/3', '1/2', '1', '1.5', '2']) {
++      expect(markup).toContain(`>${label}<`)
++    }
++    expect(markup).toContain('>500<')
++    expect(markup).toContain('基準 500・ポット比 0.6')
++  })
++})
+diff --git a/src/table/RaiseSheet.tsx b/src/table/RaiseSheet.tsx
+index 20c26068..c910b133 100644
+--- a/src/table/RaiseSheet.tsx
++++ b/src/table/RaiseSheet.tsx
+@@ -4,12 +4,11 @@ import { formatAmount, formatMultiple } from '../game'
+ import { y } from '../ui/design'
+ import { usePrefersReducedMotion } from '../ui/usePrefersReducedMotion'
+ import {
++  POT_STEPS,
+   raiseAmount,
+   raisePosition,
+   raiseReference,
+-  RAISE_STEPS,
+   stepPosition,
+-  tickAt,
+   type RaiseTrack,
+ } from './raise'
+ 
+@@ -27,9 +26,9 @@ const SHEET = 400
+  * the button. It covers the table while it is up, because the amount is the only
+  * thing being decided and the felt behind it is dimmed like a thing put down.
+  *
+- * The track counts in multiples of the price to call: 2× is the smallest legal
+- * raise, 3× is the reference the thumb starts on, 5× sits six tenths along, and
+- * the right end is the whole stack.
++ * The track counts in fractions of the pot: a third of it at the left, half of
++ * it — the reference — where the thumb starts, twice the pot at seven tenths,
++ * and the whole stack at the right end.
+  */
+ export function RaiseSheet({
+   track,
+@@ -137,9 +136,9 @@ export function RaiseSheet({
+           color: 'var(--muted)',
+         }}
+       >
+-        {`基準 ${formatAmount(reference)}・${
+-          track.unit > 0 ? formatMultiple(amount / track.unit) : '0'
+-        }倍`}
++        {`基準 ${formatAmount(reference)}・ポット比 ${
++          track.pot > 0 ? formatMultiple(amount / track.pot) : '0'
++        }`}
+       </div>
+ 
+       {/* The track. The finger owns the whole row, not the 1px line: the line is
+@@ -172,23 +171,20 @@ export function RaiseSheet({
+             background: 'rgba(246, 244, 238, 0.18)',
+           }}
+         />
+-        {Array.from({ length: 11 }, (_, index) => index / 10).map((at) => {
+-          const labelled = at === 1 || RAISE_STEPS.some((step) => tickAt(stepPosition(step)) === at)
+-          return (
+-            <div
+-              key={at}
+-              style={{
+-                position: 'absolute',
+-                left: `${at * 100}%`,
+-                top: '50%',
+-                width: 1,
+-                height: labelled ? 12 : 6,
+-                marginTop: labelled ? -6 : -3,
+-                background: 'rgba(246, 244, 238, 0.18)',
+-              }}
+-            />
+-          )
+-        })}
++        {POT_STEPS.map(({ fraction }) => (
++          <div
++            key={fraction}
++            style={{
++              position: 'absolute',
++              left: `${stepPosition(fraction) * 100}%`,
++              top: '50%',
++              width: 1,
++              height: 12,
++              marginTop: -6,
++              background: 'rgba(246, 244, 238, 0.18)',
++            }}
++          />
++        ))}
+         <div
+           style={{
+             position: 'absolute',
+@@ -204,12 +200,12 @@ export function RaiseSheet({
+         />
+       </div>
+ 
+-      {RAISE_STEPS.map((step) => (
++      {POT_STEPS.map(({ fraction, label }) => (
+         <span
+-          key={step}
++          key={label}
+           style={{
+             position: 'absolute',
+-            left: `calc(24px + (100% - 48px) * ${stepPosition(step)})`,
++            left: `calc(24px + (100% - 48px) * ${stepPosition(fraction)})`,
+             top: 264,
+             transform: 'translateX(-50%)',
+             fontSize: 11,
+@@ -217,7 +213,7 @@ export function RaiseSheet({
+             fontVariantNumeric: 'tabular-nums',
+           }}
+         >
+-          {step}
++          {label}
+         </span>
+       ))}
+       <span style={{ position: 'absolute', right: 24, top: 264, fontSize: 11, color: 'var(--muted)' }}>
+diff --git a/src/table/raise.test.ts b/src/table/raise.test.ts
+index a1d9a945..2bc6a3d5 100644
+--- a/src/table/raise.test.ts
++++ b/src/table/raise.test.ts
+@@ -1,68 +1,117 @@
+ import { describe, expect, it } from 'vitest'
+-import { raiseAmount, raisePosition, raiseReference, stepPosition, tickAt } from './raise'
++import { POT_STEPS, raiseAmount, raisePosition, raiseReference, stepPosition } from './raise'
+ 
+ /**
+- * The sheet's own numbers: a bet of 5 to raise, a stack of 1,250 already out 5,
+- * so the smallest legal raise is 10 and the whole stack is 1,255.
++ * The sheet's own numbers: a pot of 600 the fractions are read against, the
++ * smallest legal raise 100, and a stack of 2,000 to climb to.
+  */
+-const track = { unit: 5, min: 10, max: 1255 }
++const track = { pot: 600, min: 100, max: 2000 }
+ 
+ describe('the raise track', () => {
+-  it('puts the multiples where the design draws them', () => {
+-    // 2× at the left end, 3× a fifth along, 5× at six tenths, the stack at the end.
+-    expect(stepPosition(2)).toBe(0)
+-    expect(stepPosition(3)).toBeCloseTo(0.2)
+-    expect(stepPosition(4)).toBeCloseTo(0.4)
+-    expect(stepPosition(5)).toBeCloseTo(0.6)
++  it('reads a third of the pot, half of it, the pot, one and a half, two', () => {
++    expect(POT_STEPS.map((step) => step.fraction)).toEqual([1 / 3, 1 / 2, 1, 1.5, 2])
++    expect(POT_STEPS.map((step) => step.label)).toEqual(['1/3', '1/2', '1', '1.5', '2'])
+   })
+ 
+-  it('asks for that multiple at each of those positions', () => {
+-    expect(raiseAmount(0, track)).toBe(10)
+-    expect(raiseAmount(stepPosition(3), track)).toBe(15)
+-    expect(raiseAmount(stepPosition(4), track)).toBe(20)
+-    expect(raiseAmount(stepPosition(5), track)).toBe(25)
++  it('puts those fractions where the design draws them', () => {
++    // 2 pots at seven tenths, and the five stand along the first 70% by value.
++    expect(stepPosition(2)).toBeCloseTo(0.7)
++    expect(stepPosition(1)).toBeCloseTo(0.35)
++    expect(stepPosition(1 / 2)).toBeCloseTo(0.175)
++    expect(stepPosition(1 / 3)).toBeCloseTo(0.7 / 6)
+   })
+ 
+-  it('is the whole stack at the right end', () => {
+-    expect(raiseAmount(1, track)).toBe(track.max)
++  it('asks for that fraction of the pot at each of those positions', () => {
++    expect(raiseAmount(stepPosition(1 / 3), track)).toBe(200)
++    expect(raiseAmount(stepPosition(1 / 2), track)).toBe(300)
++    expect(raiseAmount(stepPosition(1), track)).toBe(600)
++    expect(raiseAmount(stepPosition(1.5), track)).toBe(900)
++    expect(raiseAmount(stepPosition(2), track)).toBe(1200)
++  })
++
++  it('asks for the fraction it names, or for the end it cannot reach', () => {
++    // A size the table cannot pay is never turned into some other size: it asks
++    // for the smallest raise or for the stack. A short stack, a raised preflop
++    // and a pot over the stack are the three ways that happens.
++    const tracks = [
++      track,
++      { pot: 600, min: 100, max: 900 },
++      { pot: 875, min: 500, max: 1375 },
++      { pot: 25, min: 20, max: 2000 },
++    ]
++    for (const one of tracks) {
++      for (const { fraction } of POT_STEPS) {
++        const amount = raiseAmount(stepPosition(fraction), one)
++        // A mark asks for its own fraction of the pot — to the chip, since a
++        // position is a float and half of an odd pot is not a whole one — or
++        // for the end it falls outside of.
++        if (amount === one.min || amount === one.max) continue
++        expect(Math.abs(amount - Math.round(fraction * one.pot))).toBeLessThanOrEqual(1)
++      }
++    }
++  })
++
++  it('starts on half the pot', () => {
++    expect(raiseReference(track)).toBe(300)
++    expect(raisePosition(raiseReference(track), track)).toBeCloseTo(stepPosition(1 / 2))
+   })
+ 
+-  it('starts on three times the bet', () => {
+-    expect(raiseReference(track)).toBe(15)
+-    expect(raisePosition(raiseReference(track), track)).toBeCloseTo(0.2)
++  it('climbs from twice the pot to the stack, so a bigger size is still reachable', () => {
++    // The far end is not 2 pots: it is the whole stack, and everything between
++    // is a fraction of the way from one to the other.
++    expect(raiseAmount(0.85, track)).toBe(1600)
++    expect(raiseAmount(stepPosition(2) + 0.1, track)).toBeGreaterThan(2 * track.pot)
++    const amounts = Array.from({ length: 21 }, (_, index) => raiseAmount(index / 20, track))
++    expect(amounts).toEqual([...amounts].sort((a, b) => a - b))
++  })
++
++  it('draws the two ends where the smallest raise and the all-in are', () => {
++    // The left end is the smallest legal raise and the right end is the stack,
++    // so the thumb is on the end when the amount is, whichever way it moved.
++    expect(raiseAmount(0, track)).toBe(track.min)
++    expect(raisePosition(track.min, track)).toBe(0)
++    expect(raiseAmount(1, track)).toBe(track.max)
++    expect(raisePosition(track.max, track)).toBe(1)
++    expect(raisePosition(raiseAmount(0, track), track)).toBe(0)
++    expect(raisePosition(raiseAmount(1, track), track)).toBe(1)
+   })
+ 
+   it('draws the thumb where a stepper put the amount', () => {
+-    expect(raisePosition(10, track)).toBeCloseTo(0)
+-    expect(raisePosition(15, track)).toBeCloseTo(0.2)
+-    expect(raisePosition(25, track)).toBeCloseTo(0.6)
+-    expect(raisePosition(track.max, track)).toBeCloseTo(1)
++    expect(raisePosition(200, track)).toBeCloseTo(stepPosition(1 / 3))
++    expect(raisePosition(900, track)).toBeCloseTo(stepPosition(1.5))
++    expect(raisePosition(1200, track)).toBeCloseTo(stepPosition(2))
++    expect(raisePosition(raiseAmount(0.42, track), track)).toBeCloseTo(0.42)
+   })
+ 
+   it('never asks for less than the smallest legal raise, or more than the stack', () => {
+-    for (const at of [-1, 0, 0.1, 0.5, 0.75, 1, 2]) {
++    for (const at of [-1, 0, 0.05, 0.1, 0.5, 0.7, 0.75, 1, 2]) {
+       const amount = raiseAmount(at, track)
+       expect(amount).toBeGreaterThanOrEqual(track.min)
+       expect(amount).toBeLessThanOrEqual(track.max)
+     }
+   })
+ 
+-  it('spreads a short stack over the whole track instead of ending at 2×', () => {
+-    // Six chips is under five times the bet: every position is still reachable.
+-    const short = { unit: 5, min: 10, max: 16 }
+-    expect(raiseAmount(0, short)).toBe(10)
+-    expect(raiseAmount(1, short)).toBe(16)
+-    expect(raisePosition(16, short)).toBeCloseTo(1)
++  it('opens on the smallest raise where half the pot is under one', () => {
++    // Preflop, half of what a caller sees is short of a full raise: the marks
++    // stay where they are and ask for the smallest raise, and the thumb sits on
++    // the left end with them.
++    const preflop = { pot: 100, min: 100, max: 2000 }
++    expect(raiseAmount(stepPosition(1 / 3), preflop)).toBe(100)
++    expect(raiseAmount(stepPosition(1 / 2), preflop)).toBe(100)
++    expect(raiseAmount(stepPosition(1), preflop)).toBe(100)
++    expect(raiseAmount(stepPosition(1.5), preflop)).toBe(150)
++    expect(raiseReference(preflop)).toBe(100)
+   })
+-})
+ 
+-describe('the ruler the track draws', () => {
+-  it('puts 3× and 4× on the ticks under them, not a hair short', () => {
+-    // 3× is (1/3) of the way to 5×, and a third of 0.6 is 0.2 only by luck:
+-    // compared exactly, both would draw on the short tick they miss by an ulp.
+-    expect(stepPosition(3)).not.toBe(0.2)
+-    expect(tickAt(stepPosition(3))).toBe(0.2)
+-    expect(tickAt(stepPosition(4))).toBe(0.4)
+-    expect(tickAt(stepPosition(5))).toBe(0.6)
++  it('keeps every size honest on a stack too short for twice the pot', () => {
++    // 900 is a pot and a half: the sizes under it still ask for their fraction,
++    // and only the part the stack cannot reach lands on the all-in.
++    const short = { pot: 600, min: 100, max: 900 }
++    expect(raiseAmount(stepPosition(1 / 3), short)).toBe(200)
++    expect(raiseAmount(stepPosition(1 / 2), short)).toBe(300)
++    expect(raiseAmount(stepPosition(1), short)).toBe(600)
++    expect(raiseAmount(stepPosition(1.5), short)).toBe(900)
++    expect(raiseAmount(stepPosition(2), short)).toBe(900)
++    expect(raisePosition(900, short)).toBe(1)
+   })
+ })
+diff --git a/src/table/raise.ts b/src/table/raise.ts
+index 803cf44b..24aada70 100644
+--- a/src/table/raise.ts
++++ b/src/table/raise.ts
+@@ -1,85 +1,92 @@
+ /**
+- * Where a raise sits on its track (designs/111, palm-table-raise).
++ * Where a bet sits on its track (designs/111, palm-table-raise; issue 199).
+  *
+- * The track is read in multiples of the price to call: twice is the smallest
+- * legal raise, three times is the reference — where the thumb starts — and five
+- * times is six tenths of the way along. Everything past that is the shape of a
+- * stack that has fewer chips than that, up to the whole of it at the right end.
+- * A ladder in one unit would put all-in a few pixels from five times, and a
+- * ladder in chips would put the three useful sizes in the first half-inch.
++ * The track counts in fractions of the pot: a third of it, half of it, the pot
++ * itself, one and a half, twice. Twice the pot sits seven tenths along, and what
++ * is left of the track climbs from there to the whole stack, so a size above
++ * twice the pot is still reachable without a label of its own.
++ *
++ * The fractions are the axis and the chips are not: a fraction is a different
++ * amount on every street, and a track drawn in chips would put half the pot a
++ * few pixels from an all-in once the pot grew.
++ *
++ * A fraction is read against the pot a caller is looking at — the middle of the
++ * table plus the chips it costs to call (`RaiseTrack.pot`) — and picks a total
++ * for the round, which is what a `bet` carries on the wire. The two ends belong
++ * to the engine and are the two answers a fraction cannot give: the smallest
++ * legal raise at the left, the whole stack at the right. A fraction the table
++ * cannot pay asks for the end it falls outside of rather than for an amount the
++ * engine would refuse, and the thumb parks on that end with it. Nothing here
++ * judges legality; that stays the engine's alone.
+  */
+ 
+-/** The multiples the track labels, left to right. */
+-export const RAISE_STEPS = [2, 3, 4, 5] as const
++/** The sizes the track labels, left to right, and the fraction of the pot each asks for. */
++export const POT_STEPS = [
++  { fraction: 1 / 3, label: '1/3' },
++  { fraction: 1 / 2, label: '1/2' },
++  { fraction: 1, label: '1' },
++  { fraction: 1.5, label: '1.5' },
++  { fraction: 2, label: '2' },
++] as const
+ 
+-/** Where 5× sits: six tenths along, so the four multiples divide the first 60%. */
+-export const FIVE_POSITION = 0.6
++/**
++ * Where twice the pot sits: seven tenths along, not six. A third of the pot and
++ * half of it are a sixth apart, and those two labels need that much width to
++ * stand beside each other rather than on each other.
++ */
++export const TWO_POTS_POSITION = 0.7
+ 
+ const clamp = (value: number, low: number, high: number) =>
+   Math.min(high, Math.max(low, value))
+ 
+-/** What the track is drawn against: the unit it counts, and the chips at each end. */
++/** What the track is drawn against: the pot it counts, and the chips at either end. */
+ export interface RaiseTrack {
+-  /** What one multiple is worth: the bet to raise, or the big blind in an unbet pot. */
+-  unit: number
++  /** The pot the fractions are read against: the middle of the table plus the chips to call. */
++  pot: number
+   /** The smallest legal total for the round. */
+   min: number
+   /** The whole stack, once this round's chips are added to it. */
+   max: number
+ }
+ 
+-/** Where a multiple of the unit sits along the track, 0 to 1. */
+-export function stepPosition(step: number): number {
+-  return clamp(((step - 2) / 3) * FIVE_POSITION, 0, FIVE_POSITION)
++/** Where a fraction of the pot sits along the track, 0 to 1. */
++export function stepPosition(fraction: number): number {
++  return clamp((fraction / 2) * TWO_POTS_POSITION, 0, TWO_POTS_POSITION)
+ }
+ 
+-/**
+- * Where on the track's ruler a position is drawn: the ticks are at every tenth,
+- * and 3× and 4× land a floating-point hair under theirs ((1/3)×0.6 is not 0.2),
+- * so a position is put on its tick before anything is compared to it.
+- */
+-export function tickAt(position: number): number {
+-  return Math.round(position * 10) / 10
++/** The chips at either end of the track, and twice the pot, which divides it. */
++function ends(track: RaiseTrack) {
++  const max = Math.max(track.max, 1)
++  const min = clamp(track.min, Math.min(1, max), max)
++  return { low: Math.max(1, Math.min(min, max)), max, two: Math.max(track.pot, 0) * 2 }
+ }
+ 
+ /** The amount the track asks for at `position`, kept inside what the table pays. */
+ export function raiseAmount(position: number, track: RaiseTrack): number {
+-  const max = Math.max(track.max, 1)
+-  const min = clamp(track.min, Math.min(1, max), max)
+-  const low = Math.max(1, Math.min(min, max))
+-  const five = track.unit * 5
+-  if (track.unit <= 0 || five >= max) {
+-    // A stack too short for five times the bet: the whole track is the range
+-    // between the smallest raise and the stack itself.
+-    return clamp(Math.round(low + position * (max - low)), low, max)
++  const { low, max, two } = ends(track)
++  if (position <= TWO_POTS_POSITION) {
++    return clamp(Math.round((position / TWO_POTS_POSITION) * two), low, max)
+   }
+-  if (position <= FIVE_POSITION) {
+-    const amount = low + (position / FIVE_POSITION) * (five - low)
+-    return clamp(Math.round(amount), low, max)
+-  }
+-  const climbed = five + ((position - FIVE_POSITION) / (1 - FIVE_POSITION)) * (max - five)
++  const climbed = two + ((position - TWO_POTS_POSITION) / (1 - TWO_POTS_POSITION)) * (max - two)
+   return clamp(Math.round(climbed), low, max)
+ }
+ 
+ /**
+  * The reverse: where an amount sits along the track. The thumb is drawn from
+  * this, so an amount set by a stepper and one set by a finger land in the same
+- * place.
++ * place, and an amount at an end of what the table pays lands on that end, where
++ * the smallest raise and the all-in are drawn.
+  */
+ export function raisePosition(amount: number, track: RaiseTrack): number {
+-  const max = Math.max(track.max, 1)
+-  const min = clamp(track.min, Math.min(1, max), max)
+-  const five = track.unit * 5
+-  if (track.unit <= 0 || five >= max) {
+-    return clamp((amount - min) / Math.max(max - min, 1), 0, 1)
+-  }
+-  if (amount <= five) {
+-    return clamp(((amount - min) / Math.max(five - min, 1)) * FIVE_POSITION, 0, FIVE_POSITION)
+-  }
+-  return FIVE_POSITION + ((amount - five) / Math.max(max - five, 1)) * (1 - FIVE_POSITION)
++  const { low, max, two } = ends(track)
++  if (amount <= low) return 0
++  if (amount >= max) return 1
++  if (amount <= two) return (amount / two) * TWO_POTS_POSITION
++  return TWO_POTS_POSITION + ((amount - two) / (max - two)) * (1 - TWO_POTS_POSITION)
+ }
+ 
+-/** The reference: three times the bet, where the thumb starts. */
++/** The reference: half the pot, where the thumb starts, kept inside what the table pays. */
+ export function raiseReference(track: RaiseTrack): number {
+-  return clamp(Math.round(track.unit * 3), Math.min(track.min, track.max), track.max)
++  const { low, max } = ends(track)
++  return clamp(Math.round(track.pot / 2), low, max)
+ }
+diff --git a/test/room.test.ts b/test/room.test.ts
+index d994e1d4..fc5d977d 100644
+--- a/test/room.test.ts
++++ b/test/room.test.ts
+@@ -56,7 +56,7 @@ test('a seat holding chips belongs to the player in it, not to whoever asks next
+ })
+ 
+ test(
+-  'a hand is dealt by the room itself and plays through to the showdown',
++  'a seat starts a hand and it plays through to the showdown',
+   async () => {
+     const alice = await register('Alice')
+     const bob = await register('Bob')
+@@ -70,9 +70,11 @@ test(
+       table.push(client)
+     }
+ 
+-    // Nothing here asks for a deal: the room deals on its own alarm once it has
+-    // been quiet for a moment, and this waits for that.
+-    const dealt = await until(table[0], (m) => m.state?.phase === 'preflop')
++    // The room deals no first hand of its own: the table is waiting until one of
++    // its seats asks, and the hand that starts it is the answer to that.
++    const asked = table[0].log.length
++    table[0].send({ type: 'dealer', action: 'deal' })
++    const dealt = await until(table[0], (m) => m.state?.phase === 'preflop', asked)
+     expect(dealt.state?.isTurn).toBe(true)
+     // Heads-up the button is the small blind, so it owes the other 10 to call.
+     expect(dealt.state?.callAmount).toBe(10)
+@@ -127,7 +129,7 @@ test(
+     })
+ 
+     // Two phones and no board: the room is the table that runs itself, and every
+-    // seat is told so — no phone is offered the dealer's moves.
++    // seat can read that off its own snapshot — no phone is ever sent the board.
+     const table: Client[] = []
+     for (const [seat, player] of [await guest(), await guest()].entries()) {
+       const client = await open(player.token, code)
+@@ -140,13 +142,23 @@ test(
+       table.push(client)
+     }
+ 
+-    // Nobody presses deal: the room deals once the table has been quiet a moment.
+-    const dealt = await until(table[0], (m) => m.state?.phase === 'preflop')
++    // Seated, both phones are offered the one move a seat holds: the deal of the
++    // room's first hand. Nothing is dealt until one of them takes it.
++    for (const client of table) {
++      expect((await until(client, (m) => m.state?.dealer?.canDeal === true)).state?.dealer).toEqual({
++        canDeal: true,
++        canReveal: false,
++      })
++    }
++    const marks = table.map((client) => client.log.length)
++    table[0].send({ type: 'dealer', action: 'deal' })
++
++    const dealt = await until(table[0], (m) => m.state?.phase === 'preflop', marks[0])
+     expect(dealt.state?.isTurn).toBe(true)
+     // Heads-up the button is the small blind, so it owes the other 5 to call.
+     expect(dealt.state?.callAmount).toBe(5)
+-    for (const client of table) {
+-      const state = await until(client, (m) => m.state?.phase === 'preflop')
++    for (const [index, client] of table.entries()) {
++      const state = await until(client, (m) => m.state?.phase === 'preflop', marks[index])
+       expect(state.state?.holeCards).toHaveLength(2)
+     }
+ 
+@@ -173,9 +185,28 @@ test(
+     const settled = await until(table[0], (m) => m.state?.phase === 'showdown')
+     expect(settled.state?.community).toHaveLength(5)
+ 
+-    // This is the hand a dealer's table leaves standing until its button deals
+-    // it. Nobody presses anything here, and the next hand is dealt anyway.
++    // The hands were compared, so this is a hand no timer touches: the room
++    // leaves it standing and the next one is the winning seat's to start. There
++    // is nothing to count down to — the room's next wake is its idle TTL, not a
++    // deal — and one seat only holds the right.
++    expect(settled.state?.nextDeal).toBeNull()
++    expect((await armedAt(code)) - Date.now()).toBeGreaterThan(60_000)
++    const read = table.map(
++      (client) => client.log.filter((m) => m.state?.phase === 'showdown').at(-1)?.state,
++    )
++    const winner = read.findIndex((state) => state?.dealer?.canDeal === true)
++    expect(read.filter((state) => state?.dealer?.canDeal === true)).toHaveLength(1)
++    const other = 1 - winner
++    const refused = table[other].log.length
++    table[other].send({ type: 'dealer', action: 'deal' })
++    expect(await until(table[other], (m) => m.type === 'error', refused)).toEqual({
++      type: 'error',
++      code: 'not_dealer',
++    })
++
++    // The winning seat presses, and that press is what deals the next hand.
+     const settledMark = table[0].log.length
++    table[winner].send({ type: 'dealer', action: 'deal' })
+     const next = await until(
+       table[0],
+       (m) => m.state?.phase === 'preflop' && m.state.community.length === 0,
+@@ -191,6 +222,41 @@ test(
+   30000,
+ )
+ 
++test(
++  'the bar on the result screen ends when the room deals the next hand',
++  async () => {
++    const alice = await register('Alice')
++    const bob = await register('Bob')
++    const table: Client[] = []
++    for (const [seat, account] of [alice, bob].entries()) {
++      const client = await open(account.body.token, 'countdown')
++      await until(client, (m) => m.type === 'state')
++      client.send({ type: 'join', seat })
++      await until(client, (m) => m.state?.seat === seat)
++      table.push(client)
++    }
++
++    // The room deals no first hand itself: a seat starts it. This one is won on a
++    // fold, so the room deals the next hand on its own — and says when: the two
++    // ends of that wait ride on the state every phone is sent.
++    table[0].send({ type: 'dealer', action: 'deal' })
++    await until(table[0], (m) => m.state?.phase === 'preflop')
++    const folded = await act(table[0], { action: 'fold' })
++    const wait = folded.nextDeal as { since: number; at: number } | null
++    if (wait === null) throw new Error('the room sent no wait to the next hand')
++    expect(wait.at).toBeGreaterThan(wait.since)
++
++    // The end of the bar is the alarm the room deals on: the screen and the table
++    // read one clock, so the hand cannot arrive with the bar still half full.
++    expect(await armedAt('countdown')).toBe(wait.at)
++    const mark = table[0].log.length
++    const next = await until(table[0], (m) => m.state?.phase === 'preflop', mark)
++    expect(next.state?.holeCards).toHaveLength(2)
++    expect(Date.now()).toBeGreaterThanOrEqual(wait.at)
++  },
++  30000,
++)
++
+ test('a dealerless room has no board to ask for', async () => {
+   const host = await register('Host')
+   const alice = await register('Alice')
+@@ -215,12 +281,13 @@ test('a dealerless room has no board to ask for', async () => {
+     code: 'not_dealer',
+   })
+ 
+-  // And a seat at this table is never offered the dealer's moves.
++  // A seat of this room is offered the first deal and nothing else — and one
++  // player is not a hand, so what it is offered is the answer "not yet".
+   const player = await open(alice.body.token, code)
+   await until(player, (m) => m.type === 'state')
+   player.send({ type: 'join', seat: 0 })
+   expect((await until(player, (m) => m.state?.seat === 0)).state).toMatchObject({
+-    dealer: null,
++    dealer: { canDeal: false, canReveal: false },
+     hasDealer: false,
+   })
+ })
+@@ -247,6 +314,34 @@ test('a taken seat is refused, and the next one round the table is taken instead
+   expect((await until(second, (m) => m.state?.seat === 1)).state).toMatchObject({ seat: 1 })
+ })
+ 
++test('two phones pressing the same seat at once leave one player in it', async () => {
++  const alice = await register('Alice')
++  const bob = await register('Bob')
++
++  const first = await open(alice.body.token, 'concurrent')
++  const second = await open(bob.body.token, 'concurrent')
++  await until(first, (m) => m.type === 'state')
++  await until(second, (m) => m.type === 'state')
++
++  // Both requests go out before either is answered: the object reads one
++  // message at a time, so the second of them arrives at a seat already held.
++  first.send({ type: 'join', seat: 2 })
++  second.send({ type: 'join', seat: 2 })
++
++  const answers = await Promise.all([
++    until(first, (m) => m.type === 'error' || m.state?.seat === 2),
++    until(second, (m) => m.type === 'error' || m.state?.seat === 2),
++  ])
++  const sat = answers.filter((m) => m.type !== 'error')
++  const refused = answers.filter((m) => m.type === 'error')
++  expect(sat).toHaveLength(1)
++  expect(refused).toHaveLength(1)
++  expect(refused[0]).toEqual({ type: 'error', code: 'seat_taken' })
++  expect(first.log.some((m) => m.state?.seat === 2) || second.log.some((m) => m.state?.seat === 2)).toBe(
++    true,
++  )
++})
++
+ test('a full table refuses every seat it has', async () => {
+   const abc = [await register('Alice'), await register('Bob'), await register('Carol')]
+   // The room's owner takes no seat in this test, so the two seats belong to
+@@ -311,10 +406,13 @@ test(
+       table.push(client)
+     }
+ 
+-    // Nothing about a player comes from D1, so the room deals to two players who
+-    // never signed in exactly as it deals to two who did.
++    // The first hand is a seat's to start, and a guest's seat starts it as
++    // readily as an account's: nothing about a player comes from D1, so the room
++    // deals to two players who never signed in exactly as it deals to two who did.
++    const asked = table[0].log.length
++    table[0].send({ type: 'dealer', action: 'deal' })
+     const dealt = (m: Wire) => m.state?.phase === 'preflop'
+-    expect((await until(table[0], dealt)).state?.isTurn).toBe(true)
++    expect((await until(table[0], dealt, asked)).state?.isTurn).toBe(true)
+     for (const client of table) {
+       expect((await until(client, dealt)).state?.holeCards).toHaveLength(2)
+     }
+@@ -327,9 +425,9 @@ test(
+ 
+ /**
+  * A room made through the API with its dealer's board connected and `players`
+- * guests seated, seats numbered from 0. Its own deal is already standing when
+- * this returns, so a test that wants the dealer to start the hand has to press
+- * before the wait is out.
++ * guests seated, seats numbered from 0. Nothing is dealt yet, and nothing will be
++ * until the dealer presses: a table's first hand is not the room's to deal, so a
++ * test that wants one sends the board its `deal`.
+  */
+ async function dealerTable(
+   players: number,
+@@ -367,6 +465,59 @@ async function armedAt(code: string): Promise<number> {
+   return alarm as number
+ }
+ 
++/** The game as the room has stored it: what its own timer would deal from. */
++async function storedGame(code: string): Promise<{ phase: string; hand: number }> {
++  const stub = env.ROOM.getByName(code)
++  const room = (await runInDurableObject(stub, (_room, state) =>
++    state.storage.get('room'),
++  )) as { game: { phase: string; hand: number } }
++  return room.game
++}
++
++test(
++  'a room made waits for a person to deal its first hand, in either mode',
++  async () => {
++    const host = await register('Host')
++    // The two ways a table is run: the dealer's screen, and the phones alone.
++    for (const mode of ['dealer', 'dealerless'] as const) {
++      const code = await newRoom(host.body.token, { smallBlind: 5, bigBlind: 10, seats: 2, mode })
++      // Where a room with a dealer keeps its board; a dealerless room's creator
++      // opens the shared link and is a player like any other.
++      const board = mode === 'dealer' ? await open<DealerWire>(host.body.token, code, 'dealer') : null
++      if (board !== null) await until(board, (m) => m.type === 'dealer_state')
++
++      const table: Client[] = []
++      for (const [seat, player] of [await guest(), await guest()].entries()) {
++        const client = await open(player.token, code)
++        await until(client, (m) => m.type === 'state')
++        client.send({ type: 'join', seat })
++        await until(client, (m) => m.state?.seat === seat)
++        table.push(client)
++      }
++
++      // Two players are seated, so a hand could be dealt — and the room's own
++      // timer coming round, at the moment it used to deal one, deals nothing.
++      const stub = env.ROOM.getByName(code)
++      vi.useFakeTimers({ toFake: ['Date'] })
++      try {
++        vi.setSystemTime(Date.now() + 6_000)
++        await runInDurableObject(stub, (room) => room.alarm())
++      } finally {
++        vi.useRealTimers()
++      }
++      expect(await storedGame(code)).toMatchObject({ phase: 'waiting', hand: 0 })
++
++      // The person the mode gives the first deal to starts it: the board where
++      // there is one, and a seat of the room that has no dealer.
++      const starter = board ?? table[0]
++      starter.send({ type: 'dealer', action: 'deal' })
++      const dealt = await until(table[0], (m) => m.state?.phase === 'preflop')
++      expect(dealt.state?.holeCards).toHaveLength(2)
++    }
++  },
++  30_000,
++)
++
+ test('the room creator’s view is decided by the connection, not by the account', async () => {
+   const host = await register('Host')
+   const code = await newRoom(host.body.token, { smallBlind: 5, bigBlind: 10, seats: 2 })
+@@ -510,17 +661,19 @@ test('only the dealer deals and opens, and a player who asks is refused', async
+   })
+ })
+ 
+-test('a room with a dealer arms its own deal and reveal', async () => {
+-  const { code, table } = await dealerTable(2)
++test('a room with a dealer arms no deal of its own, and opens the street after one', async () => {
++  const { code, dealer, table } = await dealerTable(2)
+ 
+-  // Two players are seated, so a hand is waiting: the room has its own deal
+-  // standing, rather than only the idle TTL a room with a dealer used to have.
+-  const dealArmed = await armedAt(code)
+-  expect(dealArmed - Date.now()).toBeGreaterThan(1_000)
+-  expect(dealArmed - Date.now()).toBeLessThanOrEqual(5_000)
++  // Two players are seated and a hand could be dealt, but the room arms no deal:
++  // a table's first hand is the dealer's to start, so the only timer standing is
++  // the idle TTL that ends a room nothing happens in.
++  expect((await armedAt(code)) - Date.now()).toBeGreaterThan(60_000)
+ 
+-  // It deals, and from then on what is armed is the opening of the street the
+-  // betting closes — the same move, on a shorter wait.
++  // The dealer deals it, and from then on what is armed is the opening of the
++  // street the betting closes — the move the room does make itself, and a
++  // shorter wait.
++  await until(dealer, (m) => m.state?.canDeal === true)
++  dealer.send({ type: 'dealer', action: 'deal' })
+   await until(table[0], (m) => m.state?.phase === 'preflop')
+   await act(table[0], { action: 'call' })
+   await act(table[1], { action: 'check' })
+@@ -714,7 +867,10 @@ test(
+   async () => {
+     const { dealer, table } = await dealerTable(2)
+ 
+-    // Nothing is pressed: the room deals the first hand of its own accord.
++    // The dealer deals the first hand: the room deals none of its own until that
++    // one has been asked for.
++    await until(dealer, (m) => m.state?.canDeal === true)
++    dealer.send({ type: 'dealer', action: 'deal' })
+     const first = await until(dealer, (m) => m.state?.phase === 'preflop')
+     expect(first.state?.hand).toBe(1)
+     await act(table[0], { action: 'call' })
+@@ -939,27 +1095,6 @@ test('a move asked for between hands is made at once', async () => {
+   })
+ })
+ 
+-test('a room with a dealer still arms its own moves, and waits longer than any of them', async () => {
+-  const host = await register('Host')
+-  const code = await newRoom(host.body.token, { smallBlind: 5, bigBlind: 10, seats: 2 })
+-  const dealer = await open<DealerWire>(host.body.token, code, 'dealer')
+-  await until(dealer, () => true)
+-  for (const [seat, player] of [await guest(), await guest()].entries()) {
+-    const client = await open(player.token, code)
+-    await until(client, (m) => m.type === 'state')
+-    client.send({ type: 'join', seat })
+-    await until(client, (m) => m.state?.seat === seat)
+-  }
+-
+-  // Two players are seated and a deal is possible, so the room has its own deal
+-  // standing whether or not it is the board's job to press it. What is armed is
+-  // that deal, not the idle TTL.
+-  const stub = env.ROOM.getByName(code)
+-  const alarm = await runInDurableObject(stub, (_room, state) => state.storage.getAlarm())
+-  expect(alarm).not.toBeNull()
+-  expect((alarm as number) - Date.now()).toBeLessThanOrEqual(5_000)
+-})
+-
+ test('a player who leaves gives the seat up at once', async () => {
+   const host = await register('Host')
+   const code = await newRoom(host.body.token, { smallBlind: 5, bigBlind: 10, seats: 2 })
+diff --git a/test/table.ts b/test/table.ts
+index f0c83561..7dc0bc03 100644
+--- a/test/table.ts
++++ b/test/table.ts
+@@ -1,6 +1,6 @@
+ import { SELF } from 'cloudflare:test'
+ import { expect } from 'vitest'
+-import type { RoomMode } from '../game/engine'
++import type { NextDeal, RoomMode } from '../game/engine'
+ import { ORIGIN } from './account'
+ 
+ /** The snapshot a room sends a player. Only the fields a test reads back are named. */
+@@ -25,10 +25,15 @@ export interface WireState {
+   canAway: boolean
+   /** The seat this player asked to move to, waiting for the next deal; null when nothing is. */
+   moveTo: number | null
+-  /** The dealer's moves, for the one seat whose account is the room's dealer. */
++  /**
++   * The moves this connection may make by hand: the dealer's, a seat's first
++   * deal, and the deal of the hand a showdown left standing (the winning seat's).
++   */
+   dealer: { canDeal: boolean; canReveal: boolean } | null
+   /** Whether the room is run by a dealer: false for the table that deals itself. */
+   hasDealer: boolean
++  /** The room's own wait to the hand it deals itself, or null when a person starts it. */
++  nextDeal: NextDeal | null
+ }
+ 
+ /**
+diff --git a/test/ws.test.ts b/test/ws.test.ts
+index 8a28cc77..cee81c8e 100644
+--- a/test/ws.test.ts
++++ b/test/ws.test.ts
+@@ -56,11 +56,13 @@ test('a signed-in player reaches the room with the token in the query string', a
+       post: null,
+       actionResult: null,
+       handName: null,
++      wentToShowdown: false,
+       delta: 0,
+       away: false,
+       waitingForBigBlind: false,
+       canAway: false,
+       moveTo: null,
++      nextDeal: null,
+     },
+   })
+ })
+diff --git a/worker/room.ts b/worker/room.ts
+index 83c3e344..28c313db 100644
+--- a/worker/room.ts
++++ b/worker/room.ts
+@@ -5,14 +5,17 @@ import {
+   canDeal,
+   createGame,
+   dealerViewFor,
++  dealsItself,
+   joinSeat,
+   leaveSeat,
++  nextHandSeat,
+   playerAt,
+   playerById,
+   requestMove,
+   revealStreet,
+   setAway,
+   startHand,
++  startsFirstHand,
+   vacateSeat,
+   viewFor,
+   type ActionType,
+@@ -20,6 +23,7 @@ import {
+   type DealerState,
+   type ErrorCode,
+   type Game,
++  type NextDeal,
+   type RoomMode,
+ } from '../game/engine'
+ import { extractHandPlayers, loggedAction, type LoggedAction } from '../game/stats'
+@@ -200,7 +204,7 @@ export class Room extends DurableObject<Env> {
+     if (this.isBoard(held)) {
+       this.sendDealer(pair[1], dealerViewFor(game))
+     } else {
+-      this.send(pair[1], viewFor(game, held.seat))
++      this.sendPlayer(pair[1], held.seat)
+     }
+ 
+     return new Response(null, { status: 101, webSocket: pair[0] })
+@@ -285,7 +289,7 @@ export class Room extends DurableObject<Env> {
+       await this.open(room)
+       return
+     }
+-    if (this.dealsItself(room)) {
++    if (dealsItself(room.game)) {
+       await this.deal(room)
+       return
+     }
+@@ -340,7 +344,7 @@ export class Room extends DurableObject<Env> {
+     const attachment = this.attachmentOf(socket)
+     if (attachment.seat === requested) {
+       // Already there: the client is asking for the snapshot again.
+-      return this.send(socket, viewFor(room.game, requested))
++      return this.sendPlayer(socket, requested)
+     }
+     if (attachment.seat !== null) return this.fail(socket, 'seat_taken')
+     if (this.isLive(requested)) return this.fail(socket, 'seat_taken')
+@@ -499,25 +503,31 @@ export class Room extends DurableObject<Env> {
+   /**
+    * The dealer's moves: deal a hand, open the street the betting closed, or close
+    * the table. The socket's identity is checked against the room's own dealer, so
+-   * a player who asks is refused and the game is left alone.
++   * a player who asks is refused and the game is left alone — except for the
++   * deals a seat holds: the first hand of a room that has no dealer
++   * (`startsFirstHand`), and the hand a showdown left standing, which is the
++   * winning seat's (`nextHandSeat`). There is nobody else to start either, and
++   * nothing else of the dealer's is a seat's to make.
+    *
+-   * The room makes both deal and open itself, so what is left to ask for by hand
+-   * is the hand it leaves standing: the one a showdown decided. Asking for a move
+-   * that is not due is refused and changes nothing, which is also what keeps a
+-   * manual move from landing twice on the one the room has already made.
++   * The room deals and opens for itself, so the moves left to ask for by hand are
++   * the ones it never makes — the first hand of a room, and the one a showdown
++   * leaves standing. Asking for a move that is not due is refused and changes
++   * nothing, which is also what keeps a manual move from landing twice on the one
++   * the room has already made.
+    */
+   private async dealer(room: Stored, socket: WebSocket, action: unknown): Promise<void> {
+-    if (!this.isDealer(this.attachmentOf(socket).playerId)) {
++    const attachment = this.attachmentOf(socket)
++    const player = playerById(room.game, attachment.playerId)
++    const starting = action === 'deal' && startsFirstHand(room.game, player)
++    const advancing =
++      action === 'deal' && player !== null && nextHandSeat(room.game) === player.seat
++    if (!starting && !advancing && !this.isDealer(attachment.playerId)) {
+       return this.fail(socket, 'not_dealer')
+     }
+     if (typeof action !== 'string' || !DEALER_ACTIONS.includes(action)) {
+       return this.fail(socket, 'invalid_message')
+     }
+-
+-    // The dealer's way out is the table's: it never held a seat, so leaving does
+-    // not empty one — the table it opened is what closes.
+     if (action === 'close') return this.closeRoom()
+-
+     if (action === 'deal') {
+       if (!(await this.deal(room))) return this.fail(socket, 'wrong_phase')
+       return
+@@ -588,13 +598,15 @@ export class Room extends DurableObject<Env> {
+     return true
+   }
+ 
+-  /** Whether the next hand is the room's to deal, without the dealer asking. */
+-  private dealsItself(room: Stored): boolean {
+-    const game = room.game
+-    // A hand the showdown decided is the dealer's to deal again: that is the one
+-    // the table waits on a button for. A room nobody owns has no button, so it
+-    // deals itself whatever ended the hand.
+-    return canDeal(game) && (game.dealer === null || !game.wentToShowdown)
++  /**
++   * The wait the room runs to the hand it deals itself: the change it is measured
++   * from, and the moment its own timer deals. The alarm and the bar on the
++   * showdown screen are both read from this one figure, so the bar ends when the
++   * hand is dealt rather than on a length of its own.
++   */
++  private nextDeal(room: Stored): NextDeal | null {
++    if (!dealsItself(room.game)) return null
++    return { since: room.lastActivity, at: room.lastActivity + DEAL_DELAY_MS }
+   }
+ 
+   /**
+@@ -638,8 +650,10 @@ export class Room extends DurableObject<Env> {
+     const room = this.room
+     if (room === null) return
+     let wakeAt = room.lastActivity + ROOM_TTL_MS
++    const deal = this.nextDeal(room)
+     if (room.game.awaitingReveal) wakeAt = Math.min(wakeAt, room.lastActivity + REVEAL_DELAY_MS)
+-    else if (this.dealsItself(room)) wakeAt = Math.min(wakeAt, room.lastActivity + DEAL_DELAY_MS)
++    // The same figure the phones are sent: the bar and this alarm end together.
++    else if (deal !== null) wakeAt = Math.min(wakeAt, deal.at)
+     const emptyAt = room.emptyAt === null ? Number.POSITIVE_INFINITY : room.emptyAt + EMPTY_TTL_MS
+     await this.ctx.storage.setAlarm(Math.min(wakeAt, emptyAt))
+   }
+@@ -732,14 +746,22 @@ export class Room extends DurableObject<Env> {
+       try {
+         const attachment = this.attachmentOf(socket)
+         if (this.isBoard(attachment)) this.sendDealer(socket, dealerViewFor(room.game))
+-        else this.send(socket, viewFor(room.game, attachment.seat))
++        else this.sendPlayer(socket, attachment.seat)
+       } catch {
+         continue
+       }
+     }
+   }
+ 
+-  private send(socket: WebSocket, state: ClientState): void {
++  /**
++   * One player's snapshot: the game filtered to their seat, and the room's own
++   * clock on it. Both are read here rather than by each caller, so a state cannot
++   * go out with a bar the alarm does not agree with.
++   */
++  private sendPlayer(socket: WebSocket, seat: number | null): void {
++    const room = this.room
++    if (room === null) return
++    const state: ClientState = viewFor(room.game, seat, this.nextDeal(room))
+     socket.send(JSON.stringify({ type: 'state', state }))
+   }
