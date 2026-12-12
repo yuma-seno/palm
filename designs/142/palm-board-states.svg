@@ -1,7 +1,7 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 390 858" font-family="Noto Sans JP, Hiragino Sans, Yu Gothic, sans-serif">
   <rect x="0" y="0" width="390" height="858" fill="#070708"/>
   <text x="24" y="40" font-size="15" font-weight="600" fill="#f6f4ee">ボードの5状態</text>
-  <text x="24" y="60" font-size="11" fill="#9a999e">1:1 / 390×844。ラベル y310、カード y330、62×89.28、間隔 8</text>
+  <text x="24" y="60" font-size="11" fill="#9a999e">1:1 / 390×844。ラベル y322、カード y330、62×89.28、間隔 8</text>
   <text x="24" y="84" font-size="13" font-weight="500" fill="#f6f4ee">プリフロップ</text>
   <text x="112" y="84" font-size="11" fill="#9a999e">0 / 5　破線5つが場所を占める</text>
   <g><rect x="24" y="100" width="62" height="89.28" rx="6.82" fill="none" stroke="rgba(246,244,238,0.16)" stroke-width="1" stroke-dasharray="3 3"/>
