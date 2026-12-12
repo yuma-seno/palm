@@ -6,7 +6,7 @@
     },
     {
       "role": "user",
-      "content": "Issue #223: ディーラーありのリザルト画面でプレイヤー画面にボードが表示される\n\n/atomaton\nディーラーありの場合、リザルト画面にはボードは表示しないでほしい。ディーラー画面側で、勝った人の役になるカードをずらして表現して。ハンドを見せたりはしなくていい。\nあと、ディーラーなしのプレイヤー側のリザルト画面で、ボードとハンドのカードがかぶっちゃってるので、どんな画面サイズでもかぶらないように調整して。",
+      "content": "Issue #223: ディーラーありのリザルト画面でプレイヤー画面にボードが表示される\n**Labels:** atomaton/in-progress\n\n/atomaton\nディーラーありの場合、リザルト画面にはボードは表示しないでほしい。ディーラー画面側で、勝った人の役になるカードをずらして表現して。ハンドを見せたりはしなくていい。\nあと、ディーラーなしのプレイヤー側のリザルト画面で、ボードとハンドのカードがかぶっちゃってるので、どんな画面サイズでもかぶらないように調整して。",
       "atoma_metadata": {
         "author": "yuma-seno",
         "created_at": "2026-12-12T16:49:46Z",
@@ -399,12 +399,12 @@
           }
         }
       ],
-      "reasoning_content": "Now I understand the data flow. Requirements:\n\n1. Dealer-present rooms: player's Showdown screen should not show the Board. Dealer screen should express the winner's hand by offsetting the board cards used (no hole cards). DealerState needs `used` indices at showdown — but engine has no hole cards in DealerState. However, `usedOnBoard(hole, community)` needs hole cards. The engine's showdown names handName per player; but DealerState.players have handName. To compute used board cards, the engine must compute it (it has hole cards). So add to DealerState a `used` field (indices into community of the winner's hand) filled at showdown. Possibly multiple winners — used cards of winning hand(s). Simplest: one used set (primary winner). Need to check how the dealer screen knows there's a showdown.\n\n2. Dealerless player's showdown: board and hole cards overlap at small screens. Board top y(306), card height 62*1.44≈89 → ends ~y(395) on 390 design; hole cards at y(400) width 148 → height 213 → ends 613. Overlap: on design coordinates both scale by y()... board top y(306) + card height in px (row.card*1.44 px, which scales with width, not height). On a short wide screen (landscape), y(306) is small while card height in px stays large → board runs into hole cards. On narrow screens the board cards get smaller... Actually issue: board top is y(306) (fraction of height) but card size is px from width. On a wide-short viewport, height small → y(306) tiny, cards big → overlap with hand at y(400). Fix: layout so hole card top depends on board bottom, or reposition hand using measured band too.\n\nThis is a two-part UI change. It's an engineer-ready leaf? Two coherent changes but same screens, one PR. I'd hand to engineer with scope. But part 1 requires an engine change (DealerState.used) — still one coherent responsibility? It's two related result-screen changes; could be one PR. Decomposition policy: this is more than one leaf? They're closely tied (result screen cards). I could create two sub-issues. But they touch overlapping code (Board, DealerState). One engineer leaf with both acceptance criteria seems acceptable: one coherent responsibility = \"result screen card display in dealer rooms and size-independent layout\". Borderline. I'll hand it as a single engineer task with clear scope.\n\nActually, key design details to specify:\n- DealerState: add `used: number[]` computed at showdown via usedOnBoard of winner's hole cards, empty otherwise. Engine compute in dealerViewFor.\n- Dealer.tsx: pass `used` to Board so used cards lift (they already lift via USED_LIFT). \"勝った人の役になるカードをずらして表現\" = lift/offset the cards making the winning hand. Maybe also show handName label? Not required; no hole cards.\n- Showdown.tsx: when state.dealer !== null (dealer present), hide the Board. Check state has dealer field — TableState has dealer (used in waitLine). Yes.\n- Overlap fix: ensure board band bottom and hole cards never overlap regardless of viewport. Approach: measure board row and place hand row at max(y(400), board top + card height + margin)? Since y() is CSS calc, comparing is hard. Simpler: compute hand top in px from measured band? Alternative: make card width scale-limited: cap board card width and use y-based placement... Engineer to decide; acceptance: at 320×480, 390×844, 844×390 landscape etc. no overlap. Note Showdown on landscape phone? Probably portrait assumed, but \"どんな画面サイズでも\".\n\nLet me check how Showdown test is written to guide validation, quickly skim test file briefly? Not necessary. Hand off to engineer.\n\nCheck dealer screen also uses `state.phase === 'showdown'`? Dealer shows board always. Fine.\n\nAlso the dealer screen Board currently has no `used` prop — pass it. And handName of winner could show on dealer screen? Issue says only offset cards. OK.\n\nHand off:",
-      "finish_reason": "tool_calls",
       "atoma_metadata": {
-        "github_comment_id": 7655949818,
-        "agent": "atomaton"
-      }
+        "agent": "atomaton",
+        "github_comment_id": 7655949818
+      },
+      "reasoning_content": "Now I understand the data flow. Requirements:\n\n1. Dealer-present rooms: player's Showdown screen should not show the Board. Dealer screen should express the winner's hand by offsetting the board cards used (no hole cards). DealerState needs `used` indices at showdown — but engine has no hole cards in DealerState. However, `usedOnBoard(hole, community)` needs hole cards. The engine's showdown names handName per player; but DealerState.players have handName. To compute used board cards, the engine must compute it (it has hole cards). So add to DealerState a `used` field (indices into community of the winner's hand) filled at showdown. Possibly multiple winners — used cards of winning hand(s). Simplest: one used set (primary winner). Need to check how the dealer screen knows there's a showdown.\n\n2. Dealerless player's showdown: board and hole cards overlap at small screens. Board top y(306), card height 62*1.44≈89 → ends ~y(395) on 390 design; hole cards at y(400) width 148 → height 213 → ends 613. Overlap: on design coordinates both scale by y()... board top y(306) + card height in px (row.card*1.44 px, which scales with width, not height). On a short wide screen (landscape), y(306) is small while card height in px stays large → board runs into hole cards. On narrow screens the board cards get smaller... Actually issue: board top is y(306) (fraction of height) but card size is px from width. On a wide-short viewport, height small → y(306) tiny, cards big → overlap with hand at y(400). Fix: layout so hole card top depends on board bottom, or reposition hand using measured band too.\n\nThis is a two-part UI change. It's an engineer-ready leaf? Two coherent changes but same screens, one PR. I'd hand to engineer with scope. But part 1 requires an engine change (DealerState.used) — still one coherent responsibility? It's two related result-screen changes; could be one PR. Decomposition policy: this is more than one leaf? They're closely tied (result screen cards). I could create two sub-issues. But they touch overlapping code (Board, DealerState). One engineer leaf with both acceptance criteria seems acceptable: one coherent responsibility = \"result screen card display in dealer rooms and size-independent layout\". Borderline. I'll hand it as a single engineer task with clear scope.\n\nActually, key design details to specify:\n- DealerState: add `used: number[]` computed at showdown via usedOnBoard of winner's hole cards, empty otherwise. Engine compute in dealerViewFor.\n- Dealer.tsx: pass `used` to Board so used cards lift (they already lift via USED_LIFT). \"勝った人の役になるカードをずらして表現\" = lift/offset the cards making the winning hand. Maybe also show handName label? Not required; no hole cards.\n- Showdown.tsx: when state.dealer !== null (dealer present), hide the Board. Check state has dealer field — TableState has dealer (used in waitLine). Yes.\n- Overlap fix: ensure board band bottom and hole cards never overlap regardless of viewport. Approach: measure board row and place hand row at max(y(400), board top + card height + margin)? Since y() is CSS calc, comparing is hard. Simpler: compute hand top in px from measured band? Alternative: make card width scale-limited: cap board card width and use y-based placement... Engineer to decide; acceptance: at 320×480, 390×844, 844×390 landscape etc. no overlap. Note Showdown on landscape phone? Probably portrait assumed, but \"どんな画面サイズでも\".\n\nLet me check how Showdown test is written to guide validation, quickly skim test file briefly? Not necessary. Hand off to engineer.\n\nCheck dealer screen also uses `state.phase === 'showdown'`? Dealer shows board always. Fine.\n\nAlso the dealer screen Board currently has no `used` prop — pass it. And handName of winner could show on dealer screen? Issue says only offset cards. OK.\n\nHand off:",
+      "finish_reason": "tool_calls"
     },
     {
       "role": "tool",
@@ -429,16 +429,69 @@
       "role": "tool",
       "content": "{\"dispatched\":[\"#225→engineer\"],\"failed\":[],\"complete\":true,\"note\":\"Every sub-agent is running. This session ends here, and resumes when all sub-issues are closed.\"}",
       "tool_call_id": "call_624616e8de7545f587eeb98c"
+    },
+    {
+      "role": "user",
+      "content": "<details><summary>Report</summary>\n\n**Sub-issue #225**\n\n#225 の3つはすべて `atomaton/issue-223` にマージ済み（PR #227）で、受け入れ基準を満たしている。\n\n**1. ディーラーありのプレイヤーのリザルト画面にボードカードが1枚も出ない** — 満たす。`src/screens/Showdown.tsx` は `!state.hasDealer` のときだけボードのバンドもカードも描く。`src/screens/Showdown.test.ts` の「the board of a room with a dealer」が、`hasDealer: true` のショーダウンで `<svg width=\"62\">` が0枚・破線スロット0・`translateY(-8px)` 0、自分の2枚（幅148）は出たままであることを検査している。issue の文言は `state.dealer !== null` だが、これは部屋のモードではなく「その席が配れる/開ける」手で、ディーラーありの部屋でも勝った席だけ非 null になる。部屋のモードは `hasDealer`（対局画面が既に同じ判断をしている）で、レビューでもこの逸脱は受理された。\n\n**2. ディーラー画面のボードで勝者の役のカードが持ち上がり、ホールカードはどこにも出ない** — 満たす。`DealerState`（`game/engine.ts:943`）に `used: number[]`（`community` への添字）を足し、`dealerViewFor` が `usedByWinner` で計算する。役の読み出しはエンジン内、ホールカードを持っている場所だけで行い、出るのはボードの添字のみ（`DealerState` にホールカードのフィールドは増えていない）。`game/view.test.ts` が K K のショーダウンで `[1, 2, 4]`、ショーダウン前とフォールド決着で `[]`、`dealer_state` の JSON に他人のホールカードが現れないことを検査。`src/screens/Dealer.test.ts` が `used: [1, 3]` でスロット1と3だけが `translateY(-8px)` になることを検査し、`src/dev/Gallery.tsx` の `dealer-showdown` で目視もできる。\n\n**3. ディーラーなしのリザルト画面で 320px 幅〜横画面までボードとハンドが重ならない** — 満たす。`src/ui/Board.tsx` の `stackedRows` が実測した画面から2行の大きさを決める（ボードはマージン間の5分割を保ち、ハンドの高さ＋空気を引いた残りが足りないときだけ高さ由来の幅に落として中央寄せ、ハンドはボードの下に置き残りの高さから幅を決める）。`src/ui/Board.test.ts` が 320×480 / 360×640 / 375×667 / 390×844 / 428×926 / 844×390 のすべてで **ボード下端 ≤ ハンド上端** と **ハンド下端 ≤ 画面高さ** を検査し、390×844 では描画どおり（62 / 148 / 400 / 中央寄せ0）であることも固定している。\n\nクローズ条件（PR上でテストが緑、このissueブランチへマージ）も満たす。CI の `atomaton-check` は head commit で success、レビューも「ほかにマージを止める欠陥はない」としてマージしている。\n\n残っている制約を2つ記録しておく。横画面（844×390）ではボードのカードが 21.9px 幅（ランク約 7.9px）になり、盤面を読ませる大きさではない — 受け入れ基準は「重ならない」で手段は実装任せなので充足だが、横画面で盤面を読ませたいならレイアウト自体の別判断が要る。また横画面ではハンド（184.8〜390）が待ち行列（299）とピル（313）の上に重なるが、これは変更前からのもので今回の範囲外。`useBoardRow` の高さ測定（`useLayoutEffect` + ResizeObserver）はスイートが静的マークアップしか描かないためテストで踏んでおらず、実機のギャラリーで確かめるほかない。\n\nbase ブランチへの配送は #223 の集約PRで判定される。\n\nLinked pull requests:\n- #227 リザルト画面: ディーラーありはボード非表示+ディーラー画面で役カードをずらす、ディーラーなしは重なり解消 (done)\n\n</details>",
+      "atoma_metadata": {
+        "author": "github-actions[bot]",
+        "created_at": "2026-12-12T17:19:09Z",
+        "event_type": "issue_comment",
+        "id": 7656344879,
+        "layer": "github-context",
+        "source": "github"
+      }
+    },
+    {
+      "role": "user",
+      "content": "Atomaton: All sub-tasks completed (last: #225). Re-invoking the parent's agent for aggregation.",
+      "atoma_metadata": {
+        "author": "github-actions[bot]",
+        "created_at": "2026-12-12T17:19:11Z",
+        "event_type": "issue_comment",
+        "id": 7656345468,
+        "layer": "github-context",
+        "source": "github"
+      }
+    },
+    {
+      "role": "user",
+      "content": "The people you may call in your closing message: @yuma-seno. @yuma-seno is the one this work belongs to.\n\nA closing message calls at most one thing: one agent, as a line holding nothing but `/name`; or one of those people, as a single `@login`; or nobody, and the machinery tells the person this work belongs to. A mention of one of them is a call — write one only when you are handing the work to them. Two calls, an agent and a person or two of either, are refused: the message is posted with its mentions left as text, nothing in it is started, and the machinery makes the call itself."
+    },
+    {
+      "role": "assistant",
+      "content": "子タスク #225 は PR #227 としてこのissueブランチにマージ済みで、受け入れ基準は3つとも満たしています。次はこのissueのブランチを `main` に配送します。",
+      "tool_calls": [
+        {
+          "id": "call_7a310708dc0b484b9848862a",
+          "type": "function",
+          "function": {
+            "name": "create_pr",
+            "arguments": "{\"body\":\"Part of #223.\\n\\n子タスク #225（PR #227、`atomaton/issue-223` にマージ済み）の作業を配送する。\\n\\n- ディーラーありのプレイヤーのリザルト画面ではボードを描かない（`hasDealer` 判定、ディーラーなしは従来どおり）。\\n- ディーラー画面のボードで、ショーダウン勝者の役を構成するコミュニティカードが持ち上がる（`DealerState.used`、ホールカードは型レベルで出ない）。\\n- ディーラーなしのリザルト画面で、ボードとハンドが 320px 幅〜横画面まで重ならない（`useBoardRow` の実測に基づく2段レイアウト）。\\n\\nテスト: `Showdown.test.ts` / `Dealer.test.ts` / `Board.test.ts` / `view.test.ts` に追加済みで、PR #227 の CI は緑。\",\"reviewer\":\"reviewer\",\"title\":\"リザルト画面: ディーラーありはボード非表示+ディーラー画面で役カードをずらす、ディーラーなしは重なり解消\"}"
+          }
+        }
+      ],
+      "reasoning_content": "Parent #223: deliver accumulated work — create_pr for the issue branch, merging into base.",
+      "finish_reason": "tool_calls",
+      "atoma_metadata": {
+        "github_comment_id": 7656368112,
+        "agent": "atomaton"
+      }
+    },
+    {
+      "role": "tool",
+      "content": "{\"number\":233,\"url\":\"https://github.com/yuma-seno/palm/pull/233\",\"base\":\"\",\"validation_dispatched\":true}",
+      "tool_call_id": "call_7a310708dc0b484b9848862a"
     }
   ],
   "metadata": {
     "github_context": {
       "agent": "atomaton",
-      "event_count": 1,
-      "snapshot_hash": "72089da3f09ed85e6ed11773de5c984069433e8a39225cf82b9f4d75a972bf8c",
-      "version": 1,
+      "event_count": 3,
+      "session_number": "223",
+      "snapshot_hash": "493d4dcafcc86a278448cdaa820b57db90eb9d05c14dcf17344555fccbe5c88e",
       "type": "issue",
-      "session_number": "223"
+      "version": 1
     }
   },
   "atoma_runs": [
@@ -474,6 +527,21 @@
         }
       },
       "started": "2026-12-12T16:51:07Z"
+    },
+    {
+      "compactions": 0,
+      "ended": "2026-12-12T17:20:38Z",
+      "ended_because": "completed",
+      "iterations": 1,
+      "loop_recoveries": 0,
+      "messages": 48,
+      "seconds": 17,
+      "server_calls": {
+        "github": {
+          "create_pr": 1
+        }
+      },
+      "started": "2026-12-12T17:20:21Z"
     }
   ]
 }
