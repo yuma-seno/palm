@@ -702,7 +702,7 @@ index 21323fc3..3dd73498 100644
        >
          <span style={{ fontWeight: 600 }}>ホームへ</span>
 diff --git a/src/screens/Home.tsx b/src/screens/Home.tsx
-index 82adaa86..3cfc10ec 100644
+index 82adaa86..9248ea6d 100644
 --- a/src/screens/Home.tsx
 +++ b/src/screens/Home.tsx
 @@ -1,3 +1,5 @@
@@ -762,6 +762,15 @@ index 82adaa86..3cfc10ec 100644
                color: 'var(--muted)',
              }}
            >
+@@ -95,7 +98,7 @@ export function Home({
+         </div>
+       </div>
+ 
+-      <HomeColumn>
++      <HomeColumn heights={[HERO, CARD]}>
+         <CardSlot height={HERO}>
+           <TableCard
+             hero
 @@ -120,10 +123,10 @@ export function Home({
          {error !== null && (
            <div
@@ -936,7 +945,7 @@ index 4c5e11e0..4cceeede 100644
            </button>
          </form>
 diff --git a/src/screens/Me.tsx b/src/screens/Me.tsx
-index 18148f74..d78fb0cc 100644
+index 18148f74..05f718a9 100644
 --- a/src/screens/Me.tsx
 +++ b/src/screens/Me.tsx
 @@ -1,4 +1,5 @@
@@ -954,7 +963,7 @@ index 18148f74..d78fb0cc 100644
    return (
      <div className="screen">
        {/* The top of the stack: the column is a full-screen scroll area. */}
-@@ -47,16 +49,16 @@ export function Me({
+@@ -47,22 +49,22 @@ export function Me({
          <div
            style={{
              position: 'absolute',
@@ -977,6 +986,13 @@ index 18148f74..d78fb0cc 100644
              PALM POKER
            </div>
          </div>
+       </div>
+ 
+-      <HomeColumn>
++      <HomeColumn heights={[HERO, CARD, STATS]}>
+         <CardSlot height={HERO}>
+           <TableCard
+             hero
 @@ -88,10 +90,10 @@ export function Me({
            onClick={onStats}
            style={{
@@ -2039,10 +2055,10 @@ index 1d9dac5f..670be58a 100644
  })
 diff --git a/src/screens/type.test.ts b/src/screens/type.test.ts
 new file mode 100644
-index 00000000..e5713c97
+index 00000000..710bcd72
 --- /dev/null
 +++ b/src/screens/type.test.ts
-@@ -0,0 +1,261 @@
+@@ -0,0 +1,264 @@
 +import { createElement, type ReactNode } from 'react'
 +import { renderToStaticMarkup } from 'react-dom/server'
 +import { beforeAll, describe, expect, it, vi } from 'vitest'
@@ -2202,7 +2218,10 @@ index 00000000..e5713c97
 +
 +/** The part that only places the others, and draws no word of its own. */
 +const layout: Record<string, ReactNode> = {
-+  'the column': createElement(HomeColumn, null, createElement(CardSlot, { height: 184, children: null })),
++  'the column': createElement(HomeColumn, {
++    heights: [184],
++    children: createElement(CardSlot, { height: 184, children: null }),
++  }),
 +}
 +
 +describe('one word’s size', () => {
@@ -2305,10 +2324,33 @@ index 00000000..e5713c97
 +  })
 +})
 diff --git a/src/ui/HomeColumn.test.ts b/src/ui/HomeColumn.test.ts
-index e353835d..4ff53264 100644
+index e353835d..94df176a 100644
 --- a/src/ui/HomeColumn.test.ts
 +++ b/src/ui/HomeColumn.test.ts
-@@ -40,12 +40,14 @@ describe('the column both home screens stack their cards in', () => {
+@@ -1,13 +1,17 @@
+ import { createElement } from 'react'
+ import { renderToStaticMarkup } from 'react-dom/server'
+ import { describe, expect, it } from 'vitest'
+-import { CardSlot, HomeColumn } from './HomeColumn'
++import { CardSlot, HomeColumn, blockScale } from './HomeColumn'
++import { FrameContext } from './Stage'
+ 
+ const markup = renderToStaticMarkup(
+-  createElement(HomeColumn, null, [
+-    createElement(CardSlot, { key: 'hero', height: 184, children: null }),
+-    createElement(CardSlot, { key: 'card', height: 118, children: null }),
+-  ]),
++  createElement(HomeColumn, {
++    heights: [184, 118],
++    children: [
++      createElement(CardSlot, { key: 'hero', height: 184, children: null }),
++      createElement(CardSlot, { key: 'card', height: 118, children: null }),
++    ],
++  }),
+ )
+ 
+ /** Every opening tag that carries an inline style, as React wrote it. */
+@@ -40,12 +44,14 @@ describe('the column both home screens stack their cards in', () => {
      const air = parts.filter((part) => part.flex === '1 1 0')
      expect(air).toHaveLength(2)
      // One above the block and one below it, not both on the same side.
@@ -2326,32 +2368,163 @@ index e353835d..4ff53264 100644
      // No slot carries a distance of its own: the gaps are the block's.
      for (const slot of parts.filter((part) => part.position === 'relative')) {
        expect(slot['margin-top']).toBeUndefined()
-@@ -56,10 +58,10 @@ describe('the column both home screens stack their cards in', () => {
+@@ -56,10 +62,53 @@ describe('the column both home screens stack their cards in', () => {
      const column = find((part) => part['overflow-y'] === 'auto')
      expect(column).toMatchObject({
        // The line under the header, which is also where the column is clipped.
 -      'padding-top': '84px',
-+      'padding-top': 'calc(var(--u) * 84)',
-       // The bar's 68, the 2 the mock-up leaves under it, and the safe area.
+-      // The bar's 68, the 2 the mock-up leaves under it, and the safe area.
 -      'padding-bottom': 'calc(var(--safe-bottom) + 70px)',
 -      'clip-path': 'inset(84px 0 0 0)',
-+      'padding-bottom': 'calc(var(--safe-bottom) + calc(var(--u) * 70))',
++      'padding-top': 'calc(var(--u) * 84)',
++      // The room ends where the bar begins — its 68, the 2 the mock-up leaves
++      // under it, and the safe area — so a block too tall for the frame scrolls
++      // in the room above the bar rather than behind it.
++      bottom: 'calc(var(--safe-bottom) + calc(var(--u) * 70))',
 +      'clip-path': 'inset(calc(var(--u) * 84) 0 0 0)',
      })
++    expect(column?.['padding-bottom']).toBeUndefined()
++  })
++})
++
++describe('the block giving way to the room it has', () => {
++  const DESIGN_ROOM = 785
++
++  it('draws at the unit the frame gives when the room holds the block', () => {
++    // The design's frame: 785 of room under the header, 322 of block, unit 1.
++    expect(blockScale(DESIGN_ROOM, 1, 322)).toBe(1)
++    // And a frame narrower than the design: the block shrinks with the frame,
++    // which is not this function's doing.
++    expect(blockScale(642, 0.82, 322)).toBe(1)
++  })
++
++  it('gives way as a whole when the room cannot hold the block', () => {
++    // 600x600 is a 361x541 frame at 0.926; the bar's foot takes 70 of it off
++    // the column, and 01m's block is 490 tall against the 398 left.
++    const unit = 361 / 390
++    const column = 541 - 70 * unit
++    const scale = blockScale(column, unit, 490)
++    expect(scale).toBeLessThan(0.9)
++    // What the block ends at is the foot of the room, not past it.
++    expect(490 * unit * scale).toBeCloseTo(column - 84 * unit, 6)
++  })
++
++  it('asks for no room until something has been measured', () => {
++    // A render with no layout — a static markup or a first frame — draws the
++    // block at the frame's unit rather than at a share of nothing.
++    expect(blockScale(0, 0.926, 490)).toBe(1)
++  })
++
++  it('hands the block the unit the frame gives, for the room to cut', () => {
++    const small = renderToStaticMarkup(
++      createElement(FrameContext.Provider, {
++        value: { width: 320, height: 509, turned: false },
++        children: createElement(HomeColumn, { heights: [184, 118], children: null }),
++      }),
++    )
++    const block = styled(small).find((part) => part['--u'] !== undefined)
++    expect(block?.['--u']).toBe(`${320 / 390}px`)
    })
  })
 diff --git a/src/ui/HomeColumn.tsx b/src/ui/HomeColumn.tsx
-index 7b210b7e..9be0ccc0 100644
+index 7b210b7e..1b2c9f09 100644
 --- a/src/ui/HomeColumn.tsx
 +++ b/src/ui/HomeColumn.tsx
-@@ -1,5 +1,6 @@
- import type { ReactNode } from 'react'
+@@ -1,5 +1,8 @@
+-import type { ReactNode } from 'react'
++import { useLayoutEffect, useRef, useState } from 'react'
++import type { CSSProperties, ReactNode } from 'react'
  import { INSTALL_BAR_H } from './Install'
++import { useUnit } from './Stage'
 +import { u } from './design'
  
  /**
   * The line under the header: the word ends at 79, and the first row keeps 5 of
-@@ -46,17 +47,17 @@ export function HomeColumn({ children }: { children: ReactNode }) {
+@@ -11,6 +14,22 @@ const HEADER_BOTTOM = 84
+ /** What every pair of cards in the block keeps between them. */
+ const GAP = 20
+ 
++/**
++ * What share of its own size the block has room for, at most 1.
++ *
++ * `room` is the column's own height in the frame's pixels, header included;
++ * `height` is what the block is drawn at, in design px. A block taller than the
++ * room gives way as a whole rather than a row at a time — the cards and the
++ * words in them shrink together, so a screen the design cannot fit on still
++ * shows every card instead of scrolling the last one under the bar at the foot.
++ * That is the rule the rest of a screen follows: the frame's `--u` where it has
++ * the room, and less where it has not.
++ */
++export function blockScale(room: number, unit: number, height: number): number {
++  if (room <= 0 || unit <= 0 || height <= 0) return 1
++  return Math.min(1, (room - HEADER_BOTTOM * unit) / (height * unit))
++}
++
+ /**
+  * How the two home screens stack their cards (palm-home, palm-home-me).
+  *
+@@ -28,17 +47,54 @@ const GAP = 20
+  * where it sits. A row that grew only when the bar was there would move every
+  * card the moment the app was installed.
+  *
+- * The air is two growing rows rather than `justify-content: center`, which an
+- * overflow would make unreachable: a row that grows from nothing is nothing
+- * when there is no room for it, so a short screen spends the air first and
+- * scrolls the block, and nothing is lost above a column that scrolls.
++ * The air is two growing rows rather than `justify-content: center`, so what is
++ * left over is split above and below the block rather than piled on one side.
++ * When there is nothing left over the rows are nothing, and the block gives way
++ * to the room it has (`blockScale`) until it fits; `overflowY` is there for a
++ * frame smaller than anything sensible, not for the design's own screens.
+  */
+-export function HomeColumn({ children }: { children: ReactNode }) {
++export function HomeColumn({
++  heights,
++  children,
++}: {
++  /** What each row of the block is drawn at, in design px: see `CardSlot`. */
++  heights: number[]
++  children: ReactNode
++}) {
++  const unit = useUnit()
++  const column = useRef<HTMLDivElement>(null)
++  const [room, setRoom] = useState(0)
++
++  // The row's own height is what the block has to fit in, and only the browser
++  // knows it: it comes from the frame, the bar's foot and the notch's inset
++  // together. It is watched as well as read, because a window dragged or a phone
++  // turned changes it under the screen.
++  useLayoutEffect(() => {
++    const element = column.current
++    if (element === null) return
++    const read = () => setRoom(element.clientHeight)
++    read()
++    const watcher = new ResizeObserver(read)
++    watcher.observe(element)
++    return () => watcher.disconnect()
++  }, [])
++
++  const height = heights.reduce((total, row) => total + row, 0) + GAP * (heights.length - 1)
++  const scale = blockScale(room, unit, height)
++
+   return (
+     <div
++      ref={column}
+       style={{
+         position: 'absolute',
+-        inset: 0,
++        top: 0,
++        left: 0,
++        right: 0,
++        // The foot the bar sits in is the column's own edge rather than air
++        // inside it: a block taller than the room then scrolls in the room above
++        // the bar, instead of passing behind a bar drawn over it. The bar's 2 is
++        // the gap the mock-up leaves between it and the home indicator.
++        bottom: `calc(var(--safe-bottom) + ${u(INSTALL_BAR_H + 2)})`,
+         display: 'flex',
+         flexDirection: 'column',
+         overflowY: 'auto',
+@@ -46,17 +102,27 @@ export function HomeColumn({ children }: { children: ReactNode }) {
          // row would otherwise slide through the word and the mark, which have no
          // ground of their own to pass behind. Nothing is clipped at rest — the
          // first row never starts above this line.
@@ -2359,21 +2532,33 @@ index 7b210b7e..9be0ccc0 100644
 +        clipPath: `inset(${u(HEADER_BOTTOM)} 0 0 0)`,
          // The two lines the block is centred between are padding rather than
          // rows, so the content box is the room the block has and the two
-         // growing rows below split what of it is left. The bar's 2 is the gap
-         // the mock-up leaves between it and the home indicator.
+-        // growing rows below split what of it is left. The bar's 2 is the gap
+-        // the mock-up leaves between it and the home indicator.
 -        paddingTop: HEADER_BOTTOM,
 -        paddingBottom: `calc(var(--safe-bottom) + ${INSTALL_BAR_H + 2}px)`,
++        // growing rows below split what of it is left.
 +        paddingTop: u(HEADER_BOTTOM),
-+        paddingBottom: `calc(var(--safe-bottom) + ${u(INSTALL_BAR_H + 2)})`,
        }}
      >
        <div style={{ flex: '1 1 0' }} />
 -      <div style={{ display: 'flex', flexDirection: 'column', gap: GAP, flexShrink: 0 }}>
-+      <div style={{ display: 'flex', flexDirection: 'column', gap: u(GAP), flexShrink: 0 }}>
++      {/* The block carries its own `--u`: the frame's unit when the room holds
++          the block, and the share of it that fits when the room does not. */}
++      <div
++        style={
++          {
++            display: 'flex',
++            flexDirection: 'column',
++            gap: u(GAP),
++            flexShrink: 0,
++            '--u': `${unit * scale}px`,
++          } as CSSProperties
++        }
++      >
          {children}
        </div>
        <div style={{ flex: '1 1 0' }} />
-@@ -71,5 +72,5 @@ export function HomeColumn({ children }: { children: ReactNode }) {
+@@ -71,5 +137,5 @@ export function HomeColumn({ children }: { children: ReactNode }) {
   * `top={0}` and the slot is given the height.
   */
  export function CardSlot({ height, children }: { height: number; children: ReactNode }) {
