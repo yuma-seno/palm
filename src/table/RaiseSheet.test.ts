@@ -21,6 +21,19 @@ describe('the raise sheet', () => {
     expect(markup).toContain('オールイン')
   })
 
+  it('is let go by a swipe down from the strip over its handle', () => {
+    // The strip is the gesture surface across the top of the sheet: the handle
+    // is drawn inside it, and a 4px bar is not something a thumb can catch. The
+    // sheet's own surface is the other one — the track drags sideways on it.
+    expect(sheet()).toMatch(/class="gesture" style="position:absolute;left:0;right:0;top:0;height:[\d.]+px"/)
+  })
+
+  it('puts the table down, so a press outside it is a way out', () => {
+    // The amount is the one thing being decided: the felt behind the sheet is
+    // dimmed by a surface of its own, and a press on it is the same close as 戻る.
+    expect(sheet()).toContain('aria-label="閉じる"')
+  })
+
   it('opens on half the pot', () => {
     // 300 of a 600 pot: the amount is on the sheet, and the readout says where
     // it sits against the pot.

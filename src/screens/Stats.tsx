@@ -1,8 +1,10 @@
 import type { CSSProperties } from 'react'
 import { useState } from 'react'
+import { motion } from 'motion/react'
 import type { PlayerStats, Ratio } from '../../game/stats'
 import { x, y } from '../ui/design'
 import { RateBar, rate } from '../ui/RateBar'
+import { useSheetDismiss } from '../ui/useSheetDismiss'
 
 /**
  * 12 — the statistics screen (palm-stats). The three numbers checked first are
@@ -556,6 +558,8 @@ function InfoSheet({
   ideal: string
   onClose: () => void
 }) {
+  const { sheet, handle } = useSheetDismiss(onClose)
+
   return (
     <div
       role="dialog"
@@ -574,7 +578,8 @@ function InfoSheet({
           opacity: 0.58,
         }}
       />
-      <div
+      <motion.div
+        {...sheet}
         style={{
           position: 'absolute',
           left: 0,
@@ -588,6 +593,9 @@ function InfoSheet({
           ...FACE,
         }}
       >
+        {/* The handle, and over it the strip the thumb catches it by: the bar is
+            4px, and a 4px target is not one. */}
+        <div {...handle} />
         <div
           style={{
             width: 40,
@@ -629,7 +637,7 @@ function InfoSheet({
         >
           閉じる
         </button>
-      </div>
+      </motion.div>
     </div>
   )
 }
