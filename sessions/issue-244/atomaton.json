@@ -327,7 +327,7 @@
     },
     {
       "role": "user",
-      "content": "PR #246: Run test files sequentially to stop the room-test CI timeout flake\n**Labels:** atomaton/in-progress\n**Linked Issue:** #244\n\n/reviewer\n\nPart of #244\n`test/room.test.ts` timed out at 30 s on two consecutive CI runs (runs #215 and #216 on #243), each time on a different test, while the file passes 41/41 in isolation in ~47 s — and two full local `npm test` runs reproduced the same shape (one room test past 30 s per loaded run, a different test each time).\n\n## Cause\n\nWith `@cloudflare/vitest-plugin`, every test file runs inside **one shared workerd**. Vitest's default `fileParallelism: true` therefore means several files' tests executing concurrently in the same runtime. On the small CI runner that contention pushed a WebSocket round trip in `test/room.test.ts` past the 30 s timeout — not one broken test, just whichever test happened to be waiting when the runtime was busiest. That is why the hang moves around and why the existing 30 s `testTimeout` (a previous mitigation for the same flake) stopped holding: raising a timeout converts a hang into a slower hang.\n\n## Change\n\n`vitest.config.ts`: `fileParallelism: false`, with a comment saying why. The suite is dominated by runtime tests anyway, so wall-clock cost is modest.\n\n## Measured locally\n\n- Parallel (before): 539 tests in ~48 s; 2 of 3 loaded runs had one `test/room.test.ts` timeout, file alone passed 41/41 three times in a row.\n- Sequential (after): 539/539 passing in ~115 s, no timeouts.\n\n## Not done\n\nPer-test waits in `test/room.test.ts` are still poll-based (`until` checks the log every 20 ms) rather than event-driven, and `settled()` is a fixed 50 ms timer. Making those event-driven would be a deeper change; with files sequential, contention — the trigger both CI failures share — is gone, and the poll-based waits no longer miss their window.\n---\n_Opened by [`atomaton`](https://github.com/yuma-seno/palm/actions/runs/49018536924)_\n",
+      "content": "PR #246: Run test files sequentially to stop the room-test CI timeout flake\n**Linked Issue:** #244\n\n/reviewer\n\nPart of #244\n`test/room.test.ts` timed out at 30 s on two consecutive CI runs (runs #215 and #216 on #243), each time on a different test, while the file passes 41/41 in isolation in ~47 s — and two full local `npm test` runs reproduced the same shape (one room test past 30 s per loaded run, a different test each time).\n\n## Cause\n\nVitest builds a fresh pool runner per test file, and each Cloudflare pool runner starts (and disposes) its own Miniflare. So Vitest's default `fileParallelism: true` means several concurrent workerd processes — up to cpus − 1 of them — sharing nothing but the runner's CPU and memory. On the small CI runner that contention pushed a WebSocket round trip in `test/room.test.ts` past the 30 s timeout: not one broken test, just whichever test happened to be waiting when the runner was busiest. That is why the hang moves around and why the existing 30 s `testTimeout` (a previous mitigation for the same flake) stopped holding — raising a timeout converts a hang into a slower hang.\n\n## Change\n\n`vitest.config.ts`: `fileParallelism: false`, with a comment stating this mechanism. Cost: roughly 48 s → 115 s of wall clock on the full suite, measured locally; the timeouts were already costing whole CI runs.\n\n## Measured locally\n\n- Parallel (before): 539 tests in ~48 s; 2 of 3 loaded runs had one `test/room.test.ts` timeout; the file alone passed 41/41 three times in a row.\n- Sequential (after): 539/539 passing in ~115 s, no timeouts.\n\n## Not done\n\nPer-test waits in `test/room.test.ts` are still poll-based (`until` checks the log every 20 ms) rather than event-driven, and `settled()` is a fixed 50 ms timer. Making those event-driven would be a deeper change; with files sequential, the CPU contention both CI failures share is gone, and the poll-based waits no longer miss their window.\n---\n_Opened by [`atomaton`](https://github.com/yuma-seno/palm/actions/runs/49018536924)_\n",
       "atoma_metadata": {
         "author": "github-actions[bot]",
         "created_at": "2026-12-12T19:58:33Z",
@@ -351,14 +351,14 @@
     },
     {
       "role": "user",
-      "content": "```diff\ndiff --git a/vitest.config.ts b/vitest.config.ts\nindex cefd6c0c..d0475ece 100644\n--- a/vitest.config.ts\n+++ b/vitest.config.ts\n@@ -24,11 +24,15 @@ export default defineConfig({\n   test: {\n     include: ['game/**/*.test.ts', 'src/**/*.test.ts', 'test/**/*.test.ts', 'test/**/*.test.mjs'],\n     setupFiles: ['./test/setup.ts'],\n-    // The room tests drive real WebSocket round trips in the Workers runtime, and\n-    // a parallel CI runner can push one past the 5s default (`a cleaned-out seat…`\n-    // timed out on a loaded runner while passing at ~170ms in isolation — the same\n-    // flake landed on a different room test on the next run). 30s keeps the flake\n-    // off CI without loosening any assertion.\n+    // Every test file runs inside one shared workerd (the pool the Cloudflare\n+    // plugin provides), so parallelism here means several files' tests contend\n+    // for the same runtime at once — and on a small CI runner that pushed a\n+    // room test past 30s while the same file passed 41/41 alone, a different\n+    // test each run. Running the files one at a time takes the contention away;\n+    // the suite is dominated by these runtime tests anyway, so the wall clock\n+    // barely moves.\n+    fileParallelism: false,\n+    // Round trips through the room still need headroom on a loaded runner.\n     testTimeout: 30_000,\n   },\n })\n```",
+      "content": "```diff\ndiff --git a/vitest.config.ts b/vitest.config.ts\nindex cefd6c0c..dc11867d 100644\n--- a/vitest.config.ts\n+++ b/vitest.config.ts\n@@ -24,11 +24,16 @@ export default defineConfig({\n   test: {\n     include: ['game/**/*.test.ts', 'src/**/*.test.ts', 'test/**/*.test.ts', 'test/**/*.test.mjs'],\n     setupFiles: ['./test/setup.ts'],\n-    // The room tests drive real WebSocket round trips in the Workers runtime, and\n-    // a parallel CI runner can push one past the 5s default (`a cleaned-out seat…`\n-    // timed out on a loaded runner while passing at ~170ms in isolation — the same\n-    // flake landed on a different room test on the next run). 30s keeps the flake\n-    // off CI without loosening any assertion.\n+    // Vitest builds a fresh pool runner per test file, and each Cloudflare pool\n+    // runner starts (and disposes) its own Miniflare — so running files in\n+    // parallel means several concurrent workerd processes, up to cpus − 1 of\n+    // them, sharing nothing but the runner's CPU and memory. On a small CI\n+    // runner that contention pushed a room test's WebSocket round trip past\n+    // 30s while the same file passed 41/41 alone, a different test each run.\n+    // Serialising the files removes the contention and costs roughly 48s →\n+    // 115s of wall clock on the full suite, measured locally.\n+    fileParallelism: false,\n+    // Room round trips still need headroom on a loaded runner.\n     testTimeout: 30_000,\n   },\n })\n```",
       "atoma_metadata": {
         "author": "github",
-        "created_at": "2026-12-12T20:07:09Z",
+        "created_at": "2026-12-12T20:14:06Z",
         "event_type": "pr_diff",
         "id": "pr-246-diff",
         "layer": "github-context",
-        "sha": "13a67feb",
+        "sha": "03ffa56b",
         "source": "github"
       }
     },
@@ -619,20 +619,56 @@
     {
       "role": "assistant",
       "content": "The reviewer's correction landed and PR #246 is merged into the issue branch.\n\nWhat changed on the merged head: `vitest.config.ts` now sets `fileParallelism: false` with a comment stating the real mechanism — Vitest builds a fresh pool runner per test file and each Cloudflare pool runner starts its own Miniflare, so parallel files are concurrent workerd processes contending for the runner's CPU, not one shared runtime — and the PR body's Cause section says the same. The false \"shared workerd\" explanation and the \"wall clock barely moves\" claim are gone; the body now states the measured 48 s → 115 s cost.\n\nWhat this fixes: the two consecutive CI timeouts on `test/room.test.ts` were whichever room test happened to be in flight when concurrent workerd processes saturated the runner — the file passes 41/41 alone, and serialising the files removes the contention both failures share. Local verification: 539/539 passing sequentially with no timeouts (three parallel runs before had two timeouts).\n\nNot addressed, deliberately: `until` in `test/table.ts` still polls every 20 ms and `settled()` is a fixed 50 ms timer. With contention gone they are no longer the trigger, and making them event-driven is a separate, deeper change worth its own issue if a flake ever recurs.",
-      "reasoning_content": "Merged. Run ends; report. Post-merge re-invocation will judge against acceptance criteria — but for now this turn ends with the report. Actually this run is on the PR node? No — the run is on issue #244. The machinery reinvokes atomaton. Just write closing message.",
-      "finish_reason": "stop",
       "atoma_metadata": {
-        "github_comment_id": 7659037570,
-        "agent": "atomaton"
+        "agent": "atomaton",
+        "github_comment_id": 7659058643
+      },
+      "reasoning_content": "Merged. Run ends; report. Post-merge re-invocation will judge against acceptance criteria — but for now this turn ends with the report. Actually this run is on the PR node? No — the run is on issue #244. The machinery reinvokes atomaton. Just write closing message.",
+      "finish_reason": "stop"
+    },
+    {
+      "role": "user",
+      "content": "\nAtomaton: the pull request for this issue merged. Decide whether what merged satisfies what this issue asked for. Say which acceptance criteria are met and which are not; conclude the issue when they are met, and carry on with the work when they are not.",
+      "atoma_metadata": {
+        "author": "github-actions[bot]",
+        "created_at": "2026-12-12T20:13:06Z",
+        "event_type": "issue_comment",
+        "id": 7659032001,
+        "layer": "github-context",
+        "source": "github"
       }
+    },
+    {
+      "role": "user",
+      "content": "The people you may call in your closing message: @yuma-seno. @yuma-seno is the one this work belongs to.\n\nA closing message calls at most one thing: one agent, as a line holding nothing but `/name`; or one of those people, as a single `@login`; or nobody, and the machinery tells the person this work belongs to. A mention of one of them is a call — write one only when you are handing the work to them. Two calls, an agent and a person or two of either, are refused: the message is posted with its mentions left as text, nothing in it is started, and the machinery makes the call itself."
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "call_2fb436162b74423a97431561",
+          "type": "function",
+          "function": {
+            "name": "request_close_issue",
+            "arguments": "{\"summary\":\"The flake's cause is fixed and merged via #246 into this issue's branch.\\n\\nWhat the issue named as what would settle it: (a) run the files sequentially and see whether the timeouts disappear — done, via `fileParallelism: false` in `vitest.config.ts`; (b) find the wait that misses its event — not needed, since the misses were contention-driven, not a lost message: the reviewer-corrected mechanism is that Vitest runs one Miniflare/workerd process per test file (up to cpus − 1 concurrently), and on the small CI runner that CPU contention pushed a room round trip past 30 s, landing on a different test each run — which is why the existing 30 s timeout stopped holding and why the file passes 41/41 alone. Serialising the files removes the contention both CI failures shared.\\n\\nEvidence: locally, 2 of 3 parallel full-suite runs reproduced the timeout while 539/539 pass sequentially with no timeouts (~48 s → ~115 s, the stated cost); `atomaton-check` is green on the merged head. The issue's own constraint was respected — the timeout was not raised again.\\n\\nResidual risk: atomaton-check is one run against a flake that hit two of three loaded runs before; if a timeout ever recurs, the next step is making `until` (test/table.ts) event-driven instead of polling, which is deliberately not in this change.\"}"
+          }
+        }
+      ],
+      "reasoning_content": "Issue #244 asked to fix the flake. The merged change addresses the cause per reviewer's corrected mechanism, atomaton-check green. Conclude with request_close_issue.",
+      "finish_reason": "tool_calls"
+    },
+    {
+      "role": "tool",
+      "content": "Issue #244 is concluded: your conclusion is on the issue. #244 is not a tracked sub-issue; nothing to aggregate. Nothing else is yours to do here.",
+      "tool_call_id": "call_2fb436162b74423a97431561"
     }
   ],
   "metadata": {
     "github_context": {
       "agent": "atomaton",
-      "event_count": 5,
+      "event_count": 6,
       "session_number": "244",
-      "snapshot_hash": "e783d7747372a98f38aa67147c18319698e6fb51b0855c3f91e0520246727f2b",
+      "snapshot_hash": "788c55b2acd7845f5503165013140c7141e0b0aa8320138d8ee062dd2bdba0aa",
       "type": "issue",
       "version": 1
     }
@@ -685,6 +721,21 @@
         }
       },
       "started": "2026-12-12T20:08:25Z"
+    },
+    {
+      "compactions": 0,
+      "ended": "2026-12-12T20:14:53Z",
+      "ended_because": "completed",
+      "iterations": 1,
+      "loop_recoveries": 0,
+      "messages": 68,
+      "seconds": 12,
+      "server_calls": {
+        "atomaton": {
+          "request_close_issue": 1
+        }
+      },
+      "started": "2026-12-12T20:14:41Z"
     }
   ]
 }
