@@ -18193,9 +18193,9 @@
     ]
   },
   {
-    "path": "sessions/issue-249/designer.json",
+    "path": "sessions/issue-249/archive/designer-1.json",
     "agent": "designer",
-    "messages": 207,
+    "messages": 209,
     "calls": 105,
     "failed": 1,
     "refused": 1,
@@ -18260,6 +18260,96 @@
           }
         },
         "started": "2026-12-13T02:42:55Z"
+      }
+    ]
+  },
+  {
+    "path": "sessions/issue-249/designer.json",
+    "agent": "designer",
+    "messages": 92,
+    "calls": 43,
+    "failed": 0,
+    "refused": 0,
+    "skills": [],
+    "reported": true,
+    "tools": {
+      "read": 18,
+      "publish_draft": 2,
+      "write": 2,
+      "bash": 20,
+      "edit": 1
+    },
+    "acts": {
+      "other": 5,
+      "edit": 15
+    },
+    "runs": [
+      {
+        "compactions": 0,
+        "ended": "2026-12-13T02:31:18Z",
+        "ended_because": "completed",
+        "iterations": 71,
+        "loop_recoveries": 0,
+        "messages": 154,
+        "seconds": 407,
+        "server_calls": {
+          "attachments": {
+            "publish_draft": 1
+          },
+          "files": {
+            "read": 26,
+            "write": 3
+          },
+          "shell": {
+            "bash": 48
+          }
+        },
+        "started": "2026-12-13T02:24:31Z"
+      },
+      {
+        "compactions": 0,
+        "ended": "2026-12-13T02:46:14Z",
+        "ended_because": "completed",
+        "iterations": 26,
+        "loop_recoveries": 0,
+        "messages": 207,
+        "seconds": 199,
+        "server_calls": {
+          "attachments": {
+            "publish_draft": 1
+          },
+          "files": {
+            "read": 14,
+            "write": 1
+          },
+          "shell": {
+            "bash": 9
+          }
+        },
+        "started": "2026-12-13T02:42:55Z"
+      },
+      {
+        "compactions": 1,
+        "ended": "2026-12-13T03:45:24Z",
+        "ended_because": "completed",
+        "iterations": 41,
+        "loop_recoveries": 0,
+        "messages": 92,
+        "seconds": 356,
+        "server_calls": {
+          "attachments": {
+            "publish_draft": 1
+          },
+          "files": {
+            "edit": 1,
+            "read": 16,
+            "write": 2
+          },
+          "shell": {
+            "bash": 20
+          }
+        },
+        "started": "2026-12-13T03:39:28Z"
       }
     ]
   },
