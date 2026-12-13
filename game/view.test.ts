@@ -308,8 +308,8 @@ describe('the state a client is sent', () => {
 describe('the showdown a client is sent', () => {
   /**
    * Two players with the cards forced: one seat flushes the board, the other
-   * holds a pair. A room with a dealer opens each street by hand, so `byHand`
-   * makes the dealer's move between the streets the room runs itself.
+   * holds a pair. A room with a dealer leaves each street waiting to be opened, so
+   * `byHand` makes that move between the streets a dealerless room opens itself.
    */
   function toShowdown(base: Game = table([0, 1]), winner = 0, byHand = false): Game {
     let game = startHand(base, lowRandom)

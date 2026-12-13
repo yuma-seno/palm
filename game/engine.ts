@@ -92,9 +92,11 @@ export interface Pot {
 }
 
 /**
- * How a table is run. A dealer's screen opens the street that waits for a person;
- * a dealerless table, which is what a phone-only room is, opens its streets
- * itself.
+ * How a table is run. A room with a dealer leaves each closed street waiting to
+ * be opened: its own timer opens it two seconds after the last change, and a
+ * dealer's `reveal` opens it sooner. A dealerless table, which is what a
+ * phone-only room is, has no such wait — it opens each street as the betting
+ * closes.
  *
  * The mode is the word the table is created with, and it lands in `Game.dealer`:
  * a dealerless room has no dealer to be, and every branch that would wait for
@@ -108,14 +110,20 @@ export interface Game {
   /** How many seats this room has. Never more than `MAX_SEATS`. */
   seats: number
   /**
-   * The verified identity that opened the room. It opens each street, from its
-   * own screen or from a seat it took itself, and it may start the room's first
-   * hand before the room does. The button is `button`, not this. Null for a dealerless room, which deals and
-   * opens itself — and for a room nobody created through the API, which has no
-   * dealer for the same reason: nobody was named.
+   * The verified identity that opened the room. It may open a closed street
+   * before the room's own timer does, and start the room's first hand before the
+   * room does — from its own connection or from a seat it took. The button is
+   * `button`, not this. Null for a dealerless room, which deals and opens itself
+   * — and for a room nobody created through the API, which has no dealer for the
+   * same reason: nobody was named.
    */
   dealer: string | null
-  /** Betting has closed and the next street waits for the dealer to open it. */
+  /**
+   * Betting has closed and the next street waits to be opened. A room with a
+   * dealer opens it two seconds after the last change, or on the dealer's
+   * `reveal` if that comes first; a dealerless room opens each street in the same
+   * call, so it is never read set from outside.
+   */
   awaitingReveal: boolean
   /**
    * The hand that reached `showdown` was decided by comparing hands rather than
@@ -176,11 +184,14 @@ export interface RoomConfig {
   /**
    * How the table is run. Omitted: a dealer runs it, which is the one mode a room
    * could be created in before this key existed. A dealerless room keeps no
-   * dealer, whatever identity the caller names beside it, so nothing waits for a
-   * screen that is not there.
+   * dealer, whatever identity the caller names beside it, so no street waits to
+   * be opened.
    */
   mode?: RoomMode
-  /** The created room's owner, who deals and opens the board. Omitted: the room runs itself. */
+  /**
+   * The created room's owner, whose own `deal` and `reveal` are accepted on top of
+   * what the room does by itself. Omitted: no owner, so the room is dealerless.
+   */
   dealer?: string
   smallBlind?: number
   bigBlind?: number
@@ -705,9 +716,10 @@ export function act(
 }
 
 /**
- * The dealer's move: open the street the betting just closed. The cards come off
- * the deck here rather than when the betting closed, so a board nobody has
- * opened cannot be bet into and cannot reach a player's state early.
+ * Open the street the betting just closed: the room's own move two seconds later,
+ * and the dealer's if its `reveal` comes first. The cards come off the deck here
+ * rather than when the betting closed, so a street the room has not opened cannot
+ * be bet into and cannot reach a player's state early.
  */
 export function revealStreet(game: Game): Outcome {
   if (!game.awaitingReveal) return { ok: false, code: 'nothing_to_reveal' }
@@ -876,8 +888,8 @@ export interface ClientState {
  * peek offers are computed from them. The pot and the price to call are here for
  * the same reason — chips in the middle and the amount to match are counted by
  * everybody — and they are what the screen sizes a carried bet against.
- * `dealerViewFor` is the dealer's snapshot, which adds the move that opens the
- * next street.
+ * `dealerViewFor` is the board's snapshot: the same table read without a seat,
+ * with every seat's chips and the street the room is waiting on.
  *
  * `nextDeal` is the room's own clock rather than the game's: the caller knows
  * when the last change was and how long the room waits, so it hands the two
@@ -1193,8 +1205,10 @@ function raiseTo(game: Game, amount: number, raisedFrom: number): void {
  * nobody is left with chips behind is dealt out without betting.
  *
  * A room with a dealer stops at each close instead: the next street's cards wait
- * in the deck for `revealStreet`, because the board is the dealer's screen and
- * opening it is the dealer's move.
+ * in the deck until the room opens them (`awaitingReveal`), so the street lands
+ * on the felt a beat after the betting closed rather than in the same frame. The
+ * room's timer takes that beat, and a dealer's `reveal` may open the street
+ * sooner. A dealerless room has nothing to wait for and opens each street here.
  */
 function advance(game: Game, from: number): void {
   for (;;) {
