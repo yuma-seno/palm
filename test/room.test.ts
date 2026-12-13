@@ -1376,6 +1376,56 @@ test('a room left with one player shows that seat the waiting screen', async () 
   })
 })
 
+test('a seat taken again after the hand settled is sent the wait, not the result', async () => {
+  const host = await register('Host')
+  const code = await newRoom(host.body.token, { smallBlind: 5, bigBlind: 10, seats: 3 })
+  const dealer = await open<DealerWire>(host.body.token, code, 'dealer')
+  await until(dealer, () => true)
+
+  const accounts = [await register('Alice'), await register('Bob')]
+  const table: Client[] = []
+  for (const [seat, account] of accounts.entries()) {
+    const client = await open(account.body.token, code)
+    await until(client, (m) => m.type === 'state')
+    client.send({ type: 'join', seat })
+    await until(client, (m) => m.state?.seat === seat)
+    table.push(client)
+  }
+  await until(dealer, (m) => m.state?.canDeal === true)
+  dealer.send({ type: 'dealer', action: 'deal' })
+  await until(table[0], (m) => m.state?.phase === 'preflop')
+
+  // Heads-up the button folds its small blind and the big blind takes 30. The two
+  // phones read the result of the hand that has just been played.
+  const result = await act(table[0], { action: 'fold' })
+  expect(result.phase).toBe('showdown')
+
+  // The winner goes home at the result screen. One player is left, so the room
+  // falls back to the wait — and the hand it settled is still the seat's that
+  // played it.
+  const leftMark = table[0].log.length
+  table[1].send({ type: 'leave' })
+  await until(table[0], (m) => m.state?.phase === 'waiting', leftMark)
+
+  // The same player comes back through the same code and takes a seat again. The
+  // hand is not that seat's: nothing in it was played or paid to the seat that is
+  // there now, so what it is sent is the wait and not the result it would show on
+  // a phone that just arrived (issue #260).
+  const again = await open(accounts[1].body.token, code)
+  await until(again, (m) => m.type === 'state')
+  again.send({ type: 'join', seat: 1 })
+  const seated = await until(again, (m) => m.state?.seat === 1)
+  expect(seated.state?.phase).toBe('waiting')
+
+  // And the wait screen's own way out is the room's: a seat shown the wait may
+  // end the table, which is the press the screen carries.
+  const closeMark = again.log.length
+  again.send({ type: 'dealer', action: 'close' })
+  expect(await until(again, (m) => m.type === 'room_closed', closeMark)).toEqual({
+    type: 'room_closed',
+  })
+})
+
 test('a seat that stepped away is brought back from the waiting screen', async () => {
   const { dealer, table } = await dealerTable(2)
   await until(dealer, (m) => m.state?.canDeal === true)

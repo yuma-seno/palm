@@ -136,7 +136,7 @@ export function SeatWait({
     watcher.observe(picture)
     return () => watcher.disconnect()
   }, [])
-  const move = dealerMove(state.dealer, 'waiting')
+  const move = dealerMove(state.dealer, state.hand)
   const seated = state.seat
   const count = state.taken.filter(Boolean).length
   const alone = count <= 1
@@ -175,9 +175,16 @@ export function SeatWait({
       // The seat is back and the ring includes it, but nothing is dealt until the
       // big blind reaches it.
       'BBが回ると配られます'
+    ) : move !== null && state.hand > 0 ? (
+      // A settled hand's next deal is nobody else's: a room with a dealer deals
+      // its first hand from the board and never the hand a showdown left standing
+      // (issue #252). So the seat holding that press is the one the table waits
+      // on, and the line names it rather than the dealer it would otherwise point
+      // at (issue #260).
+      'あなたが次のハンドを配ります'
     ) : state.hasDealer ? (
       // A room with a dealer deals its first hand from the board, so no seat of it
-      // is ever offered the deal (issue #252): the line is the whole of what this
+      // is ever offered that deal (issue #252): the line is the whole of what this
       // screen can say about who starts the play.
       'ディーラーがはじめるのを待っています'
     ) : count < MIN_PLAYERS ? (

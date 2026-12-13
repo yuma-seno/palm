@@ -298,6 +298,30 @@ export function waitingForPlayers(game: Game): boolean {
 }
 
 /**
+ * Whether this seat is sent the room's wait rather than a hand — the wait being
+ * the room's code and QR, the ring, and this seat's own way out and back
+ * (`screens/SeatWait.tsx`).
+ *
+ * The room waiting for people is one such seat (`waitingForPlayers`). The other is
+ * a settled hand that is not this seat's: a seat filled after the hand settled was
+ * not dealt into it, so the pots paid it nothing and the result is not its to
+ * read. The hand is still left standing for the seats that played it — the room's
+ * state says a hand is settled until the next one is dealt, and those seats read
+ * it until then — and the press this seat may hold is the wait's own button as
+ * much as the result screen's, so nothing is taken from it but a screen that was
+ * never its.
+ *
+ * The room's own close asks this question too, which is why it lives here beside
+ * `waitingForPlayers` rather than inside `viewFor`: a seat shown the wait has the
+ * way out that screen carries, and a button the room refuses is worse than none.
+ */
+export function waitingForSeat(game: Game, seat: number | null): boolean {
+  if (waitingForPlayers(game)) return true
+  const player = seat === null ? null : playerAt(game, seat)
+  return game.phase === 'showdown' && player !== null && !player.inHand
+}
+
+/**
  * Whether the room deals the hand in front of it itself, without anybody asking.
  *
  * A room's first hand is never one of them: a room is made for people to gather
@@ -736,7 +760,9 @@ export interface ClientState {
   /**
    * The phase the screen is drawn for, which is the game's own except between
    * hands: a settled hand nobody can be dealt after is the wait, not the result
-   * (`waitingForPlayers`).
+   * (`waitingForPlayers`), and so is a settled hand this seat was not dealt into
+   * (`waitingForSeat`) — a seat filled after the hand settled reads no result,
+   * and nothing of the pot was paid to it.
    */
   phase: Phase
   seat: number | null
@@ -839,6 +865,10 @@ export interface ClientState {
    * A bet that was called or raised over reads as a win; one the table folded to
    * comes back rather than counting as one. A seat the pots paid nothing — a fold,
    * or a showdown read in somebody else's favour — reads 0.
+   *
+   * A seat that was not dealt into the hand reads 0 too. The pots belong to the
+   * seats that played for them, and a seat filled after the hand settled holds
+   * nothing of it — the win is not its to be told (issue #260).
    */
   won: number
   /**
@@ -912,7 +942,8 @@ export function viewFor(
     roomId: game.roomId,
     // A showdown nobody can be dealt after is not a screen: the room is waiting
     // for people, and the code and QR the wait shows are what it is waiting with.
-    phase: waitingForPlayers(game) ? 'waiting' : game.phase,
+    // A settled hand that is not this seat's is the same wait (`waitingForSeat`).
+    phase: waitingForSeat(game, seat) ? 'waiting' : game.phase,
     seat: player === null ? null : player.seat,
     hand: game.hand,
     seats: game.seats,
@@ -952,7 +983,7 @@ export function viewFor(
     handName: player === null ? null : player.handName,
     wentToShowdown: game.wentToShowdown,
     delta: player === null ? 0 : player.stack - player.stackAtStart,
-    won: player === null ? 0 : wonBy(game, player.seat),
+    won: player === null || !player.inHand ? 0 : wonBy(game, player.seat),
     away: player === null ? false : player.away,
     waitingForBigBlind: player !== null && player.waitingForBigBlind,
     canAway: player !== null && !player.away && !holdingHand(game, player),
@@ -973,8 +1004,10 @@ export interface DealerState {
   /**
    * The phase the board is drawn for: the game's own, except that a settled hand
    * nobody can be dealt after is the wait rather than the result
-   * (`waitingForPlayers`) — the same phase the seats are sent, so the board and
-   * the phones fall back to the room's code together.
+   * (`waitingForPlayers`) — the phase the seats at that table are sent, so the
+   * board and the phones fall back to the room's code together. The board holds no
+   * seat and reads the table for everybody, so it is not sent the one wait that is
+   * a seat's own (`waitingForSeat`).
    */
   phase: Phase
   /** How many seats this room has: the ring is drawn from the seating chart. */

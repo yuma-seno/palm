@@ -1,9 +1,11 @@
 import { describe, expect, it } from 'vitest'
 import {
   act,
+  canDeal,
   createGame,
   dealerViewFor,
   joinSeat,
+  leaveSeat,
   playerAt,
   requestMove,
   revealStreet,
@@ -452,6 +454,44 @@ describe('the showdown a client is sent', () => {
     // A hand the showdown decided waits on a seat, not a timer, so there is
     // nothing for a bar to count down to.
     expect(viewFor(toShowdown(), 0, null).nextDeal).toBeNull()
+  })
+
+  it('sends a seat filled after the hand settled the wait, and no win that is not its own', () => {
+    // Heads-up the button folds its small blind and the big blind takes the pot.
+    const folded = play(startHand(table([0, 1]), lowRandom), 0, { action: 'fold' })
+    expect(viewFor(folded, 1).won).toBe(10)
+
+    // The winner goes home at the result screen, and its seat is taken again when
+    // the room is back at two players with chips: there is a hand to deal to, so
+    // the room is not waiting for people — the settled hand is the only reason
+    // this seat is shown the wait, and the pot is nobody's it played for.
+    const gave = leaveSeat(folded, 1)
+    const joined = joinSeat(gave, 1, null)
+    if (!joined.ok) throw new Error(joined.code)
+    expect(canDeal(joined.game)).toBe(true)
+    expect(viewFor(joined.game, 1)).toMatchObject({
+      phase: 'waiting',
+      handName: null,
+      won: 0,
+      delta: 0,
+    })
+
+    // The hand is still the one the seats that played it read: the seat that
+    // folded is shown its own result until the next hand is dealt.
+    expect(viewFor(joined.game, 0).phase).toBe('showdown')
+    expect(viewFor(joined.game, 0).won).toBe(0)
+  })
+
+  it('sends a seat that sat down mid-hand the wait once that hand settles', () => {
+    // A seat filled while the hand was running was dealt nothing, so the hand is
+    // not its result either: the wait is where it belongs until the next deal.
+    const running = startHand(table([0, 1]), lowRandom)
+    const joined = joinSeat(running, 2, null)
+    if (!joined.ok) throw new Error(joined.code)
+    const settled = play(joined.game, 0, { action: 'fold' })
+    expect(settled.phase).toBe('showdown')
+    expect(viewFor(settled, 2).phase).toBe('waiting')
+    expect(viewFor(settled, 0).phase).toBe('showdown')
   })
 })
 
