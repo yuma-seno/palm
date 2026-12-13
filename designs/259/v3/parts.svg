@@ -6,7 +6,7 @@
 <text x="195" y="108" font-family="'Noto Sans CJK JP','Noto Sans JP',sans-serif" font-size="17" font-weight="400" letter-spacing="0.04em" fill="#161618" text-anchor="middle">オープン</text>
 <text x="24" y="152" font-family="'Noto Sans CJK JP','Noto Sans JP',sans-serif" font-size="10" font-weight="400" letter-spacing="0" fill="rgba(246,244,238,0.5)" text-anchor="start">オープン 342 × 58（実寸）</text>
 <text x="195" y="184" font-family="'Noto Sans CJK JP','Noto Sans JP',sans-serif" font-size="12" font-weight="400" letter-spacing="0.08em" fill="rgba(246,244,238,0.64)" text-anchor="middle">マック</text>
-<text x="24" y="206" font-family="'Noto Sans CJK JP','Noto Sans JP',sans-serif" font-size="10" font-weight="400" letter-spacing="0" fill="rgba(246,244,238,0.5)" text-anchor="start">マック 12px / 0.08em（実寸・タップ 44）</text>
+<text x="24" y="206" font-family="'Noto Sans CJK JP','Noto Sans JP',sans-serif" font-size="10" font-weight="400" letter-spacing="0" fill="rgba(246,244,238,0.5)" text-anchor="start">マック 12px / 0.08em（実寸・タップ 44・ボタンから 54）</text>
 <rect x="128.84" y="232" width="132.32" height="26" rx="13" fill="rgba(238,90,60,0.10)" stroke="rgba(238,90,60,0.55)" stroke-width="1"/>
 <circle cx="147.34" cy="245" r="6.5" fill="none" stroke="#ee5a3c" stroke-width="1.2"/>
 <circle cx="147.34" cy="242.4" r="1" fill="#ee5a3c"/>
