@@ -436,23 +436,28 @@ export interface NextDeal {
  * — when the pot was split — the best position among the seats that took a share
  * of it, which is the first one reached going back from the button.
  *
+ * Read through the player in the seat rather than the seat alone: a winner's seat
+ * is given back at the result screen and taken by the next player with chips, who
+ * was not dealt this hand. The seat number is all that is left of a winner who has
+ * gone, so the seat is theirs only while its player is still in the hand it paid
+ * (`inHand`, which a seat filled at the result screen does not have).
+ *
  * Null while a hand is running, for one nobody won by comparing hands, and once
- * every winner has given the table up: the right is a seat's, and a seat that has
- * gone holds nothing.
+ * every winner has gone.
  */
 function winningSeat(game: Game): number | null {
   if (game.phase !== 'showdown' || !game.wentToShowdown) return null
-  const seated = game.players.map((player) => player.seat)
-  return bestPosition(game, (game.pots[0]?.winners ?? []).filter((seat) => seated.includes(seat)))
+  const dealt = game.players.filter((player) => player.inHand).map((player) => player.seat)
+  return bestPosition(game, (game.pots[0]?.winners ?? []).filter((seat) => dealt.includes(seat)))
 }
 
 /**
  * The seat that deals the hand a showdown left standing: the winner, or — with
  * every winner gone — the best position among the seats still there.
  *
- * The right is a seat's and not a player's, so a winner who leaves takes nothing
- * with them: with every winner gone, the rest of the table deals in the same
- * order rather than a settled hand standing on the felt that nobody may clear.
+ * The right follows the seat, and a winner who gives the seat up loses it: with
+ * every winner gone, the rest of the table deals in the same order rather than a
+ * settled hand standing on the felt that nobody may clear.
  */
 export function nextHandSeat(game: Game): number | null {
   const winner = winningSeat(game)

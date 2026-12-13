@@ -1587,7 +1587,7 @@ test('a seat taken again after the hand settled is sent the wait, not the result
 test(
   'a result screen whose winner has gone is dealt on when the table fills up again',
   async () => {
-    await roomAt('resume', { seats: 3 })
+    await roomAt('resume', { seats: 2 })
     const table: Client[] = []
     for (const [seat, player] of [await guest(), await guest()].entries()) {
       const client = await open(player.token, 'resume')
@@ -1625,15 +1625,16 @@ test(
     const waiting = await until(table[1], (m) => m.state?.phase === 'waiting', left)
     expect(waiting.state?.nextDeal).toBeNull()
 
-    // Somebody else sits down and the table has the two a hand needs again. The
-    // result is nobody's now — the button it was left for went with the seat that
-    // won — so the room deals the next hand itself rather than putting the old
-    // one back in front of the seats that came to play (issue #291).
+    // Somebody else takes that seat — the only one this table has to give — and
+    // the table has the two a hand needs again. The result is nobody's now: the
+    // player in the seat was not dealt the hand, so the button it was left for is
+    // gone with the seat that won, and the room deals on rather than putting the
+    // old result back in front of the seats that came to play (issue #291).
     const late = await guest()
     const newcomer = await open(late.token, 'resume')
     await until(newcomer, (m) => m.type === 'state')
-    newcomer.send({ type: 'join', seat: 2 })
-    await until(newcomer, (m) => m.state?.seat === 2)
+    newcomer.send({ type: 'join', seat: 0 })
+    await until(newcomer, (m) => m.state?.seat === 0)
 
     expect(
       (await until(table[1], (m) => m.state?.phase === 'preflop', left, 'the room’s own deal'))

@@ -1178,6 +1178,20 @@ describe('the next hand the table waits on', () => {
     expect(dealsItself(leaveSeat(read, winner))).toBe(true)
   })
 
+  it('is the room’s to deal when a newcomer takes the winner’s seat', () => {
+    // What is left of a winner who has gone is the seat number, and that seat is
+    // the next player's: they were not dealt the hand, so the deal is nobody's and
+    // the room takes it rather than waiting on a press the seat no longer holds
+    // (issue #291).
+    const read = revealShowdown(showdown())
+    const winner = nextHandSeat(read) as number
+    const gone = leaveSeat(read, winner)
+    const taken = joinSeat(gone, winner, 'newcomer')
+    if (!taken.ok) throw new Error(taken.code)
+    expect(playerAt(taken.game, winner)?.inHand).toBe(false)
+    expect(dealsItself(taken.game)).toBe(true)
+  })
+
   it('waits for the table to read the hand before it deals over it', () => {
     // Every winner gone is the room's deal, but not over cards nobody has turned
     // up: the sequence is the table's until it is read, as it is for a seat's
