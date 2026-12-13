@@ -10,6 +10,7 @@ import {
   setAway,
   startHand,
   viewFor,
+  DEFAULT_STACK,
   type Game,
 } from './engine'
 import { cardSignatures, lowRandom, parseCards } from './testing'
@@ -337,7 +338,7 @@ describe('the showdown a client is sent', () => {
     const game = toShowdown()
     expect(viewFor(game, 0).delta).toBe(20)
     expect(viewFor(game, 1).delta).toBe(-20)
-    expect(viewFor(game, 0).stack).toBe(2020)
+    expect(viewFor(game, 0).stack).toBe(DEFAULT_STACK + 20)
   })
 
   it('hands the next hand to the seat that won it, and to nobody else', () => {
@@ -528,7 +529,7 @@ describe('the state the dealer is sent', () => {
     // Both hands were read, so this is the showdown the room leaves standing for
     // the seat that won it rather than one it deals over itself.
     expect(view.wentToShowdown).toBe(true)
-    expect(view.pots.map((pot) => pot.amount)).toEqual([2 * 2000])
+    expect(view.pots.map((pot) => pot.amount)).toEqual([2 * DEFAULT_STACK])
     expect(view.pots.flatMap((pot) => pot.winners)).toEqual([1])
 
     playerAt(game, 0)!.stack = 500

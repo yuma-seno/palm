@@ -1134,9 +1134,9 @@ test('a player who leaves gives the seat up at once', async () => {
 })
 
 /**
- * A two-seat room whose blinds are the whole stack, dealt one hand: heads-up both
- * seats are all-in, so the hand cleans exactly one of them out and leaves it
- * waiting on the choice between buying back in and giving the seat up.
+ * A two-seat room whose big blind is the whole stack, dealt one hand: heads-up
+ * both seats are all-in, so the hand cleans exactly one of them out and leaves
+ * it waiting on the choice between buying back in and giving the seat up.
  */
 async function cleanedOutRoom(): Promise<{
   code: string
@@ -1146,8 +1146,8 @@ async function cleanedOutRoom(): Promise<{
 }> {
   const host = await register('Host')
   const code = await newRoom(host.body.token, {
-    smallBlind: 1000,
-    bigBlind: 2000,
+    smallBlind: 400,
+    bigBlind: 800,
     seats: 2,
     mode: 'dealerless',
   })
@@ -1212,7 +1212,7 @@ test('a cleaned-out seat is asked on the waiting screen, and buying back in fill
   const back = await until(loser.client, (m) => m.state?.busted === false, mark)
   // Two players to deal to again, so the room is no longer waiting for people: it
   // is back on the hand it settled, with this seat's stack bought back in.
-  expect(back.state).toMatchObject({ phase: 'showdown', stack: 2000 })
+  expect(back.state).toMatchObject({ phase: 'showdown', stack: 800 })
 })
 
 test('a seat that has been cleaned out buys back in for the room’s own stack', async () => {
@@ -1226,7 +1226,7 @@ test('a seat that has been cleaned out buys back in for the room’s own stack',
   // rotation again but dealt nothing until the big blind reaches it.
   expect(revived.state).toMatchObject({
     seat: loser.seat,
-    stack: 2000,
+    stack: 800,
     busted: false,
     waitingForBigBlind: true,
   })
@@ -1258,7 +1258,7 @@ test('a cleaned-out seat is kept for its player, who gives it up by leaving', as
   arriving.send({ type: 'join', seat: loser.seat })
   expect((await until(arriving, (m) => m.state?.seat === loser.seat)).state).toMatchObject({
     seat: loser.seat,
-    stack: 2000,
+    stack: 800,
   })
 })
 
