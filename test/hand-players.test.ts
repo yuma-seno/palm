@@ -178,12 +178,16 @@ async function playHand(
  * would wait for a preflop that never comes.
  */
 async function readHand(table: Client[], code: string): Promise<void> {
-  const marks = table.map((client) => client.log.length)
+  // The seats the hand was dealt to are the ones it is read on: a seat that sat
+  // the hand out — stepped away — is sent the room's wait, which carries no hand
+  // at all (issue #291), so it is not a socket to wait on.
+  const reading = table.filter((client) => latest(client)?.phase === 'showdown')
+  const marks = reading.map((client) => client.log.length)
   // The button comes a second after the action ended; a press before it is
   // refused. The hand is over, so this is the only wait the test spends on it.
   await new Promise((resolve) => setTimeout(resolve, 1_100))
-  for (const client of table) client.send({ type: 'showdown', action: 'open' })
-  await until(table[0], (m) => m.state?.showdown?.resultAt != null, marks[0])
+  for (const client of reading) client.send({ type: 'showdown', action: 'open' })
+  await until(reading[0], (m) => m.state?.showdown?.resultAt != null, marks[0])
   vi.useFakeTimers({ toFake: ['Date'] })
   try {
     vi.setSystemTime(Date.now() + 3_500)
@@ -192,7 +196,7 @@ async function readHand(table: Client[], code: string): Promise<void> {
     vi.useRealTimers()
   }
   await Promise.all(
-    table.map((client, index) =>
+    reading.map((client, index) =>
       until(client, (m) => m.state?.showdown?.revealed === true, marks[index]),
     ),
   )

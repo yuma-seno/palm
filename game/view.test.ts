@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import {
   act,
   canDeal,
+  clearHand,
   createGame,
   dealerViewFor,
   joinSeat,
@@ -17,6 +18,7 @@ import {
   setAway,
   startHand,
   viewFor,
+  waitsForPeople,
   DEFAULT_STACK,
   type Game,
 } from './engine'
@@ -832,11 +834,11 @@ describe('the state the dealer is sent', () => {
     game = revealShowdown(reveal(reveal(reveal(game))))
 
     const view = dealerViewFor(game)
-    // Both seats went all in and neither has chips to be dealt to: the board is
-    // sent the wait, which is the phase the seats are sent too (issue #238). The
-    // hand is still the room's — the statistics are read from the settle — and
-    // the result is the board's again once there are two to deal to.
-    expect(view.phase).toBe('waiting')
+    // The hand nobody has been paid out of has no chips to deal to, and the board
+    // still reads it: the result is the winning seat's to press on, and the room
+    // gives the hand up only when that seat has gone (issue #291). The statistics
+    // are the room's either way — they are read from the settle.
+    expect(view.phase).toBe('showdown')
     expect(view.community).toEqual(parseCards('2c 7d 9s 3h 4c'))
     expect(view.players.map((player) => player.handName)).toEqual(['ワンペア', 'ワンペア'])
     // Both hands were read, so this is the showdown the room leaves standing for
@@ -845,8 +847,12 @@ describe('the state the dealer is sent', () => {
     expect(view.pots.map((pot) => pot.amount)).toEqual([2 * DEFAULT_STACK])
     expect(view.pots.flatMap((pot) => pot.winners)).toEqual([1])
 
-    playerAt(game, 0)!.stack = 500
-    expect(dealerViewFor(game).phase).toBe('showdown')
+    // The winner goes home: nobody is left to press on the result, and the board
+    // is the wait rather than a hand the next player would read as theirs.
+    const gone = leaveSeat(game, 1)
+    expect(waitsForPeople(gone)).toBe(true)
+    expect(dealerViewFor(clearHand(gone)).phase).toBe('waiting')
+    expect(dealerViewFor(clearHand(gone)).community).toEqual([])
   })
 })
 

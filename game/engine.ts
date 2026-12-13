@@ -336,29 +336,10 @@ function dealtIn(game: Game): number {
 }
 
 /**
- * Whether the room is waiting for people rather than for a hand: the phase whose
- * screen has nothing on it but the room's code and QR (`screens/SeatWait.tsx`).
- *
- * A waiting room is one whatever its seats hold — that is what it was made for.
- * A showdown is a hand that has just been paid, and the room waits on it for the
- * next deal; but only while the two players that deal needs are there. Down to
- * one, the result screen offers nothing to press and no hand can follow it, so
- * the room is waiting for people again. Kept here rather than at each screen so
- * that `viewFor` and the room's own `close` agree on which room this is.
- */
-export function waitingForPlayers(game: Game): boolean {
-  if (game.phase === 'waiting') return true
-  if (game.phase !== 'showdown') return false
-  return dealtIn(game) < MIN_PLAYERS
-}
-
-/**
  * Whether the hand on the table is still running its open sequence: the cards are
- * not read yet, so the table is the seats' before it is the room's. A settled
- * hand that has nobody left to deal to is the wait (`waitingForPlayers`), but a
- * seat the hand was dealt to still reads the sequence that hand is running — the
- * all-in seats are turned up there, and the room cannot wait for people through
- * a result nobody has seen.
+ * not read yet, so the table is the seats' before it is the room's. Every move
+ * that would read a seat off the chairs waits for it — a move between seats, and
+ * the room giving the hand up.
  */
 function showdownRunning(game: Game): boolean {
   const open = game.showdown ?? null
@@ -370,58 +351,98 @@ function showdownRunning(game: Game): boolean {
  * the room's code and QR, the ring, and this seat's own way out and back
  * (`screens/SeatWait.tsx`).
  *
- * The room waiting for people is one such seat (`waitingForPlayers`). The other is
- * a settled hand that is not this seat's: a seat filled after the hand settled was
- * not dealt into it, so the pots paid it nothing and the result is not its to
- * read. The hand is still left standing for the seats that played it — the room's
- * state says a hand is settled until the next one is dealt, and those seats read
- * it until then — and the press this seat may hold is the wait's own button as
- * much as the result screen's, so nothing is taken from it but a screen that was
- * never its.
+ * A room between hands is one: `clearHand` is what leaves a room in that state,
+ * and it leaves no hand behind for anybody to read, so the wait is all there is.
+ * The other is a settled hand that is not this seat's — a seat filled after the
+ * hand settled was not dealt into it, so the pots paid it nothing and the result is
+ * not its to read, and a connection with no seat holds nothing of it either. The
+ * hand is still left standing for the seats that played it, and the press this seat
+ * may hold is the wait's own button as much as the result screen's, so nothing is
+ * taken from it but a screen that was never its (issue #260).
  *
- * The room's own close asks this question too, which is why it lives here beside
- * `waitingForPlayers` rather than inside `viewFor`: a seat shown the wait has the
- * way out that screen carries, and a button the room refuses is worse than none.
+ * The room's own close asks this question too, which is why it lives here rather
+ * than inside `viewFor`: a seat shown the wait has the way out that screen carries,
+ * and a button the room refuses is worse than none.
  */
 export function waitingForSeat(game: Game, seat: number | null): boolean {
+  if (game.phase === 'waiting') return true
+  if (game.phase !== 'showdown') return false
   const player = seat === null ? null : playerAt(game, seat)
-  if (waitingForPlayers(game)) {
-    // The sequence the hand on the table is running is the seats that played it,
-    // even when the room is down to one player to deal to: that is where the
-    // all-in seats are turned up. A seat filled after the hand settled still
-    // reads the wait — the result is not its to see.
-    if (!showdownRunning(game)) return true
-    return player === null || !player.inHand
-  }
-  return game.phase === 'showdown' && player !== null && !player.inHand
+  return player === null || !player.inHand
+}
+
+/**
+ * Whether the hand on the table is nobody's to read or press on any more: it has
+ * settled, the table has read it, and no seat is still owed the result.
+ *
+ * A winner at the table is owed it — the press that says they are done with it is
+ * theirs (`nextHandSeat`) — so a hand the showdown decided is loose only once every
+ * winner has gone. A hand a fold settled was nobody's to press from the start.
+ */
+function loose(game: Game): boolean {
+  if (game.phase !== 'showdown') return false
+  if (game.showdown !== null && !game.showdown.revealed) return false
+  return winningSeat(game) === null
 }
 
 /**
  * Whether the room deals the hand in front of it itself, without anybody asking.
  *
- * A room's first hand is never one of them: a room is made for people to gather
- * at, and the deal that starts the play waits for a person — the board in a room
- * with a dealer, and a seat in a room with none, as `startsFirstHand` says
- * (issue #252: the room starting it by itself was asked back out).
+ * The first hand is never one of them: a room is made for people to gather at, and
+ * the deal that starts the play waits for a person — the board in a room with a
+ * dealer, and a seat in a room with none, as `startsFirstHand` says (issue #252:
+ * the room starting it by itself was asked back out).
  *
- * A hand the showdown decided is the winning seat's to deal again, and a timer
- * that dealt over it would take the button out of that seat's hand and the result
- * off the table before anybody had said they were done with it. Every other hand
- * settles into a screen with no hand to read, so the room deals those itself.
- *
- * A winner who gives the table up takes the right with them: `nextHandSeat` passes
- * it to the rest of the table, but the result screen the room left standing is not
- * theirs to press on, and a settled hand nobody may clear would hold the room for
- * ever — the seats that came back to it read a hand they were not dealt (issue
- * #291). So with every winner gone the room deals that hand too. Never before the
- * sequence has read it, though: the cards are the table's until then.
+ * After that the room deals every hand nobody holds: the hand after one the table
+ * has finished with (`clearHand` leaves the room waiting for people with no press
+ * to make), one a fold settled, and one the showdown decided whose winners have all
+ * gone (issue #291). A hand with a winner still at the table is that seat's to deal
+ * again — a timer that dealt over it would take the button out of their hand and
+ * the result off the table before anybody had said they were done with it — and no
+ * hand is dealt before the sequence on it has been read.
  */
 export function dealsItself(game: Game): boolean {
-  if (game.hand === 0) return false
   if (!canDeal(game)) return false
-  if (!game.wentToShowdown) return true
-  if (game.showdown !== null && !game.showdown.revealed) return false
-  return winningSeat(game) === null
+  if (game.phase === 'waiting') return game.hand > 0
+  return loose(game)
+}
+
+/**
+ * Whether the room gives the hand on the table up and waits for people instead:
+ * there is nobody to deal to, and the hand is nobody's to read or press on
+ * (`loose`).
+ *
+ * A room cannot stand on a result no hand can follow. It falls back to the wait
+ * with the hand given up, and `clearHand` is what leaves nothing of it for the
+ * seats that come back to the table to read (issue #291).
+ */
+export function waitsForPeople(game: Game): boolean {
+  return !canDeal(game) && loose(game)
+}
+
+/**
+ * Give the hand on the table up: the result is done with, and the room is back to
+ * waiting for people.
+ *
+ * Everything the hand put on the table is dropped from the state — its board, its
+ * pots, the cards on the seats and the sequence that read them — so a seat sent the
+ * wait has nothing of it to read. What a hand leaves behind is the seat's stack and
+ * the count of hands played, and those stay: the next hand is the one after this
+ * one, and the button moves on from where it was.
+ *
+ * The statistics the hand wrote are already the room's (they are read at the
+ * settle), so nothing here is still owed to anybody.
+ */
+export function clearHand(game: Game): Game {
+  const next = clone(game)
+  next.phase = 'waiting'
+  next.blinds = null
+  next.deck = []
+  next.currentBet = 0
+  next.lastRaise = next.bigBlind
+  next.toAct = null
+  resetHand(next)
+  return next
 }
 
 /**
@@ -684,6 +705,38 @@ function bustedOut(game: Game, player: Player): boolean {
 }
 
 /**
+ * Everything a hand puts on the table and on the seats, put back: the board, the
+ * pots, the cards each seat holds, what it bet and what it won. What a hand leaves
+ * behind is the seat's stack, and that stays.
+ *
+ * Both ends of a hand read this — the deal that starts one (`startHand`) and the
+ * room giving one up (`clearHand`) — so neither can forget a field the other
+ * remembered.
+ */
+function resetHand(game: Game): void {
+  game.community = []
+  game.pots = []
+  game.antePaid = 0
+  game.awaitingReveal = false
+  game.wentToShowdown = false
+  game.riverAggressor = null
+  game.showdown = null
+  for (const player of game.players) {
+    player.inHand = false
+    player.stackAtStart = player.stack
+    player.hole = []
+    player.bet = 0
+    player.totalBet = 0
+    player.folded = false
+    player.allIn = false
+    player.acted = false
+    player.result = null
+    player.handName = null
+    player.value = null
+  }
+}
+
+/**
  * Deal a hand: make the moves that waited for it, move the button, post the
  * blinds, hand out two cards each and let the first player act. Returns the game
  * unchanged when there is nobody to deal to — the caller asks `canDeal` first.
@@ -698,31 +751,11 @@ export function startHand(game: Game, random: Random = cryptoRandom): Game {
   makeMoves(next)
   next.hand += 1
   next.phase = 'preflop'
-  next.community = []
-  next.pots = []
-  next.awaitingReveal = false
-  next.wentToShowdown = false
-  next.riverAggressor = null
-  next.showdown = null
   next.deck = shuffle(createDeck(), random)
   next.currentBet = next.bigBlind
   next.lastRaise = next.bigBlind
   next.toAct = null
-  next.antePaid = 0
-
-  for (const player of next.players) {
-    player.inHand = false
-    player.stackAtStart = player.stack
-    player.hole = []
-    player.bet = 0
-    player.totalBet = 0
-    player.folded = false
-    player.allIn = false
-    player.acted = false
-    player.result = null
-    player.handName = null
-    player.value = null
-  }
+  resetHand(next)
 
   // The ring the button and the blinds walk: every seat with chips that has not
   // stepped away. A seat that has come back from a step away is in it before it
@@ -1014,11 +1047,11 @@ export interface ShowdownClock {
 export interface ClientState {
   roomId: string
   /**
-   * The phase the screen is drawn for, which is the game's own except between
-   * hands: a settled hand nobody can be dealt after is the wait, not the result
-   * (`waitingForPlayers`), and so is a settled hand this seat was not dealt into
-   * (`waitingForSeat`) — a seat filled after the hand settled reads no result,
-   * and nothing of the pot was paid to it.
+   * The phase the screen is drawn for: the game's own, except for the wait this
+   * seat is sent (`waitingForSeat`) — a room between hands, and a settled hand the
+   * seat was not dealt into, whose result is not its to read. A room between hands
+   * has no hand behind it (`clearHand`), so the wait the screen draws and the waits
+   * the room has are one and the same.
    */
   phase: Phase
   seat: number | null
@@ -1207,6 +1240,12 @@ export function viewFor(
   // A hand given up is not read out: its seat gave it back unseen, and the screen
   // says so rather than naming a 役 the table never saw.
   const mucked = muckedAt(open, seat ?? -1)
+  // This seat is sent the wait rather than a hand (`waitingForSeat`): a room
+  // between hands, or a settled hand it was not dealt into. The wait carries no
+  // hand at all — a seat that did not play this one reads none of it (issue #260),
+  // and a room that gave the hand up has none left (issue #291) — so the hand's own
+  // numbers below are sent as an empty table's.
+  const waiting = waitingForSeat(game, seat)
   // Two deals are a seat's, and no others: the first hand of a room with no
   // dealer (`startsFirstHand`), and the hand a showdown left standing, which is
   // the winning seat's (`nextHandSeat`). A room with a dealer deals its first hand
@@ -1214,9 +1253,13 @@ export function viewFor(
   // a seat of that room holds neither (issue #252's second round). The deal waits
   // for the sequence to be read: a seat that could deal at once would take the
   // table past the cards it has not seen.
+  //
+  // The press is offered to the seat that holds it whatever can follow it: with a
+  // hand to deal it deals one, and with nobody to deal to it is how the room is
+  // told to give the settled hand up and go back to the wait (`clearHand`).
   const starting = startsFirstHand(game, player)
   const advancing = player !== null && nextHandSeat(game) === player.seat && !held
-  const mayDeal = (starting || advancing) && canDeal(game)
+  const mayDeal = starting ? canDeal(game) : advancing
   const undecided = player !== null && showdownUndecided(game, player.seat)
   const canOpen = undecided && !(player as Player).allIn
   const showdown: ShowdownView | null =
@@ -1236,39 +1279,36 @@ export function viewFor(
         }
   return {
     roomId: game.roomId,
-    // A showdown nobody can be dealt after is not a screen: the room is waiting
-    // for people, and the code and QR the wait shows are what it is waiting with.
-    // A settled hand that is not this seat's is the same wait (`waitingForSeat`).
-    phase: waitingForSeat(game, seat) ? 'waiting' : game.phase,
+    phase: waiting ? 'waiting' : game.phase,
     seat: player === null ? null : player.seat,
     hand: game.hand,
     seats: game.seats,
     taken: Array.from({ length: game.seats }, (_, index) => playerAt(game, index) !== null),
     hasDealer: game.dealer !== null,
     dealer: starting || advancing ? { canDeal: mayDeal } : null,
-    holeCards: player === null ? [] : [...player.hole],
-    community: [...game.community],
+    holeCards: player === null || waiting ? [] : [...player.hole],
+    community: waiting ? [] : [...game.community],
     // The stack the hand was dealt with until the sequence is read: the paid
     // stack is the result, and the result waits for the cards.
-    stack: player === null ? 0 : held ? player.stackAtStart : player.stack,
-    bet: player === null ? 0 : player.bet,
-    pot: settledPot(game),
-    currentBet: game.currentBet,
-    isTurn: player !== null && game.toAct === player.seat,
-    toAct: game.toAct,
+    stack: player === null ? 0 : held && !waiting ? player.stackAtStart : player.stack,
+    bet: player === null || waiting ? 0 : player.bet,
+    pot: waiting ? 0 : settledPot(game),
+    currentBet: waiting ? 0 : game.currentBet,
+    isTurn: !waiting && player !== null && game.toAct === player.seat,
+    toAct: waiting ? null : game.toAct,
     callAmount:
-      player === null
+      player === null || waiting
         ? 0
         : Math.min(Math.max(game.currentBet - player.bet, 0), player.stack),
     minBet:
-      player === null
+      player === null || waiting
         ? 0
         : Math.min(game.currentBet + game.lastRaise, player.stack + player.bet),
     smallBlind: game.smallBlind,
     bigBlind: game.bigBlind,
     ante: game.ante,
     post:
-      player === null || game.blinds === null
+      player === null || waiting || game.blinds === null
         ? null
         : game.button === player.seat
           ? 'button'
@@ -1277,18 +1317,18 @@ export function viewFor(
             : game.blinds.big === player.seat
               ? 'big'
               : null,
-    actionResult: player === null ? null : player.result,
-    handName: player === null || held || mucked ? null : player.handName,
-    wentToShowdown: game.wentToShowdown,
-    delta: player === null || held ? 0 : player.stack - player.stackAtStart,
-    won: player === null || !player.inHand || held ? 0 : wonBy(game, player.seat),
+    actionResult: player === null || waiting ? null : player.result,
+    handName: player === null || waiting || held || mucked ? null : player.handName,
+    wentToShowdown: !waiting && game.wentToShowdown,
+    delta: player === null || waiting || held ? 0 : player.stack - player.stackAtStart,
+    won: player === null || waiting || !player.inHand || held ? 0 : wonBy(game, player.seat),
     away: player === null ? false : player.away,
     waitingForBigBlind: player !== null && player.waitingForBigBlind,
     canAway: player !== null && !player.away && !holdingHand(game, player),
     busted: player !== null && !held && bustedOut(game, player),
     moveTo: player === null ? null : player.moveTo,
     nextDeal,
-    showdown,
+    showdown: waiting ? null : showdown,
   }
 }
 
@@ -1301,12 +1341,10 @@ export function viewFor(
 export interface DealerState {
   roomId: string
   /**
-   * The phase the board is drawn for: the game's own, except that a settled hand
-   * nobody can be dealt after is the wait rather than the result
-   * (`waitingForPlayers`) — the phase the seats at that table are sent, so the
-   * board and the phones fall back to the room's code together. The board holds no
-   * seat and reads the table for everybody, so it is not sent the one wait that is
-   * a seat's own (`waitingForSeat`).
+   * The phase the board is drawn for: the game's own. The board holds no seat and
+   * reads the table for everybody, so it is not sent the one wait that is a seat's
+   * own (`waitingForSeat`) — it shows the result until the room gives the hand up
+   * (`clearHand`), and is back to the room's code and QR with the phones.
    */
   phase: Phase
   /** How many seats this room has: the ring is drawn from the seating chart. */
@@ -1401,13 +1439,11 @@ export function dealerViewFor(game: Game, clock: ShowdownClock | null = null): D
   const held = open !== null && !open.revealed && clock !== null
   return {
     roomId: game.roomId,
-    // The board and the phones read one phase, so a hand nobody can be dealt
-    // after takes both back to the wait: the seats are told the same thing by
-    // `viewFor`, and the board would otherwise keep the last hand's cards and
-    // pot on a screen with nothing left to press. The sequence a settled hand is
-    // running is the exception, and the same one on both: the cards are not read
-    // yet, and the board is where everybody watches them turn up.
-    phase: waitingForPlayers(game) && !showdownRunning(game) ? 'waiting' : game.phase,
+    // The board reads the game's own phase: a room between hands is waiting, and
+    // a hand on the table is one the board shows — a settled hand stays on it
+    // until the room gives it up (`clearHand`), which is where the board and the
+    // phones go back to the wait together.
+    phase: game.phase,
     seats: game.seats,
     hand: game.hand,
     button: game.button,

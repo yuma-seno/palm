@@ -4,6 +4,7 @@ import {
   autoOpenAllIn,
   cancelMove,
   canDeal,
+  clearHand,
   createGame,
   dealerViewFor,
   dealsItself,
@@ -26,6 +27,7 @@ import {
   startsFirstHand,
   viewFor,
   waitingForSeat,
+  waitsForPeople,
   type ActionType,
   type ClientState,
   type DealerState,
@@ -484,8 +486,11 @@ export class Room extends DurableObject<Env> {
 
     room.game = outcome.game
     room.actions.push(loggedAction(before, outcome.game, seat, action))
-    await this.persist()
+    // The statistics go in before the change is stored: an action can be the one
+    // that settles a hand nobody is left to deal to, and storing that gives the
+    // hand up — which leaves `record` nothing to write a hand from (issue #291).
     await this.record(room)
+    await this.persist()
     this.broadcast()
   }
 
@@ -596,11 +601,13 @@ export class Room extends DurableObject<Env> {
     if (room.game.dealer === null && room.game.players.length === 0) {
       return this.closeRoom()
     }
-    await this.persist()
     // The last opponent going home settles the hand, and a settled hand is
     // written here because nothing else will: the next `record` runs when a new
-    // hand has been dealt, by which time the phase is no longer the showdown.
+    // hand has been dealt, by which time the phase is no longer the showdown. It
+    // goes before the change is stored, because storing it may give the hand up —
+    // this leave can be the one that leaves nobody holding it (issue #291).
     if (!settledBefore && room.game.phase === 'showdown') await this.record(room)
+    await this.persist()
     this.broadcast()
   }
 
@@ -648,8 +655,12 @@ export class Room extends DurableObject<Env> {
     }
     if (action === 'close') return this.closeRoom()
     if (action === 'deal') {
-      if (!(await this.deal(room))) return this.fail(socket, 'wrong_phase')
-      return
+      if (await this.deal(room)) return
+      // The seat that holds the settled hand has pressed 続ける, and there is no
+      // hand to deal after it: the press is the way back to the wait rather than a
+      // move the room refuses, and the room takes the hand with it (issue #291).
+      if (advancing) return this.giveUp(room)
+      return this.fail(socket, 'wrong_phase')
     }
     if (!(await this.open(room))) return this.fail(socket, 'nothing_to_reveal')
   }
@@ -702,6 +713,18 @@ export class Room extends DurableObject<Env> {
     }
     this.broadcast()
     return true
+  }
+
+  /**
+   * Give the settled hand up and put the room back to waiting for people: it is
+   * what the press a seat holds means once there is no hand to deal after it. The
+   * statistics of that hand are already written, so the hand itself is the room's
+   * to drop.
+   */
+  private async giveUp(room: Stored): Promise<void> {
+    room.game = clearHand(room.game)
+    await this.persist()
+    this.broadcast()
   }
 
   /**
@@ -871,9 +894,20 @@ export class Room extends DurableObject<Env> {
     await this.ctx.storage.put('closed', true)
   }
 
+  /**
+   * Store the room, and arm whatever it is waiting on.
+   *
+   * A hand nobody holds and nobody can be dealt after is given up here, so that no
+   * room is stored standing on a result the table has no hand for: the wait the
+   * seats fall back to carries none of it (issue #291). A settle therefore writes
+   * its statistics before it gets here — `take` and `leave` do — and the settles
+   * `deal` and `open` can make are not given up at all: neither has had its cards
+   * read yet (`loose`), and `record` runs right after them.
+   */
   private async persist(): Promise<void> {
     const room = this.room
     if (room === null) return
+    if (waitsForPeople(room.game)) room.game = clearHand(room.game)
     const now = Date.now()
     room.lastActivity = now
     // A settled showdown starts its clock on the change that settled it, and the

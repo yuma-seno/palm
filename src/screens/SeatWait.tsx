@@ -31,15 +31,17 @@ import { MIN_PLAYERS, type TableState } from '../game'
  * hand from its board, so no seat of that room is offered one (issue #252).
  *
  * The way out is the seat's, and the table's too — a room with no board has no
- * other screen to disband from (`waitingForPlayers` in game/engine.ts lets a seat
- * ask it). They are two questions only while the two orders do different things:
+ * other screen to disband from (`waitingForSeat` in game/engine.ts lets a seat ask
+ * it). They are two questions only while the two orders do different things:
  * with a dealer the table stays after its last seat goes, so both stay, and that
  * is also true of a dealerless room with somebody still in it. A lone seat of a
  * room with no dealer leaving *is* the table closing, so that one is asked once,
  * and the question says what the answer does.
  *
- * A room falls back to this screen when too few players are left to deal to, and
- * that is where a seat that stepped away is waiting too: the table and the
+ * A room is on this screen between hands: it falls back here when the hand it
+ * played is given up because nobody is left to deal to (`clearHand` in
+ * game/engine.ts), and a room that has not dealt yet waits here from the start.
+ * That is where a seat that stepped away is waiting too: the table and the
  * showdown are the screens that offer 復席, and neither is drawn on this phase, so
  * the line under the ring carries it (`onAway`).
  *
