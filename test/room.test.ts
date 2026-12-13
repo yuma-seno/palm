@@ -1933,6 +1933,52 @@ test('a hand a leave settles is written to the statistics', async () => {
   expect((await readStats(env.DB, bob.body.user.id)).hands).toBe(0)
 })
 
+test(
+  'a hand settled while the seat that won it is away is written all the same',
+  async () => {
+    const host = await register('Host')
+    const alice = await register('Alice')
+    const bob = await register('Bob')
+    const code = await newRoom(host.body.token, { smallBlind: 5, bigBlind: 10, seats: 2 })
+    const dealer = await open<DealerWire>(host.body.token, code, 'dealer')
+    await until(dealer, () => true)
+
+    const table: Client[] = []
+    for (const [seat, account] of [alice, bob].entries()) {
+      const client = await open(account.body.token, code)
+      await until(client, (m) => m.type === 'state')
+      client.send({ type: 'join', seat })
+      await until(client, (m) => m.state?.seat === seat)
+      table.push(client)
+    }
+    await until(dealer, (m) => m.state?.canDeal === true)
+    dealer.send({ type: 'dealer', action: 'deal' })
+    await until(table[0], (m) => m.state?.phase === 'preflop')
+
+    // The seat with the button puts its whole stack in and then steps away from
+    // the table: an all-in seat holds no hand, so the step away is its to make,
+    // and the chips it put in stay in the pot.
+    table[0].send({ type: 'action', action: 'allin' })
+    await until(table[0], (m) => m.state?.stack === 0)
+    table[0].send({ type: 'away', away: true })
+    await until(table[0], (m) => m.state?.away === true)
+
+    // The other seat folding settles the hand for the away seat and leaves one
+    // player to deal to, so the room gives the hand up in the same message that
+    // settles it — the one path where a hand is settled and dropped together, and
+    // so the one where its statistics are at risk (issue #291).
+    const mark = dealer.log.length
+    table[1].send({ type: 'action', action: 'fold' })
+    await until(dealer, (m) => m.state?.phase === 'waiting', mark)
+
+    // Both seats played the hand, so both are owed their row whatever the room
+    // does with the hand afterwards.
+    expect((await readStats(env.DB, alice.body.user.id)).hands).toBe(1)
+    expect((await readStats(env.DB, bob.body.user.id)).hands).toBe(1)
+  },
+  30_000,
+)
+
 test('a seat given up mid-hand is not taken back before the hand settles', async () => {
   const host = await register('Host')
   const code = await newRoom(host.body.token, { smallBlind: 5, bigBlind: 10, seats: 4 })

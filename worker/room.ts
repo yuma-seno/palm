@@ -486,8 +486,11 @@ export class Room extends DurableObject<Env> {
 
     room.game = outcome.game
     room.actions.push(loggedAction(before, outcome.game, seat, action))
-    await this.persist()
+    // The statistics go in before the change is stored: an action can be the one
+    // that settles a hand nobody is left to deal to, and storing that gives the
+    // hand up — which leaves `record` nothing to write a hand from (issue #291).
     await this.record(room)
+    await this.persist()
     this.broadcast()
   }
 
@@ -891,15 +894,19 @@ export class Room extends DurableObject<Env> {
     await this.ctx.storage.put('closed', true)
   }
 
+  /**
+   * Store the room, and arm whatever it is waiting on.
+   *
+   * A hand nobody holds and nobody can be dealt after is given up here, so that no
+   * room is stored standing on a result the table has no hand for: the wait the
+   * seats fall back to carries none of it (issue #291). A settle therefore writes
+   * its statistics before it gets here — `take` and `leave` do — and the settles
+   * `deal` and `open` can make are not given up at all: neither has had its cards
+   * read yet (`loose`), and `record` runs right after them.
+   */
   private async persist(): Promise<void> {
     const room = this.room
     if (room === null) return
-    // A hand nobody holds and nobody can be dealt after is given up here, so that
-    // no room is stored standing on a result the table has no hand for: the wait
-    // the seats fall back to carries none of it (issue #291). What the hand wrote
-    // is already written — a leave records it before it gets here, and a settle
-    // with winners still at the table never falls back to the wait — so the hand
-    // itself is nobody's any more.
     if (waitsForPeople(room.game)) room.game = clearHand(room.game)
     const now = Date.now()
     room.lastActivity = now
