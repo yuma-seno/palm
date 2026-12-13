@@ -1,7 +1,7 @@
 import { useState } from 'react'
-import { CardBack, CardFace } from '../ui/Card'
+import { CardBack, CardFace, cardHeight } from '../ui/Card'
 import { useUnit } from '../ui/Stage'
-import { DESIGN_W, u, y } from '../ui/design'
+import { DESIGN_W, fitBottom, u, y } from '../ui/design'
 import { usePrefersReducedMotion } from '../ui/usePrefersReducedMotion'
 import type { Card } from '../game'
 import { DECK_CY, dealStyle, flipStyle, timings } from './motion'
@@ -13,7 +13,7 @@ const SLIDE = 160
 const rest = handAt(false)
 
 /** Where the middle of the hand sits, in design px from the top. */
-const HAND_CY = rest.top + (rest.card * 1.44) / 2
+const HAND_CY = rest.top + cardHeight(rest.card) / 2
 
 /** How far a dealt card falls: from the deck on the felt to the hand. */
 const FALL = HAND_CY - DECK_CY
@@ -114,9 +114,16 @@ export function Hand({
         // in the same 160ms, so the screen moves as one thing.
         marginLeft: u(hand.left - DESIGN_W / 2),
         transition: still ? undefined : `margin-left ${SLIDE}ms cubic-bezier(0.2, 0, 0, 1)`,
-        top: y(hand.top),
+        // Lifted, the pair is drawn by the same clamp as the odds card beside it
+        // — the design's place, or as high as a frame squarer than the design's
+        // has to hold it with the air under it (#271) — so the two keep the
+        // design's line. At rest it keeps the design's own place: the pair is a
+        // touch surface, and brought up to the frame's bottom it would be drawn
+        // over the row of answers, 42.8 of their 58 on a 3:2 frame, in the state
+        // those buttons are pressed in.
+        top: peeking ? fitBottom(hand.top) : y(hand.top),
         width: hand.total * unit,
-        height: hand.card * 1.44 * unit,
+        height: cardHeight(hand.card) * unit,
       }}
     >
       {cards.map((card, index) => (
@@ -129,7 +136,7 @@ export function Hand({
             left: index * hand.step * unit,
             top: 0,
             width: hand.card * unit,
-            height: hand.card * 1.44 * unit,
+            height: cardHeight(hand.card) * unit,
             // The first card is the left one, and the left one is on top.
             zIndex: cards.length - index,
             filter: 'drop-shadow(0 8px 18px rgba(0, 0, 0, 0.55))',

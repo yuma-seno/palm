@@ -12,6 +12,9 @@ const PATHS: Record<Exclude<Suit, 'c'>, string> = {
 const RED = 'var(--red)'
 const INK = '#101013'
 
+/** A card's height for its width: 1.44, the shape every card is drawn at. */
+export const cardHeight = (width: number) => width * 1.44
+
 export function SuitPath({ suit, size }: { suit: Suit; size: number }) {
   // The pip sprite is drawn at 100 and scaled into place by the caller, so a
   // card at 32px and one at 118px read the same.
@@ -73,7 +76,7 @@ export function CardMark({
  */
 export function CardFace({ rank, suit, width }: { rank: number; suit: Suit; width: number }) {
   const label = rankLabel(rank)
-  const h = width * 1.44
+  const h = cardHeight(width)
   const r = width * 0.11
   const size = label.length === 1 ? width * 0.36 : width * 0.28
   const pip = width * 0.21
@@ -99,15 +102,13 @@ export function CardFace({ rank, suit, width }: { rank: number; suit: Suit; widt
   )
 }
 
-const height = (width: number) => width * 1.44
-
 /**
  * The back: near-black, a double white rule, the mark at 40% at 42% strength.
  * Busier than this and the back starts competing with the face it hides.
  */
 export function CardBack({ width, dim = 1 }: { width: number; dim?: number }) {
   const id = useId().replace(/:/g, '')
-  const h = height(width)
+  const h = cardHeight(width)
   const r = width * 0.1
   const i = width * 0.085
   const j = i + width * 0.055

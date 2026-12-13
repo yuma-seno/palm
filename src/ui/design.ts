@@ -80,3 +80,20 @@ export const capped = (px: number, unit: number) => Math.min(px, px * unit);
  */
 export const fitText = (px: number, room: number, line = 1.05) =>
   `min(${px}px, calc(var(--u) * ${px}), ${Math.max(0, Math.round((room / line) * 100) / 100)}px)`;
+
+/**
+ * A top that gives way to the frame's bottom: `y(top)` on a frame tall enough to
+ * hold the design's own band below it, and the frame's bottom less that band on
+ * one that is not.
+ *
+ * The band is everything the design draws from `top` down to its bottom edge —
+ * the box, and the air under it — and it is a size, in `u()`, while `y()` is a
+ * place. On a frame squarer than the design's the height shrinks and the size
+ * does not, so the two come apart and a box placed by `y()` alone runs its last
+ * line off the bottom edge: the odds card is 606 to 794 of the design's 844,
+ * which a 3:2 frame — worth 585 of them — has no room for (issue #271). Nothing
+ * is drawn smaller for it. The box keeps its design px and takes the frame's
+ * bottom less the design's band, so the room a shorter frame lacks comes off the
+ * air above the box, and two boxes of a row keep the design's line between them.
+ */
+export const fitBottom = (top: number) => `min(${y(top)}, calc(100% - ${u(DESIGN_H - top)}))`;

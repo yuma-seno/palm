@@ -1,5 +1,5 @@
 import { categoryName } from '../../game/hand'
-import { u, y } from '../ui/design'
+import { fitBottom, u } from '../ui/design'
 import { usePrefersReducedMotion } from '../ui/usePrefersReducedMotion'
 import { ODDS } from './peek'
 
@@ -35,7 +35,9 @@ export function OddsPanel({
       style={{
         position: 'absolute',
         left: u(ODDS.left),
-        top: y(ODDS.top),
+        // The design's 606, or as high as a frame squarer than the design's has
+        // to hold the card, its last row and the air under it (#271).
+        top: fitBottom(ODDS.top),
         width: u(ODDS.width),
         height: u(ODDS.height),
         borderRadius: u(24),
