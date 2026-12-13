@@ -587,13 +587,14 @@ describe('the showdown a client is sent', () => {
 
   it('carries the room’s own wait, and none when the next hand is a person’s', () => {
     // The room decides when it deals; the client is handed the two ends of that
-    // wait rather than a length of its own, and the screen draws between them.
+    // wait rather than a length of its own, and they are the clock the room's own
+    // alarm deals on.
     const folded = play(startHand(table([0, 1]), lowRandom), 0, { action: 'fold' })
     const wait = { since: 1_000, at: 6_000 }
     expect(viewFor(folded, 0, wait).nextDeal).toEqual(wait)
 
-    // A hand the showdown decided waits on a seat, not a timer, so there is
-    // nothing for a bar to count down to.
+    // A hand the showdown decided waits on a seat, not a timer, so there is no
+    // alarm to count down to.
     expect(viewFor(toShowdown(), 0, null).nextDeal).toBeNull()
   })
 

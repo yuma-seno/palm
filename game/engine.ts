@@ -1157,8 +1157,8 @@ export interface ClientState {
  *
  * `nextDeal` is the room's own clock rather than the game's: the caller knows
  * when the last change was and how long the room waits, so it hands the two
- * numbers in and this function does not have to know them. The bar on the result
- * screen is drawn from them and reaches its end when the room deals.
+ * numbers in and this function does not have to know them. They are the figure
+ * the room's own alarm deals on, sent along so a phone is told the same clock.
  */
 export function viewFor(
   game: Game,

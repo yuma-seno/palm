@@ -114,7 +114,8 @@ interface Stored {
   showdownAt: number | null
   /**
    * When the last seat opened or mucked, or null while one still has to. The
-   * screens draw the result's bar between this and the moment it is read.
+   * room's own wait to the result is measured from here: `showdownResultAt` is
+   * this plus the reading time, and the room reads the result at that moment.
    */
   showdownResultSince: number | null
   /**
