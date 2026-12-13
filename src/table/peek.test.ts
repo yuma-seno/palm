@@ -1,5 +1,29 @@
 import { describe, expect, it } from 'vitest'
+import { cardHeight } from '../ui/Card'
+import { DESIGN_H, DESIGN_W } from '../ui/design'
+import { SQUAREST_RATIO, TALLEST_RATIO, appFrame, frameUnit } from '../ui/frame'
 import { handAt, ODDS } from './peek'
+
+/**
+ * The height a frame is worth in design px: what a `y()` place and a `u()` size
+ * are both measured against once the frame is drawn, and the box the bottom row
+ * has to stay inside. The frame is always 390 design px across, so nothing in
+ * this row can run out sideways.
+ */
+function column(width: number, height: number): number {
+  const frame = appFrame(width, height)
+  return frame.height / frameUnit(frame)
+}
+
+/**
+ * Where a box of the design's `top` is drawn once it keeps the design's band
+ * above the frame's bottom: the `min()` the odds card and the hand beside it are
+ * both given by `fitBottom` (design.ts), worked out in the numbers it is written
+ * in — `y(top)` as a share of the height, `u(DESIGN_H - top)` as a size.
+ */
+function fitted(top: number, inColumn: number): number {
+  return Math.min((top * inColumn) / DESIGN_H, inColumn - (DESIGN_H - top))
+}
 
 describe('the hand at rest', () => {
   it('is the design’s pair, centred on the screen', () => {
@@ -44,5 +68,76 @@ describe('the hand lifted beside the odds', () => {
     const hand = handAt(true)
     expect(hand.card - hand.step).toBe(22)
     expect(handAt(false).card - handAt(false).step).toBe(44)
+  })
+})
+
+/**
+ * The bottom of the play screen on a frame squarer than the design's: a place is
+ * a share of the frame's height and a size is not, so the row is where the two
+ * come apart (issue #271).
+ */
+describe('the bottom row on a frame squarer than the design', () => {
+  // The three shapes a frame is drawn at, the squarest first (`frame.ts`).
+  const shapes = [
+    { name: '3:2', width: DESIGN_W, height: DESIGN_W * SQUAREST_RATIO },
+    { name: 'the design’s own 390 x 844', width: DESIGN_W, height: DESIGN_H },
+    { name: '12:5', width: DESIGN_W, height: DESIGN_W * TALLEST_RATIO },
+  ]
+
+  it('holds the odds card with its last row inside the frame', () => {
+    for (const shape of shapes) {
+      const inColumn = column(shape.width, shape.height)
+      const top = fitted(ODDS.top, inColumn)
+      // Everything the card is drawn with is inside the card: seven rows from 42
+      // in steps of 20 (`OddsPanel`), the last of them ending 182 in.
+      expect(top).toBeGreaterThanOrEqual(0)
+      expect(top + 182).toBeLessThanOrEqual(inColumn)
+    }
+  })
+
+  it('gives way on the squarest frame there is, and only as far as it must', () => {
+    // At 3:2 the frame's 844 is worth 585 design px. The design's place is a
+    // share of that height — 420 — while the card's 188 is a size taken off the
+    // width, so its bottom would land at 608, twenty-two past the frame's edge
+    // with the four-of-a-kind row in it. The card gives way to 347 instead and
+    // keeps the design's 50 of air under it.
+    expect((ODDS.top * 585) / DESIGN_H + ODDS.height).toBeGreaterThan(585)
+    expect(fitted(ODDS.top, 585)).toBe(347)
+    expect(fitted(ODDS.top, 585) + ODDS.height).toBe(535)
+  })
+
+  it('holds the lifted hand inside the frame too, beside the card', () => {
+    const lifted = handAt(true)
+    for (const shape of shapes) {
+      const inColumn = column(shape.width, shape.height)
+      const shown = fitted(lifted.top, inColumn)
+      expect(shown + cardHeight(lifted.card)).toBeLessThanOrEqual(inColumn)
+      // Beside the card rather than on it: a frame is always 390 design px
+      // across, so the row keeps the 8 the design leaves between them.
+      expect(lifted.left).toBeGreaterThanOrEqual(ODDS.left + ODDS.width)
+    }
+    // The same two places as the card, in the design's own proportions: 363 for
+    // the pair's top at 3:2, with the design's 66.48 of air under its 155.52.
+    expect(fitted(lifted.top, 585)).toBe(363)
+    expect(fitted(lifted.top, 585) + cardHeight(lifted.card)).toBeCloseTo(518.52)
+    expect(fitted(handAt(false).top, 585) + cardHeight(handAt(false).card)).toBeLessThanOrEqual(585)
+  })
+
+  it('keeps the line the design drew between the card and the pair', () => {
+    // Both boxes give way by the same band — the design's own 844 less the
+    // frame's — so the pair is still the design's 16 below the card's top and
+    // 16.48 above its bottom, on the squarest frame as on the design's.
+    const card = fitted(ODDS.top, 585)
+    const pair = fitted(handAt(true).top, 585)
+    expect(pair - card).toBe(handAt(true).top - ODDS.top)
+    expect(card + ODDS.height - (pair + cardHeight(handAt(true).card))).toBeCloseTo(16.48, 2)
+  })
+
+  it('draws the design’s own frame exactly as the mock has it', () => {
+    // 606 + 188 is inside 844 with 50 to spare, so nothing on the design's own
+    // frame moves: the clamp and the design's place are the same number there.
+    expect(fitted(ODDS.top, DESIGN_H)).toBe(ODDS.top)
+    expect(fitted(handAt(true).top, DESIGN_H)).toBe(handAt(true).top)
+    expect(fitted(handAt(false).top, DESIGN_H)).toBe(handAt(false).top)
   })
 })

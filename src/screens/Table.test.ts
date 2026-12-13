@@ -117,6 +117,35 @@ describe('the hand being dealt on the table', () => {
 })
 
 /**
+ * The odds card and the hand beside it (designs/111, rule 18). A place on this
+ * screen is a share of the frame's height and a size is a share of its width, so
+ * the bottom of the screen is where the two come apart on a glass squarer than
+ * the design's (issue #271).
+ */
+describe('the bottom row', () => {
+  it('keeps the odds card, last row and all, inside the frame on any glass', () => {
+    // At 3:2 the frame is worth 585 design px of height: the design's 606 is 420
+    // there, while the card's 188 is taken off the width and stays 188, so its
+    // bottom would land 22 past the frame's edge with the four-of-a-kind row in
+    // it. The card gives way to the frame's bottom less its own 238 — its 188
+    // and the design's 50 of air under it — and is 347 instead.
+    expect(html(dealt, { peek: true })).toContain(
+      'top:min(calc(100% / 844 * 606), calc(100% - calc(var(--u) * 238)))',
+    )
+  })
+
+  it('gives the hand the same band under it, lifted and at rest', () => {
+    // The pair's own two places are 622 and 600 (peek.ts) and their bands 222
+    // and 244: the same two boxes, so the hand rises with the card rather than
+    // out of the line the design drew it on.
+    expect(html(dealt, { peek: true })).toContain(
+      'top:min(calc(100% / 844 * 622), calc(100% - calc(var(--u) * 222)))',
+    )
+    expect(html(dealt)).toContain('top:min(calc(100% / 844 * 600), calc(100% - calc(var(--u) * 244)))')
+  })
+})
+
+/**
  * The two controls designs/134 moves and adds: the seat number becomes the way
  * into the move sheet, and 離席 sits at the right end of the badge row with four
  * states of its own.
