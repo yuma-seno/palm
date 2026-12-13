@@ -187,7 +187,7 @@ export function Showdown({
   // Who starts the next hand: the seat that won it, in a room with a dealer and
   // in one without alike. The room hands that seat the deal the way it hands the
   // dealer the street it opens.
-  const move = dealerMove(state.dealer, state.phase)
+  const move = dealerMove(state.dealer, state.hand)
   // A room with a dealer keeps its board on the dealer's screen, and this one
   // draws no band and no cards at all rather than a second copy of a board the
   // table already has in front of it — the rule the table itself reads with

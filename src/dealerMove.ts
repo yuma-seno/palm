@@ -9,7 +9,6 @@
  * no phone offers it. The board's own deal is the board's: one press, on the first
  * hand, with one word.
  */
-import type { Phase } from './game'
 import type { DealerAction } from './room'
 
 export type { DealerAction }
@@ -25,13 +24,16 @@ export interface DealerMove {
  * make the move: any seat of a room with no dealer until its first hand is dealt,
  * and the seat a showdown left the next hand to).
  *
- * The word is the table's phase rather than the seat's: a hand on the table is one
- * to play out, and a settled one is the next hand.
+ * The word is the hand the press deals, so it is read from the room's hand count
+ * and not from the screen's phase: the seat a settled hand left the next deal to
+ * can be sitting on the wait screen, because a seat filled after that hand settled
+ * reads no result of it (issue #260) — there the phase says `waiting` while the
+ * press deals a hand the room has already played one before.
  */
 export function dealerMove(
   may: { canDeal: boolean } | null,
-  phase: Phase,
+  hand: number,
 ): DealerMove | null {
   if (may === null || !may.canDeal) return null
-  return { move: 'deal', label: phase === 'showdown' ? '次のハンドを配る' : '配る' }
+  return { move: 'deal', label: hand === 0 ? '配る' : '次のハンドを配る' }
 }

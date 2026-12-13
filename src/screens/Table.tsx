@@ -103,7 +103,7 @@ export function Table({
   const [odds, setOdds] = useState<{ category: number; probability: number }[]>(() =>
     peek === true ? atLeastOdds(handOdds(state.holeCards, state.community)) : [],
   )
-  const move = dealerMove(state.dealer, state.phase)
+  const move = dealerMove(state.dealer, state.hand)
   const folded = state.actionResult?.action === 'fold'
   // The five cards share the room between the margins rather than each keeping
   // the design's 62 (designs/142 §1), and the band is watched rather than read

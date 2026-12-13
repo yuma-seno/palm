@@ -760,7 +760,9 @@ export interface ClientState {
   /**
    * The phase the screen is drawn for, which is the game's own except between
    * hands: a settled hand nobody can be dealt after is the wait, not the result
-   * (`waitingForPlayers`).
+   * (`waitingForPlayers`), and so is a settled hand this seat was not dealt into
+   * (`waitingForSeat`) — a seat filled after the hand settled reads no result,
+   * and nothing of the pot was paid to it.
    */
   phase: Phase
   seat: number | null
