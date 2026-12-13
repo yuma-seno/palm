@@ -259,11 +259,13 @@ export function Showdown({
       {/* The result is the number the hand turns on, so it is the biggest thing
           on the screen: the pot it paid this seat, and 0 for a hand that paid it
           nothing. The colour is the only thing saying which of the two it is —
-          the number carries no sign, because a pot paid is never negative — and
-          the size is capped by the room between its own place and the line under
-          it: a number is sized from the frame's width and its place from the
-          frame's height, so on a frame squarer than the design's the design's 76
-          runs into the stack it is told over. */}
+          the number carries no sign, because a pot paid is never negative. The
+          size is read off the target and not off `paid`, so the number does not
+          change size on the way through the three-digit mark. It is capped by the
+          room between its own place and the line under it: a number is sized from
+          the frame's width and its place from the frame's height, so on a frame
+          squarer than the design's the design's 76 runs into the stack it is told
+          over. */}
       <div
         className="num"
         style={{
@@ -272,7 +274,7 @@ export function Showdown({
           right: 0,
           top: y(RESULT_TOP),
           textAlign: 'center',
-          fontSize: fitText(resultSize(paid), resultRoom),
+          fontSize: fitText(resultSize(won), resultRoom),
           lineHeight: RESULT_LINE,
           color: won > 0 ? 'var(--acc)' : 'var(--fg-64)',
         }}

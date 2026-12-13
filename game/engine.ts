@@ -338,11 +338,12 @@ function bestPosition(game: Game, seats: number[]): number | null {
 }
 
 /**
- * Whether this player deals the first hand of the table by hand. Every room's
- * first hand waits for a person: a room with a dealer for that dealer, and a
- * room with none — where there is no dealer to be — for any seat. It is the one
+ * Whether this player deals the first hand of the table by hand. A room with no
+ * dealer has nobody to be the dealer, so that first hand is a seat's: the one
  * deal a seat holds besides the hand a showdown leaves standing, and the one
- * hand `dealsItself` never deals.
+ * hand `dealsItself` never deals. A room with a dealer deals its own first hand
+ * like every other one (`dealsItself`), because its board presses nothing (issue
+ * #252); the dealer's account may still deal it early from a seat it holds.
  */
 export function startsFirstHand(game: Game, player: Player | null): boolean {
   return game.dealer === null && game.hand === 0 && player !== null
@@ -988,6 +989,7 @@ export interface DealerState {
    * sent a card that has not been shown.
    */
   used: number[]
+  /** The street's betting has closed and it waits to be opened; the room opens it. */
   awaitingReveal: boolean
   /** Chips to match in the current round. */
   currentBet: number
@@ -1005,8 +1007,9 @@ export interface DealerState {
   smallBlind: number
   bigBlind: number
   /**
-   * Whether a hand may be dealt: what the board's 配る — the waiting screen's,
-   * before the room's first hand — is offered on. No other deal is the board's.
+   * Whether the table could be dealt another hand now: two players or more with
+   * chips in front of them. A fact about the table rather than a press the board
+   * offers — the room deals itself.
    */
   canDeal: boolean
   /**
