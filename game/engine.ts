@@ -405,10 +405,20 @@ export function waitingForSeat(game: Game, seat: number | null): boolean {
  * that dealt over it would take the button out of that seat's hand and the result
  * off the table before anybody had said they were done with it. Every other hand
  * settles into a screen with no hand to read, so the room deals those itself.
+ *
+ * A winner who gives the table up takes the right with them: `nextHandSeat` passes
+ * it to the rest of the table, but the result screen the room left standing is not
+ * theirs to press on, and a settled hand nobody may clear would hold the room for
+ * ever — the seats that came back to it read a hand they were not dealt (issue
+ * #291). So with every winner gone the room deals that hand too. Never before the
+ * sequence has read it, though: the cards are the table's until then.
  */
 export function dealsItself(game: Game): boolean {
   if (game.hand === 0) return false
-  return canDeal(game) && !game.wentToShowdown
+  if (!canDeal(game)) return false
+  if (!game.wentToShowdown) return true
+  if (game.showdown !== null && !game.showdown.revealed) return false
+  return winningSeat(game) === null
 }
 
 /**
@@ -422,20 +432,33 @@ export interface NextDeal {
 }
 
 /**
- * The seat that deals the hand a showdown left standing: the main pot's winner,
- * or — when the pot was split — the best position among the seats that took a
- * share of it, which is the first one reached going back from the button. Null
- * while a hand is running, and for one nobody won by comparing hands.
+ * The seat a settled showdown leaves the next deal to: the main pot's winner, or
+ * — when the pot was split — the best position among the seats that took a share
+ * of it, which is the first one reached going back from the button.
+ *
+ * Null while a hand is running, for one nobody won by comparing hands, and once
+ * every winner has given the table up: the right is a seat's, and a seat that has
+ * gone holds nothing.
+ */
+function winningSeat(game: Game): number | null {
+  if (game.phase !== 'showdown' || !game.wentToShowdown) return null
+  const seated = game.players.map((player) => player.seat)
+  return bestPosition(game, (game.pots[0]?.winners ?? []).filter((seat) => seated.includes(seat)))
+}
+
+/**
+ * The seat that deals the hand a showdown left standing: the winner, or — with
+ * every winner gone — the best position among the seats still there.
  *
  * The right is a seat's and not a player's, so a winner who leaves takes nothing
  * with them: with every winner gone, the rest of the table deals in the same
  * order rather than a settled hand standing on the felt that nobody may clear.
  */
 export function nextHandSeat(game: Game): number | null {
+  const winner = winningSeat(game)
+  if (winner !== null) return winner
   if (game.phase !== 'showdown' || !game.wentToShowdown) return null
-  const seated = game.players.map((player) => player.seat)
-  const winners = (game.pots[0]?.winners ?? []).filter((seat) => seated.includes(seat))
-  return bestPosition(game, winners.length > 0 ? winners : seated)
+  return bestPosition(game, game.players.map((player) => player.seat))
 }
 
 /** The best position among `seats`: the button first, then the seat before it, and so on. */

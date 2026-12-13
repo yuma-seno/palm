@@ -15,6 +15,7 @@ import {
   nextHandSeat,
   playerAt,
   requestMove,
+  revealShowdown,
   revealStreet,
   reviveSeat,
   setAway,
@@ -1137,6 +1138,10 @@ describe('the next hand the table waits on', () => {
     // The button is the position that acts last, so it is the one the split is
     // left to: going back from it, no other seat comes first.
     expect(nextHandSeat(game)).toBe(game.button)
+    // One seat of the split giving the table up does not hand the room the deal:
+    // the winners are read as a whole, and the rest of them hold it still.
+    const read = revealShowdown(game)
+    expect(dealsItself(leaveSeat(read, nextHandSeat(game) as number))).toBe(false)
   })
 
   it('is the room’s to deal when a fold settled the hand', () => {
@@ -1155,6 +1160,33 @@ describe('the next hand the table waits on', () => {
     const next = nextHandSeat(after)
     expect(next).not.toBe(winner)
     expect(after.players.map((player) => player.seat)).toContain(next)
+  })
+
+  it('is the room’s to deal once it has read a hand whose winners have gone', () => {
+    // The result screen is the winning seat's to press on, so it is nobody's once
+    // every winner has gone: a room waiting on that press would hold a result no
+    // seat at the table was dealt, and the one that comes back to it reads the
+    // old hand again (issue #291).
+    const game = showdown()
+    const winner = nextHandSeat(game) as number
+    const read = revealShowdown(game)
+    // While the winner is at the table the deal is theirs, even with somebody
+    // else gone: that is the press the result screen is left standing for.
+    const other = [0, 1, 2].find((seat) => seat !== winner) as number
+    expect(dealsItself(read)).toBe(false)
+    expect(dealsItself(leaveSeat(read, other))).toBe(false)
+    expect(dealsItself(leaveSeat(read, winner))).toBe(true)
+  })
+
+  it('waits for the table to read the hand before it deals over it', () => {
+    // Every winner gone is the room's deal, but not over cards nobody has turned
+    // up: the sequence is the table's until it is read, as it is for a seat's
+    // press (`held`).
+    const game = showdown()
+    const gone = leaveSeat(game, nextHandSeat(game) as number)
+    expect(gone.showdown?.revealed).toBe(false)
+    expect(dealsItself(gone)).toBe(false)
+    expect(dealsItself(revealShowdown(gone))).toBe(true)
   })
 
   it('stays with the hand while it is being played', () => {

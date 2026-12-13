@@ -616,10 +616,12 @@ export class Room extends DurableObject<Env> {
    * The room deals and opens for itself once the play has begun, so the moves left
    * to ask for by hand are the ones it never makes — the first hand, which is the
    * board's in a room with a dealer and any seat's in a room without one, and the
-   * hand a showdown leaves standing. A street is nobody's: the room opens every one
-   * of them on its own beat (issue #252). Asking for a move that is not due is
-   * refused and changes nothing, which is also what keeps a manual move from
-   * landing twice on the one the room has already made.
+   * hand a showdown leaves standing while the seat that won it is at the table
+   * (`dealsItself` deals that one once every winner has gone). A street is
+   * nobody's: the room opens every one of them on its own beat (issue #252).
+   * Asking for a move that is not due is refused and changes nothing, which is
+   * also what keeps a manual move from landing twice on the one the room has
+   * already made.
    */
   private async dealer(room: Stored, socket: WebSocket, action: unknown): Promise<void> {
     const attachment = this.attachmentOf(socket)
