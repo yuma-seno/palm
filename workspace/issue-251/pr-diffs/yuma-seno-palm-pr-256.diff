@@ -1,0 +1,433 @@
+diff --git a/src/screens/SeatSelect.test.ts b/src/screens/SeatSelect.test.ts
+index 52cc9da2..bda4d2fa 100644
+--- a/src/screens/SeatSelect.test.ts
++++ b/src/screens/SeatSelect.test.ts
+@@ -73,16 +73,27 @@ describe('choosing a seat', () => {
+ 
+   it('puts the ring between the title and the way in, with the margins equal', () => {
+     // The design's rule for the screen: whatever the state does to the height of
+-    // the picture, the air above it and the air below it are the same.
++    // the picture, the air above it and the air below it are the same. The foot
++    // of the column is the way out's own row — a thumb's box above the home
++    // indicator — which is the design's 138 on the design's frame and the row
++    // itself on one squarer than that, where a share of the height would put the
++    // ring on top of the way out (issue #251).
+     const at = html.indexOf('top:calc(100% / 844 * 136)')
+     const column = html.lastIndexOf('<div', at)
+     const opened = html.slice(column, html.indexOf('>', at))
+-    expect(opened).toContain('bottom:calc(100% / 844 * 138)')
++    expect(opened).toContain('bottom:max(calc(100% / 844 * 138), calc(var(--safe-bottom) + calc(var(--u) * 106)))')
+     expect(opened).toContain('justify-content:center')
+     // …and the ring of seats is drawn inside it, not on a place of its own.
+     expect(html.slice(at, html.indexOf('</div></div>', at))).toContain('role="group"')
+   })
+ 
++  it('keeps the way in clear of the way out, on any frame', () => {
++    // 04a's one button is the design's 706, and on a frame squarer than the
++    // design's that place is inside the way out's row: the button is lifted to
++    // the room above it rather than drawn over the 退出する under it (#251).
++    expect(html).toContain('top:min(calc(100% / 844 * 706), calc(100% - calc(var(--safe-bottom) + calc(var(--u) * 106))))')
++  })
++
+   it('draws the blinds on the room’s own line, with nothing holding a column open', () => {
+     // The empty 40 the blinds row carried pushed the row off the middle of the
+     // screen to make room for a column that was not there (issue #249).
+diff --git a/src/screens/SeatSelect.tsx b/src/screens/SeatSelect.tsx
+index 2b6d5e26..88f1961a 100644
+--- a/src/screens/SeatSelect.tsx
++++ b/src/screens/SeatSelect.tsx
+@@ -1,6 +1,6 @@
+ import { useState } from 'react'
+ import { SeatMap } from '../table/SeatMap'
+-import { LeaveConfirm } from '../ui/LeaveConfirm'
++import { LeaveConfirm, clearOfFoot, footRoom } from '../ui/LeaveConfirm'
+ import { LiveEdge } from '../ui/LiveEdge'
+ import { RoomCode } from '../ui/RoomCode'
+ import { DESIGN_H, x, y, u, t } from '../ui/design'
+@@ -104,14 +104,16 @@ export function SeatSelect({
+ 
+       {/* The ring between the two margins: `justify-content: centre` is what
+           makes them one height, so a frame of another shape moves the picture
+-          without moving it off its middle. */}
++          without moving it off its middle. That foot is the way in and the way
++          out's own row under it, which the frame's foot decides rather than the
++          design's 138 — on a squarer frame the place alone is inside the way out. */}
+       <div
+         style={{
+           position: 'absolute',
+           left: 0,
+           right: 0,
+           top: y(COLUMN_TOP),
+-          bottom: y(DESIGN_H - BUTTON_TOP),
++          bottom: `max(${y(DESIGN_H - BUTTON_TOP)}, ${footRoom(BUTTON_HEIGHT)})`,
+           display: 'flex',
+           flexDirection: 'column',
+           justifyContent: 'center',
+@@ -144,7 +146,7 @@ export function SeatSelect({
+           position: 'absolute',
+           left: u(24),
+           right: u(24),
+-          top: y(BUTTON_TOP),
++          top: `min(${y(BUTTON_TOP)}, ${clearOfFoot(BUTTON_HEIGHT)})`,
+           height: u(BUTTON_HEIGHT),
+           borderRadius: u(BUTTON_HEIGHT / 2),
+           background: held || full ? 'var(--bg-700)' : 'var(--fg)',
+diff --git a/src/screens/SeatWait.tsx b/src/screens/SeatWait.tsx
+index a868da29..a6c76960 100644
+--- a/src/screens/SeatWait.tsx
++++ b/src/screens/SeatWait.tsx
+@@ -1,9 +1,12 @@
++import type { CSSProperties } from 'react'
++import { useLayoutEffect, useRef, useState } from 'react'
+ import { BustedSheet } from '../table/BustedSheet'
+ import { SeatMap } from '../table/SeatMap'
+-import { LeaveConfirm } from '../ui/LeaveConfirm'
++import { LeaveConfirm, clearOfFoot, footRoom } from '../ui/LeaveConfirm'
+ import { LiveEdge } from '../ui/LiveEdge'
+-import { Pill } from '../ui/Pill'
++import { PILL_HEIGHT, Pill } from '../ui/Pill'
+ import { RoomInvite } from '../ui/RoomInvite'
++import { useUnit } from '../ui/Stage'
+ import { usePrefersReducedMotion } from '../ui/usePrefersReducedMotion'
+ import { DESIGN_H, MOVE_MS, t, u, x, y } from '../ui/design'
+ import { dealerMove, type DealerAction } from '../dealerMove'
+@@ -100,6 +103,39 @@ export function SeatWait({
+   sheet?: boolean
+ }) {
+   const still = usePrefersReducedMotion()
++  const unit = useUnit()
++  // The picture is the room's plate and the ring, and the room it has is what the
++  // line above it and the foot below it leave. Both are measured rather than
++  // worked out: the plate changes size, the line under the ring comes and goes,
++  // and the way out's row is a thumb's box the glass decides the height of. On a
++  // frame of the design's shape the room holds the picture and nothing is scaled;
++  // on a squarer one the block gives way as a whole, so the ring and the numbers
++  // on it stay one picture instead of one part crossing the deal button or the way
++  // out (issue #251).
++  const column = useRef<HTMLDivElement>(null)
++  const block = useRef<HTMLDivElement>(null)
++  const [scale, setScale] = useState(1)
++  useLayoutEffect(() => {
++    const holding = column.current
++    const picture = block.current
++    if (holding === null || picture === null) return
++    const read = () => {
++      const room = holding.clientHeight
++      const height = picture.offsetHeight
++      if (room <= 0 || height <= 0) return
++      // The block is drawn in the frame's unit, so its height is that unit's own
++      // share of it: the scale that fits is the share of the one it has now.
++      setScale((was) => {
++        const next = Math.min(1, (was * room) / height)
++        return Math.abs(next - was) < 0.002 ? was : next
++      })
++    }
++    read()
++    const watcher = new ResizeObserver(read)
++    watcher.observe(holding)
++    watcher.observe(picture)
++    return () => watcher.disconnect()
++  }, [])
+   const move = dealerMove(state.dealer, 'waiting')
+   const seated = state.seat
+   const count = state.taken.filter(Boolean).length
+@@ -165,12 +201,16 @@ export function SeatWait({
+       </div>
+ 
+       <div
++        ref={column}
+         style={{
+           position: 'absolute',
+           left: 0,
+           right: 0,
+           top: y(COLUMN_TOP),
+-          bottom: y(move === null ? EXIT_BOTTOM : DEAL_BOTTOM),
++          // The foot of the column is the way out's own row, and the design's
++          // place stops on it whichever frame this is drawn in: `footRoom` is
++          // where that row ends, plus the room the deal button takes over it.
++          bottom: `max(${y(move === null ? EXIT_BOTTOM : DEAL_BOTTOM)}, ${footRoom(move === null ? 0 : PILL_HEIGHT)})`,
+           display: 'flex',
+           flexDirection: 'column',
+           justifyContent: 'center',
+@@ -179,42 +219,50 @@ export function SeatWait({
+           transition: still ? undefined : `bottom ${beat}`,
+         }}
+       >
+-        <RoomInvite code={state.roomId} open={sheet} plate={plate} />
+-        <SeatMap
+-          seats={state.seats}
+-          taken={state.taken}
+-          mine={seated}
+-          chosen={state.moveTo}
+-          onChoose={seated === null ? undefined : onMove}
+-          label={`${count}人が着席`}
+-        />
+-        {/* The line fades in rather than appearing, and the ring slides to make
+-            the room for it: `max-height` is what can be moved here, so the row is
+-            cut to nothing while there is nothing to say. */}
+-        <div
+-          style={{
+-            overflow: 'hidden',
+-            maxHeight: status === null ? 0 : u(STATUS_HEIGHT + 24),
+-            opacity: status === null ? 0 : 1,
+-            transition: still ? undefined : `max-height ${beat}, opacity ${beat}`,
+-          }}
+-        >
++        {/* The block carries its own `--u`: the frame's unit where the room holds
++            it, and the share of it that fits where the room does not. */}
++        <div ref={block} style={{ flexShrink: 0, '--u': `${unit * scale}px` } as CSSProperties}>
++          <RoomInvite code={state.roomId} open={sheet} plate={plate} />
++          <SeatMap
++            seats={state.seats}
++            taken={state.taken}
++            mine={seated}
++            chosen={state.moveTo}
++            onChoose={seated === null ? undefined : onMove}
++            label={`${count}人が着席`}
++          />
++          {/* The line fades in rather than appearing, and the ring slides to make
++              the room for it: `max-height` is what can be moved here, so the row
++              is cut to nothing while there is nothing to say. */}
+           <div
+             style={{
+-              marginTop: u(STATUS_GAP),
+-              textAlign: 'center',
+-              fontSize: t(STATUS_TYPE),
+-              lineHeight: 1,
+-              color: 'var(--fg-64)',
++              overflow: 'hidden',
++              maxHeight: status === null ? 0 : u(STATUS_HEIGHT + 24),
++              opacity: status === null ? 0 : 1,
++              transition: still ? undefined : `max-height ${beat}, opacity ${beat}`,
+             }}
+           >
+-            {status}
++            <div
++              style={{
++                marginTop: u(STATUS_GAP),
++                textAlign: 'center',
++                fontSize: t(STATUS_TYPE),
++                lineHeight: 1,
++                color: 'var(--fg-64)',
++              }}
++            >
++              {status}
++            </div>
+           </div>
+         </div>
+       </div>
+ 
+       {move !== null && (
+-        <Pill primary onPress={() => onDealerMove(move.move)} style={{ top: y(DEAL_TOP) }}>
++        <Pill
++          primary
++          onPress={() => onDealerMove(move.move)}
++          style={{ top: `min(${y(DEAL_TOP)}, ${clearOfFoot(PILL_HEIGHT)})` }}
++        >
+           {move.label}
+         </Pill>
+       )}
+diff --git a/src/screens/Showdown.tsx b/src/screens/Showdown.tsx
+index dea1f732..7e640755 100644
+--- a/src/screens/Showdown.tsx
++++ b/src/screens/Showdown.tsx
+@@ -1,12 +1,13 @@
++import { useLayoutEffect, useRef, useState } from 'react'
+ import { motion } from 'motion/react'
+ import { usedOnBoard } from '../../game/hand'
+ import { CardRow } from '../table/Cards'
+ import { BustedSheet } from '../table/BustedSheet'
+ import { Petals } from '../table/Petals'
+ import { Board, useBoardRow } from '../ui/Board'
+-import { LeaveConfirm } from '../ui/LeaveConfirm'
++import { LeaveConfirm, clearOfFoot } from '../ui/LeaveConfirm'
+ import { LiveEdge } from '../ui/LiveEdge'
+-import { Pill } from '../ui/Pill'
++import { PILL_HEIGHT, Pill } from '../ui/Pill'
+ import { DESIGN_H, fitText, x, y, u, t } from '../ui/design'
+ import { useFrame } from '../ui/Stage'
+ import { frameUnit, type Frame } from '../ui/frame'
+@@ -35,6 +36,11 @@ const CARD_SHAPE = 1.44
+ /** The air above the hand and below the board, and the line it has to clear. */
+ const GAP = 8
+ const WAIT_TOP = 648
++/** Where the design puts the button that deals the next hand, and the air it keeps. */
++const PILL_TOP = 678
++const WAIT_GAP = 6
++/** A line of the wait's own type, which is what the button has to sit under. */
++const WAIT_LINE = 16
+ 
+ /**
+  * Where the near side hangs from and how wide a card of it may be, on a frame of
+@@ -51,12 +57,17 @@ const WAIT_TOP = 648
+  * the hand there hangs from the place the drawing gives it. That place is fitted
+  * to the line under it the same way, so a screen with no board cannot run the
+  * hand into it either.
++ *
++ * `line` is where the screen measured that line, in frame px: the design's place
++ * for it is a share of the frame's height, while the foot of the screen is a row
++ * of fixed pixels above the home indicator, so on a frame squarer than the
++ * design's the line is drawn above its place and the hand is fitted to it there.
+  */
+-export function nearSide(frame: Frame, boardCard: number, from?: number): { top: number; width: number } {
++export function nearSide(frame: Frame, boardCard: number, from?: number, line?: number): { top: number; width: number } {
+   const unit = frameUnit(frame)
+   const gap = GAP * unit
+   const top = from === undefined ? (frame.height * BOARD.top) / DESIGN_H + boardCard * CARD_SHAPE + gap : (frame.height * from) / DESIGN_H
+-  const waitTop = (frame.height * WAIT_TOP) / DESIGN_H
++  const waitTop = line ?? (frame.height * WAIT_TOP) / DESIGN_H
+   const width = Math.max(0, Math.min(PAIR_W * unit, (waitTop - top - gap) / CARD_SHAPE))
+   return { top, width }
+ }
+@@ -188,9 +199,35 @@ export function Showdown({
+   // is fitted to the column it is written in the same way.
+   const frame = useFrame()
+   const unit = frameUnit(frame)
++  // Where the line under the hand is drawn: the design's place until the foot of
++  // the screen lifts it (`clearOfFoot` below), and then where the browser put it.
++  // The hand is fitted to that, so a frame too short for the design's own places
++  // draws a smaller hand rather than one over the line and the button under it.
++  const line = useRef<HTMLDivElement>(null)
++  const [lineTop, setLineTop] = useState<number | null>(null)
++  // Read back after every render, and watched as well: where the line is drawn
++  // changes with the shape of the frame, and the glass can change that without
++  // changing the line's own box — a phone that reports its notch a moment after
++  // the first paint moves the foot under it.
++  const readLine = () => {
++    const element = line.current
++    if (element !== null) setLineTop(element.offsetTop)
++  }
++  useLayoutEffect(readLine)
++  useLayoutEffect(() => {
++    const element = line.current
++    const screen = element?.parentElement ?? null
++    if (element === null) return
++    const watcher = new ResizeObserver(readLine)
++    watcher.observe(element)
++    if (screen !== null) watcher.observe(screen)
++    return () => watcher.disconnect()
++  }, [])
+   // A room with a dealer draws no board here, so the hand hangs from the place
+   // the drawing gives it rather than from a bottom edge that is not drawn.
+-  const near = showBoard ? nearSide(frame, row.card) : nearSide(frame, 0, PAIR_TOP)
++  const near = showBoard
++    ? nearSide(frame, row.card, undefined, lineTop ?? undefined)
++    : nearSide(frame, 0, PAIR_TOP, lineTop ?? undefined)
+   const resultRoom = (frame.height * (STACK_TOP - RESULT_TOP)) / DESIGN_H - RESULT_AIR * unit
+   return (
+     <div className="screen">
+@@ -333,11 +370,15 @@ export function Showdown({
+       </div>
+ 
+       <div
++        ref={line}
+         style={{
+           position: 'absolute',
+           left: 0,
+           right: 0,
+-          top: y(WAIT_TOP),
++          // The line and the button under it are held off the way out: the design's
++          // places where the frame has the design's shape, and the room above that
++          // row where it has not (issue #251).
++          top: `min(${y(WAIT_TOP)}, ${clearOfFoot(PILL_HEIGHT + WAIT_GAP + WAIT_LINE)})`,
+           textAlign: 'center',
+           fontSize: t(11),
+           letterSpacing: '0.06em',
+@@ -347,7 +388,11 @@ export function Showdown({
+         {waitLine(state, move)}
+       </div>
+       {move !== null && (
+-        <Pill primary onPress={() => onDealerMove(move.move)} style={{ top: y(678) }}>
++        <Pill
++          primary
++          onPress={() => onDealerMove(move.move)}
++          style={{ top: `min(${y(PILL_TOP)}, ${clearOfFoot(PILL_HEIGHT)})` }}
++        >
+           {move.label}
+         </Pill>
+       )}
+diff --git a/src/ui/LeaveConfirm.tsx b/src/ui/LeaveConfirm.tsx
+index 08db8de7..4b4c34a9 100644
+--- a/src/ui/LeaveConfirm.tsx
++++ b/src/ui/LeaveConfirm.tsx
+@@ -9,6 +9,31 @@ import { t, u } from './design'
+  */
+ const NOTE: CSSProperties = { fontSize: '0.85em', letterSpacing: '0.02em', color: 'var(--fg-50)' }
+ 
++/**
++ * The way out's own row, in design px: a thumb's box, which is also the smallest
++ * the button is ever drawn (`minHeight` below).
++ */
++export const LEAVE_ROW = 44
++
++/**
++ * The room from the frame's foot up to whatever sits `over` the way out, and the
++ * `gap` of air between them: the home indicator's inset, the row itself, and the
++ * box over it.
++ *
++ * Both of its parts are pixels — the inset the glass reports, and a thumb's box —
++ * while the design places everything else by shares of the frame's height and
++ * width. On the design's own 844 those agree, and a screen drawn there is the
++ * picture it was drawn as. On a frame squarer than the design's they do not: the
++ * foot keeps its pixels while the places above it rise, and a button the design
++ * drew just over the way out is drawn on it. A screen that puts anything above
++ * it gives it this room (`footRoom`, `clearOfFoot`) rather than a place of its
++ * own, so the air is the design's at every shape the frame is drawn at.
++ */
++export const footRoom = (over = 0, gap = 4) => `calc(var(--safe-bottom) + ${u(LEAVE_ROW + gap + over)})`
++
++/** A `top` that keeps a box and what is under it clear of the way out. */
++export const clearOfFoot = (over = 0, gap = 4) => `calc(100% - ${footRoom(over, gap)})`
++
+ /**
+  * The way out of a room, in one place: 04 offers it, 09 offers it, and so does
+  * the screen a full room or a lost connection ends on. One tap asks and a second
+diff --git a/src/ui/Pill.tsx b/src/ui/Pill.tsx
+index 001d75be..a708ddea 100644
+--- a/src/ui/Pill.tsx
++++ b/src/ui/Pill.tsx
+@@ -1,6 +1,9 @@
+ import type { CSSProperties, ReactNode } from 'react'
+ import { u, t } from './design'
+ 
++/** The button's own height, in design px: the room a screen has to leave it. */
++export const PILL_HEIGHT = 58
++
+ /**
+  * The app's only button (design 01). `quiet` is the state it has before the
+  * room is ready to start: the same shape, no accent. The press is neumorphic
+@@ -38,7 +41,7 @@ export function Pill({
+         position: 'absolute',
+         left: u(24),
+         right: u(24),
+-        height: u(58),
++        height: u(PILL_HEIGHT),
+         borderRadius: u(29),
+         background: quiet ? 'rgba(246,244,238,0.05)' : primary ? 'var(--fg)' : 'var(--bg-700)',
+         border: quiet
+diff --git a/src/ui/TableCard.tsx b/src/ui/TableCard.tsx
+index 3ec64e22..212001a8 100644
+--- a/src/ui/TableCard.tsx
++++ b/src/ui/TableCard.tsx
+@@ -44,11 +44,20 @@ export function TableCard({
+         onClick={onPress}
+         style={{ ...base, borderRadius: u(30), background: 'var(--fg)' }}
+       >
++        {/* The word is the card's middle, as the card under it is. The design
++            writes its top at 66, which is a place on the card rather than the
++            word's own: a line box carries the caps above its leading, so a word
++            placed by its box's top sits high in a card this tall. The box is the
++            card's height and the line is centred in it, so the word is the card's
++            middle whatever the frame draws the card at. */}
+         <div
+           style={{
+             position: 'absolute',
+             left: u(24),
+-            top: u(66),
++            top: 0,
++            bottom: 0,
++            display: 'flex',
++            alignItems: 'center',
+             fontSize: t(38),
+             fontWeight: 600,
+             lineHeight: 1,
