@@ -3,7 +3,7 @@ import { renderToStaticMarkup } from 'react-dom/server'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { PAIR_TOP, Showdown, nearSide } from './Showdown'
 import { DESIGN_FRAME, SQUAREST_RATIO, TALLEST_RATIO, frameUnit } from '../ui/frame'
-import type { TableState } from '../game'
+import type { ShowdownView, TableState } from '../game'
 
 /**
  * The showdown a hand ended on, for one seat: the state the room sends, with
@@ -46,6 +46,7 @@ const ended: TableState = {
   busted: false,
   moveTo: null,
   nextDeal: null,
+  showdown: null,
 }
 
 const render = (state: TableState) =>
@@ -53,6 +54,7 @@ const render = (state: TableState) =>
     createElement(Showdown, {
       state,
       onDealerMove: () => undefined,
+      onShowdown: () => undefined,
       onLeave: () => undefined,
       onAway: () => undefined,
       onRevive: () => undefined,
@@ -169,7 +171,12 @@ const lifted = (markup: string) => markup.split(LIFT).length - 1
  * How many of the seat's own cards the screen turns up: the pair is drawn at the
  * showdown's 148, where the board's are the band's own width.
  */
-const turnedUp = (markup: string) => markup.split('<svg width="148"').length - 1
+const turnedUp = (markup: string, width = 148) =>
+  markup
+    .split(`<svg width="${width}" height="${width * 1.44}"`)
+    .slice(1)
+    // A back carries no rank: the face is the one that names the card.
+    .filter((svg) => svg.slice(0, 400).includes('<text')).length
 
 describe('the showdown board', () => {
   it('stands out the board cards the hand was made of', () => {
@@ -200,11 +207,10 @@ describe('the showdown board', () => {
   })
 
   it('turns the pair up under the board, where the drawing puts it', () => {
-    // The hand hangs from the board's bottom edge rather than from the drawing's
-    // 400: a 390 phone gives a card 62 of width and 89.28 of height, so the edge
-    // is at 306 + 89.28 + 8 = 403.28 and the two agree — and a frame of another
-    // shape, where they do not, has the hand under the board rather than in it.
-    expect(render(read)).toContain(`top:${306 + 62 * 1.44 + 8}px`)
+    // The hand hangs from the board's bottom edge rather than from the place the
+    // drawing gives it: a 390 phone gives a card 62 of width and 89.28 of height,
+    // so the edge is at 286 + 89.28 + 44 = 419.28 (designs/259 v4).
+    expect(render(read)).toContain(`top:${286 + 62 * 1.44 + 44}px`)
     expect(render(read)).toContain('<svg width="148"')
   })
 })
@@ -240,15 +246,16 @@ describe('the board of a room with a dealer', () => {
 
   it('still turns the seat’s own two cards up', () => {
     // The hand was compared, and this screen is the seat's own record of it: only
-    // the board is the dealer's screen's.
-    expect(turnedUp(render(hosted))).toBe(2)
+    // the board is the dealer's screen's. With no board to share the column, the
+    // pair is the drawing's 168 (designs/259 v4).
+    expect(turnedUp(render(hosted), 168)).toBe(2)
   })
 
   it('keeps the pair where the drawing puts it, with no board under it to clear', () => {
     // No board to hang under, so the hand is where the design drew it — still
     // fitted to the line below, which on the design's own frame it has room for.
     expect(render(hosted)).toContain(`top:${PAIR_TOP}px`)
-    expect(render(hosted)).toContain('<svg width="148"')
+    expect(render(hosted)).toContain('<svg width="168"')
   })
 })
 
@@ -304,16 +311,14 @@ describe('the wait to the next hand the room deals', () => {
       hasDealer: true,
       dealer: null,
     })
-    expect(markup).not.toContain('次のハンドを配る')
-    expect(markup).toContain('まもなく次のハンド')
+    expect(markup).not.toContain('続ける')
     expect(fill(markup)).toBe('100%')
   })
 
   it('draws the bar for a seat with no button to press', () => {
     const markup = render({ ...counting, hasDealer: true, dealer: null })
-    expect(markup).toContain('まもなく次のハンド')
     expect(fill(markup)).toBe('100%')
-    expect(markup).not.toContain('次のハンドを配る')
+    expect(markup).not.toContain('続ける')
   })
 })
 
@@ -322,14 +327,14 @@ describe('the hand a showdown leaves standing', () => {
     // The room hands the winning seat the deal the same way it hands it to the
     // dealer, so this is the field the screens already read.
     const markup = render({ ...ended, hasDealer: false, dealer: { canDeal: true } })
-    expect(markup).toContain('あなたが次のハンドを配ります')
-    expect(markup).toContain('次のハンドを配る')
+    expect(markup).toContain('続ける')
+    // The result screen's press is the way on from it, not a hand to name.
+    expect(markup).not.toContain('次のハンドを配る')
   })
 
   it('offers it to nobody else at the table', () => {
     const markup = render({ ...ended, hasDealer: false })
-    expect(markup).toContain('勝った人が次のハンドを配ります')
-    expect(markup).not.toContain('次のハンドを配る')
+    expect(markup).not.toContain('続ける')
   })
 
   it('tells the seat holding the room’s dealer that the winner deals', () => {
@@ -340,8 +345,7 @@ describe('the hand a showdown leaves standing', () => {
       hasDealer: true,
       dealer: null,
     })
-    expect(markup).toContain('勝った人が次のハンドを配ります')
-    expect(markup).not.toContain('次のハンドを配る')
+    expect(markup).not.toContain('続ける')
   })
 })
 
@@ -357,7 +361,7 @@ describe('the near side of the showdown', () => {
     // designs/111: the two cards 148 wide, hung under a board that ends where the
     // band's cards do.
     expect(design.width).toBeCloseTo(148)
-    expect(design.top).toBeCloseTo((844 * 306) / 844 + 62 * 1.44 + 8)
+    expect(design.top).toBeCloseTo((844 * 286) / 844 + 62 * 1.44 + 44)
   })
 
   it('stays under the board and above the line under it, at every shape a frame is drawn at', () => {
@@ -369,10 +373,10 @@ describe('the near side of the showdown', () => {
       const frame = { turned: false, width: 390, height: 390 * ratio }
       const boardCard = 62 * frameUnit(frame)
       const near = nearSide(frame, boardCard)
-      const boardBottom = (frame.height * 306) / 844 + boardCard * 1.44
-      const waitTop = (frame.height * 648) / 844
+      const boardBottom = (frame.height * 286) / 844 + boardCard * 1.44
+      const pressTop = (frame.height * 678) / 844
       expect(near.top).toBeGreaterThanOrEqual(boardBottom)
-      expect(near.top + near.width * 1.44).toBeLessThanOrEqual(waitTop)
+      expect(near.top + near.width * 1.44).toBeLessThanOrEqual(pressTop)
       expect(near.width).toBeLessThanOrEqual(148 * frameUnit(frame) + 0.001)
     }
   })
@@ -382,5 +386,132 @@ describe('the near side of the showdown', () => {
     // the design's size; a squarer one has to give some of it up.
     const square = { turned: false, width: 390, height: 390 * SQUAREST_RATIO }
     expect(nearSide(square, 62 * frameUnit(square)).width).toBeLessThan(design.width)
+  })
+})
+
+/**
+ * The hand's open sequence (designs/259 v4, issue #267): the pots are paid, but
+ * the table has not read them. Every seat is offered the open a second after the
+ * action ended, a seat losing to a hand already shown may give its own up instead,
+ * and the result is not on the screen until the room reads it.
+ */
+const seatsOff = Array.from({ length: 10 }, () => false)
+
+const sequence = (over: Partial<ShowdownView> = {}): TableState => ({
+  ...ended,
+  // Nothing of the result has been sent yet: the room holds it back until the
+  // table has turned its cards up.
+  handName: null,
+  delta: 0,
+  won: 0,
+  stack: 800,
+  showdown: {
+    since: 1_000,
+    openAt: 2_000,
+    resultSince: null,
+    resultAt: null,
+    opened: seatsOff,
+    mucked: seatsOff,
+    canOpen: true,
+    canMuck: false,
+    first: false,
+    revealed: false,
+    ...over,
+  },
+})
+
+
+describe('the open sequence', () => {
+  it('keeps the seat’s cards face down until it opens them', () => {
+    vi.useFakeTimers()
+    vi.setSystemTime(2_500)
+    const markup = render(sequence())
+    expect(turnedUp(markup)).toBe(0)
+    expect(markup).toContain('オープン')
+  })
+
+  it('offers the button a second after the action ended, and not before', () => {
+    vi.useFakeTimers()
+    vi.setSystemTime(1_500)
+    expect(render(sequence())).not.toContain('オープン')
+    vi.setSystemTime(2_500)
+    expect(render(sequence())).toContain('オープン')
+  })
+
+  it('offers マック only to a hand losing to one already shown', () => {
+    vi.useFakeTimers()
+    vi.setSystemTime(2_500)
+    expect(render(sequence({ canMuck: false }))).not.toContain('マック')
+    expect(render(sequence({ canMuck: true }))).toContain('マック')
+  })
+
+  it('turns the seat’s hand up once it has opened, and offers no button after', () => {
+    vi.useFakeTimers()
+    vi.setSystemTime(2_500)
+    // The seat is the one the hand was dealt to: its own flag is the row's.
+    const opened = [...seatsOff]
+    opened[3] = true
+    // No board is drawn in this room, so the pair is the drawing's 168.
+    const markup = render(sequence({ opened, canOpen: false }))
+    expect(turnedUp(markup, 168)).toBe(2)
+    expect(markup).not.toContain('オープン')
+  })
+
+  it('badges the seat the room offers the first look to', () => {
+    vi.useFakeTimers()
+    vi.setSystemTime(2_500)
+    expect(render(sequence({ first: true }))).toContain('最初にオープン')
+    // The badge comes down when the first hand is shown.
+    const opened = [...seatsOff]
+    opened[0] = true
+    expect(render(sequence({ first: true, opened, canOpen: true }))).not.toContain('最初にオープン')
+  })
+
+  it('holds the result and the way out until the room has read the hand', () => {
+    vi.useFakeTimers()
+    vi.setSystemTime(2_500)
+    const markup = render(sequence())
+    expect(markup).not.toContain('class="num"')
+    expect(markup).not.toContain('スタック')
+    expect(markup).not.toContain('退出する')
+    expect(markup).not.toContain('続ける')
+  })
+
+  it('reads the result and offers the way out once the room has', () => {
+    const markup = render({
+      ...sequence({ revealed: true }),
+      handName: 'フラッシュ',
+      won: 615,
+      delta: 375,
+      dealer: { canDeal: true },
+    })
+    expect(markup).toContain('615')
+    expect(markup).toContain('スタック')
+    expect(markup).toContain('退出する')
+    expect(markup).toContain('続ける')
+  })
+
+  it('keeps a hand given up face down once the result is read', () => {
+    const mucked = [...seatsOff]
+    mucked[3] = true
+    const markup = render({
+      ...sequence({ mucked, revealed: true }),
+      handName: null,
+      won: 0,
+    })
+    expect(turnedUp(markup, 168)).toBe(0)
+    expect(markup).toContain('マック')
+    expect(markup).toContain('退出する')
+  })
+
+  it('names a hand given up as a muck, and keeps its cards down', () => {
+    vi.useFakeTimers()
+    vi.setSystemTime(2_500)
+    const mucked = [...seatsOff]
+    mucked[3] = true
+    const markup = render(sequence({ mucked, canOpen: false }))
+    expect(markup).toContain('マック')
+    expect(turnedUp(markup, 168)).toBe(0)
+    expect(markup).not.toContain('オープン')
   })
 })

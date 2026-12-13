@@ -111,6 +111,7 @@ export const idle: TableState = {
   moveTo: null,
   // A hand is on the felt, so the room runs no countdown to the next one.
   nextDeal: null,
+  showdown: null,
 }
 
 /**
@@ -179,6 +180,7 @@ const noop = () => undefined
  */
 const dealerMoves = {
   onDealerMove: noop,
+  onShowdown: noop,
   onAway: noop,
   onMove: noop,
   onRevive: noop,
@@ -238,6 +240,40 @@ export const shown: TableState = {
   // The seat that won it: the next hand waits on this phone's button, and the
   // room's own timer stays out of the way (no bar under the result).
   dealer: { canDeal: true },
+}
+
+/**
+ * A settled hand in its open sequence, clocked so the gallery shows it mid-beat:
+ * the hands are the backs the table sees, and the result is not read yet
+ * (designs/259 v4, issue #267).
+ */
+function opening(
+  over: Partial<NonNullable<TableState['showdown']>> = {},
+  beat: 'open' | 'wait' = 'open',
+): TableState {
+  const now = Date.now()
+  const seatsOff = Array.from({ length: idle.seats }, () => false)
+  return {
+    ...shown,
+    handName: null,
+    delta: 0,
+    won: 0,
+    stack: 800,
+    dealer: null,
+    showdown: {
+      since: beat === 'open' ? now - 2_000 : now - 300,
+      openAt: beat === 'open' ? now - 1_000 : now + 700,
+      resultSince: null,
+      resultAt: null,
+      opened: seatsOff,
+      mucked: seatsOff,
+      canOpen: true,
+      canMuck: false,
+      first: false,
+      revealed: false,
+      ...over,
+    },
+  }
 }
 
 /** 128 hands as a player's statistics read once they add up. */
@@ -563,6 +599,18 @@ const screens: Record<string, ReactNode> = {
       state={{ ...shown, hasDealer: true, dealer: null }}
     />
   ),
+  // 09o is the open sequence a second in: the seat's cards are the backs the table
+  // sees, and オープン is the press that turns them up.
+  '09o': <Showdown {...dealerMoves} state={opening()} />,
+  // 09w is the wait before the button, drawn as the bar between the two ends the
+  // room sent: the second it gives the table to read the river.
+  '09w': <Showdown {...dealerMoves} state={opening({}, 'wait')} />,
+  // 09m is a hand losing to one already shown: マック joins オープン, and the badge
+  // of the first look is gone because somebody has opened.
+  '09m': <Showdown {...dealerMoves} state={opening({ opened: [false, true], canMuck: true })} />,
+  // 09f is the badge the river's aggressor is owed: the first look is theirs, and
+  // the i beside it opens the one line of explanation.
+  '09f': <Showdown {...dealerMoves} state={opening({ first: true })} />,
   '11': <AfterGame busy={false} error={null} onContinue={noop} onLater={noop} />,
   '12': <Stats stats={played} failed={false} onBack={noop} onRetry={noop} />,
   // 12i is the sheet an i opens: the definition, the band, and the one button.

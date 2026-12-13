@@ -46,6 +46,7 @@ const dealt: TableState = {
   busted: false,
   moveTo: null,
   nextDeal: null,
+  showdown: null,
 }
 
 const html = (state: TableState, props: Record<string, unknown> = {}) =>

@@ -1,5 +1,5 @@
-import { env } from 'cloudflare:test'
-import { expect, test } from 'vitest'
+import { env, runInDurableObject } from 'cloudflare:test'
+import { expect, test, vi } from 'vitest'
 import { guest, register } from './account'
 import {
   newRoom,
@@ -133,9 +133,17 @@ function phaseOf(table: Client[]): string | undefined {
  * that arrives second is refused and changes nothing, which is what lets the
  * hand go on rather than hang on a move the room has already made.
  */
-async function playHand(table: Client[], dealer: Client<DealerWire>): Promise<void> {
+async function playHand(
+  table: Client[],
+  dealer: Client<DealerWire>,
+  code: string,
+): Promise<void> {
+  // The hand is over when a seat that played it says the result is up: a seat
+  // that sat the hand out — stepped away — is sent the room's wait instead, so
+  // the first socket is not one to ask (issue #260).
+  const settled = () => table.some((client) => latest(client)?.phase === 'showdown')
   for (let step = 0; step < 200; step += 1) {
-    if (phaseOf(table) === 'showdown') return
+    if (settled()) return readHand(table, code)
     const actor = table.findIndex((client) => latest(client)?.isTurn === true)
     if (actor === -1) {
       // Nobody is to act and the hand has not settled: the betting closed, and
@@ -162,6 +170,34 @@ async function playHand(table: Client[], dealer: Client<DealerWire>): Promise<vo
   throw new Error('the hand never settled')
 }
 
+
+/**
+ * Read the hand the table just settled: every seat still in turns its hand up,
+ * and the room reads the result three seconds after the last one. The next hand
+ * is not dealt until it has — the deal is refused, and a test that pressed it
+ * would wait for a preflop that never comes.
+ */
+async function readHand(table: Client[], code: string): Promise<void> {
+  const marks = table.map((client) => client.log.length)
+  // The button comes a second after the action ended; a press before it is
+  // refused. The hand is over, so this is the only wait the test spends on it.
+  await new Promise((resolve) => setTimeout(resolve, 1_100))
+  for (const client of table) client.send({ type: 'showdown', action: 'open' })
+  await until(table[0], (m) => m.state?.showdown?.resultAt != null, marks[0])
+  vi.useFakeTimers({ toFake: ['Date'] })
+  try {
+    vi.setSystemTime(Date.now() + 3_500)
+    await runInDurableObject(env.ROOM.getByName(code), (room) => room.alarm())
+  } finally {
+    vi.useRealTimers()
+  }
+  await Promise.all(
+    table.map((client, index) =>
+      until(client, (m) => m.state?.showdown?.revealed === true, marks[index]),
+    ),
+  )
+}
+
 test(
   'every hand writes one row per player dealt in with an account',
   async () => {
@@ -184,7 +220,7 @@ test(
 
     // The first hand: nobody folds, so all four are still in at the showdown.
     await dealt(table, dealer)
-    await playHand(table, dealer)
+    await playHand(table, dealer, code)
 
     // The next hand waits for the dealer, who deals it once this one is over.
     await dealt(table, dealer)
@@ -192,7 +228,7 @@ test(
     const folder = table.findIndex((client) => latest(client)?.isTurn === true)
     expect(folder).toBeGreaterThanOrEqual(0)
     await take(table, folder, { action: 'fold' })
-    await playHand(table, dealer)
+    await playHand(table, dealer, code)
 
     const rows = await handRows(code)
     expect(rows).toHaveLength(8)
@@ -237,7 +273,7 @@ test(
     expect(stayed.every((row) => row.saw_flop === 1 && row.went_showdown === 1)).toBe(true)
     expect(second.reduce((sum, row) => sum + row.chips_won, 0)).toBe(0)
   },
-  30_000,
+  60_000,
 )
 
 test(
@@ -256,14 +292,14 @@ test(
     ]
 
     await dealt(table, dealer)
-    await playHand(table, dealer)
+    await playHand(table, dealer, code)
     expect(phaseOf(table)).toBe('showdown')
 
     // The account four sit in the other test: the write path itself is known to
     // work, so an empty room here says the guests are the reason.
     expect(await handRows(code)).toEqual([])
   },
-  30_000,
+  60_000,
 )
 
 test(
@@ -280,7 +316,7 @@ test(
       table.push(await seat(account.body.token, code, seatNumber))
     }
     await dealt(table, dealer)
-    await playHand(table, dealer)
+    await playHand(table, dealer, code)
     expect(phaseOf(table)).toBe('showdown')
     expect(await handRows(code)).toHaveLength(3)
 
@@ -297,10 +333,10 @@ test(
     // The next hand is dealt around it, and the statistics are the two seats that
     // were dealt in — a seat that sat the hand out was never in it.
     await dealt(table, dealer)
-    await playHand(table, dealer)
+    await playHand(table, dealer, code)
     const rows = await handRows(code)
     expect(rows.filter((row) => row.hand_no === 2)).toHaveLength(2)
     expect(rows.filter((row) => row.hand_no === 2 && row.seat === away)).toEqual([])
   },
-  30_000,
+  60_000,
 )
