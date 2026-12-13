@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { RoomSocket, type Connection } from './room'
+import { RoomSocket, type Connection, type ShowdownAction } from './room'
 import { clampRemembered, SEATS, type Action, type TableState } from './game'
 
 /** Remembered per room, so the seat chooser opens on the seat you had. */
@@ -86,6 +86,15 @@ export function useRoom(code: string, token: string | null) {
     [],
   )
 
+  /**
+   * The open sequence's two presses, sent over the same socket as the table's own
+   * actions: the room decides from the seat and the hand, never from the screen.
+   */
+  const showdown = useCallback(
+    (action: ShowdownAction) => socket.current?.showdown(action),
+    [],
+  )
+
   // A seat does not take the dealer's authority away: these go up the same
   // socket as the table's actions, and the room checks the account, not the
   // screen the connection came from. `close` is the one a seat may also send,
@@ -118,7 +127,23 @@ export function useRoom(code: string, token: string | null) {
    */
   const move = useCallback((seat: number | null) => socket.current?.move(seat), [])
 
-  return { state, connection, error, closed, join, act, setAway, revive, move, notice, leave, deal, reveal, close }
+  return {
+    state,
+    connection,
+    error,
+    closed,
+    join,
+    act,
+    setAway,
+    revive,
+    move,
+    notice,
+    leave,
+    deal,
+    reveal,
+    close,
+    showdown,
+  }
 }
 
 /** The widest table a room may be made with, which the chooser also assumes. */

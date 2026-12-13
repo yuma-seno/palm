@@ -47,6 +47,7 @@ const waiting: TableState = {
   busted: false,
   moveTo: null,
   nextDeal: null,
+  showdown: null,
 }
 
 const html = (state: TableState, sheet = false, frame?: Frame, armed = false) =>
@@ -134,6 +135,32 @@ describe('waiting for the deal', () => {
     const markup = html({ ...waiting, hasDealer: true })
     expect(markup).toContain('ディーラーがはじめるのを待っています')
     expect(markup).not.toContain('配る')
+  })
+
+  it('names the seat holding a settled hand’s next deal, and not the dealer', () => {
+    // Issue #260: the seat that won a showdown, left the result screen and took a
+    // seat again was not dealt into that hand, so this is the screen it is sent —
+    // holding the next deal all the same. The press says which hand it is, and
+    // the line names this seat rather than a dealer that does not deal it.
+    const reseated = html({
+      ...waiting,
+      hand: 4,
+      hasDealer: true,
+      dealer: { canDeal: true },
+      taken: [true, true, false, false, false, false, false, false, false, false],
+    })
+    expect(reseated).toContain('次のハンドを配る')
+    expect(reseated).toContain('あなたが次のハンドを配ります')
+    expect(reseated).not.toContain('ディーラーがはじめるのを待っています')
+  })
+
+  it('leaves the first deal to a seat of a dealerless room to name itself', () => {
+    // The same press on the room's first hand is "配る", and no line claims a
+    // hand has been played: the count of missing seats is what that wait says.
+    const first = html({ ...waiting, dealer: { canDeal: true } })
+    expect(first).toContain('配る')
+    expect(first).not.toContain('次のハンドを配る')
+    expect(first).not.toContain('あなたが次のハンドを配ります')
   })
 
 

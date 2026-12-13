@@ -265,6 +265,7 @@ function RoomRoute({ code, session }: { code: string; session: Session | null })
     deal,
     reveal,
     close: closeRoom,
+    showdown,
   } = useRoom(code, player.token)
 
   // The way out of a room is on its screens, not on the browser's back button —
@@ -356,6 +357,7 @@ function RoomRoute({ code, session }: { code: string; session: Session | null })
       <Showdown
         state={state}
         onDealerMove={dealerAction}
+        onShowdown={showdown}
         onLeave={leave}
         onAway={setAway}
         onRevive={revive}
