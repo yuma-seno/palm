@@ -1,0 +1,109 @@
+{
+  "sha": "feeb9fdc5e4d7ebccdaec63eb3bc5bfa8f7d553b",
+  "node_id": "C_kwDOWKToKdoAKGZlZWI5ZmRjNWU0ZDdlYmNjZGFlYzYzZWIzYmM1YmZhOGY3ZDU1M2I",
+  "commit": {
+    "author": {
+      "name": "GitHub Actions",
+      "email": "action@github.com",
+      "date": "2026-12-13T08:27:35Z"
+    },
+    "committer": {
+      "name": "GitHub Actions",
+      "email": "action@github.com",
+      "date": "2026-12-13T08:27:35Z"
+    },
+    "message": "atomaton: metric rows from 385 sessions",
+    "tree": {
+      "sha": "ffbaaa6d830bc273ae9a0cd80b4fefa317d1d259",
+      "url": "https://api.github.com/repos/yuma-seno/palm/git/trees/ffbaaa6d830bc273ae9a0cd80b4fefa317d1d259"
+    },
+    "url": "https://api.github.com/repos/yuma-seno/palm/git/commits/feeb9fdc5e4d7ebccdaec63eb3bc5bfa8f7d553b",
+    "comment_count": 0,
+    "verification": {
+      "verified": false,
+      "reason": "unsigned",
+      "signature": null,
+      "payload": null,
+      "verified_at": null
+    }
+  },
+  "url": "https://api.github.com/repos/yuma-seno/palm/commits/feeb9fdc5e4d7ebccdaec63eb3bc5bfa8f7d553b",
+  "html_url": "https://github.com/yuma-seno/palm/commit/feeb9fdc5e4d7ebccdaec63eb3bc5bfa8f7d553b",
+  "comments_url": "https://api.github.com/repos/yuma-seno/palm/commits/feeb9fdc5e4d7ebccdaec63eb3bc5bfa8f7d553b/comments",
+  "author": {
+    "login": "actions-user",
+    "id": 65916846,
+    "node_id": "MDQ6VXNlcjY1OTE2ODQ2",
+    "avatar_url": "https://avatars.githubusercontent.com/u/65916846?v=4",
+    "gravatar_id": "",
+    "url": "https://api.github.com/users/actions-user",
+    "html_url": "https://github.com/actions-user",
+    "followers_url": "https://api.github.com/users/actions-user/followers",
+    "following_url": "https://api.github.com/users/actions-user/following{/other_user}",
+    "gists_url": "https://api.github.com/users/actions-user/gists{/gist_id}",
+    "starred_url": "https://api.github.com/users/actions-user/starred{/owner}{/repo}",
+    "subscriptions_url": "https://api.github.com/users/actions-user/subscriptions",
+    "organizations_url": "https://api.github.com/users/actions-user/orgs",
+    "repos_url": "https://api.github.com/users/actions-user/repos",
+    "events_url": "https://api.github.com/users/actions-user/events{/privacy}",
+    "received_events_url": "https://api.github.com/users/actions-user/received_events",
+    "type": "User",
+    "user_view_type": "public",
+    "site_admin": false
+  },
+  "committer": {
+    "login": "actions-user",
+    "id": 65916846,
+    "node_id": "MDQ6VXNlcjY1OTE2ODQ2",
+    "avatar_url": "https://avatars.githubusercontent.com/u/65916846?v=4",
+    "gravatar_id": "",
+    "url": "https://api.github.com/users/actions-user",
+    "html_url": "https://github.com/actions-user",
+    "followers_url": "https://api.github.com/users/actions-user/followers",
+    "following_url": "https://api.github.com/users/actions-user/following{/other_user}",
+    "gists_url": "https://api.github.com/users/actions-user/gists{/gist_id}",
+    "starred_url": "https://api.github.com/users/actions-user/starred{/owner}{/repo}",
+    "subscriptions_url": "https://api.github.com/users/actions-user/subscriptions",
+    "organizations_url": "https://api.github.com/users/actions-user/orgs",
+    "repos_url": "https://api.github.com/users/actions-user/repos",
+    "events_url": "https://api.github.com/users/actions-user/events{/privacy}",
+    "received_events_url": "https://api.github.com/users/actions-user/received_events",
+    "type": "User",
+    "user_view_type": "public",
+    "site_admin": false
+  },
+  "parents": [
+    {
+      "sha": "bcd33642318397e9e71174713b851a16f6d324b0",
+      "url": "https://api.github.com/repos/yuma-seno/palm/commits/bcd33642318397e9e71174713b851a16f6d324b0",
+      "html_url": "https://github.com/yuma-seno/palm/commit/bcd33642318397e9e71174713b851a16f6d324b0"
+    }
+  ],
+  "stats": {
+    "total": 135,
+    "additions": 119,
+    "deletions": 16
+  },
+  "files": [
+    {
+      "sha": "e5c29ff18aaa30e08465b64e0405003bc82d7b3f",
+      "filename": "metrics/rows.json",
+      "status": "modified",
+      "additions": 119,
+      "deletions": 16,
+      "changes": 135,
+      "blob_url": "https://github.com/yuma-seno/palm/blob/feeb9fdc5e4d7ebccdaec63eb3bc5bfa8f7d553b/metrics%2Frows.json",
+      "raw_url": "https://github.com/yuma-seno/palm/raw/feeb9fdc5e4d7ebccdaec63eb3bc5bfa8f7d553b/metrics%2Frows.json",
+      "contents_url": "https://api.github.com/repos/yuma-seno/palm/contents/metrics%2Frows.json?ref=feeb9fdc5e4d7ebccdaec63eb3bc5bfa8f7d553b",
+      "patch": "@@ -20465,30 +20465,28 @@\n   {\n     \"path\": \"sessions/issue-260/engineer.json\",\n     \"agent\": \"engineer\",\n-    \"messages\": 196,\n-    \"calls\": 97,\n-    \"failed\": 0,\n+    \"messages\": 167,\n+    \"calls\": 79,\n+    \"failed\": 2,\n     \"refused\": 1,\n     \"skills\": [],\n     \"reported\": true,\n     \"tools\": {\n-      \"read\": 21,\n-      \"bash\": 42,\n-      \"write\": 4,\n-      \"get_issue\": 1,\n-      \"get_issue_comments\": 3,\n-      \"edit\":
+ 21,\n-      \"commit_and_push\": 2,\n+      \"bash\": 54,\n+      \"edit\": 10,\n+      \"commit_and_push\": 3,\n       \"create_pr\": 1,\n+      \"read\": 4,\n+      \"write\": 2,\n       \"update_pr\": 1,\n-      \"check_merge_readiness\": 1\n+      \"check_merge_readiness\": 2,\n+      \"get_branch\": 1,\n+      \"get_check_runs\": 1\n     },\n     \"acts\": {\n-      \"search\": 7,\n-      \"verify\": 4,\n-      \"other\": 28,\n-      \"open\": 1,\n-      \"edit\": 2\n+      \"verify\": 1,\
+n+      \"edit\": 5,\n+      \"other\": 48\n     },\n     \"runs\": [\n       {\n@@ -20543,6 +20541,27 @@\n           }\n         },\n         \"started\": \"2026-12-13T08:03:04Z\"\n+      },\n+      {\n+        \"compactions\": 1,\n+        \"ended\": \"2026-12-13T08:27:00Z\",\n+        \"ended_because\": \"completed\",\n+        \"iterations\": 28,\n+        \"loop_recoveries\": 0,\n+        \"messages\": 167,\n+        \"seconds\": 580,\n+        \"server_calls\": {\n+          \"github\": {\
+n+            \"check_merge_readiness\": 1,\n+            \"commit_and_push\": 1,\n+            \"get_branch\": 1,\n+            \"get_check_runs\": 1\n+          },\n+          \"shell\": {\n+            \"bash\": 25\n+          }\n+        },\n+        \"started\": \"2026-12-13T08:17:20Z\"\n       }\n     ]\n   },\n@@ -33411,6 +33430,90 @@\n       }\n     ]\n   },\n+  {\n+    \"path\": \"sessions/pr-263/archive/engineer-2.json\",\n+    \"agent\": \"engineer\",\n+    \"messages\": 200,\n+    \"
+calls\": 97,\n+    \"failed\": 0,\n+    \"refused\": 1,\n+    \"skills\": [],\n+    \"reported\": true,\n+    \"tools\": {\n+      \"read\": 21,\n+      \"bash\": 42,\n+      \"write\": 4,\n+      \"get_issue\": 1,\n+      \"get_issue_comments\": 3,\n+      \"edit\": 21,\n+      \"commit_and_push\": 2,\n+      \"create_pr\": 1,\n+      \"update_pr\": 1,\n+      \"check_merge_readiness\": 1\n+    },\n+    \"acts\": {\n+      \"search\": 7,\n+      \"verify\": 4,\n+      \"other\": 28,\n+      \"o
+pen\": 1,\n+      \"edit\": 2\n+    },\n+    \"runs\": [\n+      {\n+        \"compactions\": 0,\n+        \"ended\": \"2026-12-13T07:51:58Z\",\n+        \"ended_because\": \"completed\",\n+        \"iterations\": 82,\n+        \"loop_recoveries\": 0,\n+        \"messages\": 181,\n+        \"seconds\": 693,\n+        \"server_calls\": {\n+          \"files\": {\n+            \"edit\": 13,\n+            \"glob\": 1,\n+            \"grep\": 1,\n+            \"read\": 36,\n+            \"write\": 2
+\n+          },\n+          \"github\": {\n+            \"commit_and_push\": 1,\n+            \"create_pr\": 1,\n+            \"get_issue\": 1,\n+            \"get_issue_comments\": 3\n+          },\n+          \"shell\": {\n+            \"bash\": 36\n+          }\n+        },\n+        \"started\": \"2026-12-13T07:40:25Z\"\n+      },\n+      {\n+        \"compactions\": 1,\n+        \"ended\": \"2026-12-13T08:07:07Z\",\n+        \"ended_because\": \"completed\",\n+        \"iterations\": 31,\n+
+        \"loop_recoveries\": 0,\n+        \"messages\": 196,\n+        \"seconds\": 243,\n+        \"server_calls\": {\n+          \"files\": {\n+            \"edit\": 8,\n+            \"read\": 4,\n+            \"write\": 2\n+          },\n+          \"github\": {\n+            \"check_merge_readiness\": 1,\n+            \"commit_and_push\": 1,\n+            \"update_pr\": 1\n+          },\n+          \"shell\": {\n+            \"bash\": 14\n+          }\n+        },\n+        \"started\": \"20
+26-12-13T08:03:04Z\"\n+      }\n+    ]\n+  },\n   {\n     \"path\": \"sessions/pr-263/archive/reviewer-1.json\",\n     \"agent\": \"reviewer\","
+    }
+  ]
+}
