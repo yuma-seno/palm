@@ -1134,9 +1134,9 @@ test('a player who leaves gives the seat up at once', async () => {
 })
 
 /**
- * A two-seat room whose blinds are the whole stack, dealt one hand: heads-up both
- * seats are all-in, so the hand cleans exactly one of them out and leaves it
- * waiting on the choice between buying back in and giving the seat up.
+ * A two-seat room whose big blind is the whole stack, dealt one hand: heads-up
+ * both seats are all-in, so the hand cleans exactly one of them out and leaves
+ * it waiting on the choice between buying back in and giving the seat up.
  */
 async function cleanedOutRoom(): Promise<{
   code: string

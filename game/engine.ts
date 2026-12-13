@@ -166,7 +166,7 @@ export const MIN_PLAYERS = 2
 export const MAX_SEATS = 10
 export const DEFAULT_SMALL_BLIND = 10
 export const DEFAULT_BIG_BLIND = 20
-/** 100 big blinds at the default 10/20. */
+/** 40 big blinds at the default 10/20 — 160BB at the 2/5 with ante 5 people actually play. */
 export const DEFAULT_STACK = 800
 
 export interface RoomConfig {
