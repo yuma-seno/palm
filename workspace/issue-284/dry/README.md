@@ -1,1 +1,0 @@
-This folder contains the built output assets for the worker "palm-poker" generated at 2026-12-13T12:43:18.298Z.
