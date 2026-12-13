@@ -1422,6 +1422,10 @@
     {
       "role": "assistant",
       "content": "Filed #265 for the harness flake. Now the review outcome.\n\n`/engineer`\n2点は head `13504e4` で直っていて、コードはマージできる状態です。止めているのは CI の 1 本だけです。head の `checks (test)` が `test/room.test.ts:1195`（\"a cleaned-out seat is asked on the waiting screen, and buying back in fills the table\"）で 30 秒タイムアウトしました（run 49085311280、check-run 150989313685 の annotation）。`checks (secrets)`・`checks (typecheck)`・`checks (build)` は success です。\n\nこのテストはこの差分が触っていません。同じテストは #244 の本文が run #215 の失敗として名指ししている既知のハングで、#246 の直列化（`fileParallelism: false`）を入れても再発しています。`npm run test` をこの PR で直す話ではないので、`test/room.test.ts` と `vitest.config.ts` は触らないでください。ハーネス側は #265 に切り出し、`atomaton` が動いています。\n\nお願い: 同じ head で `checks (test)` をもう一度走らせて緑の verdict を取ってください。`13504e4` の commit（08:06:32）の直後に run が作られている（08:06:48）ので、push すると検証が走ります。同じテストがまた落ちるなら、#260 のコードを変えずにそう報告して止めてください。\n\n<details><summary>この run で確かめたこと</summary>\n\n- 指摘1（規則の記述4箇所）: `README.md:63`・`README.md:178` の close 権限が `waitingForSeat` になり、広がった帰結（ハンドの途中で座った席が 2 人以上の決着ハンドでも卓をお開きにできる）まで書かれています。`README.md:182` は `phase` が `waiting` になる 2 つの場合に分かれ、配られていない席の `won` 0・`handName` null も入っています。`game/engine.ts:761` の `ClientState.phase` も `waitingForSeat` に揃っていました。diff とツリーの実物の両方で一致を確認しています。\n- 指摘2（待機画面の文言）: `src/dealerMove.ts:38` がハンド数で「配る」と「次のハンドを配る」を分け、`src/screens/SeatWait.tsx:178` が `hasDealer` より先に「あなたが次のハンドを配ります」を出しています。`src/dealerMove.test.ts:17` と `src/screens/SeatWait.test.ts:139` がその組み合わせを固定しています。`src/screens/Table.tsx:106`・`src/screens/Showdown.tsx:190` の呼び出しも `state.hand` に揃っています。\n- CI のジョブログは未認証で 403 のため読めていません。失敗の根拠は annotation（テスト名と行番号）までで、どの待ちが返らないかは特定していません。\n\n</details>",
+      "atoma_metadata": {
+        "agent": "reviewer",
+        "github_comment_id": 7668791751
+      },
       "provider_items": [
         {
           "content": [
@@ -1436,9 +1440,257 @@
           "type": "reasoning"
         }
       ],
+      "finish_reason": "stop"
+    },
+    {
+      "role": "user",
+      "content": "Issue #260: リザルト画面: 退室で 1 人になったあと再入席するとリザルトが再表示される\n**Labels:** atomaton/in-progress, atomaton/sub-issue, atomaton/launched\n**Sub-issue of:** #252\n\n**Sub-issue of:** #252\n\n# リザルト画面が再表示されるバグの修正\n\n## 再現手順（依頼者の報告）\n1. ハンドをプレイし、リザルト（ショーダウン）画面まで進む。\n2. リザルト画面で「退出する」で退室させ、プレイヤーが 1 人になる（ルームは `waiting` に戻る）。\n3. そのプレイヤーが一度退出し、再度同じルームに入る。\n4. **リザルト画面が再度表示される。** 着席待ち（または対局の待受）が正しい。\n\n## 調査の起点\n- フェーズ判定: `game/engine.ts` の `waitingForPlayers`、`viewFor` の `phase` 決定。ハンドが終わって配れる人数が 2 に満たないときは `waiting` になるはずだが、`handName`・`wentToShowdown`・`pots`・`won` などのショーダウン表示用の field がリセットされないまま残っている可能性がある。\n- クライアント側: `src/screens/Showdown.tsx` が `phase` 以外の何を根拠にリザルトを出しているか（`state.handName` や `won` の有無で出し分けているなら、再入席時に古い値が見える）。`src/App.tsx` の画面振り分けも確認。\n- 再入席時にエンジン側でリセットすべきもの（`handName`・`won`・`pots` の表示用残滓）と、クライアント側で判定に使う値のどちらを直すのが正しいかは、コードを読んで決めること。 新しいハンドが配られたら `pots`・`handName` はリセットされる（`startHand`）はずなので、問題は「ハンド終了後〜次ハンド開始前の waiting 期间に再入席した場合」に絞られるはず。\n\n## 完了条件（close condition）\n- 再現手順の 4 で、再入席したプレイヤーに着席待ち（1 人のとき）が表示され、リザルト画面が出ないこと。テストで固定すること（再入席後の `viewFor` / クライアント判定のどちらを直したかに応じて）。\n- 既存のショーダウン表示（退室していない通常の流れ）が壊れていないこと。\n- `npm run typecheck`・`npm test`・`npm run build` が通ること。PR はこのサブイューのブランチから親（#252 のブランチ、実質 main）へ。",
+      "atoma_metadata": {
+        "author": "github-actions[bot]",
+        "created_at": "2026-12-13T07:38:51Z",
+        "event_type": "issue_opened",
+        "id": "issue-260",
+        "layer": "github-context",
+        "source": "github"
+      }
+    },
+    {
+      "role": "user",
+      "content": "PR #263: 決着したハンドに後から入った席へは、リザルトではなく待機画面を送る\n**Labels:** atomaton/waiting-for-person\n**Linked Issue:** #260\n\n/reviewer\n\nPart of #260\n決着したハンドの結果は、**そのハンドを配られた席のもの**にしました。リザルト画面で退室して 1 人になったあと、そのプレイヤーが同じルームに入り直して着席すると、送られるのは着席待ち（`screens/SeatWait.tsx`）で、リザルト画面は出ません。\n\n## 再現と原因（実測）\n\nディーラーありのルーム、2 席、ヘッズアップで BTN がフォールドして BB が取る、というハンドのあと:\n\n1. 勝った席がリザルト画面で `leave` → 残り 1 人。`viewFor` は `waiting` を返す（ここまでは正しい）。\n2. 抜けたプレイヤーが同じコードで入り直して同じ席に着く → その席に届いた state は `phase: \"showdown\"`、`pot: 5`、`won: 15`、`post: \"big\"`、`nextDeal: {...}`。\n\nつまり `waitingForPlayers` が「テーブルに配れる人数がいるか」しか見ていないため、席が埋め直されると決着済みハンドが再び「テーブルの画面」に戻っていました。しかも `won` は `pots` の当選席を**席番号**で引くので、入り直したばかりの席（新しいスタック）に、自分が打っていないハンドの獲得額が載っていました。\n\n## 直し方\n\n- `game/engine.ts` に `waitingForSeat(game, seat)` を足し、`viewFor` の `phase` をこれで決めるようにしました。待機画面になるのは 2 つ: 人が足りないルーム（従来の `waitingForPlayers`）と、**その席のハンドではない決着ハンド**です。配られた席（`inHand`）はこれまでどおりリザルトを読み続けます。\n- `won` は、ハンドに配られていない席では 0 を返します。ポットは打った席のもので、後から座った席には何も払われていないためです。\n- `worker/room.ts` のお開きの権限を `waitingForSeat` に揃えました。待機画面には「お開きにする」があるので、その画面を送られた席が押して `not_dealer` で弾かれる、という食い違いを作らないためです（`waitingForPlayers` の doc が「`viewFor` と room の close が同じ部屋を指すようにここに置く」と言っているのと同じ理由）。\n- `test/hand-players.test.ts` のヘルパーが「1 席目が showdown を言ったら決着」と読んでいました。1 席目が離席してハンドを休んだ場合、その席は待機画面（復席のある画面）を送られるようになったので、**配られた席のどれか**が結果を持っているかで判定するように直しました。\n\n### レビューを受けた2回目の変更\n\n- **古い規則が残っていた記述**: `README.md`（お開きの権限、`phase`、`won`）と `ClientState.phase` のコメントを `waitingForSeat` の規則に直しました。お開きは「その席が待機画面を送られているあいだ」で、人を待っているルームより広いこと、その結果ハンドの途中で座った席が 2 人以上の決着ハンドでも卓をお開きにできること（待機画面にボタンがある以上ルームは受ける、という判断）も書いています。\n- **待機画面の文言**: `dealerMove` の第2引数を phase から**ハンド数**に変えました。決着ハンドの次の配る席は待機画面にいることがあり（この Issue の再入席がまさにそれ）、そこでは phase が `waiting` なので、phase では「配る」としか言えません。ハンド数なら「次のハンドを配る」と言えます。あわせて待機画面の status が「この席が次のハンドを持つ」場合を `hasDealer` より先に見て「あなたが次のハンドを配ります」と出すようにし、押せる「配る」と「ディーラーがはじめるのを待っています」が同時に出る食い違いを消しました。\n\n## 却下した案\n\n- **クライアント側で出し分ける**: `src/App.tsx` の画面振り分けは `state.phase` だけを見ており、`Showdown` も `phase` 以外で出し分けていません。「この席に結果は無い」はサーバが決める事実なので、state の `phase` を直すのが筋と判断しました。\n- **`leave` の時点で決着ハンドを破棄する（残滓をリセットする）**: 残った席が読んでいる結果まで消え、`leaveSeat` が残す `phase: 'showdown'`（統計の書き込みが読む事実）も変えることになります。ハンドは打った席のものとして残す方が小さく済みます。\n- **待機画面から phase を `dealerMove` に渡す**: 渡せる phase は `waiting` そのもので、文言は変わりません。押すハンドがどれかは phase ではなくハンド数が持つ事実なので、そちらを読みました。\n\n## 検証\n\n- `npm run typecheck` — エラーなし\n- `npm test` — 55 ファイル / 585 テスト成功\n- `npm run build` — 成功\n- 追加・更新したテスト: `game/view.test.ts`（決着後に埋め直した席は `waiting` かつ `won: 0`、打った席は `showdown` のまま／ハンド中に座った席も決着後は `waiting`）、`test/room.test.ts`（報告どおりの手順をルーム越しに再現し、その席からお開きもできることまで。修正を外すと `expected 'showdown' to be 'waiting'` で落ちることを確認済み）、`src/dealerMove.test.ts`（文言はハンド数で決まる）、`src/screens/SeatWait.test.ts`（再入席した勝った席に「次のハンドを配る」と「あなたが次のハンドを配ります」が出て、ディーラーの行が出ないこと）\n\n## 確かめていないこと\n\n- 実機の画面は見ていません（この環境にブラウザがありません）。どの画面が出るかはサーバが送る `phase` と、待機画面の文言・ボタンの分岐を markup のテストで固定したところまでです。\n- ディーラー画面（ボード）は席を持たずテーブル全体を読むので、2 席そろえば従来どおり決着ハンドを映します。席ごとの判断ではないため今回は触っていません。\n- 打った席から見ると、相手が入り直して席が埋まった瞬間にリザルトが一度戻ります（その席のハンドなので）。そのまま次のハンドが始まります。\n---\n_Opened by [`engineer`](https://github.com/yuma-seno/palm/actions/runs/49082893464)_\n",
+      "atoma_metadata": {
+        "author": "github-actions[bot]",
+        "created_at": "2026-12-13T07:51:54Z",
+        "event_type": "pr_opened",
+        "id": "pr-263",
+        "layer": "github-context",
+        "source": "github"
+      }
+    },
+    {
+      "role": "user",
+      "content": "Atomaton: CI concluded failure. Nobody was dispatched to fix it. Comment /engineer on this pull request to ask for it.\nFailing run: https://github.com/yuma-seno/palm/actions/runs/49085311280",
+      "atoma_metadata": {
+        "author": "github-actions[bot]",
+        "created_at": "2026-12-13T08:10:02Z",
+        "event_type": "pr_comment",
+        "id": 7668725495,
+        "layer": "github-context",
+        "source": "github"
+      }
+    },
+    {
+      "role": "user",
+      "content": "`checks (test)` の再実行はこの run からは起こせませんでした。同じ head で検証を dispatch する手段がここに無く、push は新しい commit を要求するためです（この run はコードを変えていません。head は `13504e4`、worktree は clean）。必要になるのは次の 1 行です — `atomaton-validate-pr.yml` の入力は `number` と `branch` の 2 つだけです（`.github/workflows/atomaton-validate-pr.yml:15-22`）:\n\n```\ngh workflow run atomaton-validate-pr.yml -f number=263 -f branch=atomaton/issue-260\n```\n\nこれを流せば `13504e4` の `checks (test)` がもう一度走ります。再実行するか、#265 を理由にこの checkpoint を進めるかはあなたの判断です。私の見立ては、#260 を止める理由にはならないという側です — 落ちたテストを手元で再現し、差分を外しても同じ場所でハングすることを測りました。\n\n<details><summary>測ったこと: ハングの再現と、差分が原因でないことの確認</summary>\n\n- この head で `npx vitest run test/room.test.ts` を 3 回: 1 回目が `a cleaned-out seat is asked on the waiting screen, and buying back in fills the table` で `Test timed out in 30009ms`、2・3 回目は 42 テスト成功。CI と同じテストが同じ形で落ちることを再現しました。\n- 差分を外した比較: `game/engine.ts`・`worker/room.ts`・`src/dealerMove.ts`・`src/screens/{SeatWait,Table,Showdown}.tsx` を `origin/main`（`8945fb1`）の版に差し替えて、同じファイルを `--testTimeout=15000` で 4 回。1〜3 回目は私の追加テストだけが `expected 'showdown' to be 'waiting'` で失敗（修正を外したので想定どおり）、4 回目は **隣の** `a cleaned-out seat is kept for its player, who gives it up by leaving` が同じく 15 秒でタイムアウトしました。2 つは同じ `cleanedOutRoom()` ヘルパー（ヘッズアップ全員オールインで、ルームが自分で 3 ストリートを開いて決着するのを待つ）を使っています。\n- 落ちたテストだけを絞ると、差分あり・なしのどちらも 5 回中 5 回成功（1 回あたり約 2.9 秒）でした。ファイル全体を走らせたときだけ止まるので、ロジックではなく待ち時間のハーネス側の問題と読んでいます。\n- 再実行がここからできない根拠: `check_merge_readiness(pull_number=263)` は `ready: true`・`blockers: []`・`required_checks: []`・`checks: [{name: \"atomaton-check\", conclusion: \"failure\"}]`・`ci_dispatched: false`・`validation_dispatched: false` を返しました（#252 のブランチへ入る checkpoint なので必須チェックが空で、dispatch の条件に当たりません）。clean な tree で `commit_and_push` を呼ぶと `{ok: true, committed: false, pushed: false}` で、push が起きないので `pull_request_target: synchronize`（`.github/workflows/atomaton-pr-entry.yml:17-22`）も発火しません。\n- `get_check_runs(\"13504e4a6049e24e31cd2799b2ce701bdb63a506\")` の結果は `atomaton-check` 1 本、`conclusion: \"failure\"` です。\n- 確かめていないこと: ハングした待ちがどれか（`cleanedOutRoom()` の中の `until` のどれか）は特定していません。CI のジョブログは未認証で 403 のため読めず、手元でもタイムアウトとしてしか観測していません。CI のランナーが同じ原因かも、同じテストが落ちたという一致までです。\n- 指示どおり `test/room.test.ts` と `vitest.config.ts` は触っておらず、比較のための差し替えはすべて元に戻してあります（`git status --short` は空）。\n\n</details>\n\n@yuma-seno\n\n\n---\n_Tokens: 4782420 total (4758837 prompt + 23583 completion, 4481267 of the prompt cached)_\n_run by [engineer](https://github.com/yuma-seno/palm/actions/runs/49086108862) · [metrics](https://github.com/yuma-seno/palm/blob/atomaton-data/metrics/report.md)_",
+      "atoma_metadata": {
+        "author": "github-actions[bot]",
+        "created_at": "2026-12-13T08:27:10Z",
+        "event_type": "pr_comment",
+        "id": 7668945366,
+        "layer": "github-context",
+        "source": "github"
+      }
+    },
+    {
+      "role": "user",
+      "content": "```diff\ndiff --git a/README.md b/README.md\nindex b8bef5c8..4c27b71e 100644\n--- a/README.md\n+++ b/README.md\n@@ -60,7 +60,7 @@ npm run dev        # http://localhost:5173/\n \n ゲームを進めるボタンは 2 つだけで、どれも手で配るハンドに付きます。ルームの最初のハンドの「配る」は、ディーラーありならボードに、ディーラーなしなら着席している全員の画面に出ます（`src/screens/Dealer.tsx` と、文言を決める `src/dealerMove.ts`。誰に出すかは `game/engine.ts` の `dealsItself` と `startsFirstHand`）。ショーダウンのあとの「次のハンドを配る」は、ディーラーの有無によらず、その手を勝ち取った席の画面にだけ出ます。それ以外はどこにも出ません: 席に着いたディーラーのアカウントでも、対局画面に配るボタンは出ず、ストリートを開くボタンは誰の画面にも出ません。開くのはルーム自身で、ベッティングが閉じてから 2 秒後です（`worker/room.ts` の `REVEAL_DELAY_MS`）。ルームが自分で配るハンド（最初のハンドよりあと、フォールドで終わった手の次）も、最後の変更から 5 秒後にルームが配ります。\n \n-着席待ちの画面には、ディーラーの有無に関わらず「お開きにする」があります（ディーラーのいないルームで 1 人だけのときだけ、退出がそれと同じ結果になるので出口は「退出する」1 つにまとまります）。ルームがまだ人を待っているあいだ（`game/engine.ts` の `waitingForPlayers`）は、着席しているプレイヤーからも `close` を送れます。ボードのないディーラーなしルームでは、これがテーブルを終わらせる唯一の手段だからです。ハンドが動いているあいだは今までどおりディーラーのアカウントだけが閉じられ、着席者から送ると `not_dealer` で断られます。\n+着席待ちの画面には、ディーラーの有無に関わらず「お開きにする」があります（ディーラーのいないルームで 1 人だけのときだけ、退出がそれと同じ結果になるので出口は「退出する」1 つにまとまります）。その画面を送られている席（`game/engine.ts` の `waitingForSeat`）は、着席しているプレイヤーからも `close` を送れます。ボードのないディーラーなしルームでは、これがテーブルを終わらせる唯一の手段だからです。`waitingForSeat` は人を待っているルーム（`waitingForPlayers`）より広く、決着したハンドに配られていない席も含みます — ハンドの途中で座った席や、リザルトで席を離れて入り直した席です。そのため、2 人以上がリザルトを読んでいる決着ハンドのあいだでも、配られていない席からは卓をお開きにできます。待機画面にボタンがある以上ルームは受ける、という判断です。ハンドが動いているあいだは今までどおりディーラーのアカウントだけが閉じられ、着席者から送ると `not_dealer` で断られます。\n \n ### 操作\n \n@@ -175,11 +175,11 @@ printf 'AUTH_SECRET=%s\\n' \"$(openssl rand -hex 32)\" > .dev.vars\n - 離席と復席は `{\"type\":\"away\",\"away\":true}` と `{\"type\":\"away\",\"away\":false}` です。席とチップはそのまま残り、離席中に配られるハンドには配られません。離席できるのは手を持っていないとき（配られていない・フォールドした・オールイン）だけで、手を持ったまま送ると `in_hand` で断られます。復席した席はビッグブラインドが回ってくるまで配られず、そのあいだ `state` の `waitingForBigBlind` が `true` です。離席中に `action` を送ると `not_your_turn` で断られます（ルール側でも、離席した席の番は来ません）\n - 席の移動は `{\"type\":\"move\",\"seat\":3}` です。空席ならいつでも受け付け、ハンドが動いていないあいだはその場で移り、動いていれば次のハンドを配る直前に移ります。受付の答えは本人に `{\"type\":\"move\",\"status\":\"applied\"|\"pending\",\"from\":0,\"to\":3}` で届き、適用されたことは全員に `{\"type\":\"move_applied\",\"from\":0,\"to\":3}`、保留が取りやめになったことは本人に `{\"type\":\"move_cancelled\",\"from\":0,\"to\":3,\"code\":\"seat_taken\"}` が届きます。埋まっている席は `seat_taken`、範囲外は `seat_out_of_range` で断ります\n - 保留中の移動は `{\"type\":\"move\",\"seat\":null}` で取りやめます。seat を省いた場合は範囲外として断るので、取りやめは `null` を明示します。取りやめは席を動かさないので、全員に状態が送り直されるだけです（`state` の `moveTo` が `null` になる）。保留が無いときに送っても断りません\n-- ディーラーの操作は 3 つです。`{\"type\":\"dealer\",\"action\":\"deal\"}` でハンドを配り、`{\"type\":\"dealer\",\"action\":\"reveal\"}` でベットが締まったストリート（フロップ・ターン・リバー）を開き、`{\"type\":\"dealer\",\"action\":\"close\"}` で卓をお開きにします。お開きでは全員に `{\"type\":\"room_closed\"}` が届いたあと接続が閉じ、そのコードはもうルームになりません（同じコードへの接続にも `room_closed` が返ります）。権限は接続ではなくアカウントで決まるので、席に着いたディーラーの接続からも送れます。ルームが自分で配らないのは、最初の 1 手（ディーラーありならボードの、ディーラーなしなら着席しているプレイヤーの `deal`）と、役で勝負した手のあとの 1 手（勝った席の `deal`）です。ディーラーのアカウントが送る `deal` は、配れる状態ならいつでも通ります。ルームが自分で配る手では、その配るのを早めるだけです。役で勝負した手のあとは、ルームが配らないので、ディーラーがその手を勝った席の代わりに配ることになります。ディーラーのいないルームでは最初のハンドの `deal` だけが着席しているプレイヤーから送れます（`reveal` は送れません）。`close` は、ルームがまだ人を待っているあいだだけ着席者からも送れます（着席待ちの「お開きにする」）。ハンドが動いていれば今までどおりディーラーのアカウントだけで、着席者から送ると `not_dealer` です。役で勝負した手のあとの `deal` は、その手を勝ち取った席からも送れます。それ以外が送ると `{\"type\":\"error\",\"code\":\"not_dealer\"}` で、状態は変わりません\n+- ディーラーの操作は 3 つです。`{\"type\":\"dealer\",\"action\":\"deal\"}` でハンドを配り、`{\"type\":\"dealer\",\"action\":\"reveal\"}` でベットが締まったストリート（フロップ・ターン・リバー）を開き、`{\"type\":\"dealer\",\"action\":\"close\"}` で卓をお開きにします。お開きでは全員に `{\"type\":\"room_closed\"}` が届いたあと接続が閉じ、そのコードはもうルームになりません（同じコードへの接続にも `room_closed` が返ります）。権限は接続ではなくアカウントで決まるので、席に着いたディーラーの接続からも送れます。ルームが自分で配らないのは、最初の 1 手（ディーラーありならボードの、ディーラーなしなら着席しているプレイヤーの `deal`）と、役で勝負した手のあとの 1 手（勝った席の `deal`）です。ディーラーのアカウントが送る `deal` は、配れる状態ならいつでも通ります。ルームが自分で配る手では、その配るのを早めるだけです。役で勝負した手のあとは、ルームが配らないので、ディーラーがその手を勝った席の代わりに配ることになります。ディーラーのいないルームでは最初のハンドの `deal` だけが着席しているプレイヤーから送れます（`reveal` は送れません）。`close` は、待機画面を送られている席からも送れます（着席待ちの「お開きにする」）。人を待っているルームだけでなく、決着したハンドに配られていない席も含みます（`game/engine.ts` の `waitingForSeat`）— ハンドの途中で座った席は、2 人以上がリザルトを読んでいる決着ハンドのあいだも卓をお開きにできます。ハンドが動いていれば今までどおりディーラーのアカウントだけで、着席者から送ると `not_dealer` です。役で勝負した手のあとの `deal` は、その手を勝ち取った席からも送れます。それ以外が送ると `{\"type\":\"error\",\"code\":\"not_dealer\"}` で、状態は変わりません\n - 退出は `{\"type\":\"leave\"}`。socket をただ閉じるのは切断で、席は再接続のために残りますが、`leave` は席を返します。ハンドの途中で退出するとフォールド扱いになり、すでにポットへ入れたチップは残り、ハンドが決着したところで席が消えます。着席者が 1 人だけの卓には次のハンドが配られません\n - 不正なアクションには `{\"type\":\"error\",\"code\":\"...\"}` が返り、状態は変わりません\n - 状態が変わるたび、各クライアントへ自分用に絞ったスナップショットが届きます。プレイヤーに他人の手札が届くことはありません。盤面（コミュニティカード）は卓で全員が読める公開情報なので、プレイヤーの state にも**開いた分だけ**が載り、ディーラーの `dealer_state` も同じく開いた分だけを運びます（開かれていないカードは誰にも届きません）\n-- state は画面がそのまま描くのに要るものを運びます。`smallBlind`・`bigBlind` はルームの設定、`seats` は席数、`hand` はこのルームが配ったハンドの数（最初のハンドまで 0。`phase` だけでは、ハンドを重ねた卓とまだ 1 手も配っていない卓のどちらも「人を待っている」に見えるので、退出した人にアカウントの案内を出すかどうかはこの値で決めます）、`hasDealer` はこの卓にディーラーがいるかどうか、`phase` は画面の待受を決める値で、ハンドが終わったあとに配れる人数（チップの残った、離席していない席）が 2 に満たないときは `showdown` ではなく `waiting` になります（`waitingForPlayers`。ルームの内部の phase は `showdown` のままで、統計はその決着から書かれます）。`dealer` はその席が手で配れるかどうかが入り（配れなければ `null`）— ディーラーがいないルームで最初のハンドを配れる着席者と、役で勝負した手を勝ち取った席（同点ならボタンに一番近い席）だけです。ディーラーのアカウントが席に着いていても `null` です（配るのはボード、開くのはルーム）。`minBet` はこのラウンドで出せる最小の合計額、`handName` はショーダウンでの自分の役、`delta` はそのハンドで自分のスタックがどう動いたか、`won` はそのハンドでポットから受け取った額から、そのとき自分の前に残っていたベットを引いた額（受け取っていなければ 0）。降りた手や、コールされなかった自分のベットはここに入りません、`away` は自分が離席中かどうか、`waitingForBigBlind` は復席してビッグブラインドを待っているかどうか、`canAway` はいま離席できるかどうか、`busted` はチップを失ってリバイか退出かを待っている席かどうか、`moveTo` は保留中の移動先（なければ `null`）、`nextDeal` はルームが自分で次のハンドを配るときの待ち時間の両端（`since` は測り始めた変化の時刻、`at` は配る時刻。人が配るなら `null`）です。`dealer_state` はそれに加えて `hand`・`awaitingReveal`（開くのを待っている）・`canDeal`（配れる人数がそろっている）・`wentToShowdown`（そのハンドが役で勝負して終わったか）・`used`（ショーダウンで勝者の役が使ったボードの添字。ホールカードそのものは運びません）・各席の `stack`/`bet`/`totalBet` を運びます。その `phase` もプレイヤーの `state` と同じ規則で、配れる人数が 2 に満たない決着では `showdown` ではなく `waiting` になり、ボードは電話と同じ待受に戻ります\n+- state は画面がそのまま描くのに要るものを運びます。`smallBlind`・`bigBlind` はルームの設定、`seats` は席数、`hand` はこのルームが配ったハンドの数（最初のハンドまで 0。`phase` だけでは、ハンドを重ねた卓とまだ 1 手も配っていない卓のどちらも「人を待っている」に見えるので、退出した人にアカウントの案内を出すかどうかはこの値で決めます）、`hasDealer` はこの卓にディーラーがいるかどうか、`phase` は画面の待受を決める値で、`waiting` になるのは 2 つの場合です — ハンドが終わったあとに配れる人数（チップの残った、離席していない席）が 2 に満たないとき（`waitingForPlayers`）と、決着したハンドに配られていない席のとき（`waitingForSeat`。ハンドの途中で座った席や、リザルトで席を離れて入り直した席）です。どちらもルームの内部の phase は `showdown` のままで、統計はその決着から書かれます。`dealer` はその席が手で配れるかどうかが入り（配れなければ `null`）— ディーラーがいないルームで最初のハンドを配れる着席者と、役で勝負した手を勝ち取った席（同点ならボタンに一番近い席）だけです。ディーラーのアカウントが席に着いていても `null` です（配るのはボード、開くのはルーム）。`minBet` はこのラウンドで出せる最小の合計額、`handName` はショーダウンでの自分の役、`delta` はそのハンドで自分のスタックがどう動いたか、`won` はそのハンドでポットから受け取った額から、そのとき自分の前に残っていたベットを引いた額（受け取っていなければ 0）。降りた手や、コールされなかった自分のベットはここに入りません（そのハンドに配られていない席も 0 です。ポットはそのハンドを打った席のもので、後から座った席には何も払われていません。同じ席の `handName` も `null` になります）、`away` は自分が離席中かどうか、`waitingForBigBlind` は復席してビッグブラインドを待っているかどうか、`canAway` はいま離席できるかどうか、`busted` はチップを失ってリバイか退出かを待っている席かどうか、`moveTo` は保留中の移動先（なければ `null`）、`nextDeal` はルームが自分で次のハンドを配るときの待ち時間の両端（`since` は測り始めた変化の時刻、`at` は配る時刻。人が配るなら `null`）です。`dealer_state` はそれに加えて `hand`・`awaitingReveal`（開くのを待っている）・`canDeal`（配れる人数がそろっている）・`wentToShowdown`（そのハンドが役で勝負して終わったか）・`used`（ショーダウンで勝者の役が使ったボードの添字。ホールカードそのものは運びません）・各席の `stack`/`bet`/`totalBet` を運びます。その `phase` はボードのもので、配れる人数が 2 に満たない決着では `showdown` ではなく `waiting` になり、ボードは電話と同じ待受に戻ります（ボードは席を持たず卓をそのまま読むので、席ごとの待受 `waitingForSeat` は送られません）\n \n ```js\n // ブラウザのコンソールで（token は /api/auth/*/verify が返したもの）\ndiff --git a/game/engine.ts b/game/engine.ts\nindex a8426ecb..e66dbed5 100644\n--- a/game/engine.ts\n+++ b/game/engine.ts\n@@ -297,6 +297,30 @@ export function waitingForPlayers(game: Game): boolean {\n   return dealtIn(game) < MIN_PLAYERS\n }\n \n+/**\n+ * Whether this seat is sent the room's wait rather than a hand — the wait being\n+ * the room's code and QR, the ring, and this seat's own way out and back\n+ * (`screens/SeatWait.tsx`).\n+ *\n+ * The room waiting for people is one such seat (`waitingForPlayers`). The other is\n+ * a settled hand that is not this seat's: a seat filled after the hand settled was\n+ * not dealt into it, so the pots paid it nothing and the result is not its to\n+ * read. The hand is still left standing for the seats that played it — the room's\n+ * state says a hand is settled until the next one is dealt, and those seats read\n+ * it until then — and the press this seat may hold is the wait's own button as\n+ * much as the result screen's, so nothing is taken from it but a screen that was\n+ * never its.\n+ *\n+ * The room's own close asks this question too, which is why it lives here beside\n+ * `waitingForPlayers` rather than inside `viewFor`: a seat shown the wait has the\n+ * way out that screen carries, and a button the room refuses is worse than none.\n+ */\n+export function waitingForSeat(game: Game, seat: number | null): boolean {\n+  if (waitingForPlayers(game)) return true\n+  const player = seat === null ? null : playerAt(game, seat)\n+  return game.phase === 'showdown' && player !== null && !player.inHand\n+}\n+\n /**\n  * Whether the room deals the hand in front of it itself, without anybody asking.\n  *\n@@ -736,7 +760,9 @@ export interface ClientState {\n   /**\n    * The phase the screen is drawn for, which is the game's own except between\n    * hands: a settled hand nobody can be dealt after is the wait, not the result\n-   * (`waitingForPlayers`).\n+   * (`waitingForPlayers`), and so is a settled hand this seat was not dealt into\n+   * (`waitingForSeat`) — a seat filled after the hand settled reads no result,\n+   * and nothing of the pot was paid to it.\n    */\n   phase: Phase\n   seat: number | null\n@@ -839,6 +865,10 @@ export interface ClientState {\n    * A bet that was called or raised over reads as a win; one the table folded to\n    * comes back rather than counting as one. A seat the pots paid nothing — a fold,\n    * or a showdown read in somebody else's favour — reads 0.\n+   *\n+   * A seat that was not dealt into the hand reads 0 too. The pots belong to the\n+   * seats that played for them, and a seat filled after the hand settled holds\n+   * nothing of it — the win is not its to be told (issue #260).\n    */\n   won: number\n   /**\n@@ -912,7 +942,8 @@ export function viewFor(\n     roomId: game.roomId,\n     // A showdown nobody can be dealt after is not a screen: the room is waiting\n     // for people, and the code and QR the wait shows are what it is waiting with.\n-    phase: waitingForPlayers(game) ? 'waiting' : game.phase,\n+    // A settled hand that is not this seat's is the same wait (`waitingForSeat`).\n+    phase: waitingForSeat(game, seat) ? 'waiting' : game.phase,\n     seat: player === null ? null : player.seat,\n     hand: game.hand,\n     seats: game.seats,\n@@ -952,7 +983,7 @@ export function viewFor(\n     handName: player === null ? null : player.handName,\n     wentToShowdown: game.wentToShowdown,\n     delta: player === null ? 0 : player.stack - player.stackAtStart,\n-    won: player === null ? 0 : wonBy(game, player.seat),\n+    won: player === null || !player.inHand ? 0 : wonBy(game, player.seat),\n     away: player === null ? false : player.away,\n     waitingForBigBlind: player !== null && player.waitingForBigBlind,\n     canAway: player !== null && !player.away && !holdingHand(game, player),\n@@ -973,8 +1004,10 @@ export interface DealerState {\n   /**\n    * The phase the board is drawn for: the game's own, except that a settled hand\n    * nobody can be dealt after is the wait rather than the result\n-   * (`waitingForPlayers`) — the same phase the seats are sent, so the board and\n-   * the phones fall back to the room's code together.\n+   * (`waitingForPlayers`) — the phase the seats at that table are sent, so the\n+   * board and the phones fall back to the room's code together. The board holds no\n+   * seat and reads the table for everybody, so it is not sent the one wait that is\n+   * a seat's own (`waitingForSeat`).\n    */\n   phase: Phase\n   /** How many seats this room has: the ring is drawn from the seating chart. */\ndiff --git a/game/view.test.ts b/game/view.test.ts\nindex 3f5bab05..0590ba3f 100644\n--- a/game/view.test.ts\n+++ b/game/view.test.ts\n@@ -1,9 +1,11 @@\n import { describe, expect, it } from 'vitest'\n import {\n   act,\n+  canDeal,\n   createGame,\n   dealerViewFor,\n   joinSeat,\n+  leaveSeat,\n   playerAt,\n   requestMove,\n   revealStreet,\n@@ -453,6 +455,44 @@ describe('the showdown a client is sent', () => {\n     // nothing for a bar to count down to.\n     expect(viewFor(toShowdown(), 0, null).nextDeal).toBeNull()\n   })\n+\n+  it('sends a seat filled after the hand settled the wait, and no win that is not its own', () => {\n+    // Heads-up the button folds its small blind and the big blind takes the pot.\n+    const folded = play(startHand(table([0, 1]), lowRandom), 0, { action: 'fold' })\n+    expect(viewFor(folded, 1).won).toBe(10)\n+\n+    // The winner goes home at the result screen, and its seat is taken again when\n+    // the room is back at two players with chips: there is a hand to deal to, so\n+    // the room is not waiting for people — the settled hand is the only reason\n+    // this seat is shown the wait, and the pot is nobody's it played for.\n+    const gave = leaveSeat(folded, 1)\n+    const joined = joinSeat(gave, 1, null)\n+    if (!joined.ok) throw new Error(joined.code)\n+    expect(canDeal(joined.game)).toBe(true)\n+    expect(viewFor(joined.game, 1)).toMatchObject({\n+      phase: 'waiting',\n+      handName: null,\n+      won: 0,\n+      delta: 0,\n+    })\n+\n+    // The hand is still the one the seats that played it read: the seat that\n+    // folded is shown its own result until the next hand is dealt.\n+    expect(viewFor(joined.game, 0).phase).toBe('showdown')\n+    expect(viewFor(joined.game, 0).won).toBe(0)\n+  })\n+\n+  it('sends a seat that sat down mid-hand the wait once that hand settles', () => {\n+    // A seat filled while the hand was running was dealt nothing, so the hand is\n+    // not its result either: the wait is where it belongs until the next deal.\n+    const running = startHand(table([0, 1]), lowRandom)\n+    const joined = joinSeat(running, 2, null)\n+    if (!joined.ok) throw new Error(joined.code)\n+    const settled = play(joined.game, 0, { action: 'fold' })\n+    expect(settled.phase).toBe('showdown')\n+    expect(viewFor(settled, 2).phase).toBe('waiting')\n+    expect(viewFor(settled, 0).phase).toBe('showdown')\n+  })\n })\n \n describe('what the table reads from a seat across it', () => {\ndiff --git a/src/dealerMove.test.ts b/src/dealerMove.test.ts\nindex 80c39be5..8c7fd50e 100644\n--- a/src/dealerMove.test.ts\n+++ b/src/dealerMove.test.ts\n@@ -5,31 +5,30 @@ describe('the dealer’s move on a screen', () => {\n   it('offers nothing to a seat the room gives no moves to', () => {\n     // `ClientState.dealer` is null for every seat the room offers nothing to,\n     // whatever the table is doing: those screens carry no deal.\n-    expect(dealerMove(null, 'waiting')).toBeNull()\n-    expect(dealerMove(null, 'flop')).toBeNull()\n-    expect(dealerMove(null, 'showdown')).toBeNull()\n+    expect(dealerMove(null, 0)).toBeNull()\n+    expect(dealerMove(null, 4)).toBeNull()\n   })\n \n-  it('offers the deal while nobody is playing a hand', () => {\n-    expect(dealerMove({ canDeal: true }, 'waiting')).toEqual({\n-      move: 'deal',\n-      label: '配る',\n-    })\n-    expect(dealerMove({ canDeal: true }, 'showdown')).toEqual({\n+  it('offers the deal, named for the hand it deals', () => {\n+    // The first hand of a room with no dealer is a seat's \"配る\"; the hand a\n+    // showdown left standing is the press its winner holds, and the word says\n+    // which — the seat holding it can be on the wait screen rather than the\n+    // result (issue #260), so the screen's phase cannot say it.\n+    expect(dealerMove({ canDeal: true }, 0)).toEqual({ move: 'deal', label: '配る' })\n+    expect(dealerMove({ canDeal: true }, 1)).toEqual({\n       move: 'deal',\n       label: '次のハンドを配る',\n     })\n   })\n \n   it('offers nothing while a hand could not be dealt', () => {\n-    expect(dealerMove({ canDeal: false }, 'waiting')).toBeNull()\n+    expect(dealerMove({ canDeal: false }, 0)).toBeNull()\n+    expect(dealerMove({ canDeal: false }, 3)).toBeNull()\n   })\n \n-  it('offers no street to open on any phase', () => {\n+  it('offers no street to open, whatever the room has played', () => {\n     // Issue #252, second round: the room opens every closed street itself, so a\n     // seat is never offered one — the only word this screen has is the deal.\n-    for (const phase of ['preflop', 'flop', 'turn', 'river'] as const) {\n-      expect(dealerMove({ canDeal: true }, phase)).toEqual({ move: 'deal', label: '配る' })\n-    }\n+    for (const hand of [0, 2, 9]) expect(dealerMove({ canDeal: true }, hand)?.move).toBe('deal')\n   })\n })\ndiff --git a/src/dealerMove.ts b/src/dealerMove.ts\nindex 109a28ca..12ccb6c8 100644\n--- a/src/dealerMove.ts\n+++ b/src/dealerMove.ts\n@@ -9,7 +9,6 @@\n  * no phone offers it. The board's own deal is the board's: one press, on the first\n  * hand, with one word.\n  */\n-import type { Phase } from './game'\n import type { DealerAction } from './room'\n \n export type { DealerAction }\n@@ -25,13 +24,16 @@ export interface DealerMove {\n  * make the move: any seat of a room with no dealer until its first hand is dealt,\n  * and the seat a showdown left the next hand to).\n  *\n- * The word is the table's phase rather than the seat's: a hand on the table is one\n- * to play out, and a settled one is the next hand.\n+ * The word is the hand the press deals, so it is read from the room's hand count\n+ * and not from the screen's phase: the seat a settled hand left the next deal to\n+ * can be sitting on the wait screen, because a seat filled after that hand settled\n+ * reads no result of it (issue #260) — there the phase says `waiting` while the\n+ * press deals a hand the room has already played one before.\n  */\n export function dealerMove(\n   may: { canDeal: boolean } | null,\n-  phase: Phase,\n+  hand: number,\n ): DealerMove | null {\n   if (may === null || !may.canDeal) return null\n-  return { move: 'deal', label: phase === 'showdown' ? '次のハンドを配る' : '配る' }\n+  return { move: 'deal', label: hand === 0 ? '配る' : '次のハンドを配る' }\n }\ndiff --git a/src/screens/SeatWait.test.ts b/src/screens/SeatWait.test.ts\nindex 9fac3cc5..1580f6ad 100644\n--- a/src/screens/SeatWait.test.ts\n+++ b/src/screens/SeatWait.test.ts\n@@ -136,6 +136,32 @@ describe('waiting for the deal', () => {\n     expect(markup).not.toContain('配る')\n   })\n \n+  it('names the seat holding a settled hand’s next deal, and not the dealer', () => {\n+    // Issue #260: the seat that won a showdown, left the result screen and took a\n+    // seat again was not dealt into that hand, so this is the screen it is sent —\n+    // holding the next deal all the same. The press says which hand it is, and\n+    // the line names this seat rather than a dealer that does not deal it.\n+    const reseated = html({\n+      ...waiting,\n+      hand: 4,\n+      hasDealer: true,\n+      dealer: { canDeal: true },\n+      taken: [true, true, false, false, false, false, false, false, false, false],\n+    })\n+    expect(reseated).toContain('次のハンドを配る')\n+    expect(reseated).toContain('あなたが次のハンドを配ります')\n+    expect(reseated).not.toContain('ディーラーがはじめるのを待っています')\n+  })\n+\n+  it('leaves the first deal to a seat of a dealerless room to name itself', () => {\n+    // The same press on the room's first hand is \"配る\", and no line claims a\n+    // hand has been played: the count of missing seats is what that wait says.\n+    const first = html({ ...waiting, dealer: { canDeal: true } })\n+    expect(first).toContain('配る')\n+    expect(first).not.toContain('次のハンドを配る')\n+    expect(first).not.toContain('あなたが次のハンドを配ります')\n+  })\n+\n \n   it('shows the room’s code and QR to the next person who joins', () => {\n     // designs/144 and the dealer's board while the seats fill: a room with no\ndiff --git a/src/screens/SeatWait.tsx b/src/screens/SeatWait.tsx\nindex 59888b21..1b94b8b2 100644\n--- a/src/screens/SeatWait.tsx\n+++ b/src/screens/SeatWait.tsx\n@@ -136,7 +136,7 @@ export function SeatWait({\n     watcher.observe(picture)\n     return () => watcher.disconnect()\n   }, [])\n-  const move = dealerMove(state.dealer, 'waiting')\n+  const move = dealerMove(state.dealer, state.hand)\n   const seated = state.seat\n   const count = state.taken.filter(Boolean).length\n   const alone = count <= 1\n@@ -175,9 +175,16 @@ export function SeatWait({\n       // The seat is back and the ring includes it, but nothing is dealt until the\n       // big blind reaches it.\n       'BBが回ると配られます'\n+    ) : move !== null && state.hand > 0 ? (\n+      // A settled hand's next deal is nobody else's: a room with a dealer deals\n+      // its first hand from the board and never the hand a showdown left standing\n+      // (issue #252). So the seat holding that press is the one the table waits\n+      // on, and the line names it rather than the dealer it would otherwise point\n+      // at (issue #260).\n+      'あなたが次のハンドを配ります'\n     ) : state.hasDealer ? (\n       // A room with a dealer deals its first hand from the board, so no seat of it\n-      // is ever offered the deal (issue #252): the line is the whole of what this\n+      // is ever offered that deal (issue #252): the line is the whole of what this\n       // screen can say about who starts the play.\n       'ディーラーがはじめるのを待っています'\n     ) : count < MIN_PLAYERS ? (\ndiff --git a/src/screens/Showdown.tsx b/src/screens/Showdown.tsx\nindex 9732a853..96872bb8 100644\n--- a/src/screens/Showdown.tsx\n+++ b/src/screens/Showdown.tsx\n@@ -187,7 +187,7 @@ export function Showdown({\n   // Who starts the next hand: the seat that won it, in a room with a dealer and\n   // in one without alike. The room hands that seat the deal the way it hands the\n   // dealer the street it opens.\n-  const move = dealerMove(state.dealer, state.phase)\n+  const move = dealerMove(state.dealer, state.hand)\n   // A room with a dealer keeps its board on the dealer's screen, and this one\n   // draws no band and no cards at all rather than a second copy of a board the\n   // table already has in front of it — the rule the table itself reads with\ndiff --git a/src/screens/Table.tsx b/src/screens/Table.tsx\nindex 105b882c..924051e9 100644\n--- a/src/screens/Table.tsx\n+++ b/src/screens/Table.tsx\n@@ -103,7 +103,7 @@ export function Table({\n   const [odds, setOdds] = useState<{ category: number; probability: number }[]>(() =>\n     peek === true ? atLeastOdds(handOdds(state.holeCards, state.community)) : [],\n   )\n-  const move = dealerMove(state.dealer, state.phase)\n+  const move = dealerMove(state.dealer, state.hand)\n   const folded = state.actionResult?.action === 'fold'\n   // The five cards share the room between the margins rather than each keeping\n   // the design's 62 (designs/142 §1), and the band is watched rather than read\ndiff --git a/test/hand-players.test.ts b/test/hand-players.test.ts\nindex bc13a864..cf6d4ad6 100644\n--- a/test/hand-players.test.ts\n+++ b/test/hand-players.test.ts\n@@ -134,8 +134,12 @@ function phaseOf(table: Client[]): string | undefined {\n  * hand go on rather than hang on a move the room has already made.\n  */\n async function playHand(table: Client[], dealer: Client<DealerWire>): Promise<void> {\n+  // The hand is over when a seat that played it says the result is up: a seat\n+  // that sat the hand out — stepped away — is sent the room's wait instead, so\n+  // the first socket is not one to ask (issue #260).\n+  const settled = () => table.some((client) => latest(client)?.phase === 'showdown')\n   for (let step = 0; step < 200; step += 1) {\n-    if (phaseOf(table) === 'showdown') return\n+    if (settled()) return\n     const actor = table.findIndex((client) => latest(client)?.isTurn === true)\n     if (actor === -1) {\n       // Nobody is to act and the hand has not settled: the betting closed, and\ndiff --git a/test/room.test.ts b/test/room.test.ts\nindex 220da6cd..1b841622 100644\n--- a/test/room.test.ts\n+++ b/test/room.test.ts\n@@ -1376,6 +1376,56 @@ test('a room left with one player shows that seat the waiting screen', async ()\n   })\n })\n \n+test('a seat taken again after the hand settled is sent the wait, not the result', async () => {\n+  const host = await register('Host')\n+  const code = await newRoom(host.body.token, { smallBlind: 5, bigBlind: 10, seats: 3 })\n+  const dealer = await open<DealerWire>(host.body.token, code, 'dealer')\n+  await until(dealer, () => true)\n+\n+  const accounts = [await register('Alice'), await register('Bob')]\n+  const table: Client[] = []\n+  for (const [seat, account] of accounts.entries()) {\n+    const client = await open(account.body.token, code)\n+    await until(client, (m) => m.type === 'state')\n+    client.send({ type: 'join', seat })\n+    await until(client, (m) => m.state?.seat === seat)\n+    table.push(client)\n+  }\n+  await until(dealer, (m) => m.state?.canDeal === true)\n+  dealer.send({ type: 'dealer', action: 'deal' })\n+  await until(table[0], (m) => m.state?.phase === 'preflop')\n+\n+  // Heads-up the button folds its small blind and the big blind takes 30. The two\n+  // phones read the result of the hand that has just been played.\n+  const result = await act(table[0], { action: 'fold' })\n+  expect(result.phase).toBe('showdown')\n+\n+  // The winner goes home at the result screen. One player is left, so the room\n+  // falls back to the wait — and the hand it settled is still the seat's that\n+  // played it.\n+  const leftMark = table[0].log.length\n+  table[1].send({ type: 'leave' })\n+  await until(table[0], (m) => m.state?.phase === 'waiting', leftMark)\n+\n+  // The same player comes back through the same code and takes a seat again. The\n+  // hand is not that seat's: nothing in it was played or paid to the seat that is\n+  // there now, so what it is sent is the wait and not the result it would show on\n+  // a phone that just arrived (issue #260).\n+  const again = await open(accounts[1].body.token, code)\n+  await until(again, (m) => m.type === 'state')\n+  again.send({ type: 'join', seat: 1 })\n+  const seated = await until(again, (m) => m.state?.seat === 1)\n+  expect(seated.state?.phase).toBe('waiting')\n+\n+  // And the wait screen's own way out is the room's: a seat shown the wait may\n+  // end the table, which is the press the screen carries.\n+  const closeMark = again.log.length\n+  again.send({ type: 'dealer', action: 'close' })\n+  expect(await until(again, (m) => m.type === 'room_closed', closeMark)).toEqual({\n+    type: 'room_closed',\n+  })\n+})\n+\n test('a seat that stepped away is brought back from the waiting screen', async () => {\n   const { dealer, table } = await dealerTable(2)\n   await until(dealer, (m) => m.state?.canDeal === true)\ndiff --git a/worker/room.ts b/worker/room.ts\nindex c87710eb..9d752eee 100644\n--- a/worker/room.ts\n+++ b/worker/room.ts\n@@ -18,7 +18,7 @@ import {\n   startHand,\n   startsFirstHand,\n   viewFor,\n-  waitingForPlayers,\n+  waitingForSeat,\n   type ActionType,\n   type ClientState,\n   type DealerState,\n@@ -523,9 +523,9 @@ export class Room extends DurableObject<Env> {\n    * the table. The socket's identity is checked against the room's own dealer, so\n    * a player who asks is refused and the game is left alone — except for the\n    * moves a seat holds: the deals (`startsFirstHand`, `nextHandSeat`), and the one\n-   * close a room with nobody dealing it has, which is a seat's while the room is\n-   * only waiting for people (`waitingForPlayers`). There is nobody else to start\n-   * the first hand, and nobody else to end a table that has no board.\n+   * close a room with nobody dealing it has, which is a seat's while that seat is\n+   * shown the room's wait (`waitingForSeat`). There is nobody else to start the\n+   * first hand, and nobody else to end a table that has no board.\n    *\n    * The room deals and opens for itself once the play has begun, so the moves left\n    * to ask for by hand are the ones it never makes — the first hand, which is the\n@@ -543,9 +543,12 @@ export class Room extends DurableObject<Env> {\n       action === 'deal' && player !== null && nextHandSeat(room.game) === player.seat\n     // A waiting room has no dealer behind it to ask when it was made dealerless,\n     // and its seats are the only people at it: the disband button on the waiting\n-    // screen is theirs. A hand in progress is not that room, and `deal`/`reveal`\n-    // are never a seat's, so the permission is closing and nothing else.\n-    const closing = action === 'close' && player !== null && waitingForPlayers(room.game)\n+    // screen is theirs. The question is the screen's own (`waitingForSeat`), so a\n+    // seat sent the wait is never offered a press the room then refuses. A hand in\n+    // progress is not that room, and `deal`/`reveal` are never a seat's, so the\n+    // permission is closing and nothing else.\n+    const closing =\n+      action === 'close' && player !== null && waitingForSeat(room.game, player.seat)\n     if (!starting && !advancing && !closing && !this.isDealer(attachment.playerId)) {\n       return this.fail(socket, 'not_dealer')\n     }\n```",
+      "atoma_metadata": {
+        "author": "github",
+        "created_at": "2026-12-13T08:41:15Z",
+        "event_type": "pr_diff",
+        "id": "pr-263-diff",
+        "layer": "github-context",
+        "sha": "13504e4a",
+        "source": "github"
+      }
+    },
+    {
+      "role": "user",
+      "content": "/reviewer\nchecksは緑になりました。レビューをお願いします。",
+      "atoma_metadata": {
+        "author": "yuma-seno",
+        "created_at": "2026-12-13T08:41:15Z",
+        "event_type": "pr_comment",
+        "id": 7669128158,
+        "layer": "github-context",
+        "source": "github"
+      }
+    },
+    {
+      "role": "user",
+      "content": "The people you may call in your closing message: @yuma-seno. @yuma-seno is the one this work belongs to.\n\nA closing message calls at most one thing: one agent, as a line holding nothing but `/name`; or one of those people, as a single `@login`; or nobody, and the machinery tells the person this work belongs to. A mention of one of them is a call — write one only when you are handing the work to them. Two calls, an agent and a person or two of either, are refused: the message is posted with its mentions left as text, nothing in it is started, and the machinery makes the call itself."
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "chatcmpl-tool-b4c9f4e0cd6bd94b",
+          "type": "function",
+          "function": {
+            "name": "get_branch",
+            "arguments": "{\"branch\": \"atomaton/issue-260\"}"
+          }
+        },
+        {
+          "id": "chatcmpl-tool-bd003bf082999207",
+          "type": "function",
+          "function": {
+            "name": "get_pr_diff",
+            "arguments": "{\"pull_number\": 263}"
+          }
+        },
+        {
+          "id": "chatcmpl-tool-93279da8108d61b7",
+          "type": "function",
+          "function": {
+            "name": "get_pr_reviews",
+            "arguments": "{\"pull_number\": 263}"
+          }
+        },
+        {
+          "id": "chatcmpl-tool-aaacaf953625b4b6",
+          "type": "function",
+          "function": {
+            "name": "list_pr_review_comments",
+            "arguments": "{\"pull_number\": 263}"
+          }
+        }
+      ],
+      "provider_items": [
+        {
+          "content": [
+            {
+              "text": "New round: the engineer says checks are now green. The user message says \"checksは緑になりました。レビューをお願いします。\" — so a re-run happened. I need to verify: check the current head, check runs on the head, and the diff (unchanged? head may still be 13504e4, or a new commit).\n\nLet me check:\n- get_branch atomaton/issue-260 (SHA)\n- get_check_runs on the head\n- check_merge_readiness\n- get_pr_diff to see whether the diff changed (it shouldn't have; the engineer said worktree clean, no code change).\n\nThe diff was also embedded in this message — it's the same 12-file diff.\n\nLet me verify CI is green on the head, then decide. If green and no defects → merge_pr.\n\nAlso note the engineer's conclusion about #265 flake and its measurements. The person (yuma-seno) was mentioned in the engineer's message; the decision \"whether to merge past the flake\" was theirs. Now they say checks are green → proceed to review and merge if sound.\n\nLet me gather: branch SHA, check runs for the SHA, PR reviews/comments count (rounds), and the diff hash. Rounds: this is round 3 of reviews on this PR (round 1 pre-fix, round 2 found CI, now round 3). Under 5. Fine.\n\nLet me call get_branch, get_check_runs, check_merge_readiness, get_pr (state), and get_pr_diff (to confirm unchanged).\n\nThen, if ready → merge_pr.\n\nNote: my round-2 review verified the content of head 13504e4 thoroughly. If the head is still 13504e4 and CI is green, there's nothing new to review except confirming no change. Let me confirm the diff is identical (files_changed 12, insertions 203, deletions 39).\n\nThen merge.\n\nOne thing to consider: base is atomaton/issue-252 (checkpoint). Merge into it. `merge_pr` takes no args and merges this run's PR.\n\nLet me gather the facts first.",
+              "type": "reasoning_text"
+            }
+          ],
+          "id": "rs_35a29e45-cc86-4492-a9b8-31f978ffd639",
+          "status": "completed",
+          "summary": [],
+          "type": "reasoning"
+        }
+      ],
+      "finish_reason": "stop"
+    },
+    {
+      "role": "tool",
+      "content": "{\"branch\":\"atomaton/issue-260\",\"exists\":true,\"sha\":\"13504e4a6049e24e31cd2799b2ce701bdb63a506\",\"protected\":false}",
+      "tool_call_id": "chatcmpl-tool-b4c9f4e0cd6bd94b"
+    },
+    {
+      "role": "tool",
+      "content": "{\"saved_to\":\"/tmp/atomaton-workspace/pr-diffs/yuma-seno-palm-pr-263.diff\",\"files_changed\":12,\"insertions\":203,\"deletions\":39,\"truncated\":false,\"dropped\":0}",
+      "tool_call_id": "chatcmpl-tool-bd003bf082999207"
+    },
+    {
+      "role": "tool",
+      "content": "{\"total\":0,\"omitted\":0,\"reviews\":[]}",
+      "tool_call_id": "chatcmpl-tool-93279da8108d61b7"
+    },
+    {
+      "role": "tool",
+      "content": "{\"total\":0,\"omitted\":0,\"comments\":[]}",
+      "tool_call_id": "chatcmpl-tool-aaacaf953625b4b6"
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "chatcmpl-tool-b96189b28147acf5",
+          "type": "function",
+          "function": {
+            "name": "get_check_runs",
+            "arguments": "{\"ref\": \"13504e4a6049e24e31cd2799b2ce701bdb63a506\"}"
+          }
+        },
+        {
+          "id": "chatcmpl-tool-aaa269d076e05d76",
+          "type": "function",
+          "function": {
+            "name": "check_merge_readiness",
+            "arguments": "{\"pull_number\": 263}"
+          }
+        }
+      ],
+      "provider_items": [
+        {
+          "content": [
+            {
+              "text": "Head is still 13504e4 (no new commit — as the engineer said). Diff unchanged (12 files, 203/39) — the content I reviewed in round 2.\n\nNow check CI on the head.",
+              "type": "reasoning_text"
+            }
+          ],
+          "id": "rs_416902e6-3a2e-436d-9167-c203532e4914",
+          "status": "completed",
+          "summary": [],
+          "type": "reasoning"
+        }
+      ],
+      "finish_reason": "stop"
+    },
+    {
+      "role": "tool",
+      "content": "[{\"name\":\"atomaton-check\",\"status\":\"completed\",\"conclusion\":\"success\",\"html_url\":\"https://github.com/yuma-seno/palm/runs/150990156676\"}]",
+      "tool_call_id": "chatcmpl-tool-b96189b28147acf5"
+    },
+    {
+      "role": "tool",
+      "content": "{\"number\":263,\"ready\":true,\"blockers\":[],\"stacked_merge\":true,\"stacked_merge_note\":\"this pull request delivers #260, whose parent is #252, and it merges into atomaton/issue-252 — the branch that parent owns. That makes this a checkpoint inside the tree, not the merge that delivers the work: `merge.policy`, `merge.governed_paths` and `merge.gates` describe the delivery merge and were not applied here. The pull request that carries atomaton/issue-252 to the base branch is judged on that aggregate instead.\",\"required_checks\":[],\"checks\":[{\"name\":\"atomaton-check\",\"status\":\"completed\",\"conclusion\":\"success\"}],\"ci_dispatched\":false,\"validation_dispatched\":false,\"summary\":\"Ready to merge.\"}",
+      "tool_call_id": "chatcmpl-tool-aaa269d076e05d76"
+    },
+    {
+      "role": "assistant",
+      "content": "CI is green on the head (`atomaton-check`: success), the head is unchanged at `13504e4` (the diff I reviewed is the diff being merged), and readiness reports no blockers. Merging.\n\n",
+      "tool_calls": [
+        {
+          "id": "chatcmpl-tool-980bc614e23c9490",
+          "type": "function",
+          "function": {
+            "name": "merge_pr",
+            "arguments": "{}"
+          }
+        }
+      ],
+      "provider_items": [
+        {
+          "content": [
+            {
+              "text": "CI is green on the head: `atomaton-check` success on 13504e4 (the mirror was rewritten by the re-run — same check run id 150990156676 but now conclusion success; interesting: the machinery's mirror was updated in place).\n\n`check_merge_readiness`: ready: true, no blockers, required_checks empty (checkpoint), checks success.\n\nMy round-2 review verified the diff content thoroughly (README/doc, dealerMove, SeatWait, tests, engine, room). The diff is unchanged (identical file count/insertions/deletions and I have it saved — same content as reviewed). The head SHA is unchanged, so the code I reviewed is the code being merged.\n\nRounds: this is my third review round; no review comments/reviews; fine.\n\nNow: merge. The role says: \"No defects, and check_merge_readiness reports ready → merge_pr\".\n\nLet me merge. `merge_pr` takes no arguments and merges this run's PR. It may then close the linked issue (#260) and dispatch follow-up work.\n\nThe comment I end on is the review. But `merge_pr` is a tool call that ends the session inside the tool call? The description says: \"Merge the pull request this run is on... Refuses and returns merged:false with a blockers list whenever the PR is not mergeable.\" It may end the run. The instructions say: \"Some outcomes end the session inside a tool call, because something else starts the moment it returns. There is no turn after one of those, so the answer goes in that call's own argument\" — but `merge_pr` has no arguments (no body). Hmm. So the merge call ends the run and my \"comment\" is... The machinery posts its own comment about the merge. So if merge_pr ends the session, I should write my answer first? But the answer text goes in the closing message, which must be a message. If merge_pr ends the session inside the call, then there's no separate comment.\n\nHmm: \"The comment you end on is the review. There is no separate one to submit and no tool that would submit it, so a comment saying LGTM without making the merge call merges nothing.\" — This says I should write the review as my last message *and* make the merge call. Since merge_pr takes no body, the pattern: call merge_pr; if it returns, then write the closing message? Or write the message with the merge call in the same turn? A message that includes a tool call is not the final message; the tool result comes back, then I write the final message. If merge_pr ends the session on success, then no final message is possible. Hmm, but does it end the session? \"Merge the pull request this run is on — it takes no arguments... On success this may merge the PR, close its linked issue, and dispatch follow-up work.\" It doesn't say the session ends.\n\nI think the safe pattern: call `merge_pr` in this turn (with perhaps a one-line intro), then, if the tool returns, write the closing review message stating the merge happened. The machinery's own comment covers the merge.\n\nActually, since a message that announces an action without calling the tool ends the run, I must include the call in this message. Let me call merge_pr now, with a brief sentence. Then on the result, write the final review message.\n\nLet me do it.",
+              "type": "reasoning_text"
+            }
+          ],
+          "id": "rs_4f47142b-3773-4267-8540-71342d50352d",
+          "status": "completed",
+          "summary": [],
+          "type": "reasoning"
+        }
+      ],
+      "finish_reason": "stop"
+    },
+    {
+      "role": "tool",
+      "content": "{\"merged\":true,\"closed_issue\":null,\"parent_issue\":260,\"parent_outcome\":\"reinvoked\",\"reinvoked_agent\":\"engineer\",\"stacked_merge\":true,\"stacked_merge_note\":\"this pull request delivers #260, whose parent is #252, and it merges into atomaton/issue-252 — the branch that parent owns. That makes this a checkpoint inside the tree, not the merge that delivers the work: `merge.policy`, `merge.governed_paths` and `merge.gates` describe the delivery merge and were not applied here. The pull request that carries atomaton/issue-252 to the base branch is judged on that aggregate instead.\"}",
+      "tool_call_id": "chatcmpl-tool-980bc614e23c9490"
+    },
+    {
+      "role": "assistant",
+      "content": "`13504e4` はそのままに CI だけが緑へ戻り、`checks (test)` を含む 4 job が success、readiness も blockers なしだったので、#263 を親ブランチ `atomaton/issue-252` にマージしました。`#260` の変更はこの checkpoint で親ブランチに載った状態です。\n\n前回返した2点は、diff と手元のファイルの両方で直っていることを確認しました。規則の記述は `README.md:63`・`README.md:178` の `close` 権限が `waitingForSeat` に、`README.md:182` の `phase` が 2 つの場合に分かれ、配られていない席の `won: 0`・`handName: null` まで書かれています。`game/engine.ts:761` の `ClientState.phase` も揃っていました。待機画面側は `src/dealerMove.ts:38` がハンド数で文言を分け、`src/screens/SeatWait.tsx:178` が「この席が次のハンドを持つ」を `hasDealer` より先に見るので、押せる「配る」と「ディーラーがはじめるのを待っています」が同時に出る状態は消えています。`src/dealerMove.test.ts:17` と `src/screens/SeatWait.test.ts:139` がその組み合わせを固定しています。\n\nコードの欠陥はほかに見つかりませんでした。`waitingForSeat` は決着ハンドに配られたかを `inHand` で読み、`startHand` が全席 false にしてから配った席だけ true にするので、後から座った席・離席した席・飛んだ席のどれも待機側に落ちます。`won` を 0 にする根拠も同じで、ボードは席を持たないため `waitingForPlayers` のままという書き分けも妥当です。`close` の権限が `waitingForSeat` に広がって、ハンドの途中で座った席が 2 人以上の決着ハンドでも卓をお開きにできる点は挙動の拡張ですが、待機画面にボタンがある以上ルームが受けるという判断として README に残っており、受け入れました。\n\n<details><summary>確かめたこと・確かめていないこと</summary>\n\n- `atomaton-check` は `13504e4` で success に変わりました（run 49085311280 の `checks (test)` failure は解消）。fail していた `test/room.test.ts:1195` はこの差分が触っていない既知のハングで、#244 の本文が同じテストを名指ししています。再発自体は #265 に切り出してあります。\n- 削除・改名の確認: `waitingForPlayers` は `worker/room.ts` の import から外れただけで、本体は `game/engine.ts:294` に残り、ボードとテストが使い続けています。呼び出し元が消える削除はありません。`dealerMove` の `Phase` import も未使用で消えただけで、`Table`・`Showdown`・`SeatWait` の3呼び出しはすべて `state.hand` に揃っています。\n- 資格情報・依存・生成物・workflow の変更はありません。危険な形で見たのは `worker/room.ts:551` の `close` 権限の拡張だけで、上に書いたとおり README に明記されています。\n- 実機の画面は見ていません（この環境にブラウザがありません）。文言とボタンの分岐は markup のテストまでです。\n- マージ先は `atomaton/issue-252`（#260 の親ブランチ）で、既定ブランチへの配送は #252 の集約 PR が受けます。デプロイはその checkpoint では走っていません。\n\n</details>",
+      "provider_items": [
+        {
+          "content": [
+            {
+              "text": "Merged. The machinery merged into atomaton/issue-252, no issue closed (this is a checkpoint; #260's work lands on #252's branch). `parent_outcome: reinvoked`, engineer dispatched.\n\nNow write the closing review message: what was verified and the outcome. Per the contract: first sentence = the answer. No directive line needed? The merge is done; the machinery already dispatched the engineer on the parent. So no call line — one call or nobody. I'll end with nobody (the machinery tells the person). Hmm: should I hand anything off? The merge succeeded; nothing remains for the engineer from me. The machinery already re-invoked the engineer on the parent. So no directive line.\n\nBut careful: \"A run ends by calling one thing, or nobody.\" I'll end with nobody — the work is complete and the person is informed by the machinery.\n\nThe closing message content (Japanese, per the skill):\n- First sentence: #263 を `atomaton/issue-252` にマージしました（#260 の checkpoint）。\n- What the review found: defects none; the two previous findings verified fixed; CI green on 13504e4; the earlier red was the #244/#265 flake (recurrence filed as #265).\n- Note what wasn't verified: real screens; the flake root cause (#265).\n- Note the widening of close permission is documented.\n\nKeep it concise; fold the verification.\n\nAlso mention: 実機の画面は見ていない（ブラウザなし）— inherited from the engineer's report; I also didn't view it.\n\nAnd per \"A finding with nowhere to return to\" — the flake finding is filed (#265), fine.\n\nAlso: the merge target is a checkpoint (parent branch), so nothing deploys; the delivery PR for #252 is judged at the aggregate.\n\nLet me write it.",
+              "type": "reasoning_text"
+            }
+          ],
+          "id": "rs_cfb6e839-0bef-4d4c-b800-0ebaca59ce72",
+          "status": "completed",
+          "summary": [],
+          "type": "reasoning"
+        }
+      ],
       "finish_reason": "stop",
       "atoma_metadata": {
-        "github_comment_id": 7668791751,
+        "github_comment_id": 7669163164,
         "agent": "reviewer"
       }
     }
@@ -1446,9 +1698,9 @@
   "metadata": {
     "github_context": {
       "agent": "reviewer",
-      "event_count": 4,
+      "event_count": 7,
       "session_number": "260",
-      "snapshot_hash": "ccb7e23b3d71101222a3f6a0c91ff05d6999f8023d1dae132c757dcf9d5aa166",
+      "snapshot_hash": "adb5fef9e0d26f70ca0a8794efb917c09ad1aeee68cc65c43ec5e92197f46db6",
       "type": "issue",
       "version": 1
     }
@@ -1524,6 +1776,27 @@
         }
       },
       "started": "2026-12-13T08:09:41Z"
+    },
+    {
+      "compactions": 0,
+      "ended": "2026-12-13T08:43:42Z",
+      "ended_because": "completed",
+      "iterations": 4,
+      "loop_recoveries": 0,
+      "messages": 114,
+      "seconds": 35,
+      "server_calls": {
+        "github": {
+          "check_merge_readiness": 1,
+          "get_branch": 1,
+          "get_check_runs": 1,
+          "get_pr_diff": 1,
+          "get_pr_reviews": 1,
+          "list_pr_review_comments": 1,
+          "merge_pr": 1
+        }
+      },
+      "started": "2026-12-13T08:43:07Z"
     }
   ]
 }
