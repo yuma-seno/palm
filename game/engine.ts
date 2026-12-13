@@ -167,7 +167,7 @@ export const MAX_SEATS = 10
 export const DEFAULT_SMALL_BLIND = 10
 export const DEFAULT_BIG_BLIND = 20
 /** 100 big blinds at the default 10/20. */
-export const DEFAULT_STACK = 2000
+export const DEFAULT_STACK = 800
 
 export interface RoomConfig {
   roomId: string
