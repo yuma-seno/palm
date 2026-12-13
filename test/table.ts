@@ -10,6 +10,8 @@ export interface WireState {
   phase: string
   seat: number | null
   seats: number
+  /** The hand the room has dealt to: the result screen and the one after it differ here. */
+  hand: number
   holeCards: { rank: number; suit: string }[]
   /** The board as far as it has been opened — public, so every seat has it. */
   community: { rank: number; suit: string }[]
