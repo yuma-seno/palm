@@ -208,13 +208,27 @@ describe('waiting for the deal', () => {
   })
 
   it('asks a seat on its own once, and says that the room goes with it', () => {
-    // Leaving is closing when there is nobody left behind: the second button
-    // would be the same answer said twice (designs/249 v4).
+    // Leaving is closing when there is nobody left behind: a room with no dealer
+    // has nothing left to keep, so the second button would be the same answer
+    // said twice (designs/249 v4).
     const markup = html(waiting)
     expect(markup).toContain('退出する')
     expect(markup).not.toContain('お開きにする')
     // …and the question says what the press does.
     expect(html(waiting, false, undefined, true)).toContain('抜けるとお開きになります')
+  })
+
+  it('keeps both ways out for a lone seat when a dealer holds the table', () => {
+    // The room stays after its last seat goes while a dealer is there to seat the
+    // next player (`leave` in worker/room.ts), so the two presses are still two
+    // results — and a seat told that leaving closes the table would be told
+    // something that does not happen.
+    const markup = html({ ...waiting, hasDealer: true })
+    expect(markup).toContain('退出する')
+    expect(markup).toContain('お開きにする')
+    expect(markup).not.toContain('抜けるとお開きになります')
+    // The plate is the room's size either way: one seat is one seat.
+    expect(markup).toContain('width:calc(var(--u) * 120);height:calc(var(--u) * 120)')
   })
 
   it('says nothing the ring already says', () => {

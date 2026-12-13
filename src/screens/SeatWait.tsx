@@ -29,9 +29,11 @@ import { MIN_PLAYERS, type TableState } from '../game'
  *
  * The way out is the seat's, and the table's too — a room with no board has no
  * other screen to disband from (`waitingForPlayers` in game/engine.ts lets a seat
- * ask it). They are two questions only while there is somebody else in the room:
- * a seat on its own leaving *is* the table closing, so it is asked once, and the
- * question says what the answer does.
+ * ask it). They are two questions only while the two orders do different things:
+ * with a dealer the table stays after its last seat goes, so both stay, and that
+ * is also true of a dealerless room with somebody still in it. A lone seat of a
+ * room with no dealer leaving *is* the table closing, so that one is asked once,
+ * and the question says what the answer does.
  *
  * A room falls back to this screen when too few players are left to deal to, and
  * that is where a seat that stepped away is waiting too: the table and the
@@ -105,6 +107,10 @@ export function SeatWait({
   // The plate is the bigger one while the table is one seat: the screen is the
   // room's until a second seat takes its share of it.
   const plate = alone ? 'first' : 'filling'
+  // Leaving is closing only where nothing is left behind. A room with a dealer
+  // keeps its table after its last seat goes (`leave` in worker/room.ts), so the
+  // two ways out are two results there however few are sitting.
+  const lastOut = alone && !state.hasDealer
   const beat = still ? undefined : `${MOVE_MS}ms var(--ease-out)`
 
   // The line names this seat's own condition rather than a person who may not be
@@ -213,12 +219,13 @@ export function SeatWait({
         </Pill>
       )}
 
-      {/* The way out, twice while there is somebody to leave behind: the seat, and
-          the table. A room with a dealer has the board's お開きにする for the second;
-          a room with no board has only this screen, so the same question is here
-          for both — the room lets a seat ask it while it is waiting for people, and
+      {/* The way out, twice while the two orders do different things: the seat, and
+          the table. A room with a dealer keeps its table after the last seat goes,
+          and a dealerless room with somebody in it has people to leave behind; a
+          room with no board has only this screen, so the same question is here for
+          both — the room lets a seat ask it while it is waiting for people, and
           refuses it once a hand is running. */}
-      {alone ? (
+      {lastOut ? (
         <LeaveConfirm
           onLeave={onLeave}
           warnLostSeat={warnLostSeat}
