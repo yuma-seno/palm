@@ -8,9 +8,9 @@ transforming...
 rendering chunks...
 computing gzip size...
 dist/palm_poker/wrangler.json    1.56 kB │ gzip:   0.77 kB
-dist/palm_poker/index.js       737.02 kB │ gzip: 161.00 kB
+dist/palm_poker/index.js       737.35 kB │ gzip: 161.12 kB
 
-✓ built in 98ms
+✓ built in 122ms
 vite v8.4.2 building client environment for production...
 transforming...
 ✓ 590 modules transformed.
@@ -25,4 +25,4 @@ dist/client/assets/drag-measure-_k4KE13h.js       14.74 kB │ gzip:   5.19 kB
 dist/client/assets/layout-fetched-CRyMU3j8.js     36.61 kB │ gzip:  11.69 kB
 dist/client/assets/index-Cp-9ZQXI.js             445.50 kB │ gzip: 144.54 kB
 
-✓ built in 162ms
+✓ built in 201ms
