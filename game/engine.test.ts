@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import {
   act,
+  clearHand,
   cancelMove,
   canDeal,
   createGame,
@@ -22,7 +23,8 @@ import {
   startHand,
   startsFirstHand,
   viewFor,
-  waitingForPlayers,
+  waitingForSeat,
+  waitsForPeople,
   type ActionType,
   type ErrorCode,
   type Game,
@@ -655,36 +657,91 @@ describe('stepping away', () => {
 })
 
 describe('waiting for people', () => {
-  it('is the waiting room itself, and never a hand in front of the table', () => {
-    // A room with no hand dealt is the wait, whatever its seats hold.
-    expect(waitingForPlayers(table([0, 1]))).toBe(true)
-    expect(waitingForPlayers(startHand(table([0, 1]), lowRandom))).toBe(false)
+  /** Heads-up played to the river with nothing bet: the board and both hands read. */
+  function readHand(): Game {
+    let game = startHand(table([0, 1]), lowRandom)
+    game = play(game, 0, { action: 'call' })
+    game = play(game, 1, { action: 'check' })
+    for (let street = 0; street < 3; street += 1) {
+      game = play(game, 1, { action: 'check' })
+      game = play(game, 0, { action: 'check' })
+    }
+    expect(game.phase).toBe('showdown')
+    return revealShowdown(game)
+  }
+
+  it('is the room between hands, and the seat that did not play the hand on it', () => {
+    // A room with no hand on the table is the wait, whoever is sitting at it.
+    expect(waitingForSeat(table([0, 1]), 0)).toBe(true)
+    // A hand in progress is the seats': the wait is not where a player acts.
+    const running = startHand(table([0, 1]), lowRandom)
+    expect(waitingForSeat(running, 0)).toBe(false)
+    // A settled hand is the seats that played it, and the wait is the seat that
+    // came in after it settled (issue #260) — with nothing of the hand in it.
+    const joined = joinSeat(readHand(), 2, null)
+    if (!joined.ok) throw new Error(joined.code)
+    expect(viewFor(joined.game, 1).phase).toBe('showdown')
+    expect(viewFor(joined.game, 2)).toMatchObject({
+      phase: 'waiting',
+      community: [],
+      pot: 0,
+      handName: null,
+      showdown: null,
+      won: 0,
+      delta: 0,
+    })
   })
 
-  it('goes back to the wait when the last opponent leaves a settled hand', () => {
-    // Heads-up played out: the result is on the table, and the room waits on it
-    // for the next deal while there are the two a deal needs.
-    const settled = play(startHand(table([0, 1]), lowRandom), 0, { action: 'fold' })
+  it('keeps the result while the seat that won it is at the table', () => {
+    // Down to the winner alone the result is still theirs to press on: the room
+    // does not step over it to the wait and leave the press with nobody (issue
+    // #291).
+    const read = readHand()
+    const winner = nextHandSeat(read) as number
+    const alone = leaveSeat(read, winner === 0 ? 1 : 0)
+    expect(canDeal(alone)).toBe(false)
+    expect(waitsForPeople(alone)).toBe(false)
+    expect(viewFor(alone, winner).phase).toBe('showdown')
+    // The press is still offered, and it is the way back to the wait: there is no
+    // hand for it to deal.
+    expect(viewFor(alone, winner).dealer).toEqual({ canDeal: true })
+  })
+
+  it('gives the hand up once the seat that won it has gone', () => {
+    const read = readHand()
+    const winner = nextHandSeat(read) as number
+    const gone = leaveSeat(read, winner)
+    expect(waitsForPeople(gone)).toBe(true)
+
+    // What the room falls back to has no board, no pot, no 役 and no chips won in
+    // it: the seats that come back to the table are waiting, not reading a hand
+    // they were dealt nothing of (issue #291).
+    const waited = clearHand(gone)
+    expect(waited.phase).toBe('waiting')
+    const other = winner === 0 ? 1 : 0
+    expect(viewFor(waited, other)).toMatchObject({
+      phase: 'waiting',
+      community: [],
+      pot: 0,
+      handName: null,
+      showdown: null,
+      won: 0,
+      delta: 0,
+    })
+    // The seat keeps what the hand paid it, and the room is still not a hand.
+    expect(playerAt(waited, other)?.stack).toBe(playerAt(gone, other)?.stack)
+    expect(canDeal(waited)).toBe(false)
+  })
+
+  it('gives up a hand nobody won when there is no seat to deal to', () => {
+    // A fold settled this one, so no seat holds the result. One player left is
+    // nothing to wait on and nothing to deal to, on the board as on the phones.
+    const settled = play(startHand(hosted([0, 1]), lowRandom), 0, { action: 'fold' })
     expect(settled.phase).toBe('showdown')
-    expect(viewFor(settled, 1).phase).toBe('showdown')
-
-    const left = leaveSeat(settled, 0)
-    // The hand stays settled — the statistics are read from the settle, not from
-    // the screen — and the one seat left is sent the wait: no hand can follow,
-    // and the result screen offers nothing to press.
-    expect(left.phase).toBe('showdown')
-    expect(viewFor(left, 1).phase).toBe('waiting')
-    expect(canDeal(left)).toBe(false)
-  })
-
-  it('waits while a seat of a settled hand is away, and shows the hand again on the way back', () => {
-    const settled = play(startHand(table([0, 1]), lowRandom), 0, { action: 'fold' })
-    const away = stepAway(settled, 0, true)
-    // One seat stepped away is one player to deal to, so the room waits.
-    expect(viewFor(away, 1).phase).toBe('waiting')
-    // Back at the table, the hand the showdown left standing is the screen again:
-    // it is still the result nobody has dealt over.
-    expect(viewFor(stepAway(away, 0, false), 1).phase).toBe('showdown')
+    expect(dealerViewFor(settled).phase).toBe('showdown')
+    const left = leaveSeat(settled, 1)
+    expect(waitsForPeople(left)).toBe(true)
+    expect(dealerViewFor(clearHand(left)).phase).toBe('waiting')
   })
 
   it('never leaves a hand in progress for the wait', () => {
@@ -694,28 +751,8 @@ describe('waiting for people', () => {
     game = play(game, 0, { action: 'fold' })
     game = stepAway(game, 0, true)
     expect(game.phase).toBe('preflop')
-    expect(waitingForPlayers(game)).toBe(false)
+    expect(waitsForPeople(game)).toBe(false)
     expect(viewFor(game, 2).phase).toBe('preflop')
-  })
-
-  it('takes the dealer’s board back to the wait with the seats', () => {
-    // The board is sent the same fallback (issue #238): a settled hand one player
-    // is left on has no cards to read and no pot to count, so the dealer's screen
-    // is the room's code and QR rather than a hand nobody can deal after.
-    const settled = play(startHand(hosted([0, 1]), lowRandom), 0, { action: 'fold' })
-    expect(dealerViewFor(settled).phase).toBe('showdown')
-
-    const left = leaveSeat(settled, 0)
-    expect(left.phase).toBe('showdown')
-    expect(dealerViewFor(left).phase).toBe('waiting')
-  })
-
-  it('counts the seats a hand could be dealt to, not the seats held', () => {
-    // A settled hand with one of its two seats out of chips: there is one player
-    // to deal to, so the room is waiting for people however many seats are held.
-    const settled = play(startHand(table([0, 1]), lowRandom), 0, { action: 'fold' })
-    playerAt(settled, 1)!.stack = 0
-    expect(waitingForPlayers(settled)).toBe(true)
   })
 })
 
@@ -1234,14 +1271,11 @@ describe('the first hand of a room', () => {
   })
 
   it('is the room’s to deal only once the play has begun', () => {
-    // The second hand of a room whose first ended on a fold: the room's own timer,
-    // because there is no result screen to press on.
-    const second = hosted([0, 1])
-    second.hand = 1
-    expect(dealsItself(second)).toBe(true)
-    // And still not while only one player is at the table: `canDeal` holds it.
-    const alone = hosted([0])
-    alone.hand = 1
-    expect(dealsItself(alone)).toBe(false)
+    // A hand a fold settled has no result screen to press on: the room's own
+    // timer deals the next one.
+    const settled = play(startHand(table([0, 1]), lowRandom), 0, { action: 'fold' })
+    expect(dealsItself(settled)).toBe(true)
+    // And not while only one player is at the table: `canDeal` holds it.
+    expect(dealsItself(leaveSeat(settled, 0))).toBe(false)
   })
 })

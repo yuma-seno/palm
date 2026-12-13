@@ -29,6 +29,11 @@ export interface DealerMove {
  * can be sitting on the wait screen, because a seat filled after that hand settled
  * reads no result of it (issue #260) — there the phase says `waiting` while the
  * press deals a hand the room has already played one before.
+ *
+ * The press is offered to that seat whatever follows it. With nobody to deal to
+ * there is no hand behind it, and the press is how the room is told to give the
+ * settled hand up and go back to the wait (issue #291): it is the same move and so
+ * it keeps the same word.
  */
 export function dealerMove(
   may: { canDeal: boolean } | null,

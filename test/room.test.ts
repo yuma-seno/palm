@@ -1307,19 +1307,25 @@ async function cleanedOutRoom(): Promise<{
   await forceHand(code, ['Ah Kd', '2c 7d'], '2d 3c Th Jh Qs')
 
   // Both are all-in, so the room deals the board out itself and settles the hand.
-  // One seat is left with chips and the other with none, which is one player to
-  // deal to: the room is on its wait, the screen the cleaned-out seat is asked on.
+  // One seat is left with chips and the other with none: the result is the seat
+  // with chips to press on, and the seat with nothing is asked what it wants to do
+  // about that on the same screen (`BustedSheet`), as the table and the wait do.
   // The mark is taken before the call, because the answer to it can already be the
   // hand's end.
   const marks = table.map((client) => client.log.length)
   await act(table[0], { action: 'call' })
   // Both seats are all-in, so the room turns the hands up on its own beat a
   // second after the action and reads the result with them. The wait for that
-  // beat is the room's alarm, as it is for a phone: the seat is on the wait once
-  // the result has been read, and not before.
+  // beat is the room's alarm, as it is for a phone: the seat is asked once the
+  // result has been read, and not before.
   const settledStates = await Promise.all(
     table.map((client, seat) =>
-      until(client, (m) => m.state?.phase === 'waiting', marks[seat], 'the all-in hand to be read'),
+      until(
+        client,
+        (m) => m.state?.showdown?.revealed === true,
+        marks[seat],
+        'the all-in hand to be read',
+      ),
     ),
   )
   const cleanedAt = settledStates.findIndex((message) => message.state?.stack === 0)
@@ -1339,21 +1345,20 @@ async function cleanedOutRoom(): Promise<{
   }
 }
 
-test('a cleaned-out seat is asked on the waiting screen, and buying back in fills the table', async () => {
+test('a cleaned-out seat is asked on the result screen, and buying back in fills the table', async () => {
   const { loser } = await cleanedOutRoom()
 
-  // The hand that took this seat's chips is the one that took the room down to a
-  // single player to deal to, so the room fell back to the wait — and this seat is
-  // one of the people it is waiting for. The choice it is asked there is the one
-  // the table and the showdown ask; without it the room would wait for a seat
-  // nobody had asked anything.
-  expect(loser.state).toMatchObject({ phase: 'waiting', busted: true, stack: 0 })
+  // The hand that took this seat's chips is the one it is reading: the seat that
+  // won it is still at the table, so the result stays until that seat presses 続け
+  // る, and the seat with nothing is asked on the same screen. Without the question
+  // the room would hold a player who is not being asked anything.
+  expect(loser.state).toMatchObject({ phase: 'showdown', busted: true, stack: 0 })
 
   const mark = loser.client.log.length
   loser.client.send({ type: 'revive' })
   const back = await until(loser.client, (m) => m.state?.busted === false, mark)
-  // Two players to deal to again, so the room is no longer waiting for people: it
-  // is back on the hand it settled, with this seat's stack bought back in.
+  // Two players to deal to again, and the result is still the seat that won it to
+  // deal on: this seat is back in the rotation for the next hand, not for this one.
   expect(back.state).toMatchObject({ phase: 'showdown', stack: 800 })
 })
 
@@ -1619,11 +1624,20 @@ test(
     await until(table[1], (m) => m.state?.showdown?.revealed === true, marks[1])
 
     // The winner goes home at that screen, and one player is left at the table:
-    // there is nobody to deal to, so the seat that stayed reads the wait.
+    // nobody is there to hold the result and nobody is there to be dealt to, so
+    // the room gives the hand up and the seat that stayed reads the wait — with
+    // nothing of the hand it played on it (issue #291).
     const left = table[1].log.length
     table[0].send({ type: 'leave' })
     const waiting = await until(table[1], (m) => m.state?.phase === 'waiting', left)
-    expect(waiting.state?.nextDeal).toBeNull()
+    expect(waiting.state).toMatchObject({
+      nextDeal: null,
+      community: [],
+      handName: null,
+      showdown: null,
+      won: 0,
+      delta: 0,
+    })
 
     // Somebody else takes that seat — the only one this table has to give — and
     // the table has the two a hand needs again. The result is nobody's now: the
@@ -1647,32 +1661,125 @@ test(
   30_000,
 )
 
-test('a seat that stepped away is brought back from the waiting screen', async () => {
-  const { dealer, table } = await dealerTable(2)
-  await until(dealer, (m) => m.state?.canDeal === true)
-  dealer.send({ type: 'dealer', action: 'deal' })
+test(
+  'the winner left alone presses 続ける and the room waits, with nothing of the hand in it',
+  async () => {
+    await roomAt('alone', { seats: 2 })
+    const table: Client[] = []
+    for (const [seat, player] of [await guest(), await guest()].entries()) {
+      const client = await open(player.token, 'alone')
+      await until(client, (m) => m.type === 'state')
+      client.send({ type: 'join', seat })
+      await until(client, (m) => m.state?.seat === seat)
+      table.push(client)
+    }
+    table[0].send({ type: 'dealer', action: 'deal' })
+    await until(table[0], (m) => m.state?.phase === 'preflop')
+
+    // A hand with a known winner: seat 0's flush against seat 1's pair of aces.
+    await forceHand('alone', ['Ah Kh', 'As Ad'], '4d 3c Qh 9h 2h')
+    await act(table[0], { action: 'call' })
+    await act(table[1], { action: 'check' })
+    for (let street = 0; street < 3; street += 1) {
+      await act(table[1], { action: 'check' })
+      await act(table[0], { action: 'check' })
+    }
+    await new Promise((resolve) => setTimeout(resolve, 1_100))
+    const marks = table.map((client) => client.log.length)
+    table[0].send({ type: 'showdown', action: 'open' })
+    table[1].send({ type: 'showdown', action: 'open' })
+    await until(table[0], (m) => m.state?.showdown?.revealed === true, marks[0])
+    await until(table[1], (m) => m.state?.showdown?.revealed === true, marks[1])
+
+    // The losing seat goes home at the result. There is nobody to deal to, but the
+    // seat that won it is still at the table, and the result is theirs to be done
+    // with: the room does not step over it to the wait on their behalf, so the
+    // press is still offered and the finish line is theirs (issue #291).
+    const left = table[1].log.length
+    table[1].send({ type: 'leave' })
+    const held = await until(table[0], (m) => m.state?.phase === 'showdown', left)
+    expect(held.state?.handName).toBe('フラッシュ')
+    expect(held.state?.dealer).toEqual({ canDeal: true })
+    expect(held.state?.nextDeal).toBeNull()
+
+    // 「続ける」 is the way back to the wait, and what the room falls back to has no
+    // board, no 役 and no win of the hand in it: the next player to sit down reads
+    // a table that is waiting, not a hand it was dealt nothing of.
+    const press = table[0].log.length
+    table[0].send({ type: 'dealer', action: 'deal' })
+    const waited = await until(table[0], (m) => m.state?.phase === 'waiting', press)
+    expect(waited.state).toMatchObject({
+      hand: 1,
+      community: [],
+      handName: null,
+      showdown: null,
+      won: 0,
+      delta: 0,
+      // The chips the hand paid it are on the seat, and the wait counts none of
+      // them as a win: what the hand did is the hand's.
+      stack: 820,
+    })
+
+    // A second player back at the table is a hand again, and the room deals it
+    // itself: a room that has played a hand does not wait on a press for the next.
+    const late = await guest()
+    const newcomer = await open(late.token, 'alone')
+    await until(newcomer, (m) => m.type === 'state')
+    newcomer.send({ type: 'join', seat: 1 })
+    await until(newcomer, (m) => m.state?.seat === 1)
+    expect(
+      (await until(table[0], (m) => m.state?.phase === 'preflop', press, 'the room’s own deal'))
+        .state?.hand,
+    ).toBe(2)
+  },
+  30_000,
+)
+
+test('a seat that stepped away comes back to the hand the winner is still reading', async () => {
+  await roomAt('stepped')
+  const table: Client[] = []
+  for (const [seat, player] of [await guest(), await guest()].entries()) {
+    const client = await open(player.token, 'stepped')
+    await until(client, (m) => m.type === 'state')
+    client.send({ type: 'join', seat })
+    await until(client, (m) => m.state?.seat === seat)
+    table.push(client)
+  }
+  table[0].send({ type: 'dealer', action: 'deal' })
   await until(table[0], (m) => m.state?.phase === 'preflop')
 
-  // Heads-up, the button folds and the hand is settled with both seats still
-  // here: the result stands, and the room waits on it for the next deal.
-  await act(table[0], { action: 'fold' })
-  await until(table[1], (m) => m.state?.phase === 'showdown')
+  // Heads-up played out: the board is read, and the seat that won the hand holds
+  // the result until it presses 続ける.
+  await forceHand('stepped', ['Ah Kh', 'As Ad'], '4d 3c Qh 9h 2h')
+  await act(table[0], { action: 'call' })
+  await act(table[1], { action: 'check' })
+  for (let street = 0; street < 3; street += 1) {
+    await act(table[1], { action: 'check' })
+    await act(table[0], { action: 'check' })
+  }
+  await new Promise((resolve) => setTimeout(resolve, 1_100))
+  const marks = table.map((client) => client.log.length)
+  table[0].send({ type: 'showdown', action: 'open' })
+  table[1].send({ type: 'showdown', action: 'open' })
+  await until(table[0], (m) => m.state?.showdown?.revealed === true, marks[0])
+  await until(table[1], (m) => m.state?.showdown?.revealed === true, marks[1])
 
-  // One seat steps away, and now there is one player to deal to: the room falls
-  // back to the wait. Neither the table nor the showdown is drawn on that phase,
-  // and those are the two screens that carry 復席 — so the way back has to be the
-  // wait's own, or the seat cannot be dealt to again.
+  // One seat steps away with the result on the table. The hand is the winner's to
+  // press on, so the room keeps it rather than falling back to the wait behind
+  // their back (issue #291) — and the showdown is one of the two screens that
+  // offer 復席, so the seat that stepped away is not stranded there.
   const awayMark = table[1].log.length
   table[1].send({ type: 'away', away: true })
   const stepped = await until(table[1], (m) => m.state?.away === true, awayMark)
-  expect(stepped.state?.phase).toBe('waiting')
+  expect(stepped.state?.phase).toBe('showdown')
 
   const backMark = table[1].log.length
   table[1].send({ type: 'away', away: false })
   const back = await until(table[1], (m) => m.state?.away === false, backMark)
-  // Back in the ring there are two players to deal to again, so the hand the room
-  // settled is the screen it is sent: it is still standing, nothing dealt over it.
+  // Back in the ring, the hand is still the one nobody has dealt over: the seat
+  // that won it presses 続ける when it is done with it.
   expect(back.state?.phase).toBe('showdown')
+  expect(back.state?.handName).toBe('ワンペア')
 })
 
 test('a table one player is left at is not dealt to', async () => {
@@ -1778,12 +1885,15 @@ test('a player who leaves mid-hand is folded out and paid out of the seat', asyn
   // hand is folded out and settled rather than the seat vanishing under it.
   const mark = dealer.log.length
   table[1].send({ type: 'leave' })
-  // Settled with one player left, so the board is sent the wait and not the
-  // result (issue #238): nothing can be dealt after this hand.
+  // Settled with one player left, so the room gives the hand up rather than
+  // standing on a result nobody can be dealt after (issue #291): the board is the
+  // wait, with no pot on it to count.
   const dealt = await until(dealer, (m) => m.state?.phase === 'waiting', mark)
-  // Heads-up: the player left takes the 15 both blinds posted, and the seat goes.
+  // Heads-up: the player left takes the 15 both blinds posted — the chips are on
+  // its stack now — and the seat goes.
   expect(dealt.state?.players.map((player) => player.seat)).toEqual([0])
-  expect(dealt.state?.pots.reduce((sum, pot) => sum + pot.amount, 0)).toBe(15)
+  expect(dealt.state?.players[0]).toMatchObject({ stack: 810 })
+  expect(dealt.state?.pots).toEqual([])
   // One player is not a hand, so the next one is not offered.
   expect(dealt.state?.canDeal).toBe(false)
 })
