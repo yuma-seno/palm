@@ -18,7 +18,7 @@ import {
   startHand,
   startsFirstHand,
   viewFor,
-  waitingForPlayers,
+  waitingForSeat,
   type ActionType,
   type ClientState,
   type DealerState,
@@ -523,9 +523,9 @@ export class Room extends DurableObject<Env> {
    * the table. The socket's identity is checked against the room's own dealer, so
    * a player who asks is refused and the game is left alone — except for the
    * moves a seat holds: the deals (`startsFirstHand`, `nextHandSeat`), and the one
-   * close a room with nobody dealing it has, which is a seat's while the room is
-   * only waiting for people (`waitingForPlayers`). There is nobody else to start
-   * the first hand, and nobody else to end a table that has no board.
+   * close a room with nobody dealing it has, which is a seat's while that seat is
+   * shown the room's wait (`waitingForSeat`). There is nobody else to start the
+   * first hand, and nobody else to end a table that has no board.
    *
    * The room deals and opens for itself once the play has begun, so the moves left
    * to ask for by hand are the ones it never makes — the first hand, which is the
@@ -543,9 +543,12 @@ export class Room extends DurableObject<Env> {
       action === 'deal' && player !== null && nextHandSeat(room.game) === player.seat
     // A waiting room has no dealer behind it to ask when it was made dealerless,
     // and its seats are the only people at it: the disband button on the waiting
-    // screen is theirs. A hand in progress is not that room, and `deal`/`reveal`
-    // are never a seat's, so the permission is closing and nothing else.
-    const closing = action === 'close' && player !== null && waitingForPlayers(room.game)
+    // screen is theirs. The question is the screen's own (`waitingForSeat`), so a
+    // seat sent the wait is never offered a press the room then refuses. A hand in
+    // progress is not that room, and `deal`/`reveal` are never a seat's, so the
+    // permission is closing and nothing else.
+    const closing =
+      action === 'close' && player !== null && waitingForSeat(room.game, player.seat)
     if (!starting && !advancing && !closing && !this.isDealer(attachment.playerId)) {
       return this.fail(socket, 'not_dealer')
     }

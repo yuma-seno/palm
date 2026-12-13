@@ -134,8 +134,12 @@ function phaseOf(table: Client[]): string | undefined {
  * hand go on rather than hang on a move the room has already made.
  */
 async function playHand(table: Client[], dealer: Client<DealerWire>): Promise<void> {
+  // The hand is over when a seat that played it says the result is up: a seat
+  // that sat the hand out — stepped away — is sent the room's wait instead, so
+  // the first socket is not one to ask (issue #260).
+  const settled = () => table.some((client) => latest(client)?.phase === 'showdown')
   for (let step = 0; step < 200; step += 1) {
-    if (phaseOf(table) === 'showdown') return
+    if (settled()) return
     const actor = table.findIndex((client) => latest(client)?.isTurn === true)
     if (actor === -1) {
       // Nobody is to act and the hand has not settled: the betting closed, and
