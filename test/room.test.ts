@@ -2,12 +2,14 @@ import { env, runInDurableObject } from 'cloudflare:test'
 import { expect, test, vi } from 'vitest'
 
 import { parseCards } from '../game/testing'
+import { MESSAGE_LIMIT } from '../worker/room'
 import { readStats } from '../worker/stats'
 import type { Game } from '../game/engine'
 import { guest, register } from './account'
 import {
   newRoom,
   open,
+  roomAt,
   until,
   type Client,
   type DealerWire,
@@ -54,6 +56,7 @@ const settled = () => new Promise((resolve) => setTimeout(resolve, 50))
 test('a seat holding chips belongs to the player in it, not to whoever asks next', async () => {
   const alice = await register('Alice')
   const bob = await register('Bob')
+  await roomAt('seats')
 
   const owner = await open(alice.body.token, 'seats')
   expect((await until(owner, () => true)).state?.seat).toBeNull()
@@ -83,6 +86,7 @@ test(
   async () => {
     const alice = await register('Alice')
     const bob = await register('Bob')
+    await roomAt('hand')
 
     const table: Client[] = []
     for (const [seat, account] of [alice, bob].entries()) {
@@ -274,6 +278,7 @@ test(
   async () => {
     const alice = await register('Alice')
     const bob = await register('Bob')
+    await roomAt('countdown')
     const table: Client[] = []
     for (const [seat, account] of [alice, bob].entries()) {
       const client = await open(account.body.token, 'countdown')
@@ -342,6 +347,7 @@ test('a dealerless room has no board to ask for', async () => {
 test('a taken seat is refused, and the next one round the table is taken instead', async () => {
   const alice = await register('Alice')
   const bob = await register('Bob')
+  await roomAt('fallback')
 
   const first = await open(alice.body.token, 'fallback')
   await until(first, (m) => m.type === 'state')
@@ -364,6 +370,7 @@ test('a taken seat is refused, and the next one round the table is taken instead
 test('two phones pressing the same seat at once leave one player in it', async () => {
   const alice = await register('Alice')
   const bob = await register('Bob')
+  await roomAt('concurrent')
 
   const first = await open(alice.body.token, 'concurrent')
   const second = await open(bob.body.token, 'concurrent')
@@ -426,8 +433,44 @@ test('a full table refuses every seat it has', async () => {
   expect(refusals).toEqual(['seat_taken', 'seat_taken'])
 }, 30000)
 
+test('one connection cannot flood a room with messages', async () => {
+  const player = await register('Alice')
+  await roomAt('flood')
+  const client = await open(player.body.token, 'flood')
+  await until(client, (m) => m.type === 'state')
+
+  // Every message the room reads is answered: an action from a seat nobody is in
+  // is refused, so the refusals are what count the messages that got through.
+  const refusals = (from: number) =>
+    client.log.slice(from).filter((message) => message.type === 'error').length
+  const mark = client.log.length
+  const sent = MESSAGE_LIMIT * 3
+  for (let message = 0; message < sent; message += 1) {
+    client.send({ type: 'action', action: 'check' })
+  }
+
+  await until(
+    client,
+    () => refusals(mark) >= MESSAGE_LIMIT,
+    mark,
+    'the room to spend the allowance',
+  )
+  await settled()
+  // The flood behind the allowance is not read at all: three times the limit went
+  // up the socket and the room answered one limit's worth of them.
+  expect(refusals(mark)).toBe(MESSAGE_LIMIT)
+
+  // The window slides: the connection is read again on the other side of it, so
+  // what the allowance silences is a flood and not a phone.
+  await new Promise((resolve) => setTimeout(resolve, 1_100))
+  const back = client.log.length
+  client.send({ type: 'join', seat: 0 })
+  expect((await until(client, (m) => m.state?.seat === 0, back)).state?.seat).toBe(0)
+}, 30000)
+
 test('a guest comes back to the seat they left when the page reloads', async () => {
   const player = await guest()
+  await roomAt('guest-seat')
 
   const first = await open(player.token, 'guest-seat')
   await until(first, (m) => m.type === 'state')
@@ -443,6 +486,7 @@ test(
   'two guests with no accounts are dealt a hand and play it',
   async () => {
     const guests = [await guest(), await guest()]
+    await roomAt('guests')
 
     const table: Client[] = []
     for (const [seat, player] of guests.entries()) {
@@ -1857,6 +1901,7 @@ test('a leave with the board waiting to open ends the hand, not the reveal', asy
 test(
   'a settled hand is opened by its seats, and the result waits for the last of them',
   async () => {
+    await roomAt('openers')
     const table: Client[] = []
     for (const [seat, player] of [await guest(), await guest()].entries()) {
       const client = await open(player.token, 'openers')
@@ -1947,6 +1992,7 @@ test(
 test(
   'a hand given up at the showdown is read at once, and a winner may not give it up',
   async () => {
+    await roomAt('mucknow')
     const table: Client[] = []
     for (const [seat, player] of [await guest(), await guest()].entries()) {
       const client = await open(player.token, 'mucknow')
