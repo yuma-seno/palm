@@ -147,14 +147,16 @@ export function Create({
                 position: 'relative',
                 width: '100%',
                 height: u(OPTION.height),
-                // The two lines hang from the top of the card rather than sitting
-                // in its middle: designs/142 draws the title's ink 22 down and the
-                // subtitle's 52, which is eleven clear of a centred block.
-                padding: `${u(16)} ${u(58)} 0 ${u(24)}`,
+                // The two lines sit in the card's middle. designs/142 draws them
+                // hanging from its top (the title's ink 22 down, the subtitle's
+                // 52), which is eleven above a centred block; a person reading
+                // the screen asked for the block in the middle, so the drawing's
+                // place is not what this follows (issue #251).
+                padding: `0 ${u(58)} 0 ${u(24)}`,
                 display: 'flex',
                 flexDirection: 'column',
                 alignItems: 'flex-start',
-                justifyContent: 'flex-start',
+                justifyContent: 'center',
                 gap: u(4),
                 textAlign: 'left',
                 borderRadius: u(OPTION.radius),
