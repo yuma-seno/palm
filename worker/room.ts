@@ -528,10 +528,11 @@ export class Room extends DurableObject<Env> {
    * the first hand, and nobody else to end a table that has no board.
    *
    * The room deals and opens for itself, so the moves left to ask for by hand are
-   * the ones it never makes — the first hand of a room, and the one a showdown
-   * leaves standing. Asking for a move that is not due is refused and changes
-   * nothing, which is also what keeps a manual move from landing twice on the one
-   * the room has already made.
+   * the ones it never makes — the first hand of a room with nobody dealing it,
+   * and the hand a showdown leaves standing. A board asks nothing (issue #252):
+   * its room deals and opens, its first hand included. Asking for a move that is
+   * not due is refused and changes nothing, which is also what keeps a manual move
+   * from landing twice on the one the room has already made.
    */
   private async dealer(room: Stored, socket: WebSocket, action: unknown): Promise<void> {
     const attachment = this.attachmentOf(socket)

@@ -39,6 +39,7 @@ const ended: TableState = {
   handName: 'フラッシュ',
   wentToShowdown: true,
   delta: 375,
+  won: 615,
   away: false,
   waitingForBigBlind: false,
   canAway: true,
@@ -79,6 +80,7 @@ describe('the showdown of a seat that has been cleaned out', () => {
     ...ended,
     stack: 0,
     delta: -2000,
+    won: 0,
     busted: true,
   }
 
@@ -89,14 +91,46 @@ describe('the showdown of a seat that has been cleaned out', () => {
     expect(markup).toContain('抜ける')
     // The hand that cleaned it out is why the sheet takes the bottom of the
     // screen rather than all of it: the result, the board and its own cards are
-    // above it.
-    expect(markup).toContain('-2,000')
+    // above it. The result is what the pot paid — nothing — and the chips it left
+    // are read under it (issue #252).
+    expect(markup).not.toContain('-2,000')
     expect(markup).toContain('スタック 0')
   })
 
   it('asks nothing of a seat that still has chips', () => {
     expect(render(ended)).not.toContain('リバイする')
     expect(render(ended)).not.toContain('抜ける')
+  })
+})
+
+/** The result the screen draws: the number itself, and the style it is drawn in. */
+function result(markup: string): { number: string | null; style: string } {
+  const match = markup.match(/class="num" style="([^"]*)">([^<]*)</)
+  return { number: match?.[2] ?? null, style: match?.[1] ?? '' }
+}
+
+/**
+ * The result is what the pot paid this seat, not what the hand did to its stack
+ * (issue #252): a seat that took the pot reads the chips that came out of the
+ * middle, without a sign on them, and one the pots paid nothing reads 0 — the
+ * stack under it is where the cost of the hand is. The colour and 花吹雪 read the
+ * same figure, so the screen never shows 0 in the colour of a win.
+ */
+describe('the result of the hand', () => {
+  it('is the pot that was paid, with no sign on it', () => {
+    // The seat is 375 of stack up on the hand and took 615 out of the middle:
+    // the pot is what is shown, and it is not a gain to be signed.
+    const winning = render({ ...ended, delta: 375, won: 615 })
+    expect(result(winning).number).toBe('615')
+    expect(result(winning).style).toContain('color:var(--acc)')
+    expect(winning).toContain('class="layer"')
+  })
+
+  it('is 0 for a hand the pots paid nothing, in the colour of a loss', () => {
+    const losing = render({ ...ended, delta: -375, won: 0 })
+    expect(result(losing).number).toBe('0')
+    expect(result(losing).style).not.toContain('var(--acc)')
+    expect(losing).not.toContain('class="layer"')
   })
 })
 

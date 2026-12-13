@@ -1,12 +1,10 @@
 import { expect, test } from 'vitest'
-import { betAction, clampRemembered, formatAmount, formatMultiple, formatSigned } from '../src/game'
+import { betAction, clampRemembered, formatAmount, formatMultiple } from '../src/game'
 import { backoff, decode, encode } from '../src/room'
 
 test('amounts are grouped and carry no currency sign', () => {
   expect(formatAmount(1250)).toBe('1,250')
   expect(formatAmount(0)).toBe('0')
-  expect(formatSigned(375)).toBe('+375')
-  expect(formatSigned(-375)).toBe('-375')
 })
 
 test('a multiple reads as a number of the bet', () => {

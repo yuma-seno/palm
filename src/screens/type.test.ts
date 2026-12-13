@@ -247,8 +247,6 @@ describe('the dealer’s board and the table', () => {
         state: board,
         connection: 'open',
         error: null,
-        onDeal: noop,
-        onReveal: noop,
         onLeave: noop,
       }),
       table: createElement(Table, { state: shown, onAction: noop, ...dealerMoves }),

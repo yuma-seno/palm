@@ -102,6 +102,7 @@ export const idle: TableState = {
   handName: null,
   wentToShowdown: false,
   delta: 0,
+  won: 0,
   away: false,
   // A hand is running, so this seat cannot step away: the button sits at 40%.
   waitingForBigBlind: false,
@@ -134,8 +135,9 @@ export const board: DealerState = {
   awaitingReveal: true,
   currentBet: 250,
   lastRaise: 250,
-  // The seats' totalBet above, which is what the board shows (no ante at 25/50).
-  pot: 4300,
+  // The chips of the streets whose betting has closed (no ante at 25/50), which
+  // is what the board shows while a hand is running (issue #252).
+  settledPot: 4300,
   pots: [],
   smallBlind: 25,
   bigBlind: 50,
@@ -160,7 +162,7 @@ const oneLeft: DealerState = {
   phase: 'waiting',
   community: [],
   pots: [],
-  pot: 0,
+  settledPot: 0,
   canDeal: false,
   players: [
     { seat: 3, stack: 1875, bet: 0, totalBet: 0, inHand: false, folded: false, allIn: false, result: null, handName: null },
@@ -232,6 +234,7 @@ export const shown: TableState = {
   handName: 'フラッシュ',
   wentToShowdown: true,
   delta: 375,
+  won: 615,
   // The seat that won it: the next hand waits on this phone's button, and the
   // room's own timer stays out of the way (no bar under the result).
   dealer: { canDeal: true, canReveal: false },
@@ -567,7 +570,7 @@ const screens: Record<string, ReactNode> = {
   '09x': (
     <Showdown
       {...dealerMoves}
-      state={{ ...shown, stack: 0, delta: -2000, busted: true, dealer: null }}
+      state={{ ...shown, stack: 0, delta: -2000, won: 0, busted: true, dealer: null }}
     />
   ),
   // 09d is 09 in a room with a dealer: the hand is the winner's to deal too, and
@@ -598,53 +601,43 @@ const screens: Record<string, ReactNode> = {
       state={board}
       connection="open"
       error={null}
-      onDeal={noop}
-      onReveal={noop}
       onLeave={noop}
     />
   ),
-  // 配る / ボードを開く with the cards actually arriving (issue #226): the dealer's
-  // board is given the flop, then the turn, then the river, and each street is
-  // laid one card at a time and turned over in order. The pot counts up with the
-  // chips that went into it.
+  // The cards actually arriving (issue #226, #252): the dealer's board is given the
+  // flop, then the turn, then the river, and each street is laid one card at a
+  // time and turned over in order, with the turn's sound each time. The pot counts
+  // up as each street's chips settle into it.
   'dealer-play': (
     <Playing
       every={2000}
       steps={[
         <Dealer
           code="7QF2"
-          state={{ ...board, phase: 'preflop', community: [], pot: 300, awaitingReveal: true }}
+          state={{ ...board, phase: 'preflop', community: [], settledPot: 300, awaitingReveal: true }}
           connection="open"
           error={null}
-          onDeal={noop}
-          onReveal={noop}
           onLeave={noop}
         />,
         <Dealer
           code="7QF2"
-          state={{ ...board, phase: 'flop', community: [...flop], pot: 1200 }}
+          state={{ ...board, phase: 'flop', community: [...flop], settledPot: 1200 }}
           connection="open"
           error={null}
-          onDeal={noop}
-          onReveal={noop}
           onLeave={noop}
         />,
         <Dealer
           code="7QF2"
-          state={{ ...board, phase: 'turn', community: [...flop, { rank: 14, suit: 'c' }], pot: 2400 }}
+          state={{ ...board, phase: 'turn', community: [...flop, { rank: 14, suit: 'c' }], settledPot: 2400 }}
           connection="open"
           error={null}
-          onDeal={noop}
-          onReveal={noop}
           onLeave={noop}
         />,
         <Dealer
           code="7QF2"
-          state={{ ...board, phase: 'river', community: [...flop, { rank: 14, suit: 'c' }, { rank: 7, suit: 'd' }], pot: 3600 }}
+          state={{ ...board, phase: 'river', community: [...flop, { rank: 14, suit: 'c' }, { rank: 7, suit: 'd' }], settledPot: 3600 }}
           connection="open"
           error={null}
-          onDeal={noop}
-          onReveal={noop}
           onLeave={noop}
         />,
       ]}
@@ -672,8 +665,6 @@ const screens: Record<string, ReactNode> = {
       state={{ ...board, phase: 'waiting', hand: 0, community: [], canDeal: false, players: [] }}
       connection="open"
       error={null}
-      onDeal={noop}
-      onReveal={noop}
       onLeave={noop}
     />
   ),
@@ -686,24 +677,11 @@ const screens: Record<string, ReactNode> = {
       state={oneLeft}
       connection="open"
       error={null}
-      onDeal={noop}
-      onReveal={noop}
       onLeave={noop}
     />
   ),
   // …and the table closed from outside: designs/238's last frame.
   'dealer-closed': <DealerClosed onHome={noop} />,
-  'dealer-reveal': (
-    <Dealer
-      code="7QF2"
-      state={{ ...board, awaitingReveal: true }}
-      connection="open"
-      error={null}
-      onDeal={noop}
-      onReveal={noop}
-      onLeave={noop}
-    />
-  ),
   // The hand the showdown read: the board is full and the cards the winner's hand
   // was made of stand out of the row. What the room sends is the indices, never a
   // card that was not turned up.
@@ -728,8 +706,6 @@ const screens: Record<string, ReactNode> = {
       }}
       connection="open"
       error={null}
-      onDeal={noop}
-      onReveal={noop}
       onLeave={noop}
     />
   ),

@@ -40,6 +40,7 @@ const waiting: TableState = {
   handName: null,
   wentToShowdown: false,
   delta: 0,
+  won: 0,
   away: false,
   waitingForBigBlind: false,
   canAway: true,

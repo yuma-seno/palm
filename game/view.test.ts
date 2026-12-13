@@ -132,6 +132,7 @@ describe('the state a client is sent', () => {
       'toAct',
       'waitingForBigBlind',
       'wentToShowdown',
+      'won',
     ])
   })
 
@@ -190,6 +191,7 @@ describe('the state a client is sent', () => {
       handName: null,
       wentToShowdown: false,
       delta: 0,
+      won: 0,
       away: false,
       waitingForBigBlind: false,
       canAway: false,
@@ -307,8 +309,8 @@ describe('the state a client is sent', () => {
 describe('the showdown a client is sent', () => {
   /**
    * Two players with the cards forced: one seat flushes the board, the other
-   * holds a pair. A room with a dealer opens each street by hand, so `byHand`
-   * makes the dealer's move between the streets the room runs itself.
+   * holds a pair. A room with a dealer leaves each street waiting to be opened, so
+   * `byHand` makes that move between the streets a dealerless room opens itself.
    */
   function toShowdown(base: Game = table([0, 1]), winner = 0, byHand = false): Game {
     let game = startHand(base, lowRandom)
@@ -339,6 +341,15 @@ describe('the showdown a client is sent', () => {
     expect(viewFor(game, 0).delta).toBe(20)
     expect(viewFor(game, 1).delta).toBe(-20)
     expect(viewFor(game, 0).stack).toBe(DEFAULT_STACK + 20)
+  })
+
+  it('says what the pots paid each seat, which is not the same figure as the stack', () => {
+    // The seat flushes the board out of a 40 pot, 20 of it its own: it is told it
+    // took 40 out of the middle and is 20 of stack up on the hand (issue #252).
+    const game = toShowdown()
+    expect(viewFor(game, 0).won).toBe(40)
+    expect(viewFor(game, 1).won).toBe(0)
+    expect(viewFor(game, null).won).toBe(0)
   })
 
   it('hands the next hand to the seat that won it, and to nobody else', () => {
@@ -432,18 +443,47 @@ describe('what the table reads from a seat across it', () => {
 })
 
 describe('the state the dealer is sent', () => {
-  it('shows the pot the players see, ante included', () => {
+  /** A 2/5 table with the big blind's ante of 5, as the app makes a room. */
+  function anteTable(): Game {
     let game = createGame({ roomId: 'room', dealer: 'host', smallBlind: 2, bigBlind: 5, ante: 5 })
     for (const seat of [0, 1]) {
       const joined = joinSeat(game, seat, `player-${seat}`)
       if (!joined.ok) throw new Error(joined.code)
       game = joined.game
     }
-    game = startHand(game, lowRandom)
-    // The small blind's two, the big blind's five, and the ante: the board and
-    // the phones read the same pot, and the board does not add it up itself.
-    expect(dealerViewFor(game).pot).toBe(2 + 5 + 5)
-    expect(viewFor(game, 0).pot).toBe(dealerViewFor(game).pot)
+    return game
+  }
+
+  it('reads the ante alone from the deal, and not the blinds in front of the seats', () => {
+    // The big blind pays the ante before the blinds: the board's pot is the 5 from
+    // the first frame of the hand (issue #252).
+    const game = startHand(anteTable(), lowRandom)
+    expect(dealerViewFor(game).settledPot).toBe(5)
+    // The phones read the whole middle — the ante and the two blinds — because a
+    // player sizes a call against what is out there.
+    expect(viewFor(game, 0).pot).toBe(2 + 5 + 5)
+  })
+
+  it('does not move while the seats are betting, and takes a street’s chips when it closes', () => {
+    let game = startHand(anteTable(), lowRandom)
+    // A call is chips in front of a seat, not chips settled in the middle.
+    game = play(game, 0, { action: 'call' })
+    expect(dealerViewFor(game).settledPot).toBe(5)
+    // The big blind checking closes preflop: its chips are nobody's to call any
+    // more, so the board reads them.
+    game = play(game, 1, { action: 'check' })
+    expect(game.awaitingReveal).toBe(true)
+    expect(dealerViewFor(game).settledPot).toBe(5 + 5 + 5)
+  })
+
+  it('is empty once the pot has been paid out', () => {
+    // A fold settles the hand: the chips leave the middle, and the board reads the
+    // result over an empty pot (issue #252). The next hand's ante is where the
+    // number comes back from.
+    let game = startHand(anteTable(), lowRandom)
+    game = play(game, 0, { action: 'fold' })
+    expect(game.phase).toBe('showdown')
+    expect(dealerViewFor(game).settledPot).toBe(0)
   })
 
   it('is the public table, with the board it has opened and nobody’s hand', () => {
@@ -459,10 +499,10 @@ describe('the state the dealer is sent', () => {
       'lastRaise',
       'phase',
       'players',
-      'pot',
       'pots',
       'roomId',
       'seats',
+      'settledPot',
       'smallBlind',
       'used',
       'wentToShowdown',

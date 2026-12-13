@@ -1,6 +1,5 @@
 import type { CSSProperties } from 'react'
 import { BOARD_H, BOARD_W, boardBox, type BoardBox } from '../dealerBoard'
-import { dealerMove } from '../dealerMove'
 import { formatAmount, type DealerState } from '../game'
 import { path } from '../routes'
 import { Board } from '../ui/Board'
@@ -58,10 +57,11 @@ const by = (px: number) => `calc(100% / ${DH} * ${px})`
 /**
  * The board's five, and the band they lie in, in the design px of the 844×390
  * box. A card is 1.44 times its width (`CARD_RATIO`), so it is the band that
- * bounds the width: the row comes out under the pot and ends clear of the move
- * pill (`bottom: 6`, 44 high), and a card wider than that band runs into the
- * pill — the pill and the pot take the rest of the height between them.
- * `BOARD_X` centres what the five slots and their four gaps leave of the width.
+ * bounds the width: the row comes out under the pot and stays clear of the box's
+ * bottom edge, which is where the way out sits (`CORNER`) — a card wider than
+ * that band runs into it, the pot and the corner taking the rest of the height
+ * between them. `BOARD_X` centres what the five slots and their four gaps leave
+ * of the width.
  */
 export const CARD_W = 140
 export const CARD_GAP = 12
@@ -99,8 +99,6 @@ export function Dealer({
   state,
   connection,
   error,
-  onDeal,
-  onReveal,
   onLeave,
 }: {
   /** The room's code, so the wait has something to show before the first snapshot. */
@@ -108,8 +106,6 @@ export function Dealer({
   state: DealerState | null
   connection: Connection
   error: string | null
-  onDeal: () => void
-  onReveal: () => void
   onLeave: () => void
 }) {
   const frame = useFrame()
@@ -120,21 +116,13 @@ export function Dealer({
   // How many are sitting, read off the seats the board is sent: the count the
   // wait carries, and the same one a phone's wait screen counts.
   const seated = state === null ? null : state.players.length
-  // The engine's figure, the same one a player is sent: the seats carry bets,
-  // and the ante is none of them. Chips going in are counted rather than
-  // announced, so the number travels to what the room now holds (issue #226).
-  const pot = useCountUp(state === null ? 0 : state.pot)
+  // The chips the board reads: what is settled in the middle, which does not move
+  // while the table is betting and is nothing once the pot has been paid out
+  // (issue #252). Chips going in are counted rather than announced, so the number
+  // travels to what the room now holds.
+  const pot = useCountUp(state === null ? 0 : state.settledPot)
   const url = `${window.location.origin}${path.room(roomId)}`
   const trouble = connection === 'lost' ? '接続しています' : error
-  // The board offers the one move the room would otherwise wait on: a street the
-  // betting closed. The hand a showdown left standing is the winning seat's to
-  // deal — the result screen is where that deal is pressed — so the board never
-  // offers it, whoever is watching. The words come from `dealerMove`, so the
-  // board and the phones agree.
-  const move =
-    state === null
-      ? null
-      : dealerMove({ canDeal: false, canReveal: state.awaitingReveal }, state.phase)
 
   return (
     <div
@@ -203,25 +191,10 @@ export function Dealer({
           >
             <Qr text={url} size={WAIT_CODE * unit} />
           </div>
-          <Pill
-            primary
-            quiet={state === null || !state.canDeal}
-            disabled={state === null || !state.canDeal}
-            onPress={onDeal}
-            style={{
-              left: bx(120),
-              right: 'auto',
-              top: by(246),
-              width: bx(200),
-              height: u(50),
-              // The pill's word is part of the picture here (design.ts: `t()` is
-              // for the screens a reader reads, not for the board).
-              fontSize: u(15),
-              fontWeight: 600,
-            }}
-          >
-            配る
-          </Pill>
+          {/* The board presses nothing (issue #252): the room deals its first
+              hand the way it deals every other one, five seconds after the last
+              change, and a seat that wants to start it early presses on its own
+              phone. The board is the code, the QR and how many are sitting. */}
           <LeaveConfirm closing onLeave={onLeave} style={TOP_CORNER} />
         </>
       ) : (
@@ -308,27 +281,9 @@ export function Dealer({
             {formatAmount(pot)}
           </div>
 
-          {move !== null && (
-            <Pill
-              primary
-              onPress={onReveal}
-              style={{
-                left: '50%',
-                right: 'auto',
-                width: u(240),
-                marginLeft: u(-120),
-                height: u(44),
-                borderRadius: u(22),
-                // Clear of the board: the cards end at 330 in the design's box,
-                // and a pill sitting on them hides the river.
-                bottom: u(6),
-                fontSize: u(15),
-                fontWeight: 600,
-              }}
-            >
-              {move.label}
-            </Pill>
-          )}
+          {/* Nothing to press here either: the street the betting closed is
+              opened by the room two seconds later, and the deal a showdown leaves
+              standing belongs to the seat that won it (issue #252). */}
           <LeaveConfirm closing onLeave={onLeave} style={CORNER} />
         </>
       )}
