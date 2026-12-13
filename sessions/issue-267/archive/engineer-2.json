@@ -1,0 +1,32 @@
+{
+  "messages": [
+    {
+      "role": "user",
+      "content": "Issue #267: ショーダウンのオープン演出を実装する（designs/259 v4）\n**Labels:** atomaton/sub-issue, atomaton/launched\n**Sub-issue of:** #252\n\n**Sub-issue of:** #252\n\n# ショーダウンのオープン演出の実装（designs/259 v4）\n\n## 背景\n#259 でデザインが承認された（v4、`designs/259/v4/`、ディーラーなし・ありの 2 パターン × 9 状態）。それを実装する。依頼者の指示（親スレッド）:\n- 全員のアクション終了から 1 秒後に全員の画面へ「オープン」ボタン。手動でオープン。\n- 他人がオープンした役に**負けている**席だけに追加で「マック」ボタン（勝っている席には出さない。初心者が勝ってるのにマックするのを防ぐ）。\n- 全員がオープンしたら 3 秒待って結果を出す。一人がオープンしてほか全員がマックしたら 3 秒を待たずに進む。\n- オールインした人はマック不可で、アクション終了 1 秒後に自動オープン。\n- アグレッサー（リバーでチェックアラウンドならポジションが一番いい人）の画面に「誰もオープンしない場合あなたが最初に見せる」というバッジ。\n\n## 確定したレイアウト・モーション（designer v4 報告から）\n- `src/screens/Showdown.tsx`: `RESULT_TOP` 153 / `STACK_TOP` 266 / `BOARD_TOP` 286 / `GAP` 44。ディーラーありのみ `PAIR_TOP` 364・手幅 168。マック 790（12px・fg-64・タップ判定 44px）、ラベル 96（26px・タップ 44）。\n- 演出中は `LeaveConfirm` を出さない。i の説明ダイアログを追加。既存の待ちの一行（`waitLine`）は削除。\n- 結果画面のボタン文言は「配る」ではなく **「続ける」**（依頼者指示。`src/dealerMove.ts` のショーダウン文言を置き換え）。\n- モーション: 線 1000ms・ボタン 240ms・めくり 160ms・全員そろい後 3000ms（オールインの自動オープンはこれをスキップ）・reduced-motion は 0ms。\n\n## 実装上の論点（コードを読んで決めること）\n- タイマーの持ち所: オープン待ち 1 秒・全員そろい後 3 秒は、ストリート開放と同じくルーム側（`worker/room.ts` のアラーム + `nextDeal` のような時計を state に運ぶ方式）が自然。クライアントのタイマーだけにすると再接続・遅延で画面がずれる。`viewFor` に運ぶ field は公開情報のみ（誰がマックしたか等、役の強弱を漏らす値は絶対に運ばないこと。マックの可否は「他人がオープン済みか」「自分がオールインか」「自分がオープン済みか」から決まり、オープン済みの席の役が勝っているかどうかはクライアントに渡さない——負けている席にだけボタンを出す判定は、サーバーがその席の state に載せる形にすること）。\n- オープンした席の手札は、全員がオープンするまで他席の state に運ばない。\n- 既存のショーダウン表示（役・獲得ポット・スタック・花吹雪）は全オープン後の結果画面でそのまま使う。\n\n## 完了条件（close condition）\n- 依頼者の演出指示の 5 点（1 秒後オープンボタン、負けている席のみマック、全オープン後 3 秒、マック全員なら即進行、オールイン自動オープン + アグレッサーバッジ）がすべて動き、テストで固定されていること。エンジン・ワイヤレベルのテスト（タイミング、マック可否の判定、他席の手札が漏れないこと）を必ず含めること。\n- `npm run typecheck`・`npm test`・`npm run build` が通ること。\n- README（ショーダウンの挙動、`dealer` の文言、ギャラリー一覧）と doc を新しい演出に追随させること。「最初のハンド」「配る」「オープン」でツリー全体を検索し、古い記述を全部直すこと（前回 2 ラウンドでこれを数回やられた。取りこぼさないこと）。\n- PR はこのサブイューのブランチから親ブランチへ。実機の見た目は依頼者確認とし、PR 本文に確認手順と開発ギャラリーの鍵を書くこと。",
+      "atoma_metadata": {
+        "source": "github",
+        "layer": "github-context",
+        "event_type": "issue_opened",
+        "id": "issue-267",
+        "author": "github-actions[bot]",
+        "created_at": "2026-12-13T08:47:15Z"
+      }
+    },
+    {
+      "role": "user",
+      "content": "The people you may call in your closing message: @yuma-seno. @yuma-seno is the one this work belongs to.\n\nA closing message calls at most one thing: one agent, as a line holding nothing but `/name`; or one of those people, as a single `@login`; or nobody, and the machinery tells the person this work belongs to. A mention of one of them is a call — write one only when you are handing the work to them. Two calls, an agent and a person or two of either, are refused: the message is posted with its mentions left as text, nothing in it is started, and the machinery makes the call itself."
+    },
+    {
+      "role": "user",
+      "content": "This run was started by the `atomaton` agent, which is waiting on your result. When you finish, report back to it: end your response with a line holding nothing but `/atomaton`, followed by what you concluded and what it should do next. Do not end with a plain comment and no such line -- the agent that started you would never be told the work is done."
+    }
+  ],
+  "metadata": {
+    "github_context": {
+      "version": 1,
+      "snapshot_hash": "4535d11b96555f9ffa484d47a556d7fae15c6b41066625866a38f787ee740c31",
+      "event_count": 1,
+      "agent": "engineer"
+    }
+  }
+}
