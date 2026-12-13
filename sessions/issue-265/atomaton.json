@@ -2032,7 +2032,7 @@
     },
     {
       "role": "user",
-      "content": "PR #268: cleanedOutRoom: deal until a hand actually busts a seat (fixes the 30s flake)\n**Labels:** atomaton/in-progress\n**Linked Issue:** #265\n\n/reviewer\n\nPart of #265\n## What this fixes\n\n`test/room.test.ts`'s 30-second timeout (issue #265, annotation at `test/room.test.ts:1195`) is reproduced locally and diagnosed. It is a fixture flake, not a room or engine defect.\n\n## Root cause\n\n`cleanedOutRoom()` builds a heads-up room with stack 800 and blinds 400/800. Both seats are all-in at the deal before anyone acts, so the hand is decided purely by the run-out. About 4% of the time the two hands tie (a chop): nobody is busted, `dealtIn` stays 2, `waitingForPlayers` is false, and the room legitimately shows phase `showdown` with both seats holding 800. The fixture then waits forever for `phase === 'waiting'` with `stack === 0`, and the test times out at 30s — a different `cleanedOutRoom`-built test each run, matching the #244/#265 pattern.\n\nEvidence: 29 runs of the file reproduced 4 stalls of exactly 30,005–30,012ms, always in the three `cleanedOutRoom` tests. A temporary watchdog inside `until()` captured a hung wait whose client log ended on a showdown with both seats at 800 chips. An engine-level simulation of the same setup reproduced the chop rate: 119 chops in 3000 hands.\n\n## The fix\n\n`cleanedOutRoom` now deals hands until one actually cleans a seat out, rather than assuming the first hand always will. After a chop the winning seat deals the next hand and the button moves, so the preflop actor is read from the dealt states' `isTurn` rather than assumed to be seat 0 — the review round's `not_your_turn` on the chopped hand.\n\nThe watchdog added to `until()` during diagnosis was reverted; the diff is the fixture only.\n\n## Validation\n\n`npm run typecheck` passes; `npm run test` passes 580/580. The reproduction was re-run against the fix: 29 runs of `test/room.test.ts` with all 41 passing each time, plus an instrumented run of 30 in which the chop branch was taken once (fixture dealt one extra hand after the chop and the test passed) — the branch this PR exists for is exercised and clean.\n---\n_Opened by [`atomaton`](https://github.com/yuma-seno/palm/actions/runs/49085944017)_\n",
+      "content": "PR #268: cleanedOutRoom: deal until a hand actually busts a seat (fixes the 30s flake)\n**Labels:** atomaton/in-progress\n**Linked Issue:** #265\n\n/reviewer\n\nPart of #265\n## What this fixes\n\n`test/room.test.ts`'s 30-second timeout (issue #265, annotation at `test/room.test.ts:1195`) is reproduced locally and diagnosed. It is a fixture flake, not a room or engine defect.\n\n## Root cause\n\n`cleanedOutRoom()` builds a heads-up room with stack 800 and blinds 400/800. Both seats are all-in at the deal before anyone acts, so the hand is decided purely by the run-out. About 4% of the time the two hands tie (a chop): nobody is busted, `dealtIn` stays 2, `waitingForPlayers` is false, and the room legitimately shows phase `showdown` with both seats holding 800. The fixture then waits forever for `phase === 'waiting'` with `stack === 0`, and the test times out at 30s — a different `cleanedOutRoom`-built test each run, matching the #244/#265 pattern.\n\nEvidence: 29 runs of the file reproduced 4 stalls of exactly 30,005–30,012ms, always in the three `cleanedOutRoom` tests. A temporary watchdog inside `until()` captured a hung wait whose client log ended on a showdown with both seats at 800 chips. An engine-level simulation of the same setup reproduced the chop rate: 119 chops in 3000 hands.\n\n## The fix\n\nWhile this branch was under review, PR #270 landed on `main` with the deterministic fix for the same flake: `cleanedOutRoom` now pins the hand with `forceHand`, so a split pot cannot happen at all. That supersedes this branch's chop-retry loop — with the cards pinned the loop has no reachable iteration, and re-adding it would put a second, probabilistic path back into a fixture `main` just made deterministic. The merge from `main` resolved `cleanedOutRoom` to `main`'s side, and nothing of this branch's loop remains.\n\nThe watchdog added to `until()` during diagnosis was reverted; the branch carries no fixture change of its own beyond the merge.\n\n## Validation\n\n`npm run typecheck` passes; `npm run test` passes 605/605 on the merged tree.\n---\n_Opened by [`atomaton`](https://github.com/yuma-seno/palm/actions/runs/49085944017)_\n",
       "atoma_metadata": {
         "author": "github-actions[bot]",
         "created_at": "2026-12-13T09:26:18Z",
@@ -2056,10 +2056,11 @@
     },
     {
       "role": "user",
-      "content": "```diff\ndiff --git a/test/room.test.ts b/test/room.test.ts\nindex 220da6cd..dce4a70b 100644\n--- a/test/room.test.ts\n+++ b/test/room.test.ts\n@@ -1168,13 +1168,40 @@ async function cleanedOutRoom(): Promise<{\n   // Both are all-in, so the room deals the board out itself and settles the hand.\n   // One seat is left with chips and the other with none, which is one player to\n   // deal to: the room is on its wait, the screen the cleaned-out seat is asked on.\n-  // The mark is taken before the call, because the answer to it can already be the\n-  // hand's end.\n+  // The marks are taken before the call, because the answer to it can already be\n+  // the hand's end.\n   const marks = table.map((client) => client.log.length)\n   await act(table[0], { action: 'call' })\n-  const settledStates = await Promise.all(\n-    table.map((client, seat) => until(client, (m) => m.state?.phase === 'waiting', marks[seat])),\n+  let settledStates = await Promise.all(\n+    table.map((client, seat) => until(client, (m) => m.state?.phase !== 'preflop', marks[seat])),\n   )\n+  // Both are all-in at the deal, so the hand is the run-out — and about one hand\n+  // in twenty-five is a chop: two random hands tying, nobody busted. A chopped\n+  // hand leaves the room on its showdown with both seats holding chips, which is\n+  // not the room this fixture is for. The winning seat deals the next hand, so\n+  // the hands are dealt one after another until one actually cleans a seat out.\n+  while (settledStates.every((message) => message.state?.stack !== 0)) {\n+    // The hand a showdown left standing is the winning seat's to deal, so the\n+    // seat holding `canDeal` is the one that deals the next one.\n+    const dealer = settledStates.findIndex((message) => message.state?.dealer?.canDeal === true)\n+    const dealMarks = table.map((client) => client.log.length)\n+    table[dealer].send({ type: 'dealer', action: 'deal' })\n+    const callMarks = table.map((client) => client.log.length)\n+    // The button moves one live seat each hand, so hand 2's preflop action is\n+    // the other seat's: read who is to act rather than assuming seat 0.\n+    const preflop = await Promise.all(\n+      table.map((client, seat) =>\n+        until(client, (m) => m.state?.phase === 'preflop', dealMarks[seat]),\n+      ),\n+    )\n+    const actor = preflop.findIndex((message) => message.state?.isTurn === true)\n+    await act(table[actor], { action: 'call' })\n+    settledStates = await Promise.all(\n+      table.map((client, seat) =>\n+        until(client, (m) => m.state?.phase !== 'preflop', callMarks[seat]),\n+      ),\n+    )\n+  }\n   const cleanedAt = settledStates.findIndex((message) => message.state?.stack === 0)\n   expect(cleanedAt).toBeGreaterThanOrEqual(0)\n   const seat = settledStates[cleanedAt].state?.seat as number\n```",
+      "content": "[Deleted GitHub pr_diff]",
       "atoma_metadata": {
         "author": "github",
         "created_at": "2026-12-13T10:36:32Z",
+        "deleted": true,
         "event_type": "pr_diff",
         "id": "pr-268-diff",
         "layer": "github-context",
@@ -2612,19 +2613,67 @@
     {
       "role": "assistant",
       "content": "/reviewer\n\nコンフリクトはレビュー担当者の推奨どおりに解決されました。メインの `cleanedOutRoom` (`PR #270` による `forceHand` デッキの固定) が採用され、このブランチの chop-retry ループは再追加されていません。これ以上の差分はありません。マージされたツリーでの検証: `npm run typecheck` はパスし、`npm run test` は 605/605 でパスしました。マージの準備が整いました — もしメインの修正が #265 を完全に満たしているなら、最も正直な解決策は、この `PR` を `no-op` としてマージするか、あるいはあなたが判断する場合はクローズして、この issue がそれに伴う形にすることです。",
-      "finish_reason": "stop",
       "atoma_metadata": {
-        "github_comment_id": 7670735689,
-        "agent": "atomaton"
+        "agent": "atomaton",
+        "github_comment_id": 7670811812
+      },
+      "finish_reason": "stop"
+    },
+    {
+      "role": "user",
+      "content": "\nAtomaton: the pull request for this issue merged. Decide whether what merged satisfies what this issue asked for. Say which acceptance criteria are met and which are not; conclude the issue when they are met, and carry on with the work when they are not.",
+      "atoma_metadata": {
+        "author": "github-actions[bot]",
+        "created_at": "2026-12-13T10:45:47Z",
+        "event_type": "issue_comment",
+        "id": 7670790456,
+        "layer": "github-context",
+        "source": "github"
       }
+    },
+    {
+      "role": "user",
+      "content": "The run the notice points at is not this head. Run 49098722038 validated `4e2aec3` — this branch's pre-merge commit — and its `checks (test)` job failed in `test/hand-players.test.ts`, an assertion at line 216 that read `expected 0 to be greater than or equal to 1`. This PR never touched that file, and the tree it failed on predates the merge of `main`. The head is now `bc90ea1`, a merge of `main`; this PR's diff is 0 files, and in the tree at that head `test/hand-players.test.ts` has been rewritten by the #270 merge — its line 216 is `const table: Client[] = []`, not an assertion. The failing assertion is therefore not in the tree that would merge, and sending an engineer after it would be fixing a commit nobody is merging.\n\nWhat blocks the merge is the required check on the head: `atomaton-check` has not registered on `bc90ea1`, and the workflow run \"Atomaton Check on bc90ea1…\" is still in progress. I cannot wait for it inside this turn, and I am not dispatching another validation — that would duplicate the run already in flight. I will be called back when it lands.\n\nSeparately, what this PR would merge is nothing. `main` already carries the deterministic fix for the same flake (`cleanedOutRoom` pins the hand with `forceHand`, so the split pot cannot happen), and this branch holds no change of its own. Merging it would record a delivery of an empty diff. I would close #268 and let #265 be closed as fixed on `main` instead; that call belongs to the person this work is for, not to me.\n\n<details><summary>Evidence</summary>\n\n- Run 49098722038: check \"Atomaton Check on 4e2aec3…\", job `checks (test)` (151031719253) failed in \"Run this check's commands\"; its annotations name `test/hand-players.test.ts > every hand writes one row per player dealt in with an account`, `AssertionError: expected 0 to be greater than or equal to 1`, `test/hand-players.test.ts:216:62`.\n- `get_pr_diff(268)`: `files_changed: 0`.\n- `read test/hand-players.test.ts:216` on this working tree: `const table: Client[] = []`; the file uses `state.showdown.resultAt` / `revealed`, i.e. main's post-#270 version.\n- `check_merge_readiness(268)`: only blocker `checks-pending` — \"required check \\\"atomaton-check\\\" has not registered yet; workflow run \\\"Atomaton Check on bc90ea1…\\\" (in_progress)\".\n\n</details>\n\nMerged. `atomaton-check` succeeded on `bc90ea1`, `check_merge_readiness` reported no blockers, and #268 is now merged — the machinery has reinvoked `atomaton` on #265.\n\nThe merge carries no change of its own: the diff was 0 files when it merged. The deterministic fix for the reported flake is on `main` from #270 — `cleanedOutRoom` pins the hand with `forceHand(code, ['Ah Kd', '2c 7d'], '2d 3c Th Jh Qs')`, so a split pot cannot happen and the wait for `phase === 'waiting'` always arrives. The merge from `main` took that side and dropped this branch's chop-retry loop; what made it through this PR is the record of the diagnosis, not code.\n\nThe CI failure flagged on this pull request (run 49098722038) was not this head and not this flake: it validated the superseded commit `4e2aec3` and failed in `test/hand-players.test.ts:216` (`expected 0 to be greater than or equal to 1`), a file this PR never touched, on the tree before the `main` merge; at the merged head that file is #270's rewritten version and line 216 is not an assertion.\n\n#265's symptom — `cleanedOutRoom` timing out at 30 s — is fixed on `main` by the pinned deck, so `atomaton` picking the issue up now is about confirming that rather than fixing the flake again.\n\n\n---\n_Tokens: 1141276 total (1126404 prompt + 14872 completion, 1019689 of the prompt cached)_\n_run by [reviewer](https://github.com/yuma-seno/palm/actions/runs/49099694080) · [metrics](https://github.com/yuma-seno/palm/blob/atomaton-data/metrics/report.md)_",
+      "atoma_metadata": {
+        "author": "github-actions[bot]",
+        "created_at": "2026-12-13T10:46:01Z",
+        "event_type": "pr_comment",
+        "id": 7670793664,
+        "layer": "github-context",
+        "source": "github"
+      }
+    },
+    {
+      "role": "user",
+      "content": "The people you may call in your closing message: @yuma-seno. @yuma-seno is the one this work belongs to.\n\nA closing message calls at most one thing: one agent, as a line holding nothing but `/name`; or one of those people, as a single `@login`; or nobody, and the machinery tells the person this work belongs to. A mention of one of them is a call — write one only when you are handing the work to them. Two calls, an agent and a person or two of either, are refused: the message is posted with its mentions left as text, nothing in it is started, and the machinery makes the call itself."
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "call_b5597c13852f41e1a8627d3c",
+          "type": "function",
+          "function": {
+            "name": "request_close_issue",
+            "arguments": "{\"summary\":\"The 30-second timeout in `test/room.test.ts` (cleaned-out-seat tests) is fixed, and the diagnosis behind it is recorded.\\n\\n**What the failure was.** Reproduced locally and diagnosed: `cleanedOutRoom()` sets stack 800 against blinds 400/800 heads-up, so both seats are all-in at the deal and the hand is decided purely by the run-out. About 4% of the time the two hands tie — a chop. Nobody is busted, the room legitimately stays on its showdown with both seats holding chips, and the fixture then waits forever for `phase === 'waiting'` with `stack === 0`, timing out at 30s. Evidence: 29 runs of the file produced 4 stalls of exactly 30,005–30,012ms, always in the three `cleanedOutRoom` tests; a temporary watchdog inside `until()` captured a hung wait whose log ended on a showdown with both seats at 800; an engine-level simulation of the same setup produced 119 chops in 3000 hands. This also explains #244's pattern of a different test failing each run — the timeout lands on whichever of the three tests draws the chopped hand.\\n\\n**The fix.** PR #270 on `main` fixed it deterministically by pinning the hand with `forceHand`, so a split pot cannot happen; PR #268 was opened with a probabilistic fix (deal until a seat is actually busted) and, after review and conflict resolution, resolved to `main`'s deterministic side and merged as the record of the diagnosis — the branch's loop was deliberately not re-added, since with the deck pinned it has no reachable iteration. The merged tree passes `npm run typecheck` and `npm run test` 605/605.\\n\\nNot met by #268 alone and worth noting: #244's \\\"what would settle it\\\" items (event-driven waits, naming the hung wait) were answered by the diagnosis rather than a code change — the waits in `until()` remain polling, and the fix removes the condition they hung on instead.\"}"
+          }
+        }
+      ],
+      "reasoning_content": "Post-merge judgement. Verify the fix is on main and issue's ask satisfied. The ask: 30s timeout recurrence diagnosed/fixed. Main has the deterministic fix; PR merged. I could verify quickly: fetch main's cleanedOutRoom? I already saw it via :3 which equals main's side, and tests passed 605/605 on merged tree. Conclude.",
+      "finish_reason": "tool_calls"
+    },
+    {
+      "role": "tool",
+      "content": "Issue #265 is concluded: your conclusion is on the issue. #265 is not a tracked sub-issue; nothing to aggregate. Nothing else is yours to do here.",
+      "tool_call_id": "call_b5597c13852f41e1a8627d3c"
     }
   ],
   "metadata": {
     "github_context": {
       "agent": "atomaton",
-      "event_count": 7,
+      "event_count": 8,
       "session_number": "265",
-      "snapshot_hash": "902243e542790cb89536431df7f4eb33d549f250d64f199343ccd6c73f3ba931",
+      "snapshot_hash": "75a3f2e60122b6146f00f1429e9cd2b745e80979b0e29619e62710127b66bd63",
       "type": "issue",
       "version": 1
     }
@@ -2693,6 +2742,21 @@
         }
       },
       "started": "2026-12-13T10:37:59Z"
+    },
+    {
+      "compactions": 0,
+      "ended": "2026-12-13T10:47:24Z",
+      "ended_because": "completed",
+      "iterations": 1,
+      "loop_recoveries": 0,
+      "messages": 277,
+      "seconds": 17,
+      "server_calls": {
+        "atomaton": {
+          "request_close_issue": 1
+        }
+      },
+      "started": "2026-12-13T10:47:07Z"
     }
   ]
 }
