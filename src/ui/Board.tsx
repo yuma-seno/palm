@@ -3,6 +3,7 @@ import type { CSSProperties, RefObject } from 'react'
 import { CARD_RATIO, SLOTS, USED_LIFT } from '../dealerBoard'
 import type { Card } from '../game'
 import { boardPlaceStyle, boardTurnAt, flipStyle, timings, type Timings } from '../table/motion'
+import { sound } from '../sound'
 import { CardBack, CardFace } from './Card'
 import { u } from './design'
 import { useBeforePaint } from './useBeforePaint'
@@ -118,6 +119,11 @@ function useDealt(count: number, m: Timings): Record<number, Turn> {
       timers.current.push(
         window.setTimeout(() => {
           if (hand.current !== mine) return
+          // The face comes over here rather than when the card landed: the sound
+          // is the turn, one per card, on the same beat the card is drawn to
+          // (issue #252). A phone that asked for no movement left above, before
+          // anything was scheduled, so it hears nothing.
+          sound.flip()
           setHeld((cards) => (cards[index] === undefined ? cards : { ...cards, [index]: { at: 'turning', order } }))
         }, startsAt),
         // Turned: from here the card is a face like any other on the row, and

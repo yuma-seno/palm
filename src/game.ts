@@ -46,11 +46,6 @@ export function formatAmount(n: number): string {
   return Math.round(n).toLocaleString('en-US')
 }
 
-/** `+375` / `-375` — a sign rather than a colour, so it survives colour blindness. */
-export function formatSigned(n: number): string {
-  return `${n >= 0 ? '+' : '-'}${formatAmount(Math.abs(n))}`
-}
-
 /** `0.5` / `1` / `1.5` — one decimal at most: a size read against the pot. */
 export function formatMultiple(n: number): string {
   const rounded = Math.round(n * 10) / 10

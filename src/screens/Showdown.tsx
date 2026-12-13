@@ -13,7 +13,7 @@ import { frameUnit, type Frame } from '../ui/frame'
 import { countdownFraction } from '../countdown'
 import { dealerMove, type DealerAction, type DealerMove } from '../dealerMove'
 import { useCountUp } from '../ui/countUp'
-import { formatAmount, formatSigned, type NextDeal, type TableState } from '../game'
+import { formatAmount, type NextDeal, type TableState } from '../game'
 
 /**
  * The board band (designs/142): five slots eight apart from the 24 margin — the
@@ -117,19 +117,20 @@ function waitLine(state: TableState, move: DealerMove | null): string {
 }
 
 /**
- * The result is drawn as big as its sign allows: four digits and a sign still
- * have to fit between the margins, and a number that runs off the screen is a
- * number nobody reads.
+ * The result is drawn as big as its digits allow: four of them still have to fit
+ * between the margins, and a number that runs off the screen is a number nobody
+ * reads.
  */
-function resultSize(delta: number): number {
-  return Math.abs(delta) >= 10000 ? 56 : Math.abs(delta) >= 1000 ? 68 : 76
+function resultSize(won: number): number {
+  return won >= 10000 ? 56 : won >= 1000 ? 68 : 76
 }
 
 /**
  * 09 — the showdown (designs/111, palm-showdown), read in the same three
  * depths as the table: the far side at the top is the stack this hand left you,
- * the middle is what the hand was and what it paid, and the near side is your
- * two cards, turned up — but only for the hand that was read at the showdown,
+ * the middle is what the pot paid you — the chips that came out of the middle,
+ * not what the hand did to the stack (issue #252) — and the near side is your two
+ * cards, turned up — but only for the hand that was read at the showdown,
  * because a hand a fold settled never turned one up. Nobody else's cards:
  * whoever won is visible across the table.
  *
@@ -163,12 +164,13 @@ export function Showdown({
   /** Dev gallery only: show the way out already asking. */
   armed?: boolean
 }) {
-  const delta = state.delta
-  // Both of these are chips that moved in the hand this screen is about: what it
-  // paid is counted up from nothing, and the stack it left is counted from the
-  // stack it was dealt to, so the two ends of the hand are the same movement.
-  const paid = useCountUp(delta, 0)
-  const stack = useCountUp(state.stack, state.stack - delta)
+  const won = state.won
+  // What the pots paid this seat, counted up from nothing: it is the chips that
+  // came out of the middle, which is the figure the table watched move (issue
+  // #252). The stack under it is counted from the stack the hand was dealt to, so
+  // the two ends of the hand are the same movement.
+  const paid = useCountUp(won, 0)
+  const stack = useCountUp(state.stack, state.stack - state.delta)
   // Who starts the next hand: the seat that won it, in a room with a dealer and
   // in one without alike. The room hands that seat the deal the way it hands the
   // dealer the street it opens.
@@ -255,11 +257,13 @@ export function Showdown({
       </div>
 
       {/* The result is the number the hand turns on, so it is the biggest thing
-          on the screen — and the sign carries win or lose, with the colour only
-          backing it up. Its size is capped by the room between its own place and
-          the line under it: a number is sized from the frame's width and its
-          place from the frame's height, so on a frame squarer than the design's
-          the design's 76 runs into the stack it is told over. */}
+          on the screen: the pot it paid this seat, and 0 for a hand that paid it
+          nothing. The colour is the only thing saying which of the two it is —
+          the number carries no sign, because a pot paid is never negative — and
+          the size is capped by the room between its own place and the line under
+          it: a number is sized from the frame's width and its place from the
+          frame's height, so on a frame squarer than the design's the design's 76
+          runs into the stack it is told over. */}
       <div
         className="num"
         style={{
@@ -268,12 +272,12 @@ export function Showdown({
           right: 0,
           top: y(RESULT_TOP),
           textAlign: 'center',
-          fontSize: fitText(resultSize(delta), resultRoom),
+          fontSize: fitText(resultSize(paid), resultRoom),
           lineHeight: RESULT_LINE,
-          color: delta >= 0 ? 'var(--acc)' : 'var(--fg-64)',
+          color: won > 0 ? 'var(--acc)' : 'var(--fg-64)',
         }}
       >
-        {formatSigned(paid)}
+        {formatAmount(paid)}
       </div>
 
       <div
@@ -290,11 +294,11 @@ export function Showdown({
         スタック {formatAmount(stack)}
       </div>
 
-      {/* 花吹雪 on the phone that won it (issue #226). It is laid in after the
+      {/* 花吹雪 on the phone the pot paid (issue #226). It is laid in after the
           result so the petals cross it, and before the board and the buttons so
           neither the cards the hand was read on nor the press that deals the next
           one is ever behind them. */}
-      {delta > 0 && <Petals />}
+      {won > 0 && <Petals />}
 
       {/* The room the row has to share: the screen less its two margins. */}
       {showBoard && (

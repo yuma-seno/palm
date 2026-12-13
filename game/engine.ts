@@ -228,6 +228,21 @@ function middleOf(game: Game): number {
   return game.players.reduce((sum, other) => sum + other.totalBet, game.antePaid)
 }
 
+/**
+ * The pot as the board reads it: the chips that are settled in the middle and
+ * nobody's to call — the ante from the deal, plus each street's chips once that
+ * street's betting has closed (issue #252).
+ *
+ * A bet still in front of a seat is not in it, so the number does not move while
+ * the table is betting; the ante alone is what the board shows from the deal. And
+ * a hand that has settled has been paid out, so the board reads the result with an
+ * empty pot — the chips leave the middle as the number goes to zero.
+ */
+function settledPot(game: Game): number {
+  if (game.phase === 'waiting' || game.phase === 'showdown') return 0
+  return game.players.reduce((sum, player) => sum + player.totalBet - player.bet, game.antePaid)
+}
+
 export function playerAt(game: Game, seat: number): Player | null {
   return game.players.find((player) => player.seat === seat) ?? null
 }
@@ -274,16 +289,18 @@ export function waitingForPlayers(game: Game): boolean {
 /**
  * Whether the room deals the hand in front of it itself, without anybody asking.
  *
- * The first hand is never one of them: a room is made for people to gather at,
- * and the deal that starts the play waits for a person — the dealer, or in a
- * room with no dealer a seat, as `startsFirstHand` says. After it, a hand the
- * showdown decided is the winning seat's to deal again, and a timer that dealt
- * over it would take the button out of that seat's hand and the result off the
- * table before anybody had said they were done with it. Every other hand settles
- * into a screen with no hand to read, so the room deals those itself.
+ * A dealerless room's first hand is a seat's press, and the room waits for it: it
+ * is made for people to gather at, and `startsFirstHand` says who opens the play.
+ * A room with a dealer has no such press — the board presses nothing at all
+ * (issue #252) — so its first hand is the room's like every other one.
+ *
+ * A hand the showdown decided is the winning seat's to deal again, and a timer
+ * that dealt over it would take the button out of that seat's hand and the result
+ * off the table before anybody had said they were done with it. Every other hand
+ * settles into a screen with no hand to read, so the room deals those itself.
  */
 export function dealsItself(game: Game): boolean {
-  if (game.hand === 0) return false
+  if (game.hand === 0 && game.dealer === null) return false
   return canDeal(game) && !game.wentToShowdown
 }
 
@@ -805,6 +822,14 @@ export interface ClientState {
   /** What the hand in progress has done to this player's stack, signed. */
   delta: number
   /**
+   * Chips the pots paid this seat in the hand just settled: what it took out of
+   * the middle, not what the hand did to its stack. A hand still running has no
+   * pots yet, and a seat the pots paid nothing — a fold, or a showdown read in
+   * somebody else's favour — reads 0. The result screen shows this rather than
+   * `delta` (issue #252): what a pot paid is a figure the table watched.
+   */
+  won: number
+  /**
    * Whether this player has stepped away. The seat is held and the chips on it
    * are, and the hands dealt while the seat is away are dealt without it — so
    * there is no turn for them to take until they are back.
@@ -924,6 +949,7 @@ export function viewFor(
     handName: player === null ? null : player.handName,
     wentToShowdown: game.wentToShowdown,
     delta: player === null ? 0 : player.stack - player.stackAtStart,
+    won: player === null ? 0 : wonBy(game, player.seat),
     away: player === null ? false : player.away,
     waitingForBigBlind: player !== null && player.waitingForBigBlind,
     canAway: player !== null && !player.away && !holdingHand(game, player),
@@ -967,11 +993,13 @@ export interface DealerState {
   currentBet: number
   lastRaise: number
   /**
-   * Chips in the middle: the bets plus the ante, the same figure the players are
-   * sent. The board must not add it up from `players` itself — `DealerSeat`
-   * carries bets, and the ante is not one of them.
+   * Chips in the pot as the board reads them: the ante and the chips of every
+   * street whose betting has closed. A bet still being made is not in it, and a
+   * settled hand's pot is paid out, so the result reads 0 — `settledPot` has the
+   * rule. The phones are sent the whole middle instead (`ClientState.pot`): a
+   * player sizes a bet against everything that is out there.
    */
-  pot: number
+  settledPot: number
   /** Filled in when the hand settles: what each pot was and who took it. */
   pots: Pot[]
   smallBlind: number
@@ -1043,7 +1071,7 @@ export function dealerViewFor(game: Game): DealerState {
     currentBet: game.currentBet,
     lastRaise: game.lastRaise,
     pots: game.pots.map((pot) => ({ ...pot, seats: [...pot.seats], winners: [...pot.winners] })),
-    pot: middleOf(game),
+    settledPot: settledPot(game),
     smallBlind: game.smallBlind,
     bigBlind: game.bigBlind,
     canDeal: canDeal(game),
@@ -1316,22 +1344,38 @@ function bestSeats(seats: number[], values: Map<number, HandValue>): number[] {
 
 function award(game: Game, pot: Pot, winners: number[]): void {
   pot.winners = [...winners]
-  if (winners.length === 0) return
-  const share = Math.floor(pot.amount / winners.length)
-  let remainder = pot.amount - share * winners.length
-  for (const seat of winners) {
+  for (const [seat, share] of sharesOf(game, pot)) {
     const player = playerAt(game, seat)
     if (player !== null) player.stack += share
   }
-  // An odd chip goes to the first winner left of the button.
+}
+
+/**
+ * What each winning seat is paid out of one pot: the pot split evenly, and a chip
+ * that does not divide going to the first winner left of the button. A seat's
+ * share is read here once, for the payout and for the result screen, so the number
+ * a phone is told is the number that moved.
+ */
+function sharesOf(game: Game, pot: Pot): Map<number, number> {
+  const shares = new Map<number, number>()
+  if (pot.winners.length === 0) return shares
+  const share = Math.floor(pot.amount / pot.winners.length)
+  let remainder = pot.amount - share * pot.winners.length
+  for (const seat of pot.winners) shares.set(seat, share)
   for (const seat of seatsAfter(game, game.button ?? -1)) {
     if (remainder <= 0) break
-    if (!winners.includes(seat)) continue
-    const player = playerAt(game, seat)
-    if (player === null) continue
-    player.stack += 1
+    if (!shares.has(seat)) continue
+    shares.set(seat, (shares.get(seat) as number) + 1)
     remainder -= 1
   }
+  return shares
+}
+
+/** Chips the pots paid one seat: every pot it won a share of, the odd chip included. */
+function wonBy(game: Game, seat: number): number {
+  let won = 0
+  for (const pot of game.pots) won += sharesOf(game, pot).get(seat) ?? 0
+  return won
 }
 
 /** Every occupied seat, clockwise from the one after `from`. */

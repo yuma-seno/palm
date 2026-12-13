@@ -1161,3 +1161,30 @@ describe('the next hand the table waits on', () => {
     expect(dealsItself(startHand(table([0, 1]), lowRandom))).toBe(false)
   })
 })
+
+/**
+ * Which first hand is the room's to deal (issue #252). A room with a dealer has
+ * no board pressing 配る any more, so the hand that opens its play is its own; a
+ * dealerless room's is still a seat's, which is the press the phone offers.
+ */
+describe('the first hand of a room', () => {
+  it('is the room’s own when a dealer runs it', () => {
+    const game = hosted([0, 1])
+    expect(game.hand).toBe(0)
+    expect(game.dealer).not.toBeNull()
+    expect(dealsItself(game)).toBe(true)
+  })
+
+  it('waits for a seat when nobody deals it', () => {
+    const game = table([0, 1])
+    expect(game.hand).toBe(0)
+    expect(game.dealer).toBeNull()
+    expect(dealsItself(game)).toBe(false)
+  })
+
+  it('is not dealt by the room while only one player is at the table', () => {
+    // `canDeal` is what holds it back: a room that would deal to one player is a
+    // hand nobody can play.
+    expect(dealsItself(hosted([0]))).toBe(false)
+  })
+})

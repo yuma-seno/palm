@@ -28,7 +28,7 @@ const state: DealerState = {
   awaitingReveal: true,
   currentBet: 250,
   lastRaise: 250,
-  pot: 4300,
+  settledPot: 4300,
   pots: [],
   smallBlind: 25,
   bigBlind: 50,
@@ -53,8 +53,6 @@ const render = (dealer: DealerState | null, frame: Frame = DESIGN_FRAME) =>
         state: dealer,
         connection: 'open',
         error: null,
-        onDeal: noop,
-        onReveal: noop,
         onLeave: noop,
       }),
     ),
@@ -83,7 +81,7 @@ const oneLeft: DealerState = {
   phase: 'waiting',
   community: [],
   pots: [],
-  pot: 0,
+  settledPot: 0,
   canDeal: false,
   players: [
     {
@@ -139,34 +137,29 @@ describe('the dealer’s board', () => {
 })
 
 /**
- * The board's move: the street the betting closed is the one the room would
- * otherwise wait on, and this screen presses it for the table. The hand a
- * showdown leaves standing is not its move — that deal belongs to the seat that
- * won the hand, and the result screen is where it is pressed.
+ * Nothing on the board is a press (issue #252): the room deals and opens for
+ * itself, so the dealer is not a hand to press 配る or ボードを開く on. The board
+ * is what the table reads it for — the pot and the cards.
  */
-describe('the move the board offers', () => {
-  it('opens the street the betting closed', () => {
-    expect(render(state)).toContain('ボードを開く')
+describe('what the board offers to press', () => {
+  it('opens no street by hand', () => {
+    expect(render(state)).not.toContain('ボードを開く')
   })
 
-  it('never deals a hand, the one a showdown left standing included', () => {
-    const markup = render({
-      ...state,
-      phase: 'showdown' as const,
-      awaitingReveal: false,
-      canDeal: true,
-      wentToShowdown: true,
-    })
-    expect(markup).not.toContain('次のハンドを配る')
-    expect(markup).not.toContain('ボードを開く')
+  it('deals nothing, the room’s first hand included', () => {
+    // The waiting board is the code, the QR and the count of who is sitting: the
+    // first hand is one the room deals itself, five seconds after its last change.
+    const waiting = render({ ...state, phase: 'waiting', hand: 0, community: [], canDeal: true, players: [] })
+    expect(waiting).not.toContain('配る')
+    expect(waiting).not.toContain('次のハンドを配る')
   })
 })
 
 /**
  * The board has 844×390 of design px to itself, and the row of five shares it
- * with the pot above and the move pill below. The cards fill the band between
- * the two, so these are the bounds that band sets: a margin at each end of the
- * box, and a card that ends before the pill starts.
+ * with the pot above and the way out on the bottom edge. The cards fill the band
+ * between the two, so these are the bounds that band sets: a margin at each end
+ * of the box, and a card that ends before the corner's line starts.
  */
 describe('the room the cards have', () => {
   it('centres the five, a margin at each end', () => {
@@ -174,10 +167,11 @@ describe('the room the cards have', () => {
     expect(BOARD_X).toBeGreaterThan(0)
   })
 
-  it('ends them clear of the move pill, and starts them under the pot', () => {
-    // The pill is 44 high and 6 off the box's bottom; the pot's number is drawn
-    // at the box's 56 and is 58 high.
-    expect(CARD_Y + CARD_W * CARD_RATIO).toBeLessThan(390 - 6 - 44)
+  it('ends them clear of the way out, and starts them under the pot', () => {
+    // The way out is one line of 13 on the box's bottom edge (`CORNER`), and the
+    // pot's number is drawn at the box's 56 and is 58 high.
+    const CORNER_LINE = 13
+    expect(CARD_Y + CARD_W * CARD_RATIO).toBeLessThan(390 - CORNER_LINE)
     expect(CARD_Y).toBeGreaterThanOrEqual(56 + 58)
   })
 
@@ -237,13 +231,13 @@ describe('the wait a board falls back to', () => {
     expect(markup).not.toContain('人からはじめられます')
   })
 
-  it('has no hand on it: no pot, no cards, and nothing but 配る to press', () => {
+  it('has no hand on it, and nothing to press', () => {
     const markup = render(oneLeft)
     expect(markup).not.toContain('ポット')
     expect(markup.match(/<svg width="140"/g)).toBeNull()
-    // Nothing can be dealt to one player, and the screen says so by leaving its
-    // one button quiet rather than taking it away.
-    expect(markup).toMatch(/disabled[^>]*>[\s\S]*配る/)
+    // Nothing can be dealt to one player, and the board says nothing about it:
+    // the deal is the room's own, and the count above is what it tells the room.
+    expect(markup).not.toContain('配る')
   })
 
   it('counts the seats it is sent, not a full table', () => {
@@ -366,11 +360,5 @@ describe('the sizes on the dealer’s screen', () => {
     expect(waiting).toContain('font-size:calc(var(--u) * 64)')
     expect(waiting).toContain('font-size:calc(var(--u) * 9.5)')
     expect(render(state)).toContain('font-size:calc(var(--u) * 58)')
-  })
-
-  it('draws the move pill and the QR card at that same scale', () => {
-    const markup = render(state)
-    expect(markup).toContain('height:calc(var(--u) * 44)')
-    expect(markup).toContain('border-radius:calc(var(--u) * 22)')
   })
 })

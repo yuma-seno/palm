@@ -56,10 +56,8 @@ export function useDealer(code: string, token: string | null) {
     }
   }, [code, token])
 
-  const deal = useCallback(() => socket.current?.dealer('deal'), [])
-  const reveal = useCallback(() => socket.current?.dealer('reveal'), [])
   /** The dealer's way out: closing the table, since it holds no seat to leave. */
   const close = useCallback(() => socket.current?.dealer('close'), [])
 
-  return { state, connection, error, closed, deal, reveal, close }
+  return { state, connection, error, closed, close }
 }
