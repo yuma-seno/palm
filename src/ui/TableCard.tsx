@@ -71,8 +71,22 @@ export function TableCard({
             design's width both take the frame's share of it (design.ts), so the
             two keep the gap the design draws. At the design's width the gap is
             228 - 152; the 340-wide screen the glyph used to meet the title on
-            was a drawing that did not shrink meeting a word that did. */}
-        <div style={{ position: 'absolute', right: u(26), top: u(62) }}>
+            was a drawing that did not shrink meeting a word that did.
+
+            The glyph is the card's middle too, by the same box as the word: the
+            design writes its top at 62, which is a place grown from the shorter
+            card the picture was first drawn on and sits 14 below the middle of
+            this one (issue #251). */}
+        <div
+          style={{
+            position: 'absolute',
+            right: u(26),
+            top: 0,
+            bottom: 0,
+            display: 'flex',
+            alignItems: 'center',
+          }}
+        >
           <QrGlyph size={88 * unit} />
         </div>
       </button>
@@ -100,22 +114,33 @@ export function TableCard({
         {title}
       </div>
       {trailing !== undefined && (
+        // The label is the card's middle, like the word beside it: the design
+        // writes its top at 34, which put its centre eight above the middle of
+        // the card it hangs on (issue #251).
         <div
           style={{
             position: 'absolute',
             right: u(28),
-            top: u(34),
-            height: u(34),
-            padding: `0 ${u(16)}`,
+            top: 0,
+            bottom: 0,
             display: 'flex',
             alignItems: 'center',
-            borderRadius: u(17),
-            background: 'var(--bg-700)',
-            fontSize: t(12),
-            color: 'var(--muted)',
           }}
         >
-          {trailing}
+          <div
+            style={{
+              height: u(34),
+              padding: `0 ${u(16)}`,
+              display: 'flex',
+              alignItems: 'center',
+              borderRadius: u(17),
+              background: 'var(--bg-700)',
+              fontSize: t(12),
+              color: 'var(--muted)',
+            }}
+          >
+            {trailing}
+          </div>
         </div>
       )}
     </button>
