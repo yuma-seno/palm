@@ -20101,6 +20101,64 @@
     ]
   },
   {
+    "path": "sessions/issue-259/designer.json",
+    "agent": "designer",
+    "messages": 160,
+    "calls": 85,
+    "failed": 1,
+    "refused": 0,
+    "skills": [
+      "vector-design",
+      "japanese"
+    ],
+    "reported": true,
+    "tools": {
+      "load_skill": 2,
+      "bash": 37,
+      "read": 37,
+      "get_issue": 1,
+      "get_issue_comments": 2,
+      "fetch": 4,
+      "write": 1,
+      "publish_draft": 1
+    },
+    "acts": {
+      "other": 25,
+      "edit": 12
+    },
+    "runs": [
+      {
+        "compactions": 0,
+        "ended": "2026-12-13T07:49:37Z",
+        "ended_because": "completed",
+        "iterations": 71,
+        "loop_recoveries": 0,
+        "messages": 160,
+        "seconds": 564,
+        "server_calls": {
+          "attachments": {
+            "publish_draft": 1
+          },
+          "files": {
+            "read": 37,
+            "write": 1
+          },
+          "github": {
+            "get_issue": 1,
+            "get_issue_comments": 2
+          },
+          "shell": {
+            "bash": 37
+          },
+          "web": {
+            "fetch": 4
+          }
+        },
+        "started": "2026-12-13T07:40:13Z"
+      }
+    ]
+  },
+  {
     "path": "sessions/issue-28/atomaton.json",
     "agent": "atomaton",
     "messages": 52,
