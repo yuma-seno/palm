@@ -10,6 +10,31 @@ import { t, u } from './design'
 const NOTE: CSSProperties = { fontSize: '0.85em', letterSpacing: '0.02em', color: 'var(--fg-50)' }
 
 /**
+ * The way out's own row, in design px: a thumb's box, which is also the smallest
+ * the button is ever drawn (`minHeight` below).
+ */
+export const LEAVE_ROW = 44
+
+/**
+ * The room from the frame's foot up to whatever sits `over` the way out, and the
+ * `gap` of air between them: the home indicator's inset, the row itself, and the
+ * box over it.
+ *
+ * Both of its parts are pixels — the inset the glass reports, and a thumb's box —
+ * while the design places everything else by shares of the frame's height and
+ * width. On the design's own 844 those agree, and a screen drawn there is the
+ * picture it was drawn as. On a frame squarer than the design's they do not: the
+ * foot keeps its pixels while the places above it rise, and a button the design
+ * drew just over the way out is drawn on it. A screen that puts anything above
+ * it gives it this room (`footRoom`, `clearOfFoot`) rather than a place of its
+ * own, so the air is the design's at every shape the frame is drawn at.
+ */
+export const footRoom = (over = 0, gap = 4) => `calc(var(--safe-bottom) + ${u(LEAVE_ROW + gap + over)})`
+
+/** A `top` that keeps a box and what is under it clear of the way out. */
+export const clearOfFoot = (over = 0, gap = 4) => `calc(100% - ${footRoom(over, gap)})`
+
+/**
  * The way out of a room, in one place: 04 offers it, 09 offers it, and so does
  * the screen a full room or a lost connection ends on. One tap asks and a second
  * leaves — a seat does not survive the exit, and a guest who leaves mid-hand has

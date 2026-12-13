@@ -44,11 +44,20 @@ export function TableCard({
         onClick={onPress}
         style={{ ...base, borderRadius: u(30), background: 'var(--fg)' }}
       >
+        {/* The word is the card's middle, as the card under it is. The design
+            writes its top at 66, which is a place on the card rather than the
+            word's own: a line box carries the caps above its leading, so a word
+            placed by its box's top sits high in a card this tall. The box is the
+            card's height and the line is centred in it, so the word is the card's
+            middle whatever the frame draws the card at. */}
         <div
           style={{
             position: 'absolute',
             left: u(24),
-            top: u(66),
+            top: 0,
+            bottom: 0,
+            display: 'flex',
+            alignItems: 'center',
             fontSize: t(38),
             fontWeight: 600,
             lineHeight: 1,

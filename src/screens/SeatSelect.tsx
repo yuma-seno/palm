@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { SeatMap } from '../table/SeatMap'
-import { LeaveConfirm } from '../ui/LeaveConfirm'
+import { LeaveConfirm, clearOfFoot, footRoom } from '../ui/LeaveConfirm'
 import { LiveEdge } from '../ui/LiveEdge'
 import { RoomCode } from '../ui/RoomCode'
 import { DESIGN_H, x, y, u, t } from '../ui/design'
@@ -34,6 +34,15 @@ const COLUMN_TOP = 136
 /** The way in: the design's own box, at 706 of the frame's 844. */
 const BUTTON_TOP = 706
 const BUTTON_HEIGHT = 58
+
+/**
+ * The line under the ring, in design px: where the design writes it, and the room
+ * it needs between the ring and the way in — a line of its own type and the air
+ * above the button — so that a frame that lifts the button lifts the line first.
+ */
+const ERROR_TOP = 650
+const ERROR_LINE = 16
+const ERROR_GAP = 8
 
 export function SeatSelect({
   state,
@@ -104,14 +113,16 @@ export function SeatSelect({
 
       {/* The ring between the two margins: `justify-content: centre` is what
           makes them one height, so a frame of another shape moves the picture
-          without moving it off its middle. */}
+          without moving it off its middle. That foot is the way in and the way
+          out's own row under it, which the frame's foot decides rather than the
+          design's 138 — on a squarer frame the place alone is inside the way out. */}
       <div
         style={{
           position: 'absolute',
           left: 0,
           right: 0,
           top: y(COLUMN_TOP),
-          bottom: y(DESIGN_H - BUTTON_TOP),
+          bottom: `max(${y(DESIGN_H - BUTTON_TOP)}, ${footRoom(BUTTON_HEIGHT)})`,
           display: 'flex',
           flexDirection: 'column',
           justifyContent: 'center',
@@ -126,7 +137,10 @@ export function SeatSelect({
             position: 'absolute',
             left: 0,
             right: 0,
-            top: y(650),
+            // Where the design puts it, and never under the way in: that button is
+            // lifted to the room above the way out on a squarer frame, and the
+            // line is lifted with it rather than drawn on (issue #251).
+            top: `min(${y(ERROR_TOP)}, ${clearOfFoot(BUTTON_HEIGHT + ERROR_GAP + ERROR_LINE)})`,
             textAlign: 'center',
             fontSize: t(13),
             color: 'var(--acc)',
@@ -144,7 +158,7 @@ export function SeatSelect({
           position: 'absolute',
           left: u(24),
           right: u(24),
-          top: y(BUTTON_TOP),
+          top: `min(${y(BUTTON_TOP)}, ${clearOfFoot(BUTTON_HEIGHT)})`,
           height: u(BUTTON_HEIGHT),
           borderRadius: u(BUTTON_HEIGHT / 2),
           background: held || full ? 'var(--bg-700)' : 'var(--fg)',
