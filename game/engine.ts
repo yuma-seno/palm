@@ -292,20 +292,21 @@ export function createGame(config: RoomConfig): Game {
  * pot there is: the dealer's board and the phones are both built from this, so
  * neither screen can be counting something the other is not (issue #290).
  *
- * A hand that has settled has nothing left to call — every chip committed is in
- * the pots — so the figure is the whole middle. It stays there until the result is
- * read, because until the showdown turns the hands up nobody has been shown the
- * hand, and the chips leave the middle as the figure goes to zero at that moment.
- * A hand a fold settled has nothing to open, so it reads zero at once.
+ * A hand that has settled has nothing left to call, and its chips are the pots
+ * `settle` built — read from those rather than from the seats, because a seat that
+ * left mid-hand is gone from the table with its chips already in them. The figure
+ * stays there until the result is read, because until the showdown turns the hands
+ * up nobody has been shown the hand, and the chips leave the middle as the figure
+ * goes to zero at that moment. A hand a fold settled has nothing to open, so it
+ * reads zero at once.
  */
 function settledPot(game: Game): number {
   if (game.phase === 'waiting') return 0
-  const settled = game.phase === 'showdown'
-  if (settled && (game.showdown === null || game.showdown.revealed)) return 0
-  return game.players.reduce(
-    (sum, player) => sum + player.totalBet - (settled ? 0 : player.bet),
-    game.antePaid,
-  )
+  if (game.phase === 'showdown') {
+    const read = game.showdown === null || game.showdown.revealed
+    return read ? 0 : game.pots.reduce((sum, pot) => sum + pot.amount, 0)
+  }
+  return game.players.reduce((sum, player) => sum + player.totalBet - player.bet, game.antePaid)
 }
 
 export function playerAt(game: Game, seat: number): Player | null {

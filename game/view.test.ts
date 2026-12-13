@@ -739,8 +739,28 @@ describe('the state the dealer is sent', () => {
     expect(dealerViewFor(revealShowdown(game)).settledPot).toBe(0)
   })
 
-  it('is the public table, with the board it has opened and nobody’s hand', () => {
-    const view = dealerViewFor(startHand(hosted([0, 1]), lowRandom))
+  it('holds the chips of a seat that left the table mid-hand', () => {
+    // A leaver's chips stay in the pots and the seat itself is dropped once they
+    // are paid, so a settled pot is read off the pots rather than off the seats:
+    // the board keeps what the table watched go in (issue #290).
+    let game = startHand(table([0, 1, 2]), lowRandom)
+    game = leaveSeat(game, 1)
+    game = play(game, 0, { action: 'call' })
+    game = play(game, 2, { action: 'check' })
+    for (let street = 0; street < 3; street += 1) {
+      game = play(game, 2, { action: 'check' })
+      game = play(game, 0, { action: 'check' })
+    }
+    expect(game.phase).toBe('showdown')
+    expect(game.showdown?.revealed).toBe(false)
+    expect(playerAt(game, 1)).toBeNull()
+    // The 10 the small blind left behind, the big blind's 20 and the 20 of the
+    // call: 50 in the pots and 40 on the seats that are still there.
+    expect(game.pots.reduce((sum, pot) => sum + pot.amount, 0)).toBe(50)
+    expect(dealerViewFor(game).settledPot).toBe(50)
+  })
+
+  it('is the public table, with the board it has opened and nobody’s hand', () => {    const view = dealerViewFor(startHand(hosted([0, 1]), lowRandom))
     expect(Object.keys(view).sort()).toEqual([
       'awaitingReveal',
       'bigBlind',
