@@ -16681,7 +16681,7 @@
   {
     "path": "sessions/issue-231/reviewer.json",
     "agent": "reviewer",
-    "messages": 91,
+    "messages": 95,
     "calls": 52,
     "failed": 0,
     "refused": 0,
@@ -16733,6 +16733,28 @@
           }
         },
         "started": "2026-12-12T20:32:39Z"
+      },
+      {
+        "compactions": 0,
+        "ended": "2026-12-13T01:49:26Z",
+        "ended_because": "completed",
+        "iterations": 1,
+        "loop_recoveries": 0,
+        "messages": 93,
+        "seconds": 13,
+        "server_calls": {},
+        "started": "2026-12-13T01:49:13Z"
+      },
+      {
+        "compactions": 0,
+        "ended": "2026-12-13T01:49:36Z",
+        "ended_because": "completed",
+        "iterations": 1,
+        "loop_recoveries": 0,
+        "messages": 95,
+        "seconds": 9,
+        "server_calls": {},
+        "started": "2026-12-13T01:49:27Z"
       }
     ]
   },
