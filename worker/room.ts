@@ -9,6 +9,7 @@ import {
   dealsItself,
   joinSeat,
   leaveSeat,
+  MAX_SEATS,
   muckHand,
   nextHandSeat,
   openHand,
@@ -51,6 +52,25 @@ const EMPTY_TTL_MS = 15 * 60 * 1000
 
 /** How long the table waits after the last change before dealing the next hand. */
 const DEAL_DELAY_MS = 5_000
+
+/**
+ * How many connections one room holds at once: a socket for each seat, one for
+ * the dealer's board, and one more for a phone that dropped and reconnected
+ * before the room saw the old socket go. A connection past this is refused at the
+ * handshake, so nobody holds a table open with sockets no player is behind.
+ */
+export const MAX_SOCKETS = MAX_SEATS + 2
+
+/**
+ * How many messages one connection may send inside the window below, and how long
+ * that window is. A person's presses come a handful a second — and each of them
+ * costs every other seat a snapshot — while only a script sends faster. What is
+ * past the allowance is dropped rather than answered: the room's job under a
+ * flood is to spend nothing on it, and one error per message would be the flood
+ * with another send attached to each.
+ */
+export const MESSAGE_LIMIT = 20
+const MESSAGE_WINDOW_MS = 1_000
 
 /**
  * How long the board waits after the betting closes before the street is opened.
@@ -159,6 +179,12 @@ export class Room extends DurableObject<Env> {
    * room under the same four characters.
    */
   private closed = false
+  /**
+   * The messages each connection has sent recently, for the window above. In
+   * memory and nowhere else: a rate is not a fact about the table, so hibernation
+   * losing it costs only a measurement started again.
+   */
+  private readonly recent = new WeakMap<WebSocket, number[]>()
 
   constructor(ctx: DurableObjectState, env: Env) {
     super(ctx, env)
@@ -217,11 +243,20 @@ export class Room extends DurableObject<Env> {
 
     if (this.closed) return this.closedSocket()
 
-    const game = await this.openRoom()
+    // A room is made by `/init` and by nothing else. A code nobody made is
+    // answered here, before any socket or storage: a guest token is the one
+    // anyone can mint, so without this a script fills the namespace with tables
+    // nobody is sitting at and pays for each of them.
+    const room = this.room
+    if (room === null) return new Response('room_not_found', { status: 404 })
+    if (this.ctx.getWebSockets().length >= MAX_SOCKETS) {
+      return new Response('too_many_connections', { status: 429 })
+    }
+
     // Somebody is here again: the clock that closes a table nobody is connected
     // to stops, and the next check is the deal or the idle TTL again.
-    if (this.room !== null && this.room.emptyAt !== null) {
-      this.room.emptyAt = null
+    if (room.emptyAt !== null) {
+      room.emptyAt = null
       await this.persist()
     }
 
@@ -245,9 +280,8 @@ export class Room extends DurableObject<Env> {
     this.followSeats()
     const held = this.attachmentOf(pair[1])
     if (this.isBoard(held)) {
-      const stored = this.room
-      const clock = stored === null ? null : this.showdownClock(stored)
-      this.sendDealer(pair[1], dealerViewFor(game, clock))
+      const clock = this.showdownClock(room)
+      this.sendDealer(pair[1], dealerViewFor(room.game, clock))
     } else {
       this.sendPlayer(pair[1], held.seat)
     }
@@ -297,6 +331,9 @@ export class Room extends DurableObject<Env> {
   }
 
   async webSocketMessage(socket: WebSocket, message: string | ArrayBuffer): Promise<void> {
+    // Nothing is read, parsed or answered for a connection past its allowance:
+    // the flood is the thing to spend nothing on.
+    if (this.tooFast(socket)) return
     const text = typeof message === 'string' ? message : new TextDecoder().decode(message)
     const payload = parseMessage(text)
     const room = this.room
@@ -372,28 +409,6 @@ export class Room extends DurableObject<Env> {
     room.emptyAt = Date.now()
     await this.ctx.storage.put('room', room)
     await this.schedule()
-  }
-
-  /**
-   * The game, created on the room's first connection. A room that was never
-   * created through the API is still playable, with the default blinds and every
-   * seat — a socket is not the place to refuse one. Nobody created it, so nobody
-   * deals it: it is the dealerless table, and it runs itself.
-   */
-  private async openRoom(): Promise<Game> {
-    if (this.room !== null) return this.room.game
-    const game = this.newGame({ mode: 'dealerless' })
-    this.room = {
-      game,
-      lastActivity: Date.now(),
-      emptyAt: null,
-      actions: [],
-      showdownAt: null,
-      showdownResultSince: null,
-      showdownResultAt: null,
-    }
-    await this.persist()
-    return game
   }
 
   private newGame(settings: Partial<RoomSettings>): Game {
@@ -1046,6 +1061,22 @@ export class Room extends DurableObject<Env> {
 
   private fail(socket: WebSocket, code: WireCode): void {
     socket.send(JSON.stringify({ type: 'error', code }))
+  }
+
+  /**
+   * Whether this connection has spent its allowance for the window. The sliding
+   * window counts the messages that were read, so a flood does not keep extending
+   * the silence it is answered with. The count belongs to the connection and not
+   * to the player: the dealer's account holds a board and a seat at once, and
+   * those are two of them.
+   */
+  private tooFast(socket: WebSocket): boolean {
+    const now = Date.now()
+    const recent = (this.recent.get(socket) ?? []).filter((at) => now - at < MESSAGE_WINDOW_MS)
+    this.recent.set(socket, recent)
+    if (recent.length >= MESSAGE_LIMIT) return true
+    recent.push(now)
+    return false
   }
 
   private attachmentOf(socket: WebSocket): Attachment {
