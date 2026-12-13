@@ -11,10 +11,10 @@ import type { DealerState } from './game'
  * from a seat on another connection: the role is the connection's, the authority
  * is the account's.
  *
- * There is no seat to walk here and nothing to ask for once connected: the room
- * sends the table the moment the socket opens and again after every change. A
- * reconnect returns the same snapshot, so the screen needs no recovery of its
- * own.
+ * There is no seat to walk here: the room sends the table the moment the socket
+ * opens and again after every change, so a reconnect returns the same snapshot and
+ * the screen needs no recovery of its own. The one thing it asks for is the room's
+ * first hand (issue #252) — the deal the board holds, and no other.
  */
 export function useDealer(code: string, token: string | null) {
   const [state, setState] = useState<DealerState | null>(null)
@@ -56,8 +56,10 @@ export function useDealer(code: string, token: string | null) {
     }
   }, [code, token])
 
+  /** Deal the room's first hand: the one move the board makes (issue #252). */
+  const deal = useCallback(() => socket.current?.dealer('deal'), [])
   /** The dealer's way out: closing the table, since it holds no seat to leave. */
   const close = useCallback(() => socket.current?.dealer('close'), [])
 
-  return { state, connection, error, closed, close }
+  return { state, connection, error, closed, deal, close }
 }

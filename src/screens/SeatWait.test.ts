@@ -122,22 +122,19 @@ describe('waiting for the deal', () => {
 
     // Two seats with someone in them is what makes it dealable — the engine's
     // own count (`canDeal`), and not every one of the ten this room has.
-    const offered = html({ ...waiting, dealer: { canDeal: true, canReveal: false } })
+    const offered = html({ ...waiting, dealer: { canDeal: true } })
     expect(offered).toContain('配る')
     expect(offered).not.toContain('全員そろうと')
   })
 
   it('still waits for the person who holds the dealer', () => {
-    expect(html({ ...waiting, hasDealer: true })).toContain('ディーラーがはじめるのを待っています')
+    // Issue #252: a room with a dealer deals its first hand from the board, so no
+    // seat of that room — the account's own included — is offered the press.
+    const markup = html({ ...waiting, hasDealer: true })
+    expect(markup).toContain('ディーラーがはじめるのを待っています')
+    expect(markup).not.toContain('配る')
   })
 
-  it('offers the deal to the seat that holds the room’s account', () => {
-    // The offer is the button: the line that used to say the same thing under the
-    // ring went with the rest of the screen's restatements (designs/249 v4).
-    const markup = html({ ...waiting, hasDealer: true, dealer: { canDeal: true, canReveal: false } })
-    expect(markup).toContain('配る')
-    expect(markup).not.toContain('あなたが配ります')
-  })
 
   it('shows the room’s code and QR to the next person who joins', () => {
     // designs/144 and the dealer's board while the seats fill: a room with no

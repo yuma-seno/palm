@@ -92,6 +92,22 @@ const CORNER_BAND = 6
  * rather than the cap a reader's screen draws it at (`LeaveConfirm`).
  */
 const CORNER: CSSProperties = { left: 'auto', right: u(4), bottom: 0, fontSize: u(13) }
+
+/**
+ * The first hand's press, under the QR on the wait and the width of it: the board's
+ * own size, in the column a person scanning the screen with a phone already reads,
+ * so the two things they do there — sit down with the code, or deal the hand — are
+ * one column rather than two corners.
+ */
+const DEAL: CSSProperties = {
+  left: bx(574),
+  right: 'auto',
+  top: by(282),
+  width: u(150),
+  height: u(52),
+  borderRadius: u(26),
+  fontSize: u(17),
+}
 const TOP_CORNER: CSSProperties = { left: 'auto', right: u(4), top: 0, bottom: 'auto', fontSize: u(13) }
 
 export function Dealer({
@@ -99,6 +115,7 @@ export function Dealer({
   state,
   connection,
   error,
+  onDeal,
   onLeave,
 }: {
   /** The room's code, so the wait has something to show before the first snapshot. */
@@ -106,6 +123,8 @@ export function Dealer({
   state: DealerState | null
   connection: Connection
   error: string | null
+  /** Deal the room's first hand: the one press the board holds (issue #252). */
+  onDeal: () => void
   onLeave: () => void
 }) {
   const frame = useFrame()
@@ -123,6 +142,11 @@ export function Dealer({
   const pot = useCountUp(state === null ? 0 : state.settledPot)
   const url = `${window.location.origin}${path.room(roomId)}`
   const trouble = connection === 'lost' ? '接続しています' : error
+  // The room's first hand waits for this press (issue #252): the room deals none
+  // of its own before a person has asked for it, and the board is the person here.
+  // Every later hand is the room's or the seat that won the showdown, so the board
+  // offers nothing once the play has begun.
+  const firstHand = state !== null && state.hand === 0 && state.canDeal
 
   return (
     <div
@@ -191,10 +215,16 @@ export function Dealer({
           >
             <Qr text={url} size={WAIT_CODE * unit} />
           </div>
-          {/* The board presses nothing (issue #252): the room deals its first
-              hand the way it deals every other one, five seconds after the last
-              change, and a seat that wants to start it early presses on its own
-              phone. The board is the code, the QR and how many are sitting. */}
+          {/* The first hand is the board's press (issue #252): the room deals
+              none of its own before somebody asks, and with a dealer there is no
+              seat to ask from. It appears once a hand could be dealt at all — two
+              players with chips in front of them — and is gone for good after the
+              first one. */}
+          {firstHand && (
+            <Pill primary onPress={onDeal} style={DEAL}>
+              <span style={{ fontWeight: 600 }}>配る</span>
+            </Pill>
+          )}
           <LeaveConfirm closing onLeave={onLeave} style={TOP_CORNER} />
         </>
       ) : (
@@ -281,9 +311,10 @@ export function Dealer({
             {formatAmount(pot)}
           </div>
 
-          {/* Nothing to press here either: the street the betting closed is
-              opened by the room two seconds later, and the deal a showdown leaves
-              standing belongs to the seat that won it (issue #252). */}
+          {/* Nothing to press once the play is under way: the street the betting
+              closed is opened by the room two seconds later, and the deal a
+              showdown leaves standing belongs to the seat that won it (issue
+              #252). */}
           <LeaveConfirm closing onLeave={onLeave} style={CORNER} />
         </>
       )}

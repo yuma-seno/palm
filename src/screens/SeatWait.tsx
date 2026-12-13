@@ -139,7 +139,10 @@ export function SeatWait({
       // The seat is back and the ring includes it, but nothing is dealt until the
       // big blind reaches it.
       'BBが回ると配られます'
-    ) : state.hasDealer && state.dealer === null ? (
+    ) : state.hasDealer ? (
+      // A room with a dealer deals its first hand from the board, so no seat of it
+      // is ever offered the deal (issue #252): the line is the whole of what this
+      // screen can say about who starts the play.
       'ディーラーがはじめるのを待っています'
     ) : count < MIN_PLAYERS ? (
       `あと ${MIN_PLAYERS - count} 人で始められます`

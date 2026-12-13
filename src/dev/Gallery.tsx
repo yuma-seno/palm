@@ -40,10 +40,10 @@ import type { PlayerStats } from '../../game/stats'
  * the showdown's, and the statistics screen after the read failed. They are
  * injected (`armed`, `failed`), not tapped, for the same reason.
  *
- * 04d, 05r and 09e are the dealer's own phone: the same screens with the room's
- * account in the seat, which is the one case the deal and the reveal are shown
- * in a room that has a dealer. 04e is the other case: a room with no dealer, and
- * the first hand — the one the room never deals itself — on a seat's screen.
+ * 09e is the dealer's own phone at the result: the room's account in a seat, and
+ * the next hand is still the winning seat's, so the screen offers nothing to
+ * press. 04e is the other case: a room with no dealer, and the first hand — the
+ * one the room never deals itself — on every seat's screen.
  *
  * 02 and 02b are making a room (designs/142 §4): the two ways a table is run,
  * once with the phone-only room chosen and once with the dealer's screen. 05b and
@@ -237,7 +237,7 @@ export const shown: TableState = {
   won: 615,
   // The seat that won it: the next hand waits on this phone's button, and the
   // room's own timer stays out of the way (no bar under the result).
-  dealer: { canDeal: true, canReveal: false },
+  dealer: { canDeal: true },
 }
 
 /** 128 hands as a player's statistics read once they add up. */
@@ -403,24 +403,9 @@ const screens: Record<string, ReactNode> = {
       onClose={noop}
     />
   ),
-  // 04d is 04 on the dealer's own phone: the seat holds the room's account, so
-  // the deal is offered here rather than waited for.
-  '04d': (
-    <SeatWait
-      state={{
-        ...idle,
-        phase: 'waiting',
-        post: null,
-        toAct: null,
-        dealer: { canDeal: true, canReveal: false },
-      }}
-      {...dealerMoves}
-      onClose={noop}
-    />
-  ),
   // 04e is 04 in a room with no dealer, once two seats hold someone: the first
-  // hand is that table's own to start, so the pill 04d carries is here too — on
-  // a phone that has no dealer behind it.
+  // hand is that table's seats' to start — every one of them is offered it (issue
+  // #252) — and there is no board in the room to press it on.
   '04e': (
     <SeatWait
       state={{
@@ -428,7 +413,7 @@ const screens: Record<string, ReactNode> = {
         phase: 'waiting',
         post: null,
         toAct: null,
-        dealer: { canDeal: true, canReveal: false },
+        dealer: { canDeal: true },
       }}
       {...dealerMoves}
       onClose={noop}
@@ -460,15 +445,6 @@ const screens: Record<string, ReactNode> = {
   // 05a is the seat that has stepped away: the far side says so and the one
   // control it offers is the way back. The room keeps the seat and the chips.
   '05a': <Table state={{ ...playing, away: true }} onAction={noop} {...dealerMoves} />,
-  // 05r is 05 while a street waits to be opened, on the dealer's own phone: the
-  // one button the playing screens ever show.
-  '05r': (
-    <Table
-      state={{ ...playing, dealer: { canDeal: false, canReveal: true } }}
-      onAction={noop}
-      {...dealerMoves}
-    />
-  ),
   // 05f is the hand already folded: the cards are gone and the word is what the
   // other seats see for the rest of the hand.
   '05f': (
@@ -584,7 +560,7 @@ const screens: Record<string, ReactNode> = {
   '09e': (
     <Showdown
       {...dealerMoves}
-      state={{ ...shown, hasDealer: true, dealer: { canDeal: false, canReveal: false } }}
+      state={{ ...shown, hasDealer: true, dealer: null }}
     />
   ),
   '11': <AfterGame busy={false} error={null} onContinue={noop} onLater={noop} />,
@@ -597,6 +573,7 @@ const screens: Record<string, ReactNode> = {
   // screen is for, and the hand, where the pot and the cards are.
   dealer: (
     <Dealer
+      onDeal={noop}
       code="7QF2"
       state={board}
       connection="open"
@@ -613,6 +590,7 @@ const screens: Record<string, ReactNode> = {
       every={2000}
       steps={[
         <Dealer
+          onDeal={noop}
           code="7QF2"
           state={{ ...board, phase: 'preflop', community: [], settledPot: 300, awaitingReveal: true }}
           connection="open"
@@ -620,6 +598,7 @@ const screens: Record<string, ReactNode> = {
           onLeave={noop}
         />,
         <Dealer
+          onDeal={noop}
           code="7QF2"
           state={{ ...board, phase: 'flop', community: [...flop], settledPot: 1200 }}
           connection="open"
@@ -627,6 +606,7 @@ const screens: Record<string, ReactNode> = {
           onLeave={noop}
         />,
         <Dealer
+          onDeal={noop}
           code="7QF2"
           state={{ ...board, phase: 'turn', community: [...flop, { rank: 14, suit: 'c' }], settledPot: 2400 }}
           connection="open"
@@ -634,6 +614,7 @@ const screens: Record<string, ReactNode> = {
           onLeave={noop}
         />,
         <Dealer
+          onDeal={noop}
           code="7QF2"
           state={{ ...board, phase: 'river', community: [...flop, { rank: 14, suit: 'c' }, { rank: 7, suit: 'd' }], settledPot: 3600 }}
           connection="open"
@@ -661,8 +642,35 @@ const screens: Record<string, ReactNode> = {
   ),
   'dealer-wait': (
     <Dealer
+      onDeal={noop}
       code="7QF2"
       state={{ ...board, phase: 'waiting', hand: 0, community: [], canDeal: false, players: [] }}
+      connection="open"
+      error={null}
+      onLeave={noop}
+    />
+  ),
+  // The board's wait with a hand to deal (issue #252): two seats in, and the first
+  // hand waiting for the board's press. It is the one thing the board ever asks
+  // for, and it is gone once the play has begun.
+  'dealer-ready': (
+    <Dealer
+      onDeal={noop}
+      code="7QF2"
+      state={{
+        ...board,
+        phase: 'waiting',
+        hand: 0,
+        community: [],
+        pots: [],
+        settledPot: 0,
+        awaitingReveal: false,
+        canDeal: true,
+        players: [
+          { seat: 0, stack: 900, bet: 0, totalBet: 0, inHand: false, folded: false, allIn: false, result: null, handName: null },
+          { seat: 3, stack: 1875, bet: 0, totalBet: 0, inHand: false, folded: false, allIn: false, result: null, handName: null },
+        ],
+      }}
       connection="open"
       error={null}
       onLeave={noop}
@@ -673,6 +681,7 @@ const screens: Record<string, ReactNode> = {
   // what a phone in a room with no board is told on the same screen.
   'dealer-wait-one': (
     <Dealer
+      onDeal={noop}
       code="7QF2"
       state={oneLeft}
       connection="open"
@@ -687,6 +696,7 @@ const screens: Record<string, ReactNode> = {
   // card that was not turned up.
   'dealer-showdown': (
     <Dealer
+      onDeal={noop}
       code="7QF2"
       state={{
         ...board,

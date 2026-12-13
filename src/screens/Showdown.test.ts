@@ -117,9 +117,10 @@ function result(markup: string): { number: string | null; style: string } {
  * same figure, so the screen never shows 0 in the colour of a win.
  */
 describe('the result of the hand', () => {
-  it('is the pot that was paid, with no sign on it', () => {
-    // The seat is 375 of stack up on the hand and took 615 out of the middle:
-    // the pot is what is shown, and it is not a gain to be signed.
+  it('is what the hand paid, with no sign on it', () => {
+    // The seat is 375 of stack up on the hand and the room says the hand paid it
+    // 615 — the figure the room works out, own live bet left out (issue #252).
+    // Nothing is signed, because what a hand paid is never negative.
     const winning = render({ ...ended, delta: 375, won: 615 })
     expect(result(winning).number).toBe('615')
     expect(result(winning).style).toContain('color:var(--acc)')
@@ -301,7 +302,7 @@ describe('the wait to the next hand the room deals', () => {
     const markup = render({
       ...counting,
       hasDealer: true,
-      dealer: { canDeal: false, canReveal: false },
+      dealer: null,
     })
     expect(markup).not.toContain('次のハンドを配る')
     expect(markup).toContain('まもなく次のハンド')
@@ -320,7 +321,7 @@ describe('the hand a showdown leaves standing', () => {
   it('offers the next hand to the seat that won it', () => {
     // The room hands the winning seat the deal the same way it hands it to the
     // dealer, so this is the field the screens already read.
-    const markup = render({ ...ended, hasDealer: false, dealer: { canDeal: true, canReveal: false } })
+    const markup = render({ ...ended, hasDealer: false, dealer: { canDeal: true } })
     expect(markup).toContain('あなたが次のハンドを配ります')
     expect(markup).toContain('次のハンドを配る')
   })
@@ -337,7 +338,7 @@ describe('the hand a showdown leaves standing', () => {
     const markup = render({
       ...ended,
       hasDealer: true,
-      dealer: { canDeal: false, canReveal: false },
+      dealer: null,
     })
     expect(markup).toContain('勝った人が次のハンドを配ります')
     expect(markup).not.toContain('次のハンドを配る')

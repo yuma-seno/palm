@@ -31,10 +31,11 @@ export interface WireState {
   /** The seat this player asked to move to, waiting for the next deal; null when nothing is. */
   moveTo: number | null
   /**
-   * The moves this connection may make by hand: the dealer's, a seat's first
-   * deal, and the deal of the hand a showdown left standing (the winning seat's).
+   * Whether this seat may deal by hand: the first hand of a room with no dealer,
+   * and the hand a showdown left standing (the winning seat's). Nothing else is a
+   * seat's — the room opens every street itself.
    */
-  dealer: { canDeal: boolean; canReveal: boolean } | null
+  dealer: { canDeal: boolean } | null
   /** Whether the room is run by a dealer: false for the table that deals itself. */
   hasDealer: boolean
   /** The room's own wait to the hand it deals itself, or null when a person starts it. */
