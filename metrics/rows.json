@@ -22454,6 +22454,47 @@
     ]
   },
   {
+    "path": "sessions/issue-283/archive/engineer-1.json",
+    "agent": "engineer",
+    "messages": 49,
+    "calls": 30,
+    "failed": 0,
+    "refused": 0,
+    "skills": [],
+    "reported": false,
+    "tools": {
+      "bash": 18,
+      "read": 12
+    },
+    "acts": {
+      "other": 3,
+      "search": 9,
+      "open": 4,
+      "edit": 1,
+      "verify": 1
+    },
+    "runs": [
+      {
+        "compactions": 0,
+        "ended": "2026-12-13T12:29:35Z",
+        "ended_because": "stopped",
+        "iterations": 14,
+        "loop_recoveries": 0,
+        "messages": 49,
+        "seconds": 61,
+        "server_calls": {
+          "files": {
+            "read": 12
+          },
+          "shell": {
+            "bash": 18
+          }
+        },
+        "started": "2026-12-13T12:28:34Z"
+      }
+    ]
+  },
+  {
     "path": "sessions/issue-283/atomaton.json",
     "agent": "atomaton",
     "messages": 14,
@@ -22495,41 +22536,43 @@
   {
     "path": "sessions/issue-283/engineer.json",
     "agent": "engineer",
-    "messages": 49,
+    "messages": 47,
     "calls": 30,
     "failed": 0,
     "refused": 0,
     "skills": [],
     "reported": false,
     "tools": {
-      "bash": 18,
-      "read": 12
+      "bash": 15,
+      "read": 12,
+      "get_issue": 1,
+      "get_issue_comments": 2
     },
     "acts": {
-      "other": 3,
-      "search": 9,
-      "open": 4,
-      "edit": 1,
-      "verify": 1
+      "other": 15
     },
     "runs": [
       {
         "compactions": 0,
-        "ended": "2026-12-13T12:29:35Z",
+        "ended": "2026-12-13T12:32:50Z",
         "ended_because": "stopped",
-        "iterations": 14,
+        "iterations": 11,
         "loop_recoveries": 0,
-        "messages": 49,
+        "messages": 47,
         "seconds": 61,
         "server_calls": {
           "files": {
             "read": 12
           },
+          "github": {
+            "get_issue": 1,
+            "get_issue_comments": 2
+          },
           "shell": {
-            "bash": 18
+            "bash": 15
           }
         },
-        "started": "2026-12-13T12:28:34Z"
+        "started": "2026-12-13T12:31:49Z"
       }
     ]
   },
