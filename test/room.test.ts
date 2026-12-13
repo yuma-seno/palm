@@ -270,7 +270,7 @@ test(
 )
 
 test(
-  'the bar on the result screen ends when the room deals the next hand',
+  'the room deals the next hand at the end of the wait it sent',
   async () => {
     const alice = await register('Alice')
     const bob = await register('Bob')
@@ -293,8 +293,9 @@ test(
     if (wait === null) throw new Error('the room sent no wait to the next hand')
     expect(wait.at).toBeGreaterThan(wait.since)
 
-    // The end of the bar is the alarm the room deals on: the screen and the table
-    // read one clock, so the hand cannot arrive with the bar still half full.
+    // The end of the wait it sent is the alarm the room deals on: the phone is
+    // told the moment the room has already armed, so the hand arrives when the
+    // wait says it will.
     expect(await armedAt('countdown')).toBe(wait.at)
     const mark = table[0].log.length
     const next = await until(table[0], (m) => m.state?.phase === 'preflop', mark)

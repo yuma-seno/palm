@@ -114,7 +114,8 @@ interface Stored {
   showdownAt: number | null
   /**
    * When the last seat opened or mucked, or null while one still has to. The
-   * screens draw the result's bar between this and the moment it is read.
+   * room's own wait to the result is measured from here: `showdownResultAt` is
+   * this plus the reading time, and the room reads the result at that moment.
    */
   showdownResultSince: number | null
   /**
@@ -704,9 +705,9 @@ export class Room extends DurableObject<Env> {
 
   /**
    * The wait the room runs to the hand it deals itself: the change it is measured
-   * from, and the moment its own timer deals. The alarm and the bar on the
-   * showdown screen are both read from this one figure, so the bar ends when the
-   * hand is dealt rather than on a length of its own.
+   * from, and the moment its own timer deals. The alarm is read from this one
+   * figure, so the hand is dealt at the end of the wait and not on a length of
+   * its own.
    */
   private nextDeal(room: Stored): NextDeal | null {
     if (!dealsItself(room.game)) return null
@@ -886,7 +887,7 @@ export class Room extends DurableObject<Env> {
     let wakeAt = room.lastActivity + ROOM_TTL_MS
     const deal = this.nextDeal(room)
     if (room.game.awaitingReveal) wakeAt = Math.min(wakeAt, room.lastActivity + REVEAL_DELAY_MS)
-    // The same figure the phones are sent: the bar and this alarm end together.
+    // The same figure the phones are sent: the wait and this alarm end together.
     else if (deal !== null) wakeAt = Math.min(wakeAt, deal.at)
     const sequenceAt = this.sequenceWakeAt(room)
     if (sequenceAt !== null) wakeAt = Math.min(wakeAt, sequenceAt)
@@ -992,7 +993,7 @@ export class Room extends DurableObject<Env> {
   /**
    * One player's snapshot: the game filtered to their seat, and the room's own
    * clock on it. Both are read here rather than by each caller, so a state cannot
-   * go out with a bar the alarm does not agree with.
+   * go out with a clock the alarm does not agree with.
    */
   private sendPlayer(socket: WebSocket, seat: number | null): void {
     const room = this.room

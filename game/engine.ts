@@ -413,8 +413,8 @@ export function dealsItself(game: Game): boolean {
 
 /**
  * The two ends of the wait a room runs to a hand it deals itself: the change it
- * is measured from, and the moment it deals. Wall clock, because two machines
- * read it — the room's alarm and the phone's bar.
+ * is measured from, and the moment it deals. Wall clock, because the room's own
+ * alarm and every snapshot it sends are read from this one figure.
  */
 export interface NextDeal {
   since: number
@@ -1123,10 +1123,8 @@ export interface ClientState {
   /**
    * The room's own wait to the next hand: `since` is the change it is measured
    * from and `at` the moment the room deals, both wall clock. Null when the next
-   * hand is a person's to start — the seat that won the showdown — because a bar
-   * counting down to a hand nobody has promised is a promise the room does not
-   * keep. The showdown screen draws it, and its end is the very alarm the room
-   * deals on.
+   * hand is a person's to start — the seat that won the showdown — because there
+   * is no alarm to deal one there. Its end is the very alarm the room deals on.
    */
   nextDeal: NextDeal | null
   /**
@@ -1159,8 +1157,8 @@ export interface ClientState {
  *
  * `nextDeal` is the room's own clock rather than the game's: the caller knows
  * when the last change was and how long the room waits, so it hands the two
- * numbers in and this function does not have to know them. The bar on the result
- * screen is drawn from them and reaches its end when the room deals.
+ * numbers in and this function does not have to know them. They are the figure
+ * the room's own alarm deals on, sent along so a phone is told the same clock.
  */
 export function viewFor(
   game: Game,

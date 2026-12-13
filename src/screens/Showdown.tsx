@@ -11,12 +11,11 @@ import { PILL_HEIGHT, Pill } from '../ui/Pill'
 import { DESIGN_H, fitText, x, y, u, t } from '../ui/design'
 import { useFrame } from '../ui/Stage'
 import { frameUnit, type Frame } from '../ui/frame'
-import { countdownFraction } from '../countdown'
 import { dealerMove, type DealerAction } from '../dealerMove'
 import type { ShowdownAction } from '../room'
 import { useCountUp } from '../ui/countUp'
 import { usePrefersReducedMotion } from '../ui/usePrefersReducedMotion'
-import { formatAmount, type NextDeal, type ShowdownView, type TableState } from '../game'
+import { formatAmount, type ShowdownView, type TableState } from '../game'
 
 /**
  * The board band (designs/259 v4): five slots eight apart from the 24 margin, and
@@ -47,8 +46,7 @@ const GAP = 44
 
 /** Where the design puts the button that opens the next hand, and the air it keeps. */
 const PILL_TOP = 678
-/** The line the sequence is drawn on, and where the マック press sits under the button. */
-const SEQUENCE_TOP = 707
+/** Where the マック press sits under the button. */
 const MUCK_TOP = 768
 /** The aggressor's badge: the chip and the thumb's box it is read in. */
 const BADGE_TOP = 87
@@ -99,67 +97,6 @@ export function nearSide(
   const pressTop = line ?? (frame.height * PILL_TOP) / DESIGN_H
   const width = Math.max(0, Math.min(pairWidth * unit, (pressTop - top - gap) / CARD_SHAPE))
   return { top, width }
-}
-
-/**
- * A bar that reaches its end at a moment the room sent, drawn between the two
- * ends of that wait. The 1s before the open button and the 3s the opened hands
- * stand are both this: a length of the screen's own drifts from the room the
- * moment either side of it changes, and the bar is a promise the room keeps.
- */
-function SequenceBar({ since, at }: { since: number; at: number }) {
-  const now = Date.now()
-  return (
-    <div
-      style={{
-        position: 'absolute',
-        left: u(24),
-        right: u(24),
-        top: y(SEQUENCE_TOP),
-        height: u(2),
-        borderRadius: u(1),
-        background: 'var(--bg-700)',
-        overflow: 'hidden',
-      }}
-    >
-      <motion.div
-        initial={{ width: `${countdownFraction(since, at, now) * 100}%` }}
-        animate={{ width: '100%' }}
-        transition={{ duration: Math.max(at - now, 0) / 1000, ease: 'linear' }}
-        style={{ height: u(2), background: 'var(--fg-64)' }}
-      />
-    </div>
-  )
-}
-
-/**
- * The room's own wait to the next hand, drawn between the two ends it sent: the
- * bar reaches its end when the room's alarm deals, so the next hand cannot
- * arrive with the bar still half full.
- */
-function NextHandBar({ since, at }: NextDeal) {
-  const now = Date.now()
-  return (
-    <div
-      style={{
-        position: 'absolute',
-        left: u(24),
-        right: u(24),
-        top: y(700),
-        height: u(2),
-        borderRadius: u(1),
-        background: 'var(--bg-700)',
-        overflow: 'hidden',
-      }}
-    >
-      <motion.div
-        initial={{ width: `${countdownFraction(since, at, now) * 100}%` }}
-        animate={{ width: '100%' }}
-        transition={{ duration: Math.max(at - now, 0) / 1000, ease: 'linear' }}
-        style={{ height: u(2), background: 'var(--fg-64)' }}
-      />
-    </div>
-  )
 }
 
 /**
@@ -649,39 +586,15 @@ export function Showdown({
         </motion.div>
       )}
 
-      {/* The 1s before the button, and the 3s the opened hands stand. */}
-      {running && open !== null && (
-        <>
-          {now < open.openAt && <SequenceBar since={open.since} at={open.openAt} />}
-          {open.resultAt !== null && open.resultSince !== null && (
-            <SequenceBar
-              key={`${open.resultAt}`}
-              since={open.resultSince}
-              at={open.resultAt}
-            />
-          )}
-        </>
-      )}
+      {/* The 1s before the button and the 3s the opened hands stand are the
+          room's waits and are not drawn: a bar of the screen's own drifts from
+          the room, and from one phone to the next. The button appearing and the
+          result arriving are what those waits say. */}
 
       {!running && move !== null && (
         <Pill primary onPress={() => onDealerMove(move.move)} style={{ top: pressTop }}>
           {move.label}
         </Pill>
-      )}
-      {/* The bar belongs to the countdown the room runs itself, and it is drawn
-          in the band the deal button takes — so a seat that may deal now is
-          offered the button and no bar. The button starts the hand before the
-          room's own timer would; two answers to the same question on one screen
-          is the one thing this must not do. The wait itself can move — a seat
-          stepping away changes what the room measures from — and the key makes
-          that a new countdown rather than an old one still running to an end the
-          room no longer deals at. */}
-      {!running && state.nextDeal !== null && move === null && (
-        <NextHandBar
-          key={`${state.nextDeal.since}:${state.nextDeal.at}`}
-          since={state.nextDeal.since}
-          at={state.nextDeal.at}
-        />
       )}
 
       {/* The way out waits for the sequence to be read: leaving halfway through
