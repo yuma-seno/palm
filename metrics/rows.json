@@ -18818,7 +18818,7 @@
   {
     "path": "sessions/issue-251/atomaton.json",
     "agent": "atomaton",
-    "messages": 162,
+    "messages": 171,
     "calls": 79,
     "failed": 5,
     "refused": 1,
@@ -18870,6 +18870,17 @@
         "seconds": 23,
         "server_calls": {},
         "started": "2026-12-13T06:10:56Z"
+      },
+      {
+        "compactions": 0,
+        "ended": "2026-12-13T07:23:48Z",
+        "ended_because": "completed",
+        "iterations": 1,
+        "loop_recoveries": 0,
+        "messages": 171,
+        "seconds": 30,
+        "server_calls": {},
+        "started": "2026-12-13T07:23:18Z"
       }
     ]
   },
@@ -19554,17 +19565,17 @@
   {
     "path": "sessions/issue-252/reviewer.json",
     "agent": "reviewer",
-    "messages": 142,
-    "calls": 79,
+    "messages": 160,
+    "calls": 87,
     "failed": 0,
     "refused": 0,
     "skills": [],
     "reported": true,
     "tools": {
-      "read": 51,
-      "get_check_runs": 6,
-      "grep": 11,
-      "check_merge_readiness": 3,
+      "read": 55,
+      "get_check_runs": 7,
+      "grep": 12,
+      "check_merge_readiness": 5,
       "merge_pr": 1,
       "get_pr_diff": 1,
       "get_issue_comments": 6
@@ -19708,6 +19719,41 @@
           }
         },
         "started": "2026-12-13T07:12:57Z"
+      },
+      {
+        "compactions": 0,
+        "ended": "2026-12-13T07:23:33Z",
+        "ended_because": "completed",
+        "iterations": 3,
+        "loop_recoveries": 0,
+        "messages": 154,
+        "seconds": 12,
+        "server_calls": {
+          "files_readonly": {
+            "grep": 1,
+            "read": 4
+          },
+          "github": {
+            "check_merge_readiness": 1
+          }
+        },
+        "started": "2026-12-13T07:23:21Z"
+      },
+      {
+        "compactions": 0,
+        "ended": "2026-12-13T07:23:47Z",
+        "ended_because": "completed",
+        "iterations": 3,
+        "loop_recoveries": 0,
+        "messages": 160,
+        "seconds": 14,
+        "server_calls": {
+          "github": {
+            "check_merge_readiness": 1,
+            "get_check_runs": 1
+          }
+        },
+        "started": "2026-12-13T07:23:33Z"
       }
     ]
   },
