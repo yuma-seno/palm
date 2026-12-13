@@ -1,32 +1,5 @@
-diff --git a/README.md b/README.md
-index b8bef5c8..4c27b71e 100644
---- a/README.md
-+++ b/README.md
-@@ -60,7 +60,7 @@ npm run dev        # http://localhost:5173/
- 
- ゲームを進めるボタンは 2 つだけで、どれも手で配るハンドに付きます。ルームの最初のハンドの「配る」は、ディーラーありならボードに、ディーラーなしなら着席している全員の画面に出ます（`src/screens/Dealer.tsx` と、文言を決める `src/dealerMove.ts`。誰に出すかは `game/engine.ts` の `dealsItself` と `startsFirstHand`）。ショーダウンのあとの「次のハンドを配る」は、ディーラーの有無によらず、その手を勝ち取った席の画面にだけ出ます。それ以外はどこにも出ません: 席に着いたディーラーのアカウントでも、対局画面に配るボタンは出ず、ストリートを開くボタンは誰の画面にも出ません。開くのはルーム自身で、ベッティングが閉じてから 2 秒後です（`worker/room.ts` の `REVEAL_DELAY_MS`）。ルームが自分で配るハンド（最初のハンドよりあと、フォールドで終わった手の次）も、最後の変更から 5 秒後にルームが配ります。
- 
--着席待ちの画面には、ディーラーの有無に関わらず「お開きにする」があります（ディーラーのいないルームで 1 人だけのときだけ、退出がそれと同じ結果になるので出口は「退出する」1 つにまとまります）。ルームがまだ人を待っているあいだ（`game/engine.ts` の `waitingForPlayers`）は、着席しているプレイヤーからも `close` を送れます。ボードのないディーラーなしルームでは、これがテーブルを終わらせる唯一の手段だからです。ハンドが動いているあいだは今までどおりディーラーのアカウントだけが閉じられ、着席者から送ると `not_dealer` で断られます。
-+着席待ちの画面には、ディーラーの有無に関わらず「お開きにする」があります（ディーラーのいないルームで 1 人だけのときだけ、退出がそれと同じ結果になるので出口は「退出する」1 つにまとまります）。その画面を送られている席（`game/engine.ts` の `waitingForSeat`）は、着席しているプレイヤーからも `close` を送れます。ボードのないディーラーなしルームでは、これがテーブルを終わらせる唯一の手段だからです。`waitingForSeat` は人を待っているルーム（`waitingForPlayers`）より広く、決着したハンドに配られていない席も含みます — ハンドの途中で座った席や、リザルトで席を離れて入り直した席です。そのため、2 人以上がリザルトを読んでいる決着ハンドのあいだでも、配られていない席からは卓をお開きにできます。待機画面にボタンがある以上ルームは受ける、という判断です。ハンドが動いているあいだは今までどおりディーラーのアカウントだけが閉じられ、着席者から送ると `not_dealer` で断られます。
- 
- ### 操作
- 
-@@ -175,11 +175,11 @@ printf 'AUTH_SECRET=%s\n' "$(openssl rand -hex 32)" > .dev.vars
- - 離席と復席は `{"type":"away","away":true}` と `{"type":"away","away":false}` です。席とチップはそのまま残り、離席中に配られるハンドには配られません。離席できるのは手を持っていないとき（配られていない・フォールドした・オールイン）だけで、手を持ったまま送ると `in_hand` で断られます。復席した席はビッグブラインドが回ってくるまで配られず、そのあいだ `state` の `waitingForBigBlind` が `true` です。離席中に `action` を送ると `not_your_turn` で断られます（ルール側でも、離席した席の番は来ません）
- - 席の移動は `{"type":"move","seat":3}` です。空席ならいつでも受け付け、ハンドが動いていないあいだはその場で移り、動いていれば次のハンドを配る直前に移ります。受付の答えは本人に `{"type":"move","status":"applied"|"pending","from":0,"to":3}` で届き、適用されたことは全員に `{"type":"move_applied","from":0,"to":3}`、保留が取りやめになったことは本人に `{"type":"move_cancelled","from":0,"to":3,"code":"seat_taken"}` が届きます。埋まっている席は `seat_taken`、範囲外は `seat_out_of_range` で断ります
- - 保留中の移動は `{"type":"move","seat":null}` で取りやめます。seat を省いた場合は範囲外として断るので、取りやめは `null` を明示します。取りやめは席を動かさないので、全員に状態が送り直されるだけです（`state` の `moveTo` が `null` になる）。保留が無いときに送っても断りません
--- ディーラーの操作は 3 つです。`{"type":"dealer","action":"deal"}` でハンドを配り、`{"type":"dealer","action":"reveal"}` でベットが締まったストリート（フロップ・ターン・リバー）を開き、`{"type":"dealer","action":"close"}` で卓をお開きにします。お開きでは全員に `{"type":"room_closed"}` が届いたあと接続が閉じ、そのコードはもうルームになりません（同じコードへの接続にも `room_closed` が返ります）。権限は接続ではなくアカウントで決まるので、席に着いたディーラーの接続からも送れます。ルームが自分で配らないのは、最初の 1 手（ディーラーありならボードの、ディーラーなしなら着席しているプレイヤーの `deal`）と、役で勝負した手のあとの 1 手（勝った席の `deal`）です。ディーラーのアカウントが送る `deal` は、配れる状態ならいつでも通ります。ルームが自分で配る手では、その配るのを早めるだけです。役で勝負した手のあとは、ルームが配らないので、ディーラーがその手を勝った席の代わりに配ることになります。ディーラーのいないルームでは最初のハンドの `deal` だけが着席しているプレイヤーから送れます（`reveal` は送れません）。`close` は、ルームがまだ人を待っているあいだだけ着席者からも送れます（着席待ちの「お開きにする」）。ハンドが動いていれば今までどおりディーラーのアカウントだけで、着席者から送ると `not_dealer` です。役で勝負した手のあとの `deal` は、その手を勝ち取った席からも送れます。それ以外が送ると `{"type":"error","code":"not_dealer"}` で、状態は変わりません
-+- ディーラーの操作は 3 つです。`{"type":"dealer","action":"deal"}` でハンドを配り、`{"type":"dealer","action":"reveal"}` でベットが締まったストリート（フロップ・ターン・リバー）を開き、`{"type":"dealer","action":"close"}` で卓をお開きにします。お開きでは全員に `{"type":"room_closed"}` が届いたあと接続が閉じ、そのコードはもうルームになりません（同じコードへの接続にも `room_closed` が返ります）。権限は接続ではなくアカウントで決まるので、席に着いたディーラーの接続からも送れます。ルームが自分で配らないのは、最初の 1 手（ディーラーありならボードの、ディーラーなしなら着席しているプレイヤーの `deal`）と、役で勝負した手のあとの 1 手（勝った席の `deal`）です。ディーラーのアカウントが送る `deal` は、配れる状態ならいつでも通ります。ルームが自分で配る手では、その配るのを早めるだけです。役で勝負した手のあとは、ルームが配らないので、ディーラーがその手を勝った席の代わりに配ることになります。ディーラーのいないルームでは最初のハンドの `deal` だけが着席しているプレイヤーから送れます（`reveal` は送れません）。`close` は、待機画面を送られている席からも送れます（着席待ちの「お開きにする」）。人を待っているルームだけでなく、決着したハンドに配られていない席も含みます（`game/engine.ts` の `waitingForSeat`）— ハンドの途中で座った席は、2 人以上がリザルトを読んでいる決着ハンドのあいだも卓をお開きにできます。ハンドが動いていれば今までどおりディーラーのアカウントだけで、着席者から送ると `not_dealer` です。役で勝負した手のあとの `deal` は、その手を勝ち取った席からも送れます。それ以外が送ると `{"type":"error","code":"not_dealer"}` で、状態は変わりません
- - 退出は `{"type":"leave"}`。socket をただ閉じるのは切断で、席は再接続のために残りますが、`leave` は席を返します。ハンドの途中で退出するとフォールド扱いになり、すでにポットへ入れたチップは残り、ハンドが決着したところで席が消えます。着席者が 1 人だけの卓には次のハンドが配られません
- - 不正なアクションには `{"type":"error","code":"..."}` が返り、状態は変わりません
- - 状態が変わるたび、各クライアントへ自分用に絞ったスナップショットが届きます。プレイヤーに他人の手札が届くことはありません。盤面（コミュニティカード）は卓で全員が読める公開情報なので、プレイヤーの state にも**開いた分だけ**が載り、ディーラーの `dealer_state` も同じく開いた分だけを運びます（開かれていないカードは誰にも届きません）
--- state は画面がそのまま描くのに要るものを運びます。`smallBlind`・`bigBlind` はルームの設定、`seats` は席数、`hand` はこのルームが配ったハンドの数（最初のハンドまで 0。`phase` だけでは、ハンドを重ねた卓とまだ 1 手も配っていない卓のどちらも「人を待っている」に見えるので、退出した人にアカウントの案内を出すかどうかはこの値で決めます）、`hasDealer` はこの卓にディーラーがいるかどうか、`phase` は画面の待受を決める値で、ハンドが終わったあとに配れる人数（チップの残った、離席していない席）が 2 に満たないときは `showdown` ではなく `waiting` になります（`waitingForPlayers`。ルームの内部の phase は `showdown` のままで、統計はその決着から書かれます）。`dealer` はその席が手で配れるかどうかが入り（配れなければ `null`）— ディーラーがいないルームで最初のハンドを配れる着席者と、役で勝負した手を勝ち取った席（同点ならボタンに一番近い席）だけです。ディーラーのアカウントが席に着いていても `null` です（配るのはボード、開くのはルーム）。`minBet` はこのラウンドで出せる最小の合計額、`handName` はショーダウンでの自分の役、`delta` はそのハンドで自分のスタックがどう動いたか、`won` はそのハンドでポットから受け取った額から、そのとき自分の前に残っていたベットを引いた額（受け取っていなければ 0）。降りた手や、コールされなかった自分のベットはここに入りません、`away` は自分が離席中かどうか、`waitingForBigBlind` は復席してビッグブラインドを待っているかどうか、`canAway` はいま離席できるかどうか、`busted` はチップを失ってリバイか退出かを待っている席かどうか、`moveTo` は保留中の移動先（なければ `null`）、`nextDeal` はルームが自分で次のハンドを配るときの待ち時間の両端（`since` は測り始めた変化の時刻、`at` は配る時刻。人が配るなら `null`）です。`dealer_state` はそれに加えて `hand`・`awaitingReveal`（開くのを待っている）・`canDeal`（配れる人数がそろっている）・`wentToShowdown`（そのハンドが役で勝負して終わったか）・`used`（ショーダウンで勝者の役が使ったボードの添字。ホールカードそのものは運びません）・各席の `stack`/`bet`/`totalBet` を運びます。その `phase` もプレイヤーの `state` と同じ規則で、配れる人数が 2 に満たない決着では `showdown` ではなく `waiting` になり、ボードは電話と同じ待受に戻ります
-+- state は画面がそのまま描くのに要るものを運びます。`smallBlind`・`bigBlind` はルームの設定、`seats` は席数、`hand` はこのルームが配ったハンドの数（最初のハンドまで 0。`phase` だけでは、ハンドを重ねた卓とまだ 1 手も配っていない卓のどちらも「人を待っている」に見えるので、退出した人にアカウントの案内を出すかどうかはこの値で決めます）、`hasDealer` はこの卓にディーラーがいるかどうか、`phase` は画面の待受を決める値で、`waiting` になるのは 2 つの場合です — ハンドが終わったあとに配れる人数（チップの残った、離席していない席）が 2 に満たないとき（`waitingForPlayers`）と、決着したハンドに配られていない席のとき（`waitingForSeat`。ハンドの途中で座った席や、リザルトで席を離れて入り直した席）です。どちらもルームの内部の phase は `showdown` のままで、統計はその決着から書かれます。`dealer` はその席が手で配れるかどうかが入り（配れなければ `null`）— ディーラーがいないルームで最初のハンドを配れる着席者と、役で勝負した手を勝ち取った席（同点ならボタンに一番近い席）だけです。ディーラーのアカウントが席に着いていても `null` です（配るのはボード、開くのはルーム）。`minBet` はこのラウンドで出せる最小の合計額、`handName` はショーダウンでの自分の役、`delta` はそのハンドで自分のスタックがどう動いたか、`won` はそのハンドでポットから受け取った額から、そのとき自分の前に残っていたベットを引いた額（受け取っていなければ 0）。降りた手や、コールされなかった自分のベットはここに入りません（そのハンドに配られていない席も 0 です。ポットはそのハンドを打った席のもので、後から座った席には何も払われていません。同じ席の `handName` も `null` になります）、`away` は自分が離席中かどうか、`waitingForBigBlind` は復席してビッグブラインドを待っているかどうか、`canAway` はいま離席できるかどうか、`busted` はチップを失ってリバイか退出かを待っている席かどうか、`moveTo` は保留中の移動先（なければ `null`）、`nextDeal` はルームが自分で次のハンドを配るときの待ち時間の両端（`since` は測り始めた変化の時刻、`at` は配る時刻。人が配るなら `null`）です。`dealer_state` はそれに加えて `hand`・`awaitingReveal`（開くのを待っている）・`canDeal`（配れる人数がそろっている）・`wentToShowdown`（そのハンドが役で勝負して終わったか）・`used`（ショーダウンで勝者の役が使ったボードの添字。ホールカードそのものは運びません）・各席の `stack`/`bet`/`totalBet` を運びます。その `phase` はボードのもので、配れる人数が 2 に満たない決着では `showdown` ではなく `waiting` になり、ボードは電話と同じ待受に戻ります（ボードは席を持たず卓をそのまま読むので、席ごとの待受 `waitingForSeat` は送られません）
- 
- ```js
- // ブラウザのコンソールで（token は /api/auth/*/verify が返したもの）
 diff --git a/game/engine.ts b/game/engine.ts
-index a8426ecb..e66dbed5 100644
+index a8426ecb..e3f7569d 100644
 --- a/game/engine.ts
 +++ b/game/engine.ts
 @@ -297,6 +297,30 @@ export function waitingForPlayers(game: Game): boolean {
@@ -60,18 +33,7 @@ index a8426ecb..e66dbed5 100644
  /**
   * Whether the room deals the hand in front of it itself, without anybody asking.
   *
-@@ -736,7 +760,9 @@ export interface ClientState {
-   /**
-    * The phase the screen is drawn for, which is the game's own except between
-    * hands: a settled hand nobody can be dealt after is the wait, not the result
--   * (`waitingForPlayers`).
-+   * (`waitingForPlayers`), and so is a settled hand this seat was not dealt into
-+   * (`waitingForSeat`) — a seat filled after the hand settled reads no result,
-+   * and nothing of the pot was paid to it.
-    */
-   phase: Phase
-   seat: number | null
-@@ -839,6 +865,10 @@ export interface ClientState {
+@@ -839,6 +863,10 @@ export interface ClientState {
     * A bet that was called or raised over reads as a win; one the table folded to
     * comes back rather than counting as one. A seat the pots paid nothing — a fold,
     * or a showdown read in somebody else's favour — reads 0.
@@ -82,7 +44,7 @@ index a8426ecb..e66dbed5 100644
     */
    won: number
    /**
-@@ -912,7 +942,8 @@ export function viewFor(
+@@ -912,7 +940,8 @@ export function viewFor(
      roomId: game.roomId,
      // A showdown nobody can be dealt after is not a screen: the room is waiting
      // for people, and the code and QR the wait shows are what it is waiting with.
@@ -92,7 +54,7 @@ index a8426ecb..e66dbed5 100644
      seat: player === null ? null : player.seat,
      hand: game.hand,
      seats: game.seats,
-@@ -952,7 +983,7 @@ export function viewFor(
+@@ -952,7 +981,7 @@ export function viewFor(
      handName: player === null ? null : player.handName,
      wentToShowdown: game.wentToShowdown,
      delta: player === null ? 0 : player.stack - player.stackAtStart,
@@ -101,7 +63,7 @@ index a8426ecb..e66dbed5 100644
      away: player === null ? false : player.away,
      waitingForBigBlind: player !== null && player.waitingForBigBlind,
      canAway: player !== null && !player.away && !holdingHand(game, player),
-@@ -973,8 +1004,10 @@ export interface DealerState {
+@@ -973,8 +1002,10 @@ export interface DealerState {
    /**
     * The phase the board is drawn for: the game's own, except that a settled hand
     * nobody can be dealt after is the wait rather than the result
@@ -175,182 +137,6 @@ index 3f5bab05..0590ba3f 100644
  })
  
  describe('what the table reads from a seat across it', () => {
-diff --git a/src/dealerMove.test.ts b/src/dealerMove.test.ts
-index 80c39be5..8c7fd50e 100644
---- a/src/dealerMove.test.ts
-+++ b/src/dealerMove.test.ts
-@@ -5,31 +5,30 @@ describe('the dealer’s move on a screen', () => {
-   it('offers nothing to a seat the room gives no moves to', () => {
-     // `ClientState.dealer` is null for every seat the room offers nothing to,
-     // whatever the table is doing: those screens carry no deal.
--    expect(dealerMove(null, 'waiting')).toBeNull()
--    expect(dealerMove(null, 'flop')).toBeNull()
--    expect(dealerMove(null, 'showdown')).toBeNull()
-+    expect(dealerMove(null, 0)).toBeNull()
-+    expect(dealerMove(null, 4)).toBeNull()
-   })
- 
--  it('offers the deal while nobody is playing a hand', () => {
--    expect(dealerMove({ canDeal: true }, 'waiting')).toEqual({
--      move: 'deal',
--      label: '配る',
--    })
--    expect(dealerMove({ canDeal: true }, 'showdown')).toEqual({
-+  it('offers the deal, named for the hand it deals', () => {
-+    // The first hand of a room with no dealer is a seat's "配る"; the hand a
-+    // showdown left standing is the press its winner holds, and the word says
-+    // which — the seat holding it can be on the wait screen rather than the
-+    // result (issue #260), so the screen's phase cannot say it.
-+    expect(dealerMove({ canDeal: true }, 0)).toEqual({ move: 'deal', label: '配る' })
-+    expect(dealerMove({ canDeal: true }, 1)).toEqual({
-       move: 'deal',
-       label: '次のハンドを配る',
-     })
-   })
- 
-   it('offers nothing while a hand could not be dealt', () => {
--    expect(dealerMove({ canDeal: false }, 'waiting')).toBeNull()
-+    expect(dealerMove({ canDeal: false }, 0)).toBeNull()
-+    expect(dealerMove({ canDeal: false }, 3)).toBeNull()
-   })
- 
--  it('offers no street to open on any phase', () => {
-+  it('offers no street to open, whatever the room has played', () => {
-     // Issue #252, second round: the room opens every closed street itself, so a
-     // seat is never offered one — the only word this screen has is the deal.
--    for (const phase of ['preflop', 'flop', 'turn', 'river'] as const) {
--      expect(dealerMove({ canDeal: true }, phase)).toEqual({ move: 'deal', label: '配る' })
--    }
-+    for (const hand of [0, 2, 9]) expect(dealerMove({ canDeal: true }, hand)?.move).toBe('deal')
-   })
- })
-diff --git a/src/dealerMove.ts b/src/dealerMove.ts
-index 109a28ca..12ccb6c8 100644
---- a/src/dealerMove.ts
-+++ b/src/dealerMove.ts
-@@ -9,7 +9,6 @@
-  * no phone offers it. The board's own deal is the board's: one press, on the first
-  * hand, with one word.
-  */
--import type { Phase } from './game'
- import type { DealerAction } from './room'
- 
- export type { DealerAction }
-@@ -25,13 +24,16 @@ export interface DealerMove {
-  * make the move: any seat of a room with no dealer until its first hand is dealt,
-  * and the seat a showdown left the next hand to).
-  *
-- * The word is the table's phase rather than the seat's: a hand on the table is one
-- * to play out, and a settled one is the next hand.
-+ * The word is the hand the press deals, so it is read from the room's hand count
-+ * and not from the screen's phase: the seat a settled hand left the next deal to
-+ * can be sitting on the wait screen, because a seat filled after that hand settled
-+ * reads no result of it (issue #260) — there the phase says `waiting` while the
-+ * press deals a hand the room has already played one before.
-  */
- export function dealerMove(
-   may: { canDeal: boolean } | null,
--  phase: Phase,
-+  hand: number,
- ): DealerMove | null {
-   if (may === null || !may.canDeal) return null
--  return { move: 'deal', label: phase === 'showdown' ? '次のハンドを配る' : '配る' }
-+  return { move: 'deal', label: hand === 0 ? '配る' : '次のハンドを配る' }
- }
-diff --git a/src/screens/SeatWait.test.ts b/src/screens/SeatWait.test.ts
-index 9fac3cc5..1580f6ad 100644
---- a/src/screens/SeatWait.test.ts
-+++ b/src/screens/SeatWait.test.ts
-@@ -136,6 +136,32 @@ describe('waiting for the deal', () => {
-     expect(markup).not.toContain('配る')
-   })
- 
-+  it('names the seat holding a settled hand’s next deal, and not the dealer', () => {
-+    // Issue #260: the seat that won a showdown, left the result screen and took a
-+    // seat again was not dealt into that hand, so this is the screen it is sent —
-+    // holding the next deal all the same. The press says which hand it is, and
-+    // the line names this seat rather than a dealer that does not deal it.
-+    const reseated = html({
-+      ...waiting,
-+      hand: 4,
-+      hasDealer: true,
-+      dealer: { canDeal: true },
-+      taken: [true, true, false, false, false, false, false, false, false, false],
-+    })
-+    expect(reseated).toContain('次のハンドを配る')
-+    expect(reseated).toContain('あなたが次のハンドを配ります')
-+    expect(reseated).not.toContain('ディーラーがはじめるのを待っています')
-+  })
-+
-+  it('leaves the first deal to a seat of a dealerless room to name itself', () => {
-+    // The same press on the room's first hand is "配る", and no line claims a
-+    // hand has been played: the count of missing seats is what that wait says.
-+    const first = html({ ...waiting, dealer: { canDeal: true } })
-+    expect(first).toContain('配る')
-+    expect(first).not.toContain('次のハンドを配る')
-+    expect(first).not.toContain('あなたが次のハンドを配ります')
-+  })
-+
- 
-   it('shows the room’s code and QR to the next person who joins', () => {
-     // designs/144 and the dealer's board while the seats fill: a room with no
-diff --git a/src/screens/SeatWait.tsx b/src/screens/SeatWait.tsx
-index 59888b21..1b94b8b2 100644
---- a/src/screens/SeatWait.tsx
-+++ b/src/screens/SeatWait.tsx
-@@ -136,7 +136,7 @@ export function SeatWait({
-     watcher.observe(picture)
-     return () => watcher.disconnect()
-   }, [])
--  const move = dealerMove(state.dealer, 'waiting')
-+  const move = dealerMove(state.dealer, state.hand)
-   const seated = state.seat
-   const count = state.taken.filter(Boolean).length
-   const alone = count <= 1
-@@ -175,9 +175,16 @@ export function SeatWait({
-       // The seat is back and the ring includes it, but nothing is dealt until the
-       // big blind reaches it.
-       'BBが回ると配られます'
-+    ) : move !== null && state.hand > 0 ? (
-+      // A settled hand's next deal is nobody else's: a room with a dealer deals
-+      // its first hand from the board and never the hand a showdown left standing
-+      // (issue #252). So the seat holding that press is the one the table waits
-+      // on, and the line names it rather than the dealer it would otherwise point
-+      // at (issue #260).
-+      'あなたが次のハンドを配ります'
-     ) : state.hasDealer ? (
-       // A room with a dealer deals its first hand from the board, so no seat of it
--      // is ever offered the deal (issue #252): the line is the whole of what this
-+      // is ever offered that deal (issue #252): the line is the whole of what this
-       // screen can say about who starts the play.
-       'ディーラーがはじめるのを待っています'
-     ) : count < MIN_PLAYERS ? (
-diff --git a/src/screens/Showdown.tsx b/src/screens/Showdown.tsx
-index 9732a853..96872bb8 100644
---- a/src/screens/Showdown.tsx
-+++ b/src/screens/Showdown.tsx
-@@ -187,7 +187,7 @@ export function Showdown({
-   // Who starts the next hand: the seat that won it, in a room with a dealer and
-   // in one without alike. The room hands that seat the deal the way it hands the
-   // dealer the street it opens.
--  const move = dealerMove(state.dealer, state.phase)
-+  const move = dealerMove(state.dealer, state.hand)
-   // A room with a dealer keeps its board on the dealer's screen, and this one
-   // draws no band and no cards at all rather than a second copy of a board the
-   // table already has in front of it — the rule the table itself reads with
-diff --git a/src/screens/Table.tsx b/src/screens/Table.tsx
-index 105b882c..924051e9 100644
---- a/src/screens/Table.tsx
-+++ b/src/screens/Table.tsx
-@@ -103,7 +103,7 @@ export function Table({
-   const [odds, setOdds] = useState<{ category: number; probability: number }[]>(() =>
-     peek === true ? atLeastOdds(handOdds(state.holeCards, state.community)) : [],
-   )
--  const move = dealerMove(state.dealer, state.phase)
-+  const move = dealerMove(state.dealer, state.hand)
-   const folded = state.actionResult?.action === 'fold'
-   // The five cards share the room between the margins rather than each keeping
-   // the design's 62 (designs/142 §1), and the band is watched rather than read
 diff --git a/test/hand-players.test.ts b/test/hand-players.test.ts
 index bc13a864..cf6d4ad6 100644
 --- a/test/hand-players.test.ts
