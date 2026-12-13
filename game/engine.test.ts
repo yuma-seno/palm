@@ -19,6 +19,7 @@ import {
   reviveSeat,
   setAway,
   startHand,
+  startsFirstHand,
   viewFor,
   waitingForPlayers,
   type ActionType,
@@ -1163,16 +1164,16 @@ describe('the next hand the table waits on', () => {
 })
 
 /**
- * Which first hand is the room's to deal (issue #252). A room with a dealer has
- * no board pressing 配る any more, so the hand that opens its play is its own; a
- * dealerless room's is still a seat's, which is the press the phone offers.
+ * Who deals the first hand (issue #252): never the room. A room is made for people
+ * to gather at, and the hand that opens its play waits for a person — the board in
+ * a room with a dealer, a seat in a room with none.
  */
 describe('the first hand of a room', () => {
-  it('is the room’s own when a dealer runs it', () => {
+  it('waits for a person in a room with a dealer', () => {
     const game = hosted([0, 1])
     expect(game.hand).toBe(0)
     expect(game.dealer).not.toBeNull()
-    expect(dealsItself(game)).toBe(true)
+    expect(dealsItself(game)).toBe(false)
   })
 
   it('waits for a seat when nobody deals it', () => {
@@ -1180,11 +1181,19 @@ describe('the first hand of a room', () => {
     expect(game.hand).toBe(0)
     expect(game.dealer).toBeNull()
     expect(dealsItself(game)).toBe(false)
+    expect(startsFirstHand(game, playerAt(game, 0))).toBe(true)
+    expect(startsFirstHand(game, playerAt(game, 1))).toBe(true)
   })
 
-  it('is not dealt by the room while only one player is at the table', () => {
-    // `canDeal` is what holds it back: a room that would deal to one player is a
-    // hand nobody can play.
-    expect(dealsItself(hosted([0]))).toBe(false)
+  it('is the room’s to deal only once the play has begun', () => {
+    // The second hand of a room whose first ended on a fold: the room's own timer,
+    // because there is no result screen to press on.
+    const second = hosted([0, 1])
+    second.hand = 1
+    expect(dealsItself(second)).toBe(true)
+    // And still not while only one player is at the table: `canDeal` holds it.
+    const alone = hosted([0])
+    alone.hand = 1
+    expect(dealsItself(alone)).toBe(false)
   })
 })

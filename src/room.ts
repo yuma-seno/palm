@@ -2,8 +2,9 @@
  * The room socket (#12's contract).
  *
  * Client to server: `join`, `move`, `action`, the player's `away`, `revive` and
- * `leave`, and the dealer's `dealer` — which a seat of a room with no dealer sends
- * once, to deal that room's first hand. Server to client: `state` for a player and
+ * `leave`, and the dealer's `dealer` — which the board of a room with a dealer
+ * sends once to deal that room's first hand, and a seat of a room with no dealer
+ * sends in its place. Server to client: `state` for a player and
  * `dealer_state` for the room's creator, sent once immediately on connect and
  * again after every change, plus `move_cancelled` for the one seat whose request
  * the deal dropped, `error` and `room_closed`.
@@ -17,10 +18,10 @@ import type { Action, DealerState, TableState } from './game'
  * the table. A dealer does not leave a seat — it never held one — so its way out
  * is the table's: closing it tells every player and ends the room.
  *
- * A room with no dealer holds none of this, but the deal of its first hand: the
- * room never deals that one for itself, so `deal` may come from any seat of a
- * room with no dealer until the hand is out. `reveal` and `close` stay the
- * dealer's.
+ * No room deals its own first hand, so `deal` is always somebody's: the board in a
+ * room with a dealer, and any seat of a room with no dealer until that hand is out.
+ * `reveal` and `close` stay the dealer's, and an open street belongs to nobody but
+ * the room.
  */
 export type DealerAction = 'deal' | 'reveal' | 'close'
 

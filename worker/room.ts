@@ -527,12 +527,13 @@ export class Room extends DurableObject<Env> {
    * only waiting for people (`waitingForPlayers`). There is nobody else to start
    * the first hand, and nobody else to end a table that has no board.
    *
-   * The room deals and opens for itself, so the moves left to ask for by hand are
-   * the ones it never makes — the first hand of a room with nobody dealing it,
-   * and the hand a showdown leaves standing. A board asks nothing (issue #252):
-   * its room deals and opens, its first hand included. Asking for a move that is
-   * not due is refused and changes nothing, which is also what keeps a manual move
-   * from landing twice on the one the room has already made.
+   * The room deals and opens for itself once the play has begun, so the moves left
+   * to ask for by hand are the ones it never makes — the first hand, which is the
+   * board's in a room with a dealer and any seat's in a room without one, and the
+   * hand a showdown leaves standing. A street is nobody's: the room opens every one
+   * of them on its own beat (issue #252). Asking for a move that is not due is
+   * refused and changes nothing, which is also what keeps a manual move from
+   * landing twice on the one the room has already made.
    */
   private async dealer(room: Stored, socket: WebSocket, action: unknown): Promise<void> {
     const attachment = this.attachmentOf(socket)

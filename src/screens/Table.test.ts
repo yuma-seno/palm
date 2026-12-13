@@ -260,6 +260,19 @@ describe('the row of actions', () => {
     expect(markup).toContain('レイズ')
   })
 
+  it('names the big blind’s option a raise, and does not call it a bet', () => {
+    // The bet brought back to the big blind: nothing to call, and the blind it
+    // posted is a bet already, so the one aggressive choice is a raise — sized
+    // against the round it has to match rather than against the pot. A street
+    // nobody has bet is the only one that opens with a bet (see above).
+    const markup = html({ ...dealt, isTurn: true, callAmount: 0, bet: 20, currentBet: 20 })
+    expect(markup).toContain('チェック')
+    expect(markup).toContain('レイズ')
+    // ベット is the band's own label over the chips in front of the seat; the row
+    // of actions says it nowhere.
+    expect(times(markup, 'ベット')).toBe(1)
+  })
+
   it('lays the two choices out in the design’s 165, and the three in its 108', () => {
     // Both rows span the 342 between the margins: 165 + 12 + 165, and
     // 108 + 9 + 108 + 9 + 108. The buttons are 58 tall either way.

@@ -25,10 +25,10 @@ import { MIN_PLAYERS, type TableState } from '../game'
  * the ring's own name, because a face is not read out and a seat's name is only
  * its number (`SeatMap`).
  *
- * The first hand is dealt from here too: a waiting table is on this screen, so
- * this is where the deal button belongs — for the dealer's own seat, and for any
- * seat of a room that has no dealer, which is the room with nobody else to start
- * it.
+ * The first hand is dealt from here in a room with no dealer: a waiting table is
+ * on this screen, so this is where the deal button belongs — on every seat of a
+ * room that has nobody else to start it. A room with a dealer deals its first
+ * hand from its board, so no seat of that room is offered one (issue #252).
  *
  * The way out is the seat's, and the table's too — a room with no board has no
  * other screen to disband from (`waitingForPlayers` in game/engine.ts lets a seat
@@ -175,7 +175,10 @@ export function SeatWait({
       // The seat is back and the ring includes it, but nothing is dealt until the
       // big blind reaches it.
       'BBが回ると配られます'
-    ) : state.hasDealer && state.dealer === null ? (
+    ) : state.hasDealer ? (
+      // A room with a dealer deals its first hand from the board, so no seat of it
+      // is ever offered the deal (issue #252): the line is the whole of what this
+      // screen can say about who starts the play.
       'ディーラーがはじめるのを待っています'
     ) : count < MIN_PLAYERS ? (
       `あと ${MIN_PLAYERS - count} 人で始められます`

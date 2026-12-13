@@ -74,10 +74,10 @@ function Screens() {
   if (route.name === 'room') {
     return <RoomRoute code={route.code} session={session} />
   }
-  // The board the room is dealt from, by default. The same account may also
-  // sit down on the shared link, and then it deals from its seat too. Only an
-  // account can create a room, so a guest that opened this address signs in
-  // first.
+  // The board the room is dealt from, by default. The same account may also sit
+  // down on the shared link and play from a seat — the board keeps the room's own
+  // press whatever the seat is offered (issue #252). Only an account can create a
+  // room, so a guest that opened this address signs in first.
   if (route.name === 'dealer') {
     return session ? (
       <DealerRoute code={route.code} session={session} />
@@ -222,7 +222,7 @@ function CreateRoute({ session, onSignOut }: { session: Session; onSignOut: () =
 
 /** The board on the creator's device: the same room, seen as the whole table. */
 function DealerRoute({ code, session }: { code: string; session: Session }) {
-  const { state, connection, error, closed, close } = useDealer(code, session.token)
+  const { state, connection, error, closed, deal, close } = useDealer(code, session.token)
   // The board is a room's screen, so the way out is the one on it: the browser's
   // back button would leave a hand waiting for a dealer who is no longer there.
   useRoomBackGuard(code)
@@ -235,6 +235,9 @@ function DealerRoute({ code, session }: { code: string; session: Session }) {
       state={state}
       connection={connection}
       error={error}
+      // The board's one move: the first hand, which the room waits for a person
+      // to ask for (issue #252).
+      onDeal={deal}
       // A dealer holds no seat, so there is nothing for it to give up: leaving
       // the board closes the table, which is what the players are told.
       onLeave={() => {
@@ -268,8 +271,9 @@ function RoomRoute({ code, session }: { code: string; session: Session | null })
   // for as long as this route is up, whatever the hand is doing.
   useRoomBackGuard(code)
 
-  // The dealer's two moves go up the same socket as this seat's own actions: the
-  // room decides by the account, not by the screen the connection is on.
+  // A seat's deal goes up the same socket as its own actions: the room decides by
+  // the account and the seat, not by the screen the connection is on. No seat is
+  // offered the street the room opens for itself.
   const dealerAction = (move: DealerAction) => (move === 'deal' ? deal() : reveal())
 
   // Walking out of a room this player dealt into is what the top's account

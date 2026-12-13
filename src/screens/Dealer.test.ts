@@ -53,6 +53,7 @@ const render = (dealer: DealerState | null, frame: Frame = DESIGN_FRAME) =>
         state: dealer,
         connection: 'open',
         error: null,
+        onDeal: noop,
         onLeave: noop,
       }),
     ),
@@ -137,21 +138,38 @@ describe('the dealer’s board', () => {
 })
 
 /**
- * Nothing on the board is a press (issue #252): the room deals and opens for
- * itself, so the dealer is not a hand to press 配る or ボードを開く on. The board
- * is what the table reads it for — the pot and the cards.
+ * The board holds one press (issue #252): the room's first hand, and only while
+ * that hand is still to be dealt. The street the betting closes is opened by the
+ * room's own timer, and the hand a showdown leaves standing belongs to the seat
+ * that won it, so nothing else here is a press — the rest of the board is what
+ * the table reads it for, the pot and the cards.
  */
 describe('what the board offers to press', () => {
   it('opens no street by hand', () => {
     expect(render(state)).not.toContain('ボードを開く')
   })
 
-  it('deals nothing, the room’s first hand included', () => {
-    // The waiting board is the code, the QR and the count of who is sitting: the
-    // first hand is one the room deals itself, five seconds after its last change.
+  it('deals the room’s first hand and nothing else', () => {
+    // Issue #252: the room deals none of its own before somebody asks, and with a
+    // dealer there is no seat to ask from — so the wait carries the one press the
+    // board holds.
     const waiting = render({ ...state, phase: 'waiting', hand: 0, community: [], canDeal: true, players: [] })
-    expect(waiting).not.toContain('配る')
-    expect(waiting).not.toContain('次のハンドを配る')
+    expect(waiting).toContain('配る')
+
+    // Nothing to deal to yet: one player, or two without chips, is no hand.
+    const alone = render({ ...state, phase: 'waiting', hand: 0, canDeal: false, players: [] })
+    expect(alone).not.toContain('配る')
+
+    // And the press is gone for good once the play has begun: the hands after it
+    // are the room's or the winning seat's, never the board's.
+    const playing = render({ ...state, phase: 'flop', hand: 1, canDeal: true })
+    expect(playing).not.toContain('配る')
+    expect(playing).not.toContain('次のハンドを配る')
+  })
+
+  it('deals no hand once it is in play, whatever the queue of them', () => {
+    const played = render({ ...state, phase: 'showdown', hand: 3, canDeal: true })
+    expect(played).not.toContain('配る')
   })
 })
 

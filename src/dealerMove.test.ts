@@ -1,44 +1,35 @@
 import { describe, expect, it } from 'vitest'
 import { dealerMove } from './dealerMove'
 
-describe('the dealer’s moves on a screen', () => {
+describe('the dealer’s move on a screen', () => {
   it('offers nothing to a seat the room gives no moves to', () => {
     // `ClientState.dealer` is null for every seat the room offers nothing to,
-    // whatever the table is doing: those screens carry no deal and no reveal.
+    // whatever the table is doing: those screens carry no deal.
     expect(dealerMove(null, 'waiting')).toBeNull()
     expect(dealerMove(null, 'flop')).toBeNull()
     expect(dealerMove(null, 'showdown')).toBeNull()
   })
 
   it('offers the deal while nobody is playing a hand', () => {
-    expect(dealerMove({ canDeal: true, canReveal: false }, 'waiting')).toEqual({
+    expect(dealerMove({ canDeal: true }, 'waiting')).toEqual({
       move: 'deal',
       label: '配る',
     })
-    expect(dealerMove({ canDeal: true, canReveal: false }, 'showdown')).toEqual({
+    expect(dealerMove({ canDeal: true }, 'showdown')).toEqual({
       move: 'deal',
       label: '次のハンドを配る',
     })
   })
 
-  it('offers the reveal once the betting has closed', () => {
+  it('offers nothing while a hand could not be dealt', () => {
+    expect(dealerMove({ canDeal: false }, 'waiting')).toBeNull()
+  })
+
+  it('offers no street to open on any phase', () => {
+    // Issue #252, second round: the room opens every closed street itself, so a
+    // seat is never offered one — the only word this screen has is the deal.
     for (const phase of ['preflop', 'flop', 'turn', 'river'] as const) {
-      expect(dealerMove({ canDeal: false, canReveal: true }, phase)).toEqual({
-        move: 'reveal',
-        label: 'ボードを開く',
-      })
+      expect(dealerMove({ canDeal: true }, phase)).toEqual({ move: 'deal', label: '配る' })
     }
-  })
-
-  it('opens the street before dealing past it', () => {
-    // The two never arrive together, and if they did the hand on the table is
-    // the one that is still owed a card.
-    expect(dealerMove({ canDeal: true, canReveal: true }, 'flop')).toMatchObject({
-      move: 'reveal',
-    })
-  })
-
-  it('offers nothing while the table is waiting for a player', () => {
-    expect(dealerMove({ canDeal: false, canReveal: false }, 'waiting')).toBeNull()
   })
 })

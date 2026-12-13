@@ -139,8 +139,9 @@ function resultSize(won: number): number {
 /**
  * 09 — the showdown (designs/111, palm-showdown), read in the same three
  * depths as the table: the far side at the top is the stack this hand left you,
- * the middle is what the pot paid you — the chips that came out of the middle,
- * not what the hand did to the stack (issue #252) — and the near side is your two
+ * the middle is what the hand paid you — the pots you took, less the chips you
+ * still had in front of you when it ended, which is neither the pot nor what the
+ * hand did to the stack (issue #252) — and the near side is your two
  * cards, turned up — but only for the hand that was read at the showdown,
  * because a hand a fold settled never turned one up. Nobody else's cards:
  * whoever won is visible across the table.
@@ -176,10 +177,11 @@ export function Showdown({
   armed?: boolean
 }) {
   const won = state.won
-  // What the pots paid this seat, counted up from nothing: it is the chips that
-  // came out of the middle, which is the figure the table watched move (issue
-  // #252). The stack under it is counted from the stack the hand was dealt to, so
-  // the two ends of the hand are the same movement.
+  // What the hand paid this seat, counted up from nothing: the pots it took less
+  // the bet it still had out when the hand ended, so a raise the table folded to
+  // does not read as a win of its own chips (issue #252). The stack under it is
+  // counted from the stack the hand was dealt to, so the two ends of the hand are
+  // the same movement.
   const paid = useCountUp(won, 0)
   const stack = useCountUp(state.stack, state.stack - state.delta)
   // Who starts the next hand: the seat that won it, in a room with a dealer and
@@ -294,8 +296,8 @@ export function Showdown({
       </div>
 
       {/* The result is the number the hand turns on, so it is the biggest thing
-          on the screen: the pot it paid this seat, and 0 for a hand that paid it
-          nothing. The colour is the only thing saying which of the two it is —
+          on the screen: what the hand paid this seat, and 0 for a hand that paid
+          it nothing. The colour is the only thing saying which of the two it is —
           the number carries no sign, because a pot paid is never negative. The
           size is read off the target and not off `paid`, so the number does not
           change size on the way through the three-digit mark. It is capped by the

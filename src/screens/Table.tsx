@@ -149,6 +149,12 @@ export function Table({
   // nothing to fold to, and a fold button that always folds would be the only
   // thing on the screen worth pressing twice (rule 16).
   const canCheck = state.callAmount === 0
+  // Nothing to call is not the same as nothing to raise: the big blind with the
+  // bet brought back to it has nothing to call and is still facing a bet, so its
+  // one aggressive choice is a raise and its sizing is measured against the
+  // round's own bet. Only a street nobody has bet opens with a bet of its own.
+  const opening = state.currentBet === 0
+  const aggressive = opening ? 'ベット' : 'レイズ'
 
   return (
     <div className="screen">
@@ -310,7 +316,7 @@ export function Table({
               tone="fill"
               onPress={() => press(state.callAmount > 0 ? 'call' : 'check')}
             />
-            <RowButton label={canCheck ? 'ベット' : 'レイズ'} fontSize={canCheck ? 14 : 13} onPress={raise} />
+            <RowButton label={aggressive} fontSize={canCheck ? 14 : 13} onPress={raise} />
           </div>
         )
       )}
@@ -398,13 +404,13 @@ export function Table({
       {raising && (
         <RaiseSheet
           track={{
-            // Nothing to call is a bet, sized against the pot the middle holds;
-            // anything to call is a raise, sized against what it takes to match
-            // the round (`currentBet`), of which this seat's own bet is already
-            // part. Either way the two ends are the engine's: the smallest legal
-            // total, and the whole stack.
-            kind: canCheck ? 'bet' : 'raise',
-            basis: canCheck ? state.pot : state.currentBet,
+            // A street nobody has bet is opened with a bet, sized against the pot
+            // the middle holds; a round that already has a bet is raised, sized
+            // against what it takes to match it (`currentBet`), of which this
+            // seat's own bet is already part. Either way the two ends are the
+            // engine's: the smallest legal total, and the whole stack.
+            kind: opening ? 'bet' : 'raise',
+            basis: opening ? state.pot : state.currentBet,
             min: state.minBet,
             max: state.stack + state.bet,
           }}
