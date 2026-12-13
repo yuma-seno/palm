@@ -263,7 +263,7 @@ describe('the board of a room with a dealer', () => {
  * The same hand in a room that deals itself, waiting on nothing: a fold settled
  * it, so the room's own alarm deals the next one five seconds after the change.
  */
-const counting: TableState = {
+const dealtByTheRoom: TableState = {
   ...ended,
   handName: null,
   wentToShowdown: false,
@@ -275,50 +275,19 @@ afterEach(() => {
   vi.useRealTimers()
 })
 
-/** The bar's fill, as the width the screen draws it at. */
-function fill(markup: string): string | null {
-  return markup.match(/background:var\(--fg-64\);width:([0-9.]+%)/)?.[1] ?? null
-}
-
 describe('the wait to the next hand the room deals', () => {
-  it('reaches its end when the room deals, not on a length of its own', () => {
-    // The room sent the two ends of its own wait. Half of it has run at the
-    // midpoint, and the bar is full at the moment the alarm deals: a bar with a
-    // length of its own is still half full when the room deals.
+  it('draws nothing of it, at any moment of the wait', () => {
+    // The wait is the room's and the screen draws no bar for it (issue #272): a
+    // length of the screen's own sits beside an end only the room knows, and the
+    // two drift apart from one phone to the next. So the screen the seat waits on
+    // is the same at the start of the wait, halfway through it, and at its end.
     vi.useFakeTimers()
-    for (const [now, drawn] of [
-      [1_000, '0%'],
-      [3_500, '50%'],
-      [6_000, '100%'],
-    ] as const) {
-      vi.setSystemTime(now)
-      expect(fill(render(counting))).toBe(drawn)
+    const drawn = (at: number) => {
+      vi.setSystemTime(at)
+      return render(dealtByTheRoom)
     }
-  })
-
-  it('draws nothing when the next hand waits on a person', () => {
-    // A hand the showdown decided is not the room's to deal: there is no alarm to
-    // count down to, and a bar filling to nothing is a promise nobody keeps.
-    expect(fill(render(ended))).toBeNull()
-  })
-
-  it('draws the bar for the dealer’s own seat on a hand the room deals', () => {
-    // A room with a dealer, on a hand a fold settled: the room deals that one
-    // itself in five seconds, and the dealer's phone is not offered a press that
-    // would start it first. The bar is what the screen says.
-    const markup = render({
-      ...counting,
-      hasDealer: true,
-      dealer: null,
-    })
-    expect(markup).not.toContain('続ける')
-    expect(fill(markup)).toBe('100%')
-  })
-
-  it('draws the bar for a seat with no button to press', () => {
-    const markup = render({ ...counting, hasDealer: true, dealer: null })
-    expect(fill(markup)).toBe('100%')
-    expect(markup).not.toContain('続ける')
+    expect(drawn(3_500)).toBe(drawn(1_000))
+    expect(drawn(6_000)).toBe(drawn(1_000))
   })
 })
 
@@ -436,6 +405,30 @@ describe('the open sequence', () => {
     expect(render(sequence())).not.toContain('オープン')
     vi.setSystemTime(2_500)
     expect(render(sequence())).toContain('オープン')
+  })
+
+  it('draws nothing of the wait before the button, or of the 3s after the hands open', () => {
+    // The two waits are the room's, and the screen draws no bar for either (issue
+    // #272): the button appearing and the result arriving are what they say. So
+    // nothing on the screen moves as the room's clock runs through either of them.
+    vi.useFakeTimers()
+    const drawn = (at: number, state: TableState) => {
+      vi.setSystemTime(at)
+      return render(state)
+    }
+    // Before the open, with the 1s the room gives the table to read the river.
+    const waiting = sequence({ canMuck: true })
+    expect(drawn(1_900, waiting)).toBe(drawn(1_500, waiting))
+    // And while the opened hands stand, from the result's own start to its end.
+    const opened = [...seatsOff]
+    opened[3] = true
+    const standing = sequence({
+      resultSince: 2_000,
+      resultAt: 5_000,
+      opened,
+      canOpen: false,
+    })
+    expect(drawn(4_500, standing)).toBe(drawn(2_500, standing))
   })
 
   it('offers マック only to a hand losing to one already shown', () => {

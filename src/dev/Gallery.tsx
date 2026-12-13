@@ -238,7 +238,7 @@ export const shown: TableState = {
   delta: 375,
   won: 615,
   // The seat that won it: the next hand waits on this phone's button, and the
-  // room's own timer stays out of the way (no bar under the result).
+  // room's own timer stays out of the way.
   dealer: { canDeal: true },
 }
 
@@ -247,10 +247,7 @@ export const shown: TableState = {
  * the hands are the backs the table sees, and the result is not read yet
  * (designs/259 v4, issue #267).
  */
-function opening(
-  over: Partial<NonNullable<TableState['showdown']>> = {},
-  beat: 'open' | 'wait' = 'open',
-): TableState {
+function opening(over: Partial<NonNullable<TableState['showdown']>> = {}): TableState {
   const now = Date.now()
   const seatsOff = Array.from({ length: idle.seats }, () => false)
   return {
@@ -261,8 +258,8 @@ function opening(
     stack: 800,
     dealer: null,
     showdown: {
-      since: beat === 'open' ? now - 2_000 : now - 300,
-      openAt: beat === 'open' ? now - 1_000 : now + 700,
+      since: now - 2_000,
+      openAt: now - 1_000,
       resultSince: null,
       resultAt: null,
       opened: seatsOff,
@@ -570,8 +567,8 @@ const screens: Record<string, ReactNode> = {
     />
   ),
   // 09 is the winner's screen of a hand the showdown decided: the next hand is
-  // this seat's to start, so the deal is under the result and no bar runs — the
-  // room leaves the hand standing rather than dealing over it.
+  // this seat's to start, so the deal is under the result — the room leaves the
+  // hand standing rather than dealing over it.
   '09': <Showdown {...dealerMoves} state={shown} />,
   // 09a is 09 for a seat that is still away: the hand ended while it was gone,
   // and the way back is here rather than only on the table the next hand starts on.
@@ -585,8 +582,7 @@ const screens: Record<string, ReactNode> = {
       state={{ ...shown, stack: 0, delta: -2000, won: 0, busted: true, dealer: null }}
     />
   ),
-  // 09d is 09 in a room with a dealer: the hand is the winner's to deal too, and
-  // no countdown bar runs under it either.
+  // 09d is 09 in a room with a dealer: the hand is the winner's to deal too.
   '09d': (
     <Showdown {...dealerMoves} state={{ ...shown, hasDealer: true, dealer: null }} />
   ),
@@ -602,9 +598,6 @@ const screens: Record<string, ReactNode> = {
   // 09o is the open sequence a second in: the seat's cards are the backs the table
   // sees, and オープン is the press that turns them up.
   '09o': <Showdown {...dealerMoves} state={opening()} />,
-  // 09w is the wait before the button, drawn as the bar between the two ends the
-  // room sent: the second it gives the table to read the river.
-  '09w': <Showdown {...dealerMoves} state={opening({}, 'wait')} />,
   // 09m is a hand losing to one already shown: マック joins オープン, and the badge
   // of the first look is gone because somebody has opened.
   '09m': <Showdown {...dealerMoves} state={opening({ opened: [false, true], canMuck: true })} />,
