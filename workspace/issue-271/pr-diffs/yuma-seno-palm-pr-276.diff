@@ -1,0 +1,284 @@
+diff --git a/src/screens/Table.test.ts b/src/screens/Table.test.ts
+index a1b437c0..97f1b5ac 100644
+--- a/src/screens/Table.test.ts
++++ b/src/screens/Table.test.ts
+@@ -116,6 +116,35 @@ describe('the hand being dealt on the table', () => {
+   })
+ })
+ 
++/**
++ * The odds card and the hand beside it (designs/111, rule 18). A place on this
++ * screen is a share of the frame's height and a size is a share of its width, so
++ * the bottom of the screen is where the two come apart on a glass squarer than
++ * the design's (issue #271).
++ */
++describe('the bottom row', () => {
++  it('keeps the odds card, last row and all, inside the frame on any glass', () => {
++    // At 3:2 the frame is worth 585 design px of height: the design's 606 is 420
++    // there, while the card's 188 is taken off the width and stays 188, so its
++    // bottom would land 22 past the frame's edge with the four-of-a-kind row in
++    // it. The card gives way to the frame's bottom less its own 238 — its 188
++    // and the design's 50 of air under it — and is 347 instead.
++    expect(html(dealt, { peek: true })).toContain(
++      'top:min(calc(100% / 844 * 606), calc(100% - calc(var(--u) * 238)))',
++    )
++  })
++
++  it('gives the hand the same band under it, lifted and at rest', () => {
++    // The pair's own two places are 622 and 600 (peek.ts) and their bands 222
++    // and 244: the same two boxes, so the hand rises with the card rather than
++    // out of the line the design drew it on.
++    expect(html(dealt, { peek: true })).toContain(
++      'top:min(calc(100% / 844 * 622), calc(100% - calc(var(--u) * 222)))',
++    )
++    expect(html(dealt)).toContain('top:min(calc(100% / 844 * 600), calc(100% - calc(var(--u) * 244)))')
++  })
++})
++
+ /**
+  * The two controls designs/134 moves and adds: the seat number becomes the way
+  * into the move sheet, and 離席 sits at the right end of the badge row with four
+diff --git a/src/table/Hand.tsx b/src/table/Hand.tsx
+index 84c62e4c..56e3a9e3 100644
+--- a/src/table/Hand.tsx
++++ b/src/table/Hand.tsx
+@@ -1,7 +1,7 @@
+ import { useState } from 'react'
+-import { CardBack, CardFace } from '../ui/Card'
++import { CardBack, CardFace, cardHeight } from '../ui/Card'
+ import { useUnit } from '../ui/Stage'
+-import { DESIGN_W, u, y } from '../ui/design'
++import { DESIGN_W, fitBottom, u, y } from '../ui/design'
+ import { usePrefersReducedMotion } from '../ui/usePrefersReducedMotion'
+ import type { Card } from '../game'
+ import { DECK_CY, dealStyle, flipStyle, timings } from './motion'
+@@ -13,7 +13,7 @@ const SLIDE = 160
+ const rest = handAt(false)
+ 
+ /** Where the middle of the hand sits, in design px from the top. */
+-const HAND_CY = rest.top + (rest.card * 1.44) / 2
++const HAND_CY = rest.top + cardHeight(rest.card) / 2
+ 
+ /** How far a dealt card falls: from the deck on the felt to the hand. */
+ const FALL = HAND_CY - DECK_CY
+@@ -114,9 +114,12 @@ export function Hand({
+         // in the same 160ms, so the screen moves as one thing.
+         marginLeft: u(hand.left - DESIGN_W / 2),
+         transition: still ? undefined : `margin-left ${SLIDE}ms cubic-bezier(0.2, 0, 0, 1)`,
+-        top: y(hand.top),
++        // The design's place, or as high as a frame squarer than the design's
++        // has to hold the pair and the air under it (#271) — the same clamp as
++        // the odds card beside it, so the two keep the line the design drew.
++        top: fitBottom(hand.top),
+         width: hand.total * unit,
+-        height: hand.card * 1.44 * unit,
++        height: cardHeight(hand.card) * unit,
+       }}
+     >
+       {cards.map((card, index) => (
+@@ -129,7 +132,7 @@ export function Hand({
+             left: index * hand.step * unit,
+             top: 0,
+             width: hand.card * unit,
+-            height: hand.card * 1.44 * unit,
++            height: cardHeight(hand.card) * unit,
+             // The first card is the left one, and the left one is on top.
+             zIndex: cards.length - index,
+             filter: 'drop-shadow(0 8px 18px rgba(0, 0, 0, 0.55))',
+diff --git a/src/table/OddsPanel.tsx b/src/table/OddsPanel.tsx
+index a4eb5aea..f9774d37 100644
+--- a/src/table/OddsPanel.tsx
++++ b/src/table/OddsPanel.tsx
+@@ -1,5 +1,5 @@
+ import { categoryName } from '../../game/hand'
+-import { u, y } from '../ui/design'
++import { fitBottom, u } from '../ui/design'
+ import { usePrefersReducedMotion } from '../ui/usePrefersReducedMotion'
+ import { ODDS } from './peek'
+ 
+@@ -35,7 +35,9 @@ export function OddsPanel({
+       style={{
+         position: 'absolute',
+         left: u(ODDS.left),
+-        top: y(ODDS.top),
++        // The design's 606, or as high as a frame squarer than the design's has
++        // to hold the card, its last row and the air under it (#271).
++        top: fitBottom(ODDS.top),
+         width: u(ODDS.width),
+         height: u(ODDS.height),
+         borderRadius: u(24),
+diff --git a/src/table/peek.test.ts b/src/table/peek.test.ts
+index e4b7218f..5e4af4aa 100644
+--- a/src/table/peek.test.ts
++++ b/src/table/peek.test.ts
+@@ -1,6 +1,30 @@
+ import { describe, expect, it } from 'vitest'
++import { cardHeight } from '../ui/Card'
++import { DESIGN_H, DESIGN_W } from '../ui/design'
++import { SQUAREST_RATIO, TALLEST_RATIO, appFrame, frameUnit } from '../ui/frame'
+ import { handAt, ODDS } from './peek'
+ 
++/**
++ * The height a frame is worth in design px: what a `y()` place and a `u()` size
++ * are both measured against once the frame is drawn, and the box the bottom row
++ * has to stay inside. The frame is always 390 design px across, so nothing in
++ * this row can run out sideways.
++ */
++function column(width: number, height: number): number {
++  const frame = appFrame(width, height)
++  return frame.height / frameUnit(frame)
++}
++
++/**
++ * Where a box of the design's `top` is drawn once it keeps the design's band
++ * above the frame's bottom: the `min()` the odds card and the hand beside it are
++ * both given by `fitBottom` (design.ts), worked out in the numbers it is written
++ * in — `y(top)` as a share of the height, `u(DESIGN_H - top)` as a size.
++ */
++function fitted(top: number, inColumn: number): number {
++  return Math.min((top * inColumn) / DESIGN_H, inColumn - (DESIGN_H - top))
++}
++
+ describe('the hand at rest', () => {
+   it('is the design’s pair, centred on the screen', () => {
+     // designs/111, palm-table: two 150s with 44 covered, from 67 to 323.
+@@ -46,3 +70,74 @@ describe('the hand lifted beside the odds', () => {
+     expect(handAt(false).card - handAt(false).step).toBe(44)
+   })
+ })
++
++/**
++ * The bottom of the play screen on a frame squarer than the design's: a place is
++ * a share of the frame's height and a size is not, so the row is where the two
++ * come apart (issue #271).
++ */
++describe('the bottom row on a frame squarer than the design', () => {
++  // The three shapes a frame is drawn at, the squarest first (`frame.ts`).
++  const shapes = [
++    { name: '3:2', width: DESIGN_W, height: DESIGN_W * SQUAREST_RATIO },
++    { name: 'the design’s own 390 x 844', width: DESIGN_W, height: DESIGN_H },
++    { name: '12:5', width: DESIGN_W, height: DESIGN_W * TALLEST_RATIO },
++  ]
++
++  it('holds the odds card with its last row inside the frame', () => {
++    for (const shape of shapes) {
++      const inColumn = column(shape.width, shape.height)
++      const top = fitted(ODDS.top, inColumn)
++      // Everything the card is drawn with is inside the card: seven rows from 42
++      // in steps of 20 (`OddsPanel`), the last of them ending 182 in.
++      expect(top).toBeGreaterThanOrEqual(0)
++      expect(top + 182).toBeLessThanOrEqual(inColumn)
++    }
++  })
++
++  it('gives way on the squarest frame there is, and only as far as it must', () => {
++    // At 3:2 the frame's 844 is worth 585 design px. The design's place is a
++    // share of that height — 420 — while the card's 188 is a size taken off the
++    // width, so its bottom would land at 608, twenty-two past the frame's edge
++    // with the four-of-a-kind row in it. The card gives way to 347 instead and
++    // keeps the design's 50 of air under it.
++    expect((ODDS.top * 585) / DESIGN_H + ODDS.height).toBeGreaterThan(585)
++    expect(fitted(ODDS.top, 585)).toBe(347)
++    expect(fitted(ODDS.top, 585) + ODDS.height).toBe(535)
++  })
++
++  it('holds the lifted hand inside the frame too, beside the card', () => {
++    const lifted = handAt(true)
++    for (const shape of shapes) {
++      const inColumn = column(shape.width, shape.height)
++      const shown = fitted(lifted.top, inColumn)
++      expect(shown + cardHeight(lifted.card)).toBeLessThanOrEqual(inColumn)
++      // Beside the card rather than on it: a frame is always 390 design px
++      // across, so the row keeps the 8 the design leaves between them.
++      expect(lifted.left).toBeGreaterThanOrEqual(ODDS.left + ODDS.width)
++    }
++    // The same two places as the card, in the design's own proportions: 363 for
++    // the pair's top at 3:2, with the design's 66.48 of air under its 155.52.
++    expect(fitted(lifted.top, 585)).toBe(363)
++    expect(fitted(lifted.top, 585) + cardHeight(lifted.card)).toBeCloseTo(518.52)
++    expect(fitted(handAt(false).top, 585) + cardHeight(handAt(false).card)).toBeLessThanOrEqual(585)
++  })
++
++  it('keeps the line the design drew between the card and the pair', () => {
++    // Both boxes give way by the same band — the design's own 844 less the
++    // frame's — so the pair is still the design's 16 below the card's top and
++    // 16.48 above its bottom, on the squarest frame as on the design's.
++    const card = fitted(ODDS.top, 585)
++    const pair = fitted(handAt(true).top, 585)
++    expect(pair - card).toBe(handAt(true).top - ODDS.top)
++    expect(card + ODDS.height - (pair + cardHeight(handAt(true).card))).toBeCloseTo(16.48, 2)
++  })
++
++  it('draws the design’s own frame exactly as the mock has it', () => {
++    // 606 + 188 is inside 844 with 50 to spare, so nothing on the design's own
++    // frame moves: the clamp and the design's place are the same number there.
++    expect(fitted(ODDS.top, DESIGN_H)).toBe(ODDS.top)
++    expect(fitted(handAt(true).top, DESIGN_H)).toBe(handAt(true).top)
++    expect(fitted(handAt(false).top, DESIGN_H)).toBe(handAt(false).top)
++  })
++})
+diff --git a/src/ui/Card.tsx b/src/ui/Card.tsx
+index f59711a1..1af36256 100644
+--- a/src/ui/Card.tsx
++++ b/src/ui/Card.tsx
+@@ -12,6 +12,9 @@ const PATHS: Record<Exclude<Suit, 'c'>, string> = {
+ const RED = 'var(--red)'
+ const INK = '#101013'
+ 
++/** A card's height for its width: 1.44, the shape every card is drawn at. */
++export const cardHeight = (width: number) => width * 1.44
++
+ export function SuitPath({ suit, size }: { suit: Suit; size: number }) {
+   // The pip sprite is drawn at 100 and scaled into place by the caller, so a
+   // card at 32px and one at 118px read the same.
+@@ -73,7 +76,7 @@ export function CardMark({
+  */
+ export function CardFace({ rank, suit, width }: { rank: number; suit: Suit; width: number }) {
+   const label = rankLabel(rank)
+-  const h = width * 1.44
++  const h = cardHeight(width)
+   const r = width * 0.11
+   const size = label.length === 1 ? width * 0.36 : width * 0.28
+   const pip = width * 0.21
+@@ -99,15 +102,13 @@ export function CardFace({ rank, suit, width }: { rank: number; suit: Suit; widt
+   )
+ }
+ 
+-const height = (width: number) => width * 1.44
+-
+ /**
+  * The back: near-black, a double white rule, the mark at 40% at 42% strength.
+  * Busier than this and the back starts competing with the face it hides.
+  */
+ export function CardBack({ width, dim = 1 }: { width: number; dim?: number }) {
+   const id = useId().replace(/:/g, '')
+-  const h = height(width)
++  const h = cardHeight(width)
+   const r = width * 0.1
+   const i = width * 0.085
+   const j = i + width * 0.055
+diff --git a/src/ui/design.ts b/src/ui/design.ts
+index af5a2153..ddd064ed 100644
+--- a/src/ui/design.ts
++++ b/src/ui/design.ts
+@@ -80,3 +80,20 @@ export const capped = (px: number, unit: number) => Math.min(px, px * unit);
+  */
+ export const fitText = (px: number, room: number, line = 1.05) =>
+   `min(${px}px, calc(var(--u) * ${px}), ${Math.max(0, Math.round((room / line) * 100) / 100)}px)`;
++
++/**
++ * A top that gives way to the frame's bottom: `y(top)` on a frame tall enough to
++ * hold the design's own band below it, and the frame's bottom less that band on
++ * one that is not.
++ *
++ * The band is everything the design draws from `top` down to its bottom edge —
++ * the box, and the air under it — and it is a size, in `u()`, while `y()` is a
++ * place. On a frame squarer than the design's the height shrinks and the size
++ * does not, so the two come apart and a box placed by `y()` alone runs its last
++ * line off the bottom edge: the odds card is 606 to 794 of the design's 844,
++ * which a 3:2 frame — worth 585 of them — has no room for (issue #271). Nothing
++ * is drawn smaller for it. The box keeps its design px and takes the frame's
++ * bottom less the design's band, so the room a shorter frame lacks comes off the
++ * air above the box, and two boxes of a row keep the design's line between them.
++ */
++export const fitBottom = (top: number) => `min(${y(top)}, calc(100% - ${u(DESIGN_H - top)}))`;
