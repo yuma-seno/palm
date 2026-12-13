@@ -1,8 +1,8 @@
 diff --git a/src/screens/Table.test.ts b/src/screens/Table.test.ts
-index a1b437c0..97f1b5ac 100644
+index a1b437c0..562757cc 100644
 --- a/src/screens/Table.test.ts
 +++ b/src/screens/Table.test.ts
-@@ -116,6 +116,35 @@ describe('the hand being dealt on the table', () => {
+@@ -116,6 +116,38 @@ describe('the hand being dealt on the table', () => {
    })
  })
  
@@ -24,14 +24,17 @@ index a1b437c0..97f1b5ac 100644
 +    )
 +  })
 +
-+  it('gives the hand the same band under it, lifted and at rest', () => {
-+    // The pair's own two places are 622 and 600 (peek.ts) and their bands 222
-+    // and 244: the same two boxes, so the hand rises with the card rather than
-+    // out of the line the design drew it on.
++  it('gives the lifted hand the same band under it, and leaves the rest where the design put it', () => {
++    // The pair's lifted place is 622 and its band 222: the same box as the card,
++    // so the hand rises with it rather than out of the line the design drew.
 +    expect(html(dealt, { peek: true })).toContain(
 +      'top:min(calc(100% / 844 * 622), calc(100% - calc(var(--u) * 222)))',
 +    )
-+    expect(html(dealt)).toContain('top:min(calc(100% / 844 * 600), calc(100% - calc(var(--u) * 244)))')
++    // At rest it is not lifted for the odds and it stands below the row of
++    // answers, so it keeps the design's own 600: brought up to the frame's
++    // bottom on a 3:2 frame the cards would be drawn over the buttons, and the
++    // hand is the surface a press on them would land on.
++    expect(html(dealt)).toContain('top:calc(100% / 844 * 600)')
 +  })
 +})
 +
@@ -39,7 +42,7 @@ index a1b437c0..97f1b5ac 100644
   * The two controls designs/134 moves and adds: the seat number becomes the way
   * into the move sheet, and 離席 sits at the right end of the badge row with four
 diff --git a/src/table/Hand.tsx b/src/table/Hand.tsx
-index 84c62e4c..56e3a9e3 100644
+index 84c62e4c..0ca0204e 100644
 --- a/src/table/Hand.tsx
 +++ b/src/table/Hand.tsx
 @@ -1,7 +1,7 @@
@@ -61,22 +64,26 @@ index 84c62e4c..56e3a9e3 100644
  
  /** How far a dealt card falls: from the deck on the felt to the hand. */
  const FALL = HAND_CY - DECK_CY
-@@ -114,9 +114,12 @@ export function Hand({
+@@ -114,9 +114,16 @@ export function Hand({
          // in the same 160ms, so the screen moves as one thing.
          marginLeft: u(hand.left - DESIGN_W / 2),
          transition: still ? undefined : `margin-left ${SLIDE}ms cubic-bezier(0.2, 0, 0, 1)`,
 -        top: y(hand.top),
-+        // The design's place, or as high as a frame squarer than the design's
-+        // has to hold the pair and the air under it (#271) — the same clamp as
-+        // the odds card beside it, so the two keep the line the design drew.
-+        top: fitBottom(hand.top),
++        // Lifted, the pair is drawn by the same clamp as the odds card beside it
++        // — the design's place, or as high as a frame squarer than the design's
++        // has to hold it with the air under it (#271) — so the two keep the
++        // design's line. At rest it keeps the design's own place: the pair is a
++        // touch surface, and brought up to the frame's bottom it would be drawn
++        // over the row of answers, 42.8 of their 58 on a 3:2 frame, in the state
++        // those buttons are pressed in.
++        top: peeking ? fitBottom(hand.top) : y(hand.top),
          width: hand.total * unit,
 -        height: hand.card * 1.44 * unit,
 +        height: cardHeight(hand.card) * unit,
        }}
      >
        {cards.map((card, index) => (
-@@ -129,7 +132,7 @@ export function Hand({
+@@ -129,7 +136,7 @@ export function Hand({
              left: index * hand.step * unit,
              top: 0,
              width: hand.card * unit,
@@ -108,10 +115,10 @@ index a4eb5aea..f9774d37 100644
          height: u(ODDS.height),
          borderRadius: u(24),
 diff --git a/src/table/peek.test.ts b/src/table/peek.test.ts
-index e4b7218f..5e4af4aa 100644
+index e4b7218f..ffec43bb 100644
 --- a/src/table/peek.test.ts
 +++ b/src/table/peek.test.ts
-@@ -1,6 +1,30 @@
+@@ -1,6 +1,48 @@
  import { describe, expect, it } from 'vitest'
 +import { cardHeight } from '../ui/Card'
 +import { DESIGN_H, DESIGN_W } from '../ui/design'
@@ -131,7 +138,7 @@ index e4b7218f..5e4af4aa 100644
 +
 +/**
 + * Where a box of the design's `top` is drawn once it keeps the design's band
-+ * above the frame's bottom: the `min()` the odds card and the hand beside it are
++ * above the frame's bottom: the `min()` the odds card and the lifted hand are
 + * both given by `fitBottom` (design.ts), worked out in the numbers it is written
 + * in — `y(top)` as a share of the height, `u(DESIGN_H - top)` as a size.
 + */
@@ -139,10 +146,28 @@ index e4b7218f..5e4af4aa 100644
 +  return Math.min((top * inColumn) / DESIGN_H, inColumn - (DESIGN_H - top))
 +}
 +
++/** Where `y()` puts a box of the design's `top` when nothing makes it give way. */
++function placed(top: number, inColumn: number): number {
++  return (top * inColumn) / DESIGN_H
++}
++
++/**
++ * The row of answers above the pair's two places: its top is `ACTIONS.top` and
++ * its buttons 58 tall (`screens/Table.tsx`, `table/RowButton.tsx`). This is the
++ * floor the pair has to stay below, because the hand is a touch surface and the
++ * row behind it is live.
++ */
++const ROW = { top: 470, height: 58 }
++
++/** The bottom edge of that row on a frame of this column. */
++function rowFoot(inColumn: number): number {
++  return placed(ROW.top, inColumn) + ROW.height
++}
++
  describe('the hand at rest', () => {
    it('is the design’s pair, centred on the screen', () => {
      // designs/111, palm-table: two 150s with 44 covered, from 67 to 323.
-@@ -46,3 +70,74 @@ describe('the hand lifted beside the odds', () => {
+@@ -46,3 +88,90 @@ describe('the hand lifted beside the odds', () => {
      expect(handAt(false).card - handAt(false).step).toBe(44)
    })
  })
@@ -196,13 +221,30 @@ index e4b7218f..5e4af4aa 100644
 +    // the pair's top at 3:2, with the design's 66.48 of air under its 155.52.
 +    expect(fitted(lifted.top, 585)).toBe(363)
 +    expect(fitted(lifted.top, 585) + cardHeight(lifted.card)).toBeCloseTo(518.52)
-+    expect(fitted(handAt(false).top, 585) + cardHeight(handAt(false).card)).toBeLessThanOrEqual(585)
++  })
++
++  it('leaves the pair at rest on the design’s own place, clear of the row of answers', () => {
++    // Lifting the cards is what the odds card appears for, so lifting is what
++    // gives way to the frame. The pair at rest is not lifted for anything, and
++    // its box is a touch surface: brought up to the frame's bottom on 3:2 it
++    // would be 341..557, against a row of answers at 325.80..383.80 — the cards
++    // drawn over 74% of the buttons the thumb presses with no thumb on the
++    // cards. On the design's place it stands clear of the row on every frame the
++    // app draws, so it keeps the design's own 600.
++    for (const shape of shapes) {
++      const inColumn = column(shape.width, shape.height)
++      expect(placed(handAt(false).top, inColumn)).toBeGreaterThanOrEqual(rowFoot(inColumn))
++    }
++    expect(placed(handAt(false).top, 585)).toBeCloseTo(415.88, 2)
++    // …and the clamp on its own would put it on the row: 341..557 at 3:2, 42.8
++    // into the buttons' 58 — which is why the pair at rest is not given it.
++    expect(fitted(handAt(false).top, 585)).toBeLessThan(rowFoot(585))
 +  })
 +
 +  it('keeps the line the design drew between the card and the pair', () => {
-+    // Both boxes give way by the same band — the design's own 844 less the
-+    // frame's — so the pair is still the design's 16 below the card's top and
-+    // 16.48 above its bottom, on the squarest frame as on the design's.
++    // Both lifted boxes give way by the same band — the design's own 844 less
++    // the frame's — so the pair is still the design's 16 below the card's top
++    // and 16.48 above its bottom, on the squarest frame as on the design's.
 +    const card = fitted(ODDS.top, 585)
 +    const pair = fitted(handAt(true).top, 585)
 +    expect(pair - card).toBe(handAt(true).top - ODDS.top)
@@ -214,7 +256,6 @@ index e4b7218f..5e4af4aa 100644
 +    // frame moves: the clamp and the design's place are the same number there.
 +    expect(fitted(ODDS.top, DESIGN_H)).toBe(ODDS.top)
 +    expect(fitted(handAt(true).top, DESIGN_H)).toBe(handAt(true).top)
-+    expect(fitted(handAt(false).top, DESIGN_H)).toBe(handAt(false).top)
 +  })
 +})
 diff --git a/src/ui/Card.tsx b/src/ui/Card.tsx
