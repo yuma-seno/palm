@@ -1010,8 +1010,8 @@ export interface DealerState {
   bigBlind: number
   /**
    * Whether the table could be dealt another hand now: two players or more with
-   * chips in front of them. A fact about the table rather than a press the board
-   * offers — the room deals itself.
+   * chips in front of them. A fact about the table rather than a press of its
+   * own — the board's one press is the room's first hand (issue #252).
    */
   canDeal: boolean
   /**

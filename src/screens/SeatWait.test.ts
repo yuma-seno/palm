@@ -110,9 +110,10 @@ describe('waiting for the deal', () => {
 
   it('offers the first deal to a seat, rather than starting the room itself', () => {
     // designs/142 §4: a dealerless room has nobody to wait on, so naming one
-    // would be a promise the room does not keep. It does not start itself
-    // either — the table's first hand is a seat's — so the offer is the same one
-    // the dealer's phone gets, on a room that has no dealer at all.
+    // would be a promise the room does not keep. It does not start itself either
+    // — the table's first hand is a seat's — and a room with no dealer is the
+    // only room a seat is offered it in: a room with a dealer deals from its
+    // board (issue #252).
     expect(html(waiting)).not.toContain('配る')
     expect(html(waiting)).not.toContain('自動で')
     // designs/249 v4: the line says how many are still missing rather than the

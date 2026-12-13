@@ -138,9 +138,11 @@ describe('the dealer’s board', () => {
 })
 
 /**
- * Nothing on the board is a press (issue #252): the room deals and opens for
- * itself, so the dealer is not a hand to press 配る or ボードを開く on. The board
- * is what the table reads it for — the pot and the cards.
+ * The board holds one press (issue #252): the room's first hand, and only while
+ * that hand is still to be dealt. The street the betting closes is opened by the
+ * room's own timer, and the hand a showdown leaves standing belongs to the seat
+ * that won it, so nothing else here is a press — the rest of the board is what
+ * the table reads it for, the pot and the cards.
  */
 describe('what the board offers to press', () => {
   it('opens no street by hand', () => {

@@ -22,10 +22,10 @@ import { MIN_PLAYERS, type TableState } from '../game'
  * the ring's own name, because a face is not read out and a seat's name is only
  * its number (`SeatMap`).
  *
- * The first hand is dealt from here too: a waiting table is on this screen, so
- * this is where the deal button belongs — for the dealer's own seat, and for any
- * seat of a room that has no dealer, which is the room with nobody else to start
- * it.
+ * The first hand is dealt from here in a room with no dealer: a waiting table is
+ * on this screen, so this is where the deal button belongs — on every seat of a
+ * room that has nobody else to start it. A room with a dealer deals its first
+ * hand from its board, so no seat of that room is offered one (issue #252).
  *
  * The way out is the seat's, and the table's too — a room with no board has no
  * other screen to disband from (`waitingForPlayers` in game/engine.ts lets a seat
