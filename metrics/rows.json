@@ -16713,8 +16713,8 @@
   {
     "path": "sessions/issue-231/reviewer.json",
     "agent": "reviewer",
-    "messages": 95,
-    "calls": 52,
+    "messages": 125,
+    "calls": 68,
     "failed": 0,
     "refused": 0,
     "skills": [
@@ -16723,18 +16723,20 @@
     "reported": true,
     "tools": {
       "list": 5,
-      "grep": 15,
-      "read": 20,
+      "grep": 20,
+      "read": 26,
       "glob": 2,
       "get_pr": 1,
       "get_issue_comments": 1,
-      "get_branch": 1,
+      "get_branch": 2,
       "get_pr_reviews": 1,
-      "get_check_runs": 1,
+      "get_check_runs": 2,
       "get_issue": 2,
-      "get_pr_diff": 1,
+      "get_pr_diff": 2,
       "list_pr_review_comments": 1,
-      "load_skill": 1
+      "load_skill": 1,
+      "check_merge_readiness": 1,
+      "merge_pr": 1
     },
     "acts": {},
     "runs": [
@@ -16787,6 +16789,29 @@
         "seconds": 9,
         "server_calls": {},
         "started": "2026-12-13T01:49:27Z"
+      },
+      {
+        "compactions": 0,
+        "ended": "2026-12-13T02:04:19Z",
+        "ended_because": "completed",
+        "iterations": 9,
+        "loop_recoveries": 0,
+        "messages": 125,
+        "seconds": 60,
+        "server_calls": {
+          "files_readonly": {
+            "grep": 5,
+            "read": 6
+          },
+          "github": {
+            "check_merge_readiness": 1,
+            "get_branch": 1,
+            "get_check_runs": 1,
+            "get_pr_diff": 1,
+            "merge_pr": 1
+          }
+        },
+        "started": "2026-12-13T02:03:19Z"
       }
     ]
   },
