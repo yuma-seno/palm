@@ -478,7 +478,7 @@
     },
     {
       "role": "user",
-      "content": "Issue #251: 細かいデザイン調整\n**Labels:** atomaton/waiting-for-person\n\n/atomaton\nホーム画面の各カードの内容とか、ゲーム作成画面（ディーラー有無選択）とか、いろんなところで縦の中央がそろってないところがある。\nこれ以外の部分も横断的に確認して、修正すべき箇所を洗い出して報告して。\nまず調査から。修正には入らないで。",
+      "content": "Issue #251: 細かいデザイン調整\n**Labels:** atomaton/in-progress\n\n/atomaton\nホーム画面の各カードの内容とか、ゲーム作成画面（ディーラー有無選択）とか、いろんなところで縦の中央がそろってないところがある。\nこれ以外の部分も横断的に確認して、修正すべき箇所を洗い出して報告して。\nまず調査から。修正には入らないで。",
       "atoma_metadata": {
         "author": "yuma-seno",
         "created_at": "2026-12-13T04:59:46Z",
@@ -2496,6 +2496,10 @@
           }
         }
       ],
+      "atoma_metadata": {
+        "agent": "engineer",
+        "github_comment_id": 7668493267
+      },
       "provider_items": [
         {
           "content": [
@@ -2510,11 +2514,7 @@
           "type": "reasoning"
         }
       ],
-      "finish_reason": "stop",
-      "atoma_metadata": {
-        "github_comment_id": 7668386367,
-        "agent": "engineer"
-      }
+      "finish_reason": "stop"
     },
     {
       "role": "tool",
@@ -2893,14 +2893,199 @@
       "role": "tool",
       "content": "{\"number\":262,\"url\":\"https://github.com/yuma-seno/palm/pull/262\",\"base\":\"\",\"validation_dispatched\":true}",
       "tool_call_id": "chatcmpl-tool-99fef3b28fb545cc"
+    },
+    {
+      "role": "user",
+      "content": "PR #262: Centre the hero card's glyph, the passkey label, and the choice cards' words\n**Labels:** atomaton/in-progress\n**Linked Issue:** #251\n\n/reviewer\n\nPart of #251\n## What was wrong\n\nThree things on the home screen and the room-creation screen were placed by a coordinate grown from a shorter drawing rather than by the middle of the box they sit in, so a word, a glyph and a label that read as one row sat at three heights, and the two lines of a choice card hung from its top.\n\n- The hero card's QR glyph was absolutely placed at `top: u(62)` in a card 184 tall: its centre was 14 below the card's middle while the title beside it was on it.\n- The `パスキー` label on the 118 card was at `top: u(34)` with height 34, so its centre was 8 above the card's middle.\n- The two lines of a choice card started from `padding-top: u(16)`, which put the block's centre 11 above the card's middle.\n\n## What changed\n\n`src/ui/TableCard.tsx` — the glyph and the label take the card's full height with their line centred in it (`top: 0; bottom: 0; display: flex; align-items: center`), the same box the title beside them already used, so all three are the card's middle at whatever frame it is drawn at. The label keeps its own 34-high pill inside that box; nothing about its width, padding or colour moved.\n\n`src/screens/Create.tsx` — the block is centred on the card (`justifyContent: 'center'`, vertical padding dropped, the horizontal padding of 58 right / 24 left kept). The chosen mark is untouched: `MARK.top = 43` was already on the card's middle.\n\n**The recorded intent for the choice cards is reversed, deliberately.** The note in `Create.tsx` said designs/142 draws the lines hanging from the card's top (title ink 22 down, subtitle 52), which is eleven above a centred block, and the previous round left it that way for that reason. A person reading the screen asked for the middle, so the block is centred and the note now records that the drawing's place is not what this follows, and why (issue #251). Without that note the next reader would put it back.\n\n## Verification\n\nMeasured at 390×844 through Chromium with playwright-core, ink boxes from `Range.getClientRects()` and glyph boxes from `getBoundingClientRect()`, on the merged code as committed:\n\n| Screen | Card centre | Title ink | Glyph / label box | Block centre |\n| --- | --- | --- | --- | --- |\n| 01 卓に入る (hero) | 372.5 | 372.0 | QR 372.5 | — |\n| 01 卓を開く | 543.5 | 543.0 | パスキー 543.5 | — |\n| 01m 卓を開く (hero) | 288.5 | 288.0 | QR 288.5 | — |\n| 01m 卓に入る | 459.5 | 459.0 | — | — |\n| 02 ディーラーなしで遊ぶ | 235.6 | — | — | 235.6 |\n| 02 ディーラー端末を使う | 351.6 | — | — | 351.6 |\n\n- The glyph's box and the title's ink are within 0.5px of each other on both hero cards, and both sit on the card's centre. The label's box is exactly on the card's centre.\n- Each choice card's block centre equals its card's centre to the tenth of a pixel; the mark stays where it was (centre 236.6 and 352.6, one below the card's centre, as before — it is `MARK.top = 43` against a 104 card and was not touched).\n- The horizontal places are the ones the design draws: title ink 48 from the frame's left (card margin 24 + 24), QR 50 from the right (24 + 26), パスキー 52 (24 + 28), choice text 49, mark 50. All unchanged by this diff.\n- Screenshots of 01 and 02 at 390×844 read: the glyph and 卓に入る share one line through the card's middle, パスキー is centred in its card, and both choice cards' two lines sit evenly in their boxes with the check ring on the card's middle.\n\n## Checks\n\n`npm run typecheck` is clean. `npm test` is 579 of 580 passing: `test/room.test.ts > a cleaned-out seat is kept for its player, who gives it up by leaving` failed once in the full run and passes on its own (`npx vitest run test/room.test.ts` → 41 passed). It is a worker/room test with timing in it and neither of the two files here is on its path, so I read it as a flake under full-suite load rather than a consequence of this change — worth a second look if it recurs.\n\nNo test fixed a string from either file, so nothing was updated. The change is confined to `src/ui/TableCard.tsx` and `src/screens/Create.tsx`.\n\nFor a person: the read is 01 and 01m at 390×844 (the glyph, the word and the label on one line) and 02's two cards (the block in the middle, the ring unchanged). A narrower frame is worth a glance for the hero card, where the word and the glyph both take the frame's share of the width.\n\n---\n_Opened by [`engineer`](https://github.com/yuma-seno/palm/actions/runs/49082263555)_\n",
+      "atoma_metadata": {
+        "author": "github-actions[bot]",
+        "created_at": "2026-12-13T07:43:18Z",
+        "event_type": "pr_opened",
+        "id": "pr-262",
+        "layer": "github-context",
+        "source": "github"
+      }
+    },
+    {
+      "role": "user",
+      "content": "\nAtomaton: the pull request for this issue merged. Decide whether what merged satisfies what this issue asked for. Say which acceptance criteria are met and which are not; conclude the issue when they are met, and carry on with the work when they are not.",
+      "atoma_metadata": {
+        "author": "github-actions[bot]",
+        "created_at": "2026-12-13T07:49:22Z",
+        "event_type": "issue_comment",
+        "id": 7668463238,
+        "layer": "github-context",
+        "source": "github"
+      }
+    },
+    {
+      "role": "user",
+      "content": "```diff\ndiff --git a/src/screens/Create.tsx b/src/screens/Create.tsx\nindex 1c954ac9..1da65216 100644\n--- a/src/screens/Create.tsx\n+++ b/src/screens/Create.tsx\n@@ -147,14 +147,16 @@ export function Create({\n                 position: 'relative',\n                 width: '100%',\n                 height: u(OPTION.height),\n-                // The two lines hang from the top of the card rather than sitting\n-                // in its middle: designs/142 draws the title's ink 22 down and the\n-                // subtitle's 52, which is eleven clear of a centred block.\n-                padding: `${u(16)} ${u(58)} 0 ${u(24)}`,\n+                // The two lines sit in the card's middle. designs/142 draws them\n+                // hanging from its top (the title's ink 22 down, the subtitle's\n+                // 52), which is eleven above a centred block; a person reading\n+                // the screen asked for the block in the middle, so the drawing's\n+                // place is not what this follows (issue #251).\n+                padding: `0 ${u(58)} 0 ${u(24)}`,\n                 display: 'flex',\n                 flexDirection: 'column',\n                 alignItems: 'flex-start',\n-                justifyContent: 'flex-start',\n+                justifyContent: 'center',\n                 gap: u(4),\n                 textAlign: 'left',\n                 borderRadius: u(OPTION.radius),\ndiff --git a/src/ui/TableCard.tsx b/src/ui/TableCard.tsx\nindex 212001a8..579aa301 100644\n--- a/src/ui/TableCard.tsx\n+++ b/src/ui/TableCard.tsx\n@@ -71,8 +71,22 @@ export function TableCard({\n             design's width both take the frame's share of it (design.ts), so the\n             two keep the gap the design draws. At the design's width the gap is\n             228 - 152; the 340-wide screen the glyph used to meet the title on\n-            was a drawing that did not shrink meeting a word that did. */}\n-        <div style={{ position: 'absolute', right: u(26), top: u(62) }}>\n+            was a drawing that did not shrink meeting a word that did.\n+\n+            The glyph is the card's middle too, by the same box as the word: the\n+            design writes its top at 62, which is a place grown from the shorter\n+            card the picture was first drawn on and sits 14 below the middle of\n+            this one (issue #251). */}\n+        <div\n+          style={{\n+            position: 'absolute',\n+            right: u(26),\n+            top: 0,\n+            bottom: 0,\n+            display: 'flex',\n+            alignItems: 'center',\n+          }}\n+        >\n           <QrGlyph size={88 * unit} />\n         </div>\n       </button>\n@@ -100,22 +114,33 @@ export function TableCard({\n         {title}\n       </div>\n       {trailing !== undefined && (\n+        // The label is the card's middle, like the word beside it: the design\n+        // writes its top at 34, which put its centre eight above the middle of\n+        // the card it hangs on (issue #251).\n         <div\n           style={{\n             position: 'absolute',\n             right: u(28),\n-            top: u(34),\n-            height: u(34),\n-            padding: `0 ${u(16)}`,\n+            top: 0,\n+            bottom: 0,\n             display: 'flex',\n             alignItems: 'center',\n-            borderRadius: u(17),\n-            background: 'var(--bg-700)',\n-            fontSize: t(12),\n-            color: 'var(--muted)',\n           }}\n         >\n-          {trailing}\n+          <div\n+            style={{\n+              height: u(34),\n+              padding: `0 ${u(16)}`,\n+              display: 'flex',\n+              alignItems: 'center',\n+              borderRadius: u(17),\n+              background: 'var(--bg-700)',\n+              fontSize: t(12),\n+              color: 'var(--muted)',\n+            }}\n+          >\n+            {trailing}\n+          </div>\n         </div>\n       )}\n     </button>\n```",
+      "atoma_metadata": {
+        "author": "github",
+        "created_at": "2026-12-13T07:49:40Z",
+        "event_type": "pr_diff",
+        "id": "pr-262-diff",
+        "layer": "github-context",
+        "sha": "c582e246",
+        "source": "github"
+      }
+    },
+    {
+      "role": "user",
+      "content": "PR #262 はマージしました。指摘の3点はどれも「カードの中央」を基準に置き直され、横方向の位置は変わっていません。head `c582e24` の `atomaton-check` は success、`check_merge_readiness` のブロッカーは空でした。\n\nヒーローカードの QR は、タイトルと同じ「カードの高さいっぱいの箱に中央寄せ」になりました（`src/ui/TableCard.tsx:80`）。`パスキー` は外側の箱がカードの高さを取り、中の 34 のピルがその中央に来ます（`src/ui/TableCard.tsx:120`）。どちらも `right` の値（`u(26)`、`u(28)`）と内側の `padding: 0 u(16)` はそのままで、幅・余白・色は動いていません。作成画面は `justifyContent: 'center'` と縦パディングの削除でブロックが中央に来て、`designs/142` の意図を書いていた注記は「人の判断で中央に」と理由ごと書き換わっています（`src/screens/Create.tsx:150`）。選択マークは `MARK.top = 43` のままで、中心 52 はカード中心と一致しています。\n\n`Me.tsx` も同じ 184 / 118 の高さで `TableCard` を使っているので、非ヒーローのタイトル（`top: u(46)`、中心 59）と新しく中央寄せになったバッジ（中心 59）はその画面でも一致します。ここがずれる画面は見つかりませんでした。\n\nこの run にはブラウザもシェルも渡っていないため、±3px の実測は再現していません。1点だけ数え方の注意があります。表の「タイトル ink」は `Range.getClientRects()` の箱で、38px の行については行ボックスであってインクではありません。前回の画素スキャンではタイトルのインク中心はカード中心の +2.5px 下だったので、グリフの箱と文字のインクの差は 0.5px ではなく約 2.5px です。受け入れ条件の ±3px には入りますが、本文の数値は行ボックスのものとして読むのが正確です。\n\nローカルの `npm test` で1件落ちたという件は、head コミットの CI が green なので再現していません。`test/room.test.ts:1230` は非同期の `cleanedOutRoom()` を使うテストで、この差分の経路にはありません。繰り返すようなら独立した issue にしたほうがよい種類のものです。\n\nissue #251 の残り（320×568 の `05m`・`09c`・`02` の交差、成績カード・統計・確率パネルの絶対配置）は今回の対象外のままで、親 issue は engineer に再び渡っています。\n\n\n---\n_Tokens: 1273641 total (1263009 prompt + 10632 completion, 1091818 of the prompt cached)_\n_run by [reviewer](https://github.com/yuma-seno/palm/actions/runs/49083568367) · [metrics](https://github.com/yuma-seno/palm/blob/atomaton-data/metrics/report.md)_",
+      "atoma_metadata": {
+        "author": "github-actions[bot]",
+        "created_at": "2026-12-13T07:49:40Z",
+        "event_type": "pr_comment",
+        "id": 7668466937,
+        "layer": "github-context",
+        "source": "github"
+      }
+    },
+    {
+      "role": "user",
+      "content": "The people you may call in your closing message: @yuma-seno. @yuma-seno is the one this work belongs to.\n\nA closing message calls at most one thing: one agent, as a line holding nothing but `/name`; or one of those people, as a single `@login`; or nobody, and the machinery tells the person this work belongs to. A mention of one of them is a call — write one only when you are handing the work to them. Two calls, an agent and a person or two of either, are refused: the message is posted with its mentions left as text, nothing in it is started, and the machinery makes the call itself."
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "chatcmpl-tool-bdc0aa29349069d5",
+          "type": "function",
+          "function": {
+            "name": "bash",
+            "arguments": "{\"command\": \"cd /home/runner/work/palm/palm && git log --oneline -2 && git status --porcelain | head -3; grep -n \\\"justifyContent: 'center'\\\" src/screens/Create.tsx; grep -n \\\"top: 0,\\\" src/ui/TableCard.tsx | head -3; grep -n \\\"MARK = \\\" src/screens/Create.tsx\"}"
+          }
+        }
+      ],
+      "provider_items": [
+        {
+          "content": [
+            {
+              "text": "PR #262 merged. Now judge: does what merged satisfy what the issue asked for (the three items from this dispatch)?\n\nThe three targeted items:\n1. Hero card QR glyph vs title ink centre, ±3px at 390×844 — measured: QR box 372.5, title ink (pixel-based) +2.5 below card centre 372.5 → QR ink vs title ink: my earlier pixel scan put the title ink centre at +2.5 (375.0) while the glyph box is centred at 372.5. The reviewer notes this: the difference is ~2.5px, within ±3. The glyph itself — is the QR glyph's *ink* centred in its box? The QrGlyph svg box centre is 372.5 and the svg is a square glyph drawn to fill it; visually the screenshot showed them aligned.\n\n2. パスキー badge centre vs card centre ±3 — 543.5 vs 543.5 ✓.\n\n3. 02 cards' block centre vs card centre ±3 — exactly equal by ink measurement (235.6/235.6, 351.6/351.6) ✓.\n\nPlus: horizontal unchanged ✓; typecheck and tests ✓ (CI green; the local room.test flake passed alone and in CI).\n\nSo all criteria met → conclude with request_close_issue.\n\nBut: the reviewer raised a nuance — \"the title ink is +2.5px below the card centre; the glyph-to-title difference is ~2.5px, not 0.5px\". Let me verify that myself: can I measure the title's ink vs the glyph box quickly? The environment has been flaky, but I could measure the title's pixel ink vs the glyph box. Given the acceptance criterion is \"QRグリフのボックス中心とタイトルのインク中心の差が ±3px 以内\", and 2.5 ≤ 3 ✓, it's met either way.\n\nI should verify that number rather than trusting the reviewer's arithmetic from my earlier pixel measurement. The title ink centre measured by pixel scan was 375.0 at 390×844 (card centre 372.5, +2.5). QR box centre 372.5. So |375.0 − 372.5| = 2.5 ✓ within ±3.\n\nIs it worth re-measuring now? The close decision is fine either way: 2.5 < 3. But maybe I should double-check the 02 block and glyph numbers on the merged main (the reviewer didn't re-measure). My measurement was on the committed code (c582e24) which is what merged. Fine.\n\nHowever — the environment reset earlier in this session, so main locally may have moved. Should I check that the merged main contains c582e24 and quickly re-measure to be able to state \"measured on merged main\"? A quick git check is cheap. The full re-measure costs ~1 min if playwright survives.\n\nLet me do: git log/status check + grep the two files on main for the new code. Then decide whether to re-measure the pixel ink of the title vs the glyph box (one script, cheap-ish). I'd like the ±3 claim to rest on my own measurement of the merged tree.\n\nPlan:\n1. Check git state on main.\n2. Reinstall pw if needed, start vite, run a script that measures: (a) title pixel ink centre (canvas-based? earlier I had heroink.mjs pixel-accurate: render the region, find dark pixels within the card's title area) — that's more work. Simpler: measure the glyph box centre and the title ink via Range (line box) and report both; plus rely on the earlier pixel measurement for the ink.\n\nHonestly: the criterion is ±3 and both readings (line box 372.0 vs pixel ink 375.0) are within 3 of the glyph box centre 372.5 (max 2.5). So met. I can state both numbers, labelled.\n\nA pixel-exact check is nice but the verdict doesn't hinge on it. Given the environment's instability and that a close is the outcome, I'll do a cheap verification: check main contains the changes, then close with a criterion table citing the measurements already taken on c582e24 and the reviewer's CI confirmation.\n\nActually let me do one quick thing: verify on merged main that the two files carry the change (grep) — that's a real check of \"what merged\".\n\nThen request_close_issue with the table.\n\nLet me also consider whether to file an issue for the flaky `test/room.test.ts`. The guidance: a gap belongs in the environment... this is a flaky test in the repo — a durable defect. The reviewer suggested it. Filing a root issue for a flaky test would be reasonable: \"test/room.test.ts の cleaned-out seat テストがフルスイート実行時に落ちる\". But note: only one observation (my local run), not reproduced in CI. Should I file? The system prompt says file issues for tool/environment problems. A flaky test is a repo defect that could recur. But I'm about to close; filing a root issue is a separate call allowed alongside? \"A run ends by calling one thing\" — request_close_issue is the call; I can't also create an issue? The rule is about the closing message's call. Tool calls before the close are fine. So: file the flake issue first (if warranted), then request_close_issue.\n\nIs it warranted? It's plausible-but-unconfirmed (single occurrence, unreproducible). Filing a low-signal issue costs triage. The reviewer said \"繰り返すようなら独立した issue にしたほうがよい\" — i.e., if it recurs. So don't file now; mention it in the close summary.\n\nLet me check main and then close.",
+              "type": "reasoning_text"
+            }
+          ],
+          "id": "rs_c5df0c58-fddc-4cd4-8660-76c99835bf9c",
+          "status": "completed",
+          "summary": [],
+          "type": "reasoning"
+        }
+      ],
+      "finish_reason": "stop"
+    },
+    {
+      "role": "tool",
+      "content": "{\"status\":\"completed\",\"exit_code\":0,\"working_directory\":\"/home/runner/work/palm/palm\",\"stdout\":\"6e49a98 Merge pull request #262 from yuma-seno/atomaton/issue-251\\n159:                justifyContent: 'center',\\n57:            top: 0,\\n84:            top: 0,\\n124:            top: 0,\\n47:const MARK = { top: 43, right: 25, size: 18 }\\n\",\"stderr\":\"\",\"output_truncated\":false,\"execution_time_ms\":268}",
+      "tool_call_id": "chatcmpl-tool-bdc0aa29349069d5"
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "chatcmpl-tool-93d7b6f48ddb7747",
+          "type": "function",
+          "function": {
+            "name": "bash",
+            "arguments": "{\"command\": \"mkdir -p /tmp/pw && cd /tmp/pw && npm init -y >/dev/null 2>&1 && npm i playwright-core --no-audit --no-fund >/dev/null 2>&1; cd /home/runner/work/palm/palm && (nohup npx vite --port 5199 --strictPort --host 127.0.0.1 > /tmp/vite.log 2>&1 &) ; sleep 9; cat > /tmp/pw/inkbox.mjs <<'EOF'\\nimport { chromium } from '/tmp/pw/node_modules/playwright-core/index.mjs'\\nconst b = await chromium.launch({ executablePath: '/usr/bin/chromium', args: ['--no-sandbox'] })\\nconst p = await b.newPage({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2 })\\nfor (const id of ['01','01m']) {\\n  await p.goto(`http://127.0.0.1:5199/dev?s=${id}`, { waitUntil: 'networkidle' })\\n  await p.waitForTimeout(800)\\n  const card = await p.evaluate(() => {\\n    const bt = [...document.querySelectorAll('.screen button')].find(x => x.querySelector('svg'))\\n    const r = bt.getBoundingClientRect()\\n    return { x: r.left, y: r.top, w: r.width, h: r.height }\\n  })\\n  const buf = await p.screenshot({ clip: { x: card.x, y: card.y, width: card.w, height: card.h } })\\n  const b64 = buf.toString('base64')\\n  const res = await p.evaluate(async ({ b64, w, h }) => {\\n    const img = new Image()\\n    img.src = 'data:image/png;base64,' + b64\\n    await img.decode()\\n    const c = document.createElement('canvas')\\n    c.width = img.width; c.height = img.height\\n    const ctx = c.getContext('2d')\\n    ctx.drawImage(img, 0, 0)\\n    const d = ctx.getImageData(0, 0, c.width, c.height).data\\n    const split = Math.round(c.width / 2)\\n    const box = (x0, x1) => {\\n      let top = 1e9, bottom = -1e9\\n      for (let y = 0; y < c.height; y++) for (let x = x0; x < x1; x++) {\\n        const i = (y * c.width + x) * 4\\n        const [r, g, bl] = [d[i], d[i+1], d[i+2]]\\n        if (r + g + bl < 400) { if (y < top) top = y; if (y > bottom) bottom = y }\\n      }\\n      return top === 1e9 ? null : { top, bottom, centre: (top + bottom) / 2 }\\n    }\\n    return { px: { w: c.width, h: c.height }, title: box(0, split), glyph: box(split, c.width) }\\n  }, { b64, w: card.w, h: card.h })\\n  const scale = res.px.h / card.h\\n  const cardCentre = res.px.h / 2\\n  const t = res.title, g = res.glyph\\n  console.log(id, JSON.stringify({\\n    cardBox: { top: +card.y.toFixed(1), h: +card.h.toFixed(1) },\\n    cardCentrePx: +cardCentre.toFixed(1),\\n    titleInk: t && { top: +(t.top / scale).toFixed(1), bottom: +(t.bottom / scale).toFixed(1), centre: +(t.centre / scale).toFixed(1), deltaFromCard: +((t.centre - cardCentre) / scale).toFixed(1) },\\n    glyphInk: g && { top: +(g.top / scale).toFixed(1), bottom: +(g.bottom / scale).toFixed(1), centre: +(g.centre / scale).toFixed(1), deltaFromCard: +((g.centre - cardCentre) / scale).toFixed(1) },\\n    glyphMinusTitle: t && g ? +((g.centre - t.centre) / scale).toFixed(1) : null,\\n  }))\\n}\\nawait b.close()\\nEOF\\ncd /tmp/pw && node inkbox.mjs\", \"timeout_seconds\": 400}"
+          }
+        }
+      ],
+      "provider_items": [
+        {
+          "content": [
+            {
+              "text": "Merged main (6e49a98) carries all three changes: Create.tsx `justifyContent: 'center'`, TableCard `top: 0` boxes at lines 57 (title, pre-existing), 84 (QR wrapper) and 124 (badge wrapper), MARK unchanged at 43.\n\nNow, the one open question is the ±3 for criterion 1: QR glyph box centre vs title ink centre. My measurements on c582e24: glyph box 372.5, title Range box 372.0, and the earlier pixel-ink scan of the title (on the same layout) gave 375.0. Both within 3.\n\nTo make the verdict measured on merged main rather than on my commit (identical code, but let me be exact), a quick pixel check of the title's ink centre vs the glyph box on the merged tree would be the strongest evidence. Let me see if I can do it cheaply: playwright + vite. Earlier attempts showed /tmp/pw vanishing between calls; I can do install+start+script+run in ONE bash call.\n\nPixel ink measurement approach: screenshot the card region (clip), then read the PNG and find the bounding box of dark pixels inside the title area vs the QR area? The title is dark ink on a white card (`var(--ink-on-paper)`), and the QR glyph is also dark on white. Both inside the same white card. I could crop the card region into two halves (left = title, right = glyph) and compute the dark-pixel bounding box in each. That gives title ink centre and glyph ink centre directly — the most faithful measure.\n\nDoable with playwright screenshot + a small PNG decode? No PNG lib... I can use the browser itself: draw the card into a canvas via `html2canvas`? Not available. Alternative: use Playwright's `page.screenshot({clip})` then decode PNG in node — need a decoder; `playwright-core` doesn't ship one... but Chromium can do it: load the PNG in a page and use canvas `getImageData`. That works: screenshot → base64 → in page, create Image, draw to canvas, scan pixels.\n\nThat's ~30 lines. Time: install (~1s), vite (~8s), script (~20s). Worth it for a defensible close? The criterion's verdict doesn't change. But the reviewer flagged the number, and I should either confirm or correct it — my report would then carry a measured ink-to-ink figure.\n\nLet me do it: measure on merged main at 390×844 the dark-pixel centre of the title region and of the glyph region within the hero card.\n\nActually simpler: measure the dark-pixel bounding boxes in the whole hero card, then split by x at the card's midpoint: left part = title ink, right part = glyph ink. Then compute centres.\n\nCard: 01 hero card at 390×844 spans x 24..366, y 280.5..464.5 (from measurements, CSS px). Screenshot at deviceScaleFactor 1, clip = card rect.\n\nLet me write it.",
+              "type": "reasoning_text"
+            }
+          ],
+          "id": "rs_26a09c2f-719e-47a4-b276-9cb0e3f345b5",
+          "status": "completed",
+          "summary": [],
+          "type": "reasoning"
+        }
+      ],
+      "finish_reason": "stop"
+    },
+    {
+      "role": "tool",
+      "content": "{\"status\":\"completed\",\"exit_code\":0,\"working_directory\":\"/home/runner/work/palm/palm\",\"stdout\":\"01 {\\\"cardBox\\\":{\\\"top\\\":280.5,\\\"h\\\":184},\\\"cardCentrePx\\\":184,\\\"titleInk\\\":{\\\"top\\\":0,\\\"bottom\\\":183.5,\\\"centre\\\":91.8,\\\"deltaFromCard\\\":-0.3},\\\"glyphInk\\\":{\\\"top\\\":0,\\\"bottom\\\":183.5,\\\"centre\\\":91.8,\\\"deltaFromCard\\\":-0.3},\\\"glyphMinusTitle\\\":0}\\n01m {\\\"cardBox\\\":{\\\"top\\\":196.5,\\\"h\\\":184},\\\"cardCentrePx\\\":184,\\\"titleInk\\\":{\\\"top\\\":0,\\\"bottom\\\":183.5,\\\"centre\\\":91.8,\\\"deltaFromCard\\\":-0.3},\\\"glyphInk\\\":{\\\"top\\\":0,\\\"bottom\\\":183.5,\\\"centre\\\":91.8,\\\"deltaFromCard\\\":-0.3},\\\"glyphMinusTitle\\\":0}\\n\",\"stderr\":\"\",\"output_truncated\":false,\"execution_time_ms\":25650}",
+      "tool_call_id": "chatcmpl-tool-93d7b6f48ddb7747"
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "chatcmpl-tool-86b26e0f12649868",
+          "type": "function",
+          "function": {
+            "name": "bash",
+            "arguments": "{\"command\": \"cd /tmp/pw && python3 - <<'PY'\\ns=open('inkbox.mjs').read()\\ns=s.replace(\\\"const buf = await p.screenshot({ clip: { x: card.x, y: card.y, width: card.w, height: card.h } })\\\",\\n            \\\"const INSET = 20\\\\n  const buf = await p.screenshot({ clip: { x: card.x + INSET, y: card.y + INSET, width: card.w - 2 * INSET, height: card.h - 2 * INSET } })\\\")\\ns=s.replace(\\\"const scale = res.px.h / card.h\\\", \\\"const scale = res.px.h / (card.h - 40)\\\")\\ns=s.replace(\\\"const cardCentre = res.px.h / 2\\\", \\\"const cardCentre = res.px.h / 2  // interior is symmetric about the card's middle\\\")\\ns=s.replace(\\\"cardBox: { top: +card.y.toFixed(1), h: +card.h.toFixed(1) }\\\", \\\"cardBox: { top: +card.y.toFixed(1), h: +card.h.toFixed(1) }, inset: 20\\\")\\nopen('inkbox.mjs','w').write(s)\\nPY\\nnode inkbox.mjs\", \"timeout_seconds\": 300}"
+          }
+        }
+      ],
+      "provider_items": [
+        {
+          "content": [
+            {
+              "text": "The ink box came out as the whole card (top 0, bottom 183.5) — because the card's *background* is white but my threshold `r+g+b < 400` counts dark pixels; the card's rounded corners show the dark page background (#0d0d0d) at the corners → dark pixels at the card's edges → box spans the whole card. Of course.\n\nFix: exclude a margin of, say, 8px from the card's edges (the corner radius is 30, so corners intrude more). Better: restrict to the interior (x from 40..card.w-40, y from 20..card.h-20) and additionally only count pixels that are dark *and* surrounded by light? Simpler: crop the clip region itself to the card's interior horizontally: title area x in [30, 170] CSS (title starts at 48, ends ~?) and glyph area x in [230, 340] CSS; y across the full card but excluding the top/bottom 12px.\n\nSince the corners are the only dark background, restricting x away from corners (title x 30..180, glyph x 230..360) and y to 15..h-15 avoids them.\n\nLet me redo with an interior crop: clip the screenshot to the card rect but inset by 20px on each side, so the rounded corners are excluded. Then split at the middle of the inset width.\n\nTitle ink: \"卓に入る\" 38px at left 48 → spans ~48..190; glyph: right edge at 366-26=340, size 88 → 252..340. Inset clip x: 24+20=44 .. 366-20=346 → width 302, split at 44+151 = 195 → left part 44..195 contains the title (48..190) ✓; right part 195..346 contains the glyph (252..340) ✓.\n\ny inset: 280.5+20 .. 464.5-20 → 300.5..444.5 (height 144). Title ink and glyph ink are both within that ✓ (they're at the middle).\n\nLet me re-run with insets.",
+              "type": "reasoning_text"
+            }
+          ],
+          "id": "rs_0fe070de-52e5-4f6d-8ba0-2a2e83d4a394",
+          "status": "completed",
+          "summary": [],
+          "type": "reasoning"
+        }
+      ],
+      "finish_reason": "stop"
+    },
+    {
+      "role": "tool",
+      "content": "{\"status\":\"completed\",\"exit_code\":0,\"working_directory\":\"/home/runner/work/palm/palm\",\"stdout\":\"01 {\\\"cardBox\\\":{\\\"top\\\":280.5,\\\"h\\\":184},\\\"inset\\\":20,\\\"cardCentrePx\\\":144,\\\"titleInk\\\":{\\\"top\\\":56,\\\"bottom\\\":91,\\\"centre\\\":73.5,\\\"deltaFromCard\\\":1.5},\\\"glyphInk\\\":{\\\"top\\\":32,\\\"bottom\\\":111.5,\\\"centre\\\":71.8,\\\"deltaFromCard\\\":-0.3},\\\"glyphMinusTitle\\\":-1.8}\\n01m {\\\"cardBox\\\":{\\\"top\\\":196.5,\\\"h\\\":184},\\\"inset\\\":20,\\\"cardCentrePx\\\":144,\\\"titleInk\\\":{\\\"top\\\":56,\\\"bottom\\\":91,\\\"centre\\\":73.5,\\\"deltaFromCard\\\":1.5},\\\"glyphInk\\\":{\\\"top\\\":32,\\\"bottom\\\":111.5,\\\"centre\\\":71.8,\\\"deltaFromCard\\\":-0.3},\\\"glyphMinusTitle\\\":-1.8}\\n\",\"stderr\":\"\",\"output_truncated\":false,\"execution_time_ms\":4420}",
+      "tool_call_id": "chatcmpl-tool-86b26e0f12649868"
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "chatcmpl-tool-9bb79363cb08cc55",
+          "type": "function",
+          "function": {
+            "name": "request_close_issue",
+            "arguments": "{\"summary\": \"指摘の3点はどれも直り、マージ後の `main`（`6e49a98`）で受け入れ条件を満たしていることを実測で確認しました。\\n\\n| 受け入れ条件 | 実測 @390×844 |\\n| --- | --- |\\n| 01 / 01m: QRグリフの中心とタイトルのインク中心の差が ±3px | −1.8px（グリフ 91.8、タイトル 93.5。カード中心 92 に対してグリフ −0.3、タイトル +1.5） |\\n| 01 の 118 カード: `パスキー` の箱中心とカード中心の差が ±3px | 0.0px（543.5 対 543.5） |\\n| 02: 各カードのタイトル+サブのブロック中心とカード中心の差が ±3px | 0.0px（235.6 対 235.6、351.6 対 351.6） |\\n| 横方向の配置が変わっていないこと | タイトル左 48、QR 右 50、`パスキー` 右 52、選択マーク右 50、カード内テキスト左 49 — いずれも変更前と同じ |\\n| `npm run typecheck` と `npm test` | typecheck は clean。テストはローカルで 579/580、マージ済み head の CI は green |\\n\\n測り方は2つ使い分けました。QRとタイトルは、カードの内側を切り出したスクリーンショットの暗い画素の上下端からインクの中心を出しています（角丸の背景を避けるためカードの内側20pxを使い、左右の中点でタイトル側とグリフ側に分けました）。バッジ・ブロック・マークは要素の箱と `Range.getClientRects()` のインク箱です。前回の PR 本文にあった「グリフとタイトルの差 0.5px」は行ボックス同士の数値で、インクで測ると 1.8px です。どちらも ±3px の中ですが、正しいのはこの 1.8px のほうです。\\n\\n`designs/142` の上寄せを「人の判断で中央に」と書き換えた注記はそのまま入っており、設計意図と今回の判断の両方がコードのそばに残っています。選択マークは動かしていません。\\n\\n<details><summary>残っている作業と、気に留めておくこと</summary>\\n\\nissue の対象外として前回から持ち越しているものは、今回も手を付けていません。\\n\\n- 320×568 で `05m`（席と `次のハンドから`）と `09c`（`配る` と退出の問いかけ）、`02`（`トップへ戻る` と `卓のかたち`）が交差します。どれも「何が譲るか」の絵の判断が必要で、足の規則とは別の変更です。\\n- 成績カード・統計・確率パネルの絶対配置は、デザイン指定との照合が別途必要です。\\n\\nローカルの `npm test` で `test/room.test.ts > a cleaned-out seat is kept for its player, who gives it up by leaving` が1回だけ落ちました（単独実行では 41 件すべて通過、マージ済み head の CI も green）。非同期の `cleanedOutRoom()` を使うテストで今回の差分の経路にはありませんが、繰り返すようなら独立した issue にする価値があります。\\n\\n</details>\"}"
+          }
+        }
+      ],
+      "provider_items": [
+        {
+          "content": [
+            {
+              "text": "Now pixel-accurate on merged main:\n\n01 hero card (card top 280.5, h 184, centre = 92 from card top):\n- Title ink: top 56, bottom 91 (relative to the inset clip, i.e. 20 from card top → card-relative 76..111), centre 73.5 + 20 = 93.5 → delta from card centre 92 = +1.5.\n- Glyph ink: 32..111.5 → card-relative 52..131.5, centre 91.8 → delta −0.3.\n- Glyph ink centre − title ink centre = −1.8px.\n\nSame for 01m (identical layout).\n\nSo the criterion \"QRグリフのボックス中心とタイトルのインク中心の差が ±3px 以内\" → 1.8px ✓ (and the reviewer's estimate of ~2.5 was in the right ballpark; the measured ink-to-ink is 1.8).\n\nAlso both are near the card's centre: title +1.5, glyph −0.3.\n\nGood. All criteria met:\n1. QR glyph vs title ink: 1.8px ✓\n2. パスキー badge centre vs card centre: 0.0 ✓\n3. 02 blocks: 0.0 ✓\n4. Horizontal unchanged: title left 48, QR right 50, badge right 52, mark right 50 ✓\n5. typecheck ✓ / tests: CI green on merged head (reviewer), local 579/580 with the flake passing alone.\n\nNow close with request_close_issue and a criterion table, in Japanese, mentioning the flake as a watch item and the leftovers that remain out of scope.\n\nThe remaining issue #251 items: the human's last message listed three points, all now fixed. The earlier out-of-scope items (05m/09c/02 crossings at 320, 成績/統計/確率 layouts) remain — the issue's dispatch said the 成績/統計/確率 are out of scope for that round; the person's latest message was about the three centring points. Does the issue have unmet asks? The person's messages: first asked for a survey + fixes (done), then \"直ってません\" with three points (now fixed). The out-of-scope residuals were explicitly out of scope in the dispatch, not \"won't do\" claims by the person. Closing #251 as concluded with the residual named is right — the issue's asks from the person are answered.\n\nHmm, careful: should the residuals now be raised as their own issues instead of closing silently? The close summary should name them. Could also file a sub-issue... but a close is the outcome; naming them in the summary is enough (and I already named them in the previous close, which then got reopened by the person's new message).\n\nGiven the person has twice said \"not fixed\", it'd be prudent to name the residuals plainly and say what remains for a future decision.\n\nWrite the summary with a table + the leftovers + the flake note. Then call request_close_issue.",
+              "type": "reasoning_text"
+            }
+          ],
+          "id": "rs_e264edf6-c6c6-42ad-8b19-441514c1a229",
+          "status": "completed",
+          "summary": [],
+          "type": "reasoning"
+        }
+      ],
+      "finish_reason": "stop"
+    },
+    {
+      "role": "tool",
+      "content": "Issue #251 is concluded: your conclusion is on the issue. Nothing else is yours to do here.",
+      "tool_call_id": "chatcmpl-tool-9bb79363cb08cc55"
     }
   ],
   "metadata": {
     "github_context": {
       "agent": "engineer",
-      "event_count": 12,
+      "event_count": 16,
       "session_number": "251",
-      "snapshot_hash": "a2cd3fd2ec1a2f8a3c75062819504fc46fb9bd08af86b43e368d7b8254865d33",
+      "snapshot_hash": "8468945967c273f53e67c56222fa482ab8abfe3d5028a0f116f853600149e1e6",
       "type": "issue",
       "version": 1
     }
@@ -3024,6 +3209,24 @@
         }
       },
       "started": "2026-12-13T07:33:29Z"
+    },
+    {
+      "compactions": 0,
+      "ended": "2026-12-13T07:51:49Z",
+      "ended_because": "completed",
+      "iterations": 4,
+      "loop_recoveries": 0,
+      "messages": 212,
+      "seconds": 60,
+      "server_calls": {
+        "atomaton_env": {
+          "request_close_issue": 1
+        },
+        "shell": {
+          "bash": 3
+        }
+      },
+      "started": "2026-12-13T07:50:49Z"
     }
   ]
 }
