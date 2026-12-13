@@ -1,0 +1,14 @@
+
+ ⛅️ wrangler 4.171.1
+────────────────────
+Your Worker has access to the following bindings:
+Binding                                 Resource            Mode
+env.ROOM (Room)                         Durable Object      local
+env.DB (palm-poker)                     D1 Database         local
+env.RATE_LIMITER (10 requests/60s)      Rate Limit          local
+
+
+[31m✘ [41;31m[[41;97mERROR[41;31m][0m [1mThe `assets` property in your configuration is missing the required `directory` property.[0m
+
+
+🪵  Logs were written to "/home/runner/work/_temp/atomaton-tool-cache/config/.wrangler/logs/wrangler-2026-12-13_12-42-07_713.log"
