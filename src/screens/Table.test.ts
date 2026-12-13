@@ -134,14 +134,17 @@ describe('the bottom row', () => {
     )
   })
 
-  it('gives the hand the same band under it, lifted and at rest', () => {
-    // The pair's own two places are 622 and 600 (peek.ts) and their bands 222
-    // and 244: the same two boxes, so the hand rises with the card rather than
-    // out of the line the design drew it on.
+  it('gives the lifted hand the same band under it, and leaves the rest where the design put it', () => {
+    // The pair's lifted place is 622 and its band 222: the same box as the card,
+    // so the hand rises with it rather than out of the line the design drew.
     expect(html(dealt, { peek: true })).toContain(
       'top:min(calc(100% / 844 * 622), calc(100% - calc(var(--u) * 222)))',
     )
-    expect(html(dealt)).toContain('top:min(calc(100% / 844 * 600), calc(100% - calc(var(--u) * 244)))')
+    // At rest it is not lifted for the odds and it stands below the row of
+    // answers, so it keeps the design's own 600: brought up to the frame's
+    // bottom on a 3:2 frame the cards would be drawn over the buttons, and the
+    // hand is the surface a press on them would land on.
+    expect(html(dealt)).toContain('top:calc(100% / 844 * 600)')
   })
 })
 

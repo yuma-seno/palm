@@ -114,10 +114,14 @@ export function Hand({
         // in the same 160ms, so the screen moves as one thing.
         marginLeft: u(hand.left - DESIGN_W / 2),
         transition: still ? undefined : `margin-left ${SLIDE}ms cubic-bezier(0.2, 0, 0, 1)`,
-        // The design's place, or as high as a frame squarer than the design's
-        // has to hold the pair and the air under it (#271) — the same clamp as
-        // the odds card beside it, so the two keep the line the design drew.
-        top: fitBottom(hand.top),
+        // Lifted, the pair is drawn by the same clamp as the odds card beside it
+        // — the design's place, or as high as a frame squarer than the design's
+        // has to hold it with the air under it (#271) — so the two keep the
+        // design's line. At rest it keeps the design's own place: the pair is a
+        // touch surface, and brought up to the frame's bottom it would be drawn
+        // over the row of answers, 42.8 of their 58 on a 3:2 frame, in the state
+        // those buttons are pressed in.
+        top: peeking ? fitBottom(hand.top) : y(hand.top),
         width: hand.total * unit,
         height: cardHeight(hand.card) * unit,
       }}
