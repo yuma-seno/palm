@@ -7,7 +7,12 @@ import {
   joinSeat,
   leaveSeat,
   playerAt,
+  autoOpenAllIn,
+  muckHand,
+  openHand,
   requestMove,
+  revealShowdown,
+  showdownComplete,
   revealStreet,
   setAway,
   startHand,
@@ -132,6 +137,7 @@ describe('the state a client is sent', () => {
       'roomId',
       'seat',
       'seats',
+      'showdown',
       'smallBlind',
       'stack',
       'taken',
@@ -204,6 +210,7 @@ describe('the state a client is sent', () => {
       busted: false,
       moveTo: null,
       nextDeal: null,
+      showdown: null,
     })
 
     const joined = joinSeat(game, 2, null)
@@ -335,16 +342,150 @@ describe('the showdown a client is sent', () => {
     return game
   }
 
+  /** The same hand, read: the sequence the room runs is over, and the result is the table's. */
+  function shown(base: Game = table([0, 1]), winner = 0, byHand = false): Game {
+    return revealShowdown(toShowdown(base, winner, byHand))
+  }
+
   it('names your own hand, and nobody else’s', () => {
-    const game = toShowdown()
+    const game = shown()
     expect(game.phase).toBe('showdown')
     expect(viewFor(game, 0).handName).toBe('フラッシュ')
     expect(viewFor(game, 1).handName).toBe('ワンペア')
     expect(viewFor(game, null).handName).toBeNull()
   })
 
-  it('measures what the hand did to your stack, and only yours', () => {
+  /** The room's clock for the sequence the hand is running: 1s to the button. */
+  const clock = { since: 5_000, openAt: 6_000, resultSince: null, resultAt: null }
+
+  it('starts an open sequence at the settle, and keeps the result off the wire', () => {
     const game = toShowdown()
+    const view = viewFor(game, 0, null, clock)
+    expect(view.showdown).toMatchObject({
+      since: 5_000,
+      openAt: 6_000,
+      resultAt: null,
+      revealed: false,
+      canOpen: true,
+      canMuck: false,
+    })
+    // Nothing of the result is in it: the hand is the seat's own, and it has not
+    // been turned up yet. The stack is the one the hand was dealt with, too.
+    expect(view.handName).toBeNull()
+    expect(view.won).toBe(0)
+    expect(view.delta).toBe(0)
+    expect(view.stack).toBe(DEFAULT_STACK)
+    expect(view.dealer).toBeNull()
+  })
+
+  it('tells every seat who opened, and offers マック only to a hand losing to one', () => {
+    const game = toShowdown()
+    // The flush is seat 0's and the pair is seat 1's: the pair may be given up
+    // once the flush is shown, and the flush never may.
+    const opened = openHand(game, 0)
+    if (!opened.ok) throw new Error(opened.code)
+    const seen = viewFor(opened.game, 1, null, clock)
+    expect(seen.showdown?.opened.slice(0, 2)).toEqual([true, false])
+    expect(seen.showdown?.canOpen).toBe(true)
+    expect(seen.showdown?.canMuck).toBe(true)
+    expect(viewFor(opened.game, 0, null, clock).showdown?.canOpen).toBe(false)
+    expect(muckHand(opened.game, 0)).toEqual({ ok: false, code: 'cannot_muck' })
+
+    const mucked = muckHand(opened.game, 1)
+    if (!mucked.ok) throw new Error(mucked.code)
+    expect(viewFor(mucked.game, 1, null, clock).showdown?.mucked.slice(0, 2)).toEqual([false, true])
+    expect(showdownComplete(mucked.game)).toBe(true)
+  })
+
+  it('keeps the board quiet until the hand on the table is read', () => {
+    const game = toShowdown()
+    const held = dealerViewFor(game, clock)
+    // No hand, no winner, and no press: the board reads the result off the same
+    // cards the phones would.
+    expect(held.canDeal).toBe(false)
+    expect(held.players.every((player) => player.handName === null)).toBe(true)
+    expect(held.pots.every((pot) => pot.winners.length === 0)).toBe(true)
+    // A sequence with no clock cannot run, so the board reads the result at once.
+    expect(dealerViewFor(game).players.some((player) => player.handName !== null)).toBe(true)
+  })
+
+  it('does not name a hand the table never saw, on the board either', () => {
+    const opened = openHand(toShowdown(), 0)
+    if (!opened.ok) throw new Error(opened.code)
+    const mucked = muckHand(opened.game, 1)
+    if (!mucked.ok) throw new Error(mucked.code)
+    const read = revealShowdown(mucked.game)
+    // The flush was shown and is named; the pair was given up and is not.
+    expect(viewFor(read, 0, null, clock).handName).toBe('フラッシュ')
+    expect(viewFor(read, 1, null, clock).handName).toBeNull()
+    const board = dealerViewFor(read, clock)
+    expect(board.players[0].handName).toBe('フラッシュ')
+    expect(board.players[1].handName).toBeNull()
+  })
+
+  it('reads the result only once the room reveals it', () => {
+    const opened = openHand(toShowdown(), 0)
+    if (!opened.ok) throw new Error(opened.code)
+    const read = revealShowdown(opened.game)
+    expect(viewFor(read, 0, null, clock)).toMatchObject({
+      handName: 'フラッシュ',
+      won: 40,
+      delta: 20,
+      stack: DEFAULT_STACK + 20,
+      showdown: { revealed: true },
+    })
+    expect(viewFor(read, 0, null, clock).dealer).toEqual({ canDeal: true })
+  })
+
+  it('turns up every all-in seat on the room’s beat, and nobody else', () => {
+    let game = startHand(table([0, 1]), lowRandom)
+    // Popped from the end: 2c, then 7d 9s 3h, then 4c.
+    game.deck = parseCards('4c 3h 9s 7d 2c')
+    playerAt(game, 0)!.hole = parseCards('Qh Qd')
+    playerAt(game, 1)!.hole = parseCards('Kh Kd')
+    game = play(play(game, 0, { action: 'allin' }), 1, { action: 'allin' })
+    expect(game.showdown?.opened).toEqual([])
+
+    const opened = autoOpenAllIn(game)
+    expect(opened.showdown?.opened).toEqual([0, 1])
+    expect(showdownComplete(opened)).toBe(true)
+    // Nothing left to open: the room's own beat changes nothing.
+    expect(autoOpenAllIn(opened)).toBe(opened)
+  })
+
+  it('offers the first look to the river’s aggressor, or to the best position', () => {
+    // The river was checked around, so the best position — the button — is owed
+    // the first look.
+    const checked = toShowdown()
+    expect(checked.showdown?.first).toBe(checked.button)
+
+    // A river bet and a call: the bettor moved the price last and is owed it.
+    let bet = startHand(table([0, 1]), lowRandom)
+    bet = play(bet, 0, { action: 'call' })
+    bet = play(bet, 1, { action: 'check' })
+    for (let street = 0; street < 2; street += 1) {
+      bet = play(bet, 1, { action: 'check' })
+      bet = play(bet, 0, { action: 'check' })
+    }
+    bet = play(bet, 1, { action: 'bet', amount: 20 })
+    bet = play(bet, 0, { action: 'call' })
+    expect(bet.phase).toBe('showdown')
+    expect(bet.showdown?.first).toBe(1)
+  })
+
+  it('holds the seats still until the hand is read', () => {
+    const game = toShowdown()
+    // Who opened and who is owed the first look are recorded by seat, so a chair
+    // that changed underneath the sequence would hand one seat's hand to another.
+    expect(requestMove(game, 0, 2)).toEqual({ ok: false, code: 'wrong_phase' })
+    expect(requestMove(revealShowdown(game), 0, 2)).toMatchObject({
+      ok: true,
+      status: 'applied',
+    })
+  })
+
+  it('measures what the hand did to your stack, and only yours', () => {
+    const game = shown()
     expect(viewFor(game, 0).delta).toBe(20)
     expect(viewFor(game, 1).delta).toBe(-20)
     expect(viewFor(game, 0).stack).toBe(DEFAULT_STACK + 20)
@@ -353,7 +494,7 @@ describe('the showdown a client is sent', () => {
   it('says what the pots paid each seat, which is not the same figure as the stack', () => {
     // The seat flushes the board out of a 40 pot, 20 of it its own: it is told it
     // took 40 out of the middle and is 20 of stack up on the hand (issue #252).
-    const game = toShowdown()
+    const game = shown()
     expect(viewFor(game, 0).won).toBe(40)
     expect(viewFor(game, 1).won).toBe(0)
     expect(viewFor(game, null).won).toBe(0)
@@ -392,7 +533,7 @@ describe('the showdown a client is sent', () => {
   })
 
   it('hands the next hand to the seat that won it, and to nobody else', () => {
-    const game = toShowdown()
+    const game = shown()
     // A seat flushes the board and the other holds a pair: one winner, and the
     // next hand waits on that seat's press, in a room with a dealer and in one
     // without alike. No other seat is told about one.
@@ -406,7 +547,7 @@ describe('the showdown a client is sent', () => {
     // The dealer's account is seated, and the other seat flushes it. The hand is
     // the winning seat's to deal, so the account's own phone is offered nothing:
     // the result screen carries one deal button, and it is on the winner's.
-    const game = toShowdown(dealerSeated(), 1, true)
+    const game = shown(dealerSeated(), 1, true)
     expect(game.phase).toBe('showdown')
     expect(viewFor(game, 0).dealer).toBeNull()
     expect(viewFor(game, 1).dealer).toEqual({ canDeal: true })
@@ -632,7 +773,7 @@ describe('the state the dealer is sent', () => {
     playerAt(game, 0)!.hole = parseCards('Qh Qd')
     playerAt(game, 1)!.hole = parseCards('Kh Kd')
     game = play(play(game, 0, { action: 'allin' }), 1, { action: 'allin' })
-    game = reveal(reveal(reveal(game)))
+    game = revealShowdown(reveal(reveal(reveal(game))))
 
     const view = dealerViewFor(game)
     // Both seats went all in and neither has chips to be dealt to: the board is
@@ -662,7 +803,7 @@ describe('the hand the dealer’s board stands out', () => {
     playerAt(game, 0)!.hole = parseCards('Qh Qd')
     playerAt(game, 1)!.hole = parseCards('Kh Kd')
     game = play(play(game, 0, { action: 'allin' }), 1, { action: 'allin' })
-    return reveal(reveal(reveal(game)))
+    return revealShowdown(reveal(reveal(reveal(game))))
   }
 
   it('is the board cards the winning hand was made of', () => {

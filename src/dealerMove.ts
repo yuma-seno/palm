@@ -33,7 +33,11 @@ export interface DealerMove {
 export function dealerMove(
   may: { canDeal: boolean } | null,
   hand: number,
+  place: 'wait' | 'result' = 'wait',
 ): DealerMove | null {
   if (may === null || !may.canDeal) return null
-  return { move: 'deal', label: hand === 0 ? '配る' : '次のハンドを配る' }
+  if (hand === 0) return { move: 'deal', label: '配る' }
+  // The result screen is a screen you are done reading, not one you are waiting
+  // on: the same press says 続ける there, and keeps naming the hand on the wait.
+  return { move: 'deal', label: place === 'result' ? '続ける' : '次のハンドを配る' }
 }

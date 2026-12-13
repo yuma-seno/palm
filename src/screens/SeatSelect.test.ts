@@ -39,6 +39,7 @@ const choosing: TableState = {
   busted: false,
   moveTo: null,
   nextDeal: null,
+  showdown: null,
 }
 
 const html = renderToStaticMarkup(

@@ -1,6 +1,7 @@
 import { DurableObject } from 'cloudflare:workers'
 import {
   act,
+  autoOpenAllIn,
   cancelMove,
   canDeal,
   createGame,
@@ -8,13 +9,18 @@ import {
   dealsItself,
   joinSeat,
   leaveSeat,
+  muckHand,
   nextHandSeat,
+  openHand,
   playerAt,
   playerById,
   requestMove,
+  revealShowdown,
   revealStreet,
   reviveSeat,
   setAway,
+  showdownComplete,
+  showdownUndecided,
   startHand,
   startsFirstHand,
   viewFor,
@@ -26,6 +32,7 @@ import {
   type Game,
   type NextDeal,
   type RoomMode,
+  type ShowdownClock,
 } from '../game/engine'
 import { extractHandPlayers, loggedAction, type LoggedAction } from '../game/stats'
 import { authenticatedUserId } from './auth/identity'
@@ -51,6 +58,19 @@ const DEAL_DELAY_MS = 5_000
  * that the chips that just went in can be read before the cards land.
  */
 const REVEAL_DELAY_MS = 2_000
+
+/**
+ * How long the table waits after the last action before it offers the open
+ * button. Long enough to read what the river did, short enough that a seat is not
+ * left wondering whether its press went in.
+ */
+const SHOWDOWN_OPEN_MS = 1_000
+
+/**
+ * How long the opened hands stand before the result is read. The table is showing
+ * its cards; a hand that was mucked or opened automatically does not wait it out.
+ */
+const SHOWDOWN_RESULT_MS = 3_000
 
 const ACTIONS: readonly string[] = ['check', 'call', 'bet', 'fold', 'allin']
 
@@ -87,6 +107,21 @@ interface Stored {
   emptyAt: number | null
   /** Every action of the hand in progress, in order, for the statistics. */
   actions: LoggedAction[]
+  /**
+   * When the hand on the table settled into its open sequence, or null when no
+   * sequence is running. Wall clock, because the alarm and the phones read it.
+   */
+  showdownAt: number | null
+  /**
+   * When the last seat opened or mucked, or null while one still has to. The
+   * screens draw the result's bar between this and the moment it is read.
+   */
+  showdownResultSince: number | null
+  /**
+   * When the room reads the result of that sequence, or null while a seat still
+   * has to open or muck. Null after a result too: the clock has done its work.
+   */
+  showdownResultAt: number | null
 }
 
 /** The settings a room takes when it is created: its blinds, its size and its dealer. */
@@ -142,16 +177,22 @@ export class Room extends DurableObject<Env> {
               ...stored,
               emptyAt: stored.emptyAt ?? null,
               actions: stored.actions ?? [],
+              showdownAt: stored.showdownAt ?? null,
+              showdownResultSince: stored.showdownResultSince ?? null,
+              showdownResultAt: stored.showdownResultAt ?? null,
               game: {
                 ...stored.game,
                 dealer: stored.game.dealer ?? null,
                 awaitingReveal: stored.game.awaitingReveal ?? false,
                 wentToShowdown: stored.game.wentToShowdown ?? false,
+                riverAggressor: stored.game.riverAggressor ?? null,
+                showdown: stored.game.showdown ?? null,
                 players: (stored.game.players ?? []).map((player) => ({
                   ...player,
                   away: player.away ?? false,
                   waitingForBigBlind: player.waitingForBigBlind ?? false,
                   moveTo: player.moveTo ?? null,
+                  value: player.value ?? null,
                 })),
               },
             }
@@ -203,7 +244,9 @@ export class Room extends DurableObject<Env> {
     this.followSeats()
     const held = this.attachmentOf(pair[1])
     if (this.isBoard(held)) {
-      this.sendDealer(pair[1], dealerViewFor(game))
+      const stored = this.room
+      const clock = stored === null ? null : this.showdownClock(stored)
+      this.sendDealer(pair[1], dealerViewFor(game, clock))
     } else {
       this.sendPlayer(pair[1], held.seat)
     }
@@ -233,7 +276,15 @@ export class Room extends DurableObject<Env> {
     if (this.room !== null) return Response.json({ error: 'room_exists' }, { status: 409 })
     const settings = (await request.json()) as RoomSettings
     const game = this.newGame(settings)
-    this.room = { game, lastActivity: Date.now(), emptyAt: null, actions: [] }
+    this.room = {
+      game,
+      lastActivity: Date.now(),
+      emptyAt: null,
+      actions: [],
+      showdownAt: null,
+      showdownResultSince: null,
+      showdownResultAt: null,
+    }
     // A closed room's code is free again: nothing of that table is left.
     this.closed = false
     await this.ctx.storage.delete('closed')
@@ -257,6 +308,7 @@ export class Room extends DurableObject<Env> {
     if (payload.type === 'away') return this.away(room, socket, payload.away)
     if (payload.type === 'revive') return this.revive(room, socket)
     if (payload.type === 'dealer') return this.dealer(room, socket, payload.action)
+    if (payload.type === 'showdown') return this.showdown(room, socket, payload.action)
     if (payload.type === 'leave') return this.leave(room, socket)
     return this.fail(socket, 'invalid_message')
   }
@@ -287,6 +339,13 @@ export class Room extends DurableObject<Env> {
     }
     if (now >= room.lastActivity + ROOM_TTL_MS) return this.closeRoom()
 
+    // The open sequence is the room's own two beats — the all-in seats, then the
+    // result — and neither is a street or a deal.
+    const open = room.game.showdown ?? null
+    if (open !== null && !open.revealed) {
+      await this.openShowdown(room)
+      return
+    }
     if (room.game.awaitingReveal) {
       await this.open(room)
       return
@@ -323,7 +382,15 @@ export class Room extends DurableObject<Env> {
   private async openRoom(): Promise<Game> {
     if (this.room !== null) return this.room.game
     const game = this.newGame({ mode: 'dealerless' })
-    this.room = { game, lastActivity: Date.now(), emptyAt: null, actions: [] }
+    this.room = {
+      game,
+      lastActivity: Date.now(),
+      emptyAt: null,
+      actions: [],
+      showdownAt: null,
+      showdownResultSince: null,
+      showdownResultAt: null,
+    }
     await this.persist()
     return game
   }
@@ -504,6 +571,9 @@ export class Room extends DurableObject<Env> {
 
     const settledBefore = room.game.phase === 'showdown'
     room.game = leaveSeat(room.game, attachment.seat)
+    // A seat that gave the table up is not going to show its hand: the sequence
+    // reads what is left of it rather than waiting on a player who has gone.
+    this.settleShowdown(room, false)
     socket.serializeAttachment({ ...attachment, seat: null } satisfies Attachment)
     // A table that deals itself and has nobody left at it has nothing to keep.
     // One with a dealer stays: the dealer is still there to seat the next player.
@@ -540,7 +610,10 @@ export class Room extends DurableObject<Env> {
     const player = playerById(room.game, attachment.playerId)
     const starting = action === 'deal' && startsFirstHand(room.game, player)
     const advancing =
-      action === 'deal' && player !== null && nextHandSeat(room.game) === player.seat
+      action === 'deal' &&
+      player !== null &&
+      nextHandSeat(room.game) === player.seat &&
+      !this.held(room)
     // A waiting room has no dealer behind it to ask when it was made dealerless,
     // and its seats are the only people at it: the disband button on the waiting
     // screen is theirs. The question is the screen's own (`waitingForSeat`), so a
@@ -570,6 +643,9 @@ export class Room extends DurableObject<Env> {
    * from that log.
    */
   private async deal(room: Stored): Promise<boolean> {
+    // The hand on the table is read before another one is dealt: the seats have
+    // not shown their cards yet, and a deal now would take the table past them.
+    if (this.held(room)) return false
     if (!canDeal(room.game)) return false
     // The deal is where the moves asked for during the last hand are made or
     // dropped, and the game keeps no record of which: the seat each of them asked
@@ -638,6 +714,123 @@ export class Room extends DurableObject<Env> {
   }
 
   /**
+   * Whether the hand on the table is still in its open sequence, with the clock to
+   * run it. A sequence a stored room carries without one is read at once — the
+   * engine's own fallback — so it holds nothing.
+   */
+  private held(room: Stored): boolean {
+    const open = room.game.showdown ?? null
+    return open !== null && !open.revealed && room.showdownAt !== null
+  }
+
+  /** The room's clock for the open sequence, or null when the table is not in one. */
+  private showdownClock(room: Stored): ShowdownClock | null {
+    const open = room.game.showdown ?? null
+    if (open === null || room.showdownAt === null) return null
+    return {
+      since: room.showdownAt,
+      openAt: room.showdownAt + SHOWDOWN_OPEN_MS,
+      resultSince: room.showdownResultSince,
+      resultAt: room.showdownResultAt,
+    }
+  }
+
+  /**
+   * The next beat of the open sequence: the all-in seats the room opens itself,
+   * then the result. The sequence runs on its own clock — a seat that is thinking
+   * is waited for, so there may be no second beat at all.
+   */
+  private sequenceWakeAt(room: Stored): number | null {
+    const open = room.game.showdown ?? null
+    if (room.game.phase !== 'showdown' || open === null || open.revealed) return null
+    if (room.showdownAt === null) return null
+    const allIn = room.game.players.some(
+      (player) => player.allIn && showdownUndecided(room.game, player.seat),
+    )
+    const autoAt = allIn ? room.showdownAt + SHOWDOWN_OPEN_MS : Number.POSITIVE_INFINITY
+    const resultAt = room.showdownResultAt ?? Number.POSITIVE_INFINITY
+    const wake = Math.min(autoAt, resultAt)
+    return Number.isFinite(wake) ? wake : null
+  }
+
+  /**
+   * The room's own moves through the open sequence: turn up the all-in seats one
+   * beat after the action ended, and read the result when its clock is up. A
+   * hand nobody has finished deciding is left alone — the sequence waits for its
+   * seats, and the alarm is re-armed for whatever comes next.
+   */
+  private async openShowdown(room: Stored): Promise<void> {
+    const now = Date.now()
+    const at = room.showdownAt ?? now
+    let changed = false
+    if (now >= at + SHOWDOWN_OPEN_MS) {
+      const opened = autoOpenAllIn(room.game)
+      if (opened !== room.game) {
+        room.game = opened
+        changed = true
+        // An all-in seat has no decision to make, and nobody is waiting to see a
+        // hand it chose to show: the table does not hold the three seconds for
+        // the room's own open (issue #267's motion note).
+        if (room.showdownResultAt === null && showdownComplete(room.game)) {
+          room.showdownResultSince = now
+          room.showdownResultAt = now
+        }
+      }
+    }
+    if (room.showdownResultAt !== null && now >= room.showdownResultAt) {
+      room.game = revealShowdown(room.game)
+      changed = true
+    }
+    if (!changed) return this.schedule()
+    await this.persist()
+    this.broadcast()
+  }
+
+  /**
+   * A seat opening its hand or giving it up. The room has already paid the pots:
+   * this is the table reading them, and the rules decide who may do what. A press
+   * before the room's beat is refused, and so is a muck by a hand that is not
+   * losing to one already shown.
+   */
+  private async showdown(room: Stored, socket: WebSocket, action: unknown): Promise<void> {
+    const seat = this.attachmentOf(socket).seat
+    if (seat === null) return this.fail(socket, 'not_seated')
+    if (action !== 'open' && action !== 'muck') return this.fail(socket, 'invalid_message')
+    const at = room.showdownAt
+    const open = room.game.showdown ?? null
+    if (room.game.phase !== 'showdown' || open === null || open.revealed || at === null) {
+      return this.fail(socket, 'nothing_to_open')
+    }
+    if (Date.now() < at + SHOWDOWN_OPEN_MS) return this.fail(socket, 'nothing_to_open')
+
+    const outcome = action === 'open' ? openHand(room.game, seat) : muckHand(room.game, seat)
+    if (!outcome.ok) return this.fail(socket, outcome.code)
+    room.game = outcome.game
+    // The result waits three seconds for the last hand turned up, and not for a
+    // hand given up: nobody is going to read a hand that was mucked.
+    this.settleShowdown(room, action === 'open')
+    await this.persist()
+    this.broadcast()
+  }
+
+  /**
+   * Start the result clock once every seat still in the hand has opened or
+   * mucked. `wait` is for a hand turned up by its seat; one given up, or one
+   * whose player left the table, reads at once. The room's own open of the
+   * all-in seats does not come through here — `openShowdown` reads that result
+   * at once too (issue #267's motion note).
+   */
+  private settleShowdown(room: Stored, wait: boolean): void {
+    const open = room.game.showdown ?? null
+    if (open === null || open.revealed || room.showdownResultAt !== null) return
+    if (!showdownComplete(room.game)) return
+    const now = Date.now()
+    room.showdownResultSince = now
+    room.showdownResultAt = wait ? now + SHOWDOWN_RESULT_MS : now
+    if (room.showdownResultAt <= now) room.game = revealShowdown(room.game)
+  }
+
+  /**
    * End the room: every socket is told the table has closed, its game goes, and
    * the code is left dead. Closing is what a dealer does instead of leaving a
    * seat, and it is also how a table nobody is left at ends.
@@ -663,7 +856,20 @@ export class Room extends DurableObject<Env> {
   private async persist(): Promise<void> {
     const room = this.room
     if (room === null) return
-    room.lastActivity = Date.now()
+    const now = Date.now()
+    room.lastActivity = now
+    // A settled showdown starts its clock on the change that settled it, and the
+    // clock belongs to the hand: the next deal clears both, and a hand a fold
+    // settled has none. The room keeps it rather than the game, so a snapshot is
+    // built without the engine having to know how long a wait is.
+    const open = room.game.showdown ?? null
+    if (room.game.phase === 'showdown' && open !== null) {
+      room.showdownAt = room.showdownAt ?? now
+    } else {
+      room.showdownAt = null
+      room.showdownResultSince = null
+      room.showdownResultAt = null
+    }
     await this.ctx.storage.put('room', room)
     await this.schedule()
   }
@@ -682,6 +888,8 @@ export class Room extends DurableObject<Env> {
     if (room.game.awaitingReveal) wakeAt = Math.min(wakeAt, room.lastActivity + REVEAL_DELAY_MS)
     // The same figure the phones are sent: the bar and this alarm end together.
     else if (deal !== null) wakeAt = Math.min(wakeAt, deal.at)
+    const sequenceAt = this.sequenceWakeAt(room)
+    if (sequenceAt !== null) wakeAt = Math.min(wakeAt, sequenceAt)
     const emptyAt = room.emptyAt === null ? Number.POSITIVE_INFINITY : room.emptyAt + EMPTY_TTL_MS
     await this.ctx.storage.setAlarm(Math.min(wakeAt, emptyAt))
   }
@@ -773,7 +981,7 @@ export class Room extends DurableObject<Env> {
       // cost the players after it their snapshot.
       try {
         const attachment = this.attachmentOf(socket)
-        if (this.isBoard(attachment)) this.sendDealer(socket, dealerViewFor(room.game))
+        if (this.isBoard(attachment)) this.sendDealer(socket, dealerViewFor(room.game, this.showdownClock(room)))
         else this.sendPlayer(socket, attachment.seat)
       } catch {
         continue
@@ -789,7 +997,12 @@ export class Room extends DurableObject<Env> {
   private sendPlayer(socket: WebSocket, seat: number | null): void {
     const room = this.room
     if (room === null) return
-    const state: ClientState = viewFor(room.game, seat, this.nextDeal(room))
+    const state: ClientState = viewFor(
+      room.game,
+      seat,
+      this.nextDeal(room),
+      this.showdownClock(room),
+    )
     socket.send(JSON.stringify({ type: 'state', state }))
   }
 
