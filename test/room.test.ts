@@ -1186,13 +1186,16 @@ async function cleanedOutRoom(): Promise<{
     const dealer = settledStates.findIndex((message) => message.state?.dealer?.canDeal === true)
     const dealMarks = table.map((client) => client.log.length)
     table[dealer].send({ type: 'dealer', action: 'deal' })
-    await Promise.all(
+    const callMarks = table.map((client) => client.log.length)
+    // The button moves one live seat each hand, so hand 2's preflop action is
+    // the other seat's: read who is to act rather than assuming seat 0.
+    const preflop = await Promise.all(
       table.map((client, seat) =>
         until(client, (m) => m.state?.phase === 'preflop', dealMarks[seat]),
       ),
     )
-    const callMarks = table.map((client) => client.log.length)
-    await act(table[0], { action: 'call' })
+    const actor = preflop.findIndex((message) => message.state?.isTurn === true)
+    await act(table[actor], { action: 'call' })
     settledStates = await Promise.all(
       table.map((client, seat) =>
         until(client, (m) => m.state?.phase !== 'preflop', callMarks[seat]),
