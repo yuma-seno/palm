@@ -445,7 +445,7 @@
     },
     {
       "role": "user",
-      "content": "PR #275: 長押しでのテキスト選択を無効化 (#273)\n**Labels:** atomaton/in-progress\n**Linked Issue:** #273\n\nPart of #273\n## 問題\nスマートフォンで画面を長押しすると、iOS/Android のテキスト選択と iOS のコールアウトが起動してしまう (#273)。\n\n## 対応\n- `src/app.css` の `body` に `user-select: none` / `-webkit-user-select: none` / `-webkit-touch-callout: none` を追加し、画面全体で長押し選択を無効化。既存の `.gesture` クラスと同じ指定。\n- ルームコード（`RoomCodeSheet` のコード表示）は手で選択・コピーできるべき唯一のテキストなので、新設の `.selectable` クラスで選択を許可。コピー専用ボタンは元からあるため、実用上の損失はない。\n\n## 検証\n- `npx vitest run`: 55 ファイル / 605 テストすべて合格（クリーンツリーから実行）。\n- 実機での長押し挙動はマージ後に確認をお願いします（この環境では検証できないため）。\n---\n_Opened by [`atomaton`](https://github.com/yuma-seno/palm/actions/runs/49104208798)_\n",
+      "content": "PR #275: 長押しでのテキスト選択を無効化 (#273)\n**Labels:** atomaton/in-progress\n**Linked Issue:** #273\n\nPart of #273\n## 問題\nスマートフォンで画面を長押しすると、iOS/Android のテキスト選択と iOS のコールアウトが起動してしまう (#273)。\n\n## 対応\n- `src/app.css` の `body` に `user-select: none` / `-webkit-user-select: none` / `-webkit-touch-callout: none` を追加し、画面全体で長押し選択を無効化。既存の `.gesture` クラスと同じ指定。\n- 手で選択できるべきテキストには新設の `.selectable` クラスで選択を許可:\n  - `RoomCodeSheet` のルームコード表示\n  - `RoomInvite`（待機画面）のルームコード表示（レビュー指摘 #2 で追加）\n  - `JoinScan` のコード手入力欄（レビュー指摘 #1 で追加。編集可能要素は CSS UI 4 で `contain` になるため本来不要な可能性が高いが、実機で確かめられないため明示）\n\n## 検証\n- `npx vitest run`: 55 ファイル / 605 テストすべて合格（クリーンツリーから実行）。\n- 実機での長押し挙動と iOS Safari での入力欄選択はマージ後に確認をお願いします（この環境では検証できないため）。\n---\n_Opened by [`atomaton`](https://github.com/yuma-seno/palm/actions/runs/49104208798)_\n",
       "atoma_metadata": {
         "author": "github-actions[bot]",
         "created_at": "2026-12-13T11:36:44Z",
@@ -493,14 +493,14 @@
     },
     {
       "role": "user",
-      "content": "```diff\ndiff --git a/src/app.css b/src/app.css\nindex 28b80041..ce002226 100644\n--- a/src/app.css\n+++ b/src/app.css\n@@ -72,6 +72,11 @@ body {\n   margin: 0;\n   overflow: hidden;\n   overscroll-behavior: none;\n+  /* 長押しでのテキスト選択と iOS のコールアウトを画面全体で止める (#273)。\n+     入力欄の選択は .selectable で戻す。 */\n+  user-select: none;\n+  -webkit-user-select: none;\n+  -webkit-touch-callout: none;\n   color: var(--fg);\n   background: var(--bg-950);\n   font-family: var(--font);\n@@ -163,6 +168,14 @@ button {\n   letter-spacing: var(--track-num);\n }\n \n+/* The room code is the one text a reader may still select by hand (#273):\n+   the global ban keeps long-press quiet everywhere else. */\n+.selectable {\n+  user-select: text;\n+  -webkit-user-select: text;\n+  -webkit-touch-callout: default;\n+}\n+\n /* Measured from the cap instead of the leading: with the line box trimmed to\n    the digits, two numbers of different sizes share a top by themselves, and a\n    label's box ends on its baseline (designs/111, rule 17). A browser without\ndiff --git a/src/ui/RoomCodeSheet.tsx b/src/ui/RoomCodeSheet.tsx\nindex 9b2633f2..3b41e168 100644\n--- a/src/ui/RoomCodeSheet.tsx\n+++ b/src/ui/RoomCodeSheet.tsx\n@@ -130,7 +130,7 @@ export function RoomCodeSheet({\n           <Qr text={url} size={168} />\n         </div>\n         <div\n-          className=\"num\"\n+          className=\"num selectable\"\n           style={{\n             marginTop: u(18),\n             fontSize: t(34),\n```",
+      "content": "```diff\ndiff --git a/src/app.css b/src/app.css\nindex 28b80041..c4aceaf4 100644\n--- a/src/app.css\n+++ b/src/app.css\n@@ -72,6 +72,11 @@ body {\n   margin: 0;\n   overflow: hidden;\n   overscroll-behavior: none;\n+  /* 長押しでのテキスト選択と iOS のコールアウトを画面全体で止める (#273)。\n+     入力欄（JoinScan）とルームコード表示は .selectable で選択を戻す。 */\n+  user-select: none;\n+  -webkit-user-select: none;\n+  -webkit-touch-callout: none;\n   color: var(--fg);\n   background: var(--bg-950);\n   font-family: var(--font);\n@@ -163,6 +168,14 @@ button {\n   letter-spacing: var(--track-num);\n }\n \n+/* The room code and the JoinScan input are the text a reader may still select\n+   by hand (#273): the global ban keeps long-press quiet everywhere else. */\n+.selectable {\n+  user-select: text;\n+  -webkit-user-select: text;\n+  -webkit-touch-callout: default;\n+}\n+\n /* Measured from the cap instead of the leading: with the line box trimmed to\n    the digits, two numbers of different sizes share a top by themselves, and a\n    label's box ends on its baseline (designs/111, rule 17). A browser without\ndiff --git a/src/screens/JoinScan.tsx b/src/screens/JoinScan.tsx\nindex 222c2bae..1d654894 100644\n--- a/src/screens/JoinScan.tsx\n+++ b/src/screens/JoinScan.tsx\n@@ -222,7 +222,7 @@ export function JoinScan({\n             autoComplete=\"off\"\n             autoCorrect=\"off\"\n             spellCheck={false}\n-            className=\"mat\"\n+            className=\"mat selectable\"\n             style={{\n               width: u(180),\n               padding: `${u(12)} ${u(16)}`,\ndiff --git a/src/ui/RoomCodeSheet.tsx b/src/ui/RoomCodeSheet.tsx\nindex 9b2633f2..3b41e168 100644\n--- a/src/ui/RoomCodeSheet.tsx\n+++ b/src/ui/RoomCodeSheet.tsx\n@@ -130,7 +130,7 @@ export function RoomCodeSheet({\n           <Qr text={url} size={168} />\n         </div>\n         <div\n-          className=\"num\"\n+          className=\"num selectable\"\n           style={{\n             marginTop: u(18),\n             fontSize: t(34),\ndiff --git a/src/ui/RoomInvite.tsx b/src/ui/RoomInvite.tsx\nindex 7d3fcf2e..b4e15c73 100644\n--- a/src/ui/RoomInvite.tsx\n+++ b/src/ui/RoomInvite.tsx\n@@ -85,7 +85,7 @@ export function RoomInvite({\n         <Qr text={url} size={(card - band * 2) * unit} />\n       </button>\n       <span\n-        className=\"num\"\n+        className=\"num selectable\"\n         style={{\n           marginTop: u(above),\n           marginBottom: u(2 * CODE_GAP - above),\n```",
       "atoma_metadata": {
         "author": "github",
-        "created_at": "2026-12-13T11:49:18Z",
+        "created_at": "2026-12-13T12:00:39Z",
         "event_type": "pr_diff",
         "id": "pr-275-diff",
         "layer": "github-context",
-        "sha": "f7a15c0d",
+        "sha": "c673ba6b",
         "source": "github"
       }
     },
@@ -835,20 +835,75 @@
     {
       "role": "assistant",
       "content": "レビューの2か所の指摘に対応し、PR #275 をマージしました。\n\n- `src/screens/JoinScan.tsx` のコード手入力欄（`JoinScan.tsx:225`）と `src/ui/RoomInvite.tsx` の待機画面のルームコード（`RoomInvite.tsx:88`）に `selectable` を追加しました。CSS 側のコメントも「入力欄（JoinScan）とルームコード表示は .selectable で選択を戻す」に書き換え、実態と一致させました。\n- 修正後に全テスト（605 件）を再実行して合格、`atomaton-check` も成功し、マージが完了しました（親 #273 に結果が返されます）。\n- 実機での長押し挙動と iOS Safari での入力欄の選択可否は、この環境では確かめられていません。マージ後に確認をお願いします。",
-      "reasoning_content": "Merged. Session ends; the merge outcome says parent reinvoked. My closing message is the comment. Write final answer.",
-      "finish_reason": "stop",
       "atoma_metadata": {
-        "github_comment_id": 7671799767,
-        "agent": "atomaton"
+        "agent": "atomaton",
+        "github_comment_id": 7671816726
+      },
+      "reasoning_content": "Merged. Session ends; the merge outcome says parent reinvoked. My closing message is the comment. Write final answer.",
+      "finish_reason": "stop"
+    },
+    {
+      "role": "user",
+      "content": "\nAtomaton: the pull request for this issue merged. Decide whether what merged satisfies what this issue asked for. Say which acceptance criteria are met and which are not; conclude the issue when they are met, and carry on with the work when they are not.",
+      "atoma_metadata": {
+        "author": "github-actions[bot]",
+        "created_at": "2026-12-13T12:00:19Z",
+        "event_type": "issue_comment",
+        "id": 7671795112,
+        "layer": "github-context",
+        "source": "github"
       }
+    },
+    {
+      "role": "user",
+      "content": "The people you may call in your closing message: @yuma-seno. @yuma-seno is the one this work belongs to.\n\nA closing message calls at most one thing: one agent, as a line holding nothing but `/name`; or one of those people, as a single `@login`; or nobody, and the machinery tells the person this work belongs to. A mention of one of them is a call — write one only when you are handing the work to them. Two calls, an agent and a person or two of either, are refused: the message is posted with its mentions left as text, nothing in it is started, and the machinery makes the call itself."
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "call_099e2ccfe1444ba6b26b1cb7",
+          "type": "function",
+          "function": {
+            "name": "bash",
+            "arguments": "{\"command\":\"git log --oneline -3 origin/main 2>/dev/null; grep -n \\\"user-select\\\" src/app.css | head\"}"
+          }
+        }
+      ],
+      "reasoning_content": "Verify merged state on parent branch, then close issue #273.",
+      "finish_reason": "tool_calls"
+    },
+    {
+      "role": "tool",
+      "content": "{\"status\":\"completed\",\"exit_code\":0,\"working_directory\":\"/home/runner/work/palm/palm\",\"stdout\":\"f906f0f Merge pull request #275 from yuma-seno/atomaton/issue-273\\n77:  user-select: none;\\n78:  -webkit-user-select: none;\\n104:  user-select: none;\\n105:  -webkit-user-select: none;\\n174:  user-select: text;\\n175:  -webkit-user-select: text;\\n\",\"stderr\":\"\",\"output_truncated\":false,\"execution_time_ms\":187}",
+      "tool_call_id": "call_099e2ccfe1444ba6b26b1cb7"
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "call_392bfc25cfa04aed86f7e1e1",
+          "type": "function",
+          "function": {
+            "name": "request_close_issue",
+            "arguments": "{\"summary\":\"長押しでのテキスト選択の無効化は PR #275 としてマージ済みです。\\n\\n対応内容:\\n- `src/app.css` の `body` に `user-select: none` / `-webkit-user-select: none` / `-webkit-touch-callout: none` を追加し、画面全体で長押しによるテキスト選択と iOS のコールアウトを無効化。\\n- 手で選択・コピーできるべきテキスト（`RoomCodeSheet` と `RoomInvite` のルームコード、`JoinScan` のコード手入力欄）には `.selectable` クラスで選択を許可。レビュー指摘の 2 か所も対応済み。\\n\\n検証: 全 605 テスト合格、CI (`atomaton-check`) 成功。実機での長押し挙動のみこの環境では確認できないため、マージ後に動作確認をお願いします。要件（画面長押しでテキストを選択できなくする）は満たしていると判断し、本 issue をクローズします。\"}"
+          }
+        }
+      ],
+      "finish_reason": "tool_calls"
+    },
+    {
+      "role": "tool",
+      "content": "Issue #273 is concluded: your conclusion is on the issue. Nothing else is yours to do here.",
+      "tool_call_id": "call_392bfc25cfa04aed86f7e1e1"
     }
   ],
   "metadata": {
     "github_context": {
       "agent": "atomaton",
-      "event_count": 6,
+      "event_count": 7,
       "session_number": "273",
-      "snapshot_hash": "7ff8cf7ce756561e2f504cf3e5f700d0eaf639f70ead335b5344d028c1187da5",
+      "snapshot_hash": "a646abda15e53ba6fa463181c2e18a9985f80af026ad24c3d70d49fe48d48189",
       "type": "issue",
       "version": 1
     }
@@ -903,6 +958,24 @@
         }
       },
       "started": "2026-12-13T11:50:41Z"
+    },
+    {
+      "compactions": 0,
+      "ended": "2026-12-13T12:01:50Z",
+      "ended_because": "completed",
+      "iterations": 2,
+      "loop_recoveries": 0,
+      "messages": 94,
+      "seconds": 12,
+      "server_calls": {
+        "atomaton": {
+          "request_close_issue": 1
+        },
+        "shell": {
+          "bash": 1
+        }
+      },
+      "started": "2026-12-13T12:01:38Z"
     }
   ]
 }
