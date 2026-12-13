@@ -10,6 +10,16 @@
     // answer a WebSocket upgrade with index.html.
     "run_worker_first": ["/api/*"]
   },
+  // One per-IP budget for every /api/ path, applied by the Worker itself
+  // (worker/index.ts): a zone rate-limiting rule is not available on the
+  // workers.dev domain this deploys to, so the binding is the only lever.
+  "ratelimits": [
+    {
+      "name": "RATE_LIMITER",
+      "namespace_id": "1001",
+      "simple": { "limit": 10, "period": 60 }
+    }
+  ],
   "durable_objects": {
     "bindings": [{ "name": "ROOM", "class_name": "Room" }]
   },
