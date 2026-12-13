@@ -149,7 +149,7 @@ export function Me({
                 >
                   {value === null ? '—' : `${Math.round(value * 100)}%`}
                 </div>
-                <RateBar value={value} style={{ left, width: cardX(96), top: u(93) }} />
+                <RateBar value={value} style={{ left, width: cardX(72), top: u(93) }} />
                 <div
                   style={{
                     position: 'absolute',
