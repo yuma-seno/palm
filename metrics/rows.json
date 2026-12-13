@@ -21447,7 +21447,7 @@
   {
     "path": "sessions/issue-272/atomaton.json",
     "agent": "atomaton",
-    "messages": 27,
+    "messages": 30,
     "calls": 11,
     "failed": 0,
     "refused": 0,
@@ -21496,6 +21496,17 @@
         "seconds": 9,
         "server_calls": {},
         "started": "2026-12-13T11:33:00Z"
+      },
+      {
+        "compactions": 0,
+        "ended": "2026-12-13T11:38:30Z",
+        "ended_because": "completed",
+        "iterations": 1,
+        "loop_recoveries": 0,
+        "messages": 30,
+        "seconds": 14,
+        "server_calls": {},
+        "started": "2026-12-13T11:38:16Z"
       }
     ]
   },
