@@ -171,18 +171,33 @@ export async function open<M = Wire>(
   return { socket, log, send: (message: unknown) => socket.send(JSON.stringify(message)) }
 }
 
-/** The first message after `from` that matches, waiting for it to arrive. */
+/** How long a named wait is given before it reports what the room sent instead. */
+const UNTIL_LIMIT_MS = 10_000
+
+/**
+ * The first message after `from` that matches, waiting for it to arrive.
+ *
+ * `what` names the wait, and turns waiting forever into failing: a room that never
+ * sends the message is a bug, and the test's own timeout reports the test rather
+ * than what the room did. The last message the client got is what says it.
+ */
 export async function until<M>(
   client: Client<M>,
   match: (message: M) => boolean,
   from = 0,
+  what?: string,
 ): Promise<M> {
+  const deadline = what === undefined ? Number.POSITIVE_INFINITY : Date.now() + UNTIL_LIMIT_MS
   let cursor = from
   for (;;) {
     while (cursor < client.log.length) {
       const message = client.log[cursor]
       cursor += 1
       if (match(message)) return message
+    }
+    if (Date.now() > deadline) {
+      const last = client.log.at(-1)
+      throw new Error(`waiting for ${what}: the last message was ${JSON.stringify(last ?? null)}`)
     }
     await new Promise((resolve) => setTimeout(resolve, 20))
   }

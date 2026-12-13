@@ -409,6 +409,20 @@ describe('the showdown a client is sent', () => {
     expect(dealerViewFor(game).players.some((player) => player.handName !== null)).toBe(true)
   })
 
+  it('does not name a hand the table never saw, on the board either', () => {
+    const opened = openHand(toShowdown(), 0)
+    if (!opened.ok) throw new Error(opened.code)
+    const mucked = muckHand(opened.game, 1)
+    if (!mucked.ok) throw new Error(mucked.code)
+    const read = revealShowdown(mucked.game)
+    // The flush was shown and is named; the pair was given up and is not.
+    expect(viewFor(read, 0, null, clock).handName).toBe('フラッシュ')
+    expect(viewFor(read, 1, null, clock).handName).toBeNull()
+    const board = dealerViewFor(read, clock)
+    expect(board.players[0].handName).toBe('フラッシュ')
+    expect(board.players[1].handName).toBeNull()
+  })
+
   it('reads the result only once the room reveals it', () => {
     const opened = openHand(toShowdown(), 0)
     if (!opened.ok) throw new Error(opened.code)

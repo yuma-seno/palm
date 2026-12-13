@@ -852,6 +852,11 @@ export function showdownUndecided(game: Game, seat: number): boolean {
   return !open.opened.includes(seat) && !open.mucked.includes(seat)
 }
 
+/** Whether this seat gave the hand up unseen: the table is not owed its name. */
+function muckedAt(open: ShowdownOpen | null, seat: number): boolean {
+  return open !== null && open.mucked.includes(seat)
+}
+
 /** Whether every seat still in the hand has opened or mucked. */
 export function showdownComplete(game: Game): boolean {
   return game.players.every((player) => !showdownUndecided(game, player.seat))
@@ -1170,7 +1175,7 @@ export function viewFor(
   const held = open !== null && !open.revealed && clock !== null
   // A hand given up is not read out: its seat gave it back unseen, and the screen
   // says so rather than naming a 役 the table never saw.
-  const mucked = open !== null && open.mucked.includes(seat ?? -1)
+  const mucked = muckedAt(open, seat ?? -1)
   // Two deals are a seat's, and no others: the first hand of a room with no
   // dealer (`startsFirstHand`), and the hand a showdown left standing, which is
   // the winning seat's (`nextHandSeat`). A room with a dealer deals its first hand
@@ -1403,7 +1408,10 @@ export function dealerViewFor(game: Game, clock: ShowdownClock | null = null): D
       folded: player.folded,
       allIn: player.allIn,
       result: player.result === null ? null : { ...player.result },
-      handName: held ? null : player.handName,
+      // A hand given up is not named here either: the board reads the table, and
+      // what the table saw was a seat that turned its cards over face down. The
+      // seat's own snapshot has the same rule (`viewFor`).
+      handName: held || muckedAt(open, player.seat) ? null : player.handName,
     })),
   }
 }

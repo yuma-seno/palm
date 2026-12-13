@@ -1264,22 +1264,13 @@ async function cleanedOutRoom(): Promise<{
   const marks = table.map((client) => client.log.length)
   await act(table[0], { action: 'call' })
   // Both seats are all-in, so the room turns the hands up on its own beat a
-  // second after the action and reads the result with them. The test runs that
-  // beat itself rather than waiting on a real alarm.
-  await Promise.all(
-    table.map((client, seat) => until(client, (m) => m.state?.showdown != null, marks[seat])),
-  )
-  // The room opens every all-in hand at its own beat and reads the result with
-  // them; the test runs that beat rather than waiting on a real alarm.
-  vi.useFakeTimers({ toFake: ['Date'] })
-  try {
-    vi.setSystemTime(Date.now() + 1_500)
-    await runInDurableObject(env.ROOM.getByName(code), (room) => room.alarm())
-  } finally {
-    vi.useRealTimers()
-  }
+  // second after the action and reads the result with them. The wait for that
+  // beat is the room's alarm, as it is for a phone: the seat is on the wait once
+  // the result has been read, and not before.
   const settledStates = await Promise.all(
-    table.map((client, seat) => until(client, (m) => m.state?.phase === 'waiting', marks[seat])),
+    table.map((client, seat) =>
+      until(client, (m) => m.state?.phase === 'waiting', marks[seat], 'the all-in hand to be read'),
+    ),
   )
   const cleanedAt = settledStates.findIndex((message) => message.state?.stack === 0)
   expect(cleanedAt).toBeGreaterThanOrEqual(0)
@@ -1341,23 +1332,34 @@ test('a cleaned-out seat is kept for its player, who gives it up by leaving', as
   loser.client.socket.close()
   await settled()
   const back = await open(loser.token, code)
-  await until(back, (m) => m.type === 'state')
+  await until(back, (m) => m.type === 'state', 0, 'the snapshot a reconnect is sent')
   back.send({ type: 'join', seat: loser.seat })
-  expect((await until(back, (m) => m.state?.seat === loser.seat)).state).toMatchObject({
-    busted: true,
-    stack: 0,
-  })
+  const rejoined = await until(
+    back,
+    (m) => m.state?.seat === loser.seat,
+    0,
+    'the seat the dropped phone held',
+  )
+  expect(rejoined.state).toMatchObject({ busted: true, stack: 0 })
 
   // Leaving is the other answer: the seat goes back to the table.
   const mark = back.log.length
   back.send({ type: 'leave' })
-  expect((await until(back, (m) => m.state?.seat === null, mark)).state?.seat).toBeNull()
+  expect(
+    (await until(back, (m) => m.state?.seat === null, mark, 'the seat given up')).state?.seat,
+  ).toBeNull()
 
   const next = await guest()
   const arriving = await open(next.token, code)
-  await until(arriving, (m) => m.type === 'state')
+  await until(arriving, (m) => m.type === 'state', 0, 'the snapshot a new phone is sent')
   arriving.send({ type: 'join', seat: loser.seat })
-  expect((await until(arriving, (m) => m.state?.seat === loser.seat)).state).toMatchObject({
+  const seated = await until(
+    arriving,
+    (m) => m.state?.seat === loser.seat,
+    0,
+    'a new phone to take the seat that was given up',
+  )
+  expect(seated.state).toMatchObject({
     seat: loser.seat,
     stack: 800,
   })
