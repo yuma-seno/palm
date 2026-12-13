@@ -1,0 +1,569 @@
+{
+  "total_count": 1,
+  "jobs": [
+    {
+      "id": 151000951523,
+      "run_id": 49088987817,
+      "workflow_name": "engineer on #267",
+      "head_branch": "main",
+      "run_url": "https://api.github.com/repos/yuma-seno/palm/actions/runs/49088987817",
+      "run_attempt": 1,
+      "node_id": "CR_kwDOWKToKc8AAAAjKFuq4w",
+      "head_sha": "8945fb1d9d2ae2b7aa2afe12a77756762fd54930",
+      "url": "https://api.github.com/repos/yuma-seno/palm/actions/jobs/151000951523",
+      "html_url": "https://github.com/yuma-seno/palm/actions/runs/49088987817/job/151000951523",
+      "status": "completed",
+      "conclusion": "success",
+      "created_at": "2026-12-13T08:47:25Z",
+      "started_at": "2026-12-13T08:47:27Z",
+      "completed_at": "2026-12-13T09:35:29Z",
+      "name": "run",
+      "steps": [
+        {
+          "name": "Set up job",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 1,
+          "started_at": "2026-12-13T08:47:28Z",
+          "completed_at": "2026-12-13T08:47:29Z"
+        },
+        {
+          "name": "Validate workflow inputs",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 2,
+          "started_at": "2026-12-13T08:47:29Z",
+          "completed_at": "2026-12-13T08:47:29Z"
+        },
+        {
+          "name": "Record when the agent must be finished",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 3,
+          "started_at": "2026-12-13T08:47:29Z",
+          "completed_at": "2026-12-13T08:47:29Z"
+        },
+        {
+          "name": "Make a place for this run's own files",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 4,
+          "started_at": "2026-12-13T08:47:29Z",
+          "completed_at": "2026-12-13T08:47:29Z"
+        },
+        {
+          "name": "Checkout repository",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 5,
+          "started_at": "2026-12-13T08:47:29Z",
+          "completed_at": "2026-12-13T08:47:30Z"
+        },
+        {
+          "name": "Checkout the delivery machinery from the default branch",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 6,
+          "started_at": "2026-12-13T08:47:30Z",
+          "completed_at": "2026-12-13T08:47:31Z"
+        },
+        {
+          "name": "Move the machinery out of the work tree",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 7,
+          "started_at": "2026-12-13T08:47:31Z",
+          "completed_at": "2026-12-13T08:47:31Z"
+        },
+        {
+          "name": "Setup Bun",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 8,
+          "started_at": "2026-12-13T08:47:31Z",
+          "completed_at": "2026-12-13T08:47:32Z"
+        },
+        {
+          "name": "Resolve the issue's branch",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 9,
+          "started_at": "2026-12-13T08:47:32Z",
+          "completed_at": "2026-12-13T08:47:32Z"
+        },
+        {
+          "name": "Check out the branch this run starts from",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 10,
+          "started_at": "2026-12-13T08:47:32Z",
+          "completed_at": "2026-12-13T08:47:32Z"
+        },
+        {
+          "name": "Resolve the pull request's head branch",
+          "status": "completed",
+          "conclusion": "skipped",
+          "number": 11,
+          "started_at": "2026-12-13T08:47:32Z",
+          "completed_at": "2026-12-13T08:47:32Z"
+        },
+        {
+          "name": "Check out the pull request's head branch",
+          "status": "completed",
+          "conclusion": "skipped",
+          "number": 12,
+          "started_at": "2026-12-13T08:47:32Z",
+          "completed_at": "2026-12-13T08:47:32Z"
+        },
+        {
+          "name": "Cache MCP server package downloads",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 13,
+          "started_at": "2026-12-13T08:47:32Z",
+          "completed_at": "2026-12-13T08:47:35Z"
+        },
+        {
+          "name": "Install MCP server packages",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 14,
+          "started_at": "2026-12-13T08:47:35Z",
+          "completed_at": "2026-12-13T08:47:41Z"
+        },
+        {
+          "name": "Read which reranker to cache",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 15,
+          "started_at": "2026-12-13T08:47:41Z",
+          "completed_at": "2026-12-13T08:47:41Z"
+        },
+        {
+          "name": "Cache the reranker model",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 16,
+          "started_at": "2026-12-13T08:47:41Z",
+          "completed_at": "2026-12-13T08:47:45Z"
+        },
+        {
+          "name": "Make tool hooks executable",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 17,
+          "started_at": "2026-12-13T08:47:45Z",
+          "completed_at": "2026-12-13T08:47:45Z"
+        },
+        {
+          "name": "Checkout Atoma source (for atoma_version: source)",
+          "status": "completed",
+          "conclusion": "skipped",
+          "number": 18,
+          "started_at": "2026-12-13T08:47:45Z",
+          "completed_at": "2026-12-13T08:47:45Z"
+        },
+        {
+          "name": "Install Atoma CLI",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 19,
+          "started_at": "2026-12-13T08:47:45Z",
+          "completed_at": "2026-12-13T08:47:45Z"
+        },
+        {
+          "name": "Check the resolved provider has a credential",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 20,
+          "started_at": "2026-12-13T08:47:45Z",
+          "completed_at": "2026-12-13T08:47:45Z"
+        },
+        {
+          "name": "Run configured environment setup",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 21,
+          "started_at": "2026-12-13T08:47:45Z",
+          "completed_at": "2026-12-13T08:47:58Z"
+        },
+        {
+          "name": "Configure git identity",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 22,
+          "started_at": "2026-12-13T08:47:58Z",
+          "completed_at": "2026-12-13T08:47:58Z"
+        },
+        {
+          "name": "Resolve effective notify login",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 23,
+          "started_at": "2026-12-13T08:47:58Z",
+          "completed_at": "2026-12-13T08:47:58Z"
+        },
+        {
+          "name": "Fetch GitHub events",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 24,
+          "started_at": "2026-12-13T08:47:58Z",
+          "completed_at": "2026-12-13T08:48:00Z"
+        },
+        {
+          "name": "Restore agent session from atomaton-data",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 25,
+          "started_at": "2026-12-13T08:48:00Z",
+          "completed_at": "2026-12-13T08:48:28Z"
+        },
+        {
+          "name": "Restore the agent's workspace",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 26,
+          "started_at": "2026-12-13T08:48:28Z",
+          "completed_at": "2026-12-13T08:48:29Z"
+        },
+        {
+          "name": "Merge GitHub context into session",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 27,
+          "started_at": "2026-12-13T08:48:29Z",
+          "completed_at": "2026-12-13T08:48:29Z"
+        },
+        {
+          "name": "Claim the turn",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 28,
+          "started_at": "2026-12-13T08:48:29Z",
+          "completed_at": "2026-12-13T08:48:31Z"
+        },
+        {
+          "name": "Read who this run may call",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 29,
+          "started_at": "2026-12-13T08:48:31Z",
+          "completed_at": "2026-12-13T08:48:32Z"
+        },
+        {
+          "name": "Tell the run who it may call",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 30,
+          "started_at": "2026-12-13T08:48:32Z",
+          "completed_at": "2026-12-13T08:48:32Z"
+        },
+        {
+          "name": "Tell the run who started it",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 31,
+          "started_at": "2026-12-13T08:48:32Z",
+          "completed_at": "2026-12-13T08:48:32Z"
+        },
+        {
+          "name": "Add atomaton/in-progress label (the turn is with a run)",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 32,
+          "started_at": "2026-12-13T08:48:32Z",
+          "completed_at": "2026-12-13T08:48:34Z"
+        },
+        {
+          "name": "Put the tool servers on users without sudo",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 33,
+          "started_at": "2026-12-13T08:48:34Z",
+          "completed_at": "2026-12-13T08:48:38Z"
+        },
+        {
+          "name": "Resolve which repository secrets may reach this run",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 34,
+          "started_at": "2026-12-13T08:48:38Z",
+          "completed_at": "2026-12-13T08:48:38Z"
+        },
+        {
+          "name": "Collect this run's credentials into a file",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 35,
+          "started_at": "2026-12-13T08:48:38Z",
+          "completed_at": "2026-12-13T08:48:38Z"
+        },
+        {
+          "name": "Watch for a stop request",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 36,
+          "started_at": "2026-12-13T08:48:38Z",
+          "completed_at": "2026-12-13T08:48:38Z"
+        },
+        {
+          "name": "Run agent",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 37,
+          "started_at": "2026-12-13T08:48:38Z",
+          "completed_at": "2026-12-13T09:34:43Z"
+        },
+        {
+          "name": "Decide on the second turn",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 38,
+          "started_at": "2026-12-13T09:34:43Z",
+          "completed_at": "2026-12-13T09:34:44Z"
+        },
+        {
+          "name": "Ask the run for one more turn",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 39,
+          "started_at": "2026-12-13T09:34:44Z",
+          "completed_at": "2026-12-13T09:34:44Z"
+        },
+        {
+          "name": "Write the turn's ending",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 40,
+          "started_at": "2026-12-13T09:34:44Z",
+          "completed_at": "2026-12-13T09:34:44Z"
+        },
+        {
+          "name": "Write token usage summary",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 41,
+          "started_at": "2026-12-13T09:34:44Z",
+          "completed_at": "2026-12-13T09:34:44Z"
+        },
+        {
+          "name": "Post result comment",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 42,
+          "started_at": "2026-12-13T09:34:44Z",
+          "completed_at": "2026-12-13T09:34:45Z"
+        },
+        {
+          "name": "Report a cancelled run",
+          "status": "completed",
+          "conclusion": "skipped",
+          "number": 43,
+          "started_at": "2026-12-13T09:34:45Z",
+          "completed_at": "2026-12-13T09:34:45Z"
+        },
+        {
+          "name": "Record run metadata",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 44,
+          "started_at": "2026-12-13T09:34:45Z",
+          "completed_at": "2026-12-13T09:34:45Z"
+        },
+        {
+          "name": "Save session to atomaton-data branch",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 45,
+          "started_at": "2026-12-13T09:34:45Z",
+          "completed_at": "2026-12-13T09:34:50Z"
+        },
+        {
+          "name": "Save the agent's workspace",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 46,
+          "started_at": "2026-12-13T09:34:50Z",
+          "completed_at": "2026-12-13T09:34:55Z"
+        },
+        {
+          "name": "Write the metrics report",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 47,
+          "started_at": "2026-12-13T09:34:55Z",
+          "completed_at": "2026-12-13T09:35:16Z"
+        },
+        {
+          "name": "Check for uncommitted changes",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 48,
+          "started_at": "2026-12-13T09:35:16Z",
+          "completed_at": "2026-12-13T09:35:16Z"
+        },
+        {
+          "name": "Report configuration findings atoma made",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 49,
+          "started_at": "2026-12-13T09:35:16Z",
+          "completed_at": "2026-12-13T09:35:16Z"
+        },
+        {
+          "name": "Inject uncommitted changes into session",
+          "status": "completed",
+          "conclusion": "skipped",
+          "number": 50,
+          "started_at": "2026-12-13T09:35:16Z",
+          "completed_at": "2026-12-13T09:35:16Z"
+        },
+        {
+          "name": "Notify that the run reached its limit",
+          "status": "completed",
+          "conclusion": "skipped",
+          "number": 51,
+          "started_at": "2026-12-13T09:35:16Z",
+          "completed_at": "2026-12-13T09:35:16Z"
+        },
+        {
+          "name": "Manage auto-dispatch loop control",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 52,
+          "started_at": "2026-12-13T09:35:16Z",
+          "completed_at": "2026-12-13T09:35:16Z"
+        },
+        {
+          "name": "Decide how this turn ended",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 53,
+          "started_at": "2026-12-13T09:35:16Z",
+          "completed_at": "2026-12-13T09:35:20Z"
+        },
+        {
+          "name": "Move the turn labels: the labels the thread now says",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 54,
+          "started_at": "2026-12-13T09:35:20Z",
+          "completed_at": "2026-12-13T09:35:26Z"
+        },
+        {
+          "name": "Take the turn labels off the node if it closed (#352)",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 55,
+          "started_at": "2026-12-13T09:35:26Z",
+          "completed_at": "2026-12-13T09:35:26Z"
+        },
+        {
+          "name": "Dispatch next agent",
+          "status": "completed",
+          "conclusion": "skipped",
+          "number": 56,
+          "started_at": "2026-12-13T09:35:26Z",
+          "completed_at": "2026-12-13T09:35:26Z"
+        },
+        {
+          "name": "Arm the wait for the required checks",
+          "status": "completed",
+          "conclusion": "skipped",
+          "number": 57,
+          "started_at": "2026-12-13T09:35:26Z",
+          "completed_at": "2026-12-13T09:35:26Z"
+        },
+        {
+          "name": "Hand the node back: the wait for the required checks could not be armed",
+          "status": "completed",
+          "conclusion": "skipped",
+          "number": 58,
+          "started_at": "2026-12-13T09:35:26Z",
+          "completed_at": "2026-12-13T09:35:26Z"
+        },
+        {
+          "name": "Comment on loop limit reached",
+          "status": "completed",
+          "conclusion": "skipped",
+          "number": 59,
+          "started_at": "2026-12-13T09:35:26Z",
+          "completed_at": "2026-12-13T09:35:26Z"
+        },
+        {
+          "name": "Report a run that stopped before it claimed the turn",
+          "status": "completed",
+          "conclusion": "skipped",
+          "number": 60,
+          "started_at": "2026-12-13T09:35:26Z",
+          "completed_at": "2026-12-13T09:35:26Z"
+        },
+        {
+          "name": "Move the turn labels: a run that stopped before claiming hands back",
+          "status": "completed",
+          "conclusion": "skipped",
+          "number": 61,
+          "started_at": "2026-12-13T09:35:26Z",
+          "completed_at": "2026-12-13T09:35:26Z"
+        },
+        {
+          "name": "Post Cache the reranker model",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 118,
+          "started_at": "2026-12-13T09:35:26Z",
+          "completed_at": "2026-12-13T09:35:27Z"
+        },
+        {
+          "name": "Post Cache MCP server package downloads",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 119,
+          "started_at": "2026-12-13T09:35:27Z",
+          "completed_at": "2026-12-13T09:35:27Z"
+        },
+        {
+          "name": "Post Setup Bun",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 120,
+          "started_at": "2026-12-13T09:35:27Z",
+          "completed_at": "2026-12-13T09:35:27Z"
+        },
+        {
+          "name": "Post Checkout the delivery machinery from the default branch",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 121,
+          "started_at": "2026-12-13T09:35:27Z",
+          "completed_at": "2026-12-13T09:35:27Z"
+        },
+        {
+          "name": "Post Checkout repository",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 122,
+          "started_at": "2026-12-13T09:35:27Z",
+          "completed_at": "2026-12-13T09:35:27Z"
+        },
+        {
+          "name": "Complete job",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 123,
+          "started_at": "2026-12-13T09:35:27Z",
+          "completed_at": "2026-12-13T09:35:27Z"
+        }
+      ],
+      "check_run_url": "https://api.github.com/repos/yuma-seno/palm/check-runs/151000951523",
+      "labels": [
+        "ubuntu-latest"
+      ],
+      "runner_id": 1000040127,
+      "runner_name": "GitHub Actions 1000040127",
+      "runner_group_id": 0,
+      "runner_group_name": "GitHub Actions"
+    }
+  ]
+}
