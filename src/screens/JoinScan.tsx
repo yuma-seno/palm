@@ -222,7 +222,7 @@ export function JoinScan({
             autoComplete="off"
             autoCorrect="off"
             spellCheck={false}
-            className="mat"
+            className="mat selectable"
             style={{
               width: u(180),
               padding: `${u(12)} ${u(16)}`,

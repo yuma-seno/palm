@@ -73,7 +73,7 @@ body {
   overflow: hidden;
   overscroll-behavior: none;
   /* 長押しでのテキスト選択と iOS のコールアウトを画面全体で止める (#273)。
-     入力欄の選択は .selectable で戻す。 */
+     入力欄（JoinScan）とルームコード表示は .selectable で選択を戻す。 */
   user-select: none;
   -webkit-user-select: none;
   -webkit-touch-callout: none;
@@ -168,8 +168,8 @@ button {
   letter-spacing: var(--track-num);
 }
 
-/* The room code is the one text a reader may still select by hand (#273):
-   the global ban keeps long-press quiet everywhere else. */
+/* The room code and the JoinScan input are the text a reader may still select
+   by hand (#273): the global ban keeps long-press quiet everywhere else. */
 .selectable {
   user-select: text;
   -webkit-user-select: text;
