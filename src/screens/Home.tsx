@@ -103,7 +103,6 @@ export function Home({
           <TableCard
             hero
             title="卓に入る"
-            sub="QR か 4 文字のコード"
             top={0}
             height={HERO}
             onPress={onJoin}
@@ -112,7 +111,6 @@ export function Home({
         <CardSlot height={CARD}>
           <TableCard
             title="卓を開く"
-            sub="友達に QR を見せる"
             trailing="パスキー"
             top={0}
             height={CARD}

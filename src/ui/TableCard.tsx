@@ -13,7 +13,6 @@ import { QrGlyph } from './Qr'
 export function TableCard({
   hero = false,
   title,
-  sub,
   top,
   height,
   trailing,
@@ -21,7 +20,6 @@ export function TableCard({
 }: {
   hero?: boolean
   title: string
-  sub: string
   /** Design y of the card's top edge. */
   top: number
   height: number
@@ -60,18 +58,6 @@ export function TableCard({
         >
           {title}
         </div>
-        <div
-          style={{
-            position: 'absolute',
-            left: u(24),
-            top: u(120),
-            fontSize: t(15),
-            lineHeight: 1,
-            color: 'var(--sub-on-paper)',
-          }}
-        >
-          {sub}
-        </div>
         {/* Right-anchored 88 of the card's 342, and the title at 38: below the
             design's width both take the frame's share of it (design.ts), so the
             two keep the gap the design draws. At the design's width the gap is
@@ -89,11 +75,13 @@ export function TableCard({
       onClick={onPress}
       style={{ ...base, borderRadius: u(26), background: 'var(--bg-800)' }}
     >
+      {/* The word is the card's middle now that the line under it is gone: the
+          QR glyph and the パスキー badge already say what it would have. */}
       <div
         style={{
           position: 'absolute',
           left: u(24),
-          top: u(34),
+          top: u(46),
           fontSize: t(26),
           fontWeight: 600,
           lineHeight: 1,
@@ -101,18 +89,6 @@ export function TableCard({
         }}
       >
         {title}
-      </div>
-      <div
-        style={{
-          position: 'absolute',
-          left: u(24),
-          top: u(77),
-          fontSize: t(14),
-          lineHeight: 1,
-          color: 'var(--muted)',
-        }}
-      >
-        {sub}
       </div>
       {trailing !== undefined && (
         <div

@@ -74,15 +74,20 @@ export function MoveSheet({
         席を移動
       </div>
 
-      <SeatMap
-        seats={seats}
-        taken={taken}
-        mine={seat}
-        chosen={chosen}
-        onChoose={setChosen}
-        plate
-        stayPressable
-      />
+      {/* The ring is placed as a picture on the sheet: the block it is drawn in
+          is the whole table with a seat's radius round it, and its middle lands
+          where the sheet's own does (designs/134, 412 down the frame). */}
+      <div style={{ position: 'absolute', left: 0, right: 0, top: y(270) }}>
+        <SeatMap
+          seats={seats}
+          taken={taken}
+          mine={seat}
+          chosen={chosen}
+          onChoose={setChosen}
+          plate
+          stayPressable
+        />
+      </div>
 
       <div
         style={{

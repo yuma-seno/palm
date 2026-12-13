@@ -8,23 +8,20 @@ import type { RoomMode } from '../game'
  * -only room first, because it is the one that needs nothing but the phones in
  * everyone's hands, and the room with a dealer's screen under it.
  *
- * The line under the choices is what the sub-line does not say: the dealerless
- * room never mentions a screen it does not have, and the dealer's room says which
- * device opens it. A second line restating the sub-line was the screen saying the
- * same thing twice, so each choice carries one.
+ * Each choice is its title and one line under it, and nothing after them: a
+ * sentence under the cards restating the line was the screen saying the same
+ * thing twice (issue #249).
  */
-const MODES: { mode: RoomMode; title: string; sub: string; says: string }[] = [
+const MODES: { mode: RoomMode; title: string; sub: string }[] = [
   {
     mode: 'dealerless',
     title: 'ディーラーなしで遊ぶ',
     sub: 'ボードは全員のスマホに出ます',
-    says: '配る・めくるは自動で進みます。',
   },
   {
     mode: 'dealer',
     title: 'ディーラー端末を使う',
     sub: 'この端末がボードになります',
-    says: '作ったあと、この端末で開きます。',
   },
 ]
 
@@ -40,7 +37,6 @@ const OPTION = {
   width: 342,
   height: 104,
   gap: 12,
-  note: 26,
   radius: 22,
 }
 
@@ -83,7 +79,6 @@ export function Create({
   initial?: RoomMode
 }) {
   const [mode, setMode] = useState<RoomMode>(initial)
-  const chosen = MODES.find((option) => option.mode === mode) ?? MODES[0]
 
   return (
     <div className="screen">
@@ -208,20 +203,6 @@ export function Create({
             </button>
           )
         })}
-
-        {/* What follows from the choice, in one line: the design keeps the screen
-          below the cards empty for exactly this, so the words change in place
-          rather than the screen growing a paragraph when one is picked. */}
-        <div
-          style={{
-            marginTop: u(OPTION.note),
-            fontSize: t(13),
-            lineHeight: t(22),
-            color: 'var(--muted)',
-          }}
-        >
-          {chosen.says}
-        </div>
       </div>
 
       {error !== null && (

@@ -31,6 +31,7 @@ export function LeaveConfirm({
   armed = false,
   closing = false,
   label = '退出する',
+  note,
   style,
 }: {
   onLeave: () => void
@@ -45,6 +46,12 @@ export function LeaveConfirm({
   closing?: boolean
   /** What the button says before it asks: every play screen says 退出する. */
   label?: string
+  /**
+   * What the press does, where the screen knows more than "it leaves": a seat on
+   * its own leaving is the table closing, and the question says so. Only the
+   * asking state carries it — the label is what has to stay quiet.
+   */
+  note?: string
   /**
    * Where the question sits along the bottom edge, and how large its word is.
    * Centred is the default: every screen that offers it is a phone held upright,
@@ -91,6 +98,7 @@ export function LeaveConfirm({
           <>
             {closing ? '卓をお開きにしますか？' : '退出しますか？'}
             <span style={NOTE}>{closing ? 'もう一度でお開き' : 'もう一度で退出'}</span>
+            {note !== undefined && <span style={NOTE}>{note}</span>}
             {warnLostSeat && <span style={NOTE}>出ると席は戻りません</span>}
           </>
         ) : closing ? (

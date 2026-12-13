@@ -366,7 +366,8 @@ const screens: Record<string, ReactNode> = {
   ),
   // 04f is the screen a room falls back to when the last hand's opponents have
   // gone: one seat holds the table, nothing is dealt after it, and the code and
-  // QR are the only move left — with the same お開きにする the dealer's board offers.
+  // QR are the only move left. A seat on its own is the whole room, so its way
+  // out is asked once (issue #249): there is nobody to leave behind.
   '04f': (
     <SeatWait
       state={{

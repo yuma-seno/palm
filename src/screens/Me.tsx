@@ -69,7 +69,6 @@ export function Me({
           <TableCard
             hero
             title="卓を開く"
-            sub="友達に QR を見せる"
             top={0}
             height={HERO}
             onPress={onCreate}
@@ -78,7 +77,6 @@ export function Me({
         <CardSlot height={CARD}>
           <TableCard
             title="卓に入る"
-            sub="QR か 4 文字のコード"
             top={0}
             height={CARD}
             onPress={onJoin}

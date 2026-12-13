@@ -63,4 +63,31 @@ describe('choosing a seat', () => {
   it('still sits the device down, and says which seat that is', () => {
     expect(html).toContain('3番に座る')
   })
+
+  it('heads the screen with the design’s own title, from the left', () => {
+    // designs/249 v4: the caption the middle of the screen carried is the title
+    // now, and it is left on the room's own margin.
+    expect(html).toContain('席を選ぶ')
+    expect(html).toContain('font-size:min(28px, calc(var(--u) * 28));font-weight:300')
+  })
+
+  it('puts the ring between the title and the way in, with the margins equal', () => {
+    // The design's rule for the screen: whatever the state does to the height of
+    // the picture, the air above it and the air below it are the same.
+    const at = html.indexOf('top:calc(100% / 844 * 136)')
+    const column = html.lastIndexOf('<div', at)
+    const opened = html.slice(column, html.indexOf('>', at))
+    expect(opened).toContain('bottom:calc(100% / 844 * 138)')
+    expect(opened).toContain('justify-content:center')
+    // …and the ring of seats is drawn inside it, not on a place of its own.
+    expect(html.slice(at, html.indexOf('</div></div>', at))).toContain('role="group"')
+  })
+
+  it('draws the blinds on the room’s own line, with nothing holding a column open', () => {
+    // The empty 40 the blinds row carried pushed the row off the middle of the
+    // screen to make room for a column that was not there (issue #249).
+    expect(html).toContain('2/5 ・ アンティ 5')
+    expect(html).not.toContain('width:calc(var(--u) * 40)')
+    expect(html).toContain('justify-content:space-between')
+  })
 })
