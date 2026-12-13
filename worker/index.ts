@@ -17,6 +17,13 @@ export default {
   async fetch(request, env) {
     const url = new URL(request.url)
 
+    // Ahead of every route: what a scripted loop costs is the request itself, so
+    // an over-limit caller must not reach D1 or a room to be expensive.
+    if (url.pathname.startsWith('/api/')) {
+      const refused = await overLimit(request, env)
+      if (refused !== null) return refused
+    }
+
     if (url.pathname.startsWith('/api/auth/')) {
       return handleAuthRequest(request, env, url)
     }
@@ -56,6 +63,28 @@ export default {
     return env.ROOM.getByName(target.id).fetch(asAuthenticatedUser(request, session.userId))
   },
 } satisfies ExportedHandler<Env>
+
+/** The window the binding counts over, so a refused caller is told how long to wait. */
+const RETRY_AFTER = '60'
+
+/**
+ * The 429 for a caller past their per-IP budget, or `null` to let the request on.
+ *
+ * `CF-Connecting-IP` is the address the edge saw, and a client cannot set it, so it
+ * is the key. A request carrying none never came through the edge, and is let
+ * through rather than counted under one shared key: the budget belongs to an
+ * address, and one key would spend it for every caller at once.
+ */
+async function overLimit(request: Request, env: Env): Promise<Response | null> {
+  const key = request.headers.get('CF-Connecting-IP')
+  if (key === null) return null
+  const { success } = await env.RATE_LIMITER.limit({ key })
+  if (success) return null
+  return new Response('Too many requests', {
+    status: 429,
+    headers: { 'Retry-After': RETRY_AFTER },
+  })
+}
 
 function targetOf(request: Request, url: URL): Target | null {
   if (request.method === 'POST' && url.pathname === '/api/rooms') return { kind: 'create' }
