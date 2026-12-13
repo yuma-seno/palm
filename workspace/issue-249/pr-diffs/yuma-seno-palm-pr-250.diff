@@ -1,3 +1,43 @@
+diff --git a/README.md b/README.md
+index 79536cb2..51314dc0 100644
+--- a/README.md
++++ b/README.md
+@@ -35,14 +35,14 @@ npm run dev        # http://localhost:5173/
+ 
+ | 画面 | 場所 | 何が出るか |
+ | --- | --- | --- |
+-| 01 ホーム（ログインなし） | `src/screens/Home.tsx` | 卓に入る（QR・4 文字のコード）と、パスキーで開く卓 |
++| 01 ホーム（ログインなし） | `src/screens/Home.tsx` | 「卓に入る」と、パスキーで開く「卓を開く」の 2 枚 |
+ | ログイン後のトップ | `src/screens/Me.tsx` | 卓を開く・卓に入る・成績 |
+ | 成績 | `src/screens/Stats.tsx` | VPIP など 10 項目の値・定義・理想値 |
+ | 03 参加 | `src/screens/JoinScan.tsx` | カメラで QR を読む／コードを手入力 |
+ | 04a 席を選ぶ | `src/screens/SeatSelect.tsx` | 10 席のスタジアム型の卓。空席は輪郭、着席済みは面、押した席が朱 |
+-| 04 着席待ち | `src/screens/SeatWait.tsx` | 席に着くまでの待ち。同じ卓の形で、自分の席が朱。上に卓のコードと QR（`src/ui/RoomInvite.tsx`）、下に「退出する」「お開きにする」。席に着いた人数はリング（`src/table/SeatMap.tsx`）が面で描き、その名前（`aria-label`）として読み上げにも渡す |
++| 04 着席待ち | `src/screens/SeatWait.tsx` | 席に着くまでの待ち。同じ卓の形で、自分の席が紙。上に卓のコードと QR（`src/ui/RoomInvite.tsx`）。出口は下に 2 つ（「退出する」と「お開きにする」）で、ディーラーのいないルームで 1 人だけのときは「退出する」1 つにまとまり、確認が「抜けるとお開きになります」と告げる。席に着いた人数はリング（`src/table/SeatMap.tsx`）が面で描き、その名前（`aria-label`）として読み上げにも渡す |
+ | 05〜08 対局 | `src/screens/Table.tsx` | ベット・スタック・バッジ・手札・アクションを 1 枚で兼ねる。離席は自分の数字の下 |
+-| ディーラー（ボード） | `src/screens/Dealer.tsx` | 卓を立てるとここが開く。人を待っているあいだは卓のコードと QR、着席している人数と「2 人からはじめられます」、ハンドが動いているあいだは場のカードとポット、ルームが閉じられたあとは「卓がお開きになりました」とホームへだけ（`DealerClosed`）。横向きに置いて使う |
++| ディーラー（ボード） | `src/screens/Dealer.tsx` | 卓を立てるとここが開く。人を待っているあいだは卓のコードと QR、着席している人数、ハンドが動いているあいだは場のカードとポット、ルームが閉じられたあとは「卓がお開きになりました」とホームへだけ（`DealerClosed`）。横向きに置いて使う |
+ | 09 ショーダウン | `src/screens/Showdown.tsx` | 役・収支・スタック・ボード・手札、退出する（ショーダウンを勝った席だけが「次のハンドを配る」） |
+ | 11 アカウントの誘導 | `src/screens/AfterGame.tsx` | 対局のあとに出すパスキー登録の案内 |
+ 
+@@ -58,7 +58,7 @@ npm run dev        # http://localhost:5173/
+ 
+ ディーラーのアカウントも共有リンク `/r/<code>` からそのまま席に着けます。役割はアカウントではなく接続ごとに決まるので、ディーラー画面は同じ人が開いても `view=dealer` を付けた別の接続として卓を受け取ります。席に着いたディーラーの対局画面には、ボードと同じ「ボードを開く」と、ルームの最初のハンドの「配る」が出ます（他のプレイヤーの画面には出ません。文言と出し分けは `src/dealerMove.ts`）。ディーラーのいないルームには配る人がいないので、ルームが自分で配らない最初のハンドの「配る」だけが、着席している全員の画面に出ます（`game/engine.ts` の `startsFirstHand`）。
+ 
+-着席待ちの画面には、ディーラーの有無に関わらず「お開きにする」があります。ルームがまだ人を待っているあいだ（`game/engine.ts` の `waitingForPlayers`）は、着席しているプレイヤーからも `close` を送れます。ボードのないディーラーなしルームでは、これがテーブルを終わらせる唯一の手段だからです。ハンドが動いているあいだは今までどおりディーラーのアカウントだけが閉じられ、着席者から送ると `not_dealer` で断られます。
++着席待ちの画面には、ディーラーの有無に関わらず「お開きにする」があります（ディーラーのいないルームで 1 人だけのときだけ、退出がそれと同じ結果になるので出口は「退出する」1 つにまとまります）。ルームがまだ人を待っているあいだ（`game/engine.ts` の `waitingForPlayers`）は、着席しているプレイヤーからも `close` を送れます。ボードのないディーラーなしルームでは、これがテーブルを終わらせる唯一の手段だからです。ハンドが動いているあいだは今までどおりディーラーのアカウントだけが閉じられ、着席者から送ると `not_dealer` で断られます。
+ 
+ ### 操作
+ 
+@@ -187,7 +187,7 @@ Worker は検証に通ったリクエストへ `X-User-Id` ヘッダを付けて
+ 
+ 画面側は `src/room.ts` がこの socket を張ります。切断は 500ms から倍々で 8 秒頭打ちの間隔で繋ぎ直し、繋がったら `join` を送り直します（state は毎回まるごと来るので、取りこぼしの再生はしません）。
+ 
+-ブラインド・アンティ・席数は `POST /api/rooms` で決まり、以後そのルームの state が `smallBlind`・`bigBlind`・`ante` として運びます（API を通さずに開いたルームは既定の 10/20・アンティなし・10 席で始まります）。アプリが作るルームは 2/5・ビッグブラインドのアンティ 5・10 席です（`src/App.tsx`）。アンティはビッグブラインドがブラインドの前に払うポットの金で、コールすべき額ではありません（`game/engine.ts`）。`POST /api/rooms` で作ったルームは作った人がディーラーです。ルームの最初のハンドはどちらのモードでも自動では始まらず、ディーラーありならボード（席に着いたディーラーの画面でも）の「配る」、ディーラーなしなら着席しているプレイヤーの「配る」で始まります。そのあとは、フォールドで終わった手はルームが 2 人以上そろってから最後の変化が 5 秒続くと自分で配り、役で勝負した手は人が配ります — 配るのは勝った席（同点ならボタンに一番近い席）で、ディーラーの有無によらずその席だけです。ディーラーの画面は次のハンドを配りません。リザルト画面のバーは、ルームが自分で配るあいだだけ、ルームが配る時刻に合わせて伸びます。配れる人数が 2 人を切ったら（退出・離席のどちらでも）、ルームは着席待ちの画面に戻ります — そこには卓のコードと QR、着席している人数を描くリング、そして「お開きにする」があります。
++ブラインド・アンティ・席数は `POST /api/rooms` で決まり、以後そのルームの state が `smallBlind`・`bigBlind`・`ante` として運びます（API を通さずに開いたルームは既定の 10/20・アンティなし・10 席で始まります）。アプリが作るルームは 2/5・ビッグブラインドのアンティ 5・10 席です（`src/App.tsx`）。アンティはビッグブラインドがブラインドの前に払うポットの金で、コールすべき額ではありません（`game/engine.ts`）。`POST /api/rooms` で作ったルームは作った人がディーラーです。ルームの最初のハンドはどちらのモードでも自動では始まらず、ディーラーありならボード（席に着いたディーラーの画面でも）の「配る」、ディーラーなしなら着席しているプレイヤーの「配る」で始まります。そのあとは、フォールドで終わった手はルームが 2 人以上そろってから最後の変化が 5 秒続くと自分で配り、役で勝負した手は人が配ります — 配るのは勝った席（同点ならボタンに一番近い席）で、ディーラーの有無によらずその席だけです。ディーラーの画面は次のハンドを配りません。リザルト画面のバーは、ルームが自分で配るあいだだけ、ルームが配る時刻に合わせて伸びます。配れる人数が 2 人を切ったら（退出・離席のどちらでも）、ルームは着席待ちの画面に戻ります — そこには卓のコードと QR、着席している人数を描くリング、そして「退出する」と「お開きにする」が並びます（ディーラーのいないルームで 1 人だけのときは、退出がそのままお開きになるので「退出する」1 つだけです）。
+ 
+ ルームはアラームで自分を片づけます。最後の接続が切れてから 15 分たったルーム（切断しただけの席は再接続のために残るので、socket の有無で判断します）、または誰も何もしないまま 6 時間たったルームは、ハンドの途中でもお開きにしてストレージを消します。ディーラーが `close` したとき、退出で誰もいなくなったときも同じです。お開きになったルームのコードは使いません。
+ 
 diff --git a/src/dev/Gallery.tsx b/src/dev/Gallery.tsx
 index 5f76eca8..6719e6e4 100644
 --- a/src/dev/Gallery.tsx
@@ -413,7 +453,7 @@ index 56a871e4..2b6d5e26 100644
            color: held || full ? 'var(--fg-50)' : 'var(--bg-950)',
            fontSize: t(17),
 diff --git a/src/screens/SeatWait.test.ts b/src/screens/SeatWait.test.ts
-index 44196a21..3d839f96 100644
+index 44196a21..f7622361 100644
 --- a/src/screens/SeatWait.test.ts
 +++ b/src/screens/SeatWait.test.ts
 @@ -3,7 +3,7 @@ import { renderToStaticMarkup } from 'react-dom/server'
@@ -499,7 +539,7 @@ index 44196a21..3d839f96 100644
    })
  
    it('asks a cleaned-out seat the question the fallback would otherwise bury', () => {
-@@ -194,35 +200,55 @@ describe('waiting for the deal', () => {
+@@ -194,35 +200,69 @@ describe('waiting for the deal', () => {
  
    it('offers to disband the room beside the way out of the seat', () => {
      // A room with no dealer screen has no other place to end the table from, and
@@ -513,13 +553,27 @@ index 44196a21..3d839f96 100644
    })
 +
 +  it('asks a seat on its own once, and says that the room goes with it', () => {
-+    // Leaving is closing when there is nobody left behind: the second button
-+    // would be the same answer said twice (designs/249 v4).
++    // Leaving is closing when there is nobody left behind: a room with no dealer
++    // has nothing left to keep, so the second button would be the same answer
++    // said twice (designs/249 v4).
 +    const markup = html(waiting)
 +    expect(markup).toContain('退出する')
 +    expect(markup).not.toContain('お開きにする')
 +    // …and the question says what the press does.
 +    expect(html(waiting, false, undefined, true)).toContain('抜けるとお開きになります')
++  })
++
++  it('keeps both ways out for a lone seat when a dealer holds the table', () => {
++    // The room stays after its last seat goes while a dealer is there to seat the
++    // next player (`leave` in worker/room.ts), so the two presses are still two
++    // results — and a seat told that leaving closes the table would be told
++    // something that does not happen.
++    const markup = html({ ...waiting, hasDealer: true })
++    expect(markup).toContain('退出する')
++    expect(markup).toContain('お開きにする')
++    expect(markup).not.toContain('抜けるとお開きになります')
++    // The plate is the room's size either way: one seat is one seat.
++    expect(markup).toContain('width:calc(var(--u) * 120);height:calc(var(--u) * 120)')
 +  })
 +
 +  it('says nothing the ring already says', () => {
@@ -553,6 +607,11 @@ index 44196a21..3d839f96 100644
 -    expect(markup).toContain(`gap:calc(var(--u) * 20)`)
 +  it('is the bigger one while the table has one seat', () => {
 +    expect(html(waiting)).toContain(`width:calc(var(--u) * ${CARD});height:calc(var(--u) * ${CARD})`)
++  })
++
++  it('gives the ring the room once a second seat is taken', () => {
++    const markup = html({ ...waiting, taken: [false, true, true, ...waiting.taken.slice(3)] })
++    expect(markup).toContain('width:calc(var(--u) * 96);height:calc(var(--u) * 96)')
    })
  
 -  it('shrinks with the frame, ink and margin together', () => {
@@ -560,11 +619,6 @@ index 44196a21..3d839f96 100644
 -    const markup = html(waiting, false, appFrame(320, 568))
 -    expect(markup).toContain(`width:${CARD * unit}px;height:${CARD * unit}px`)
 -    expect(INK * unit).toBeLessThan(INK)
-+  it('gives the ring the room once a second seat is taken', () => {
-+    const markup = html({ ...waiting, taken: [false, true, true, ...waiting.taken.slice(3)] })
-+    expect(markup).toContain('width:calc(var(--u) * 96);height:calc(var(--u) * 96)')
-+  })
-+
 +  it('moves over the design’s beat rather than jumping', () => {
 +    // designs/249 v4: a plate that changes size and a ring that slides to make
 +    // the room for it, over 240ms. The preference for less motion is the
@@ -575,10 +629,10 @@ index 44196a21..3d839f96 100644
    })
  })
 diff --git a/src/screens/SeatWait.tsx b/src/screens/SeatWait.tsx
-index 5c20047f..85beab1d 100644
+index 5c20047f..a868da29 100644
 --- a/src/screens/SeatWait.tsx
 +++ b/src/screens/SeatWait.tsx
-@@ -4,30 +4,34 @@ import { LeaveConfirm } from '../ui/LeaveConfirm'
+@@ -4,30 +4,36 @@ import { LeaveConfirm } from '../ui/LeaveConfirm'
  import { LiveEdge } from '../ui/LiveEdge'
  import { Pill } from '../ui/Pill'
  import { RoomInvite } from '../ui/RoomInvite'
@@ -618,13 +672,15 @@ index 5c20047f..85beab1d 100644
 + *
 + * The way out is the seat's, and the table's too — a room with no board has no
 + * other screen to disband from (`waitingForPlayers` in game/engine.ts lets a seat
-+ * ask it). They are two questions only while there is somebody else in the room:
-+ * a seat on its own leaving *is* the table closing, so it is asked once, and the
-+ * question says what the answer does.
++ * ask it). They are two questions only while the two orders do different things:
++ * with a dealer the table stays after its last seat goes, so both stay, and that
++ * is also true of a dealerless room with somebody still in it. A lone seat of a
++ * room with no dealer leaving *is* the table closing, so that one is asked once,
++ * and the question says what the answer does.
   *
   * A room falls back to this screen when too few players are left to deal to, and
   * that is where a seat that stepped away is waiting too: the table and the
-@@ -40,6 +44,26 @@ import { MIN_PLAYERS, type TableState } from '../game'
+@@ -40,6 +46,26 @@ import { MIN_PLAYERS, type TableState } from '../game'
   * same question the table and the showdown ask (`BustedSheet`). Without it the
   * room would wait for a player who is not being asked anything.
   */
@@ -651,7 +707,7 @@ index 5c20047f..85beab1d 100644
  export function SeatWait({
    state,
    onMove,
-@@ -73,9 +97,48 @@ export function SeatWait({
+@@ -73,9 +99,52 @@ export function SeatWait({
    /** Dev gallery only: show the room-code sheet already open (designs/144). */
    sheet?: boolean
  }) {
@@ -663,6 +719,10 @@ index 5c20047f..85beab1d 100644
 +  // The plate is the bigger one while the table is one seat: the screen is the
 +  // room's until a second seat takes its share of it.
 +  const plate = alone ? 'first' : 'filling'
++  // Leaving is closing only where nothing is left behind. A room with a dealer
++  // keeps its table after its last seat goes (`leave` in worker/room.ts), so the
++  // two ways out are two results there however few are sitting.
++  const lastOut = alone && !state.hasDealer
 +  const beat = still ? undefined : `${MOVE_MS}ms var(--ease-out)`
 +
 +  // The line names this seat's own condition rather than a person who may not be
@@ -700,7 +760,7 @@ index 5c20047f..85beab1d 100644
    return (
      <div className="screen">
        <LiveEdge on={move !== null} />
-@@ -86,110 +149,95 @@ export function SeatWait({
+@@ -86,110 +155,96 @@ export function SeatWait({
            left: x(24),
            right: x(24),
            top: y(30),
@@ -851,12 +911,13 @@ index 5c20047f..85beab1d 100644
 -        style={{ left: x(24), right: 'auto' }}
 -      />
 -      <LeaveConfirm closing onLeave={onClose} style={{ left: 'auto', right: x(24) }} />
-+      {/* The way out, twice while there is somebody to leave behind: the seat, and
-+          the table. A room with a dealer has the board's お開きにする for the second;
-+          a room with no board has only this screen, so the same question is here
-+          for both — the room lets a seat ask it while it is waiting for people, and
++      {/* The way out, twice while the two orders do different things: the seat, and
++          the table. A room with a dealer keeps its table after the last seat goes,
++          and a dealerless room with somebody in it has people to leave behind; a
++          room with no board has only this screen, so the same question is here for
++          both — the room lets a seat ask it while it is waiting for people, and
 +          refuses it once a hand is running. */}
-+      {alone ? (
++      {lastOut ? (
 +        <LeaveConfirm
 +          onLeave={onLeave}
 +          warnLostSeat={warnLostSeat}
