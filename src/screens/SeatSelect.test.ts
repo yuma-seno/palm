@@ -94,6 +94,24 @@ describe('choosing a seat', () => {
     expect(html).toContain('top:min(calc(100% / 844 * 706), calc(100% - calc(var(--safe-bottom) + calc(var(--u) * 106))))')
   })
 
+  it('keeps the line the button answers with above the button', () => {
+    // A seat taken while the ring was open puts its answer under the ring
+    // (`seat_taken` in useRoom.ts). The button is lifted on a squarer frame, so
+    // the line is lifted first: drawn at the design's 650 it would be behind the
+    // button's own face rather than under the ring (#251).
+    const withError = renderToStaticMarkup(
+      createElement(SeatSelect, {
+        state: choosing,
+        preferred: 2,
+        error: 'その席は埋まりました',
+        onSit: () => undefined,
+        onLeave: () => undefined,
+      }),
+    )
+    expect(withError).toContain('その席は埋まりました')
+    expect(withError).toContain('top:min(calc(100% / 844 * 650), calc(100% - calc(var(--safe-bottom) + calc(var(--u) * 130))))')
+  })
+
   it('draws the blinds on the room’s own line, with nothing holding a column open', () => {
     // The empty 40 the blinds row carried pushed the row off the middle of the
     // screen to make room for a column that was not there (issue #249).

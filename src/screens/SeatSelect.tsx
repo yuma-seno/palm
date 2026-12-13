@@ -35,6 +35,15 @@ const COLUMN_TOP = 136
 const BUTTON_TOP = 706
 const BUTTON_HEIGHT = 58
 
+/**
+ * The line under the ring, in design px: where the design writes it, and the room
+ * it needs between the ring and the way in — a line of its own type and the air
+ * above the button — so that a frame that lifts the button lifts the line first.
+ */
+const ERROR_TOP = 650
+const ERROR_LINE = 16
+const ERROR_GAP = 8
+
 export function SeatSelect({
   state,
   preferred,
@@ -128,7 +137,10 @@ export function SeatSelect({
             position: 'absolute',
             left: 0,
             right: 0,
-            top: y(650),
+            // Where the design puts it, and never under the way in: that button is
+            // lifted to the room above the way out on a squarer frame, and the
+            // line is lifted with it rather than drawn on (issue #251).
+            top: `min(${y(ERROR_TOP)}, ${clearOfFoot(BUTTON_HEIGHT + ERROR_GAP + ERROR_LINE)})`,
             textAlign: 'center',
             fontSize: t(13),
             color: 'var(--acc)',
