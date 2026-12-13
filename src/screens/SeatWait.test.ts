@@ -3,7 +3,7 @@ import { renderToStaticMarkup } from 'react-dom/server'
 import { beforeAll, describe, expect, it, vi } from 'vitest'
 import { SeatWait } from './SeatWait'
 import { FrameContext } from '../ui/Stage'
-import { appFrame, frameUnit } from '../ui/frame'
+import { appFrame } from '../ui/frame'
 import type { Frame } from '../ui/frame'
 import type { TableState } from '../game'
 
@@ -48,7 +48,7 @@ const waiting: TableState = {
   nextDeal: null,
 }
 
-const html = (state: TableState, sheet = false, frame?: Frame) =>
+const html = (state: TableState, sheet = false, frame?: Frame, armed = false) =>
   renderToStaticMarkup(
     createElement(
       FrameContext.Provider,
@@ -61,6 +61,7 @@ const html = (state: TableState, sheet = false, frame?: Frame) =>
         onClose: () => undefined,
         onAway: () => undefined,
         onRevive: () => undefined,
+        armed,
         sheet,
       }),
     ),
@@ -113,13 +114,14 @@ describe('waiting for the deal', () => {
     // the dealer's phone gets, on a room that has no dealer at all.
     expect(html(waiting)).not.toContain('配る')
     expect(html(waiting)).not.toContain('自動で')
-    expect(html(waiting)).toContain('2 人からはじめられます')
+    // designs/249 v4: the line says how many are still missing rather than the
+    // rule the room keeps, and it says nothing once the room has them.
+    expect(html(waiting)).toContain('あと 1 人で始められます')
     expect(html(waiting)).not.toContain('ディーラーがはじめるのを待っています')
 
     // Two seats with someone in them is what makes it dealable — the engine's
     // own count (`canDeal`), and not every one of the ten this room has.
     const offered = html({ ...waiting, dealer: { canDeal: true, canReveal: false } })
-    expect(offered).toContain('あなたが配ります')
     expect(offered).toContain('配る')
     expect(offered).not.toContain('全員そろうと')
   })
@@ -129,9 +131,11 @@ describe('waiting for the deal', () => {
   })
 
   it('offers the deal to the seat that holds the room’s account', () => {
-    expect(html({ ...waiting, hasDealer: true, dealer: { canDeal: true, canReveal: false } })).toContain(
-      'あなたが配ります',
-    )
+    // The offer is the button: the line that used to say the same thing under the
+    // ring went with the rest of the screen's restatements (designs/249 v4).
+    const markup = html({ ...waiting, hasDealer: true, dealer: { canDeal: true, canReveal: false } })
+    expect(markup).toContain('配る')
+    expect(markup).not.toContain('あなたが配ります')
   })
 
   it('shows the room’s code and QR to the next person who joins', () => {
@@ -140,10 +144,12 @@ describe('waiting for the deal', () => {
     // read out, and the plate a camera takes at arm's length.
     const markup = html(waiting)
     expect(markup).toContain('aria-label="卓のコード 7QF2 の QR を出す"')
-    expect(markup).toContain('卓のコード')
     expect(markup).toContain('7QF2')
-    expect(markup).toContain('QR か 4 文字のコードで入る')
-    expect(markup).toContain('width:112px;height:112px')
+    // designs/249 v4: the code is written under the plate and nothing says what
+    // it is for — the plate and the four characters are the two ways in.
+    expect(markup).not.toContain('QR か 4 文字のコードで入る')
+    expect(markup).not.toContain('卓のコード<')
+    expect(markup).toContain('width:calc(var(--u) * 120);height:calc(var(--u) * 120)')
   })
 
   it('opens the full sheet from the card, and nothing until it is pressed', () => {
@@ -176,7 +182,7 @@ describe('waiting for the deal', () => {
     const away = html({ ...waiting, away: true })
     expect(away).toContain('復席')
     // The seat's own condition, rather than the room's: what it has to do first.
-    expect(away).not.toContain('人からはじめられます')
+    expect(away).not.toContain('始められます')
   })
 
   it('asks a cleaned-out seat the question the fallback would otherwise bury', () => {
@@ -194,35 +200,69 @@ describe('waiting for the deal', () => {
 
   it('offers to disband the room beside the way out of the seat', () => {
     // A room with no dealer screen has no other place to end the table from, and
-    // the room takes the ask from a seat while it is waiting for people.
-    const markup = html(waiting)
+    // the room takes the ask from a seat while it is waiting for people. The two
+    // are different answers only while somebody else is in the room.
+    const markup = html({ ...waiting, taken: [false, true, true, ...waiting.taken.slice(3)] })
     expect(markup).toContain('お開きにする')
     expect(markup).toContain('退出する')
+  })
+
+  it('asks a seat on its own once, and says that the room goes with it', () => {
+    // Leaving is closing when there is nobody left behind: a room with no dealer
+    // has nothing left to keep, so the second button would be the same answer
+    // said twice (designs/249 v4).
+    const markup = html(waiting)
+    expect(markup).toContain('退出する')
+    expect(markup).not.toContain('お開きにする')
+    // …and the question says what the press does.
+    expect(html(waiting, false, undefined, true)).toContain('抜けるとお開きになります')
+  })
+
+  it('keeps both ways out for a lone seat when a dealer holds the table', () => {
+    // The room stays after its last seat goes while a dealer is there to seat the
+    // next player (`leave` in worker/room.ts), so the two presses are still two
+    // results — and a seat told that leaving closes the table would be told
+    // something that does not happen.
+    const markup = html({ ...waiting, hasDealer: true })
+    expect(markup).toContain('退出する')
+    expect(markup).toContain('お開きにする')
+    expect(markup).not.toContain('抜けるとお開きになります')
+    // The plate is the room's size either way: one seat is one seat.
+    expect(markup).toContain('width:calc(var(--u) * 120);height:calc(var(--u) * 120)')
+  })
+
+  it('says nothing the ring already says', () => {
+    // The paper seat is this device's seat, and the header no longer repeats its
+    // number: the screen said 3番に着席しました under a seat that is filled and
+    // numbered (designs/249 v4).
+    expect(html(waiting)).not.toContain('着席しました')
   })
 })
 
 /**
- * The invite is the screen's reason to be looked at, and it is a plate with a
- * code's ink on it: both are design px of the frame like the code beside them, so
- * a camera reads the same band round the ink at any size. A plate left in glass px
- * grows against its neighbours on a frame smaller than the design — at 320 x 568
- * it would take 43% of the frame where the design puts it at 29%.
+ * The plate the invite's QR is drawn on (designs/249 v4). It is design px of the
+ * frame, so a camera reads the same band round the ink at any size the frame is
+ * drawn at, and it is drawn at two sizes: the table's while the table has one
+ * seat, and the ring of seats' once it has more.
  */
 describe('the plate the invite’s QR is drawn on', () => {
-  /** 88 of ink and 12 a side of margin, from `RoomInvite`. */
-  const INK = 88
-  const CARD = INK + 12 * 2
+  const CARD = 120
 
-  it('is the design’s band at the design’s own frame', () => {
-    const markup = html(waiting)
-    expect(markup).toContain(`width:${CARD}px;height:${CARD}px`)
-    expect(markup).toContain(`gap:calc(var(--u) * 20)`)
+  it('is the bigger one while the table has one seat', () => {
+    expect(html(waiting)).toContain(`width:calc(var(--u) * ${CARD});height:calc(var(--u) * ${CARD})`)
   })
 
-  it('shrinks with the frame, ink and margin together', () => {
-    const unit = frameUnit(appFrame(320, 568))
-    const markup = html(waiting, false, appFrame(320, 568))
-    expect(markup).toContain(`width:${CARD * unit}px;height:${CARD * unit}px`)
-    expect(INK * unit).toBeLessThan(INK)
+  it('gives the ring the room once a second seat is taken', () => {
+    const markup = html({ ...waiting, taken: [false, true, true, ...waiting.taken.slice(3)] })
+    expect(markup).toContain('width:calc(var(--u) * 96);height:calc(var(--u) * 96)')
+  })
+
+  it('moves over the design’s beat rather than jumping', () => {
+    // designs/249 v4: a plate that changes size and a ring that slides to make
+    // the room for it, over 240ms. The preference for less motion is the
+    // hook's to answer (`usePrefersReducedMotion`).
+    const markup = html(waiting)
+    expect(markup).toContain('transition:width 240ms var(--ease-out), height 240ms var(--ease-out)')
+    expect(markup).toContain('transition:bottom 240ms var(--ease-out)')
   })
 })

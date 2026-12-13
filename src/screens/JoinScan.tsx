@@ -167,21 +167,6 @@ export function JoinScan({
           position: 'absolute',
           left: 0,
           right: 0,
-          top: y(128),
-          textAlign: 'center',
-          fontSize: t(13),
-          letterSpacing: '0.03em',
-          opacity: 0.8,
-        }}
-      >
-        QR を枠に入れる
-      </div>
-
-      <div
-        style={{
-          position: 'absolute',
-          left: 0,
-          right: 0,
           top: y(544),
           textAlign: 'center',
           fontSize: t(11),

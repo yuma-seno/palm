@@ -45,19 +45,25 @@ describe('the screen a room is made on', () => {
 
   it('says nothing about a dealer screen when the room has none', () => {
     // designs/142 §4, the acceptance criterion: a dealerless room has no board
-    // screen, so a maker who picks it is never told to open one. The line under
-    // the cards adds what the sub-line does not, and only that (issue #231).
+    // screen, so a maker who picks it is never told to open one.
     const markup = html()
-    expect(markup).toContain('配る・めくるは自動で進みます。')
-    expect(markup).not.toContain('作ったあと')
+    expect(markup).toContain('ボードは全員のスマホに出ます')
+    // The one mention of a screen is the other choice's own line.
+    expect(markup.indexOf('この端末')).toBeGreaterThan(markup.indexOf('ディーラー端末を使う'))
   })
 
   it('names the screen this device will be when that one is chosen', () => {
     const markup = html('dealer')
     expect(card(markup, 'ディーラー端末を使う')).toContain('aria-pressed="true"')
     expect(markup).toContain('この端末がボードになります')
-    expect(markup).toContain('作ったあと、この端末で開きます。')
     expect(markup).not.toContain('自動で進みます')
+  })
+
+  it('leaves the room under the cards empty of a sentence about the choice', () => {
+    // The line under the choices restated the line each choice already carries,
+    // which is the kind of label issue #249 went looking for and took out.
+    expect(html()).not.toContain('配る・めくるは自動で進みます。')
+    expect(html('dealer')).not.toContain('作ったあと')
   })
 
   it('carries the way out to the top, whether or not a room came of it', () => {
@@ -84,19 +90,17 @@ describe('the screen a room is made on', () => {
 })
 
 describe('the cards the way a room is run is chosen on', () => {
-  it('are rows of one column, with the lines under them, whatever shape the frame is', () => {
+  it('are rows of one column, whatever shape the frame is', () => {
     // A card is sized from the frame's width and a place on a screen is a share of
-    // its height, so cards placed by a share of the height grew into each other —
-    // and into the lines under them — on a frame squarer than the design's (issue
-    // #241). The two cards and the lines are one column of the frame now, so the
-    // air between them is the design's at any shape.
+    // its height, so cards placed by a share of the height grew into each other on
+    // a frame squarer than the design's (issue #241). The two cards are one column
+    // of the frame now, so the air between them is the design's at any shape.
     const markup = html()
     const column = markup.lastIndexOf('<div', markup.indexOf('ディーラーなしで遊ぶ'))
     const opened = markup.slice(column, markup.indexOf('>', column))
     expect(opened).toContain('flex-direction:column')
     expect(opened).toContain('gap:calc(var(--u) * 12)')
-    const note = markup.indexOf('配る・めくるは自動で進みます。')
-    expect(markup.slice(column, note)).toContain('ディーラー端末を使う')
+    expect(markup.slice(column)).toContain('ディーラー端末を使う')
     // Each card is a row of that column rather than a place on the screen.
     expect(card(markup, 'ディーラーなしで遊ぶ')).toContain('position:relative')
     expect(card(markup, 'ディーラー端末を使う')).toContain('position:relative')

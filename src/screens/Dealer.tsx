@@ -1,7 +1,7 @@
 import type { CSSProperties } from 'react'
 import { BOARD_H, BOARD_W, boardBox, type BoardBox } from '../dealerBoard'
 import { dealerMove } from '../dealerMove'
-import { MIN_PLAYERS, formatAmount, type DealerState } from '../game'
+import { formatAmount, type DealerState } from '../game'
 import { path } from '../routes'
 import { Board } from '../ui/Board'
 import { LeaveConfirm } from '../ui/LeaveConfirm'
@@ -186,18 +186,6 @@ export function Dealer({
             }}
           >
             {seated === null ? '' : `${seated} 人が着席`}
-          </div>
-          <div
-            style={{
-              position: 'absolute',
-              left: bx(120),
-              top: by(214),
-              fontSize: u(11),
-              lineHeight: 1,
-              color: 'var(--muted)',
-            }}
-          >
-            {MIN_PLAYERS} 人からはじめられます
           </div>
           <div
             style={{

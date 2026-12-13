@@ -134,14 +134,12 @@ const words: Record<string, ReactNode> = {
   'the hero card': createElement(TableCard, {
     hero: true,
     title: '卓に入る',
-    sub: 'QR か 4 文字のコード',
     top: 0,
     height: 184,
     onPress: noop,
   }),
   'the card under it': createElement(TableCard, {
     title: '卓を開く',
-    sub: '友達に QR を見せる',
     trailing: 'パスキー',
     top: 0,
     height: 118,

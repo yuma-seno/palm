@@ -232,8 +232,9 @@ describe('the wait a board falls back to', () => {
     const markup = render(oneLeft)
     expect(markup).toContain('卓のコード')
     expect(markup).toContain('1 人が着席')
-    // What makes a hand dealable, in the seat wait screen's words.
-    expect(markup).toContain('2 人からはじめられます')
+    // The line under it that restated the room's own rule is gone (issue #249):
+    // how many are sitting is what the board has to say.
+    expect(markup).not.toContain('人からはじめられます')
   })
 
   it('has no hand on it: no pot, no cards, and nothing but 配る to press', () => {

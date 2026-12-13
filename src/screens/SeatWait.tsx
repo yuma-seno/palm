@@ -4,30 +4,36 @@ import { LeaveConfirm } from '../ui/LeaveConfirm'
 import { LiveEdge } from '../ui/LiveEdge'
 import { Pill } from '../ui/Pill'
 import { RoomInvite } from '../ui/RoomInvite'
-import { t, u, x, y } from '../ui/design'
+import { usePrefersReducedMotion } from '../ui/usePrefersReducedMotion'
+import { DESIGN_H, MOVE_MS, t, u, x, y } from '../ui/design'
 import { dealerMove, type DealerAction } from '../dealerMove'
 import { MIN_PLAYERS, type TableState } from '../game'
 
 /**
- * 04 — seated, waiting for the first hand (designs/111, palm-wait). The ring is
- * the chooser's ring, with this device's own seat ringed in 朱 and filled, so the
- * screen that says you are in the room is the same picture as the one that put
- * you there.
+ * 04 — seated, waiting for the first hand (designs/249 v4). The ring is the
+ * chooser's ring, with this device's own seat in paper, so the screen that says
+ * you are in the room is the same picture as the one that put you there.
  *
  * The room is at the top of it: a room with no dealer has no board showing the
  * code and the QR, so the wait does — above the ring, where it can be held up to
  * the next person to join (`RoomInvite`). What the ring does not say — why no
  * hand has started yet, and who starts it — is written under it. How many are
- * sitting it does say: a face per seat that is taken, and the same count as the
- * ring's own name, because a face is not read out and a seat's name is only its
- * number (`SeatMap`).
+ * sitting the ring does say: a face per seat that is taken, and the same count as
+ * the ring's own name, because a face is not read out and a seat's name is only
+ * its number (`SeatMap`).
  *
  * The first hand is dealt from here too: a waiting table is on this screen, so
  * this is where the deal button belongs — for the dealer's own seat, and for any
  * seat of a room that has no dealer, which is the room with nobody else to start
- * it. The way out is here twice: the seat's, and the table's — a room with no
- * board has no other screen to disband from (`waitingForPlayers` in
- * game/engine.ts lets a seat ask it).
+ * it.
+ *
+ * The way out is the seat's, and the table's too — a room with no board has no
+ * other screen to disband from (`waitingForPlayers` in game/engine.ts lets a seat
+ * ask it). They are two questions only while the two orders do different things:
+ * with a dealer the table stays after its last seat goes, so both stay, and that
+ * is also true of a dealerless room with somebody still in it. A lone seat of a
+ * room with no dealer leaving *is* the table closing, so that one is asked once,
+ * and the question says what the answer does.
  *
  * A room falls back to this screen when too few players are left to deal to, and
  * that is where a seat that stepped away is waiting too: the table and the
@@ -40,6 +46,26 @@ import { MIN_PLAYERS, type TableState } from '../game'
  * same question the table and the showdown ask (`BustedSheet`). Without it the
  * room would wait for a player who is not being asked anything.
  */
+
+/**
+ * The column the room, the ring and the line under it are drawn in (designs/249
+ * v4): under the room's own line at the top, and above whatever the bottom of the
+ * screen holds — the way the deal is offered, or the way out. The two margins
+ * round the picture are equal (`justify-content: centre`), so a smaller plate and
+ * a line that appeared change the height of the picture, not its balance.
+ */
+const COLUMN_TOP = 50
+const DEAL_TOP = 706
+/** The last of the screen: the quiet way out, a thumb's box against the bottom. */
+const EXIT_BOTTOM = 44
+/** The room the deal leaves under the picture, measured from the frame's foot. */
+const DEAL_BOTTOM = DESIGN_H - DEAL_TOP
+
+/** The line under the ring: 24 below it, 15 of type. */
+const STATUS_GAP = 24
+const STATUS_TYPE = 15
+const STATUS_HEIGHT = STATUS_GAP + STATUS_TYPE
+
 export function SeatWait({
   state,
   onMove,
@@ -73,9 +99,52 @@ export function SeatWait({
   /** Dev gallery only: show the room-code sheet already open (designs/144). */
   sheet?: boolean
 }) {
+  const still = usePrefersReducedMotion()
   const move = dealerMove(state.dealer, 'waiting')
   const seated = state.seat
   const count = state.taken.filter(Boolean).length
+  const alone = count <= 1
+  // The plate is the bigger one while the table is one seat: the screen is the
+  // room's until a second seat takes its share of it.
+  const plate = alone ? 'first' : 'filling'
+  // Leaving is closing only where nothing is left behind. A room with a dealer
+  // keeps its table after its last seat goes (`leave` in worker/room.ts), so the
+  // two ways out are two results there however few are sitting.
+  const lastOut = alone && !state.hasDealer
+  const beat = still ? undefined : `${MOVE_MS}ms var(--ease-out)`
+
+  // The line names this seat's own condition rather than a person who may not be
+  // there (designs/142 §4). A room with no dealer has nobody to wait for: its
+  // first hand is the table's to start, so the seat holding the deal is offered
+  // it as a button, and the line says only what the ring cannot — that the seat
+  // stepped away, when it is dealt again, or how many are still missing.
+  const status =
+    state.away ? (
+      // Away, and this is the only screen the room draws it: the way back is here
+      // or it is nowhere, and without it the seat could not be dealt to again.
+      <button
+        type="button"
+        onClick={() => onAway(false)}
+        style={{
+          padding: `${u(6)} ${u(24)}`,
+          fontSize: t(13),
+          lineHeight: 1,
+          letterSpacing: '0.08em',
+          color: 'var(--fg)',
+        }}
+      >
+        復席
+      </button>
+    ) : state.waitingForBigBlind ? (
+      // The seat is back and the ring includes it, but nothing is dealt until the
+      // big blind reaches it.
+      'BBが回ると配られます'
+    ) : state.hasDealer && state.dealer === null ? (
+      'ディーラーがはじめるのを待っています'
+    ) : count < MIN_PLAYERS ? (
+      `あと ${MIN_PLAYERS - count} 人で始められます`
+    ) : null
+
   return (
     <div className="screen">
       <LiveEdge on={move !== null} />
@@ -86,110 +155,96 @@ export function SeatWait({
           left: x(24),
           right: x(24),
           top: y(30),
-          display: 'flex',
-          justifyContent: 'space-between',
-          alignItems: 'baseline',
+          textAlign: 'right',
           fontSize: t(13),
           color: 'var(--muted)',
         }}
       >
-        <span>
-          {state.smallBlind}/{state.bigBlind}
-          {state.ante > 0 ? ` ・ アンティ ${state.ante}` : ''}
-        </span>
-        <span style={{ fontVariantNumeric: 'tabular-nums' }}>
-          {seated === null ? '' : `${seated + 1}番`}
-        </span>
+        {state.smallBlind}/{state.bigBlind}
+        {state.ante > 0 ? ` ・ アンティ ${state.ante}` : ''}
       </div>
-
-      <RoomInvite code={state.roomId} open={sheet} />
-
-      <SeatMap
-        seats={state.seats}
-        taken={state.taken}
-        mine={seated}
-        chosen={state.moveTo}
-        onChoose={seated === null ? undefined : onMove}
-        label={`${count}人が着席`}
-      />
 
       <div
         style={{
           position: 'absolute',
-          left: u(0),
-          right: u(0),
-          top: y(556),
-          textAlign: 'center',
-          fontSize: t(17),
+          left: 0,
+          right: 0,
+          top: y(COLUMN_TOP),
+          bottom: y(move === null ? EXIT_BOTTOM : DEAL_BOTTOM),
+          display: 'flex',
+          flexDirection: 'column',
+          justifyContent: 'center',
+          // The deal arriving takes the room the way out had, and the picture
+          // slides up into it rather than being redrawn there.
+          transition: still ? undefined : `bottom ${beat}`,
         }}
       >
-        {seated === null ? '' : `${seated + 1}番に着席しました`}
-      </div>
-      {/* The line names this seat's own condition rather than a person who may not
-          be there (designs/142 §4). A room with no dealer has nobody to wait for:
-          its first hand is the table's to start, so the seat holding the deal is
-          told so, and every other seat is told how many make it dealable — two
-          seats with someone in them who has not stepped away, `canDeal` in
-          game/engine.ts, and not every one of the ten. */}
-      <div
-        style={{
-          position: 'absolute',
-          left: u(0),
-          right: u(0),
-          top: y(590),
-          textAlign: 'center',
-          fontSize: t(13),
-          color: 'var(--fg-64)',
-        }}
-      >
-        {state.away ? (
-          // Away, and this is the only screen the room draws it: the way back is
-          // here or it is nowhere, and without it the seat could not be dealt to
-          // again — the room has no other press that brings it back.
-          <button
-            type="button"
-            onClick={() => onAway(false)}
+        <RoomInvite code={state.roomId} open={sheet} plate={plate} />
+        <SeatMap
+          seats={state.seats}
+          taken={state.taken}
+          mine={seated}
+          chosen={state.moveTo}
+          onChoose={seated === null ? undefined : onMove}
+          label={`${count}人が着席`}
+        />
+        {/* The line fades in rather than appearing, and the ring slides to make
+            the room for it: `max-height` is what can be moved here, so the row is
+            cut to nothing while there is nothing to say. */}
+        <div
+          style={{
+            overflow: 'hidden',
+            maxHeight: status === null ? 0 : u(STATUS_HEIGHT + 24),
+            opacity: status === null ? 0 : 1,
+            transition: still ? undefined : `max-height ${beat}, opacity ${beat}`,
+          }}
+        >
+          <div
             style={{
-              padding: `${u(6)} ${u(24)}`,
-              fontSize: t(13),
+              marginTop: u(STATUS_GAP),
+              textAlign: 'center',
+              fontSize: t(STATUS_TYPE),
               lineHeight: 1,
-              letterSpacing: '0.08em',
-              color: 'var(--fg)',
+              color: 'var(--fg-64)',
             }}
           >
-            復席
-          </button>
-        ) : state.waitingForBigBlind ? (
-          // The seat is back and the ring includes it, but nothing is dealt
-          // until the big blind reaches it.
-          'BBが回ると配られます'
-        ) : move !== null ? (
-          'あなたが配ります'
-        ) : state.hasDealer && state.dealer === null ? (
-          'ディーラーがはじめるのを待っています'
-        ) : (
-          `${MIN_PLAYERS} 人からはじめられます`
-        )}
+            {status}
+          </div>
+        </div>
       </div>
+
       {move !== null && (
-        <Pill primary onPress={() => onDealerMove(move.move)} style={{ top: y(660) }}>
+        <Pill primary onPress={() => onDealerMove(move.move)} style={{ top: y(DEAL_TOP) }}>
           {move.label}
         </Pill>
       )}
 
-      {/* Two ways out of a waiting room, both quiet: the seat, and the table. A
-          room with a dealer has the board's お開きにする for the second; a room with no
-          board has only this screen, so the same question is here for both — the
-          room lets a seat ask it while it is waiting for people, and refuses it
-          once a hand is running. */}
-      <LeaveConfirm
-        onLeave={onLeave}
-        warnLostSeat={warnLostSeat}
-        armed={armed}
-        label="退出する"
-        style={{ left: x(24), right: 'auto' }}
-      />
-      <LeaveConfirm closing onLeave={onClose} style={{ left: 'auto', right: x(24) }} />
+      {/* The way out, twice while the two orders do different things: the seat, and
+          the table. A room with a dealer keeps its table after the last seat goes,
+          and a dealerless room with somebody in it has people to leave behind; a
+          room with no board has only this screen, so the same question is here for
+          both — the room lets a seat ask it while it is waiting for people, and
+          refuses it once a hand is running. */}
+      {lastOut ? (
+        <LeaveConfirm
+          onLeave={onLeave}
+          warnLostSeat={warnLostSeat}
+          armed={armed}
+          label="退出する"
+          note="抜けるとお開きになります"
+        />
+      ) : (
+        <>
+          <LeaveConfirm
+            onLeave={onLeave}
+            warnLostSeat={warnLostSeat}
+            armed={armed}
+            label="退出する"
+            style={{ left: x(24), right: 'auto' }}
+          />
+          <LeaveConfirm closing onLeave={onClose} style={{ left: 'auto', right: x(24) }} />
+        </>
+      )}
 
       {/* Last, so it covers both ways out: a cleaned-out seat's two answers are the
           sheet's own, and the quiet 退出する under a リバイする would be the same

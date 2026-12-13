@@ -52,6 +52,14 @@ export const u = (px: number) => `calc(var(--u) * ${px})`;
 export const t = (px: number) => `min(${px}px, calc(var(--u) * ${px}))`;
 
 /**
+ * The beat a piece of a screen moves in when the state changed rather than the
+ * person (designs/249 v4): the plate the room's code is on changes size, the
+ * table slides, the line under it fades in. A press answers at once — nothing
+ * here delays what a finger just asked for.
+ */
+export const MOVE_MS = 240;
+
+/**
  * The size `t()` gives, as a number, for the places a CSS length cannot go: an
  * SVG's own width, a font size in a viewBox, a drawing measured before it is
  * placed. `unit` is `frameUnit` of the frame it is drawn in (`useUnit()`).

@@ -3,104 +3,106 @@ import { path } from '../routes'
 import { Qr } from './Qr'
 import { RoomCodeSheet } from './RoomCodeSheet'
 import { useUnit } from './Stage'
-import { u, y, t } from './design'
+import { usePrefersReducedMotion } from './usePrefersReducedMotion'
+import { MOVE_MS, t, u } from './design'
 
 /**
- * The room as the table shows it while it waits (designs/144, designs/111).
+ * The room on the screen that waits for the next seat (designs/249 v4): the
+ * plate a camera takes, and the four characters written under it. The two ways
+ * in, in the order a person uses them — hold the phone up, or read the code out —
+ * with nothing under them saying so again.
  *
- * A room with a dealer has a board, and until the first hand the code and the QR
- * on it are what that board is for. A room with no dealer has no board, so its
- * wait is a phone's — and a phone held up across the table has to say the same
- * two things the board says, in the same order: the four characters to read out,
- * and the QR a camera takes. It stands where the chooser puts its title, above
- * the ring, so nothing about the seats moves.
+ * It is drawn at two sizes. A table waiting on its first seat has the room and
+ * shows the bigger plate; once a second seat is taken the ring of seats is what
+ * the screen is about, and the plate narrows to leave it that room. Both are the
+ * design's own numbers rather than a share of each other, and the change between
+ * them is the one thing on this screen that moves.
  *
- * The card presses into the same sheet the chooser's code opens (`RoomCodeSheet`):
+ * The plate presses into the sheet the chooser's code opens (`RoomCodeSheet`):
  * the QR here is the size a camera at arm's length reads, and the sheet's is the
- * size a camera across a room does, with the address and the ways to pass it on
- * under it.
+ * size a camera across a room does.
  */
 
 /**
- * The plate the QR is drawn on, in design px. 88 of ink is a module just over 3px
- * for a room's address, and the 12 round it is the four-module margin a camera
- * needs (`RoomCodeSheet` draws its own at the same ratio, bigger).
- *
- * Design px, so the plate and the ink on it are multiplied by the frame's unit
- * like the code beside them: a plate left in glass px grows against its
- * neighbours on a frame smaller than the design, and the band a camera needs
- * becomes the wrong share of it.
+ * Where the code's line sits under the plate, in design px: the design puts the
+ * line's baseline 40 under the plate and the ring of seats 40 under the line, so
+ * the band it takes is 80 plus the line itself. A line box carries the baseline
+ * about 0.88 of the type's size below its top, and the box is that much shorter
+ * than the band above it.
  */
-const QR_INK = 88
-const QR_BAND = 12
-const QR_CARD = QR_INK + QR_BAND * 2
+const CODE_GAP = 40
+const BASELINE = 0.88
 
-export function RoomInvite({ code, open = false }: { code: string; open?: boolean }) {
+/**
+ * The plate, its radius, the paper a camera needs round the ink, and the size of
+ * the code under it. The ink is what a camera reads, so the band is a real
+ * margin and not a share the type can swallow.
+ */
+const PLATES = {
+  /** A table with one seat in it: the plate is what the screen is drawn for. */
+  first: { card: 120, radius: 17, band: 11, type: 26 },
+  /** A table filling up: the ring of seats is, and the plate gives it the room. */
+  filling: { card: 96, radius: 13, band: 9, type: 21 },
+} as const
+
+export type InvitePlate = keyof typeof PLATES
+
+export function RoomInvite({
+  code,
+  open = false,
+  plate = 'first',
+}: {
+  code: string
+  /** Dev gallery only: draw the sheet already open. */
+  open?: boolean
+  plate?: InvitePlate
+}) {
+  const still = usePrefersReducedMotion()
   const unit = useUnit()
   const [asked, setAsked] = useState(open)
   const url = `${window.location.origin}${path.room(code)}`
+  const { card, radius, band, type } = PLATES[plate]
+  const move = still ? undefined : `${MOVE_MS}ms var(--ease-out)`
+  const above = CODE_GAP - type * BASELINE
 
   return (
-    <div
-      style={{
-        position: 'absolute',
-        left: u(0),
-        right: u(0),
-        top: y(80),
-        display: 'flex',
-        flexDirection: 'column',
-        alignItems: 'center',
-      }}
-    >
+    <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
       <button
         type="button"
         onClick={() => setAsked(true)}
         aria-label={`卓のコード ${code} の QR を出す`}
-        style={{ display: 'flex', alignItems: 'center', gap: u(20) }}
+        style={{
+          width: u(card),
+          height: u(card),
+          borderRadius: u(radius),
+          background: 'var(--fg)',
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+          transition: still ? undefined : `width ${move}, height ${move}`,
+        }}
       >
-        <span style={{ display: 'flex', flexDirection: 'column' }}>
-          <span
-            style={{
-              fontSize: t(9.5),
-              fontWeight: 600,
-              lineHeight: 1,
-              letterSpacing: '0.2em',
-              color: 'var(--fg-50)',
-            }}
-          >
-            卓のコード
-          </span>
-          <span
-            className="num"
-            style={{
-              marginTop: u(10),
-              fontSize: t(36),
-              lineHeight: 1,
-              // The tracking is the gap to the plate: the letter-space is paid
-              // after the last character too, and there it reads as one.
-              letterSpacing: '0.18em',
-            }}
-          >
-            {code}
-          </span>
-        </span>
-        <span
-          style={{
-            width: QR_CARD * unit,
-            height: QR_CARD * unit,
-            borderRadius: u(16),
-            background: 'var(--fg)',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-          }}
-        >
-          <Qr text={url} size={QR_INK * unit} />
-        </span>
+        <Qr text={url} size={(card - band * 2) * unit} />
       </button>
-      <div style={{ marginTop: u(12), fontSize: t(11), lineHeight: 1, color: 'var(--muted)' }}>
-        QR か 4 文字のコードで入る
-      </div>
+      <span
+        className="num"
+        style={{
+          marginTop: u(above),
+          marginBottom: u(2 * CODE_GAP - above),
+          fontSize: t(type),
+          fontWeight: 500,
+          lineHeight: 1,
+          color: 'var(--fg)',
+          // The tracking is paid after the last character too, and there it reads
+          // as a gap on the right: the negative margin puts the code back on the
+          // plate's centre rather than a half letter to its left.
+          letterSpacing: '0.22em',
+          marginRight: '-0.22em',
+          transition: still ? undefined : `font-size ${move}, margin-top ${move}, margin-bottom ${move}`,
+        }}
+      >
+        {code}
+      </span>
       {asked && <RoomCodeSheet code={code} onClose={() => setAsked(false)} />}
     </div>
   )
