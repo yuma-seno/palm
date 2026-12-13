@@ -21,6 +21,16 @@ describe('the dealer’s move on a screen', () => {
     })
   })
 
+  it('says 続ける on the result, where the press is the way on from it', () => {
+    // The result screen is read, not waited on: the same deal is the next hand,
+    // and the word there is the one the table says to carry on with.
+    expect(dealerMove({ canDeal: true }, 1, 'result')).toEqual({ move: 'deal', label: '続ける' })
+    expect(dealerMove({ canDeal: true }, 1, 'wait')).toEqual({
+      move: 'deal',
+      label: '次のハンドを配る',
+    })
+  })
+
   it('offers nothing while a hand could not be dealt', () => {
     expect(dealerMove({ canDeal: false }, 0)).toBeNull()
     expect(dealerMove({ canDeal: false }, 3)).toBeNull()

@@ -25,6 +25,14 @@ import type { Action, DealerState, TableState } from './game'
  */
 export type DealerAction = 'deal' | 'reveal' | 'close'
 
+/**
+ * What a seat does with its hand at the open sequence: turn it up (`open`), or
+ * give it up unseen (`muck`). The room decides whether either is this seat's —
+ * the button appears on everybody's screen, and only a hand losing to one already
+ * opened may be mucked.
+ */
+export type ShowdownAction = 'open' | 'muck'
+
 export type ClientMessage =
   | { type: 'join'; seat: number }
   /**
@@ -41,6 +49,8 @@ export type ClientMessage =
    */
   | { type: 'revive' }
   | { type: 'dealer'; action: DealerAction }
+  /** Turn this seat's hand up, or give it up unseen: the table's open sequence. */
+  | { type: 'showdown'; action: ShowdownAction }
   /** Leaving the seat for good, unlike a socket that dropped and may come back. */
   | { type: 'leave' }
 
@@ -158,6 +168,14 @@ export class RoomSocket {
    */
   dealer(action: DealerAction) {
     this.sendMessage({ type: 'dealer', action })
+  }
+
+  /**
+   * Open this seat's hand, or muck it. The state says whether the press is due:
+   * the room refuses one before its beat and one from a hand that may not muck.
+   */
+  showdown(action: ShowdownAction) {
+    this.sendMessage({ type: 'showdown', action })
   }
 
   /**

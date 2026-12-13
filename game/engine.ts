@@ -29,6 +29,8 @@ export type ErrorCode =
   | 'not_enough_chips'
   | 'nothing_to_reveal'
   | 'nothing_to_revive'
+  | 'nothing_to_open'
+  | 'cannot_muck'
 
 export interface ActionResult {
   action: ActionType
@@ -74,6 +76,13 @@ export interface Player {
   /** The hand this player turned over at the showdown; null during a hand and after a fold. */
   handName: string | null
   /**
+   * The hand the showdown read for this seat, kept for the open sequence: a seat
+   * may muck only while an opened hand beats this one. Null before a showdown,
+   * and for a hand a fold settled. Never sent — `viewFor` reads it to answer a
+   * question, and the answer that leaves is a yes or a no.
+   */
+  value: HandValue | null
+  /**
    * Left the table while the hand in progress was running. Out of the betting
    * like a folded player, but still here because their chips are in the pot:
    * `settle` drops the seat once the pots are paid.
@@ -89,6 +98,32 @@ export interface Pot {
   amount: number
   seats: number[]
   winners: number[]
+}
+
+/**
+ * The open sequence a settled showdown runs before its result is read.
+ *
+ * A hand that reached the showdown is decided already — the pots are paid before
+ * anybody is offered a button — but the table has not read it yet: every seat
+ * still in the hand turns its cards up or gives them up, and the result is read
+ * after them. The state here is the table's, not a screen's: who has shown, who
+ * has thrown the hand away, and the one seat the room offers the first look to.
+ * A seat's own permission to muck is not kept: it is a comparison against the
+ * hands already opened, which `mayMuck` answers from `value`.
+ */
+export interface ShowdownOpen {
+  /** The seats that turned their hand up, in the order they did. */
+  opened: number[]
+  /** The seats that gave their hand up without showing it, in the order they did. */
+  mucked: number[]
+  /**
+   * The seat the room offers the first look to: the river's last aggressor, or
+   * the best position when the river was checked around. A hint on the screen,
+   * not a rule — anybody may open first.
+   */
+  first: number | null
+  /** The result has been read: the pots and the hands are the table's from now on. */
+  revealed: boolean
 }
 
 /**
@@ -132,6 +167,21 @@ export interface Game {
    * that won this one, and deals it itself after any other.
    */
   wentToShowdown: boolean
+  /**
+   * The seat that last bet or raised on the river, or null when the river was
+   * checked around (or never bet into). The open sequence offers the first look
+   * to this seat — with the best position standing in for it when the river had
+   * no aggressor — so a hand that never reached the river leaves it null.
+   */
+  riverAggressor: number | null
+  /**
+   * The open sequence of the hand on the table: who has turned their hand up,
+   * who has mucked, and whether the result has been read. Null between hands and
+   * for a hand a fold settled, which has nothing to open — `settle` is the only
+   * writer and `startHand` clears it. The timing is the room's, not the game's:
+   * the engine says who may still act, and the room says when.
+   */
+  showdown: ShowdownOpen | null
   smallBlind: number
   bigBlind: number
   /**
@@ -211,6 +261,8 @@ export function createGame(config: RoomConfig): Game {
     dealer: config.mode === 'dealerless' ? null : config.dealer ?? null,
     awaitingReveal: false,
     wentToShowdown: false,
+    riverAggressor: null,
+    showdown: null,
     smallBlind,
     bigBlind,
     ante: config.ante ?? 0,
@@ -298,6 +350,19 @@ export function waitingForPlayers(game: Game): boolean {
 }
 
 /**
+ * Whether the hand on the table is still running its open sequence: the cards are
+ * not read yet, so the table is the seats' before it is the room's. A settled
+ * hand that has nobody left to deal to is the wait (`waitingForPlayers`), but a
+ * seat the hand was dealt to still reads the sequence that hand is running — the
+ * all-in seats are turned up there, and the room cannot wait for people through
+ * a result nobody has seen.
+ */
+function showdownRunning(game: Game): boolean {
+  const open = game.showdown ?? null
+  return game.phase === 'showdown' && open !== null && !open.revealed
+}
+
+/**
  * Whether this seat is sent the room's wait rather than a hand — the wait being
  * the room's code and QR, the ring, and this seat's own way out and back
  * (`screens/SeatWait.tsx`).
@@ -316,8 +381,15 @@ export function waitingForPlayers(game: Game): boolean {
  * way out that screen carries, and a button the room refuses is worse than none.
  */
 export function waitingForSeat(game: Game, seat: number | null): boolean {
-  if (waitingForPlayers(game)) return true
   const player = seat === null ? null : playerAt(game, seat)
+  if (waitingForPlayers(game)) {
+    // The sequence the hand on the table is running is the seats that played it,
+    // even when the room is down to one player to deal to: that is where the
+    // all-in seats are turned up. A seat filled after the hand settled still
+    // reads the wait — the result is not its to see.
+    if (!showdownRunning(game)) return true
+    return player === null || !player.inHand
+  }
   return game.phase === 'showdown' && player !== null && !player.inHand
 }
 
@@ -406,6 +478,7 @@ export function joinSeat(game: Game, seat: number, playerId: string | null): Out
     acted: false,
     result: null,
     handName: null,
+    value: null,
     left: false,
   })
   next.players.sort((a, b) => a.seat - b.seat)
@@ -433,6 +506,11 @@ export function requestMove(game: Game, seat: number, target: number): MoveResul
   }
   // The seat this player is in is held by them, so a move is to another chair.
   if (playerAt(game, target) !== null) return { ok: false, code: 'seat_taken' }
+  // The open sequence is read by seat: who opened, who mucked and who is owed the
+  // first look were all recorded before the move. A chair that changed underneath
+  // it would hand one seat's cards to another's row, so the seats hold still
+  // until the result is read.
+  if (showdownRunning(game)) return { ok: false, code: 'wrong_phase' }
 
   const next = clone(game)
   if (next.phase === 'waiting' || next.phase === 'showdown') {
@@ -593,6 +671,8 @@ export function startHand(game: Game, random: Random = cryptoRandom): Game {
   next.pots = []
   next.awaitingReveal = false
   next.wentToShowdown = false
+  next.riverAggressor = null
+  next.showdown = null
   next.deck = shuffle(createDeck(), random)
   next.currentBet = next.bigBlind
   next.lastRaise = next.bigBlind
@@ -610,6 +690,7 @@ export function startHand(game: Game, random: Random = cryptoRandom): Game {
     player.acted = false
     player.result = null
     player.handName = null
+    player.value = null
   }
 
   // The ring the button and the blinds walk: every seat with chips that has not
@@ -734,6 +815,10 @@ export function act(
   }
 
   player.acted = true
+  // The seat that last moved the price on the river is the one the open sequence
+  // offers the first look to. A call or a check does not move it, and an all-in
+  // that is short of a raise does not raise the price it was called at.
+  if (next.phase === 'river' && player.bet > raisedFrom) next.riverAggressor = seat
   advance(next, seat)
   return { ok: true, game: next }
 }
@@ -752,6 +837,141 @@ export function revealStreet(game: Game): Outcome {
   // `advance` closes again for the next one, or settles when the river is done.
   advance(next, next.button ?? 0)
   return { ok: true, game: next }
+}
+
+/**
+ * Whether this seat is still to open or muck the hand on the table. False once
+ * the sequence is read, for a seat that folded or was not dealt in, and for the
+ * seat itself once it has chosen.
+ */
+export function showdownUndecided(game: Game, seat: number): boolean {
+  const open = game.showdown ?? null
+  if (open === null || open.revealed) return false
+  const player = playerAt(game, seat)
+  if (player === null || !player.inHand || player.folded) return false
+  return !open.opened.includes(seat) && !open.mucked.includes(seat)
+}
+
+/** Whether every seat still in the hand has opened or mucked. */
+export function showdownComplete(game: Game): boolean {
+  return game.players.every((player) => !showdownUndecided(game, player.seat))
+}
+
+/**
+ * Whether this seat may muck rather than show: an opened hand beats the one it
+ * holds. A hand that is winning or tied may not be thrown away unseen — the table
+ * is owed the best hand — and an all-in seat has no decision at all.
+ */
+export function mayMuck(game: Game, seat: number): boolean {
+  const open = game.showdown ?? null
+  if (open === null || !showdownUndecided(game, seat)) return false
+  const player = playerAt(game, seat) as Player
+  if (player.allIn || player.value === null) return false
+  return game.players.some(
+    (other) =>
+      other.seat !== seat &&
+      other.value !== null &&
+      open.opened.includes(other.seat) &&
+      compare(other.value, player.value as HandValue) > 0,
+  )
+}
+
+/**
+ * Turn this seat's hand up. A seat that has already chosen, is not in the hand or
+ * is all-in has nothing to press: the all-in seats are opened by the room after
+ * its own beat (`autoOpenAllIn`).
+ */
+export function openHand(game: Game, seat: number): Outcome {
+  const open = game.showdown ?? null
+  if (open === null || open.revealed) return { ok: false, code: 'nothing_to_open' }
+  if (!showdownUndecided(game, seat)) return { ok: false, code: 'nothing_to_open' }
+  if ((playerAt(game, seat) as Player).allIn) return { ok: false, code: 'nothing_to_open' }
+  const next = clone(game)
+  next.showdown = {
+    ...(next.showdown as ShowdownOpen),
+    opened: [...(next.showdown as ShowdownOpen).opened, seat],
+  }
+  return { ok: true, game: next }
+}
+
+/** Give this seat's hand up unseen, which only a losing hand to an opened one may do. */
+export function muckHand(game: Game, seat: number): Outcome {
+  if (!mayMuck(game, seat)) return { ok: false, code: 'cannot_muck' }
+  const next = clone(game)
+  next.showdown = {
+    ...(next.showdown as ShowdownOpen),
+    mucked: [...(next.showdown as ShowdownOpen).mucked, seat],
+  }
+  return { ok: true, game: next }
+}
+
+/**
+ * Turn up every all-in seat still to show. An all-in seat has no decision to
+ * make, so the room opens it on its own beat after the action ends; it may not
+ * muck. Returns the game untouched when there is nobody to open.
+ */
+export function autoOpenAllIn(game: Game): Game {
+  const open = game.showdown ?? null
+  if (open === null || open.revealed) return game
+  const seats = game.players
+    .filter((player) => player.allIn && showdownUndecided(game, player.seat))
+    .map((player) => player.seat)
+  if (seats.length === 0) return game
+  const next = clone(game)
+  next.showdown = {
+    ...(next.showdown as ShowdownOpen),
+    opened: [...(next.showdown as ShowdownOpen).opened, ...seats],
+  }
+  return next
+}
+
+/** Read the result of the open sequence: the pots and the hands are public from here. */
+export function revealShowdown(game: Game): Game {
+  const open = game.showdown ?? null
+  if (open === null || open.revealed) return game
+  const next = clone(game)
+  next.showdown = { ...(next.showdown as ShowdownOpen), revealed: true }
+  return next
+}
+
+/**
+ * What a seat is told about the open sequence, with the room's clock filled in.
+ * The public part is who has opened and who has mucked; what this seat may do
+ * about it is computed here, from its own hand against the hands already shown.
+ * The result is not in this at all — `revealed` is the only word it has for it.
+ */
+export interface ShowdownView {
+  /** The last action of the hand: the 1s wait to the button is measured from it. */
+  since: number
+  /** The moment the open button appears on the screens. */
+  openAt: number
+  /** The moment the last seat decided and the result's wait began, if it has. */
+  resultSince: number | null
+  /** The moment the result is read, or null while a seat is still to decide. */
+  resultAt: number | null
+  /** Which seats have turned their hand up. Public: the table watches them do it. */
+  opened: boolean[]
+  /** Which seats gave their hand up unseen. Public for the same reason. */
+  mucked: boolean[]
+  /** This seat is still to open or muck. */
+  canOpen: boolean
+  /** This seat is losing to a hand already opened, so it may muck instead. */
+  canMuck: boolean
+  /**
+   * This seat is the one the room offers the first look to, and nobody has opened
+   * yet. A hint for the screen: the badge comes down when the first hand does.
+   */
+  first: boolean
+  /** The result has been read: the screen is the result, not the sequence. */
+  revealed: boolean
+}
+
+/** The room's clock for the sequence: wall clock, because the alarm and the phone read it. */
+export interface ShowdownClock {
+  since: number
+  openAt: number
+  resultSince: number | null
+  resultAt: number | null
 }
 
 /** What one player is told about the game: their own cards, and the board. */
@@ -904,6 +1124,19 @@ export interface ClientState {
    * deals on.
    */
   nextDeal: NextDeal | null
+  /**
+   * The open sequence of the hand on the table, with the room's clock in it; null
+   * between hands, for a hand a fold settled, and once the room has no clock for
+   * a sequence it left standing before this shape existed.
+   *
+   * While this is here and `revealed` is false, the result fields with it are
+   * held back: `handName`, `won`, `delta` and the stack are the hand's own, and
+   * sending them before the table has turned its cards up would read the result
+   * off the wire. What is in it is public — who opened, who mucked — plus this
+   * seat's own permission to muck, which is a comparison the room makes against
+   * hands already shown.
+   */
+  showdown: ShowdownView | null
 }
 
 /**
@@ -928,16 +1161,43 @@ export function viewFor(
   game: Game,
   seat: number | null,
   nextDeal: NextDeal | null = null,
+  clock: ShowdownClock | null = null,
 ): ClientState {
   const player = seat === null ? null : playerAt(game, seat)
+  // A sequence with no clock was left standing before this shape existed, and the
+  // room cannot run it: the result is read at once, as it was then.
+  const open = game.showdown ?? null
+  const held = open !== null && !open.revealed && clock !== null
+  // A hand given up is not read out: its seat gave it back unseen, and the screen
+  // says so rather than naming a 役 the table never saw.
+  const mucked = open !== null && open.mucked.includes(seat ?? -1)
   // Two deals are a seat's, and no others: the first hand of a room with no
   // dealer (`startsFirstHand`), and the hand a showdown left standing, which is
   // the winning seat's (`nextHandSeat`). A room with a dealer deals its first hand
   // from its board, and the street the betting closed is the room's own move, so
-  // a seat of that room holds neither (issue #252's second round).
+  // a seat of that room holds neither (issue #252's second round). The deal waits
+  // for the sequence to be read: a seat that could deal at once would take the
+  // table past the cards it has not seen.
   const starting = startsFirstHand(game, player)
-  const advancing = player !== null && nextHandSeat(game) === player.seat
+  const advancing = player !== null && nextHandSeat(game) === player.seat && !held
   const mayDeal = (starting || advancing) && canDeal(game)
+  const undecided = player !== null && showdownUndecided(game, player.seat)
+  const canOpen = undecided && !(player as Player).allIn
+  const showdown: ShowdownView | null =
+    open === null || clock === null
+      ? null
+      : {
+          since: clock.since,
+          openAt: clock.openAt,
+          resultSince: clock.resultSince,
+          resultAt: clock.resultAt,
+          opened: Array.from({ length: game.seats }, (_, index) => open.opened.includes(index)),
+          mucked: Array.from({ length: game.seats }, (_, index) => open.mucked.includes(index)),
+          canOpen,
+          canMuck: canOpen && mayMuck(game, (player as Player).seat),
+          first: player !== null && open.first === player.seat && open.opened.length === 0 && !open.revealed,
+          revealed: open.revealed,
+        }
   return {
     roomId: game.roomId,
     // A showdown nobody can be dealt after is not a screen: the room is waiting
@@ -952,7 +1212,9 @@ export function viewFor(
     dealer: starting || advancing ? { canDeal: mayDeal } : null,
     holeCards: player === null ? [] : [...player.hole],
     community: [...game.community],
-    stack: player === null ? 0 : player.stack,
+    // The stack the hand was dealt with until the sequence is read: the paid
+    // stack is the result, and the result waits for the cards.
+    stack: player === null ? 0 : held ? player.stackAtStart : player.stack,
     bet: player === null ? 0 : player.bet,
     pot: middleOf(game),
     currentBet: game.currentBet,
@@ -980,16 +1242,17 @@ export function viewFor(
               ? 'big'
               : null,
     actionResult: player === null ? null : player.result,
-    handName: player === null ? null : player.handName,
+    handName: player === null || held || mucked ? null : player.handName,
     wentToShowdown: game.wentToShowdown,
-    delta: player === null ? 0 : player.stack - player.stackAtStart,
-    won: player === null || !player.inHand ? 0 : wonBy(game, player.seat),
+    delta: player === null || held ? 0 : player.stack - player.stackAtStart,
+    won: player === null || !player.inHand || held ? 0 : wonBy(game, player.seat),
     away: player === null ? false : player.away,
     waitingForBigBlind: player !== null && player.waitingForBigBlind,
     canAway: player !== null && !player.away && !holdingHand(game, player),
-    busted: player !== null && bustedOut(game, player),
+    busted: player !== null && !held && bustedOut(game, player),
     moveTo: player === null ? null : player.moveTo,
     nextDeal,
+    showdown,
   }
 }
 
@@ -1092,38 +1355,55 @@ function usedByWinner(game: Game): number[] {
 }
 
 /** Build the snapshot for the dealer. See `DealerState`: the public table, and no hand. */
-export function dealerViewFor(game: Game): DealerState {
+export function dealerViewFor(game: Game, clock: ShowdownClock | null = null): DealerState {
+  // The sequence is not the board's to run, but it is the board's to keep quiet
+  // about: every field a phone could read the result off is held until it is read.
+  // A sequence with no clock cannot run, so the board reads the result at once —
+  // the same rule `viewFor` follows.
+  const open = game.showdown ?? null
+  const held = open !== null && !open.revealed && clock !== null
   return {
     roomId: game.roomId,
     // The board and the phones read one phase, so a hand nobody can be dealt
     // after takes both back to the wait: the seats are told the same thing by
     // `viewFor`, and the board would otherwise keep the last hand's cards and
-    // pot on a screen with nothing left to press.
-    phase: waitingForPlayers(game) ? 'waiting' : game.phase,
+    // pot on a screen with nothing left to press. The sequence a settled hand is
+    // running is the exception, and the same one on both: the cards are not read
+    // yet, and the board is where everybody watches them turn up.
+    phase: waitingForPlayers(game) && !showdownRunning(game) ? 'waiting' : game.phase,
     seats: game.seats,
     hand: game.hand,
     button: game.button,
     community: [...game.community],
-    used: usedByWinner(game),
+    // The result is held back until the table has opened: a board that pointed
+    // at the winning hand before anybody turned theirs up would read the hand
+    // for every phone in the room.
+    used: held ? [] : usedByWinner(game),
     awaitingReveal: game.awaitingReveal,
     currentBet: game.currentBet,
     lastRaise: game.lastRaise,
-    pots: game.pots.map((pot) => ({ ...pot, seats: [...pot.seats], winners: [...pot.winners] })),
+    pots: game.pots.map((pot) => ({
+      ...pot,
+      seats: [...pot.seats],
+      winners: held ? [] : [...pot.winners],
+    })),
     settledPot: settledPot(game),
     smallBlind: game.smallBlind,
     bigBlind: game.bigBlind,
-    canDeal: canDeal(game),
+    // The board does not deal past a hand the table has not read, and it is not
+    // offered a press the room would refuse.
+    canDeal: !held && canDeal(game),
     wentToShowdown: game.wentToShowdown,
     players: game.players.map((player) => ({
       seat: player.seat,
-      stack: player.stack,
+      stack: held ? player.stackAtStart : player.stack,
       bet: player.bet,
       totalBet: player.totalBet,
       inHand: player.inHand,
       folded: player.folded,
       allIn: player.allIn,
       result: player.result === null ? null : { ...player.result },
-      handName: player.handName,
+      handName: held ? null : player.handName,
     })),
   }
 }
@@ -1335,10 +1615,12 @@ function settle(game: Game, live: Player[]): void {
     award(game, pot, showdown ? bestSeats(eligible, values) : eligible.slice(0, 1))
   }
   // Only the player themselves is told this, and only their own hand: what the
-  // showdown screen shows is built here, where the cards were read.
+  // showdown screen shows is built here, where the cards were read. The value
+  // itself stays here — the open sequence reads it to decide who may muck.
   for (const player of game.players) {
     const value = values.get(player.seat)
     player.handName = value === undefined ? null : handName(value)
+    player.value = value ?? null
   }
   // The pots are paid, so a player who left mid-hand is gone from the table now.
   // Their chips are already in `pots` — that is why the seat outlived the leave
@@ -1346,6 +1628,21 @@ function settle(game: Game, live: Player[]): void {
   // so a leaver's own row for this hand is not written.
   game.players = game.players.filter((player) => !player.left)
   game.phase = 'showdown'
+
+  // A hand whose cards were compared has a sequence to run before its result is
+  // read. The seat offered the first look is the river's aggressor while it is
+  // still in the hand, and the best position when the river had none — an all-in
+  // run-out never bet on it, and a checked-around river has no aggressor either.
+  if (showdown) {
+    const liveSeats = game.players.filter((player) => player.inHand && !player.folded).map((player) => player.seat)
+    const first =
+      game.riverAggressor !== null && liveSeats.includes(game.riverAggressor)
+        ? game.riverAggressor
+        : bestPosition(game, liveSeats)
+    game.showdown = { opened: [], mucked: [], first, revealed: false }
+  } else {
+    game.showdown = null
+  }
 }
 
 /** Split a hand's contributions into a main pot and one pot per all-in level. */

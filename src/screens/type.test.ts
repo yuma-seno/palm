@@ -29,7 +29,14 @@ import { Table } from './Table'
 const noop = () => undefined
 
 /** The moves the play screens share in the gallery: nothing is connected here either. */
-const dealerMoves = { onDealerMove: noop, onAway: noop, onMove: noop, onRevive: noop, onLeave: noop }
+const dealerMoves = {
+  onDealerMove: noop,
+  onShowdown: noop,
+  onAway: noop,
+  onMove: noop,
+  onRevive: noop,
+  onLeave: noop,
+}
 
 // A glass with no browser behind it: the room's address for the codes to carry,
 // and an iPhone for the install bar to offer itself to. The stand-in stays for

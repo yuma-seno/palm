@@ -23,6 +23,7 @@ export type {
   NextDeal,
   Phase,
   RoomMode,
+  ShowdownView,
 } from '../game/engine'
 export type { Card, Suit } from '../game/cards'
 

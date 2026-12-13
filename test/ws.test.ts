@@ -66,6 +66,7 @@ test('a signed-in player reaches the room with the token in the query string', a
       busted: false,
       moveTo: null,
       nextDeal: null,
+      showdown: null,
     },
   })
 })

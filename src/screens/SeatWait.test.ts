@@ -47,6 +47,7 @@ const waiting: TableState = {
   busted: false,
   moveTo: null,
   nextDeal: null,
+  showdown: null,
 }
 
 const html = (state: TableState, sheet = false, frame?: Frame, armed = false) =>

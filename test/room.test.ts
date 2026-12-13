@@ -1,7 +1,9 @@
 import { env, runInDurableObject } from 'cloudflare:test'
 import { expect, test, vi } from 'vitest'
 
+import { parseCards } from '../game/testing'
 import { readStats } from '../worker/stats'
+import type { Game } from '../game/engine'
 import { guest, register } from './account'
 import {
   newRoom,
@@ -23,6 +25,27 @@ async function act(client: Client, action: Record<string, unknown>): Promise<Wir
   const answer = await until(client, (message) => message.type !== undefined, mark)
   if (answer.type === 'error') throw new Error(`${String(action.action)}: ${answer.code}`)
   return answer.state as WireState
+}
+
+
+/**
+ * Pin the cards a room's hand is played with: the two seats' hands, and the
+ * board as the deck deals it (popped from the end, as the engine's own tests
+ * read it). The room deals at random, so a test that needs a known winner has to
+ * put the cards there itself.
+ */
+async function forceHand(
+  code: string,
+  holes: string[],
+  deck: string,
+): Promise<void> {
+  await runInDurableObject(env.ROOM.getByName(code), (instance) => {
+    const room = (instance as unknown as { room: { game: Game } }).room
+    room.game.players.forEach((player, seat) => {
+      player.hole = parseCards(holes[seat])
+    })
+    room.game.deck = parseCards(deck)
+  })
 }
 
 /** Long enough for the close of a socket to be seen by the object. */
@@ -184,17 +207,42 @@ test(
     const settled = await until(table[0], (m) => m.state?.phase === 'showdown')
     expect(settled.state?.community).toHaveLength(5)
 
-    // The hands were compared, so this is a hand no timer touches: the room
-    // leaves it standing and the next one is the winning seat's to start. There
-    // is nothing to count down to — the room's next wake is its idle TTL, not a
-    // deal — and one seat only holds the right.
+    // The hands were compared, but nobody has shown a card yet: the room is
+    // running the hand's open sequence. There is no deal to count down to, and
+    // no seat is offered the next hand — the result is not read, and the deal
+    // would take the table past it. Nothing is all-in, so the room has no beat
+    // of its own to wake for either: the button is the screens' own clock.
+    expect(settled.state?.showdown).toMatchObject({ revealed: false })
     expect(settled.state?.nextDeal).toBeNull()
     expect((await armedAt(code)) - Date.now()).toBeGreaterThan(60_000)
-    const read = table.map(
-      (client) => client.log.filter((m) => m.state?.phase === 'showdown').at(-1)?.state,
-    )
+
+    // The button appears a second after the action ended, and a press before
+    // that is refused: the test waits the beat a player would.
+    await new Promise((resolve) => setTimeout(resolve, 1_100))
+    // Both seats turn their hands up, and the room starts the result's clock.
+    const openings = table.map((client) => client.log.length)
+    for (const client of table) client.send({ type: 'showdown', action: 'open' })
+    const decided = await until(table[0], (m) => m.state?.showdown?.resultAt != null, openings[0])
+    expect(decided.state?.showdown?.opened).toEqual([true, true])
+
+    // Three seconds later the room reads it, and the result is the table's.
+    vi.useFakeTimers({ toFake: ['Date'] })
+    try {
+      vi.setSystemTime(Date.now() + 3_500)
+      await runInDurableObject(env.ROOM.getByName(code), (room) => room.alarm())
+    } finally {
+      vi.useRealTimers()
+    }
+    const read = await Promise.all(
+      table.map((client, seat) =>
+        until(client, (m) => m.state?.showdown?.revealed === true, openings[seat]),
+      ),
+    ).then((messages) => messages.map((message) => message.state))
+    // The room's next wake is its idle TTL again, and one seat holds the deal.
+    expect((await armedAt(code)) - Date.now()).toBeGreaterThan(60_000)
     const winner = read.findIndex((state) => state?.dealer?.canDeal === true)
     expect(read.filter((state) => state?.dealer?.canDeal === true)).toHaveLength(1)
+    expect(read.map((state) => state?.handName !== null)).toEqual([true, true])
     const other = 1 - winner
     const refused = table[other].log.length
     table[other].send({ type: 'dealer', action: 'deal' })
@@ -681,7 +729,7 @@ test('a room with a dealer waits for the board’s first hand, and arms the stre
 test(
   'the room opens each street by itself, and every player is sent the board',
   async () => {
-    const { dealer, table } = await dealerTable(2)
+    const { code, dealer, table } = await dealerTable(2)
 
     // The board deals the first hand — the one press a room with a dealer leaves
     // to a person (issue #252) — and what is dealt is what both seats are sent.
@@ -757,6 +805,29 @@ test(
     await new Promise((resolve) => setTimeout(resolve, 6_500))
     expect(dealer.log.slice(settledMark).some((m) => m.state?.phase === 'preflop')).toBe(false)
 
+    // The hand is still the table's until the cards are read, and the board's own
+    // deal waits for that like a seat's: the sequence is not skipped by pressing.
+    const boardMark = dealer.log.length
+    const hands = table.map((client) => client.log.length)
+    for (const client of table) client.send({ type: 'showdown', action: 'open' })
+    await until(
+      dealer,
+      (m) => m.state !== undefined && m.state.players.every((player) => player.handName !== null),
+      boardMark,
+    )
+    vi.useFakeTimers({ toFake: ['Date'] })
+    try {
+      vi.setSystemTime(Date.now() + 3_500)
+      await runInDurableObject(env.ROOM.getByName(code), (room) => room.alarm())
+    } finally {
+      vi.useRealTimers()
+    }
+    await Promise.all(
+      table.map((client, seat) =>
+        until(client, (m) => m.state?.showdown?.revealed === true, hands[seat]),
+      ),
+    )
+
     // The button deals it, and what it deals is a fresh hand.
     dealer.send({ type: 'dealer', action: 'deal' })
     const dealt = await until(dealer, (m) => m.state?.phase === 'preflop', settledMark)
@@ -817,7 +888,7 @@ test(
 test(
   'an all-in board comes out one street for each opening, and the hands are read on it',
   async () => {
-    const { dealer, table } = await dealerTable(2)
+    const { code, dealer, table } = await dealerTable(2)
 
     await until(dealer, (m) => m.state?.canDeal === true)
     dealer.send({ type: 'dealer', action: 'deal' })
@@ -852,14 +923,34 @@ test(
     }
 
     // Both players were still in, so the hands were read against the board the
-    // room dealt out — and it stopped there, at the hand the dealer deals again.
+    // room dealt out — but not yet: the all-in seats are the room's own to turn
+    // up, one beat after the action ended, and until then the board keeps the
+    // hand's own stacks and deals nothing.
     expect(last?.state?.wentToShowdown).toBe(true)
+    expect(last?.state?.canDeal).toBe(false)
+
+    // A second later the room turns the all-in hands up on its own, and reads
+    // the result with them: nobody chose to show, so nothing waits three seconds
+    // for them.
+    const readAt = dealer.log.length
+    vi.useFakeTimers({ toFake: ['Date'] })
+    try {
+      vi.setSystemTime(Date.now() + 1_500)
+      await runInDurableObject(env.ROOM.getByName(code), (room) => room.alarm())
+    } finally {
+      vi.useRealTimers()
+    }
+    const read = await until(
+      dealer,
+      (m) => m.state?.wentToShowdown === true && m.state.players.some((p) => p.handName !== null),
+      readAt,
+    )
     // Heads-up all in usually ends with one stack taking the other, and then there
     // is nobody left to deal to. The board is dealt at random, so it can also
     // split the pot and leave both seats funded — and the room's answer has to be
     // whatever the stacks it just paid say it is.
-    const funded = (last?.state?.players ?? []).filter((player) => player.stack > 0).length
-    expect(last?.state?.canDeal).toBe(funded >= 2)
+    const funded = (read.state?.players ?? []).filter((player) => player.stack > 0).length
+    expect(read.state?.canDeal).toBe(funded >= 2)
   },
   30_000,
 )
@@ -1172,6 +1263,21 @@ async function cleanedOutRoom(): Promise<{
   // hand's end.
   const marks = table.map((client) => client.log.length)
   await act(table[0], { action: 'call' })
+  // Both seats are all-in, so the room turns the hands up on its own beat a
+  // second after the action and reads the result with them. The test runs that
+  // beat itself rather than waiting on a real alarm.
+  await Promise.all(
+    table.map((client, seat) => until(client, (m) => m.state?.showdown != null, marks[seat])),
+  )
+  // The room opens every all-in hand at its own beat and reads the result with
+  // them; the test runs that beat rather than waiting on a real alarm.
+  vi.useFakeTimers({ toFake: ['Date'] })
+  try {
+    vi.setSystemTime(Date.now() + 1_500)
+    await runInDurableObject(env.ROOM.getByName(code), (room) => room.alarm())
+  } finally {
+    vi.useRealTimers()
+  }
   const settledStates = await Promise.all(
     table.map((client, seat) => until(client, (m) => m.state?.phase === 'waiting', marks[seat])),
   )
@@ -1740,3 +1846,138 @@ test('a leave with the board waiting to open ends the hand, not the reveal', asy
     .all()
   expect(rows.results).toHaveLength(1)
 })
+
+test(
+  'a settled hand is opened by its seats, and the result waits for the last of them',
+  async () => {
+    const table: Client[] = []
+    for (const [seat, player] of [await guest(), await guest()].entries()) {
+      const client = await open(player.token, 'openers')
+      await until(client, (m) => m.type === 'state')
+      client.send({ type: 'join', seat })
+      await until(client, (m) => m.state?.seat === seat)
+      table.push(client)
+    }
+    table[0].send({ type: 'dealer', action: 'deal' })
+    await until(table[0], (m) => m.state?.phase === 'preflop')
+
+    // A flush against a pair, on a board that comes out the same way every run:
+    // one winner, and one hand that is losing to it once the flush is shown.
+    await forceHand('openers', ['Ah Kh', 'As Ad'], '4d 3c Qh 9h 2h')
+    expect((await act(table[0], { action: 'call' })).phase).toBe('preflop')
+    expect((await act(table[1], { action: 'check' })).phase).toBe('flop')
+    for (let street = 0; street < 3; street += 1) {
+      await act(table[1], { action: 'check' })
+      await act(table[0], { action: 'check' })
+    }
+
+    // The hand is paid, but not read: the result is held off the wire — no hand,
+    // no win, and the stack the hand was dealt with — and the next hand is
+    // nobody's while the table has not shown its cards.
+    const settled = await until(table[0], (m) => m.state?.showdown !== null)
+    const state = settled.state as WireState
+    expect(state).toMatchObject({ phase: 'showdown', handName: null, won: 0, stack: 800 })
+    expect(state.showdown).toMatchObject({ revealed: false, canOpen: true })
+    expect(state.nextDeal).toBeNull()
+    // The other seat's cards are not on this wire, as they are not in the middle
+    // of the table: a showdown is where they are turned up, not where they leak.
+    expect(JSON.stringify(state)).not.toContain('"rank":14,"suit":"s"')
+
+    // The button is a second away: a press before it is refused and changes
+    // nothing, which is the one way a client can jump the beat.
+    const early = table[0].log.length
+    table[0].send({ type: 'showdown', action: 'open' })
+    expect(await until(table[0], (m) => m.type === 'error', early)).toEqual({
+      type: 'error',
+      code: 'nothing_to_open',
+    })
+
+    await new Promise((resolve) => setTimeout(resolve, 1_100))
+    const marks = table.map((client) => client.log.length)
+    // The losing hand opens first. The winning one may not be given up: the table
+    // is owed the hand that beats the one it has already seen.
+    table[1].send({ type: 'showdown', action: 'open' })
+    const seen = await until(table[0], (m) => m.state?.showdown?.opened[1] === true, marks[0])
+    expect(seen.state?.showdown?.canOpen).toBe(true)
+    expect(seen.state?.showdown?.canMuck).toBe(false)
+    const winningMuck = table[0].log.length
+    table[0].send({ type: 'showdown', action: 'muck' })
+    expect(await until(table[0], (m) => m.type === 'error', winningMuck)).toEqual({
+      type: 'error',
+      code: 'cannot_muck',
+    })
+
+    // The last hand turned up is read three seconds later, not at once.
+    const last = table[0].log.length
+    table[0].send({ type: 'showdown', action: 'open' })
+    const decided = await until(table[0], (m) => m.state?.showdown?.resultAt != null, last)
+    const clock = decided.state?.showdown as WireState['showdown']
+    expect((clock?.resultAt as number) - (clock?.resultSince as number)).toBe(3_000)
+    expect(decided.state?.handName).toBeNull()
+    expect(decided.state?.dealer).toBeNull()
+
+    // The room's own alarm reads it, and then the result is the table's.
+    vi.useFakeTimers({ toFake: ['Date'] })
+    try {
+      vi.setSystemTime(Date.now() + 3_500)
+      await runInDurableObject(env.ROOM.getByName('openers'), (room) => room.alarm())
+    } finally {
+      vi.useRealTimers()
+    }
+    const read = await Promise.all(
+      table.map((client, seat) =>
+        until(client, (m) => m.state?.showdown?.revealed === true, marks[seat]),
+      ),
+    )
+    expect(read.map((m) => m.state?.handName)).toEqual(['フラッシュ', 'ワンペア'])
+    expect(read.map((m) => m.state?.won)).toEqual([40, 0])
+    expect(read.map((m) => m.state?.stack)).toEqual([820, 780])
+    expect(read.map((m) => m.state?.dealer?.canDeal === true)).toEqual([true, false])
+  },
+  30_000,
+)
+
+test(
+  'a hand given up at the showdown is read at once, and a winner may not give it up',
+  async () => {
+    const table: Client[] = []
+    for (const [seat, player] of [await guest(), await guest()].entries()) {
+      const client = await open(player.token, 'mucknow')
+      await until(client, (m) => m.type === 'state')
+      client.send({ type: 'join', seat })
+      await until(client, (m) => m.state?.seat === seat)
+      table.push(client)
+    }
+    table[0].send({ type: 'dealer', action: 'deal' })
+    await until(table[0], (m) => m.state?.phase === 'preflop')
+
+    // Queens against kings on a board neither improves: the second seat wins,
+    // and the first is the one with a hand worth giving up.
+    await forceHand('mucknow', ['Qh Qd', 'Kh Kd'], '4c 3h 9s 7d 2c')
+    await act(table[0], { action: 'call' })
+    await act(table[1], { action: 'check' })
+    for (let street = 0; street < 3; street += 1) {
+      await act(table[1], { action: 'check' })
+      await act(table[0], { action: 'check' })
+    }
+    await until(table[0], (m) => m.state?.showdown !== null)
+    await new Promise((resolve) => setTimeout(resolve, 1_100))
+
+    // The winning hand opens first, and the losing one is then offered マック.
+    // Taking it reads the result at once: nobody is going to read a hand that was
+    // given up, so the three seconds are not spent on it.
+    const winner = table[1].log.length
+    table[1].send({ type: 'showdown', action: 'open' })
+    const seen = await until(table[0], (m) => m.state?.showdown?.opened[1] === true, winner)
+    expect(seen.state?.showdown?.canOpen).toBe(true)
+    expect(seen.state?.showdown?.canMuck).toBe(true)
+    const muck = table[0].log.length
+    table[0].send({ type: 'showdown', action: 'muck' })
+    const read = await until(table[0], (m) => m.state?.showdown?.revealed === true, muck)
+    expect(read.state?.showdown?.mucked[0]).toBe(true)
+    expect(read.state?.showdown?.resultAt).toBe(read.state?.showdown?.resultSince)
+    expect(read.state?.handName).toBeNull()
+    expect(read.state?.won).toBe(0)
+  },
+  30_000,
+)

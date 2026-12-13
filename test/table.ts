@@ -40,6 +40,28 @@ export interface WireState {
   hasDealer: boolean
   /** The room's own wait to the hand it deals itself, or null when a person starts it. */
   nextDeal: NextDeal | null
+  /** What the hand paid this seat, and what it did to the stack: held until the result is read. */
+  won: number
+  delta: number
+  /** The hand this seat turned up, named only once the table has read it. */
+  handName: string | null
+  /**
+   * The open sequence the settled hand is running, with the room's clock on it.
+   * Null between hands and for a hand a fold settled.
+   */
+  showdown: {
+    since: number
+    openAt: number
+    resultSince: number | null
+    resultAt: number | null
+    /** Which seats have turned their hand up, and which have given it up. */
+    opened: boolean[]
+    mucked: boolean[]
+    canOpen: boolean
+    canMuck: boolean
+    first: boolean
+    revealed: boolean
+  } | null
 }
 
 /**

@@ -1,4 +1,4 @@
-import { CardFace } from '../ui/Card'
+import { CardBack, CardFace } from '../ui/Card'
 import type { Card } from '../game'
 
 /** One card's width, and how much of it the next covers. */
@@ -16,9 +16,12 @@ export const CARD_OVERLAP = 33
 export function CardRow({
   cards,
   width = CARD_W,
+  faceDown = false,
 }: {
   cards: Card[]
   width?: number
+  /** The backs, as the table sees a hand that has not opened yet. */
+  faceDown?: boolean
 }) {
   const step = width - CARD_OVERLAP
   return (
@@ -40,7 +43,11 @@ export function CardRow({
             filter: 'drop-shadow(0 8px 18px rgba(0, 0, 0, 0.55))',
           }}
         >
-          <CardFace rank={card.rank} suit={card.suit} width={width} />
+          {faceDown ? (
+            <CardBack width={width} />
+          ) : (
+            <CardFace rank={card.rank} suit={card.suit} width={width} />
+          )}
         </div>
       ))}
     </div>
