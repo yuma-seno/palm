@@ -9,6 +9,7 @@ import { Qr } from '../ui/Qr'
 import { useFrame } from '../ui/Stage'
 import { u } from '../ui/design'
 import { useCountUp } from '../ui/countUp'
+import { useWakeLock } from '../ui/useWakeLock'
 import type { Connection } from '../room'
 
 /**
@@ -129,6 +130,11 @@ export function Dealer({
 }) {
   const frame = useFrame()
   const board = boardBox(frame.width, frame.height)
+  // The screen stays on while the board is up (issue #274): this device lies on
+  // the table and nobody presses it, so a screen dimming under nobody's hand
+  // takes the table with it — the code being scanned and the play being read are
+  // both on it. `DealerClosed` is a table already gone, and asks for nothing.
+  useWakeLock()
   const unit = board.width / BOARD_W
   const waiting = state === null || state.phase === 'waiting'
   const roomId = state?.roomId ?? code
