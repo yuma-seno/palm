@@ -1,6 +1,7 @@
-import { SELF } from 'cloudflare:test'
+import { env, SELF } from 'cloudflare:test'
 import { expect } from 'vitest'
 import type { NextDeal, RoomMode } from '../game/engine'
+import type { RoomSettings } from '../worker/room'
 import { ORIGIN } from './account'
 
 /** The snapshot a room sends a player. Only the fields a test reads back are named. */
@@ -133,6 +134,30 @@ export async function newRoom(
   expect(response.status).toBe(201)
   const room = (await response.json()) as { code: string }
   return room.code
+}
+
+/**
+ * A room at the code the test names. The API picks the code, so a test that opens
+ * several sockets to one table wants a name it can say: this hands the room its
+ * settings the way `createRoom` does, with the `/init` request.
+ *
+ * A socket to a code nobody made is refused (#280), so a test that wants a table
+ * has to make one. What it makes is the table a test plays at by hand: dealerless,
+ * with the default blinds and every seat.
+ */
+export async function roomAt(
+  code: string,
+  settings: Partial<RoomSettings> = {},
+): Promise<string> {
+  const response = await env.ROOM.getByName(code).fetch(
+    new Request('https://room/init', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ mode: 'dealerless', ...settings }),
+    }),
+  )
+  expect(response.status).toBe(201)
+  return code
 }
 
 /**
