@@ -20197,6 +20197,62 @@
     ]
   },
   {
+    "path": "sessions/issue-258/reviewer.json",
+    "agent": "reviewer",
+    "messages": 38,
+    "calls": 20,
+    "failed": 0,
+    "refused": 0,
+    "skills": [
+      "japanese"
+    ],
+    "reported": true,
+    "tools": {
+      "read": 4,
+      "get_pr": 1,
+      "get_pr_reviews": 1,
+      "grep": 5,
+      "list": 2,
+      "get_issue": 1,
+      "get_issue_comments": 1,
+      "get_pr_diff": 1,
+      "get_check_runs": 1,
+      "check_merge_readiness": 1,
+      "load_skill": 1,
+      "merge_pr": 1
+    },
+    "acts": {},
+    "runs": [
+      {
+        "compactions": 0,
+        "ended": "2026-12-13T08:02:47Z",
+        "ended_because": "completed",
+        "iterations": 9,
+        "loop_recoveries": 0,
+        "messages": 38,
+        "seconds": 89,
+        "server_calls": {
+          "files_readonly": {
+            "grep": 5,
+            "list": 2,
+            "read": 4
+          },
+          "github": {
+            "check_merge_readiness": 1,
+            "get_check_runs": 1,
+            "get_issue": 1,
+            "get_issue_comments": 1,
+            "get_pr": 1,
+            "get_pr_diff": 1,
+            "get_pr_reviews": 1,
+            "merge_pr": 1
+          }
+        },
+        "started": "2026-12-13T08:01:18Z"
+      }
+    ]
+  },
+  {
     "path": "sessions/issue-259/atomaton.json",
     "agent": "atomaton",
     "messages": 5,
