@@ -53,7 +53,7 @@ describe('the raise sheet', () => {
     // sits against the pot, and the button names what confirming it does.
     const markup = sheet(bet)
     expect(markup).toContain('>300<')
-    expect(markup).toContain('基準 300・ポット比 0.5')
+    expect(markup).toContain('基準 300 ・ ポット比 0.5')
     expect(markup).toContain('>ベット<')
   })
 
@@ -70,7 +70,7 @@ describe('the raise sheet', () => {
     // the size it is read against so the two bars cannot be confused.
     const markup = sheet(raise)
     expect(markup).toContain('>1,500<')
-    expect(markup).toContain('基準 1,500・サイズ比 3')
+    expect(markup).toContain('基準 1,500 ・ サイズ比 3')
     expect(markup).toContain('>レイズ<')
   })
 
@@ -82,7 +82,7 @@ describe('the raise sheet', () => {
       expect(markup).toContain(`>${label}<`)
     }
     expect(markup).toContain('>500<')
-    expect(markup).toContain('基準 500・ポット比 0.6')
+    expect(markup).toContain('基準 500 ・ ポット比 0.6')
   })
 
   it('opens a raise on the stack where three times the size is more than it', () => {
@@ -90,7 +90,7 @@ describe('the raise sheet', () => {
     // table cannot pay, so the sheet opens on the all-in and reads the amount
     // against the 500 it would have raised.
     const markup = sheet({ ...raise, max: 1200 })
-    expect(markup).toContain('基準 1,200・サイズ比 2.4')
+    expect(markup).toContain('基準 1,200 ・ サイズ比 2.4')
     expect(markup).toContain('オールイン')
   })
 })

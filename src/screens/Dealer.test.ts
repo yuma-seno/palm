@@ -146,7 +146,7 @@ describe('the dealer’s board', () => {
  */
 describe('the move the board offers', () => {
   it('opens the street the betting closed', () => {
-    expect(render(state)).toContain('場を開く')
+    expect(render(state)).toContain('ボードを開く')
   })
 
   it('never deals a hand, the one a showdown left standing included', () => {
@@ -158,7 +158,7 @@ describe('the move the board offers', () => {
       wentToShowdown: true,
     })
     expect(markup).not.toContain('次のハンドを配る')
-    expect(markup).not.toContain('場を開く')
+    expect(markup).not.toContain('ボードを開く')
   })
 })
 
@@ -230,8 +230,8 @@ describe('the box the board lies in', () => {
 describe('the wait a board falls back to', () => {
   it('is the room’s code, its QR, and how many are sitting', () => {
     const markup = render(oneLeft)
-    expect(markup).toContain('参加コード')
-    expect(markup).toContain('1人が着席')
+    expect(markup).toContain('卓のコード')
+    expect(markup).toContain('1 人が着席')
     // What makes a hand dealable, in the seat wait screen's words.
     expect(markup).toContain('2 人からはじめられます')
   })
@@ -246,9 +246,9 @@ describe('the wait a board falls back to', () => {
   })
 
   it('counts the seats it is sent, not a full table', () => {
-    expect(render({ ...oneLeft, players: [] })).toContain('0人が着席')
+    expect(render({ ...oneLeft, players: [] })).toContain('0 人が着席')
     const two = [{ ...oneLeft.players[0] }, { ...oneLeft.players[0], seat: 1 }]
-    expect(render({ ...oneLeft, players: two })).toContain('2人が着席')
+    expect(render({ ...oneLeft, players: two })).toContain('2 人が着席')
   })
 })
 
@@ -265,10 +265,10 @@ describe('the board of a closed table', () => {
   it('offers home and nothing else', () => {
     const markup = renderClosed()
     expect(markup).toContain('ホームへ')
-    expect(markup).not.toContain('参加コード')
+    expect(markup).not.toContain('卓のコード')
     expect(markup).not.toContain('7QF2')
     expect(markup).not.toContain('ポット')
-    expect(markup).not.toContain('解散')
+    expect(markup).not.toContain('お開きにする')
   })
 
   it('draws itself in the board’s measure, not the frame’s', () => {
@@ -291,7 +291,7 @@ describe('the board of a closed table', () => {
 
 /**
  * The card the code is drawn on is the code plus a fixed band round it — 150
- * round 参加コード's 122, 56 round the 44 in the hand's corner — in design px of
+ * round 卓のコード's 122, 56 round the 44 in the hand's corner — in design px of
  * the board rather than as a share of it, which comes out narrower than the 122
  * on a small phone and wider than the design's band on a large screen. Both the
  * card and the code on it are drawn at the frame's scale, so the band round the

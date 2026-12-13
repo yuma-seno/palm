@@ -48,7 +48,7 @@ export function AfterGame({
           color: 'var(--fg-64)',
         }}
       >
-        アカウントを作ると、次からはパスキーひとつで入れます
+        次からはパスキーで入れます
       </div>
 
       <Pill onPress={onContinue} style={{ top: y(636) }}>

@@ -1327,9 +1327,9 @@ test('a waiting room is disbanded from a seat, whoever is dealing it', async () 
     code: 'not_dealer',
   })
 
-  // The room waits for people and the seats are the only people at it: the 解散
-  // on that screen is theirs, and it ends the table for everybody — the board
-  // included, which may have gone to sleep without one.
+  // The room waits for people and the seats are the only people at it: the
+  // お開きにする on that screen is theirs, and it ends the table for everybody —
+  // the board included, which may have gone to sleep without one.
   const marks = table.map((client) => client.log.length)
   const dealerMark = dealer.log.length
   table[0].send({ type: 'dealer', action: 'close' })
@@ -1372,7 +1372,7 @@ test('a room left with one player shows that seat the waiting screen', async () 
   expect(back.state?.nextDeal).toBeNull()
   expect(back.state?.dealer).toBeNull()
 
-  // And the screen it is sent is the wait, whose 解散 the room takes: this is a
+  // And the screen it is sent is the wait, whose お開きにする the room takes: this is a
   // room waiting for people, not the settled hand it fell back from.
   const closed = table[0].log.length
   table[0].send({ type: 'dealer', action: 'close' })

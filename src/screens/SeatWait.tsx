@@ -16,8 +16,11 @@ import { MIN_PLAYERS, type TableState } from '../game'
  *
  * The room is at the top of it: a room with no dealer has no board showing the
  * code and the QR, so the wait does — above the ring, where it can be held up to
- * the next person to join (`RoomInvite`). The count under the ring is the room's,
- * sent again on every change.
+ * the next person to join (`RoomInvite`). What the ring does not say — why no
+ * hand has started yet, and who starts it — is written under it. How many are
+ * sitting it does say: a face per seat that is taken, and the same count as the
+ * ring's own name, because a face is not read out and a seat's name is only its
+ * number (`SeatMap`).
  *
  * The first hand is dealt from here too: a waiting table is on this screen, so
  * this is where the deal button belongs — for the dealer's own seat, and for any
@@ -107,6 +110,7 @@ export function SeatWait({
         mine={seated}
         chosen={state.moveTo}
         onChoose={seated === null ? undefined : onMove}
+        label={`${count}人が着席`}
       />
 
       <div
@@ -167,20 +171,6 @@ export function SeatWait({
           `${MIN_PLAYERS} 人からはじめられます`
         )}
       </div>
-      <div
-        style={{
-          position: 'absolute',
-          left: u(0),
-          right: u(0),
-          top: y(624),
-          textAlign: 'center',
-          fontSize: t(12),
-          color: 'var(--muted)',
-        }}
-      >
-        {count}人が着席
-      </div>
-
       {move !== null && (
         <Pill primary onPress={() => onDealerMove(move.move)} style={{ top: y(660) }}>
           {move.label}
@@ -188,7 +178,7 @@ export function SeatWait({
       )}
 
       {/* Two ways out of a waiting room, both quiet: the seat, and the table. A
-          room with a dealer has the board's 解散 for the second; a room with no
+          room with a dealer has the board's お開きにする for the second; a room with no
           board has only this screen, so the same question is here for both — the
           room lets a seat ask it while it is waiting for people, and refuses it
           once a hand is running. */}

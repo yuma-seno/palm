@@ -366,7 +366,7 @@ const screens: Record<string, ReactNode> = {
   ),
   // 04f is the screen a room falls back to when the last hand's opponents have
   // gone: one seat holds the table, nothing is dealt after it, and the code and
-  // QR are the only move left — with the same 解散 the dealer's board offers.
+  // QR are the only move left — with the same お開きにする the dealer's board offers.
   '04f': (
     <SeatWait
       state={{
@@ -602,7 +602,7 @@ const screens: Record<string, ReactNode> = {
       onLeave={noop}
     />
   ),
-  // 配る / 場を開く with the cards actually arriving (issue #226): the dealer's
+  // 配る / ボードを開く with the cards actually arriving (issue #226): the dealer's
   // board is given the flop, then the turn, then the river, and each street is
   // laid one card at a time and turned over in order. The pot counts up with the
   // chips that went into it.

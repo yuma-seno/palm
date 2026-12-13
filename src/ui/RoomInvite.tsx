@@ -55,7 +55,7 @@ export function RoomInvite({ code, open = false }: { code: string; open?: boolea
       <button
         type="button"
         onClick={() => setAsked(true)}
-        aria-label={`部屋コード ${code} の QR を出す`}
+        aria-label={`卓のコード ${code} の QR を出す`}
         style={{ display: 'flex', alignItems: 'center', gap: u(20) }}
       >
         <span style={{ display: 'flex', flexDirection: 'column' }}>
@@ -68,7 +68,7 @@ export function RoomInvite({ code, open = false }: { code: string; open?: boolea
               color: 'var(--fg-50)',
             }}
           >
-            参加コード
+            卓のコード
           </span>
           <span
             className="num"
@@ -99,7 +99,7 @@ export function RoomInvite({ code, open = false }: { code: string; open?: boolea
         </span>
       </button>
       <div style={{ marginTop: u(12), fontSize: t(11), lineHeight: 1, color: 'var(--muted)' }}>
-        QR か、4文字のコードで参加
+        QR か 4 文字のコードで入る
       </div>
       {asked && <RoomCodeSheet code={code} onClose={() => setAsked(false)} />}
     </div>

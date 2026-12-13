@@ -270,13 +270,13 @@ describe('the wait to the next hand the room deals', () => {
       dealer: { canDeal: false, canReveal: false },
     })
     expect(markup).not.toContain('次のハンドを配る')
-    expect(markup).toContain('まもなく次の手')
+    expect(markup).toContain('まもなく次のハンド')
     expect(fill(markup)).toBe('100%')
   })
 
   it('draws the bar for a seat with no button to press', () => {
     const markup = render({ ...counting, hasDealer: true, dealer: null })
-    expect(markup).toContain('まもなく次の手')
+    expect(markup).toContain('まもなく次のハンド')
     expect(fill(markup)).toBe('100%')
     expect(markup).not.toContain('次のハンドを配る')
   })

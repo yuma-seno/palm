@@ -25,7 +25,7 @@ describe('the dealer’s moves on a screen', () => {
     for (const phase of ['preflop', 'flop', 'turn', 'river'] as const) {
       expect(dealerMove({ canDeal: false, canReveal: true }, phase)).toEqual({
         move: 'reveal',
-        label: '場を開く',
+        label: 'ボードを開く',
       })
     }
   })

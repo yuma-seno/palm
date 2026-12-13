@@ -57,7 +57,7 @@ const html = renderToStaticMarkup(
  */
 describe('choosing a seat', () => {
   it('opens the room’s own QR from the code at the top', () => {
-    expect(html).toContain('aria-label="部屋コード 7QF2 の QR を出す"')
+    expect(html).toContain('aria-label="卓のコード 7QF2 の QR を出す"')
   })
 
   it('still sits the device down, and says which seat that is', () => {

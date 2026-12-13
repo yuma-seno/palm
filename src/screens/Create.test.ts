@@ -45,19 +45,19 @@ describe('the screen a room is made on', () => {
 
   it('says nothing about a dealer screen when the room has none', () => {
     // designs/142 §4, the acceptance criterion: a dealerless room has no board
-    // screen, so a maker who picks it is never told to open one.
+    // screen, so a maker who picks it is never told to open one. The line under
+    // the cards adds what the sub-line does not, and only that (issue #231).
     const markup = html()
-    expect(markup).toContain('ディーラー画面はありません。')
     expect(markup).toContain('配る・めくるは自動で進みます。')
-    expect(markup).not.toContain('ディーラー画面になります')
+    expect(markup).not.toContain('作ったあと')
   })
 
   it('names the screen this device will be when that one is chosen', () => {
     const markup = html('dealer')
     expect(card(markup, 'ディーラー端末を使う')).toContain('aria-pressed="true"')
-    expect(markup).toContain('この端末がディーラー画面になります。')
+    expect(markup).toContain('この端末がボードになります')
     expect(markup).toContain('作ったあと、この端末で開きます。')
-    expect(markup).not.toContain('ディーラー画面はありません')
+    expect(markup).not.toContain('自動で進みます')
   })
 
   it('carries the way out to the top, whether or not a room came of it', () => {
@@ -95,7 +95,7 @@ describe('the cards the way a room is run is chosen on', () => {
     const opened = markup.slice(column, markup.indexOf('>', column))
     expect(opened).toContain('flex-direction:column')
     expect(opened).toContain('gap:calc(var(--u) * 12)')
-    const note = markup.indexOf('ディーラー画面はありません。')
+    const note = markup.indexOf('配る・めくるは自動で進みます。')
     expect(markup.slice(column, note)).toContain('ディーラー端末を使う')
     // Each card is a row of that column rather than a place on the screen.
     expect(card(markup, 'ディーラーなしで遊ぶ')).toContain('position:relative')

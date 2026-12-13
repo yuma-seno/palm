@@ -188,9 +188,7 @@ export function JoinScan({
           color: 'var(--fg-50)',
         }}
       >
-        {camera === 'denied'
-          ? 'カメラを使えません。コードを手入力してください'
-          : '読み取ると、そのまま着席します'}
+        {camera === 'denied' && 'カメラが使えません。コードを入れてください'}
       </div>
 
       <button

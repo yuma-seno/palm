@@ -31,7 +31,7 @@ export function RoomCode({
       <button
         type="button"
         onClick={() => setAsked(true)}
-        aria-label={`部屋コード ${code} の QR を出す`}
+        aria-label={`卓のコード ${code} の QR を出す`}
         style={{ position: 'relative', letterSpacing: '0.06em' }}
       >
         {code}

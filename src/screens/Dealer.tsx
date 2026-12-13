@@ -71,7 +71,7 @@ export const BOARD_X = DW / 2 - (5 * CARD_W + 4 * CARD_GAP) / 2
 
 /**
  * The white card a code is drawn on: the code, plus the band of card round it
- * twice over — 14 a side round 参加コード's, 6 round the corner's. `qrCard`
+ * twice over — 14 a side round the 卓のコード label, 6 round the corner's. `qrCard`
  * rather than `card`, because the cards this screen deals are the other kind.
  *
  * The card and the code on it are design px of the board, like the code this
@@ -155,7 +155,7 @@ export function Dealer({
               color: 'var(--fg-50)',
             }}
           >
-            参加コード
+            卓のコード
           </div>
           <div
             className="num"
@@ -185,7 +185,7 @@ export function Dealer({
               color: 'var(--fg-64)',
             }}
           >
-            {seated === null ? '' : `${seated}人が着席`}
+            {seated === null ? '' : `${seated} 人が着席`}
           </div>
           <div
             style={{

@@ -30,7 +30,7 @@ export function LeaveConfirm({
   warnLostSeat = false,
   armed = false,
   closing = false,
-  label = '退室する',
+  label = '退出する',
   style,
 }: {
   onLeave: () => void
@@ -43,7 +43,7 @@ export function LeaveConfirm({
    * whether to close the table, and the wording says so.
    */
   closing?: boolean
-  /** What the button says before it asks: the play screens say 退出する. */
+  /** What the button says before it asks: every play screen says 退出する. */
   label?: string
   /**
    * Where the question sits along the bottom edge, and how large its word is.
@@ -89,12 +89,12 @@ export function LeaveConfirm({
       >
         {asking ? (
           <>
-            {closing ? '卓をお開きにしますか？' : '退室しますか？'}
-            <span style={NOTE}>{closing ? 'もう一度でお開き' : 'もう一度で退室'}</span>
+            {closing ? '卓をお開きにしますか？' : '退出しますか？'}
+            <span style={NOTE}>{closing ? 'もう一度でお開き' : 'もう一度で退出'}</span>
             {warnLostSeat && <span style={NOTE}>出ると席は戻りません</span>}
           </>
         ) : closing ? (
-          '解散'
+          'お開きにする'
         ) : (
           label
         )}

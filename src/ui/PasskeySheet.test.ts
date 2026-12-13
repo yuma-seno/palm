@@ -17,7 +17,7 @@ describe('the sheet that explains a passkey', () => {
   it('says what opening a table needs, in the design\'s words', () => {
     expect(markup).toContain('卓を開くには')
     expect(markup).toContain('この端末にパスキーを作ります。')
-    expect(markup).toContain('友達は QR を読み取るだけで入れます。')
+    expect(markup).toContain('次からは、この端末で卓を開けます。')
   })
 
   it('offers the passkey as the way on and a way out', () => {
