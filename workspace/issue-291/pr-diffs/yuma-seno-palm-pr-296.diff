@@ -757,7 +757,7 @@ index 80f49658..057377bd 100644
      ),
    )
 diff --git a/test/room.test.ts b/test/room.test.ts
-index 73cd2078..68bb150a 100644
+index 73cd2078..28d2a5e8 100644
 --- a/test/room.test.ts
 +++ b/test/room.test.ts
 @@ -1307,19 +1307,25 @@ async function cleanedOutRoom(): Promise<{
@@ -930,7 +930,11 @@ index 73cd2078..68bb150a 100644
 +  },
 +  30_000,
 +)
-+
+ 
+-  // One seat steps away, and now there is one player to deal to: the room falls
+-  // back to the wait. Neither the table nor the showdown is drawn on that phase,
+-  // and those are the two screens that carry 復席 — so the way back has to be the
+-  // wait's own, or the seat cannot be dealt to again.
 +test('a seat that stepped away comes back to the hand the winner is still reading', async () => {
 +  await roomAt('stepped')
 +  const table: Client[] = []
@@ -943,11 +947,7 @@ index 73cd2078..68bb150a 100644
 +  }
 +  table[0].send({ type: 'dealer', action: 'deal' })
 +  await until(table[0], (m) => m.state?.phase === 'preflop')
- 
--  // One seat steps away, and now there is one player to deal to: the room falls
--  // back to the wait. Neither the table nor the showdown is drawn on that phase,
--  // and those are the two screens that carry 復席 — so the way back has to be the
--  // wait's own, or the seat cannot be dealt to again.
++
 +  // Heads-up played out: the board is read, and the seat that won the hand holds
 +  // the result until it presses 続ける.
 +  await forceHand('stepped', ['Ah Kh', 'As Ad'], '4d 3c Qh 9h 2h')
@@ -1006,8 +1006,61 @@ index 73cd2078..68bb150a 100644
    // One player is not a hand, so the next one is not offered.
    expect(dealt.state?.canDeal).toBe(false)
  })
+@@ -1823,6 +1933,52 @@ test('a hand a leave settles is written to the statistics', async () => {
+   expect((await readStats(env.DB, bob.body.user.id)).hands).toBe(0)
+ })
+ 
++test(
++  'a hand settled while the seat that won it is away is written all the same',
++  async () => {
++    const host = await register('Host')
++    const alice = await register('Alice')
++    const bob = await register('Bob')
++    const code = await newRoom(host.body.token, { smallBlind: 5, bigBlind: 10, seats: 2 })
++    const dealer = await open<DealerWire>(host.body.token, code, 'dealer')
++    await until(dealer, () => true)
++
++    const table: Client[] = []
++    for (const [seat, account] of [alice, bob].entries()) {
++      const client = await open(account.body.token, code)
++      await until(client, (m) => m.type === 'state')
++      client.send({ type: 'join', seat })
++      await until(client, (m) => m.state?.seat === seat)
++      table.push(client)
++    }
++    await until(dealer, (m) => m.state?.canDeal === true)
++    dealer.send({ type: 'dealer', action: 'deal' })
++    await until(table[0], (m) => m.state?.phase === 'preflop')
++
++    // The seat with the button puts its whole stack in and then steps away from
++    // the table: an all-in seat holds no hand, so the step away is its to make,
++    // and the chips it put in stay in the pot.
++    table[0].send({ type: 'action', action: 'allin' })
++    await until(table[0], (m) => m.state?.stack === 0)
++    table[0].send({ type: 'away', away: true })
++    await until(table[0], (m) => m.state?.away === true)
++
++    // The other seat folding settles the hand for the away seat and leaves one
++    // player to deal to, so the room gives the hand up in the same message that
++    // settles it — the one path where a hand is settled and dropped together, and
++    // so the one where its statistics are at risk (issue #291).
++    const mark = dealer.log.length
++    table[1].send({ type: 'action', action: 'fold' })
++    await until(dealer, (m) => m.state?.phase === 'waiting', mark)
++
++    // Both seats played the hand, so both are owed their row whatever the room
++    // does with the hand afterwards.
++    expect((await readStats(env.DB, alice.body.user.id)).hands).toBe(1)
++    expect((await readStats(env.DB, bob.body.user.id)).hands).toBe(1)
++  },
++  30_000,
++)
++
+ test('a seat given up mid-hand is not taken back before the hand settles', async () => {
+   const host = await register('Host')
+   const code = await newRoom(host.body.token, { smallBlind: 5, bigBlind: 10, seats: 4 })
 diff --git a/worker/room.ts b/worker/room.ts
-index fc3b6119..c85d6224 100644
+index fc3b6119..1cf61e02 100644
 --- a/worker/room.ts
 +++ b/worker/room.ts
 @@ -4,6 +4,7 @@ import {
@@ -1026,7 +1079,20 @@ index fc3b6119..c85d6224 100644
    type ActionType,
    type ClientState,
    type DealerState,
-@@ -596,11 +598,13 @@ export class Room extends DurableObject<Env> {
+@@ -484,8 +486,11 @@ export class Room extends DurableObject<Env> {
+ 
+     room.game = outcome.game
+     room.actions.push(loggedAction(before, outcome.game, seat, action))
+-    await this.persist()
++    // The statistics go in before the change is stored: an action can be the one
++    // that settles a hand nobody is left to deal to, and storing that gives the
++    // hand up — which leaves `record` nothing to write a hand from (issue #291).
+     await this.record(room)
++    await this.persist()
+     this.broadcast()
+   }
+ 
+@@ -596,11 +601,13 @@ export class Room extends DurableObject<Env> {
      if (room.game.dealer === null && room.game.players.length === 0) {
        return this.closeRoom()
      }
@@ -1042,7 +1108,7 @@ index fc3b6119..c85d6224 100644
      this.broadcast()
    }
  
-@@ -648,8 +652,12 @@ export class Room extends DurableObject<Env> {
+@@ -648,8 +655,12 @@ export class Room extends DurableObject<Env> {
      }
      if (action === 'close') return this.closeRoom()
      if (action === 'deal') {
@@ -1057,7 +1123,7 @@ index fc3b6119..c85d6224 100644
      }
      if (!(await this.open(room))) return this.fail(socket, 'nothing_to_reveal')
    }
-@@ -704,6 +712,18 @@ export class Room extends DurableObject<Env> {
+@@ -704,6 +715,18 @@ export class Room extends DurableObject<Env> {
      return true
    }
  
@@ -1076,16 +1142,23 @@ index fc3b6119..c85d6224 100644
    /**
     * Open the street the betting closed, as the dealer's move and the room's own.
     * Answers whether it opened one: a street nobody closed has nothing to open.
-@@ -874,6 +894,13 @@ export class Room extends DurableObject<Env> {
+@@ -871,9 +894,20 @@ export class Room extends DurableObject<Env> {
+     await this.ctx.storage.put('closed', true)
+   }
+ 
++  /**
++   * Store the room, and arm whatever it is waiting on.
++   *
++   * A hand nobody holds and nobody can be dealt after is given up here, so that no
++   * room is stored standing on a result the table has no hand for: the wait the
++   * seats fall back to carries none of it (issue #291). A settle therefore writes
++   * its statistics before it gets here — `take` and `leave` do — and the settles
++   * `deal` and `open` can make are not given up at all: neither has had its cards
++   * read yet (`loose`), and `record` runs right after them.
++   */
    private async persist(): Promise<void> {
      const room = this.room
      if (room === null) return
-+    // A hand nobody holds and nobody can be dealt after is given up here, so that
-+    // no room is stored standing on a result the table has no hand for: the wait
-+    // the seats fall back to carries none of it (issue #291). What the hand wrote
-+    // is already written — a leave records it before it gets here, and a settle
-+    // with winners still at the table never falls back to the wait — so the hand
-+    // itself is nobody's any more.
 +    if (waitsForPeople(room.game)) room.game = clearHand(room.game)
      const now = Date.now()
      room.lastActivity = now
