@@ -1255,6 +1255,11 @@ async function cleanedOutRoom(): Promise<{
     table.map((client) => until(client, (m) => m.state?.phase === 'preflop')),
   )
   expect(dealt.map((message) => message.state?.isTurn)).toEqual([true, false])
+  // The cards are pinned so this hand has one seat cleaned out: the room deals
+  // and runs the board itself, and a board both seats play (a split pot) leaves
+  // nobody busted — the wait this helper ends on would never arrive. Seat 0 makes
+  // the straight and seat 1 is the seat that is gone.
+  await forceHand(code, ['Ah Kd', '2c 7d'], '2d 3c Th Jh Qs')
 
   // Both are all-in, so the room deals the board out itself and settles the hand.
   // One seat is left with chips and the other with none, which is one player to
