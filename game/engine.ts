@@ -92,9 +92,9 @@ export interface Pot {
 }
 
 /**
- * How a table is run. A dealer's screen opens the street that waits for a person
- * and starts the room's first hand; a dealerless table, which is what a
- * phone-only room is, opens its streets itself.
+ * How a table is run. A dealer's screen opens the street that waits for a person;
+ * a dealerless table, which is what a phone-only room is, opens its streets
+ * itself.
  *
  * The mode is the word the table is created with, and it lands in `Game.dealer`:
  * a dealerless room has no dealer to be, and every branch that would wait for
@@ -108,9 +108,9 @@ export interface Game {
   /** How many seats this room has. Never more than `MAX_SEATS`. */
   seats: number
   /**
-   * The verified identity that opened the room. It starts the room's first hand
-   * and opens each street, from its own screen or from a seat it took itself, and
-   * the button is `button`, not this. Null for a dealerless room, which deals and
+   * The verified identity that opened the room. It opens each street, from its
+   * own screen or from a seat it took itself, and it may start the room's first
+   * hand before the room does. The button is `button`, not this. Null for a dealerless room, which deals and
    * opens itself — and for a room nobody created through the API, which has no
    * dealer for the same reason: nobody was named.
    */
@@ -744,21 +744,22 @@ export interface ClientState {
    */
   taken: boolean[]
   /**
-   * Whether this room is run by a dealer: its first hand is that account's to
-   * start, and a room with none draws the board on the phones instead. Who the
-   * dealer is stays out of this: the players need the fact, not the id.
+   * Whether this room is run by a dealer: the board is a screen of its own, and
+   * the room deals its first hand itself. A room with none leaves that deal to a
+   * seat and draws the board on the phones instead. Who the dealer is stays out
+   * of this: the players need the fact, not the id.
    */
   hasDealer: boolean
   /**
    * The moves this connection may make by hand, or null when it makes none. The
-   * room's dealer is offered the room's first hand and the street the betting
-   * closed; in a room with no dealer the first hand — the one the room does not
-   * deal itself — is offered to every seat, and the deal is the only half of them
-   * a seat is offered. The hand a showdown leaves standing is the winning seat's
-   * (`nextHandSeat`), and only there: the dealer's account is a player at the
-   * result like everybody else. Both flags are public facts (whether a hand may
-   * be dealt, and whether a street waits to be opened), so no seat learns
-   * anything the table hides.
+   * room's dealer is offered the street the betting closed, and its room's first
+   * hand while that is still to be dealt; in a room with no dealer the first hand
+   * — the one the room does not deal itself — is offered to every seat, and the
+   * deal is the only half of them a seat is offered. The hand a showdown leaves
+   * standing is the winning seat's (`nextHandSeat`), and only there: the dealer's
+   * account is offered nothing there, like everybody else. Both flags are public
+   * facts (whether a hand may be dealt, and whether a street waits to be opened),
+   * so no seat learns anything the table hides.
    */
   dealer: { canDeal: boolean; canReveal: boolean } | null
   holeCards: Card[]
@@ -889,17 +890,16 @@ export function viewFor(
   nextDeal: NextDeal | null = null,
 ): ClientState {
   const player = seat === null ? null : playerAt(game, seat)
-  // The deal waits for a person in a room with a dealer, and that person may be
-  // in one of the seats: the seat holding the dealer's account is the one told
-  // what the dealer may do, and no other seat is. A room with no dealer has no
-  // such account, so its seats are told about the two deals a seat holds — the
-  // first hand (`startsFirstHand`) and the hand a showdown left standing
-  // (`nextHandSeat`) — and about nothing else.
+  // The dealer's account may be in one of the seats: that seat is the one told
+  // what the dealer may do, and no other seat of a room with a dealer is. A room
+  // with no dealer has no such account, so its seats are told about the two deals
+  // a seat holds — the first hand (`startsFirstHand`) and the hand a showdown
+  // left standing (`nextHandSeat`) — and about nothing else.
   const dealing = player !== null && game.dealer !== null && player.playerId === game.dealer
-  // The first hand is a seat's — the dealer's account, or any seat of a room
-  // with none — and so is the hand a showdown leaves standing. Between hands the
-  // dealer's account holds no deal: the result screen offers that one to the seat
-  // that won it, and to nobody else.
+  // A room with no dealer leaves the first hand to a seat, and the dealer holds
+  // its room's first hand until the room deals it. The hand a showdown leaves
+  // standing is the winning seat's: the result screen offers that one to that
+  // seat, and to nobody else.
   const starting = startsFirstHand(game, player)
   const advancing = player !== null && nextHandSeat(game) === player.seat
   const mayDeal = starting || advancing || (dealing && game.hand === 0)

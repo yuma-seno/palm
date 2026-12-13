@@ -425,9 +425,10 @@ test(
 
 /**
  * A room made through the API with its dealer's board connected and `players`
- * guests seated, seats numbered from 0. Nothing is dealt yet, and nothing will be
- * until the dealer presses: a table's first hand is not the room's to deal, so a
- * test that wants one sends the board its `deal`.
+ * guests seated, seats numbered from 0. Nothing is dealt yet. The room deals this
+ * first hand itself, five seconds after the last change, so a test that wants one
+ * sends the board its `deal` before that — and a test that means to watch the
+ * room's own timer has to say so.
  */
 async function dealerTable(
   players: number,
@@ -692,8 +693,8 @@ test(
   async () => {
     const { dealer, table } = await dealerTable(2)
 
-    // The first hand is the dealer's to start here, and it starts it: what is
-    // dealt is what both seats are sent.
+    // The room deals this first hand itself after five seconds; the board dealing
+    // it here only makes it sooner. What is dealt is what both seats are sent.
     await until(dealer, (m) => m.state?.canDeal === true)
     const playerMarks = table.map((client) => client.log.length)
     dealer.send({ type: 'dealer', action: 'deal' })
@@ -878,8 +879,7 @@ test(
   async () => {
     const { dealer, table } = await dealerTable(2)
 
-    // The dealer deals the first hand: the room deals none of its own until that
-    // one has been asked for.
+    // The dealer deals the first hand before the room's own five seconds are up.
     await until(dealer, (m) => m.state?.canDeal === true)
     dealer.send({ type: 'dealer', action: 'deal' })
     const first = await until(dealer, (m) => m.state?.phase === 'preflop')
