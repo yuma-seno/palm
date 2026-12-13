@@ -1,12 +1,13 @@
+import { useLayoutEffect, useRef, useState } from 'react'
 import { motion } from 'motion/react'
 import { usedOnBoard } from '../../game/hand'
 import { CardRow } from '../table/Cards'
 import { BustedSheet } from '../table/BustedSheet'
 import { Petals } from '../table/Petals'
 import { Board, useBoardRow } from '../ui/Board'
-import { LeaveConfirm } from '../ui/LeaveConfirm'
+import { LeaveConfirm, clearOfFoot } from '../ui/LeaveConfirm'
 import { LiveEdge } from '../ui/LiveEdge'
-import { Pill } from '../ui/Pill'
+import { PILL_HEIGHT, Pill } from '../ui/Pill'
 import { DESIGN_H, fitText, x, y, u, t } from '../ui/design'
 import { useFrame } from '../ui/Stage'
 import { frameUnit, type Frame } from '../ui/frame'
@@ -35,6 +36,11 @@ const CARD_SHAPE = 1.44
 /** The air above the hand and below the board, and the line it has to clear. */
 const GAP = 8
 const WAIT_TOP = 648
+/** Where the design puts the button that deals the next hand, and the air it keeps. */
+const PILL_TOP = 678
+const WAIT_GAP = 6
+/** A line of the wait's own type, which is what the button has to sit under. */
+const WAIT_LINE = 16
 
 /**
  * Where the near side hangs from and how wide a card of it may be, on a frame of
@@ -51,12 +57,17 @@ const WAIT_TOP = 648
  * the hand there hangs from the place the drawing gives it. That place is fitted
  * to the line under it the same way, so a screen with no board cannot run the
  * hand into it either.
+ *
+ * `line` is where the screen measured that line, in frame px: the design's place
+ * for it is a share of the frame's height, while the foot of the screen is a row
+ * of fixed pixels above the home indicator, so on a frame squarer than the
+ * design's the line is drawn above its place and the hand is fitted to it there.
  */
-export function nearSide(frame: Frame, boardCard: number, from?: number): { top: number; width: number } {
+export function nearSide(frame: Frame, boardCard: number, from?: number, line?: number): { top: number; width: number } {
   const unit = frameUnit(frame)
   const gap = GAP * unit
   const top = from === undefined ? (frame.height * BOARD.top) / DESIGN_H + boardCard * CARD_SHAPE + gap : (frame.height * from) / DESIGN_H
-  const waitTop = (frame.height * WAIT_TOP) / DESIGN_H
+  const waitTop = line ?? (frame.height * WAIT_TOP) / DESIGN_H
   const width = Math.max(0, Math.min(PAIR_W * unit, (waitTop - top - gap) / CARD_SHAPE))
   return { top, width }
 }
@@ -188,9 +199,35 @@ export function Showdown({
   // is fitted to the column it is written in the same way.
   const frame = useFrame()
   const unit = frameUnit(frame)
+  // Where the line under the hand is drawn: the design's place until the foot of
+  // the screen lifts it (`clearOfFoot` below), and then where the browser put it.
+  // The hand is fitted to that, so a frame too short for the design's own places
+  // draws a smaller hand rather than one over the line and the button under it.
+  const line = useRef<HTMLDivElement>(null)
+  const [lineTop, setLineTop] = useState<number | null>(null)
+  // Read back after every render, and watched as well: where the line is drawn
+  // changes with the shape of the frame, and the glass can change that without
+  // changing the line's own box — a phone that reports its notch a moment after
+  // the first paint moves the foot under it.
+  const readLine = () => {
+    const element = line.current
+    if (element !== null) setLineTop(element.offsetTop)
+  }
+  useLayoutEffect(readLine)
+  useLayoutEffect(() => {
+    const element = line.current
+    const screen = element?.parentElement ?? null
+    if (element === null) return
+    const watcher = new ResizeObserver(readLine)
+    watcher.observe(element)
+    if (screen !== null) watcher.observe(screen)
+    return () => watcher.disconnect()
+  }, [])
   // A room with a dealer draws no board here, so the hand hangs from the place
   // the drawing gives it rather than from a bottom edge that is not drawn.
-  const near = showBoard ? nearSide(frame, row.card) : nearSide(frame, 0, PAIR_TOP)
+  const near = showBoard
+    ? nearSide(frame, row.card, undefined, lineTop ?? undefined)
+    : nearSide(frame, 0, PAIR_TOP, lineTop ?? undefined)
   const resultRoom = (frame.height * (STACK_TOP - RESULT_TOP)) / DESIGN_H - RESULT_AIR * unit
   return (
     <div className="screen">
@@ -333,11 +370,15 @@ export function Showdown({
       </div>
 
       <div
+        ref={line}
         style={{
           position: 'absolute',
           left: 0,
           right: 0,
-          top: y(WAIT_TOP),
+          // The line and the button under it are held off the way out: the design's
+          // places where the frame has the design's shape, and the room above that
+          // row where it has not (issue #251).
+          top: `min(${y(WAIT_TOP)}, ${clearOfFoot(PILL_HEIGHT + WAIT_GAP + WAIT_LINE)})`,
           textAlign: 'center',
           fontSize: t(11),
           letterSpacing: '0.06em',
@@ -347,7 +388,11 @@ export function Showdown({
         {waitLine(state, move)}
       </div>
       {move !== null && (
-        <Pill primary onPress={() => onDealerMove(move.move)} style={{ top: y(678) }}>
+        <Pill
+          primary
+          onPress={() => onDealerMove(move.move)}
+          style={{ top: `min(${y(PILL_TOP)}, ${clearOfFoot(PILL_HEIGHT)})` }}
+        >
           {move.label}
         </Pill>
       )}

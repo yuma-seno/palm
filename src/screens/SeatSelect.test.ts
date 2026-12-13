@@ -73,14 +73,25 @@ describe('choosing a seat', () => {
 
   it('puts the ring between the title and the way in, with the margins equal', () => {
     // The design's rule for the screen: whatever the state does to the height of
-    // the picture, the air above it and the air below it are the same.
+    // the picture, the air above it and the air below it are the same. The foot
+    // of the column is the way out's own row — a thumb's box above the home
+    // indicator — which is the design's 138 on the design's frame and the row
+    // itself on one squarer than that, where a share of the height would put the
+    // ring on top of the way out (issue #251).
     const at = html.indexOf('top:calc(100% / 844 * 136)')
     const column = html.lastIndexOf('<div', at)
     const opened = html.slice(column, html.indexOf('>', at))
-    expect(opened).toContain('bottom:calc(100% / 844 * 138)')
+    expect(opened).toContain('bottom:max(calc(100% / 844 * 138), calc(var(--safe-bottom) + calc(var(--u) * 106)))')
     expect(opened).toContain('justify-content:center')
     // …and the ring of seats is drawn inside it, not on a place of its own.
     expect(html.slice(at, html.indexOf('</div></div>', at))).toContain('role="group"')
+  })
+
+  it('keeps the way in clear of the way out, on any frame', () => {
+    // 04a's one button is the design's 706, and on a frame squarer than the
+    // design's that place is inside the way out's row: the button is lifted to
+    // the room above it rather than drawn over the 退出する under it (#251).
+    expect(html).toContain('top:min(calc(100% / 844 * 706), calc(100% - calc(var(--safe-bottom) + calc(var(--u) * 106))))')
   })
 
   it('draws the blinds on the room’s own line, with nothing holding a column open', () => {

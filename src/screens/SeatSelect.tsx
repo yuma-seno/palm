@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { SeatMap } from '../table/SeatMap'
-import { LeaveConfirm } from '../ui/LeaveConfirm'
+import { LeaveConfirm, clearOfFoot, footRoom } from '../ui/LeaveConfirm'
 import { LiveEdge } from '../ui/LiveEdge'
 import { RoomCode } from '../ui/RoomCode'
 import { DESIGN_H, x, y, u, t } from '../ui/design'
@@ -104,14 +104,16 @@ export function SeatSelect({
 
       {/* The ring between the two margins: `justify-content: centre` is what
           makes them one height, so a frame of another shape moves the picture
-          without moving it off its middle. */}
+          without moving it off its middle. That foot is the way in and the way
+          out's own row under it, which the frame's foot decides rather than the
+          design's 138 — on a squarer frame the place alone is inside the way out. */}
       <div
         style={{
           position: 'absolute',
           left: 0,
           right: 0,
           top: y(COLUMN_TOP),
-          bottom: y(DESIGN_H - BUTTON_TOP),
+          bottom: `max(${y(DESIGN_H - BUTTON_TOP)}, ${footRoom(BUTTON_HEIGHT)})`,
           display: 'flex',
           flexDirection: 'column',
           justifyContent: 'center',
@@ -144,7 +146,7 @@ export function SeatSelect({
           position: 'absolute',
           left: u(24),
           right: u(24),
-          top: y(BUTTON_TOP),
+          top: `min(${y(BUTTON_TOP)}, ${clearOfFoot(BUTTON_HEIGHT)})`,
           height: u(BUTTON_HEIGHT),
           borderRadius: u(BUTTON_HEIGHT / 2),
           background: held || full ? 'var(--bg-700)' : 'var(--fg)',

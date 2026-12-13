@@ -1,6 +1,9 @@
 import type { CSSProperties, ReactNode } from 'react'
 import { u, t } from './design'
 
+/** The button's own height, in design px: the room a screen has to leave it. */
+export const PILL_HEIGHT = 58
+
 /**
  * The app's only button (design 01). `quiet` is the state it has before the
  * room is ready to start: the same shape, no accent. The press is neumorphic
@@ -38,7 +41,7 @@ export function Pill({
         position: 'absolute',
         left: u(24),
         right: u(24),
-        height: u(58),
+        height: u(PILL_HEIGHT),
         borderRadius: u(29),
         background: quiet ? 'rgba(246,244,238,0.05)' : primary ? 'var(--fg)' : 'var(--bg-700)',
         border: quiet

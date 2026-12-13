@@ -1,9 +1,12 @@
+import type { CSSProperties } from 'react'
+import { useLayoutEffect, useRef, useState } from 'react'
 import { BustedSheet } from '../table/BustedSheet'
 import { SeatMap } from '../table/SeatMap'
-import { LeaveConfirm } from '../ui/LeaveConfirm'
+import { LeaveConfirm, clearOfFoot, footRoom } from '../ui/LeaveConfirm'
 import { LiveEdge } from '../ui/LiveEdge'
-import { Pill } from '../ui/Pill'
+import { PILL_HEIGHT, Pill } from '../ui/Pill'
 import { RoomInvite } from '../ui/RoomInvite'
+import { useUnit } from '../ui/Stage'
 import { usePrefersReducedMotion } from '../ui/usePrefersReducedMotion'
 import { DESIGN_H, MOVE_MS, t, u, x, y } from '../ui/design'
 import { dealerMove, type DealerAction } from '../dealerMove'
@@ -100,6 +103,39 @@ export function SeatWait({
   sheet?: boolean
 }) {
   const still = usePrefersReducedMotion()
+  const unit = useUnit()
+  // The picture is the room's plate and the ring, and the room it has is what the
+  // line above it and the foot below it leave. Both are measured rather than
+  // worked out: the plate changes size, the line under the ring comes and goes,
+  // and the way out's row is a thumb's box the glass decides the height of. On a
+  // frame of the design's shape the room holds the picture and nothing is scaled;
+  // on a squarer one the block gives way as a whole, so the ring and the numbers
+  // on it stay one picture instead of one part crossing the deal button or the way
+  // out (issue #251).
+  const column = useRef<HTMLDivElement>(null)
+  const block = useRef<HTMLDivElement>(null)
+  const [scale, setScale] = useState(1)
+  useLayoutEffect(() => {
+    const holding = column.current
+    const picture = block.current
+    if (holding === null || picture === null) return
+    const read = () => {
+      const room = holding.clientHeight
+      const height = picture.offsetHeight
+      if (room <= 0 || height <= 0) return
+      // The block is drawn in the frame's unit, so its height is that unit's own
+      // share of it: the scale that fits is the share of the one it has now.
+      setScale((was) => {
+        const next = Math.min(1, (was * room) / height)
+        return Math.abs(next - was) < 0.002 ? was : next
+      })
+    }
+    read()
+    const watcher = new ResizeObserver(read)
+    watcher.observe(holding)
+    watcher.observe(picture)
+    return () => watcher.disconnect()
+  }, [])
   const move = dealerMove(state.dealer, 'waiting')
   const seated = state.seat
   const count = state.taken.filter(Boolean).length
@@ -165,12 +201,16 @@ export function SeatWait({
       </div>
 
       <div
+        ref={column}
         style={{
           position: 'absolute',
           left: 0,
           right: 0,
           top: y(COLUMN_TOP),
-          bottom: y(move === null ? EXIT_BOTTOM : DEAL_BOTTOM),
+          // The foot of the column is the way out's own row, and the design's
+          // place stops on it whichever frame this is drawn in: `footRoom` is
+          // where that row ends, plus the room the deal button takes over it.
+          bottom: `max(${y(move === null ? EXIT_BOTTOM : DEAL_BOTTOM)}, ${footRoom(move === null ? 0 : PILL_HEIGHT)})`,
           display: 'flex',
           flexDirection: 'column',
           justifyContent: 'center',
@@ -179,42 +219,50 @@ export function SeatWait({
           transition: still ? undefined : `bottom ${beat}`,
         }}
       >
-        <RoomInvite code={state.roomId} open={sheet} plate={plate} />
-        <SeatMap
-          seats={state.seats}
-          taken={state.taken}
-          mine={seated}
-          chosen={state.moveTo}
-          onChoose={seated === null ? undefined : onMove}
-          label={`${count}人が着席`}
-        />
-        {/* The line fades in rather than appearing, and the ring slides to make
-            the room for it: `max-height` is what can be moved here, so the row is
-            cut to nothing while there is nothing to say. */}
-        <div
-          style={{
-            overflow: 'hidden',
-            maxHeight: status === null ? 0 : u(STATUS_HEIGHT + 24),
-            opacity: status === null ? 0 : 1,
-            transition: still ? undefined : `max-height ${beat}, opacity ${beat}`,
-          }}
-        >
+        {/* The block carries its own `--u`: the frame's unit where the room holds
+            it, and the share of it that fits where the room does not. */}
+        <div ref={block} style={{ flexShrink: 0, '--u': `${unit * scale}px` } as CSSProperties}>
+          <RoomInvite code={state.roomId} open={sheet} plate={plate} />
+          <SeatMap
+            seats={state.seats}
+            taken={state.taken}
+            mine={seated}
+            chosen={state.moveTo}
+            onChoose={seated === null ? undefined : onMove}
+            label={`${count}人が着席`}
+          />
+          {/* The line fades in rather than appearing, and the ring slides to make
+              the room for it: `max-height` is what can be moved here, so the row
+              is cut to nothing while there is nothing to say. */}
           <div
             style={{
-              marginTop: u(STATUS_GAP),
-              textAlign: 'center',
-              fontSize: t(STATUS_TYPE),
-              lineHeight: 1,
-              color: 'var(--fg-64)',
+              overflow: 'hidden',
+              maxHeight: status === null ? 0 : u(STATUS_HEIGHT + 24),
+              opacity: status === null ? 0 : 1,
+              transition: still ? undefined : `max-height ${beat}, opacity ${beat}`,
             }}
           >
-            {status}
+            <div
+              style={{
+                marginTop: u(STATUS_GAP),
+                textAlign: 'center',
+                fontSize: t(STATUS_TYPE),
+                lineHeight: 1,
+                color: 'var(--fg-64)',
+              }}
+            >
+              {status}
+            </div>
           </div>
         </div>
       </div>
 
       {move !== null && (
-        <Pill primary onPress={() => onDealerMove(move.move)} style={{ top: y(DEAL_TOP) }}>
+        <Pill
+          primary
+          onPress={() => onDealerMove(move.move)}
+          style={{ top: `min(${y(DEAL_TOP)}, ${clearOfFoot(PILL_HEIGHT)})` }}
+        >
           {move.label}
         </Pill>
       )}
