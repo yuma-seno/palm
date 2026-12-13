@@ -1,0 +1,40 @@
+{
+  "messages": [
+    {
+      "role": "user",
+      "content": "Issue #252: ディーラー画面のアニメーション・リザルト時のポット/損益額の表示を変える\n**Labels:** atomaton/in-progress\n\n/atomaton\nディーラー画面でもディーラーなしと同じようにカードを開くアニメーションを付けてほしい。めくる音もつけて。配る、とかめくる、みたいなボタンんはなくして。\nあと、リザルト時のプレイヤー側の表示として、そのハンド開始時からの損益を出すんじゃなく、得たポット額を出すようにしよう。\nそれに合わせて、ディーラー画面は結果が出たタイミングでポット額をいったんゼロにしよう。それと、まだみんながベットしてる途中ではポット額は増やさないで。ゲーム開始時も、ポットに入ってるのはアンティの5だけなのが正しいはず。ディーラー画面の数字にもアニメーションを付けるようにしてね。",
+      "atoma_metadata": {
+        "source": "github",
+        "layer": "github-context",
+        "event_type": "issue_opened",
+        "id": "issue-252",
+        "author": "yuma-seno",
+        "created_at": "2026-12-13T05:08:19Z"
+      }
+    },
+    {
+      "role": "user",
+      "content": "/engineer\n\nディーラー画面の操作とリザルト表示を、ディーラーなし画面に揃える。Issue #252。\n\n**スコープ（4つの変更、すべてフロント/表示側 + 1つのサーバー確認）**\n\n1. **ディーラー画面のカードめくりにサウンドを付ける**\n   - `src/ui/Board.tsx` の `useDealt`（Board.tsx:87-138）でカードが `down → turning` になるタイミングで `sound.flip()`（src/sound.ts:45-49、現在未使用）を鳴らす。全画面（Table/Dealer）共通で鳴る。reduced-motion パスでは鳴らさない。\n\n2. **ディーラー画面の手動ボタンを削除**\n   - `src/screens/Dealer.tsx:206-224`（配る pill）と `:311-331`（ボードを開く pill）を削除。\n   - `src/dealerMove.ts`（dealerMove 関数と `canDeal`/`canReveal` ゲート）を削除し、参照箇所（Dealer.tsx:134-137 など）を清掃。\n   - 配布・リビールは自動進行に変わるため、`src/useRoom.ts:94-95` の `socket.dealer('deal'|'reveal')` 呼び出しと `src/App.tsx:225,238-239` の wiring も削除。サーバー側 `worker/room.ts` の `dealer('deal'|'reveal')` ハンドラは残すか削除するか、自動進行の実装方針（サーバーは何をトリガーに配る/開くか）を決めて一貫させ、テストも更新すること。\n\n3. **リザルト表示を「損益」→「獲得ポット額」に変更**\n   - `src/screens/Showdown.tsx:166-171` の `state.delta`（engine.ts:926 の `stack - stackAtStart`）ベースの表示を、`game.pots`（settle 時に送られる、engine.ts:1045 / view.test.ts:511-532）に基づく「このプレイヤーが獲得したポット額」の表示に置き換える。未獲得（負け）時は 0 を表示。`formatSigned` は不要になるので `formatAmount` 等へ。勝ち判定・Petals 等の既存演出は維持。\n   - 関連テスト（view.test.ts、Showdown 関連）を更新。\n\n4. **ディーラー画面のポット表示のタイミング修正**\n   - ポット額はベット途中では増えないこと：ディーラー画面では `state.pot`（= `middleOf(game)`、engine.ts:227-228）を直接表示せず、確定分のみ表示する。実装案：サーバーの dealer view に「確定ポット」（ante のみ、ベット途中は増やさない）を載せるか、クライアント側で `awaitingReveal` 以降のみポットを表示する。ゲーム開始時（ante=5）のポットが 5 で、ベットがコミットされても表示は変わらない状態が正。ante の既定値が 5 になっているか `worker/room.ts:92-105` の room 作成設定を確認し、違えば既定を 5 に。\n   - リザルト確定のタイミングでポットを一旦 0 に戻す表示にする（結果が出たらポット表示を 0 にし、次ハンド開始で ante 5 に戻る流れ）。サーバー側 `startHand` でポットは既にリセットされるため、ディーラー画面の表示ロジックで「結果表示中は 0」を実現する。\n   - ポット額の数字アニメーションは既存 `useCountUp`（src/ui/countUp.ts、Dealer.tsx:126 で既に使用）を維持・活用。新たにアニメーションが必要な数字（確定ポットなど）にも `useCountUp` を使う。\n\n**制約**\n- 既存のモーション定数（src/table/motion.ts）と `useCountUp` を流用し、新しいアニメ基盤を作らない。\n- reduced-motion パスを壊さない。\n- 既存テスト一式（vitest）を緑にすること。\n\n**検証**\n- `npm test`（vitest 全体）と `npm run build`（tsc）が通ること。\n- 手動確認項目を PR 本文に列挙：ディーラー画面でカード配布・めくりが自動で動き音が鳴る、配る/めくるボタンが無い、リザルトで獲得ポット額が表示される、ベット途中にポット表示が増えない、ゲーム開始時ポット=5、結果確定でポット表示が 0 になる。\n\n**配布・リビールの自動化**はサーバーとクライアントの両方に触れる唯一の箇所です。自動進行のトリガー（ベット完了後にサーバーが自動でディール/リビールする、が自然）をこの PR 内で決めて実装してください。判断が重くなる場合でも、ユーザーの意図（手動ボタン撲滅）から「ベット完了で自動配布、その後自動リビール」で実装するのが妥当です。\n\n\n---\n_Tokens: 137569 total (135129 prompt + 2440 completion, 105984 of the prompt cached)_\n_run by [atomaton](https://github.com/yuma-seno/palm/actions/runs/49070104083) · [metrics](https://github.com/yuma-seno/palm/blob/atomaton-data/metrics/report.md)_",
+      "atoma_metadata": {
+        "source": "github",
+        "layer": "github-context",
+        "event_type": "issue_comment",
+        "id": 7666521800,
+        "author": "github-actions[bot]",
+        "created_at": "2026-12-13T05:11:58Z"
+      }
+    },
+    {
+      "role": "user",
+      "content": "The people you may call in your closing message: @yuma-seno. @yuma-seno is the one this work belongs to.\n\nA closing message calls at most one thing: one agent, as a line holding nothing but `/name`; or one of those people, as a single `@login`; or nobody, and the machinery tells the person this work belongs to. A mention of one of them is a call — write one only when you are handing the work to them. Two calls, an agent and a person or two of either, are refused: the message is posted with its mentions left as text, nothing in it is started, and the machinery makes the call itself."
+    }
+  ],
+  "metadata": {
+    "github_context": {
+      "version": 1,
+      "snapshot_hash": "82675d5f91726acbb2a2fefcadecee3e592345a91ba7489d1d9da06f340224b9",
+      "event_count": 2,
+      "agent": "engineer"
+    }
+  }
+}
