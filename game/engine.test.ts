@@ -1010,8 +1010,10 @@ describe('the big blind ante', () => {
     // The ante and the blind, in that order.
     expect(big?.stack).toBe(DEFAULT_STACK - 5 - 20)
     expect(big?.bet).toBe(20)
-    // The ante is in the middle with the blinds: chips that were paid, not bet.
-    expect(viewFor(game, 0).pot).toBe(5 + 10 + 20)
+    // The ante is in the middle from the deal — chips that were paid, not bet —
+    // while the blinds are still in front of their seats and counted by neither
+    // screen until preflop closes (issue #290).
+    expect(viewFor(game, 0).pot).toBe(5)
     expect(game.players.reduce((sum, other) => sum + other.totalBet, 0)).toBe(10 + 20)
   })
 

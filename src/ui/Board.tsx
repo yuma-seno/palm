@@ -69,10 +69,26 @@ type Turn = {
 }
 
 /**
+ * A street on its way to the table: the cards of it that are still moving, and
+ * whether any of them still is.
+ */
+export type BoardDeal = {
+  /** The cards that are being laid or turned, by index, and where each is. */
+  dealt: Record<number, Turn>
+  /** Whether any of them still is: the street has arrived and is not read yet. */
+  dealing: boolean
+}
+
+/**
  * The cards that arrived since the last render, and whereabouts each is in the
  * deal (issue #226). A board already on the table when the screen opened is not
  * in here at all: a phone that joins mid-street draws its cards where they lie
  * rather than replaying a deal nobody saw.
+ *
+ * `count` is `null` while the screen has no state yet. The first board that
+ * arrives after that is one the screen opened onto — a board screen that connects
+ * mid-hand, or reloads on a result — so it is taken as already out rather than
+ * dealt: nothing is scheduled, and nothing is turned over.
  *
  * The beat itself is `boardTurnAt`'s — every card of the street is down before
  * the first turns — and the two delays it hands back are the only timers here.
@@ -85,9 +101,9 @@ type Turn = {
  * would then disappear and be dealt again. It is the same one-frame window the
  * number in `countUp` is kept out of.
  */
-function useDealt(count: number, m: Timings): Record<number, Turn> {
+function useDealt(count: number | null, m: Timings, draws: boolean): Record<number, Turn> {
   const [held, setHeld] = useState<Record<number, Turn>>({})
-  const seen = useRef(count)
+  const seen = useRef<number | null>(count)
   const timers = useRef<number[]>([])
   // Which hand is on the table. A hand that is over before the last one has
   // finished turning leaves its timers behind, and a timer from the last hand
@@ -99,6 +115,10 @@ function useDealt(count: number, m: Timings): Record<number, Turn> {
     const was = seen.current
     if (count === was) return
     seen.current = count
+    // The screen had no table to compare against until now, so what it is handed
+    // first is the board it opened onto — and no state at all is not an empty
+    // board, it is nothing to deal.
+    if (was === null || count === null) return
     // The board swept for a new hand: nothing of the last one is still turning.
     if (count < was) {
       hand.current++
@@ -122,8 +142,10 @@ function useDealt(count: number, m: Timings): Record<number, Turn> {
           // The face comes over here rather than when the card landed: the sound
           // is the turn, one per card, on the same beat the card is drawn to
           // (issue #252). A phone that asked for no movement left above, before
-          // anything was scheduled, so it hears nothing.
-          sound.flip()
+          // anything was scheduled, so it hears nothing — and neither does a
+          // screen that draws no row of its own, which is waiting for somebody
+          // else's board (issue #290).
+          if (draws) sound.flip()
           setHeld((cards) => (cards[index] === undefined ? cards : { ...cards, [index]: { at: 'turning', order } }))
         }, startsAt),
         // Turned: from here the card is a face like any other on the row, and
@@ -138,9 +160,36 @@ function useDealt(count: number, m: Timings): Record<number, Turn> {
         }, endsAt),
       )
     })
-  }, [count, m])
+  }, [count, m, draws])
 
   return held
+}
+
+/**
+ * The deal of the board this screen is watching: the cards of the street on its
+ * way, and whether the street is still arriving (`BoardDeal`).
+ *
+ * It is read once per screen, by the screen itself, because two things wait on
+ * the same beat: the row that draws the cards, and the action for the street they
+ * make up. The room opens a street and hands the turn to act in one snapshot, so a
+ * row of buttons drawn with the cards would be pressed before the table has read
+ * them — the last card of the street is what ends the beat, which is why an empty
+ * record is a board that is open (issue #290). A screen whose board is somebody
+ * else's — a phone in a room with a dealer, which draws no row of its own — reads
+ * only `dealing`, so its buttons wait for the cards the whole table is watching.
+ *
+ * `draws` is which of the two this screen is: the one with the row on it turns the
+ * cards and lets the sound follow each turn, and the one without them waits in
+ * silence, because the cards are being turned on another screen.
+ *
+ * `count` is `null` until the screen has a state; the board it is sent first is
+ * then the one it opened onto rather than a deal (see `useDealt`).
+ */
+export function useBoardDeal(count: number | null, draws = true): BoardDeal {
+  const still = usePrefersReducedMotion()
+  const m = useMemo(() => timings(still), [still])
+  const dealt = useDealt(count, m, draws)
+  return { dealt, dealing: Object.keys(dealt).length > 0 }
 }
 
 /**
@@ -164,6 +213,7 @@ export function Board({
   width,
   top,
   place,
+  dealt = {},
 }: {
   /** The board as far as it has been opened; the slots after it are dashed. */
   cards: readonly Card[]
@@ -174,10 +224,16 @@ export function Board({
   top: string
   /** The left edge of the slot `index` from the left, as the screen measures it. */
   place: (index: number) => string
+  /**
+   * The cards of the street on its way, from the screen's own `useBoardDeal`: the
+   * screen that waits for the board and the row that draws it are one beat, not
+   * two (issue #290). Omitted: nothing is on its way, which is a board already on
+   * the table when the screen opened.
+   */
+  dealt?: BoardDeal['dealt']
 }) {
   const still = usePrefersReducedMotion()
   const m = useMemo(() => timings(still), [still])
-  const dealt = useDealt(cards.length, m)
 
   return (
     <>

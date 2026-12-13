@@ -2,7 +2,7 @@ import type { CSSProperties } from 'react'
 import { BOARD_H, BOARD_W, boardBox, type BoardBox } from '../dealerBoard'
 import { formatAmount, type DealerState } from '../game'
 import { path } from '../routes'
-import { Board } from '../ui/Board'
+import { Board, useBoardDeal } from '../ui/Board'
 import { LeaveConfirm } from '../ui/LeaveConfirm'
 import { Pill } from '../ui/Pill'
 import { Qr } from '../ui/Qr'
@@ -142,10 +142,17 @@ export function Dealer({
   // wait carries, and the same one a phone's wait screen counts.
   const seated = state === null ? null : state.players.length
   // The chips the board reads: what is settled in the middle, which does not move
-  // while the table is betting and is nothing once the pot has been paid out
-  // (issue #252). Chips going in are counted rather than announced, so the number
-  // travels to what the room now holds.
+  // while the table is betting and stands at the whole pot once the hand has
+  // settled, until the showdown turns the hands up and it is counted down to
+  // nothing (issue #252, #290). Chips going in are counted rather than announced,
+  // so the number travels to what the room now holds.
   const pot = useCountUp(state === null ? 0 : state.settledPot)
+  // The cards this screen is laying and turning: the row reads them from here so
+  // that the beat the table watches is one beat (issue #226, #290). Until the room
+  // has sent a state there is no board to compare against, so `null` rather than
+  // an empty one: a board that is already out when this screen opens — a reload
+  // mid-hand, or a phone joining one — is the table's, not a deal to play.
+  const { dealt } = useBoardDeal(state === null ? null : state.community.length)
   const url = `${window.location.origin}${path.room(roomId)}`
   const trouble = connection === 'lost' ? '接続しています' : error
   // The room's first hand waits for this press (issue #252): the room deals none
@@ -282,6 +289,7 @@ export function Dealer({
             width={CARD_W * unit}
             top={by(CARD_Y)}
             place={(index) => bx(BOARD_X + index * (CARD_W + CARD_GAP))}
+            dealt={dealt}
           />
 
           {/* The pot is at the top of the box rather than a third of the way
