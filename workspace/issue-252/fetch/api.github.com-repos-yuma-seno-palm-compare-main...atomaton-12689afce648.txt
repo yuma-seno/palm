@@ -1,0 +1,600 @@
+{
+  "url": "https://api.github.com/repos/yuma-seno/palm/compare/main...atomaton/issue-252",
+  "html_url": "https://github.com/yuma-seno/palm/compare/main...atomaton/issue-252",
+  "permalink_url": "https://github.com/yuma-seno/palm/compare/yuma-seno:8945fb1...yuma-seno:a937c60",
+  "diff_url": "https://github.com/yuma-seno/palm/compare/main...atomaton/issue-252.diff",
+  "patch_url": "https://github.com/yuma-seno/palm/compare/main...atomaton/issue-252.patch",
+  "base_commit": {
+    "sha": "8945fb1d9d2ae2b7aa2afe12a77756762fd54930",
+    "node_id": "C_kwDOWKToKdoAKDg5NDVmYjFkOWQyYWUyYjdhYTJhZmUxMmE3Nzc1Njc2MmZkNTQ5MzA",
+    "commit": {
+      "author": {
+        "name": "github-actions[bot]",
+        "email": "41898282+github-actions[bot]@users.noreply.github.com",
+        "date": "2026-12-13T08:02:35Z"
+      },
+      "committer": {
+        "name": "GitHub",
+        "email": "noreply@github.com",
+        "date": "2026-12-13T08:02:35Z"
+      },
+      "message": "Merge pull request #261 from yuma-seno/atomaton/issue-258\n\nホーム画面 成績カードのバーを短くする",
+      "tree": {
+        "sha": "8e2b6ad6400c23cdf1dce1b925d472666604e3cb",
+        "url": "https://api.github.com/repos/yuma-seno/palm/git/trees/8e2b6ad6400c23cdf1dce1b925d472666604e3cb"
+      },
+      "url": "https://api.github.com/repos/yuma-seno/palm/git/commits/8945fb1d9d2ae2b7aa2afe12a77756762fd54930",
+      "comment_count": 0,
+      "verification": {
+        "verified": true,
+        "reason": "valid",
+        "signature": "-----BEGIN PGP SIGNATURE-----\n\nwsFcBAABCAAQBQJrHlEbCRC1aQ7uu5UhlAAAFjEQADTkYkNTOgcT/IiwUBZh11sO\nI/zsV2QZA2IujXMfKWl+z+zAGCq8+P6bAckANZSZGPTLvJ0kTQGnI7knO5qRfOom\nY4Atr+eSHxg76w2d3ajVSG8dsUkHYGYYsT7eXaYYc/2/z1jD47xySYlDqseiPocq\nKojaIOPjii06c2O9SI98xoLwf+4njl3H+k06/qz8agXYVWg8kOHtwG/JIC5m/wfH\nL/9vhfMuq88LxAwPCSDriRSHMSn1CSWIqzhFYnZxaoUoBOu8K+Ap/Q+54bNrCdHp\npbgceJtmIFsLruxZhJQubngui1T9Ir2ZMIIzd8Jvm8DWuTyBgtMkIsrnipoXy7eH\nMGbC/qGQk8OJpHF2suv8gRg4cXTs45+MyGJYfHE30AAHToAr8
+f1JrVTv6GJW1QUU\nIJZyIRQ9Wx4xhTP2lz7V3WYvTt5rzdTSNJC+9yPyekcvr587SG+f7uds2XO7X62/\nBPzk7iGSqf7xgaEppsySXDkNS8dvxYjnsyYPaUoJgOTSrTDDsjC/bFYldV37X8fR\nkND+DuU5Lwdd2mY/acW4wRdsqgd4IDw7lF6IAVNddgVD3sKCaBYUZsl622J/nZkq\nrsMa7gLOHo8Vv19/Hga/8Mz6WoHr1dUKxJY3HMRj+sHzidpJUWcAh4tI18EK4J8+\nHgLWJlxxzDUa5qAWHpBe\n=EQRo\n-----END PGP SIGNATURE-----\n",
+        "payload": "tree 8e2b6ad6400c23cdf1dce1b925d472666604e3cb\nparent 6e49a98c9e3fb1e7599899f21ba00676b9eb69ef\nparent ff597f38ee09d1faa3fcef38e8f3b08457fdec51\nauthor github-actions[bot] <41898282+github-actions[bot]@users.noreply.github.com> 1797148955 +0000\ncommitter GitHub <noreply@github.com> 1797148955 +0000\n\nMerge pull request #261 from yuma-seno/atomaton/issue-258\n\nホーム画面 成績カードのバーを短くする",
+        "verified_at": "2026-12-13T08:02:36Z"
+      }
+    },
+    "url": "https://api.github.com/repos/yuma-seno/palm/commits/8945fb1d9d2ae2b7aa2afe12a77756762fd54930",
+    "html_url": "https://github.com/yuma-seno/palm/commit/8945fb1d9d2ae2b7aa2afe12a77756762fd54930",
+    "comments_url": "https://api.github.com/repos/yuma-seno/palm/commits/8945fb1d9d2ae2b7aa2afe12a77756762fd54930/comments",
+    "author": {
+      "login": "github-actions[bot]",
+      "id": 41898282,
+      "node_id": "MDM6Qm90NDE4OTgyODI=",
+      "avatar_url": "https://avatars.githubusercontent.com/in/15368?v=4",
+      "gravatar_id": "",
+      "url": "https://api.github.com/users/github-actions%5Bbot%5D",
+      "html_url": "https://github.com/apps/github-actions",
+      "followers_url": "https://api.github.com/users/github-actions%5Bbot%5D/followers",
+      "following_url": "https://api.github.com/users/github-actions%5Bbot%5D/following{/other_user}",
+      "gists_url": "https://api.github.com/users/github-actions%5Bbot%5D/gists{/gist_id}",
+      "starred_url": "https://api.github.com/users/github-actions%5Bbot%5D/starred{/owner}{/repo}",
+      "subscriptions_url": "https://api.github.com/users/github-actions%5Bbot%5D/subscriptions",
+      "organizations_url": "https://api.github.com/users/github-actions%5Bbot%5D/orgs",
+      "repos_url": "https://api.github.com/users/github-actions%5Bbot%5D/repos",
+      "events_url": "https://api.github.com/users/github-actions%5Bbot%5D/events{/privacy}",
+      "received_events_url": "https://api.github.com/users/github-actions%5Bbot%5D/received_events",
+      "type": "Bot",
+      "user_view_type": "public",
+      "site_admin": false
+    },
+    "committer": {
+      "login": "web-flow",
+      "id": 19864447,
+      "node_id": "MDQ6VXNlcjE5ODY0NDQ3",
+      "avatar_url": "https://avatars.githubusercontent.com/u/19864447?v=4",
+      "gravatar_id": "",
+      "url": "https://api.github.com/users/web-flow",
+      "html_url": "https://github.com/web-flow",
+      "followers_url": "https://api.github.com/users/web-flow/followers",
+      "following_url": "https://api.github.com/users/web-flow/following{/other_user}",
+      "gists_url": "https://api.github.com/users/web-flow/gists{/gist_id}",
+      "starred_url": "https://api.github.com/users/web-flow/starred{/owner}{/repo}",
+      "subscriptions_url": "https://api.github.com/users/web-flow/subscriptions",
+      "organizations_url": "https://api.github.com/users/web-flow/orgs",
+      "repos_url": "https://api.github.com/users/web-flow/repos",
+      "events_url": "https://api.github.com/users/web-flow/events{/privacy}",
+      "received_events_url": "https://api.github.com/users/web-flow/received_events",
+      "type": "User",
+      "user_view_type": "public",
+      "site_admin": false
+    },
+    "parents": [
+      {
+        "sha": "6e49a98c9e3fb1e7599899f21ba00676b9eb69ef",
+        "url": "https://api.github.com/repos/yuma-seno/palm/commits/6e49a98c9e3fb1e7599899f21ba00676b9eb69ef",
+        "html_url": "https://github.com/yuma-seno/palm/commit/6e49a98c9e3fb1e7599899f21ba00676b9eb69ef"
+      },
+      {
+        "sha": "ff597f38ee09d1faa3fcef38e8f3b08457fdec51",
+        "url": "https://api.github.com/repos/yuma-seno/palm/commits/ff597f38ee09d1faa3fcef38e8f3b08457fdec51",
+        "html_url": "https://github.com/yuma-seno/palm/commit/ff597f38ee09d1faa3fcef38e8f3b08457fdec51"
+      }
+    ]
+  },
+  "merge_base_commit": {
+    "sha": "6e49a98c9e3fb1e7599899f21ba00676b9eb69ef",
+    "node_id": "C_kwDOWKToKdoAKDZlNDlhOThjOWUzZmIxZTc1OTk4OTlmMjFiYTAwNjc2YjllYjY5ZWY",
+    "commit": {
+      "author": {
+        "name": "github-actions[bot]",
+        "email": "41898282+github-actions[bot]@users.noreply.github.com",
+        "date": "2026-12-13T07:49:17Z"
+      },
+      "committer": {
+        "name": "GitHub",
+        "email": "noreply@github.com",
+        "date": "2026-12-13T07:49:17Z"
+      },
+      "message": "Merge pull request #262 from yuma-seno/atomaton/issue-251\n\nCentre the hero card's glyph, the passkey label, and the choice cards' words",
+      "tree": {
+        "sha": "6d4a8c81572b58d745d94c64ab5267bb435c128f",
+        "url": "https://api.github.com/repos/yuma-seno/palm/git/trees/6d4a8c81572b58d745d94c64ab5267bb435c128f"
+      },
+      "url": "https://api.github.com/repos/yuma-seno/palm/git/commits/6e49a98c9e3fb1e7599899f21ba00676b9eb69ef",
+      "comment_count": 0,
+      "verification": {
+        "verified": true,
+        "reason": "valid",
+        "signature": "-----BEGIN PGP SIGNATURE-----\n\nwsFcBAABCAAQBQJrHk39CRC1aQ7uu5UhlAAAGwsQAG43gjm9aozdgnyHTcPTuPt2\nN8IX00z5v0C2DyJbIcvyPh/qPXxB+7TozczW4Ku5IQjF78HRSBE3ULmbPETE1Uj2\ncyhTU92S28liWrOL6nNO/WfPX4UZ7IY27Y7/ze2kaGoqAht/iVnRuy36s5LkpAXR\n7tfT+vfDrKLPwIhpI1j/jxK+bwOFM6EdonTFVgR0Xog1R1wFYW5AkI6hVSZh9qs4\nd7qFjwW+HRNv22+WoBjpQ2U++9ibY/hHGDQn8ipBmlIjVEkNS1H47GA9UXZTlm/u\nW+UMvPI8u0BFFw1GjpG+TRowkc7qwvrSP1vXfzd+n0QKqs43vkXptMdbi13SQgzm\npVN/d/RQazEzBuVH5U5uB9pSd834E0vJP1M0BVtmZtxhgK98l
+gfkZ7WGbXzIgz2g\njXlfvifZH8cweWbhyGznn4sevuDO2VjitOTkUiONyvhQU1pwlpdy4SoC9XMws9ck\ncc0afQ+LMFdJRB47LK77o4o8gO6pKoe4PfzcpMCldavJ020BL+yMoAbu8jYi0Pa8\npEgqLEEb6cf9HDpptR72mbbF5hL/1+Tlzp/udxTeYh2VrcllBkZHUkh+1BHSvVZK\n9HqvmZcRLI+1lnGRO3T6pydltRGkA6DaUVXiiDB6i55waveq9VX54Vv1+yteVWLV\nkrBRez7LPqvHrY5xnjbh\n=7OQQ\n-----END PGP SIGNATURE-----\n",
+        "payload": "tree 6d4a8c81572b58d745d94c64ab5267bb435c128f\nparent 3f850721e31c396a0bae430c31a1a2b0e23f0f52\nparent c582e246c43b974ea3a2e0e9a371eb9e4379daf5\nauthor github-actions[bot] <41898282+github-actions[bot]@users.noreply.github.com> 1797148157 +0000\ncommitter GitHub <noreply@github.com> 1797148157 +0000\n\nMerge pull request #262 from yuma-seno/atomaton/issue-251\n\nCentre the hero card's glyph, the passkey label, and the choice cards' words",
+        "verified_at": "2026-12-13T07:49:18Z"
+      }
+    },
+    "url": "https://api.github.com/repos/yuma-seno/palm/commits/6e49a98c9e3fb1e7599899f21ba00676b9eb69ef",
+    "html_url": "https://github.com/yuma-seno/palm/commit/6e49a98c9e3fb1e7599899f21ba00676b9eb69ef",
+    "comments_url": "https://api.github.com/repos/yuma-seno/palm/commits/6e49a98c9e3fb1e7599899f21ba00676b9eb69ef/comments",
+    "author": {
+      "login": "github-actions[bot]",
+      "id": 41898282,
+      "node_id": "MDM6Qm90NDE4OTgyODI=",
+      "avatar_url": "https://avatars.githubusercontent.com/in/15368?v=4",
+      "gravatar_id": "",
+      "url": "https://api.github.com/users/github-actions%5Bbot%5D",
+      "html_url": "https://github.com/apps/github-actions",
+      "followers_url": "https://api.github.com/users/github-actions%5Bbot%5D/followers",
+      "following_url": "https://api.github.com/users/github-actions%5Bbot%5D/following{/other_user}",
+      "gists_url": "https://api.github.com/users/github-actions%5Bbot%5D/gists{/gist_id}",
+      "starred_url": "https://api.github.com/users/github-actions%5Bbot%5D/starred{/owner}{/repo}",
+      "subscriptions_url": "https://api.github.com/users/github-actions%5Bbot%5D/subscriptions",
+      "organizations_url": "https://api.github.com/users/github-actions%5Bbot%5D/orgs",
+      "repos_url": "https://api.github.com/users/github-actions%5Bbot%5D/repos",
+      "events_url": "https://api.github.com/users/github-actions%5Bbot%5D/events{/privacy}",
+      "received_events_url": "https://api.github.com/users/github-actions%5Bbot%5D/received_events",
+      "type": "Bot",
+      "user_view_type": "public",
+      "site_admin": false
+    },
+    "committer": {
+      "login": "web-flow",
+      "id": 19864447,
+      "node_id": "MDQ6VXNlcjE5ODY0NDQ3",
+      "avatar_url": "https://avatars.githubusercontent.com/u/19864447?v=4",
+      "gravatar_id": "",
+      "url": "https://api.github.com/users/web-flow",
+      "html_url": "https://github.com/web-flow",
+      "followers_url": "https://api.github.com/users/web-flow/followers",
+      "following_url": "https://api.github.com/users/web-flow/following{/other_user}",
+      "gists_url": "https://api.github.com/users/web-flow/gists{/gist_id}",
+      "starred_url": "https://api.github.com/users/web-flow/starred{/owner}{/repo}",
+      "subscriptions_url": "https://api.github.com/users/web-flow/subscriptions",
+      "organizations_url": "https://api.github.com/users/web-flow/orgs",
+      "repos_url": "https://api.github.com/users/web-flow/repos",
+      "events_url": "https://api.github.com/users/web-flow/events{/privacy}",
+      "received_events_url": "https://api.github.com/users/web-flow/received_events",
+      "type": "User",
+      "user_view_type": "public",
+      "site_admin": false
+    },
+    "parents": [
+      {
+        "sha": "3f850721e31c396a0bae430c31a1a2b0e23f0f52",
+        "url": "https://api.github.com/repos/yuma-seno/palm/commits/3f850721e31c396a0bae430c31a1a2b0e23f0f52",
+        "html_url": "https://github.com/yuma-seno/palm/commit/3f850721e31c396a0bae430c31a1a2b0e23f0f52"
+      },
+      {
+        "sha": "c582e246c43b974ea3a2e0e9a371eb9e4379daf5",
+        "url": "https://api.github.com/repos/yuma-seno/palm/commits/c582e246c43b974ea3a2e0e9a371eb9e4379daf5",
+        "html_url": "https://github.com/yuma-seno/palm/commit/c582e246c43b974ea3a2e0e9a371eb9e4379daf5"
+      }
+    ]
+  },
+  "status": "diverged",
+  "ahead_by": 3,
+  "behind_by": 2,
+  "total_commits": 3,
+  "commits": [
+    {
+      "sha": "40a974635e88bd1f9a5ed115facb0e0c8c09c749",
+      "node_id": "C_kwDOWKToKdoAKDQwYTk3NDYzNWU4OGJkMWY5YTVlZDExNWZhY2IwZTBjOGMwOWM3NDk",
+      "commit": {
+        "author": {
+          "name": "atomaton-engineer",
+          "email": "atomaton-engineer@users.noreply.github.com",
+          "date": "2026-12-13T07:51:41Z"
+        },
+        "committer": {
+          "name": "atomaton-engineer",
+          "email": "atomaton-engineer@users.noreply.github.com",
+          "date": "2026-12-13T07:51:41Z"
+        },
+        "message": "Send a seat the room's wait when the settled hand is not its own\n\nA hand's result was the screen for whoever held a seat at the table, so a\nplayer who gave the seat up at the result and took one again came back to a\nresult it never played: the pot, the old blinds badge, a countdown to the\nnext deal, and `won` filled in from the settled pots by seat number — the\nfresh seat was told it had won the previous hand's chips.\n\nThe hand is the seats' that were dealt into it. `
+waitingForSeat` answers for\none seat where `waitingForPlayers` answers for the room: the room waiting for\npeople, or a settled hand this seat was not dealt into. `viewFor` sends that\nseat the wait, and `won` reads 0 for a seat that was not in the hand.\n\nThe room's own close asks the same question, so it asks this one: a seat\nshown the wait has the wait screen's way out, and a press the room refuses is\na button that does nothing. The hand stays settled for the seats that played\nit, and a 
+seat that stepped away keeps it too — it is still the table that\nhand was played at.\n\ntest/hand-players.test.ts read the settle off its first socket; a seat that\nstepped away sits the hand out and is now sent the wait, so the helper asks\nwhether any played seat has the result.",
+        "tree": {
+          "sha": "9267ee9d79b707b0f685e67a8480998f165067e2",
+          "url": "https://api.github.com/repos/yuma-seno/palm/git/trees/9267ee9d79b707b0f685e67a8480998f165067e2"
+        },
+        "url": "https://api.github.com/repos/yuma-seno/palm/git/commits/40a974635e88bd1f9a5ed115facb0e0c8c09c749",
+        "comment_count": 0,
+        "verification": {
+          "verified": false,
+          "reason": "unsigned",
+          "signature": null,
+          "payload": null,
+          "verified_at": null
+        }
+      },
+      "url": "https://api.github.com/repos/yuma-seno/palm/commits/40a974635e88bd1f9a5ed115facb0e0c8c09c749",
+      "html_url": "https://github.com/yuma-seno/palm/commit/40a974635e88bd1f9a5ed115facb0e0c8c09c749",
+      "comments_url": "https://api.github.com/repos/yuma-seno/palm/commits/40a974635e88bd1f9a5ed115facb0e0c8c09c749/comments",
+      "author": null,
+      "committer": null,
+      "parents": [
+        {
+          "sha": "6e49a98c9e3fb1e7599899f21ba00676b9eb69ef",
+          "url": "https://api.github.com/repos/yuma-seno/palm/commits/6e49a98c9e3fb1e7599899f21ba00676b9eb69ef",
+          "html_url": "https://github.com/yuma-seno/palm/commit/6e49a98c9e3fb1e7599899f21ba00676b9eb69ef"
+        }
+      ]
+    },
+    {
+      "sha": "13504e4a6049e24e31cd2799b2ce701bdb63a506",
+      "node_id": "C_kwDOWKToKdoAKDEzNTA0ZTRhNjA0OWUyNGUzMWNkMjc5OWIyY2U3MDFiZGI2M2E1MDY",
+      "commit": {
+        "author": {
+          "name": "GitHub Actions",
+          "email": "action@github.com",
+          "date": "2026-12-13T08:06:32Z"
+        },
+        "committer": {
+          "name": "GitHub Actions",
+          "email": "action@github.com",
+          "date": "2026-12-13T08:06:32Z"
+        },
+        "message": "Follow the seat's wait through the docs, and name the deal it holds\n\nThe reviewer's two findings:\n\n- The close permission and the phase/won rules moved to `waitingForSeat`, but\n  README.md and `ClientState.phase` still described the old ones. The README now\n  says the close is a seat's while that seat is shown the wait — wider than\n  `waitingForPlayers`, so a seat filled mid-hand can end a settled table where\n  two people are reading the result — and that `phase` is `
+waiting` for a seat\n  not dealt into the settled hand, with `won` 0 and `handName` null there.\n- The wait screen named its deal by a hardcoded `'waiting'`, so the seat that a\n  settled hand left the next deal to — which this issue puts on that screen —\n  read「配る」while the line under the ring said the dealer starts. `dealerMove`\n  now reads the word from the hand count, which is what the press deals, and the\n  wait screen says「あなたが次のハンドを配ります」for the seat holding it.",
+        "tree": {
+          "sha": "489efdc8cbbfb513046d673aad3c80e3b75f2e77",
+          "url": "https://api.github.com/repos/yuma-seno/palm/git/trees/489efdc8cbbfb513046d673aad3c80e3b75f2e77"
+        },
+        "url": "https://api.github.com/repos/yuma-seno/palm/git/commits/13504e4a6049e24e31cd2799b2ce701bdb63a506",
+        "comment_count": 0,
+        "verification": {
+          "verified": false,
+          "reason": "unsigned",
+          "signature": null,
+          "payload": null,
+          "verified_at": null
+        }
+      },
+      "url": "https://api.github.com/repos/yuma-seno/palm/commits/13504e4a6049e24e31cd2799b2ce701bdb63a506",
+      "html_url": "https://github.com/yuma-seno/palm/commit/13504e4a6049e24e31cd2799b2ce701bdb63a506",
+      "comments_url": "https://api.github.com/repos/yuma-seno/palm/commits/13504e4a6049e24e31cd2799b2ce701bdb63a506/comments",
+      "author": {
+        "login": "actions-user",
+        "id": 65916846,
+        "node_id": "MDQ6VXNlcjY1OTE2ODQ2",
+        "avatar_url": "https://avatars.githubusercontent.com/u/65916846?v=4",
+        "gravatar_id": "",
+        "url": "https://api.github.com/users/actions-user",
+        "html_url": "https://github.com/actions-user",
+        "followers_url": "https://api.github.com/users/actions-user/followers",
+        "following_url": "https://api.github.com/users/actions-user/following{/other_user}",
+        "gists_url": "https://api.github.com/users/actions-user/gists{/gist_id}",
+        "starred_url": "https://api.github.com/users/actions-user/starred{/owner}{/repo}",
+        "subscriptions_url": "https://api.github.com/users/actions-user/subscriptions",
+        "organizations_url": "https://api.github.com/users/actions-user/orgs",
+        "repos_url": "https://api.github.com/users/actions-user/repos",
+        "events_url": "https://api.github.com/users/actions-user/events{/privacy}",
+        "received_events_url": "https://api.github.com/users/actions-user/received_events",
+        "type": "User",
+        "user_view_type": "public",
+        "site_admin": false
+      },
+      "committer": {
+        "login": "actions-user",
+        "id": 65916846,
+        "node_id": "MDQ6VXNlcjY1OTE2ODQ2",
+        "avatar_url": "https://avatars.githubusercontent.com/u/65916846?v=4",
+        "gravatar_id": "",
+        "url": "https://api.github.com/users/actions-user",
+        "html_url": "https://github.com/actions-user",
+        "followers_url": "https://api.github.com/users/actions-user/followers",
+        "following_url": "https://api.github.com/users/actions-user/following{/other_user}",
+        "gists_url": "https://api.github.com/users/actions-user/gists{/gist_id}",
+        "starred_url": "https://api.github.com/users/actions-user/starred{/owner}{/repo}",
+        "subscriptions_url": "https://api.github.com/users/actions-user/subscriptions",
+        "organizations_url": "https://api.github.com/users/actions-user/orgs",
+        "repos_url": "https://api.github.com/users/actions-user/repos",
+        "events_url": "https://api.github.com/users/actions-user/events{/privacy}",
+        "received_events_url": "https://api.github.com/users/actions-user/received_events",
+        "type": "User",
+        "user_view_type": "public",
+        "site_admin": false
+      },
+      "parents": [
+        {
+          "sha": "40a974635e88bd1f9a5ed115facb0e0c8c09c749",
+          "url": "https://api.github.com/repos/yuma-seno/palm/commits/40a974635e88bd1f9a5ed115facb0e0c8c09c749",
+          "html_url": "https://github.com/yuma-seno/palm/commit/40a974635e88bd1f9a5ed115facb0e0c8c09c749"
+        }
+      ]
+    },
+    {
+      "sha": "a937c60e0c7d69552cd098f0c1453e83e27e6314",
+      "node_id": "C_kwDOWKToKdoAKGE5MzdjNjBlMGM3ZDY5NTUyY2QwOThmMGMxNDUzZTgzZTI3ZTYzMTQ",
+      "commit": {
+        "author": {
+          "name": "github-actions[bot]",
+          "email": "41898282+github-actions[bot]@users.noreply.github.com",
+          "date": "2026-12-13T08:43:30Z"
+        },
+        "committer": {
+          "name": "GitHub",
+          "email": "noreply@github.com",
+          "date": "2026-12-13T08:43:30Z"
+        },
+        "message": "Merge pull request #263 from yuma-seno/atomaton/issue-260\n\n決着したハンドに後から入った席へは、リザルトではなく待機画面を送る",
+        "tree": {
+          "sha": "489efdc8cbbfb513046d673aad3c80e3b75f2e77",
+          "url": "https://api.github.com/repos/yuma-seno/palm/git/trees/489efdc8cbbfb513046d673aad3c80e3b75f2e77"
+        },
+        "url": "https://api.github.com/repos/yuma-seno/palm/git/commits/a937c60e0c7d69552cd098f0c1453e83e27e6314",
+        "comment_count": 0,
+        "verification": {
+          "verified": true,
+          "reason": "valid",
+          "signature": "-----BEGIN PGP SIGNATURE-----\n\nwsFcBAABCAAQBQJrHlqyCRC1aQ7uu5UhlAAAGo4QAJ+2+KKPQWZn2Yt3wC2iBIfa\ngzsBDUp+943Hjmlme4wxZifAMyenoWq3P2FdMzjgHk12Q/q3pP51hXQuODDpF5qj\n+ou14Zp4ilu/cMPFXqpicdIKk3aBCD8dNZPZR0PZC09z9YwGioCmlhOTw0HBSyLh\n3A3qspsiW3c3iIjils8odog1Exp9X/7i67qTfpChW/6Mki37mZD8mjD0yZgx8/j4\neZgWYF7RIQUnvtxHlvXKpn6+RQQ5ALIfyietGTqcqgjj979dFiJdZ+qUv2XrHpN4\nwWQVsacRYDMUx42eTC+qg/7QKtmZEcXqAL36tMjzwRK2mvAQqBMLzN1Z0CvpH6Ma\nrwUvtd4yq1f2qcRNIkdrz+AnOxepxc9+GoZ6Ca1HSp10ax3
+OvtekI7wpbP2OhEfN\nsr1khzN2+zzuI4wKyjQLwq/89GQs49Fpnm2QhWpoSyHi9BXfD37U9zkcxZvKZyWR\njHm/0WR36I+fK+E3EQ3DUp933ujg4hq+WNTTw/6h/dJG6vwpIinUA4sd5fcDx538\nF2x8VOLqnTht8GKwhqCTfCaNmfaOn30tXMVFNq7xjQzibNgMULosrkJfzQCruzlP\nhWW0t2SP2/FtV1o/kELw0u2DDLH+5MCD+/8VC0qBbb6yOXdL0EOlmz7MMBTxx+kW\nGeoatxkbooIQsokkad+u\n=ohOl\n-----END PGP SIGNATURE-----\n",
+          "payload": "tree 489efdc8cbbfb513046d673aad3c80e3b75f2e77\nparent 6e49a98c9e3fb1e7599899f21ba00676b9eb69ef\nparent 13504e4a6049e24e31cd2799b2ce701bdb63a506\nauthor github-actions[bot] <41898282+github-actions[bot]@users.noreply.github.com> 1797151410 +0000\ncommitter GitHub <noreply@github.com> 1797151410 +0000\n\nMerge pull request #263 from yuma-seno/atomaton/issue-260\n\n決着したハンドに後から入った席へは、リザルトではなく待機画面を送る",
+          "verified_at": "2026-12-13T08:43:30Z"
+        }
+      },
+      "url": "https://api.github.com/repos/yuma-seno/palm/commits/a937c60e0c7d69552cd098f0c1453e83e27e6314",
+      "html_url": "https://github.com/yuma-seno/palm/commit/a937c60e0c7d69552cd098f0c1453e83e27e6314",
+      "comments_url": "https://api.github.com/repos/yuma-seno/palm/commits/a937c60e0c7d69552cd098f0c1453e83e27e6314/comments",
+      "author": {
+        "login": "github-actions[bot]",
+        "id": 41898282,
+        "node_id": "MDM6Qm90NDE4OTgyODI=",
+        "avatar_url": "https://avatars.githubusercontent.com/in/15368?v=4",
+        "gravatar_id": "",
+        "url": "https://api.github.com/users/github-actions%5Bbot%5D",
+        "html_url": "https://github.com/apps/github-actions",
+        "followers_url": "https://api.github.com/users/github-actions%5Bbot%5D/followers",
+        "following_url": "https://api.github.com/users/github-actions%5Bbot%5D/following{/other_user}",
+        "gists_url": "https://api.github.com/users/github-actions%5Bbot%5D/gists{/gist_id}",
+        "starred_url": "https://api.github.com/users/github-actions%5Bbot%5D/starred{/owner}{/repo}",
+        "subscriptions_url": "https://api.github.com/users/github-actions%5Bbot%5D/subscriptions",
+        "organizations_url": "https://api.github.com/users/github-actions%5Bbot%5D/orgs",
+        "repos_url": "https://api.github.com/users/github-actions%5Bbot%5D/repos",
+        "events_url": "https://api.github.com/users/github-actions%5Bbot%5D/events{/privacy}",
+        "received_events_url": "https://api.github.com/users/github-actions%5Bbot%5D/received_events",
+        "type": "Bot",
+        "user_view_type": "public",
+        "site_admin": false
+      },
+      "committer": {
+        "login": "web-flow",
+        "id": 19864447,
+        "node_id": "MDQ6VXNlcjE5ODY0NDQ3",
+        "avatar_url": "https://avatars.githubusercontent.com/u/19864447?v=4",
+        "gravatar_id": "",
+        "url": "https://api.github.com/users/web-flow",
+        "html_url": "https://github.com/web-flow",
+        "followers_url": "https://api.github.com/users/web-flow/followers",
+        "following_url": "https://api.github.com/users/web-flow/following{/other_user}",
+        "gists_url": "https://api.github.com/users/web-flow/gists{/gist_id}",
+        "starred_url": "https://api.github.com/users/web-flow/starred{/owner}{/repo}",
+        "subscriptions_url": "https://api.github.com/users/web-flow/subscriptions",
+        "organizations_url": "https://api.github.com/users/web-flow/orgs",
+        "repos_url": "https://api.github.com/users/web-flow/repos",
+        "events_url": "https://api.github.com/users/web-flow/events{/privacy}",
+        "received_events_url": "https://api.github.com/users/web-flow/received_events",
+        "type": "User",
+        "user_view_type": "public",
+        "site_admin": false
+      },
+      "parents": [
+        {
+          "sha": "6e49a98c9e3fb1e7599899f21ba00676b9eb69ef",
+          "url": "https://api.github.com/repos/yuma-seno/palm/commits/6e49a98c9e3fb1e7599899f21ba00676b9eb69ef",
+          "html_url": "https://github.com/yuma-seno/palm/commit/6e49a98c9e3fb1e7599899f21ba00676b9eb69ef"
+        },
+        {
+          "sha": "13504e4a6049e24e31cd2799b2ce701bdb63a506",
+          "url": "https://api.github.com/repos/yuma-seno/palm/commits/13504e4a6049e24e31cd2799b2ce701bdb63a506",
+          "html_url": "https://github.com/yuma-seno/palm/commit/13504e4a6049e24e31cd2799b2ce701bdb63a506"
+        }
+      ]
+    }
+  ],
+  "files": [
+    {
+      "sha": "4c27b71e433f54672b15e8b1ff132e54c4eb68a5",
+      "filename": "README.md",
+      "status": "modified",
+      "additions": 3,
+      "deletions": 3,
+      "changes": 6,
+      "blob_url": "https://github.com/yuma-seno/palm/blob/a937c60e0c7d69552cd098f0c1453e83e27e6314/README.md",
+      "raw_url": "https://github.com/yuma-seno/palm/raw/a937c60e0c7d69552cd098f0c1453e83e27e6314/README.md",
+      "contents_url": "https://api.github.com/repos/yuma-seno/palm/contents/README.md?ref=a937c60e0c7d69552cd098f0c1453e83e27e6314",
+      "patch": "@@ -60,7 +60,7 @@ npm run dev        # http://localhost:5173/\n \n ゲームを進めるボタンは 2 つだけで、どれも手で配るハンドに付きます。ルームの最初のハンドの「配る」は、ディーラーありならボードに、ディーラーなしなら着席している全員の画面に出ます（`src/screens/Dealer.tsx` と、文言を決める `src/dealerMove.ts`。誰に出すかは `game/engine.ts` の `dealsItself` と `startsFirstHand`）。ショーダウンのあとの「次のハンドを配る」は、ディーラーの有無によらず、その手を勝ち取った席の画面にだけ出ます。それ以外はどこにも出ません: 席に着いたディーラーのアカウントでも、対局画面に配るボタンは出ず、ストリートを開くボタンは誰の画面にも出ません。開くのはルーム自身で、ベッティングが閉じてから 2 秒後です（`worker/room.ts` の `REVEAL_DELAY_MS`）。ルームが自分で配るハンド（最初の
+ハンドよりあと、フォールドで終わった手の次）も、最後の変更から 5 秒後にルームが配ります。\n \n-着席待ちの画面には、ディーラーの有無に関わらず「お開きにする」があります（ディーラーのいないルームで 1 人だけのときだけ、退出がそれと同じ結果になるので出口は「退出する」1 つにまとまります）。ルームがまだ人を待っているあいだ（`game/engine.ts` の `waitingForPlayers`）は、着席しているプレイヤーからも `close` を送れます。ボードのないディーラーなしルームでは、これがテーブルを終わらせる唯一の手段だからです。ハンドが動いているあいだは今までどおりディーラーのアカウントだけが閉じられ、着席者から送ると `not_dealer` で断られます。\n+着席待ちの画面には、ディーラーの有無に関わらず「お開きにする」があります（ディーラーのいないルームで 1 人だけのときだけ、退出がそれと同じ結果になるので出口は「退出する」1 つにまとまります）。その画面を送られている席（`game/engine.ts` の `waitingForSeat`）は、着
+席しているプレイヤーからも `close` を送れます。ボードのないディーラーなしルームでは、これがテーブルを終わらせる唯一の手段だからです。`waitingForSeat` は人を待っているルーム（`waitingForPlayers`）より広く、決着したハンドに配られていない席も含みます — ハンドの途中で座った席や、リザルトで席を離れて入り直した席です。そのため、2 人以上がリザルトを読んでいる決着ハンドのあいだでも、配られていない席からは卓をお開きにできます。待機画面にボタンがある以上ルームは受ける、という判断です。ハンドが動いているあいだは今までどおりディーラーのアカウントだけが閉じられ、着席者から送ると `not_dealer` で断られます。\n \n ### 操作\n \n@@ -175,11 +175,11 @@ printf 'AUTH_SECRET=%s\\n' \"$(openssl rand -hex 32)\" > .dev.vars\n - 離席と復席は `{\"type\":\"away\",\"away\":true}` と `{\"type\":\"
+away\",\"away\":false}` です。席とチップはそのまま残り、離席中に配られるハンドには配られません。離席できるのは手を持っていないとき（配られていない・フォールドした・オールイン）だけで、手を持ったまま送ると `in_hand` で断られます。復席した席はビッグブラインドが回ってくるまで配られず、そのあいだ `state` の `waitingForBigBlind` が `true` です。離席中に `action` を送ると `not_your_turn` で断られます（ルール側でも、離席した席の番は来ません）\n - 席の移動は `{\"type\":\"move\",\"seat\":3}` です。空席ならいつでも受け付け、ハンドが動いていないあいだはその場で移り、動いていれば次のハンドを配る直前に移ります。受付の答えは本人に `{\"type\":\"move\",\"status\":\"applied\"|\"pending\",\"from\":0,\"to\":3}` で届き、適用されたことは全員に `{\"type\":\"move_applie
+d\",\"from\":0,\"to\":3}`、保留が取りやめになったことは本人に `{\"type\":\"move_cancelled\",\"from\":0,\"to\":3,\"code\":\"seat_taken\"}` が届きます。埋まっている席は `seat_taken`、範囲外は `seat_out_of_range` で断ります\n - 保留中の移動は `{\"type\":\"move\",\"seat\":null}` で取りやめます。seat を省いた場合は範囲外として断るので、取りやめは `null` を明示します。取りやめは席を動かさないので、全員に状態が送り直されるだけです（`state` の `moveTo` が `null` になる）。保留が無いときに送っても断りません\n-- ディーラーの操作は 3 つです。`{\"type\":\"dealer\",\"action\":\"deal\"}` でハンドを配り、`{\"type\":\"dealer\",\"action\":\"reveal\"}` でベットが締まったストリート（フロップ・タ
+ーン・リバー）を開き、`{\"type\":\"dealer\",\"action\":\"close\"}` で卓をお開きにします。お開きでは全員に `{\"type\":\"room_closed\"}` が届いたあと接続が閉じ、そのコードはもうルームになりません（同じコードへの接続にも `room_closed` が返ります）。権限は接続ではなくアカウントで決まるので、席に着いたディーラーの接続からも送れます。ルームが自分で配らないのは、最初の 1 手（ディーラーありならボードの、ディーラーなしなら着席しているプレイヤーの `deal`）と、役で勝負した手のあとの 1 手（勝った席の `deal`）です。ディーラーのアカウントが送る `deal` は、配れる状態ならいつでも通ります。ルームが自分で配る手では、その配るのを早めるだけです。役で勝負した手のあとは、ルームが配らないので、ディーラーがその手を勝った席の代わりに配ることになります。ディーラーのいないルームでは最初のハンドの `deal` だけが着席しているプレイヤーから送れます（`reveal` は送れません）。`clos
+e` は、ルームがまだ人を待っているあいだだけ着席者からも送れます（着席待ちの「お開きにする」）。ハンドが動いていれば今までどおりディーラーのアカウントだけで、着席者から送ると `not_dealer` です。役で勝負した手のあとの `deal` は、その手を勝ち取った席からも送れます。それ以外が送ると `{\"type\":\"error\",\"code\":\"not_dealer\"}` で、状態は変わりません\n+- ディーラーの操作は 3 つです。`{\"type\":\"dealer\",\"action\":\"deal\"}` でハンドを配り、`{\"type\":\"dealer\",\"action\":\"reveal\"}` でベットが締まったストリート（フロップ・ターン・リバー）を開き、`{\"type\":\"dealer\",\"action\":\"close\"}` で卓をお開きにします。お開きでは全員に `{\"type\":\"room_closed\"}` が届いたあと接続が閉じ、そのコードはもうルームになりません（同じコードへの接続にも `r
+oom_closed` が返ります）。権限は接続ではなくアカウントで決まるので、席に着いたディーラーの接続からも送れます。ルームが自分で配らないのは、最初の 1 手（ディーラーありならボードの、ディーラーなしなら着席しているプレイヤーの `deal`）と、役で勝負した手のあとの 1 手（勝った席の `deal`）です。ディーラーのアカウントが送る `deal` は、配れる状態ならいつでも通ります。ルームが自分で配る手では、その配るのを早めるだけです。役で勝負した手のあとは、ルームが配らないので、ディーラーがその手を勝った席の代わりに配ることになります。ディーラーのいないルームでは最初のハンドの `deal` だけが着席しているプレイヤーから送れます（`reveal` は送れません）。`close` は、待機画面を送られている席からも送れます（着席待ちの「お開きにする」）。人を待っているルームだけでなく、決着したハンドに配られていない席も含みます（`game/engine.ts` の `waitingForSeat`）— ハンドの途中で座った席は、2 人以上がリザルトを読んでいる決着ハン
+ドのあいだも卓をお開きにできます。ハンドが動いていれば今までどおりディーラーのアカウントだけで、着席者から送ると `not_dealer` です。役で勝負した手のあとの `deal` は、その手を勝ち取った席からも送れます。それ以外が送ると `{\"type\":\"error\",\"code\":\"not_dealer\"}` で、状態は変わりません\n - 退出は `{\"type\":\"leave\"}`。socket をただ閉じるのは切断で、席は再接続のために残りますが、`leave` は席を返します。ハンドの途中で退出するとフォールド扱いになり、すでにポットへ入れたチップは残り、ハンドが決着したところで席が消えます。着席者が 1 人だけの卓には次のハンドが配られません\n - 不正なアクションには `{\"type\":\"error\",\"code\":\"...\"}` が返り、状態は変わりません\n - 状態が変わるたび、各クライアントへ自分用に絞ったスナップショットが届きます。プレイヤーに他人の手札が届くことはありません。盤面（コミュニティカード）は卓で全員が
+読める公開情報なので、プレイヤーの state にも**開いた分だけ**が載り、ディーラーの `dealer_state` も同じく開いた分だけを運びます（開かれていないカードは誰にも届きません）\n-- state は画面がそのまま描くのに要るものを運びます。`smallBlind`・`bigBlind` はルームの設定、`seats` は席数、`hand` はこのルームが配ったハンドの数（最初のハンドまで 0。`phase` だけでは、ハンドを重ねた卓とまだ 1 手も配っていない卓のどちらも「人を待っている」に見えるので、退出した人にアカウントの案内を出すかどうかはこの値で決めます）、`hasDealer` はこの卓にディーラーがいるかどうか、`phase` は画面の待受を決める値で、ハンドが終わったあとに配れる人数（チップの残った、離席していない席）が 2 に満たないときは `showdown` ではなく `waiting` になります（`waitingForPlayers`。ルームの内部の phase は `showdown` のままで、統計はその決着から書かれます）。`dea
+ler` はその席が手で配れるかどうかが入り（配れなければ `null`）— ディーラーがいないルームで最初のハンドを配れる着席者と、役で勝負した手を勝ち取った席（同点ならボタンに一番近い席）だけです。ディーラーのアカウントが席に着いていても `null` です（配るのはボード、開くのはルーム）。`minBet` はこのラウンドで出せる最小の合計額、`handName` はショーダウンでの自分の役、`delta` はそのハンドで自分のスタックがどう動いたか、`won` はそのハンドでポットから受け取った額から、そのとき自分の前に残っていたベットを引いた額（受け取っていなければ 0）。降りた手や、コールされなかった自分のベットはここに入りません、`away` は自分が離席中かどうか、`waitingForBigBlind` は復席してビッグブラインドを待っているかどうか、`canAway` はいま離席できるかどうか、`busted` はチップを失ってリバイか退出かを待っている席かどうか、`moveTo` は保留中の移動先（なければ `null`）、`nextDeal` はルームが自分で次
+のハンドを配るときの待ち時間の両端（`since` は測り始めた変化の時刻、`at` は配る時刻。人が配るなら `null`）です。`dealer_state` はそれに加えて `hand`・`awaitingReveal`（開くのを待っている）・`canDeal`（配れる人数がそろっている）・`wentToShowdown`（そのハンドが役で勝負して終わったか）・`used`（ショーダウンで勝者の役が使ったボードの添字。ホールカードそのものは運びません）・各席の `stack`/`bet`/`totalBet` を運びます。その `phase` もプレイヤーの `state` と同じ規則で、配れる人数が 2 に満たない決着では `showdown` ではなく `waiting` になり、ボードは電話と同じ待受に戻ります\n+- state は画面がそのまま描くのに要るものを運びます。`smallBlind`・`bigBlind` はルームの設定、`seats` は席数、`hand` はこのルームが配ったハンドの数（最初のハンドまで 0。`phase` だけでは、ハンドを重ねた卓とまだ
+ 1 手も配っていない卓のどちらも「人を待っている」に見えるので、退出した人にアカウントの案内を出すかどうかはこの値で決めます）、`hasDealer` はこの卓にディーラーがいるかどうか、`phase` は画面の待受を決める値で、`waiting` になるのは 2 つの場合です — ハンドが終わったあとに配れる人数（チップの残った、離席していない席）が 2 に満たないとき（`waitingForPlayers`）と、決着したハンドに配られていない席のとき（`waitingForSeat`。ハンドの途中で座った席や、リザルトで席を離れて入り直した席）です。どちらもルームの内部の phase は `showdown` のままで、統計はその決着から書かれます。`dealer` はその席が手で配れるかどうかが入り（配れなければ `null`）— ディーラーがいないルームで最初のハンドを配れる着席者と、役で勝負した手を勝ち取った席（同点ならボタンに一番近い席）だけです。ディーラーのアカウントが席に着いていても `null` です（配るのはボード、開くのはルーム）。`minBet` はこのラウン
+ドで出せる最小の合計額、`handName` はショーダウンでの自分の役、`delta` はそのハンドで自分のスタックがどう動いたか、`won` はそのハンドでポットから受け取った額から、そのとき自分の前に残っていたベットを引いた額（受け取っていなければ 0）。降りた手や、コールされなかった自分のベットはここに入りません（そのハンドに配られていない席も 0 です。ポットはそのハンドを打った席のもので、後から座った席には何も払われていません。同じ席の `handName` も `null` になります）、`away` は自分が離席中かどうか、`waitingForBigBlind` は復席してビッグブラインドを待っているかどうか、`canAway` はいま離席できるかどうか、`busted` はチップを失ってリバイか退出かを待っている席かどうか、`moveTo` は保留中の移動先（なければ `null`）、`nextDeal` はルームが自分で次のハンドを配るときの待ち時間の両端（`since` は測り始めた変化の時刻、`at` は配る時刻。人が配るなら `null`）です。`deale
+r_state` はそれに加えて `hand`・`awaitingReveal`（開くのを待っている）・`canDeal`（配れる人数がそろっている）・`wentToShowdown`（そのハンドが役で勝負して終わったか）・`used`（ショーダウンで勝者の役が使ったボードの添字。ホールカードそのものは運びません）・各席の `stack`/`bet`/`totalBet` を運びます。その `phase` はボードのもので、配れる人数が 2 に満たない決着では `showdown` ではなく `waiting` になり、ボードは電話と同じ待受に戻ります（ボードは席を持たず卓をそのまま読むので、席ごとの待受 `waitingForSeat` は送られません）\n \n ```js\n // ブラウザのコンソールで（token は /api/auth/*/verify が返したもの）"
+    },
+    {
+      "sha": "e66dbed599179b331068b2e3da7dcf18e31ad255",
+      "filename": "game/engine.ts",
+      "status": "modified",
+      "additions": 38,
+      "deletions": 5,
+      "changes": 43,
+      "blob_url": "https://github.com/yuma-seno/palm/blob/a937c60e0c7d69552cd098f0c1453e83e27e6314/game%2Fengine.ts",
+      "raw_url": "https://github.com/yuma-seno/palm/raw/a937c60e0c7d69552cd098f0c1453e83e27e6314/game%2Fengine.ts",
+      "contents_url": "https://api.github.com/repos/yuma-seno/palm/contents/game%2Fengine.ts?ref=a937c60e0c7d69552cd098f0c1453e83e27e6314",
+      "patch": "@@ -297,6 +297,30 @@ export function waitingForPlayers(game: Game): boolean {\n   return dealtIn(game) < MIN_PLAYERS\n }\n \n+/**\n+ * Whether this seat is sent the room's wait rather than a hand — the wait being\n+ * the room's code and QR, the ring, and this seat's own way out and back\n+ * (`screens/SeatWait.tsx`).\n+ *\n+ * The room waiting for people is one such seat (`waitingForPlayers`). The other is\n+ * a settled hand that is not this seat's: a seat filled after the hand
+ settled was\n+ * not dealt into it, so the pots paid it nothing and the result is not its to\n+ * read. The hand is still left standing for the seats that played it — the room's\n+ * state says a hand is settled until the next one is dealt, and those seats read\n+ * it until then — and the press this seat may hold is the wait's own button as\n+ * much as the result screen's, so nothing is taken from it but a screen that was\n+ * never its.\n+ *\n+ * The room's own close asks this question too, 
+which is why it lives here beside\n+ * `waitingForPlayers` rather than inside `viewFor`: a seat shown the wait has the\n+ * way out that screen carries, and a button the room refuses is worse than none.\n+ */\n+export function waitingForSeat(game: Game, seat: number | null): boolean {\n+  if (waitingForPlayers(game)) return true\n+  const player = seat === null ? null : playerAt(game, seat)\n+  return game.phase === 'showdown' && player !== null && !player.inHand\n+}\n+\n /**\n  * Whether the ro
+om deals the hand in front of it itself, without anybody asking.\n  *\n@@ -736,7 +760,9 @@ export interface ClientState {\n   /**\n    * The phase the screen is drawn for, which is the game's own except between\n    * hands: a settled hand nobody can be dealt after is the wait, not the result\n-   * (`waitingForPlayers`).\n+   * (`waitingForPlayers`), and so is a settled hand this seat was not dealt into\n+   * (`waitingForSeat`) — a seat filled after the hand settled reads no result,\n+   * and
+ nothing of the pot was paid to it.\n    */\n   phase: Phase\n   seat: number | null\n@@ -839,6 +865,10 @@ export interface ClientState {\n    * A bet that was called or raised over reads as a win; one the table folded to\n    * comes back rather than counting as one. A seat the pots paid nothing — a fold,\n    * or a showdown read in somebody else's favour — reads 0.\n+   *\n+   * A seat that was not dealt into the hand reads 0 too. The pots belong to the\n+   * seats that played for them, and 
+a seat filled after the hand settled holds\n+   * nothing of it — the win is not its to be told (issue #260).\n    */\n   won: number\n   /**\n@@ -912,7 +942,8 @@ export function viewFor(\n     roomId: game.roomId,\n     // A showdown nobody can be dealt after is not a screen: the room is waiting\n     // for people, and the code and QR the wait shows are what it is waiting with.\n-    phase: waitingForPlayers(game) ? 'waiting' : game.phase,\n+    // A settled hand that is not this seat's is the
+ same wait (`waitingForSeat`).\n+    phase: waitingForSeat(game, seat) ? 'waiting' : game.phase,\n     seat: player === null ? null : player.seat,\n     hand: game.hand,\n     seats: game.seats,\n@@ -952,7 +983,7 @@ export function viewFor(\n     handName: player === null ? null : player.handName,\n     wentToShowdown: game.wentToShowdown,\n     delta: player === null ? 0 : player.stack - player.stackAtStart,\n-    won: player === null ? 0 : wonBy(game, player.seat),\n+    won: player === null |
+| !player.inHand ? 0 : wonBy(game, player.seat),\n     away: player === null ? false : player.away,\n     waitingForBigBlind: player !== null && player.waitingForBigBlind,\n     canAway: player !== null && !player.away && !holdingHand(game, player),\n@@ -973,8 +1004,10 @@ export interface DealerState {\n   /**\n    * The phase the board is drawn for: the game's own, except that a settled hand\n    * nobody can be dealt after is the wait rather than the result\n-   * (`waitingForPlayers`) — the s
+ame phase the seats are sent, so the board and\n-   * the phones fall back to the room's code together.\n+   * (`waitingForPlayers`) — the phase the seats at that table are sent, so the\n+   * board and the phones fall back to the room's code together. The board holds no\n+   * seat and reads the table for everybody, so it is not sent the one wait that is\n+   * a seat's own (`waitingForSeat`).\n    */\n   phase: Phase\n   /** How many seats this room has: the ring is drawn from the seating char
+t. */"
+    },
+    {
+      "sha": "0590ba3fce4255a817825e7539d529ef5da47fe9",
+      "filename": "game/view.test.ts",
+      "status": "modified",
+      "additions": 40,
+      "deletions": 0,
+      "changes": 40,
+      "blob_url": "https://github.com/yuma-seno/palm/blob/a937c60e0c7d69552cd098f0c1453e83e27e6314/game%2Fview.test.ts",
+      "raw_url": "https://github.com/yuma-seno/palm/raw/a937c60e0c7d69552cd098f0c1453e83e27e6314/game%2Fview.test.ts",
+      "contents_url": "https://api.github.com/repos/yuma-seno/palm/contents/game%2Fview.test.ts?ref=a937c60e0c7d69552cd098f0c1453e83e27e6314",
+      "patch": "@@ -1,9 +1,11 @@\n import { describe, expect, it } from 'vitest'\n import {\n   act,\n+  canDeal,\n   createGame,\n   dealerViewFor,\n   joinSeat,\n+  leaveSeat,\n   playerAt,\n   requestMove,\n   revealStreet,\n@@ -453,6 +455,44 @@ describe('the showdown a client is sent', () => {\n     // nothing for a bar to count down to.\n     expect(viewFor(toShowdown(), 0, null).nextDeal).toBeNull()\n   })\n+\n+  it('sends a seat filled after the hand settled the wait, and no win that is n
+ot its own', () => {\n+    // Heads-up the button folds its small blind and the big blind takes the pot.\n+    const folded = play(startHand(table([0, 1]), lowRandom), 0, { action: 'fold' })\n+    expect(viewFor(folded, 1).won).toBe(10)\n+\n+    // The winner goes home at the result screen, and its seat is taken again when\n+    // the room is back at two players with chips: there is a hand to deal to, so\n+    // the room is not waiting for people — the settled hand is the only reason\n+    // 
+this seat is shown the wait, and the pot is nobody's it played for.\n+    const gave = leaveSeat(folded, 1)\n+    const joined = joinSeat(gave, 1, null)\n+    if (!joined.ok) throw new Error(joined.code)\n+    expect(canDeal(joined.game)).toBe(true)\n+    expect(viewFor(joined.game, 1)).toMatchObject({\n+      phase: 'waiting',\n+      handName: null,\n+      won: 0,\n+      delta: 0,\n+    })\n+\n+    // The hand is still the one the seats that played it read: the seat that\n+    // folded is s
+hown its own result until the next hand is dealt.\n+    expect(viewFor(joined.game, 0).phase).toBe('showdown')\n+    expect(viewFor(joined.game, 0).won).toBe(0)\n+  })\n+\n+  it('sends a seat that sat down mid-hand the wait once that hand settles', () => {\n+    // A seat filled while the hand was running was dealt nothing, so the hand is\n+    // not its result either: the wait is where it belongs until the next deal.\n+    const running = startHand(table([0, 1]), lowRandom)\n+    const joined 
+= joinSeat(running, 2, null)\n+    if (!joined.ok) throw new Error(joined.code)\n+    const settled = play(joined.game, 0, { action: 'fold' })\n+    expect(settled.phase).toBe('showdown')\n+    expect(viewFor(settled, 2).phase).toBe('waiting')\n+    expect(viewFor(settled, 0).phase).toBe('showdown')\n+  })\n })\n \n describe('what the table reads from a seat across it', () => {"
+    },
+    {
+      "sha": "8c7fd50ef495b59d99d1ffa3327f2ded1c135f8b",
+      "filename": "src/dealerMove.test.ts",
+      "status": "modified",
+      "additions": 13,
+      "deletions": 14,
+      "changes": 27,
+      "blob_url": "https://github.com/yuma-seno/palm/blob/a937c60e0c7d69552cd098f0c1453e83e27e6314/src%2FdealerMove.test.ts",
+      "raw_url": "https://github.com/yuma-seno/palm/raw/a937c60e0c7d69552cd098f0c1453e83e27e6314/src%2FdealerMove.test.ts",
+      "contents_url": "https://api.github.com/repos/yuma-seno/palm/contents/src%2FdealerMove.test.ts?ref=a937c60e0c7d69552cd098f0c1453e83e27e6314",
+      "patch": "@@ -5,31 +5,30 @@ describe('the dealer’s move on a screen', () => {\n   it('offers nothing to a seat the room gives no moves to', () => {\n     // `ClientState.dealer` is null for every seat the room offers nothing to,\n     // whatever the table is doing: those screens carry no deal.\n-    expect(dealerMove(null, 'waiting')).toBeNull()\n-    expect(dealerMove(null, 'flop')).toBeNull()\n-    expect(dealerMove(null, 'showdown')).toBeNull()\n+    expect(dealerMove(null, 0)).toBeNul
+l()\n+    expect(dealerMove(null, 4)).toBeNull()\n   })\n \n-  it('offers the deal while nobody is playing a hand', () => {\n-    expect(dealerMove({ canDeal: true }, 'waiting')).toEqual({\n-      move: 'deal',\n-      label: '配る',\n-    })\n-    expect(dealerMove({ canDeal: true }, 'showdown')).toEqual({\n+  it('offers the deal, named for the hand it deals', () => {\n+    // The first hand of a room with no dealer is a seat's \"配る\"; the hand a\n+    // showdown left standing is the press its w
+inner holds, and the word says\n+    // which — the seat holding it can be on the wait screen rather than the\n+    // result (issue #260), so the screen's phase cannot say it.\n+    expect(dealerMove({ canDeal: true }, 0)).toEqual({ move: 'deal', label: '配る' })\n+    expect(dealerMove({ canDeal: true }, 1)).toEqual({\n       move: 'deal',\n       label: '次のハンドを配る',\n     })\n   })\n \n   it('offers nothing while a hand could not be dealt', () => {\n-    expect(dealerMove({ canDeal: false }, 'wa
+iting')).toBeNull()\n+    expect(dealerMove({ canDeal: false }, 0)).toBeNull()\n+    expect(dealerMove({ canDeal: false }, 3)).toBeNull()\n   })\n \n-  it('offers no street to open on any phase', () => {\n+  it('offers no street to open, whatever the room has played', () => {\n     // Issue #252, second round: the room opens every closed street itself, so a\n     // seat is never offered one — the only word this screen has is the deal.\n-    for (const phase of ['preflop', 'flop', 'turn', 'river
+'] as const) {\n-      expect(dealerMove({ canDeal: true }, phase)).toEqual({ move: 'deal', label: '配る' })\n-    }\n+    for (const hand of [0, 2, 9]) expect(dealerMove({ canDeal: true }, hand)?.move).toBe('deal')\n   })\n })"
+    },
+    {
+      "sha": "12ccb6c8fd1d1cbc06172c3e2a39556ad70269aa",
+      "filename": "src/dealerMove.ts",
+      "status": "modified",
+      "additions": 7,
+      "deletions": 5,
+      "changes": 12,
+      "blob_url": "https://github.com/yuma-seno/palm/blob/a937c60e0c7d69552cd098f0c1453e83e27e6314/src%2FdealerMove.ts",
+      "raw_url": "https://github.com/yuma-seno/palm/raw/a937c60e0c7d69552cd098f0c1453e83e27e6314/src%2FdealerMove.ts",
+      "contents_url": "https://api.github.com/repos/yuma-seno/palm/contents/src%2FdealerMove.ts?ref=a937c60e0c7d69552cd098f0c1453e83e27e6314",
+      "patch": "@@ -9,7 +9,6 @@\n  * no phone offers it. The board's own deal is the board's: one press, on the first\n  * hand, with one word.\n  */\n-import type { Phase } from './game'\n import type { DealerAction } from './room'\n \n export type { DealerAction }\n@@ -25,13 +24,16 @@ export interface DealerMove {\n  * make the move: any seat of a room with no dealer until its first hand is dealt,\n  * and the seat a showdown left the next hand to).\n  *\n- * The word is the table's phase rath
+er than the seat's: a hand on the table is one\n- * to play out, and a settled one is the next hand.\n+ * The word is the hand the press deals, so it is read from the room's hand count\n+ * and not from the screen's phase: the seat a settled hand left the next deal to\n+ * can be sitting on the wait screen, because a seat filled after that hand settled\n+ * reads no result of it (issue #260) — there the phase says `waiting` while the\n+ * press deals a hand the room has already played one before
+.\n  */\n export function dealerMove(\n   may: { canDeal: boolean } | null,\n-  phase: Phase,\n+  hand: number,\n ): DealerMove | null {\n   if (may === null || !may.canDeal) return null\n-  return { move: 'deal', label: phase === 'showdown' ? '次のハンドを配る' : '配る' }\n+  return { move: 'deal', label: hand === 0 ? '配る' : '次のハンドを配る' }\n }"
+    },
+    {
+      "sha": "1580f6ad17d3156dd87c17b0b2e69195c13b260b",
+      "filename": "src/screens/SeatWait.test.ts",
+      "status": "modified",
+      "additions": 26,
+      "deletions": 0,
+      "changes": 26,
+      "blob_url": "https://github.com/yuma-seno/palm/blob/a937c60e0c7d69552cd098f0c1453e83e27e6314/src%2Fscreens%2FSeatWait.test.ts",
+      "raw_url": "https://github.com/yuma-seno/palm/raw/a937c60e0c7d69552cd098f0c1453e83e27e6314/src%2Fscreens%2FSeatWait.test.ts",
+      "contents_url": "https://api.github.com/repos/yuma-seno/palm/contents/src%2Fscreens%2FSeatWait.test.ts?ref=a937c60e0c7d69552cd098f0c1453e83e27e6314",
+      "patch": "@@ -136,6 +136,32 @@ describe('waiting for the deal', () => {\n     expect(markup).not.toContain('配る')\n   })\n \n+  it('names the seat holding a settled hand’s next deal, and not the dealer', () => {\n+    // Issue #260: the seat that won a showdown, left the result screen and took a\n+    // seat again was not dealt into that hand, so this is the screen it is sent —\n+    // holding the next deal all the same. The press says which hand it is, and\n+    // the line names this se
+at rather than a dealer that does not deal it.\n+    const reseated = html({\n+      ...waiting,\n+      hand: 4,\n+      hasDealer: true,\n+      dealer: { canDeal: true },\n+      taken: [true, true, false, false, false, false, false, false, false, false],\n+    })\n+    expect(reseated).toContain('次のハンドを配る')\n+    expect(reseated).toContain('あなたが次のハンドを配ります')\n+    expect(reseated).not.toContain('ディーラーがはじめるのを待っています')\n+  })\n+\n+  it('leaves the first deal to a seat of a dealerless room to nam
+e itself', () => {\n+    // The same press on the room's first hand is \"配る\", and no line claims a\n+    // hand has been played: the count of missing seats is what that wait says.\n+    const first = html({ ...waiting, dealer: { canDeal: true } })\n+    expect(first).toContain('配る')\n+    expect(first).not.toContain('次のハンドを配る')\n+    expect(first).not.toContain('あなたが次のハンドを配ります')\n+  })\n+\n \n   it('shows the room’s code and QR to the next person who joins', () => {\n     // designs/144 and th
+e dealer's board while the seats fill: a room with no"
+    },
+    {
+      "sha": "1b94b8b26f95e65a48e1f7d54fd87f1d300317eb",
+      "filename": "src/screens/SeatWait.tsx",
+      "status": "modified",
+      "additions": 9,
+      "deletions": 2,
+      "changes": 11,
+      "blob_url": "https://github.com/yuma-seno/palm/blob/a937c60e0c7d69552cd098f0c1453e83e27e6314/src%2Fscreens%2FSeatWait.tsx",
+      "raw_url": "https://github.com/yuma-seno/palm/raw/a937c60e0c7d69552cd098f0c1453e83e27e6314/src%2Fscreens%2FSeatWait.tsx",
+      "contents_url": "https://api.github.com/repos/yuma-seno/palm/contents/src%2Fscreens%2FSeatWait.tsx?ref=a937c60e0c7d69552cd098f0c1453e83e27e6314",
+      "patch": "@@ -136,7 +136,7 @@ export function SeatWait({\n     watcher.observe(picture)\n     return () => watcher.disconnect()\n   }, [])\n-  const move = dealerMove(state.dealer, 'waiting')\n+  const move = dealerMove(state.dealer, state.hand)\n   const seated = state.seat\n   const count = state.taken.filter(Boolean).length\n   const alone = count <= 1\n@@ -175,9 +175,16 @@ export function SeatWait({\n       // The seat is back and the ring includes it, but nothing is dealt until the\n 
+      // big blind reaches it.\n       'BBが回ると配られます'\n+    ) : move !== null && state.hand > 0 ? (\n+      // A settled hand's next deal is nobody else's: a room with a dealer deals\n+      // its first hand from the board and never the hand a showdown left standing\n+      // (issue #252). So the seat holding that press is the one the table waits\n+      // on, and the line names it rather than the dealer it would otherwise point\n+      // at (issue #260).\n+      'あなたが次のハンドを配ります'\n     ) : st
+ate.hasDealer ? (\n       // A room with a dealer deals its first hand from the board, so no seat of it\n-      // is ever offered the deal (issue #252): the line is the whole of what this\n+      // is ever offered that deal (issue #252): the line is the whole of what this\n       // screen can say about who starts the play.\n       'ディーラーがはじめるのを待っています'\n     ) : count < MIN_PLAYERS ? ("
+    },
+    {
+      "sha": "96872bb8878db9f66da9cd450d872ed1708d2148",
+      "filename": "src/screens/Showdown.tsx",
+      "status": "modified",
+      "additions": 1,
+      "deletions": 1,
+      "changes": 2,
+      "blob_url": "https://github.com/yuma-seno/palm/blob/a937c60e0c7d69552cd098f0c1453e83e27e6314/src%2Fscreens%2FShowdown.tsx",
+      "raw_url": "https://github.com/yuma-seno/palm/raw/a937c60e0c7d69552cd098f0c1453e83e27e6314/src%2Fscreens%2FShowdown.tsx",
+      "contents_url": "https://api.github.com/repos/yuma-seno/palm/contents/src%2Fscreens%2FShowdown.tsx?ref=a937c60e0c7d69552cd098f0c1453e83e27e6314",
+      "patch": "@@ -187,7 +187,7 @@ export function Showdown({\n   // Who starts the next hand: the seat that won it, in a room with a dealer and\n   // in one without alike. The room hands that seat the deal the way it hands the\n   // dealer the street it opens.\n-  const move = dealerMove(state.dealer, state.phase)\n+  const move = dealerMove(state.dealer, state.hand)\n   // A room with a dealer keeps its board on the dealer's screen, and this one\n   // draws no band and no cards at all rath
+er than a second copy of a board the\n   // table already has in front of it — the rule the table itself reads with"
+    },
+    {
+      "sha": "924051e907b709f5518efccc66a4311cadab57e9",
+      "filename": "src/screens/Table.tsx",
+      "status": "modified",
+      "additions": 1,
+      "deletions": 1,
+      "changes": 2,
+      "blob_url": "https://github.com/yuma-seno/palm/blob/a937c60e0c7d69552cd098f0c1453e83e27e6314/src%2Fscreens%2FTable.tsx",
+      "raw_url": "https://github.com/yuma-seno/palm/raw/a937c60e0c7d69552cd098f0c1453e83e27e6314/src%2Fscreens%2FTable.tsx",
+      "contents_url": "https://api.github.com/repos/yuma-seno/palm/contents/src%2Fscreens%2FTable.tsx?ref=a937c60e0c7d69552cd098f0c1453e83e27e6314",
+      "patch": "@@ -103,7 +103,7 @@ export function Table({\n   const [odds, setOdds] = useState<{ category: number; probability: number }[]>(() =>\n     peek === true ? atLeastOdds(handOdds(state.holeCards, state.community)) : [],\n   )\n-  const move = dealerMove(state.dealer, state.phase)\n+  const move = dealerMove(state.dealer, state.hand)\n   const folded = state.actionResult?.action === 'fold'\n   // The five cards share the room between the margins rather than each keeping\n   // the des
+ign's 62 (designs/142 §1), and the band is watched rather than read"
+    },
+    {
+      "sha": "cf6d4ad6c76cede3c4584c8619455b5e2e38f456",
+      "filename": "test/hand-players.test.ts",
+      "status": "modified",
+      "additions": 5,
+      "deletions": 1,
+      "changes": 6,
+      "blob_url": "https://github.com/yuma-seno/palm/blob/a937c60e0c7d69552cd098f0c1453e83e27e6314/test%2Fhand-players.test.ts",
+      "raw_url": "https://github.com/yuma-seno/palm/raw/a937c60e0c7d69552cd098f0c1453e83e27e6314/test%2Fhand-players.test.ts",
+      "contents_url": "https://api.github.com/repos/yuma-seno/palm/contents/test%2Fhand-players.test.ts?ref=a937c60e0c7d69552cd098f0c1453e83e27e6314",
+      "patch": "@@ -134,8 +134,12 @@ function phaseOf(table: Client[]): string | undefined {\n  * hand go on rather than hang on a move the room has already made.\n  */\n async function playHand(table: Client[], dealer: Client<DealerWire>): Promise<void> {\n+  // The hand is over when a seat that played it says the result is up: a seat\n+  // that sat the hand out — stepped away — is sent the room's wait instead, so\n+  // the first socket is not one to ask (issue #260).\n+  const settled = () =
+> table.some((client) => latest(client)?.phase === 'showdown')\n   for (let step = 0; step < 200; step += 1) {\n-    if (phaseOf(table) === 'showdown') return\n+    if (settled()) return\n     const actor = table.findIndex((client) => latest(client)?.isTurn === true)\n     if (actor === -1) {\n       // Nobody is to act and the hand has not settled: the betting closed, and"
+    },
+    {
+      "sha": "1b841622bed5897e95d90d7562f8e7b733a34746",
+      "filename": "test/room.test.ts",
+      "status": "modified",
+      "additions": 50,
+      "deletions": 0,
+      "changes": 50,
+      "blob_url": "https://github.com/yuma-seno/palm/blob/a937c60e0c7d69552cd098f0c1453e83e27e6314/test%2Froom.test.ts",
+      "raw_url": "https://github.com/yuma-seno/palm/raw/a937c60e0c7d69552cd098f0c1453e83e27e6314/test%2Froom.test.ts",
+      "contents_url": "https://api.github.com/repos/yuma-seno/palm/contents/test%2Froom.test.ts?ref=a937c60e0c7d69552cd098f0c1453e83e27e6314",
+      "patch": "@@ -1376,6 +1376,56 @@ test('a room left with one player shows that seat the waiting screen', async ()\n   })\n })\n \n+test('a seat taken again after the hand settled is sent the wait, not the result', async () => {\n+  const host = await register('Host')\n+  const code = await newRoom(host.body.token, { smallBlind: 5, bigBlind: 10, seats: 3 })\n+  const dealer = await open<DealerWire>(host.body.token, code, 'dealer')\n+  await until(dealer, () => true)\n+\n+  const accounts = [
+await register('Alice'), await register('Bob')]\n+  const table: Client[] = []\n+  for (const [seat, account] of accounts.entries()) {\n+    const client = await open(account.body.token, code)\n+    await until(client, (m) => m.type === 'state')\n+    client.send({ type: 'join', seat })\n+    await until(client, (m) => m.state?.seat === seat)\n+    table.push(client)\n+  }\n+  await until(dealer, (m) => m.state?.canDeal === true)\n+  dealer.send({ type: 'dealer', action: 'deal' })\n+  await unti
+l(table[0], (m) => m.state?.phase === 'preflop')\n+\n+  // Heads-up the button folds its small blind and the big blind takes 30. The two\n+  // phones read the result of the hand that has just been played.\n+  const result = await act(table[0], { action: 'fold' })\n+  expect(result.phase).toBe('showdown')\n+\n+  // The winner goes home at the result screen. One player is left, so the room\n+  // falls back to the wait — and the hand it settled is still the seat's that\n+  // played it.\n+  const
+ leftMark = table[0].log.length\n+  table[1].send({ type: 'leave' })\n+  await until(table[0], (m) => m.state?.phase === 'waiting', leftMark)\n+\n+  // The same player comes back through the same code and takes a seat again. The\n+  // hand is not that seat's: nothing in it was played or paid to the seat that is\n+  // there now, so what it is sent is the wait and not the result it would show on\n+  // a phone that just arrived (issue #260).\n+  const again = await open(accounts[1].body.token, c
+ode)\n+  await until(again, (m) => m.type === 'state')\n+  again.send({ type: 'join', seat: 1 })\n+  const seated = await until(again, (m) => m.state?.seat === 1)\n+  expect(seated.state?.phase).toBe('waiting')\n+\n+  // And the wait screen's own way out is the room's: a seat shown the wait may\n+  // end the table, which is the press the screen carries.\n+  const closeMark = again.log.length\n+  again.send({ type: 'dealer', action: 'close' })\n+  expect(await until(again, (m) => m.type === 'roo
+m_closed', closeMark)).toEqual({\n+    type: 'room_closed',\n+  })\n+})\n+\n test('a seat that stepped away is brought back from the waiting screen', async () => {\n   const { dealer, table } = await dealerTable(2)\n   await until(dealer, (m) => m.state?.canDeal === true)"
+    },
+    {
+      "sha": "9d752eee4fdc8761e364bc42bb436a5949cce88f",
+      "filename": "worker/room.ts",
+      "status": "modified",
+      "additions": 10,
+      "deletions": 7,
+      "changes": 17,
+      "blob_url": "https://github.com/yuma-seno/palm/blob/a937c60e0c7d69552cd098f0c1453e83e27e6314/worker%2Froom.ts",
+      "raw_url": "https://github.com/yuma-seno/palm/raw/a937c60e0c7d69552cd098f0c1453e83e27e6314/worker%2Froom.ts",
+      "contents_url": "https://api.github.com/repos/yuma-seno/palm/contents/worker%2Froom.ts?ref=a937c60e0c7d69552cd098f0c1453e83e27e6314",
+      "patch": "@@ -18,7 +18,7 @@ import {\n   startHand,\n   startsFirstHand,\n   viewFor,\n-  waitingForPlayers,\n+  waitingForSeat,\n   type ActionType,\n   type ClientState,\n   type DealerState,\n@@ -523,9 +523,9 @@ export class Room extends DurableObject<Env> {\n    * the table. The socket's identity is checked against the room's own dealer, so\n    * a player who asks is refused and the game is left alone — except for the\n    * moves a seat holds: the deals (`startsFirstHand`, `nextHandS
+eat`), and the one\n-   * close a room with nobody dealing it has, which is a seat's while the room is\n-   * only waiting for people (`waitingForPlayers`). There is nobody else to start\n-   * the first hand, and nobody else to end a table that has no board.\n+   * close a room with nobody dealing it has, which is a seat's while that seat is\n+   * shown the room's wait (`waitingForSeat`). There is nobody else to start the\n+   * first hand, and nobody else to end a table that has no board.\n  
+  *\n    * The room deals and opens for itself once the play has begun, so the moves left\n    * to ask for by hand are the ones it never makes — the first hand, which is the\n@@ -543,9 +543,12 @@ export class Room extends DurableObject<Env> {\n       action === 'deal' && player !== null && nextHandSeat(room.game) === player.seat\n     // A waiting room has no dealer behind it to ask when it was made dealerless,\n     // and its seats are the only people at it: the disband button on the waiting\
+n-    // screen is theirs. A hand in progress is not that room, and `deal`/`reveal`\n-    // are never a seat's, so the permission is closing and nothing else.\n-    const closing = action === 'close' && player !== null && waitingForPlayers(room.game)\n+    // screen is theirs. The question is the screen's own (`waitingForSeat`), so a\n+    // seat sent the wait is never offered a press the room then refuses. A hand in\n+    // progress is not that room, and `deal`/`reveal` are never a seat's, s
+o the\n+    // permission is closing and nothing else.\n+    const closing =\n+      action === 'close' && player !== null && waitingForSeat(room.game, player.seat)\n     if (!starting && !advancing && !closing && !this.isDealer(attachment.playerId)) {\n       return this.fail(socket, 'not_dealer')\n     }"
+    }
+  ]
+}
