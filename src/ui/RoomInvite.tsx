@@ -85,7 +85,7 @@ export function RoomInvite({
         <Qr text={url} size={(card - band * 2) * unit} />
       </button>
       <span
-        className="num"
+        className="num selectable"
         style={{
           marginTop: u(above),
           marginBottom: u(2 * CODE_GAP - above),

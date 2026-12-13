@@ -130,7 +130,7 @@ export function RoomCodeSheet({
           <Qr text={url} size={168} />
         </div>
         <div
-          className="num"
+          className="num selectable"
           style={{
             marginTop: u(18),
             fontSize: t(34),
