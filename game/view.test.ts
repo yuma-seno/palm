@@ -155,17 +155,27 @@ describe('the state a client is sent', () => {
     expect(viewFor(game, 2)).toMatchObject({ seat: 2, isTurn: false, callAmount: 0, bet: 20 })
   })
 
-  it('counts the pot in the middle and the price to call for everyone', () => {
+  it('reads one pot on both screens, and takes a street’s chips when it closes', () => {
     let game = startHand(table([0, 1, 2]), lowRandom)
-    // The blinds are in the middle before anyone acts.
-    expect(viewFor(game, 0)).toMatchObject({ pot: 30, currentBet: 20 })
+    // A blind is chips in front of a seat, not chips settled in the middle: the
+    // phones wait for the street to close, exactly as the board does (issue #290).
+    expect(viewFor(game, 0)).toMatchObject({ pot: 0, currentBet: 20 })
     game = play(game, 0, { action: 'call' })
     // A call adds the caller's chips to the pot and leaves the price where it is.
-    expect(viewFor(game, 1)).toMatchObject({ pot: 50, currentBet: 20, callAmount: 10 })
+    expect(viewFor(game, 1)).toMatchObject({ pot: 0, currentBet: 20, callAmount: 10 })
     // The same pot and price from every seat: both are on the table, and the
     // screen sizes a carried bet against them.
-    expect([0, 1, 2].map((seat) => viewFor(game, seat).pot)).toEqual([50, 50, 50])
+    expect([0, 1, 2].map((seat) => viewFor(game, seat).pot)).toEqual([0, 0, 0])
     expect([0, 1, 2].map((seat) => viewFor(game, seat).currentBet)).toEqual([20, 20, 20])
+
+    // Preflop closes on the big blind's check, and a dealerless room opens the
+    // flop in the same call: the street's chips are the middle now.
+    game = play(game, 1, { action: 'call' })
+    game = play(game, 2, { action: 'check' })
+    expect(game.community).toHaveLength(3)
+    expect(viewFor(game, 0).pot).toBe(60)
+    // One figure: what the board reads is what the phones were sent.
+    expect(dealerViewFor(game).settledPot).toBe(60)
   })
 
   it('reports the player’s own last action', () => {
@@ -189,7 +199,8 @@ describe('the state a client is sent', () => {
       community: [],
       stack: 0,
       bet: 0,
-      pot: 30,
+      // The blinds are still in front of their seats, so the middle is empty.
+      pot: 0,
       currentBet: 20,
       isTurn: false,
       toAct: 0,
@@ -673,13 +684,13 @@ describe('the state the dealer is sent', () => {
   }
 
   it('reads the ante alone from the deal, and not the blinds in front of the seats', () => {
-    // The big blind pays the ante before the blinds: the board's pot is the 5 from
-    // the first frame of the hand (issue #252).
+    // The big blind pays the ante before the blinds: the pot is the 5 from the
+    // first frame of the hand, on the board and on the phones alike (issue #252).
     const game = startHand(anteTable(), lowRandom)
     expect(dealerViewFor(game).settledPot).toBe(5)
-    // The phones read the whole middle — the ante and the two blinds — because a
-    // player sizes a call against what is out there.
-    expect(viewFor(game, 0).pot).toBe(2 + 5 + 5)
+    // One figure: a blind is still in front of its seat, so neither screen counts
+    // it until preflop closes (issue #290).
+    expect(viewFor(game, 0).pot).toBe(5)
   })
 
   it('does not move while the seats are betting, and takes a street’s chips when it closes', () => {
@@ -702,6 +713,30 @@ describe('the state the dealer is sent', () => {
     game = play(game, 0, { action: 'fold' })
     expect(game.phase).toBe('showdown')
     expect(dealerViewFor(game).settledPot).toBe(0)
+  })
+
+  it('keeps the whole pot through the showdown until the hands are turned up', () => {
+    // A table with a dealer that plays to a showdown, a bet and a call on every
+    // street, so the chips of the street it ended on are still in front of the
+    // seats when the pots are paid.
+    let game = startHand(hosted([0, 1]), lowRandom)
+    game = play(game, 0, { action: 'call' })
+    game = play(game, 1, { action: 'check' })
+    game = reveal(game)
+    for (let street = 0; street < 3; street += 1) {
+      game = play(game, 1, { action: 'bet', amount: 100 })
+      game = play(game, 0, { action: 'call' })
+      if (street < 2) game = reveal(game)
+    }
+    expect(game.phase).toBe('showdown')
+    expect(game.showdown?.revealed).toBe(false)
+    // Every chip committed is in the pots — the street the hand ended on never
+    // closed — and they are what the table watched go in: the board reads the
+    // whole middle, and keeps it until the result is read (issue #290).
+    expect(dealerViewFor(game).settledPot).toBe(20 + 20 + 100 * 2 * 3)
+    // Read: the chips leave the middle, and the figure is what the screen counts
+    // down from.
+    expect(dealerViewFor(revealShowdown(game)).settledPot).toBe(0)
   })
 
   it('is the public table, with the board it has opened and nobody’s hand', () => {

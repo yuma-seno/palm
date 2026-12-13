@@ -10,7 +10,7 @@ import { MoveSheet } from '../table/MoveSheet'
 import { RowButton } from '../table/RowButton'
 import { SeatChip } from '../table/SeatChip'
 import { blindStyle, timings } from '../table/motion'
-import { Board, useBoardRow } from '../ui/Board'
+import { Board, useBoardDeal, useBoardRow } from '../ui/Board'
 import { LiveEdge } from '../ui/LiveEdge'
 import { Pill } from '../ui/Pill'
 import { u, x, y } from '../ui/design'
@@ -110,6 +110,13 @@ export function Table({
   // once, so a turned phone does not keep a width that no longer fits.
   const unit = useUnit()
   const { band, row } = useBoardRow({ width: BOARD.width * unit, gap: BOARD.gap * unit })
+  // The street that has just arrived, and whether its cards are still being laid
+  // and turned. The room opens a street and gives this seat the turn in the same
+  // snapshot, so the row waits for the board it is acting on rather than offering
+  // a bet on cards nobody has read yet (issue #290) — in a room with a dealer too,
+  // where the board this seat waits for is the one on the table's own screen.
+  const deal = useBoardDeal(state.community.length, !state.hasDealer)
+  const acting = state.isTurn && !deal.dealing
   // The blind this seat posted comes forward in the design's 240ms beat, and the
   // ante is not part of it: the number is the bet the room sent (palm-motion).
   const still = usePrefersReducedMotion()
@@ -132,7 +139,7 @@ export function Table({
   }
 
   const raise = () => {
-    if (!state.isTurn) return
+    if (!acting) return
     vibrate('light')
     setRaising(true)
   }
@@ -286,7 +293,7 @@ export function Table({
           {move.label}
         </Pill>
       ) : (
-        state.isTurn && (
+        acting && (
           // Waiting is not a row of buttons greyed out: it is no row at all. The
           // place it would take is still here, so the hand and the numbers do
           // not jump when the turn comes (rule 15).
@@ -351,6 +358,7 @@ export function Table({
             width={row.card}
             top={y(BOARD.top)}
             place={(index) => `calc(${x(BOARD.left)} + ${index * row.step}px)`}
+            dealt={deal.dealt}
           />
           <span
             className="cap"

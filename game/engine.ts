@@ -283,27 +283,29 @@ export function createGame(config: RoomConfig): Game {
 }
 
 /**
- * Chips in the middle: everything the seats put in this hand, and the ante,
- * which is in the pot without being anybody's bet. One figure for the phones
- * and the board, so the two cannot drift apart.
- */
-function middleOf(game: Game): number {
-  return game.players.reduce((sum, other) => sum + other.totalBet, game.antePaid)
-}
-
-/**
- * The pot as the board reads it: the chips that are settled in the middle and
- * nobody's to call — the ante from the deal, plus each street's chips once that
- * street's betting has closed (issue #252).
+ * Chips in the middle as the table reads them: the ante, which is in the pot
+ * without being anybody's bet, plus each street's chips once that street's
+ * betting has closed (issue #252).
  *
  * A bet still in front of a seat is not in it, so the number does not move while
- * the table is betting; the ante alone is what the board shows from the deal. And
- * a hand that has settled has been paid out, so the board reads the result with an
- * empty pot — the chips leave the middle as the number goes to zero.
+ * the table is betting; the ante alone is what reads from the deal. It is the one
+ * pot there is: the dealer's board and the phones are both built from this, so
+ * neither screen can be counting something the other is not (issue #290).
+ *
+ * A hand that has settled has nothing left to call — every chip committed is in
+ * the pots — so the figure is the whole middle. It stays there until the result is
+ * read, because until the showdown turns the hands up nobody has been shown the
+ * hand, and the chips leave the middle as the figure goes to zero at that moment.
+ * A hand a fold settled has nothing to open, so it reads zero at once.
  */
 function settledPot(game: Game): number {
-  if (game.phase === 'waiting' || game.phase === 'showdown') return 0
-  return game.players.reduce((sum, player) => sum + player.totalBet - player.bet, game.antePaid)
+  if (game.phase === 'waiting') return 0
+  const settled = game.phase === 'showdown'
+  if (settled && (game.showdown === null || game.showdown.revealed)) return 0
+  return game.players.reduce(
+    (sum, player) => sum + player.totalBet - (settled ? 0 : player.bet),
+    game.antePaid,
+  )
 }
 
 export function playerAt(game: Game, seat: number): Player | null {
@@ -1036,10 +1038,12 @@ export interface ClientState {
   /** Chips this player has committed in the current round. */
   bet: number
   /**
-   * Chips in the middle of the table: every player's contribution to the hand so
-   * far. Public — the pot is what every seat can see and count — and what a bet
-   * is sized against on screen, where half of it is the reference the commit
-   * line asks for.
+   * Chips in the middle of the table: the ante and every street whose betting has
+   * closed, never a bet still in front of a seat — `settledPot` carries the rule.
+   * The board is sent the same figure (`DealerState.settledPot`), because the
+   * table has one pot and both screens show it (issue #290). Public — the pot is
+   * what every seat can see and count — and a bet opened on a street is sized
+   * against it, where half of it is the reference the commit line asks for.
    */
   pot: number
   /**
@@ -1219,7 +1223,7 @@ export function viewFor(
     // stack is the result, and the result waits for the cards.
     stack: player === null ? 0 : held ? player.stackAtStart : player.stack,
     bet: player === null ? 0 : player.bet,
-    pot: middleOf(game),
+    pot: settledPot(game),
     currentBet: game.currentBet,
     isTurn: player !== null && game.toAct === player.seat,
     toAct: game.toAct,
@@ -1296,11 +1300,12 @@ export interface DealerState {
   currentBet: number
   lastRaise: number
   /**
-   * Chips in the pot as the board reads them: the ante and the chips of every
-   * street whose betting has closed. A bet still being made is not in it, and a
-   * settled hand's pot is paid out, so the result reads 0 — `settledPot` has the
-   * rule. The phones are sent the whole middle instead (`ClientState.pot`): a
-   * player sizes a bet against everything that is out there.
+   * Chips in the pot as the board reads it: the ante and the chips of every street
+   * whose betting has closed. A bet still being made is not in it, so the number
+   * holds still while the table bets. A settled hand keeps the figure until the
+   * showdown has turned the hands up, and goes to 0 there as the result is read —
+   * `settledPot` has the rule. The phones are sent the same figure
+   * (`ClientState.pot`): one pot, two screens (issue #290).
    */
   settledPot: number
   /** Filled in when the hand settles: what each pot was and who took it. */

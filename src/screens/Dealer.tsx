@@ -2,7 +2,7 @@ import type { CSSProperties } from 'react'
 import { BOARD_H, BOARD_W, boardBox, type BoardBox } from '../dealerBoard'
 import { formatAmount, type DealerState } from '../game'
 import { path } from '../routes'
-import { Board } from '../ui/Board'
+import { Board, useBoardDeal } from '../ui/Board'
 import { LeaveConfirm } from '../ui/LeaveConfirm'
 import { Pill } from '../ui/Pill'
 import { Qr } from '../ui/Qr'
@@ -146,6 +146,9 @@ export function Dealer({
   // (issue #252). Chips going in are counted rather than announced, so the number
   // travels to what the room now holds.
   const pot = useCountUp(state === null ? 0 : state.settledPot)
+  // The cards this screen is laying and turning: the row reads them from here so
+  // that the beat the table watches is one beat (issue #226, #290).
+  const { dealt } = useBoardDeal(state === null ? 0 : state.community.length)
   const url = `${window.location.origin}${path.room(roomId)}`
   const trouble = connection === 'lost' ? '接続しています' : error
   // The room's first hand waits for this press (issue #252): the room deals none
@@ -282,6 +285,7 @@ export function Dealer({
             width={CARD_W * unit}
             top={by(CARD_Y)}
             place={(index) => bx(BOARD_X + index * (CARD_W + CARD_GAP))}
+            dealt={dealt}
           />
 
           {/* The pot is at the top of the box rather than a third of the way
