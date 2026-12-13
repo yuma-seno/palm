@@ -20820,6 +20820,53 @@
     ]
   },
   {
+    "path": "sessions/issue-265/atomaton.json",
+    "agent": "atomaton",
+    "messages": 211,
+    "calls": 104,
+    "failed": 3,
+    "refused": 2,
+    "skills": [],
+    "reported": false,
+    "tools": {
+      "bash": 91,
+      "edit": 8,
+      "commit_and_push": 3,
+      "create_pr": 2
+    },
+    "acts": {
+      "other": 18,
+      "open": 22,
+      "search": 26,
+      "verify": 5,
+      "edit": 20
+    },
+    "runs": [
+      {
+        "compactions": 0,
+        "ended": "2026-12-13T09:26:23Z",
+        "ended_because": "completed",
+        "iterations": 103,
+        "loop_recoveries": 0,
+        "messages": 211,
+        "seconds": 4265,
+        "server_calls": {
+          "files": {
+            "edit": 8
+          },
+          "github": {
+            "commit_and_push": 3,
+            "create_pr": 2
+          },
+          "shell": {
+            "bash": 91
+          }
+        },
+        "started": "2026-12-13T08:15:18Z"
+      }
+    ]
+  },
+  {
     "path": "sessions/issue-266/atomaton.json",
     "agent": "atomaton",
     "messages": 54,
@@ -20867,6 +20914,58 @@
         "started": "2026-12-13T08:30:18Z"
       }
     ]
+  },
+  {
+    "path": "sessions/issue-267/archive/engineer-1.json",
+    "agent": "engineer",
+    "messages": 3,
+    "calls": 0,
+    "failed": 0,
+    "refused": 0,
+    "skills": [],
+    "reported": false,
+    "tools": {},
+    "acts": {},
+    "runs": []
+  },
+  {
+    "path": "sessions/issue-267/archive/engineer-2.json",
+    "agent": "engineer",
+    "messages": 3,
+    "calls": 0,
+    "failed": 0,
+    "refused": 0,
+    "skills": [],
+    "reported": false,
+    "tools": {},
+    "acts": {},
+    "runs": []
+  },
+  {
+    "path": "sessions/issue-267/archive/engineer-3.json",
+    "agent": "engineer",
+    "messages": 3,
+    "calls": 0,
+    "failed": 0,
+    "refused": 0,
+    "skills": [],
+    "reported": false,
+    "tools": {},
+    "acts": {},
+    "runs": []
+  },
+  {
+    "path": "sessions/issue-267/archive/engineer-4.json",
+    "agent": "engineer",
+    "messages": 3,
+    "calls": 0,
+    "failed": 0,
+    "refused": 0,
+    "skills": [],
+    "reported": false,
+    "tools": {},
+    "acts": {},
+    "runs": []
   },
   {
     "path": "sessions/issue-28/atomaton.json",
