@@ -25245,22 +25245,22 @@
   {
     "path": "sessions/issue-301/reviewer.json",
     "agent": "reviewer",
-    "messages": 131,
-    "calls": 75,
+    "messages": 163,
+    "calls": 96,
     "failed": 1,
     "refused": 0,
     "skills": [],
-    "reported": true,
+    "reported": false,
     "tools": {
-      "get_pr_diff": 1,
-      "get_pr": 1,
-      "grep": 21,
+      "get_pr_diff": 2,
+      "get_pr": 2,
+      "grep": 27,
       "get_pr_reviews": 1,
       "get_issue_comments": 1,
-      "read": 43,
+      "read": 54,
       "list": 3,
-      "get_branch": 1,
-      "get_check_runs": 1,
+      "get_branch": 2,
+      "get_check_runs": 2,
       "delegate_readonly": 1,
       "delegate_readonly_large": 1
     },
@@ -25294,6 +25294,28 @@
           }
         },
         "started": "2026-12-14T04:45:11Z"
+      },
+      {
+        "compactions": 0,
+        "ended": "2026-12-14T05:04:22Z",
+        "ended_because": "failed",
+        "iterations": 9,
+        "loop_recoveries": 0,
+        "messages": 163,
+        "seconds": 25,
+        "server_calls": {
+          "files_readonly": {
+            "grep": 6,
+            "read": 11
+          },
+          "github": {
+            "get_branch": 1,
+            "get_check_runs": 1,
+            "get_pr": 1,
+            "get_pr_diff": 1
+          }
+        },
+        "started": "2026-12-14T05:03:57Z"
       }
     ]
   },
