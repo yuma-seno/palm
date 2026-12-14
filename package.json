@@ -6,6 +6,7 @@
   "scripts": {
     "dev": "vite",
     "build": "vite build",
+    "fonts": "node scripts/font-metrics.mjs",
     "test": "vitest run",
     "preview": "vite preview",
     "typecheck": "tsc --noEmit -p tsconfig.app.json && tsc --noEmit -p tsconfig.worker.json && tsc --noEmit -p tsconfig.game.json && tsc --noEmit -p tsconfig.node.json",
@@ -31,6 +32,7 @@
     "@types/react": "^19.3.0",
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^6.3.0",
+    "fontkit": "^3.0.0",
     "typescript": "~7.0.2",
     "vite": "^8.4.0",
     "vitest": "^4.1.12",

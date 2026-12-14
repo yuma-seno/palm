@@ -83,6 +83,23 @@ If it is not engineer-ready, do not edit. Return `/atomaton` on the first line, 
    off the pull request's own thread, so the agent that thread names is handed
    the turn too — a pull request that names nobody still needs a person.
 
+## A word on a screen
+
+A screen's layout is written in design px and its words come from six
+dictionaries, so a word that fits in English can run through a glyph in
+Portuguese while nothing in the code looks wrong. `src/ui/fit.test.ts` holds
+every place a translated word is drawn beside something that does not move — a
+glyph, a badge, the frame's edge, the other two buttons of a row — with the room
+that place gives it, and measures each one against the real font in every
+language. A slot names the file and line that draws it, so the number is only
+right while the layout is.
+
+A change that adds a word, changes one, or moves the box around it carries its
+slot in the same pull request. Where the word no longer fits, the answer is a
+shorter word or a wider room; the size belongs to the design. A character no
+screen has drawn before has no width to measure with: `npm run fonts` re-reads
+the font and the diff to `src/ui/fontMetrics.ts` is part of the change.
+
 ## Outcome
 
 Exactly one of these ends a run. Each is the call named in it; a response

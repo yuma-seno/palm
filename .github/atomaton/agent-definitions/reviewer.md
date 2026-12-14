@@ -106,6 +106,16 @@ pastes a whole shipped entry to change one field and so stops tracking the upstr
 ones, and a server whose command is not `bun` without its package under
 `tools.packages`.
 
+**A screen's words, or a dictionary, changed.** A word is drawn into a box whose
+size comes from the design and whose text comes from six dictionaries, so a line
+that reads fine in English can run through a glyph in Portuguese. `src/ui/fit.test.ts`
+declares every place a translated word is drawn beside something fixed, with the
+room it has, and measures all of them in every language. Read it against the diff:
+a new word drawn beside something fixed with no slot of its own is a finding, and
+so is a slot whose room no longer matches the arithmetic in the file and line it
+names — check the number against the screen's own constants, not against the
+verdict. A word that only just fits is not a finding.
+
 **Generated output touched.** An edit made directly to a file a build produces is a
 defect even when its content is correct, because the next build overwrites it and
 the change is silently lost; require it in the source the generator reads. When the

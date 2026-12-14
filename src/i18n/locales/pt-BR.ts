@@ -28,7 +28,7 @@ export const ptBR: Translation = {
     waiting: 'Aguardando…',
   },
   home: {
-    join: 'Entrar em uma mesa',
+    join: 'Juntar-se',
     open: 'Abrir uma mesa',
     passkey: 'Passkey',
     signIn: 'Entrar',
@@ -155,7 +155,7 @@ export const ptBR: Translation = {
   },
   install: {
     label: 'Adicionar à Tela de Início',
-    add: 'Adicionar',
+    add: 'Incluir',
     share: 'Compartilhar',
     stepShare: 'Toque em Compartilhar na barra de ferramentas.',
     stepAdd: 'Role para baixo até "Adicionar à Tela de Início".',

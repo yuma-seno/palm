@@ -28,7 +28,7 @@ export const es: Translation = {
     waiting: 'Esperando…',
   },
   home: {
-    join: 'Unirse a una mesa',
+    join: 'Unirse',
     open: 'Abrir una mesa',
     passkey: 'Passkey',
     signIn: 'Iniciar sesión',
