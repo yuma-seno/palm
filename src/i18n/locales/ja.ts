@@ -8,6 +8,17 @@ import type { Translation } from './en'
  * to `en.ts` first — that object is the shape this one is checked against.
  */
 export const ja: Translation = {
+  hand: {
+    0: 'ハイカード',
+    1: 'ワンペア',
+    2: 'ツーペア',
+    3: 'スリーカード',
+    4: 'ストレート',
+    5: 'フラッシュ',
+    6: 'フルハウス',
+    7: 'フォーカード',
+    8: 'ストレートフラッシュ',
+  },
   common: {
     ante: ' ・ アンティ {{amount}}',
     back: '戻る',

@@ -1,7 +1,7 @@
 import i18next from 'i18next'
 import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
-import { describe, expect, it } from 'vitest'
+import {describe, expect, it } from 'vitest'
 import { Table } from './Table'
 import type { TableState } from '../game'
 import { ja } from '../i18n/locales/ja'
@@ -10,6 +10,7 @@ import { speak } from '../i18n/testing'
 // The dictionary, before anything below is drawn: these fixtures are rendered at
 // import time, and a screen drawn without it says the key instead of the word.
 await speak('ja')
+
 
 /**
  * The table a hand starts on, for one seat: the state the room sends once the
@@ -43,7 +44,7 @@ const dealt: TableState = {
   ante: 5,
   post: 'big',
   actionResult: null,
-  handName: null,
+  handCategory: null,
   wentToShowdown: false,
   delta: 0,
   won: 0,

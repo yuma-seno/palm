@@ -2,6 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { motion } from 'motion/react'
 import { usedOnBoard } from '../../game/hand'
+import { handName } from '../i18n/hand'
 import { CardRow } from '../table/Cards'
 import { BustedSheet } from '../table/BustedSheet'
 import { Petals } from '../table/Petals'
@@ -317,7 +318,7 @@ export function Showdown({
   // The board cards this hand was made of. The room names a hand only when the
   // result is read, so a pot won by folds — a board and no hand name — and a hand still
   // opening have nothing on the board to point at.
-  const used = showBoard && state.handName !== null ? usedOnBoard(state.holeCards, state.community) : []
+  const used = showBoard && state.handCategory !== null ? usedOnBoard(state.holeCards, state.community) : []
   const { band, row } = useBoardRow(BOARD)
   // The near side hangs from the board's bottom edge rather than from a place on
   // the screen: see `nearSide` for why, and for the width it may take. The result
@@ -444,7 +445,7 @@ export function Showdown({
               color: 'var(--fg-64)',
             }}
           >
-            {state.handName ?? ''}
+            {state.handCategory === null ? '' : handName(state.handCategory, tr)}
           </div>
 
           <div

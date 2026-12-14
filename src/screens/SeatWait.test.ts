@@ -44,7 +44,7 @@ const waiting: TableState = {
   ante: 5,
   post: null,
   actionResult: null,
-  handName: null,
+  handCategory: null,
   wentToShowdown: false,
   delta: 0,
   won: 0,

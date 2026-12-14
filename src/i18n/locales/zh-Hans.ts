@@ -6,6 +6,17 @@ import type { Translation } from './en'
  * Checked against the shape of `en.ts`; a missing key fails the build.
  */
 export const zhHans: Translation = {
+  hand: {
+    0: '高牌',
+    1: '一对',
+    2: '两对',
+    3: '三条',
+    4: '顺子',
+    5: '同花',
+    6: '葫芦',
+    7: '四条',
+    8: '同花顺',
+  },
   common: {
     ante: ' · 前注 {{amount}}',
     back: '返回',

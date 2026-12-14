@@ -49,6 +49,7 @@ const dealerMoves = {
 // the whole file, as it does where a sheet is drawn on its own (ui/RoomCode),
 // because the sheet's drag arrives as its own module and reaches for the window
 // after the last test here has run.
+
 beforeAll(() => {
   vi.stubGlobal('window', {
     location: { origin: 'https://palm.test' },
