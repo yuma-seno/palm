@@ -1,0 +1,1174 @@
+diff --git a/.github/atomaton/agent-definitions/engineer.md b/.github/atomaton/agent-definitions/engineer.md
+index 55ecb290..d319e506 100644
+--- a/.github/atomaton/agent-definitions/engineer.md
++++ b/.github/atomaton/agent-definitions/engineer.md
+@@ -83,6 +83,23 @@ If it is not engineer-ready, do not edit. Return `/atomaton` on the first line,
+    off the pull request's own thread, so the agent that thread names is handed
+    the turn too — a pull request that names nobody still needs a person.
+ 
++## A word on a screen
++
++A screen's layout is written in design px and its words come from six
++dictionaries, so a word that fits in English can run through a glyph in
++Portuguese while nothing in the code looks wrong. `src/ui/fit.test.ts` holds
++every place a translated word is drawn beside something that does not move — a
++glyph, a badge, the frame's edge, the other two buttons of a row — with the room
++that place gives it, and measures each one against the real font in every
++language. A slot names the file and line that draws it, so the number is only
++right while the layout is.
++
++A change that adds a word, changes one, or moves the box around it carries its
++slot in the same pull request. Where the word no longer fits, the answer is a
++shorter word or a wider room; the size belongs to the design. A character no
++screen has drawn before has no width to measure with: `npm run fonts` re-reads
++the font and the diff to `src/ui/fontMetrics.ts` is part of the change.
++
+ ## Outcome
+ 
+ Exactly one of these ends a run. Each is the call named in it; a response
+diff --git a/.github/atomaton/agent-definitions/reviewer.md b/.github/atomaton/agent-definitions/reviewer.md
+index 3fdf5fee..e6651f8d 100644
+--- a/.github/atomaton/agent-definitions/reviewer.md
++++ b/.github/atomaton/agent-definitions/reviewer.md
+@@ -106,6 +106,16 @@ pastes a whole shipped entry to change one field and so stops tracking the upstr
+ ones, and a server whose command is not `bun` without its package under
+ `tools.packages`.
+ 
++**A screen's words, or a dictionary, changed.** A word is drawn into a box whose
++size comes from the design and whose text comes from six dictionaries, so a line
++that reads fine in English can run through a glyph in Portuguese. `src/ui/fit.test.ts`
++declares every place a translated word is drawn beside something fixed, with the
++room it has, and measures all of them in every language. Read it against the diff:
++a new word drawn beside something fixed with no slot of its own is a finding, and
++so is a slot whose room no longer matches the arithmetic in the file and line it
++names — check the number against the screen's own constants, not against the
++verdict. A word that only just fits is not a finding.
++
+ **Generated output touched.** An edit made directly to a file a build produces is a
+ defect even when its content is correct, because the next build overwrites it and
+ the change is silently lost; require it in the source the generator reads. When the
+diff --git a/package-lock.json b/package-lock.json
+index 0d2c63f9..bcde971e 100644
+--- a/package-lock.json
++++ b/package-lock.json
+@@ -27,6 +27,7 @@
+         "@types/react": "^19.3.0",
+         "@types/react-dom": "^19.3.0",
+         "@vitejs/plugin-react": "^6.3.0",
++        "fontkit": "^3.0.0",
+         "typescript": "~7.0.2",
+         "vite": "^8.4.0",
+         "vitest": "^4.1.12",
+@@ -2750,6 +2751,13 @@
+       "dev": true,
+       "license": "MIT"
+     },
++    "node_modules/brotli": {
++      "version": "2.2.0",
++      "resolved": "https://registry.npmjs.org/brotli/-/brotli-2.2.0.tgz",
++      "integrity": "sha512-rgAdFn9g2B2bY1zSaojrjamA6aa7zrt8iFfGr4rziJv6aCg2CT5beDXo15vXv+tM3qRI6kiOPfZOUtfaLCK/8w==",
++      "dev": true,
++      "license": "MIT"
++    },
+     "node_modules/call-bind-apply-helpers": {
+       "version": "1.0.2",
+       "resolved": "https://registry.npmjs.org/call-bind-apply-helpers/-/call-bind-apply-helpers-1.0.2.tgz",
+@@ -2942,6 +2950,13 @@
+       "dev": true,
+       "license": "BSD-3-Clause"
+     },
++    "node_modules/dfa": {
++      "version": "2.0.0",
++      "resolved": "https://registry.npmjs.org/dfa/-/dfa-2.0.0.tgz",
++      "integrity": "sha512-4Z/ig4JY/6CyXaPvkjuJu7q5+6SikugixA/1wf/52A9Z+WOJr8NFKd60pv6KCwsdVdDmCCE3JrGwPFYxNcw8xw==",
++      "dev": true,
++      "license": "MIT"
++    },
+     "node_modules/dijkstrajs": {
+       "version": "1.0.3",
+       "resolved": "https://registry.npmjs.org/dijkstrajs/-/dijkstrajs-1.0.3.tgz",
+@@ -3138,6 +3153,13 @@
+         }
+       }
+     },
++    "node_modules/fflate": {
++      "version": "0.8.4",
++      "resolved": "https://registry.npmjs.org/fflate/-/fflate-0.8.4.tgz",
++      "integrity": "sha512-31zLjOeUJqsPvFbeH42HtJbWsD1yuoqmx8qkBr34rC7FbWbN8R8wdFydoXLcT2zM+LjOdXZxUQ6e7lcub5vuoQ==",
++      "dev": true,
++      "license": "MIT"
++    },
+     "node_modules/find-up": {
+       "version": "4.1.0",
+       "resolved": "https://registry.npmjs.org/find-up/-/find-up-4.1.0.tgz",
+@@ -3151,6 +3173,21 @@
+         "node": ">=8"
+       }
+     },
++    "node_modules/fontkit": {
++      "version": "3.0.0",
++      "resolved": "https://registry.npmjs.org/fontkit/-/fontkit-3.0.0.tgz",
++      "integrity": "sha512-sjSkmtEw6RYJcvEbd+LHHLp2HFDaXdAia2RTbaGcBu/5QaDhxz35249eH9G07E0PzrtlkPF9FYXHF6YXxcAa1w==",
++      "dev": true,
++      "license": "MIT",
++      "dependencies": {
++        "brotli": "^2.1.0",
++        "dfa": "^2.0.0",
++        "fflate": "^0.8.3",
++        "restructure": "^3.0.2",
++        "unicode-properties": "^2.0.1",
++        "unicode-trie": "^3.0.0"
++      }
++    },
+     "node_modules/form-data": {
+       "version": "4.0.7",
+       "resolved": "https://registry.npmjs.org/form-data/-/form-data-4.0.7.tgz",
+@@ -4135,6 +4172,13 @@
+       "integrity": "sha512-NKN5kMDylKuldxYLSUfrbo5Tuzh4hd+2E8NPPX02mZtn1VuREQToYe/ZdlJy+J3uCpfaiGF05e7B8W0iXbQHmg==",
+       "license": "ISC"
+     },
++    "node_modules/restructure": {
++      "version": "3.0.2",
++      "resolved": "https://registry.npmjs.org/restructure/-/restructure-3.0.2.tgz",
++      "integrity": "sha512-gSfoiOEA0VPE6Tukkrr7I0RBdE0s7H1eFCDBk05l1KIQT1UIKNc5JZy6jdyW6eYH3aR3g5b3PuL77rq0hvwtAw==",
++      "dev": true,
++      "license": "MIT"
++    },
+     "node_modules/rolldown": {
+       "version": "1.4.0",
+       "resolved": "https://registry.npmjs.org/rolldown/-/rolldown-1.4.0.tgz",
+@@ -4452,6 +4496,29 @@
+         "pathe": "^2.0.3"
+       }
+     },
++    "node_modules/unicode-properties": {
++      "version": "2.0.2",
++      "resolved": "https://registry.npmjs.org/unicode-properties/-/unicode-properties-2.0.2.tgz",
++      "integrity": "sha512-7MWOxBC6aT/+xeMKjdnp3GEuAMLmu0uRGD3jAN3PrGnjKynnellVkvQ6OYdeSIBwSdo67+zvgs1//7Qenb9iSA==",
++      "dev": true,
++      "license": "MIT",
++      "dependencies": {
++        "unicode-trie": "^3.0.0"
++      }
++    },
++    "node_modules/unicode-trie": {
++      "version": "3.0.0",
++      "resolved": "https://registry.npmjs.org/unicode-trie/-/unicode-trie-3.0.0.tgz",
++      "integrity": "sha512-Cy+7EIpopVQ7ZCVZ8dFo1fmTk1lHMNxY62SeEhxsVEmISZEryEGgKSLzz6z6pquJXXopamfpi2AzsDCJ7KmAOA==",
++      "dev": true,
++      "license": "MIT",
++      "dependencies": {
++        "fflate": "^0.8.3"
++      },
++      "engines": {
++        "node": ">=20.17.0"
++      }
++    },
+     "node_modules/vite": {
+       "version": "8.4.2",
+       "resolved": "https://registry.npmjs.org/vite/-/vite-8.4.2.tgz",
+diff --git a/package.json b/package.json
+index 1af55f92..0123894a 100644
+--- a/package.json
++++ b/package.json
+@@ -6,6 +6,7 @@
+   "scripts": {
+     "dev": "vite",
+     "build": "vite build",
++    "fonts": "node scripts/font-metrics.mjs",
+     "test": "vitest run",
+     "preview": "vite preview",
+     "typecheck": "tsc --noEmit -p tsconfig.app.json && tsc --noEmit -p tsconfig.worker.json && tsc --noEmit -p tsconfig.game.json && tsc --noEmit -p tsconfig.node.json",
+@@ -31,6 +32,7 @@
+     "@types/react": "^19.3.0",
+     "@types/react-dom": "^19.3.0",
+     "@vitejs/plugin-react": "^6.3.0",
++    "fontkit": "^3.0.0",
+     "typescript": "~7.0.2",
+     "vite": "^8.4.0",
+     "vitest": "^4.1.12",
+diff --git a/scripts/font-metrics.mjs b/scripts/font-metrics.mjs
+new file mode 100644
+index 00000000..53d4597a
+--- /dev/null
++++ b/scripts/font-metrics.mjs
+@@ -0,0 +1,123 @@
++/**
++ * Measures every character the app can draw, in the font the app draws it with,
++ * and writes the widths into `src/ui/fontMetrics.ts`.
++ *
++ * Why a generated file rather than reading the font where it is used: the test
++ * suite runs in the Workers runtime, which has no filesystem, and the whole
++ * suite is meant to stay hermetic — a developer with no CJK font installed
++ * should still be able to run it. So the measuring happens here, once, on a
++ * machine that has the font, and the numbers are committed like a lockfile.
++ *
++ * Run it with `npm run fonts` after changing a dictionary in a way that adds a
++ * character. A character with no width in the table fails
++ * `src/ui/fit.test.ts` loudly, naming the code point, rather than measuring it
++ * as zero.
++ *
++ * The font is the first family in `--font` (src/app.css): Noto Sans JP, which
++ * `fonts-noto-cjk` installs as NotoSansCJK-{Regular,Bold}.ttc. Weight is
++ * matched the way a browser matches it: 600 and up takes the Bold face, 500 and
++ * down the Regular one.
++ */
++import { readdirSync, readFileSync, writeFileSync } from 'node:fs'
++import { join } from 'node:path'
++
++import * as fontkit from 'fontkit'
++
++const FONT_DIR = '/usr/share/fonts/opentype/noto'
++const OUT = 'src/ui/fontMetrics.ts'
++
++/** The two faces a weight can be drawn in, and the file each lives in. */
++const FACES = [
++  { name: 'regular', file: 'NotoSansCJK-Regular.ttc', postscriptName: 'NotoSansCJKjp-Regular' },
++  { name: 'bold', file: 'NotoSansCJK-Bold.ttc', postscriptName: 'NotoSansCJKjp-Bold' },
++]
++
++/** Every source file whose characters a screen could draw. */
++function sources(dir) {
++  return readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
++    const path = join(dir, entry.name)
++    if (entry.isDirectory()) return sources(path)
++    if (!/\.(ts|tsx|css)$/.test(entry.name)) return []
++    if (path === OUT) return []
++    return [path]
++  })
++}
++
++function characters() {
++  const seen = new Set()
++  for (const path of [...sources('src'), 'index.html']) {
++    for (const character of readFileSync(path, 'utf8')) {
++      const code = character.codePointAt(0)
++      if (code >= 0x20 && code !== 0x7f) seen.add(code)
++    }
++  }
++  return [...seen].sort((a, b) => a - b)
++}
++
++function measure(face) {
++  const path = join(FONT_DIR, face.file)
++  const collection = fontkit.openSync(path)
++  const font = collection.fonts.find((candidate) => candidate.postscriptName === face.postscriptName)
++  if (font === undefined) {
++    throw new Error(`${face.postscriptName} is not in ${path}: is fonts-noto-cjk installed?`)
++  }
++  const widths = new Map()
++  for (const code of characters()) {
++    const glyph = font.glyphForCodePoint(code)
++    // No glyph is no width: the checker reports the character rather than
++    // adding zero and calling the word short.
++    if (glyph.id === 0) continue
++    widths.set(code, Math.round((glyph.advanceWidth / font.unitsPerEm) * 1000))
++  }
++  return { font, widths }
++}
++
++const measured = FACES.map((face) => ({ ...face, ...measure(face) }))
++
++const lines = []
++lines.push('/**')
++lines.push(' * How wide every character the app can draw is, in the font it draws it with.')
++lines.push(' *')
++lines.push(' * Generated by `scripts/font-metrics.mjs` — run `npm run fonts` to rewrite it, and')
++lines.push(' * do not edit it by hand. Each width is in thousandths of the character\'s em: at')
++lines.push(' * `N` px a character is `N * width / 1000` wide, and a word is the sum of its')
++lines.push(' * characters. Letter spacing is not in here; the caller adds it.')
++lines.push(' *')
++lines.push(' * The faces are Noto Sans JP, the first family in `--font` (src/app.css), as')
++lines.push(' * `fonts-noto-cjk` installs it. A browser matches a weight of 600 or more to')
++lines.push(' * the Bold face and 500 or less to the Regular one, which is what `src/ui/fit.ts`')
++lines.push(' * does with these two tables.')
++lines.push(' *')
++lines.push(` * ${measured[0].widths.size} characters, ${measured[0].font.unitsPerEm} units to the em.`)
++lines.push(' */')
++lines.push('')
++lines.push('/** A character\'s advance width, in thousandths of an em, by code point. */')
++lines.push('export type Widths = Readonly<Record<number, number>>')
++lines.push('')
++for (const face of measured) {
++  const entries = [...face.widths.entries()]
++  const body = []
++  for (let i = 0; i < entries.length; i += 6) {
++    body.push(
++      '  ' +
++        entries
++          .slice(i, i + 6)
++          .map(([code, width]) => `[0x${code.toString(16)}, ${width}]`)
++          .join(', ') +
++        ',',
++    )
++  }
++  lines.push(`/** ${face.postscriptName}, from ${face.file}. */`)
++  lines.push(`export const ${face.name.toUpperCase()}: Widths = widths([`)
++  lines.push(...body)
++  lines.push('])')
++  lines.push('')
++}
++lines.push('/** The table above, as code points rather than pairs. */')
++lines.push('function widths(pairs: [number, number][]): Widths {')
++lines.push('  return Object.fromEntries(pairs) as Record<number, number>')
++lines.push('}')
++lines.push('')
++
++writeFileSync(OUT, lines.join('\n'))
++console.log(`wrote ${OUT}: ${measured[0].widths.size} characters in ${FACES.length} faces`)
+diff --git a/src/i18n/locales/en.ts b/src/i18n/locales/en.ts
+index 2f2c97e3..4d0d32ef 100644
+--- a/src/i18n/locales/en.ts
++++ b/src/i18n/locales/en.ts
+@@ -40,7 +40,7 @@ export const en = {
+     waiting: 'Waiting…',
+   },
+   home: {
+-    join: 'Join a table',
++    join: 'Join',
+     open: 'Open a table',
+     passkey: 'Passkey',
+     signIn: 'Sign in',
+diff --git a/src/i18n/locales/es.ts b/src/i18n/locales/es.ts
+index 1dbc88ee..802324bd 100644
+--- a/src/i18n/locales/es.ts
++++ b/src/i18n/locales/es.ts
+@@ -28,7 +28,7 @@ export const es: Translation = {
+     waiting: 'Esperando…',
+   },
+   home: {
+-    join: 'Unirse a una mesa',
++    join: 'Unirse',
+     open: 'Abrir una mesa',
+     passkey: 'Passkey',
+     signIn: 'Iniciar sesión',
+diff --git a/src/i18n/locales/pt-BR.ts b/src/i18n/locales/pt-BR.ts
+index 85724cc3..222b6fb6 100644
+--- a/src/i18n/locales/pt-BR.ts
++++ b/src/i18n/locales/pt-BR.ts
+@@ -28,7 +28,7 @@ export const ptBR: Translation = {
+     waiting: 'Aguardando…',
+   },
+   home: {
+-    join: 'Entrar em uma mesa',
++    join: 'Juntar-se',
+     open: 'Abrir uma mesa',
+     passkey: 'Passkey',
+     signIn: 'Entrar',
+@@ -155,7 +155,7 @@ export const ptBR: Translation = {
+   },
+   install: {
+     label: 'Adicionar à Tela de Início',
+-    add: 'Adicionar',
++    add: 'Incluir',
+     share: 'Compartilhar',
+     stepShare: 'Toque em Compartilhar na barra de ferramentas.',
+     stepAdd: 'Role para baixo até "Adicionar à Tela de Início".',
+diff --git a/src/ui/fit.test.ts b/src/ui/fit.test.ts
+new file mode 100644
+index 00000000..8d23a915
+--- /dev/null
++++ b/src/ui/fit.test.ts
+@@ -0,0 +1,367 @@
++import { describe, expect, it } from 'vitest'
++import { formatAmount } from '../game'
++import { DESIGN_W } from './design'
++import { INSTALL_BAR_H } from './Install'
++import { LANGUAGES, type Language } from '../i18n/languages'
++import { resources } from '../i18n/locales'
++import { blockScale } from './HomeColumn'
++import { SQUAREST_RATIO, TALLEST_RATIO, appFrame } from './frame'
++import { overflows, width, type Slot } from './fit'
++
++/**
++ * Every word this app draws has room for it, in all six languages.
++ *
++ * The layout is written in the design's px and the words are translated, so a
++ * screen drawn for one language is a screen that has never been seen in the
++ * other five. The home screen's hero card leaves 204 design px between its title
++ * and the QR glyph; `home.join` was 213 there in English, 335 in Spanish and 380
++ * in Portuguese, so the Spanish and Portuguese cards drew a second line through
++ * the glyph and the English one touched it (issue #308). So each place a
++ * translated word is drawn is declared here with the room that place gives it,
++ * and the room is checked against the font the app draws with, in every
++ * language.
++ *
++ * What this is not: a picture. It measures words against rooms, not whether a
++ * screen looks right — spacing, weight and the drawing itself are still a
++ * person's read of the screen (`.github/atomaton/agent-definitions`).
++ *
++ * A slot is one place on one screen. `where` names the file and line that draws
++ * it: a layout that moves is a room that changed, and the number here is what
++ * has to move with it.
++ */
++
++/**
++ * The two cards' and the header's figures, from the screens that draw them.
++ *
++ * Home: the card is inset 24 either side of the frame (`Home.tsx:105`), its
++ * title 24 inside that, and the hero card's glyph is 88 wide inset 26 from the
++ * card's other edge (`TableCard.tsx:80-91`) — so the title has 342 - 24 - 26 -
++ * 88 = 204. The card under it puts the passkey badge where its own word leaves
++ * it, 28 from that edge with 16 of padding each side, so the title's room there
++ * is that much less the language's word for a passkey.
++ */
++const CARD = { width: DESIGN_W - 24 - 24, title: 24 }
++const HERO_ROOM = CARD.width - CARD.title - 26 - 88
++
++/** The header row: the mark, the wordmark 33 after it, and the way in, 24 inside either edge. */
++const HEADER = { mark: 27, gap: 33, padding: 12, keep: 12 }
++const WORDMARK = width('PALM POKER', 13, { tracking: 0.22, weight: 700 })
++const LOCKUP = HEADER.mark + HEADER.gap + WORDMARK
++const SIGN_IN_ROOM = CARD.width - LOCKUP - HEADER.padding - HEADER.keep
++
++/**
++ * The table's action row (`Table.tsx:28`): 24 in from either edge, three pills
++ * nine apart — or two twelve apart, where a check is one of the answers — each
++ * sharing the row and carrying a hairline border. A word on those is nowrap, so
++ * a word too long does not wrap: it draws over its neighbour.
++ */
++const ACTIONS = { row: CARD.width, gap: 9, buttons: 3, border: 1 }
++const ACTION_ROOM =
++  (ACTIONS.row - ACTIONS.gap * (ACTIONS.buttons - 1)) / ACTIONS.buttons - ACTIONS.border * 2
++
++/** The install bar (`Install.tsx:38-89`): 24 in from either edge, the Add button 62 wide, 14 in. */
++const BAR = { width: CARD.width, label: 54, button: 62, inset: 14 }
++const BAR_ROOM = BAR.width - BAR.label - BAR.button - BAR.inset
++
++/** Every place the words are drawn beside something fixed, and the room it has. */
++function slots(language: Language): Slot[] {
++  return [
++    {
++      // The hero card's title, and the QR glyph drawn at its right edge
++      // (`TableCard.tsx:53-91`). The one that wrapped and ran through the glyph.
++      where: 'src/screens/Home.tsx:107 home.join',
++      key: 'home.join',
++      size: 38,
++      tracking: -0.01,
++      weight: 600,
++      room: HERO_ROOM,
++    },
++    {
++      // The card under it: the title, and the passkey badge at its right edge
++      // (`TableCard.tsx:101-145`).
++      where: 'src/screens/Home.tsx:116 home.open',
++      key: 'home.open',
++      size: 26,
++      tracking: -0.01,
++      weight: 600,
++      room: (measured) =>
++        CARD.width - CARD.title - 28 - (measured.word('home.passkey', 12) + 16 + 16),
++    },
++    {
++      // The header: the lockup at the left, the way in at the right
++      // (`Home.tsx:79-99`), in the row the two share.
++      where: 'src/screens/Home.tsx:98 home.signIn',
++      key: 'home.signIn',
++      size: 15,
++      room: SIGN_IN_ROOM,
++    },
++    {
++      // The same button while the room connects.
++      where: 'src/screens/Home.tsx:98 common.connecting',
++      key: 'common.connecting',
++      size: 15,
++      room: SIGN_IN_ROOM,
++    },
++    {
++      // The install bar's own line, and the Add button beside it.
++      where: 'src/ui/Install.tsx:61 install.label',
++      key: 'install.label',
++      size: 14,
++      weight: 500,
++      room: BAR_ROOM,
++    },
++    {
++      // The Add button: a fixed 62 in the design, so the word has to be one.
++      where: 'src/ui/Install.tsx:87 install.add',
++      key: 'install.add',
++      size: 14,
++      tracking: 0.02,
++      weight: 600,
++      room: BAR.button,
++    },
++    {
++      // Reading a friend's QR: both lines are the frame's width, one word each.
++      where: 'src/screens/JoinScan.tsx:194 join.typeCode',
++      key: 'join.typeCode',
++      size: 15,
++      tracking: 0.04,
++      room: DESIGN_W,
++    },
++    {
++      where: 'src/screens/JoinScan.tsx:178 join.cameraDenied',
++      key: 'join.cameraDenied',
++      size: 11,
++      room: DESIGN_W,
++    },
++    {
++      // The action row, three pills sharing it (`Table.tsx:316-331`).
++      where: 'src/screens/Table.tsx:316 table.fold',
++      key: 'table.fold',
++      size: 12,
++      room: ACTION_ROOM,
++    },
++    {
++      // The answer is the middle pill of three, and one of two: the three is
++      // where it has the least room.
++      where: 'src/screens/Table.tsx:325 table.call',
++      key: 'table.call',
++      values: { amount: formatAmount(1250, language) },
++      size: 14,
++      room: ACTION_ROOM,
++    },
++    {
++      where: 'src/screens/Table.tsx:325 table.check',
++      key: 'table.check',
++      size: 14,
++      room: ACTION_ROOM,
++    },
++    {
++      where: 'src/screens/Table.tsx:331 table.raise',
++      key: 'table.raise',
++      size: 13,
++      room: ACTION_ROOM,
++    },
++    {
++      where: 'src/screens/Table.tsx:331 table.bet',
++      key: 'table.bet',
++      size: 13,
++      room: ACTION_ROOM,
++    },
++    {
++      where: 'src/screens/Table.tsx:331 table.allIn',
++      key: 'table.allIn',
++      size: 13,
++      room: ACTION_ROOM,
++    },
++    {
++      // Whose turn it is, across the width of the frame, tracked wide and
++      // nowrap: 20 px of type with 0.14em after each character (`Table.tsx:231-249`).
++      where: 'src/screens/Table.tsx:247 table.away',
++      key: 'table.away',
++      size: 20,
++      tracking: 0.14,
++      weight: 600,
++      room: DESIGN_W,
++    },
++    {
++      where: 'src/screens/Table.tsx:247 table.yourTurn',
++      key: 'table.yourTurn',
++      size: 20,
++      tracking: 0.14,
++      weight: 600,
++      room: DESIGN_W,
++    },
++    {
++      where: 'src/screens/Table.tsx:247 table.waitingBigBlind',
++      key: 'table.waitingBigBlind',
++      size: 20,
++      tracking: 0.14,
++      weight: 600,
++      room: DESIGN_W,
++    },
++    {
++      // The seat number is drawn as the room sent it, and ten seats is the table.
++      where: 'src/screens/Table.tsx:247 table.seatTurn',
++      key: 'table.seatTurn',
++      values: { seat: '10' },
++      size: 20,
++      tracking: 0.14,
++      weight: 600,
++      room: DESIGN_W,
++    },
++    {
++      // The showdown's two presses: the way in is the screen's pill, the way out
++      // a word across the whole width (`Showdown.tsx:571-595`, `Pill.tsx:41-53`).
++      where: 'src/screens/Showdown.tsx:572 showdown.open',
++      key: 'showdown.open',
++      size: 17,
++      tracking: 0.04,
++      room: CARD.width,
++    },
++    {
++      where: 'src/screens/Showdown.tsx:590 showdown.muck',
++      key: 'showdown.muck',
++      size: 12,
++      tracking: 0.08,
++      room: DESIGN_W,
++    },
++    {
++      // The folds card's name, with the button that defines it 26 along the row
++      // (`Stats.tsx:124-145`, `Stats.tsx:417-429`).
++      where: 'src/screens/Stats.tsx:428 stats.folds',
++      key: 'stats.folds',
++      size: 13,
++      weight: 500,
++      room: CARD.width - 20 - (44 - 5 - 13),
++    },
++    {
++      // The board's own count, in the room between the code and the QR card it
++      // is drawn against (`Dealer.tsx:207-221`, on the 844-wide board).
++      where: 'src/screens/Dealer.tsx:215 dealer.seated',
++      key: 'dealer.seated',
++      values: { seated: '10' },
++      size: 15,
++      weight: 500,
++      room: 574 - 120,
++    },
++  ]
++}
++
++/**
++ * One language's word for a key, with the placeholders a screen would give it.
++ *
++ * Read out of the dictionary the screen reads, not through i18next: a key that
++ * one language is missing is a screen that says the key, and a fallback into
++ * English would measure the wrong word for it. `values` is what the screen puts
++ * in `{{placeholders}}`.
++ */
++function read(language: Language, key: string, values?: Record<string, string>): string {
++  const dictionary = resources[language].translation as unknown as Record<string, unknown>
++  const text = key
++    .split('.')
++    .reduce<unknown>((node, part) => (node as Record<string, unknown> | undefined)?.[part], dictionary)
++  if (typeof text !== 'string') throw new Error(`${language} has no "${key}"`)
++  if (values === undefined) return text
++  return text.replace(/\{\{(\w+)\}\}/g, (whole, name: string) => values[name] ?? whole)
++}
++
++/**
++ * Both ratios the frame is drawn at, and the reason they are both here.
++ *
++ * Every horizontal length on these screens is a share of one number — the
++ * frame's `--u` — and a word's size is capped at its design px (`t()`, and the
++ * table's own `u()`), so a word is widest for its room at the design's width and
++ * the same width either side of it. What the ratio changes is where a line sits
++ * down the screen, not how wide it is. The one thing that could break that is
++ * the home column drawing its cards at less than the frame's unit while the QR
++ * glyph on the hero card keeps it (`TableCard.tsx:90` draws `88 * unit`, while
++ * the card's own 342 is `u(342)`) — so the block has to fit at both bounds, and
++ * that is `blockScale` below rather than an assumption.
++ */
++const RATIOS = [SQUAREST_RATIO, TALLEST_RATIO]
++
++/**
++ * The home column's own figures (`Home.tsx:12-13`, `HomeColumn.tsx:12-31`): the
++ * hero card's 184, the 118 under it and the 20 between them; the column's foot
++ * is the install bar's 68 plus the 2 the mock-up leaves under it, and the notch
++ * takes 34 of a phone's own bottom. `blockScale` takes the 84 the header occupies
++ * out of the room itself.
++ */
++const COLUMN = { block: 184 + 118 + 20, safeBottom: 34, bar: INSTALL_BAR_H + 2 }
++
++describe('every word a screen draws', () => {
++  for (const language of LANGUAGES) {
++    it(`fits the room its place gives it, in ${language}`, () => {
++      const found = overflows(slots(language), (key, values) => read(language, key, values))
++      expect(
++        found.map(
++          ({ slot, text, drawn, room }) =>
++            `${slot.where}: "${text}" is ${drawn.toFixed(1)} of ${room.toFixed(1)} design px`,
++        ),
++      ).toEqual([])
++    })
++  }
++
++  it('is a check that fails: the word this screen used to draw is too wide for it', () => {
++    // The hero card's title was "Join a table" in English, "Unirse a una mesa"
++    // and "Entrar em uma mesa" beside it — each wider than the 204 the card
++    // leaves between its title and the glyph, and each drawn through it.
++    const tooLong: Slot = {
++      where: 'the hero card',
++      key: 'home.join',
++      size: 38,
++      tracking: -0.01,
++      weight: 600,
++      room: HERO_ROOM,
++    }
++    for (const text of ['Join a table', 'Unirse a una mesa', 'Entrar em uma mesa']) {
++      const found = overflows([tooLong], () => text)
++      expect(found).toHaveLength(1)
++      expect(found[0].drawn).toBeGreaterThan(HERO_ROOM)
++    }
++    // …and the words that replaced them fit.
++    expect(overflows([tooLong], () => 'Join')).toEqual([])
++  })
++
++  it('is measured at both ratios the frame is drawn at', () => {
++    // Two ratios, one verdict: nothing above is a room that moves with the
++    // ratio — unless the home column ever shrank the cards under their words.
++    for (const ratio of RATIOS) {
++      for (const glass of [320, 375, 390, 430, 520]) {
++        const frame = appFrame(glass, glass * ratio)
++        const unit = frame.width / DESIGN_W
++        const room = frame.height - (COLUMN.safeBottom + COLUMN.bar * unit)
++        expect(blockScale(room, unit, COLUMN.block), `${glass} at ${ratio}`).toBe(1)
++      }
++    }
++  })
++})
++
++/**
++ * The widths are a table read from the font rather than the font itself
++ * (`scripts/font-metrics.mjs`), so a character the table has never seen is a
++ * character it cannot measure. This says which one, and the fix is one command,
++ * rather than a word silently measured short.
++ */
++describe('the widths the check measures with', () => {
++  const strings = (value: unknown): string[] =>
++    typeof value === 'string'
++      ? [value]
++      : Object.values(value as Record<string, unknown>).flatMap(strings)
++
++  it('cover every character the six dictionaries write', () => {
++    const missing: string[] = []
++    for (const [language, { translation }] of Object.entries(resources)) {
++      for (const text of strings(translation)) {
++        for (const weight of [400, 700]) {
++          try {
++            width(text, 13, { weight })
++          } catch (error) {
++            missing.push(`${language}: ${(error as Error).message}`)
++          }
++        }
++      }
++    }
++    expect(missing).toEqual([])
++  })
++})
+diff --git a/src/ui/fit.ts b/src/ui/fit.ts
+new file mode 100644
+index 00000000..f7110bd1
+--- /dev/null
++++ b/src/ui/fit.ts
+@@ -0,0 +1,118 @@
++import { BOLD, REGULAR, type Widths } from './fontMetrics'
++
++/**
++ * How wide a word is drawn, and how much room each one has.
++ *
++ * A screen places its words in design px (`design.ts`) and every word is a
++ * translation, so the same layout has to hold six languages — and the two the
++ * design was not drawn in are the ones that break it. This is the rule a change
++ * to a dictionary or to a layout is held to (`fit.test.ts`): a word drawn beside
++ * a fixed thing has room up to that thing, and no word is wider than the box the
++ * design draws it in.
++ *
++ * The width comes from the font the app draws with — Noto Sans JP, the first
++ * family in `--font` — through the advance widths `fontMetrics.ts` carries.
++ *
++ * Measured against a real browser (Chromium, these six languages, a phone at
++ * both ends of the ratio range, every word those screens drew): what it lays out
++ * is within 3% of what this returns, and most often this is the wider of the
++ * two, because it adds the font's advances up without the kerning a browser
++ * applies on top. It is not a measurement of every phone — a device that falls
++ * back to another family draws its own widths — so it holds a word against the
++ * room the design leaves, in the face the project draws with. Two things it does
++ * not model, neither of which any slot here draws: `.num`'s tabular figures, and
++ * a word that wraps instead of overrunning.
++ */
++
++/** How a weight is drawn: the Bold face at 600 and up, the Regular one below. */
++const faceFor = (weight: number): Widths => (weight >= 600 ? BOLD : REGULAR)
++
++export type TextStyle = {
++  /** Letter spacing as a share of the size, as CSS takes `em`: -0.01em is -0.01. */
++  tracking?: number
++  /** The font weight the word is drawn at. 400 unless the screen says otherwise. */
++  weight?: number
++}
++
++/**
++ * The width of a word at `size` design px, in design px.
++ *
++ * Throws on a character the table has no width for rather than counting it as
++ * nothing: a word measured short is a word that passes a check it should fail,
++ * and the fix is one command (`npm run fonts`).
++ */
++export function width(text: string, size: number, style: TextStyle = {}): number {
++  const widths = faceFor(style.weight ?? 400)
++  const characters = [...text]
++  let em = 0
++  for (const character of characters) {
++    const advance = widths[character.codePointAt(0) ?? 0]
++    if (advance === undefined) {
++      const code = (character.codePointAt(0) ?? 0).toString(16).toUpperCase().padStart(4, '0')
++      throw new Error(
++        `no width for "${character}" (U+${code}) in the ${style.weight ?? 400} face: run npm run fonts`,
++      )
++    }
++    em += advance
++  }
++  // CSS puts the tracking after every character, the last one included, which is
++  // what a box a word overflows is measured against.
++  return (em / 1000 + (style.tracking ?? 0) * characters.length) * size
++}
++
++/** The other words a slot's room is measured against. */
++export type Measured = {
++  /** Another word of the same screen, by dictionary key, in this language. */
++  word: (key: string, size: number, style?: TextStyle) => number
++  /** A word written into the source rather than into the dictionary. */
++  literal: (text: string, size: number, style?: TextStyle) => number
++}
++
++/**
++ * One place a translated word is drawn, and the room that place has for it.
++ *
++ * `room` is in design px and is what sits between the word and the next fixed
++ * thing on its row — a glyph, a badge, the edge of the frame, the other two
++ * buttons of a row. A function where the room is another word's width: the
++ * passkey badge on the home card is as wide as the language's word for it, so
++ * the room beside it moves with the language.
++ */
++export type Slot = {
++  /** Where it is drawn: file and line, so a layout that moves cannot pass silently. */
++  where: string
++  /** The dictionary key. */
++  key: string
++  /** What the key's placeholders take in the check — the widest a screen draws them at. */
++  values?: Record<string, string>
++  /** The size the word is drawn at, in design px. */
++  size: number
++  tracking?: number
++  weight?: number
++  room: number | ((measured: Measured) => number)
++}
++
++/** A word drawn wider than the room its place on the screen gives it. */
++export type Overflow = { slot: Slot; text: string; drawn: number; room: number }
++
++/**
++ * Every slot whose word does not fit in one language. `word` reads a dictionary
++ * key with the placeholders a screen would give it.
++ */
++export function overflows(
++  slots: Slot[],
++  word: (key: string, values?: Record<string, string>) => string,
++): Overflow[] {
++  const measured: Measured = {
++    word: (key, size, style) => width(word(key), size, style),
++    literal: (text, size, style) => width(text, size, style),
++  }
++  const found: Overflow[] = []
++  for (const slot of slots) {
++    const text = word(slot.key, slot.values)
++    const style = { tracking: slot.tracking, weight: slot.weight }
++    const drawn = width(text, slot.size, style)
++    const room = typeof slot.room === 'number' ? slot.room : slot.room(measured)
++    if (drawn > room) found.push({ slot, text, drawn, room })
++  }
++  return found
++}
+diff --git a/src/ui/fontMetrics.ts b/src/ui/fontMetrics.ts
+new file mode 100644
+index 00000000..5904d2d8
+--- /dev/null
++++ b/src/ui/fontMetrics.ts
+@@ -0,0 +1,305 @@
++/**
++ * How wide every character the app can draw is, in the font it draws it with.
++ *
++ * Generated by `scripts/font-metrics.mjs` — run `npm run fonts` to rewrite it, and
++ * do not edit it by hand. Each width is in thousandths of the character's em: at
++ * `N` px a character is `N * width / 1000` wide, and a word is the sum of its
++ * characters. Letter spacing is not in here; the caller adds it.
++ *
++ * The faces are Noto Sans JP, the first family in `--font` (src/app.css), as
++ * `fonts-noto-cjk` installs it. A browser matches a weight of 600 or more to
++ * the Bold face and 500 or less to the Regular one, which is what `src/ui/fit.ts`
++ * does with these two tables.
++ *
++ * 818 characters, 1000 units to the em.
++ */
++
++/** A character's advance width, in thousandths of an em, by code point. */
++export type Widths = Readonly<Record<number, number>>
++
++/** NotoSansCJKjp-Regular, from NotoSansCJK-Regular.ttc. */
++export const REGULAR: Widths = widths([
++  [0x20, 224], [0x21, 323], [0x22, 474], [0x23, 555], [0x24, 555], [0x25, 921],
++  [0x26, 680], [0x27, 278], [0x28, 338], [0x29, 338], [0x2a, 467], [0x2b, 555],
++  [0x2c, 278], [0x2d, 347], [0x2e, 278], [0x2f, 392], [0x30, 555], [0x31, 555],
++  [0x32, 555], [0x33, 555], [0x34, 555], [0x35, 555], [0x36, 555], [0x37, 555],
++  [0x38, 555], [0x39, 555], [0x3a, 278], [0x3b, 278], [0x3c, 555], [0x3d, 555],
++  [0x3e, 555], [0x3f, 474], [0x40, 946], [0x41, 608], [0x42, 657], [0x43, 638],
++  [0x44, 688], [0x45, 589], [0x46, 552], [0x47, 689], [0x48, 728], [0x49, 293],
++  [0x4a, 535], [0x4b, 646], [0x4c, 543], [0x4d, 812], [0x4e, 723], [0x4f, 742],
++  [0x50, 633], [0x51, 742], [0x52, 635], [0x53, 596], [0x54, 599], [0x55, 721],
++  [0x56, 575], [0x57, 878], [0x58, 573], [0x59, 531], [0x5a, 603], [0x5b, 338],
++  [0x5c, 392], [0x5d, 338], [0x5e, 555], [0x5f, 559], [0x60, 606], [0x61, 563],
++  [0x62, 618], [0x63, 510], [0x64, 620], [0x65, 554], [0x66, 325], [0x67, 564],
++  [0x68, 607], [0x69, 275], [0x6a, 275], [0x6b, 552], [0x6c, 284], [0x6d, 926],
++  [0x6e, 610], [0x6f, 606], [0x70, 620], [0x71, 620], [0x72, 388], [0x73, 468],
++  [0x74, 377], [0x75, 607], [0x76, 521], [0x77, 802], [0x78, 498], [0x79, 521],
++  [0x7a, 475], [0x7b, 338], [0x7c, 270], [0x7d, 338], [0xa7, 1000], [0xab, 479],
++  [0xb7, 561], [0xbb, 479], [0xbf, 474], [0xc9, 589], [0xd7, 1000], [0xe0, 563],
++  [0xe1, 563], [0xe2, 563], [0xe3, 563], [0xe7, 510], [0xe9, 554], [0xea, 554],
++  [0xed, 275], [0xf1, 610], [0xf3, 606], [0xf5, 606], [0xfa, 607], [0x2013, 536],
++  [0x2014, 894], [0x2019, 278], [0x201c, 474], [0x201d, 474], [0x2026, 1000], [0x203a, 302],
++  [0x2192, 1000], [0x2660, 1000], [0x2665, 1000], [0x2666, 1000], [0x3001, 1000], [0x3002, 1000],
++  [0x300c, 1000], [0x300d, 1000], [0x301c, 1000], [0x3042, 1000], [0x3044, 1000], [0x3046, 1000],
++  [0x3048, 1000], [0x304a, 1000], [0x304b, 1000], [0x304c, 1000], [0x304d, 1000], [0x304f, 1000],
++  [0x3050, 1000], [0x3051, 1000], [0x3053, 1000], [0x3055, 1000], [0x3057, 1000], [0x3058, 1000],
++  [0x3059, 1000], [0x305b, 1000], [0x305d, 1000], [0x305e, 1000], [0x305f, 1000], [0x3060, 1000],
++  [0x3061, 1000], [0x3063, 1000], [0x3064, 1000], [0x3066, 1000], [0x3067, 1000], [0x3068, 1000],
++  [0x3069, 1000], [0x306a, 1000], [0x306b, 1000], [0x306e, 1000], [0x306f, 1000], [0x3070, 1000],
++  [0x3072, 1000], [0x3076, 1000], [0x3078, 1000], [0x3079, 1000], [0x307b, 1000], [0x307e, 1000],
++  [0x307f, 1000], [0x3080, 1000], [0x3081, 1000], [0x3082, 1000], [0x3084, 1000], [0x3089, 1000],
++  [0x308a, 1000], [0x308b, 1000], [0x308c, 1000], [0x308f, 1000], [0x3092, 1000], [0x3093, 1000],
++  [0x30a2, 1000], [0x30a3, 1000], [0x30a4, 1000], [0x30a6, 1000], [0x30a7, 1000], [0x30a9, 1000],
++  [0x30aa, 1000], [0x30ab, 1000], [0x30ad, 1000], [0x30af, 1000], [0x30b0, 1000], [0x30b3, 1000],
++  [0x30b5, 1000], [0x30b6, 1000], [0x30b7, 1000], [0x30b9, 1000], [0x30ba, 1000], [0x30bb, 1000],
++  [0x30bf, 1000], [0x30c0, 1000], [0x30c1, 1000], [0x30c3, 1000], [0x30c4, 1000], [0x30c6, 1000],
++  [0x30c7, 1000], [0x30c8, 1000], [0x30c9, 1000], [0x30cf, 1000], [0x30d0, 1000], [0x30d1, 1000],
++  [0x30d4, 1000], [0x30d5, 1000], [0x30d6, 1000], [0x30d7, 1000], [0x30d9, 1000], [0x30da, 1000],
++  [0x30db, 1000], [0x30dc, 1000], [0x30dd, 1000], [0x30de, 1000], [0x30e0, 1000], [0x30e1, 1000],
++  [0x30e5, 1000], [0x30e7, 1000], [0x30e9, 1000], [0x30ea, 1000], [0x30eb, 1000], [0x30ec, 1000],
++  [0x30ed, 1000], [0x30ef, 1000], [0x30f3, 1000], [0x30fb, 1000], [0x30fc, 1000], [0x4e00, 1000],
++  [0x4e07, 1000], [0x4e09, 1000], [0x4e0a, 1000], [0x4e0b, 1000], [0x4e0d, 1000], [0x4e0e, 1000],
++  [0x4e24, 1000], [0x4e26, 1000], [0x4e2a, 1000], [0x4e2d, 1000], [0x4e3a, 1000], [0x4e3b, 1000],
++  [0x4e48, 1000], [0x4e5f, 1000], [0x4e70, 1000], [0x4e86, 1000], [0x4e8c, 1000], [0x4e8e, 1000],
++  [0x4eab, 1000], [0x4eae, 1000], [0x4eba, 1000], [0x4ec0, 1000], [0x4eca, 1000], [0x4ecd, 1000],
++  [0x4ece, 1000], [0x4ee3, 1000], [0x4ee5, 1000], [0x4f0f, 1000], [0x4f1a, 1000], [0x4f4d, 1000],
++  [0x4f5c, 1000], [0x4f60, 1000], [0x4f7f, 1000], [0x4f8b, 1000], [0x4fdd, 1000], [0x500d, 1000],
++  [0x503c, 1000], [0x50cf, 1000], [0x5148, 1000], [0x5165, 1000], [0x5168, 1000], [0x516c, 1000],
++  [0x5171, 1000], [0x5173, 1000], [0x5177, 1000], [0x518d, 1000], [0x51c6, 1000], [0x51cf, 1000],
++  [0x51fa, 1000], [0x5206, 1000], [0x521b, 1000], [0x521d, 1000], [0x5225, 1000], [0x5230, 1000],
++  [0x5236, 1000], [0x524d, 1000], [0x5272, 1000], [0x529b, 1000], [0x529f, 1000], [0x52a0, 1000],
++  [0x52a8, 1000], [0x52d5, 1000], [0x52dd, 1000], [0x5316, 1000], [0x5353, 1000], [0x5373, 1000],
++  [0x539f, 1000], [0x53c2, 1000], [0x53cb, 1000], [0x53ce, 1000], [0x53d1, 1000], [0x53d6, 1000],
++  [0x53d8, 1000], [0x53ea, 1000], [0x53eb, 1000], [0x53ef, 1000], [0x53f0, 1000], [0x53f7, 1000],
++  [0x5404, 1000], [0x5408, 1000], [0x540c, 1000], [0x540e, 1000], [0x5411, 1000], [0x547c, 1000],
++  [0x548c, 1000], [0x54e1, 1000], [0x5668, 1000], [0x56db, 1000], [0x56de, 1000], [0x56f2, 1000],
++  [0x5708, 1000], [0x5728, 1000], [0x5730, 1000], [0x573a, 1000], [0x5750, 1000], [0x578b, 1000],
++  [0x57cb, 1000], [0x57fa, 1000], [0x5834, 1000], [0x5897, 1000], [0x5907, 1000], [0x5909, 1000],
++  [0x590d, 1000], [0x5916, 1000], [0x5927, 1000], [0x5934, 1000], [0x597d, 1000], [0x5982, 1000],
++  [0x59cb, 1000], [0x5b50, 1000], [0x5b57, 1000], [0x5b89, 1000], [0x5b8c, 1000], [0x5b98, 1000],
++  [0x5b9c, 1000], [0x5ba4, 1000], [0x5bb6, 1000], [0x5bc6, 1000], [0x5bf9, 1000], [0x5bfe, 1000],
++  [0x5c0f, 1000], [0x5c31, 1000], [0x5c40, 1000], [0x5c4b, 1000], [0x5c4f, 1000], [0x5de5, 1000],
++  [0x5dee, 1000], [0x5df2, 1000], [0x5e2d, 1000], [0x5e55, 1000], [0x5e76, 1000], [0x5e94, 1000],
++  [0x5e95, 1000], [0x5ea6, 1000], [0x5ea7, 1000], [0x5efa, 1000], [0x5f00, 1000], [0x5f03, 1000],
++  [0x5f0f, 1000], [0x5f20, 1000], [0x5f55, 1000], [0x5f79, 1000], [0x5f85, 1000], [0x5f8c, 1000],
++  [0x5f97, 1000], [0x5fa9, 1000], [0x5fc3, 1000], [0x5feb, 1000], [0x60f3, 1000], [0x614b, 1000],
++  [0x6210, 1000], [0x6216, 1000], [0x623b, 1000], [0x6240, 1000], [0x624b, 1000], [0x6253, 1000],
++  [0x6295, 1000], [0x629c, 1000], [0x6307, 1000], [0x6309, 1000], [0x6362, 1000], [0x636e, 1000],
++  [0x6377, 1000], [0x63a5, 1000], [0x63a8, 1000], [0x6444, 1000], [0x644a, 1000], [0x64a4, 1000],
++  [0x6539, 1000], [0x6563, 1000], [0x6570, 1000], [0x6587, 1000], [0x65b0, 1000], [0x65b9, 1000],
++  [0x65e0, 1000], [0x65f6, 1000], [0x660e, 1000], [0x662f, 1000], [0x663e, 1000], [0x6700, 1000],
++  [0x6709, 1000], [0x670b, 1000], [0x672b, 1000], [0x672d, 1000], [0x673a, 1000], [0x6761, 1000],
++  [0x6765, 1000], [0x679c, 1000], [0x6807, 1000], [0x680f, 1000], [0x684c, 1000], [0x6b21, 1000],
++  [0x6b63, 1000], [0x6b8b, 1000], [0x6bcd, 1000], [0x6bcf, 1000], [0x6bd4, 1000], [0x6c42, 1000],
++  [0x6c60, 1000], [0x6ca1, 1000], [0x6cb3, 1000], [0x6cd5, 1000], [0x6ce8, 1000], [0x6d41, 1000],
++  [0x6d4f, 1000], [0x6dfb, 1000], [0x6e1b, 1000], [0x6e80, 1000], [0x6e96, 1000], [0x6eda, 1000],
++  [0x6ee1, 1000], [0x6fc0, 1000], [0x70b9, 1000], [0x7121, 1000], [0x7167, 1000], [0x724c, 1000],
++  [0x72b6, 1000], [0x7387, 1000], [0x73a9, 1000], [0x73b0, 1000], [0x7406, 1000], [0x7528, 1000],
++  [0x7531, 1000], [0x753b, 1000], [0x7559, 1000], [0x756a, 1000], [0x767b, 1000], [0x7684, 1000],
++  [0x76d6, 1000], [0x76ee, 1000], [0x76f2, 1000], [0x76f4, 1000], [0x76f8, 1000], [0x770b, 1000],
++  [0x7740, 1000], [0x7801, 1000], [0x78ba, 1000], [0x793a, 1000], [0x79bb, 1000], [0x79d2, 1000],
++  [0x79ef, 1000], [0x79fb, 1000], [0x7a0d, 1000], [0x7acb, 1000], [0x7aef, 1000], [0x7b49, 1000],
++  [0x7b79, 1000], [0x7b7e, 1000], [0x7b97, 1000], [0x7c7b, 1000], [0x7d0b, 1000], [0x7d2f, 1000],
++  [0x7d50, 1000], [0x7d9a, 1000], [0x7e3e, 1000], [0x7ea6, 1000], [0x7ed3, 1000], [0x7edf, 1000],
++  [0x7ee7, 1000], [0x7eed, 1000], [0x7ef4, 1000], [0x7f51, 1000], [0x7f6e, 1000], [0x7ffb, 1000],
++  [0x80dc, 1000], [0x81ea, 1000], [0x826f, 1000], [0x82a6, 1000], [0x82b1, 1000], [0x8377, 1000],
++  [0x83b7, 1000], [0x846b, 1000], [0x884c, 1000], [0x88ab, 1000], [0x8981, 1000], [0x898b, 1000],
++  [0x89c1, 1000], [0x89c8, 1000], [0x89e3, 1000], [0x8a08, 1000], [0x8a18, 1000], [0x8a66, 1000],
++  [0x8aac, 1000], [0x8aad, 1000], [0x8ba1, 1000], [0x8bbe, 1000], [0x8bd5, 1000], [0x8bdd, 1000],
++  [0x8bf7, 1000], [0x8bfb, 1000], [0x8caf, 1000], [0x8d26, 1000], [0x8d62, 1000], [0x8d70, 1000],
++  [0x8d77, 1000], [0x8ddf, 1000], [0x8f6c, 1000], [0x8f6e, 1000], [0x8f93, 1000], [0x8fc7, 1000],
++  [0x8fd0, 1000], [0x8fd4, 1000], [0x8fd8, 1000], [0x8fd9, 1000], [0x8fdb, 1000], [0x8fde, 1000],
++  [0x8ffd, 1000], [0x9000, 1000], [0x9009, 1000], [0x9012, 1000], [0x901a, 1000], [0x904a, 1000],
++  [0x9054, 1000], [0x9078, 1000], [0x90a3, 1000], [0x90e8, 1000], [0x90fd, 1000], [0x914d, 1000],
++  [0x91cc, 1000], [0x91cd, 1000], [0x9332, 1000], [0x94a5, 1000], [0x94ae, 1000], [0x94fe, 1000],
++  [0x9589, 1000], [0x958b, 1000], [0x95ed, 1000], [0x9664, 1000], [0x968f, 1000], [0x96c6, 1000],
++  [0x96e2, 1000], [0x9762, 1000], [0x9854, 1000], [0x9875, 1000], [0x9876, 1000], [0x987a, 1000],
++  [0x9996, 1000], [0x9ad8, 1000], [0xac00, 920], [0xac01, 920], [0xac04, 920], [0xac11, 920],
++  [0xac14, 920], [0xac70, 920], [0xaca0, 920], [0xaca9, 920], [0xacb0, 920], [0xacc4, 920],
++  [0xace0, 920], [0xacf5, 920], [0xacfc, 920], [0xad6c, 920], [0xadc0, 920], [0xadf8, 920],
++  [0xae30, 920], [0xae34, 920], [0xae4c, 920], [0xb044, 920], [0xb098, 920], [0xb0a8, 920],
++  [0xb0ae, 920], [0xb118, 920], [0xb123, 920], [0xb204, 920], [0xb294, 920], [0xb2c8, 920],
++  [0xb2d9, 920], [0xb2e4, 920], [0xb2eb, 920], [0xb2ec, 920], [0xb2f9, 920], [0xb300, 920],
++  [0xb354, 920], [0xb370, 920], [0xb3c4, 920], [0xb3cc, 920], [0xb3d9, 920], [0xb418, 920],
++  [0xb420, 920], [0xb428, 920], [0xb429, 920], [0xb450, 920], [0xb4a4, 920], [0xb4dc, 920],
++  [0xb4dd, 920], [0xb4e0, 920], [0xb4e4, 920], [0xb4f1, 920], [0xb51c, 920], [0xb530, 920],
++  [0xb5a0, 920], [0xb77c, 920], [0xb780, 920], [0xb78c, 920], [0xb798, 920], [0xb7ec, 920],
++  [0xb808, 920], [0xb824, 920], [0xb825, 920], [0xb840, 920], [0xb85c, 920], [0xb85d, 920],
++  [0xb864, 920], [0xb86d, 920], [0xb958, 920], [0xb960, 920], [0xb974, 920], [0xb97c, 920],
++  [0xb9ac, 920], [0xb9c1, 920], [0xb9c8, 920], [0xb9c9, 920], [0xb9cc, 920], [0xb9e8, 920],
++  [0xba38, 920], [0xba3c, 920], [0xba54, 920], [0xba74, 920], [0xba85, 920], [0xbaa8, 920],
++  [0xbab0, 920], [0xbb3c, 920], [0xbbc0, 920], [0xbbf8, 920], [0xbc14, 920], [0xbc30, 920],
++  [0xbc84, 920], [0xbc88, 920], [0xbcb3, 920], [0xbcc4, 920], [0xbcf4, 920], [0xbcf5, 920],
++  [0xbcf8, 920], [0xbd05, 920], [0xbd80, 920], [0xbd84, 920], [0xbe0c, 920], [0xbe14, 920],
++  [0xbe44, 920], [0xbe45, 920], [0xc0ac, 920], [0xc0c1, 920], [0xc0c8, 920], [0xc11c, 920],
++  [0xc11d, 920], [0xc120, 920], [0xc138, 920], [0xc13c, 920], [0xc158, 920], [0xc168, 920],
++  [0xc18c, 920], [0xc18d, 920], [0xc1fc, 920], [0xc218, 920], [0xc2a4, 920], [0xc2b5, 920],
++  [0xc2b9, 920], [0xc2dc, 920], [0xc2e0, 920], [0xc2e4, 920], [0xc313, 920], [0xc544, 920],
++  [0xc548, 920], [0xc549, 920], [0xc54a, 920], [0xc558, 920], [0xc55e, 920], [0xc561, 920],
++  [0xc564, 920], [0xc571, 920], [0xc57d, 920], [0xc5b4, 920], [0xc5c6, 920], [0xc5d0, 920],
++  [0xc5ec, 920], [0xc5f0, 920], [0xc5f4, 920], [0xc5fd, 920], [0xc624, 920], [0xc62c, 920],
++  [0xc635, 920], [0xc640, 920], [0xc678, 920], [0xc694, 920], [0xc6a9, 920], [0xc6b0, 920],
++  [0xc6b4, 920], [0xc6c0, 920], [0xc6d0, 920], [0xc6f9, 920], [0xc704, 920], [0xc720, 920],
++  [0xc728, 920], [0xc73c, 920], [0xc740, 920], [0xc744, 920], [0xc74c, 920], [0xc758, 920],
++  [0xc774, 920], [0xc778, 920], [0xc77d, 920], [0xc785, 920], [0xc788, 920], [0xc790, 920],
++  [0xc791, 920], [0xc7a5, 920], [0xc7ac, 920], [0xc800, 920], [0xc801, 920], [0xc804, 920],
++  [0xc808, 920], [0xc811, 920], [0xc815, 920], [0xc81c, 920], [0xc885, 920], [0xc88b, 920],
++  [0xc900, 920], [0xc911, 920], [0xc988, 920], [0xc9c0, 920], [0xc9c1, 920], [0xc9c4, 920],
++  [0xc9d1, 920], [0xcc28, 920], [0xcc29, 920], [0xcc38, 920], [0xcc3c, 920], [0xccad, 920],
++  [0xccb4, 920], [0xcd08, 920], [0xcd94, 920], [0xcde8, 920], [0xce58, 920], [0xce5c, 920],
++  [0xce69, 920], [0xce74, 920], [0xcef7, 920], [0xcf1c, 920], [0xcf54, 920], [0xcf5c, 920],
++  [0xd06c, 920], [0xd0a4, 920], [0xd0dc, 920], [0xd0dd, 920], [0xd0ed, 920], [0xd130, 920],
++  [0xd134, 920], [0xd14c, 920], [0xd1b5, 920], [0xd22c, 920], [0xd234, 920], [0xd2b8, 920],
++  [0xd2bc, 920], [0xd31f, 920], [0xd328, 920], [0xd398, 920], [0xd3ec, 920], [0xd3f0, 920],
++  [0xd3f4, 920], [0xd45c, 920], [0xd480, 920], [0xd504, 920], [0xd508, 920], [0xd50c, 920],
++  [0xd558, 920], [0xd55c, 920], [0xd560, 920], [0xd568, 920], [0xd569, 920], [0xd578, 920],
++  [0xd589, 920], [0xd614, 920], [0xd648, 920], [0xd654, 920], [0xd6c4, 920], [0xd734, 920],
++  [0xd788, 920], [0xd799, 920], [0xff08, 1000], [0xff09, 1000], [0xff0c, 1000], [0xff1a, 1000],
++  [0xff1b, 1000], [0xff1f, 1000],
++])
++
++/** NotoSansCJKjp-Bold, from NotoSansCJK-Bold.ttc. */
++export const BOLD: Widths = widths([
++  [0x20, 227], [0x21, 370], [0x22, 574], [0x23, 590], [0x24, 590], [0x25, 963],
++  [0x26, 740], [0x27, 325], [0x28, 378], [0x29, 378], [0x2a, 507], [0x2b, 590],
++  [0x2c, 325], [0x2d, 370], [0x2e, 325], [0x2f, 387], [0x30, 590], [0x31, 590],
++  [0x32, 590], [0x33, 590], [0x34, 590], [0x35, 590], [0x36, 590], [0x37, 590],
++  [0x38, 590], [0x39, 590], [0x3a, 325], [0x3b, 325], [0x3c, 590], [0x3d, 590],
++  [0x3e, 590], [0x3f, 514], [0x40, 1007], [0x41, 641], [0x42, 681], [0x43, 656],
++  [0x44, 714], [0x45, 615], [0x46, 585], [0x47, 717], [0x48, 757], [0x49, 330],
++  [0x4a, 568], [0x4b, 686], [0x4c, 578], [0x4d, 853], [0x4e, 749], [0x4f, 770],
++  [0x50, 667], [0x51, 770], [0x52, 682], [0x53, 624], [0x54, 625], [0x55, 748],
++  [0x56, 619], [0x57, 915], [0x58, 627], [0x59, 580], [0x5a, 613], [0x5b, 378],
++  [0x5c, 387], [0x5d, 378], [0x5e, 590], [0x5f, 567], [0x60, 626], [0x61, 591],
++  [0x62, 644], [0x63, 527], [0x64, 644], [0x65, 581], [0x66, 372], [0x67, 597],
++  [0x68, 640], [0x69, 304], [0x6a, 306], [0x6b, 604], [0x6c, 315], [0x6d, 964],
++  [0x6e, 641], [0x6f, 626], [0x70, 644], [0x71, 644], [0x72, 436], [0x73, 495],
++  [0x74, 421], [0x75, 637], [0x76, 576], [0x77, 863], [0x78, 562], [0x79, 574],
++  [0x7a, 511], [0x7b, 378], [0x7c, 296], [0x7d, 378], [0xa7, 1000], [0xab, 529],
++  [0xb7, 592], [0xbb, 529], [0xbf, 514], [0xc9, 615], [0xd7, 1000], [0xe0, 591],
++  [0xe1, 591], [0xe2, 591], [0xe3, 591], [0xe7, 527], [0xe9, 581], [0xea, 581],
++  [0xed, 304], [0xf1, 641], [0xf3, 626], [0xf5, 626], [0xfa, 637], [0x2013, 544],
++  [0x2014, 908], [0x2019, 325], [0x201c, 574], [0x201d, 574], [0x2026, 1000], [0x203a, 324],
++  [0x2192, 1000], [0x2660, 1000], [0x2665, 1000], [0x2666, 1000], [0x3001, 1000], [0x3002, 1000],
++  [0x300c, 1000], [0x300d, 1000], [0x301c, 1000], [0x3042, 1000], [0x3044, 1000], [0x3046, 1000],
++  [0x3048, 1000], [0x304a, 1000], [0x304b, 1000], [0x304c, 1000], [0x304d, 1000], [0x304f, 1000],
++  [0x3050, 1000], [0x3051, 1000], [0x3053, 1000], [0x3055, 1000], [0x3057, 1000], [0x3058, 1000],
++  [0x3059, 1000], [0x305b, 1000], [0x305d, 1000], [0x305e, 1000], [0x305f, 1000], [0x3060, 1000],
++  [0x3061, 1000], [0x3063, 1000], [0x3064, 1000], [0x3066, 1000], [0x3067, 1000], [0x3068, 1000],
++  [0x3069, 1000], [0x306a, 1000], [0x306b, 1000], [0x306e, 1000], [0x306f, 1000], [0x3070, 1000],
++  [0x3072, 1000], [0x3076, 1000], [0x3078, 1000], [0x3079, 1000], [0x307b, 1000], [0x307e, 1000],
++  [0x307f, 1000], [0x3080, 1000], [0x3081, 1000], [0x3082, 1000], [0x3084, 1000], [0x3089, 1000],
++  [0x308a, 1000], [0x308b, 1000], [0x308c, 1000], [0x308f, 1000], [0x3092, 1000], [0x3093, 1000],
++  [0x30a2, 1000], [0x30a3, 1000], [0x30a4, 1000], [0x30a6, 1000], [0x30a7, 1000], [0x30a9, 1000],
++  [0x30aa, 1000], [0x30ab, 1000], [0x30ad, 1000], [0x30af, 1000], [0x30b0, 1000], [0x30b3, 1000],
++  [0x30b5, 1000], [0x30b6, 1000], [0x30b7, 1000], [0x30b9, 1000], [0x30ba, 1000], [0x30bb, 1000],
++  [0x30bf, 1000], [0x30c0, 1000], [0x30c1, 1000], [0x30c3, 1000], [0x30c4, 1000], [0x30c6, 1000],
++  [0x30c7, 1000], [0x30c8, 1000], [0x30c9, 1000], [0x30cf, 1000], [0x30d0, 1000], [0x30d1, 1000],
++  [0x30d4, 1000], [0x30d5, 1000], [0x30d6, 1000], [0x30d7, 1000], [0x30d9, 1000], [0x30da, 1000],
++  [0x30db, 1000], [0x30dc, 1000], [0x30dd, 1000], [0x30de, 1000], [0x30e0, 1000], [0x30e1, 1000],
++  [0x30e5, 1000], [0x30e7, 1000], [0x30e9, 1000], [0x30ea, 1000], [0x30eb, 1000], [0x30ec, 1000],
++  [0x30ed, 1000], [0x30ef, 1000], [0x30f3, 1000], [0x30fb, 1000], [0x30fc, 1000], [0x4e00, 1000],
++  [0x4e07, 1000], [0x4e09, 1000], [0x4e0a, 1000], [0x4e0b, 1000], [0x4e0d, 1000], [0x4e0e, 1000],
++  [0x4e24, 1000], [0x4e26, 1000], [0x4e2a, 1000], [0x4e2d, 1000], [0x4e3a, 1000], [0x4e3b, 1000],
++  [0x4e48, 1000], [0x4e5f, 1000], [0x4e70, 1000], [0x4e86, 1000], [0x4e8c, 1000], [0x4e8e, 1000],
++  [0x4eab, 1000], [0x4eae, 1000], [0x4eba, 1000], [0x4ec0, 1000], [0x4eca, 1000], [0x4ecd, 1000],
++  [0x4ece, 1000], [0x4ee3, 1000], [0x4ee5, 1000], [0x4f0f, 1000], [0x4f1a, 1000], [0x4f4d, 1000],
++  [0x4f5c, 1000], [0x4f60, 1000], [0x4f7f, 1000], [0x4f8b, 1000], [0x4fdd, 1000], [0x500d, 1000],
++  [0x503c, 1000], [0x50cf, 1000], [0x5148, 1000], [0x5165, 1000], [0x5168, 1000], [0x516c, 1000],
++  [0x5171, 1000], [0x5173, 1000], [0x5177, 1000], [0x518d, 1000], [0x51c6, 1000], [0x51cf, 1000],
++  [0x51fa, 1000], [0x5206, 1000], [0x521b, 1000], [0x521d, 1000], [0x5225, 1000], [0x5230, 1000],
++  [0x5236, 1000], [0x524d, 1000], [0x5272, 1000], [0x529b, 1000], [0x529f, 1000], [0x52a0, 1000],
++  [0x52a8, 1000], [0x52d5, 1000], [0x52dd, 1000], [0x5316, 1000], [0x5353, 1000], [0x5373, 1000],
++  [0x539f, 1000], [0x53c2, 1000], [0x53cb, 1000], [0x53ce, 1000], [0x53d1, 1000], [0x53d6, 1000],
++  [0x53d8, 1000], [0x53ea, 1000], [0x53eb, 1000], [0x53ef, 1000], [0x53f0, 1000], [0x53f7, 1000],
++  [0x5404, 1000], [0x5408, 1000], [0x540c, 1000], [0x540e, 1000], [0x5411, 1000], [0x547c, 1000],
++  [0x548c, 1000], [0x54e1, 1000], [0x5668, 1000], [0x56db, 1000], [0x56de, 1000], [0x56f2, 1000],
++  [0x5708, 1000], [0x5728, 1000], [0x5730, 1000], [0x573a, 1000], [0x5750, 1000], [0x578b, 1000],
++  [0x57cb, 1000], [0x57fa, 1000], [0x5834, 1000], [0x5897, 1000], [0x5907, 1000], [0x5909, 1000],
++  [0x590d, 1000], [0x5916, 1000], [0x5927, 1000], [0x5934, 1000], [0x597d, 1000], [0x5982, 1000],
++  [0x59cb, 1000], [0x5b50, 1000], [0x5b57, 1000], [0x5b89, 1000], [0x5b8c, 1000], [0x5b98, 1000],
++  [0x5b9c, 1000], [0x5ba4, 1000], [0x5bb6, 1000], [0x5bc6, 1000], [0x5bf9, 1000], [0x5bfe, 1000],
++  [0x5c0f, 1000], [0x5c31, 1000], [0x5c40, 1000], [0x5c4b, 1000], [0x5c4f, 1000], [0x5de5, 1000],
++  [0x5dee, 1000], [0x5df2, 1000], [0x5e2d, 1000], [0x5e55, 1000], [0x5e76, 1000], [0x5e94, 1000],
++  [0x5e95, 1000], [0x5ea6, 1000], [0x5ea7, 1000], [0x5efa, 1000], [0x5f00, 1000], [0x5f03, 1000],
++  [0x5f0f, 1000], [0x5f20, 1000], [0x5f55, 1000], [0x5f79, 1000], [0x5f85, 1000], [0x5f8c, 1000],
++  [0x5f97, 1000], [0x5fa9, 1000], [0x5fc3, 1000], [0x5feb, 1000], [0x60f3, 1000], [0x614b, 1000],
++  [0x6210, 1000], [0x6216, 1000], [0x623b, 1000], [0x6240, 1000], [0x624b, 1000], [0x6253, 1000],
++  [0x6295, 1000], [0x629c, 1000], [0x6307, 1000], [0x6309, 1000], [0x6362, 1000], [0x636e, 1000],
++  [0x6377, 1000], [0x63a5, 1000], [0x63a8, 1000], [0x6444, 1000], [0x644a, 1000], [0x64a4, 1000],
++  [0x6539, 1000], [0x6563, 1000], [0x6570, 1000], [0x6587, 1000], [0x65b0, 1000], [0x65b9, 1000],
++  [0x65e0, 1000], [0x65f6, 1000], [0x660e, 1000], [0x662f, 1000], [0x663e, 1000], [0x6700, 1000],
++  [0x6709, 1000], [0x670b, 1000], [0x672b, 1000], [0x672d, 1000], [0x673a, 1000], [0x6761, 1000],
++  [0x6765, 1000], [0x679c, 1000], [0x6807, 1000], [0x680f, 1000], [0x684c, 1000], [0x6b21, 1000],
++  [0x6b63, 1000], [0x6b8b, 1000], [0x6bcd, 1000], [0x6bcf, 1000], [0x6bd4, 1000], [0x6c42, 1000],
++  [0x6c60, 1000], [0x6ca1, 1000], [0x6cb3, 1000], [0x6cd5, 1000], [0x6ce8, 1000], [0x6d41, 1000],
++  [0x6d4f, 1000], [0x6dfb, 1000], [0x6e1b, 1000], [0x6e80, 1000], [0x6e96, 1000], [0x6eda, 1000],
++  [0x6ee1, 1000], [0x6fc0, 1000], [0x70b9, 1000], [0x7121, 1000], [0x7167, 1000], [0x724c, 1000],
++  [0x72b6, 1000], [0x7387, 1000], [0x73a9, 1000], [0x73b0, 1000], [0x7406, 1000], [0x7528, 1000],
++  [0x7531, 1000], [0x753b, 1000], [0x7559, 1000], [0x756a, 1000], [0x767b, 1000], [0x7684, 1000],
++  [0x76d6, 1000], [0x76ee, 1000], [0x76f2, 1000], [0x76f4, 1000], [0x76f8, 1000], [0x770b, 1000],
++  [0x7740, 1000], [0x7801, 1000], [0x78ba, 1000], [0x793a, 1000], [0x79bb, 1000], [0x79d2, 1000],
++  [0x79ef, 1000], [0x79fb, 1000], [0x7a0d, 1000], [0x7acb, 1000], [0x7aef, 1000], [0x7b49, 1000],
++  [0x7b79, 1000], [0x7b7e, 1000], [0x7b97, 1000], [0x7c7b, 1000], [0x7d0b, 1000], [0x7d2f, 1000],
++  [0x7d50, 1000], [0x7d9a, 1000], [0x7e3e, 1000], [0x7ea6, 1000], [0x7ed3, 1000], [0x7edf, 1000],
++  [0x7ee7, 1000], [0x7eed, 1000], [0x7ef4, 1000], [0x7f51, 1000], [0x7f6e, 1000], [0x7ffb, 1000],
++  [0x80dc, 1000], [0x81ea, 1000], [0x826f, 1000], [0x82a6, 1000], [0x82b1, 1000], [0x8377, 1000],
++  [0x83b7, 1000], [0x846b, 1000], [0x884c, 1000], [0x88ab, 1000], [0x8981, 1000], [0x898b, 1000],
++  [0x89c1, 1000], [0x89c8, 1000], [0x89e3, 1000], [0x8a08, 1000], [0x8a18, 1000], [0x8a66, 1000],
++  [0x8aac, 1000], [0x8aad, 1000], [0x8ba1, 1000], [0x8bbe, 1000], [0x8bd5, 1000], [0x8bdd, 1000],
++  [0x8bf7, 1000], [0x8bfb, 1000], [0x8caf, 1000], [0x8d26, 1000], [0x8d62, 1000], [0x8d70, 1000],
++  [0x8d77, 1000], [0x8ddf, 1000], [0x8f6c, 1000], [0x8f6e, 1000], [0x8f93, 1000], [0x8fc7, 1000],
++  [0x8fd0, 1000], [0x8fd4, 1000], [0x8fd8, 1000], [0x8fd9, 1000], [0x8fdb, 1000], [0x8fde, 1000],
++  [0x8ffd, 1000], [0x9000, 1000], [0x9009, 1000], [0x9012, 1000], [0x901a, 1000], [0x904a, 1000],
++  [0x9054, 1000], [0x9078, 1000], [0x90a3, 1000], [0x90e8, 1000], [0x90fd, 1000], [0x914d, 1000],
++  [0x91cc, 1000], [0x91cd, 1000], [0x9332, 1000], [0x94a5, 1000], [0x94ae, 1000], [0x94fe, 1000],
++  [0x9589, 1000], [0x958b, 1000], [0x95ed, 1000], [0x9664, 1000], [0x968f, 1000], [0x96c6, 1000],
++  [0x96e2, 1000], [0x9762, 1000], [0x9854, 1000], [0x9875, 1000], [0x9876, 1000], [0x987a, 1000],
++  [0x9996, 1000], [0x9ad8, 1000], [0xac00, 920], [0xac01, 920], [0xac04, 920], [0xac11, 920],
++  [0xac14, 920], [0xac70, 920], [0xaca0, 920], [0xaca9, 920], [0xacb0, 920], [0xacc4, 920],
++  [0xace0, 920], [0xacf5, 920], [0xacfc, 920], [0xad6c, 920], [0xadc0, 920], [0xadf8, 920],
++  [0xae30, 920], [0xae34, 920], [0xae4c, 920], [0xb044, 920], [0xb098, 920], [0xb0a8, 920],
++  [0xb0ae, 920], [0xb118, 920], [0xb123, 920], [0xb204, 920], [0xb294, 920], [0xb2c8, 920],
++  [0xb2d9, 920], [0xb2e4, 920], [0xb2eb, 920], [0xb2ec, 920], [0xb2f9, 920], [0xb300, 920],
++  [0xb354, 920], [0xb370, 920], [0xb3c4, 920], [0xb3cc, 920], [0xb3d9, 920], [0xb418, 920],
++  [0xb420, 920], [0xb428, 920], [0xb429, 920], [0xb450, 920], [0xb4a4, 920], [0xb4dc, 920],
++  [0xb4dd, 920], [0xb4e0, 920], [0xb4e4, 920], [0xb4f1, 920], [0xb51c, 920], [0xb530, 920],
++  [0xb5a0, 920], [0xb77c, 920], [0xb780, 920], [0xb78c, 920], [0xb798, 920], [0xb7ec, 920],
++  [0xb808, 920], [0xb824, 920], [0xb825, 920], [0xb840, 920], [0xb85c, 920], [0xb85d, 920],
++  [0xb864, 920], [0xb86d, 920], [0xb958, 920], [0xb960, 920], [0xb974, 920], [0xb97c, 920],
++  [0xb9ac, 920], [0xb9c1, 920], [0xb9c8, 920], [0xb9c9, 920], [0xb9cc, 920], [0xb9e8, 920],
++  [0xba38, 920], [0xba3c, 920], [0xba54, 920], [0xba74, 920], [0xba85, 920], [0xbaa8, 920],
++  [0xbab0, 920], [0xbb3c, 920], [0xbbc0, 920], [0xbbf8, 920], [0xbc14, 920], [0xbc30, 920],
++  [0xbc84, 920], [0xbc88, 920], [0xbcb3, 920], [0xbcc4, 920], [0xbcf4, 920], [0xbcf5, 920],
++  [0xbcf8, 920], [0xbd05, 920], [0xbd80, 920], [0xbd84, 920], [0xbe0c, 920], [0xbe14, 920],
++  [0xbe44, 920], [0xbe45, 920], [0xc0ac, 920], [0xc0c1, 920], [0xc0c8, 920], [0xc11c, 920],
++  [0xc11d, 920], [0xc120, 920], [0xc138, 920], [0xc13c, 920], [0xc158, 920], [0xc168, 920],
++  [0xc18c, 920], [0xc18d, 920], [0xc1fc, 920], [0xc218, 920], [0xc2a4, 920], [0xc2b5, 920],
++  [0xc2b9, 920], [0xc2dc, 920], [0xc2e0, 920], [0xc2e4, 920], [0xc313, 920], [0xc544, 920],
++  [0xc548, 920], [0xc549, 920], [0xc54a, 920], [0xc558, 920], [0xc55e, 920], [0xc561, 920],
++  [0xc564, 920], [0xc571, 920], [0xc57d, 920], [0xc5b4, 920], [0xc5c6, 920], [0xc5d0, 920],
++  [0xc5ec, 920], [0xc5f0, 920], [0xc5f4, 920], [0xc5fd, 920], [0xc624, 920], [0xc62c, 920],
++  [0xc635, 920], [0xc640, 920], [0xc678, 920], [0xc694, 920], [0xc6a9, 920], [0xc6b0, 920],
++  [0xc6b4, 920], [0xc6c0, 920], [0xc6d0, 920], [0xc6f9, 920], [0xc704, 920], [0xc720, 920],
++  [0xc728, 920], [0xc73c, 920], [0xc740, 920], [0xc744, 920], [0xc74c, 920], [0xc758, 920],
++  [0xc774, 920], [0xc778, 920], [0xc77d, 920], [0xc785, 920], [0xc788, 920], [0xc790, 920],
++  [0xc791, 920], [0xc7a5, 920], [0xc7ac, 920], [0xc800, 920], [0xc801, 920], [0xc804, 920],
++  [0xc808, 920], [0xc811, 920], [0xc815, 920], [0xc81c, 920], [0xc885, 920], [0xc88b, 920],
++  [0xc900, 920], [0xc911, 920], [0xc988, 920], [0xc9c0, 920], [0xc9c1, 920], [0xc9c4, 920],
++  [0xc9d1, 920], [0xcc28, 920], [0xcc29, 920], [0xcc38, 920], [0xcc3c, 920], [0xccad, 920],
++  [0xccb4, 920], [0xcd08, 920], [0xcd94, 920], [0xcde8, 920], [0xce58, 920], [0xce5c, 920],
++  [0xce69, 920], [0xce74, 920], [0xcef7, 920], [0xcf1c, 920], [0xcf54, 920], [0xcf5c, 920],
++  [0xd06c, 920], [0xd0a4, 920], [0xd0dc, 920], [0xd0dd, 920], [0xd0ed, 920], [0xd130, 920],
++  [0xd134, 920], [0xd14c, 920], [0xd1b5, 920], [0xd22c, 920], [0xd234, 920], [0xd2b8, 920],
++  [0xd2bc, 920], [0xd31f, 920], [0xd328, 920], [0xd398, 920], [0xd3ec, 920], [0xd3f0, 920],
++  [0xd3f4, 920], [0xd45c, 920], [0xd480, 920], [0xd504, 920], [0xd508, 920], [0xd50c, 920],
++  [0xd558, 920], [0xd55c, 920], [0xd560, 920], [0xd568, 920], [0xd569, 920], [0xd578, 920],
++  [0xd589, 920], [0xd614, 920], [0xd648, 920], [0xd654, 920], [0xd6c4, 920], [0xd734, 920],
++  [0xd788, 920], [0xd799, 920], [0xff08, 1000], [0xff09, 1000], [0xff0c, 1000], [0xff1a, 1000],
++  [0xff1b, 1000], [0xff1f, 1000],
++])
++
++/** The table above, as code points rather than pairs. */
++function widths(pairs: [number, number][]): Widths {
++  return Object.fromEntries(pairs) as Record<number, number>
++}
