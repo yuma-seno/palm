@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import type { CSSProperties } from 'react'
+import { useTranslation } from 'react-i18next'
 import { Hand } from '../table/Hand'
 import { Numbers } from '../table/Numbers'
 import { OddsPanel } from '../table/OddsPanel'
@@ -26,7 +27,7 @@ import { betAction, formatAmount, type Action, type TableState } from '../game'
 /** The action row's margins, its top and the gap between its pills, in design px. */
 const ACTIONS = { left: 24, top: 470, gap: { three: 9, two: 12 } }
 
-/** Where 「あなたの番」 is written: the design's 100 baseline at 20px, trimmed to its cap. */
+/** Where the turn's word is written: the design's 100 baseline at 20px, trimmed to its cap. */
 const TURN = { top: 85.5 }
 
 /**
@@ -96,6 +97,7 @@ export function Table({
   raise?: boolean
   sheet?: boolean
 }) {
+  const { t, i18n } = useTranslation()
   const [held, setHolding] = useState(false)
   const [raising, setRaising] = useState(openRaise === true)
   const [moving, setMoving] = useState(openSheet)
@@ -103,7 +105,7 @@ export function Table({
   const [odds, setOdds] = useState<{ category: number; probability: number }[]>(() =>
     peek === true ? atLeastOdds(handOdds(state.holeCards, state.community)) : [],
   )
-  const move = dealerMove(state.dealer, state.hand)
+  const move = dealerMove(state.dealer, state.hand, t)
   const folded = state.actionResult?.action === 'fold'
   // The five cards share the room between the margins rather than each keeping
   // the design's 62 (designs/142 §1), and the band is watched rather than read
@@ -151,7 +153,10 @@ export function Table({
     onAction(betAction(amount, state.stack + state.bet), amount)
   }
 
-  const answer = state.callAmount > 0 ? `コール ${formatAmount(state.callAmount)}` : 'チェック'
+  const answer =
+    state.callAmount > 0
+      ? t('table.call', { amount: formatAmount(state.callAmount, i18n.language) })
+      : t('table.check')
   // The one row is either three choices or two: with nothing to call there is
   // nothing to fold to, and a fold button that always folds would be the only
   // thing on the screen worth pressing twice (rule 16).
@@ -161,7 +166,7 @@ export function Table({
   // one aggressive choice is a raise and its sizing is measured against the
   // round's own bet. Only a street nobody has bet opens with a bet of its own.
   const opening = state.currentBet === 0
-  const aggressive = opening ? 'ベット' : 'レイズ'
+  const aggressive = opening ? t('table.bet') : t('table.raise')
 
   return (
     <div className="screen">
@@ -188,7 +193,7 @@ export function Table({
         <span style={{ letterSpacing: '0.06em' }}>{state.roomId}</span>
         <span>
           {state.smallBlind}/{state.bigBlind}
-          {state.ante > 0 ? ` ・ アンティ ${formatAmount(state.ante)}` : ''}
+          {state.ante > 0 ? t('common.ante', { amount: formatAmount(state.ante, i18n.language) }) : ''}
         </span>
         {/* The seat chip's lane: it is placed on its own so its 30px height sits
             where the design draws it, and this keeps the blinds in the middle. */}
@@ -201,8 +206,8 @@ export function Table({
 
       {/* The far side: the badge this seat wears, and the word for whose turn it
           is. Both are read from across the table, so both are the size of text
-          rather than the size of a caption. The word is where 「あなたの番」 is
-          written whether or not it is yours: 朱 means this seat and nothing
+          rather than the size of a caption. The word is where the turn is
+          written whether or not it is yours: the accent means this seat and nothing
           else, so somebody else's turn is the same words in grey, in the same
           place at the same size — the row does not move when the turn arrives
           (rule 15). */}
@@ -235,16 +240,16 @@ export function Table({
         }}
       >
         {state.away
-          ? '離席中'
+          ? t('table.away')
           : state.isTurn
-            ? 'あなたの番'
+            ? t('table.yourTurn')
             : state.waitingForBigBlind
               ? // Back at the table, but the big blind has not come round yet:
                 // the seat is in the ring and is dealt nothing until it does.
-                'BB待ち'
+                t('table.waitingBigBlind')
               : state.toAct === null
                 ? ''
-                : `${state.toAct + 1}番の番`}
+                : t('table.seatTurn', { seat: state.toAct + 1 })}
       </span>
 
       <Numbers bet={state.bet} stack={state.stack} arrive={arrive} />
@@ -309,7 +314,7 @@ export function Table({
           >
             {!canCheck && (
               <RowButton
-                label="フォールド"
+                label={t('table.fold')}
                 fontSize={12}
                 onPress={() => {
                   setHolding(false)
@@ -374,9 +379,9 @@ export function Table({
               color: 'var(--muted)',
             }}
           >
-            ポット
+            {t('table.pot')}
           </span>
-          {/* 朱, as the bet above is: this is chips that have gone in. It is the
+          {/* Accented, as the bet above is: this is chips that have gone in. It is the
               size of a caption next to a 132 bet, so the two numbers that turn a
               hand never read as one. */}
           <span
@@ -392,7 +397,7 @@ export function Table({
               color: 'var(--acc)',
             }}
           >
-            {formatAmount(pot)}
+            {formatAmount(pot, i18n.language)}
           </span>
         </>
       )}
@@ -448,7 +453,7 @@ export function Table({
   )
 }
 
-/** The button badge: 朱 for the button, an outline for a blind (designs/111). */
+/** The button badge: accented for the button, an outline for a blind (designs/111). */
 function Badge({
   post,
   state,

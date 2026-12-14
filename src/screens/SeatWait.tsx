@@ -1,5 +1,6 @@
 import type { CSSProperties } from 'react'
 import { useLayoutEffect, useRef, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { BustedSheet } from '../table/BustedSheet'
 import { SeatMap } from '../table/SeatMap'
 import { LeaveConfirm, clearOfFoot, footRoom } from '../ui/LeaveConfirm'
@@ -42,8 +43,8 @@ import { MIN_PLAYERS, type TableState } from '../game'
  * played is given up because nobody is left to deal to (`clearHand` in
  * game/engine.ts), and a room that has not dealt yet waits here from the start.
  * That is where a seat that stepped away is waiting too: the table and the
- * showdown are the screens that offer 復席, and neither is drawn on this phase, so
- * the line under the ring carries it (`onAway`).
+ * showdown are the screens that offer the way back, and neither is drawn on this
+ * phase, so the line under the ring carries it (`onAway`).
  *
  * A seat that was cleaned out is the other one the fallback can strand: the hand
  * that took its chips is what took the room down to one player to deal to, and a
@@ -93,7 +94,7 @@ export function SeatWait({
   /**
    * Step away from the seat, or come back to it. A seat that stepped away waits
    * the hands out on this screen when the room is short of players, and the table
-   * and the showdown — the two screens that carry 復席 — are not drawn here.
+   * and the showdown — the two screens that carry the way back — are not drawn here.
    */
   onAway: (away: boolean) => void
   /** Buy back in after being cleaned out: the two answers `BustedSheet` offers. */
@@ -104,6 +105,7 @@ export function SeatWait({
   /** Dev gallery only: show the room-code sheet already open (designs/144). */
   sheet?: boolean
 }) {
+  const { t: tr } = useTranslation()
   const still = usePrefersReducedMotion()
   const unit = useUnit()
   // The picture is the room's plate and the ring, and the room it has is what the
@@ -138,7 +140,7 @@ export function SeatWait({
     watcher.observe(picture)
     return () => watcher.disconnect()
   }, [])
-  const move = dealerMove(state.dealer, state.hand)
+  const move = dealerMove(state.dealer, state.hand, tr)
   const seated = state.seat
   const count = state.taken.filter(Boolean).length
   const alone = count <= 1
@@ -171,26 +173,26 @@ export function SeatWait({
           color: 'var(--fg)',
         }}
       >
-        復席
+        {tr('away.back')}
       </button>
     ) : state.waitingForBigBlind ? (
       // The seat is back and the ring includes it, but nothing is dealt until the
       // big blind reaches it.
-      'BBが回ると配られます'
+      tr('wait.untilBigBlind')
     ) : move !== null && state.hand > 0 ? (
       // A settled hand's next deal is nobody else's: a room with a dealer deals
       // its first hand from the board and never the hand a showdown left standing
       // (issue #252). So the seat holding that press is the one the table waits
       // on, and the line names it rather than the dealer it would otherwise point
       // at (issue #260).
-      'あなたが次のハンドを配ります'
+      tr('wait.youDeal')
     ) : state.hasDealer ? (
       // A room with a dealer deals its first hand from the board, so no seat of it
       // is ever offered that deal (issue #252): the line is the whole of what this
       // screen can say about who starts the play.
-      'ディーラーがはじめるのを待っています'
+      tr('wait.dealerStarts')
     ) : count < MIN_PLAYERS ? (
-      `あと ${MIN_PLAYERS - count} 人で始められます`
+      tr('wait.missing', { rest: MIN_PLAYERS - count })
     ) : null
 
   return (
@@ -209,7 +211,7 @@ export function SeatWait({
         }}
       >
         {state.smallBlind}/{state.bigBlind}
-        {state.ante > 0 ? ` ・ アンティ ${state.ante}` : ''}
+        {state.ante > 0 ? tr('common.ante', { amount: state.ante }) : ''}
       </div>
 
       <div
@@ -241,7 +243,7 @@ export function SeatWait({
             mine={seated}
             chosen={state.moveTo}
             onChoose={seated === null ? undefined : onMove}
-            label={`${count}人が着席`}
+            label={tr('wait.seated', { seated: count })}
           />
           {/* The line fades in rather than appearing, and the ring slides to make
               the room for it: `max-height` is what can be moved here, so the row
@@ -290,8 +292,7 @@ export function SeatWait({
           onLeave={onLeave}
           warnLostSeat={warnLostSeat}
           armed={armed}
-          label="退出する"
-          note="抜けるとお開きになります"
+          note={tr('leave.lastOut')}
         />
       ) : (
         <>
@@ -299,7 +300,6 @@ export function SeatWait({
             onLeave={onLeave}
             warnLostSeat={warnLostSeat}
             armed={armed}
-            label="退出する"
             style={{ left: x(24), right: 'auto' }}
           />
           <LeaveConfirm closing onLeave={onClose} style={{ left: 'auto', right: x(24) }} />
@@ -307,7 +307,7 @@ export function SeatWait({
       )}
 
       {/* Last, so it covers both ways out: a cleaned-out seat's two answers are the
-          sheet's own, and the quiet 退出する under a リバイする would be the same
+          sheet's own, and the quiet way out under a buy-back would be the same
           answer said twice. The room's code and QR stay above it — the room is
           waiting for people, and this seat is one of the people it waits for. */}
       {state.busted && <BustedSheet onRevive={onRevive} onLeave={onLeave} />}

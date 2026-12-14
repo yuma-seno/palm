@@ -147,6 +147,46 @@ interface Stored {
   showdownResultAt: number | null
 }
 
+/**
+ * A room as it reads back from storage, with a default for every field a room
+ * stored before that field existed does not have.
+ *
+ * The stored game outlives the code that wrote it, so a deploy meets rooms whose
+ * shape is older than this one's. `undefined` is not the same default for all of
+ * them: it would read as a dealer being present, a street waiting to be opened, a
+ * hand decided by comparing hands, a move waiting for the next deal, or a hand
+ * whose name is looked up from a category that is not there. Each is given what
+ * the room that stored it meant, and a field already there is left alone.
+ */
+export function restoredRoom(stored: Stored): Stored {
+  return {
+    ...stored,
+    emptyAt: stored.emptyAt ?? null,
+    actions: stored.actions ?? [],
+    showdownAt: stored.showdownAt ?? null,
+    showdownResultSince: stored.showdownResultSince ?? null,
+    showdownResultAt: stored.showdownResultAt ?? null,
+    game: {
+      ...stored.game,
+      dealer: stored.game.dealer ?? null,
+      awaitingReveal: stored.game.awaitingReveal ?? false,
+      wentToShowdown: stored.game.wentToShowdown ?? false,
+      riverAggressor: stored.game.riverAggressor ?? null,
+      showdown: stored.game.showdown ?? null,
+      players: (stored.game.players ?? []).map((player) => ({
+        ...player,
+        away: player.away ?? false,
+        waitingForBigBlind: player.waitingForBigBlind ?? false,
+        moveTo: player.moveTo ?? null,
+        value: player.value ?? null,
+        // A room stored while `game/` still named the hand holds the value it
+        // was named from, so the category comes back from there.
+        handCategory: player.handCategory ?? player.value?.category ?? null,
+      })),
+    },
+  }
+}
+
 /** The settings a room takes when it is created: its blinds, its size and its dealer. */
 export interface RoomSettings {
   smallBlind: number
@@ -195,36 +235,7 @@ export class Room extends DurableObject<Env> {
     ctx.blockConcurrencyWhile(async () => {
       const stored = (await ctx.storage.get<Stored>('room')) ?? null
       this.closed = (await ctx.storage.get<boolean>('closed')) ?? false
-      // A room stored before the action log, the dealer, the big-blind wait or
-      // the move between seats existed reads back without one, and `undefined`
-      // would read as a dealer being present, a street waiting to be opened, a
-      // hand decided by comparing hands, or a move waiting for the next deal.
-      this.room =
-        stored === null
-          ? null
-          : {
-              ...stored,
-              emptyAt: stored.emptyAt ?? null,
-              actions: stored.actions ?? [],
-              showdownAt: stored.showdownAt ?? null,
-              showdownResultSince: stored.showdownResultSince ?? null,
-              showdownResultAt: stored.showdownResultAt ?? null,
-              game: {
-                ...stored.game,
-                dealer: stored.game.dealer ?? null,
-                awaitingReveal: stored.game.awaitingReveal ?? false,
-                wentToShowdown: stored.game.wentToShowdown ?? false,
-                riverAggressor: stored.game.riverAggressor ?? null,
-                showdown: stored.game.showdown ?? null,
-                players: (stored.game.players ?? []).map((player) => ({
-                  ...player,
-                  away: player.away ?? false,
-                  waitingForBigBlind: player.waitingForBigBlind ?? false,
-                  moveTo: player.moveTo ?? null,
-                  value: player.value ?? null,
-                })),
-              },
-            }
+      this.room = stored === null ? null : restoredRoom(stored)
     })
   }
 

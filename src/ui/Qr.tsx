@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import QRCode from 'qrcode'
 
 /**
@@ -6,6 +7,7 @@ import QRCode from 'qrcode'
  * (spec §4, screen 02). `qrcode` gives the matrix; the drawing is a few rects.
  */
 export function Qr({ text, size }: { text: string; size: number }) {
+  const { t } = useTranslation()
   const [matrix, setMatrix] = useState<{ size: number; data: Uint8Array } | null>(null)
 
   useEffect(() => {
@@ -29,7 +31,7 @@ export function Qr({ text, size }: { text: string; size: number }) {
   }
 
   return (
-    <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} aria-label="卓の QR コード">
+    <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} aria-label={t('invite.qrCode')}>
       <rect width={size} height={size} fill="#f6f4ee" />
       {runs.map((run, i) => (
         <rect

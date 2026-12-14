@@ -1,6 +1,7 @@
 import { env, runInDurableObject } from 'cloudflare:test'
 import { expect, test, vi } from 'vitest'
 
+import { FLUSH, PAIR } from '../game/hand'
 import { parseCards } from '../game/testing'
 import { MESSAGE_LIMIT } from '../worker/room'
 import { readStats } from '../worker/stats'
@@ -246,7 +247,7 @@ test(
     expect((await armedAt(code)) - Date.now()).toBeGreaterThan(60_000)
     const winner = read.findIndex((state) => state?.dealer?.canDeal === true)
     expect(read.filter((state) => state?.dealer?.canDeal === true)).toHaveLength(1)
-    expect(read.map((state) => state?.handName !== null)).toEqual([true, true])
+    expect(read.map((state) => state?.handCategory !== null)).toEqual([true, true])
     const other = 1 - winner
     const refused = table[other].log.length
     table[other].send({ type: 'dealer', action: 'deal' })
@@ -857,7 +858,7 @@ test(
     for (const client of table) client.send({ type: 'showdown', action: 'open' })
     await until(
       dealer,
-      (m) => m.state !== undefined && m.state.players.every((player) => player.handName !== null),
+      (m) => m.state !== undefined && m.state.players.every((player) => player.handCategory !== null),
       boardMark,
     )
     vi.useFakeTimers({ toFake: ['Date'] })
@@ -987,7 +988,7 @@ test(
     }
     const read = await until(
       dealer,
-      (m) => m.state?.wentToShowdown === true && m.state.players.some((p) => p.handName !== null),
+      (m) => m.state?.wentToShowdown === true && m.state.players.some((p) => p.handCategory !== null),
       readAt,
     )
     // Heads-up all in usually ends with one stack taking the other, and then there
@@ -1633,7 +1634,7 @@ test(
     expect(waiting.state).toMatchObject({
       nextDeal: null,
       community: [],
-      handName: null,
+      handCategory: null,
       showdown: null,
       won: 0,
       delta: 0,
@@ -1698,7 +1699,7 @@ test(
     const left = table[1].log.length
     table[1].send({ type: 'leave' })
     const held = await until(table[0], (m) => m.state?.phase === 'showdown', left)
-    expect(held.state?.handName).toBe('フラッシュ')
+    expect(held.state?.handCategory).toBe(FLUSH)
     expect(held.state?.dealer).toEqual({ canDeal: true })
     expect(held.state?.nextDeal).toBeNull()
 
@@ -1711,7 +1712,7 @@ test(
     expect(waited.state).toMatchObject({
       hand: 1,
       community: [],
-      handName: null,
+      handCategory: null,
       showdown: null,
       won: 0,
       delta: 0,
@@ -1779,7 +1780,7 @@ test('a seat that stepped away comes back to the hand the winner is still readin
   // Back in the ring, the hand is still the one nobody has dealt over: the seat
   // that won it presses 続ける when it is done with it.
   expect(back.state?.phase).toBe('showdown')
-  expect(back.state?.handName).toBe('ワンペア')
+  expect(back.state?.handCategory).toBe(PAIR)
 })
 
 test('a table one player is left at is not dealt to', async () => {
@@ -2148,7 +2149,7 @@ test(
     // nobody's while the table has not shown its cards.
     const settled = await until(table[0], (m) => m.state?.showdown !== null)
     const state = settled.state as WireState
-    expect(state).toMatchObject({ phase: 'showdown', handName: null, won: 0, stack: 800 })
+    expect(state).toMatchObject({ phase: 'showdown', handCategory: null, won: 0, stack: 800 })
     expect(state.showdown).toMatchObject({ revealed: false, canOpen: true })
     expect(state.nextDeal).toBeNull()
     // The other seat's cards are not on this wire, as they are not in the middle
@@ -2185,7 +2186,7 @@ test(
     const decided = await until(table[0], (m) => m.state?.showdown?.resultAt != null, last)
     const clock = decided.state?.showdown as WireState['showdown']
     expect((clock?.resultAt as number) - (clock?.resultSince as number)).toBe(3_000)
-    expect(decided.state?.handName).toBeNull()
+    expect(decided.state?.handCategory).toBeNull()
     expect(decided.state?.dealer).toBeNull()
 
     // The room's own alarm reads it, and then the result is the table's.
@@ -2201,7 +2202,7 @@ test(
         until(client, (m) => m.state?.showdown?.revealed === true, marks[seat]),
       ),
     )
-    expect(read.map((m) => m.state?.handName)).toEqual(['フラッシュ', 'ワンペア'])
+    expect(read.map((m) => m.state?.handCategory)).toEqual([FLUSH, PAIR])
     expect(read.map((m) => m.state?.won)).toEqual([40, 0])
     expect(read.map((m) => m.state?.stack)).toEqual([820, 780])
     expect(read.map((m) => m.state?.dealer?.canDeal === true)).toEqual([true, false])
@@ -2249,7 +2250,7 @@ test(
     const read = await until(table[0], (m) => m.state?.showdown?.revealed === true, muck)
     expect(read.state?.showdown?.mucked[0]).toBe(true)
     expect(read.state?.showdown?.resultAt).toBe(read.state?.showdown?.resultSince)
-    expect(read.state?.handName).toBeNull()
+    expect(read.state?.handCategory).toBeNull()
     expect(read.state?.won).toBe(0)
   },
   30_000,

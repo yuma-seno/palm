@@ -1,4 +1,5 @@
 import { useUnit } from '../ui/Stage'
+import { useTranslation } from 'react-i18next'
 import { u, t } from '../ui/design'
 import { useState } from 'react'
 import { CardMark } from '../ui/Card'
@@ -32,7 +33,7 @@ const HEADER_TOP = 40 + 27 / 2 - TAP / 2
  * says nothing a first-time visitor can act on; the two cards name the two
  * actions, and the bar at the foot names the third.
  *
- * 卓を開く is the one card this screen cannot deliver: opening a table is an
+ * Opening a table is the one card this screen cannot deliver: it is an
  * account's. It answers with the sheet that says what a passkey would do rather
  * than with a line of print under the cards, and the sheet's own way on is the
  * sign-in the header offers.
@@ -48,6 +49,7 @@ export function Home({
   onContinue: () => void
   onJoin: () => void
 }) {
+  const { t: tr } = useTranslation()
   const unit = useUnit()
   const [needsAccount, setNeedsAccount] = useState(false)
   return (
@@ -93,7 +95,7 @@ export function Home({
               color: 'var(--muted)',
             }}
           >
-            {busy ? '接続しています…' : 'ログイン'}
+            {busy ? tr('common.connecting') : tr('home.signIn')}
           </button>
         </div>
       </div>
@@ -102,7 +104,7 @@ export function Home({
         <CardSlot height={HERO}>
           <TableCard
             hero
-            title="卓に入る"
+            title={tr('home.join')}
             top={0}
             height={HERO}
             onPress={onJoin}
@@ -110,8 +112,8 @@ export function Home({
         </CardSlot>
         <CardSlot height={CARD}>
           <TableCard
-            title="卓を開く"
-            trailing="パスキー"
+            title={tr('home.open')}
+            trailing={tr('home.passkey')}
             top={0}
             height={CARD}
             onPress={() => setNeedsAccount(true)}

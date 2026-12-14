@@ -1,14 +1,15 @@
 import { useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { SeatMap } from './SeatMap'
 import { moveWords } from './move'
 import { Pill } from '../ui/Pill'
 import { u, y } from '../ui/design'
 
 /**
- * 席を移動 — the sheet a seat is changed on (designs/134, palm-seat-move).
+ * Moving seats — the sheet a seat is changed on (designs/134, palm-seat-move).
  *
  * The sheet is the ring, not a list: the seat you hold is the paper disc, the one
- * you are asking for is the 朱 ring, and the pill under them is the one word the
+ * you are asking for is the accent ring, and the pill under them is the one word the
  * question needs. Nothing here moves a seat by itself — the room decides whether
  * the move is made now or at the next deal, and the screen says the answer under
  * the ring.
@@ -36,8 +37,9 @@ export function MoveSheet({
 }) {
   // Opening on the request that is already waiting says what the next deal will
   // do; opening with none says where you are, which is not an action.
+  const { t } = useTranslation()
   const [chosen, setChosen] = useState(moveTo ?? seat)
-  const words = moveWords({ chosen, seat, taken, isTurn, pending: moveTo })
+  const words = moveWords({ chosen, seat, taken, isTurn, pending: moveTo, t })
 
   return (
     <>
@@ -71,7 +73,7 @@ export function MoveSheet({
           color: 'var(--fg-64)',
         }}
       >
-        席を移動
+        {t('move.title')}
       </div>
 
       {/* The ring is placed as a picture on the sheet: the block it is drawn in
@@ -130,7 +132,7 @@ export function MoveSheet({
           color: 'var(--fg-50)',
         }}
       >
-        閉じる
+        {t('common.close')}
       </button>
     </>
   )

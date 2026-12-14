@@ -1,8 +1,8 @@
 {
   "name": "Palm Poker",
   "short_name": "Palm",
-  "description": "全員のスマホを机に置いて対面で遊ぶポーカー",
-  "lang": "ja",
+  "description": "Play poker face to face, phones on the table",
+  "lang": "en",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",

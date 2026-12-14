@@ -67,7 +67,7 @@ export function roomCodeFrom(text: string): string | null {
  * raw keystrokes, and one full-width character can normalise to several.
  */
 export function roomCodeInput(value: string): string {
-  // NFKC turns ＡＢＣ and １２３ into ASCII; lowercasing first lets the one
+  // NFKC turns full-width letters and digits into ASCII; lowercasing first lets the one
   // filter keep both cases, and the codes' own uppercase is restored after.
   return value
     .normalize('NFKC')

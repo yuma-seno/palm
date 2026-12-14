@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next'
 import { u, t } from './design'
 import { useState } from 'react'
 import { motion } from 'motion/react'
@@ -6,7 +7,7 @@ import { Qr } from './Qr'
 import { useSheetDismiss } from './useSheetDismiss'
 
 /**
- * 友達を呼ぶ — what a room's code opens (designs/144).
+ * Calling a friend in — what a room's code opens (designs/144).
  *
  * The waiting screen draws the code and the QR itself (`RoomInvite`), and the
  * chooser still shows the code as type. This is what either of them opens: the
@@ -18,10 +19,10 @@ import { useSheetDismiss } from './useSheetDismiss'
  * for someone typing; the address for someone reading; and the ways to send it
  * last, where the thumb already is.
  *
- * 共有 is the paper button and コピー the one under it: what a seated player does
+ * Share is the paper button and copy the one under it: what a seated player does
  * with a link is send it in a message, and the platform's own sheet gets there in
  * one press. A browser without `share` would be left with no way to pass the link
- * on at all, so there コピー takes the paper and 共有 is not drawn.
+ * on at all, so there copy takes the paper and share is not drawn.
  */
 export function RoomCodeSheet({
   code,
@@ -34,10 +35,11 @@ export function RoomCodeSheet({
   /** Dev gallery only: draw the OS-share button this browser does not offer. */
   shareable?: boolean
 }) {
+  const { t: tr } = useTranslation()
   const { still, sheet, handle } = useSheetDismiss(onClose)
   const [copied, setCopied] = useState<'idle' | 'done' | 'failed'>('idle')
   const url = `${window.location.origin}${path.room(code)}`
-  const data = { title: 'Palm Poker', text: `卓のコードは ${code} です`, url }
+  const data = { title: 'Palm Poker', text: tr('invite.shareText', { code }), url }
   const shares = shareable ?? platformShares(data)
 
   const share = () => {
@@ -70,14 +72,14 @@ export function RoomCodeSheet({
       <button
         type="button"
         onClick={onClose}
-        aria-label="閉じる"
+        aria-label={tr('common.close')}
         style={{ position: 'absolute', inset: 0, background: 'var(--bg-950)', opacity: 0.62 }}
       />
       <motion.div
         {...sheet}
         role="dialog"
         aria-modal="true"
-        aria-label="友達を呼ぶ"
+        aria-label={tr('invite.title')}
         initial={{ y: still ? '0%' : '100%' }}
         animate={{ y: '0%' }}
         transition={{ duration: still ? 0 : 0.24, ease: [0.2, 0, 0, 1] }}
@@ -107,7 +109,7 @@ export function RoomCodeSheet({
             pointerEvents: 'none',
           }}
         />
-        <div style={{ marginTop: u(38), fontSize: t(22), fontWeight: 600, lineHeight: 1.32 }}>友達を呼ぶ</div>
+        <div style={{ marginTop: u(38), fontSize: t(22), fontWeight: 600, lineHeight: 1.32 }}>{tr('invite.title')}</div>
         {/* The paper the code is read off, and the quiet band it needs: `Qr` draws
             its own ink and no margin, so the 24 left round the 168 is the margin
             the camera needs — 4.1 modules at 29. The two sizes it is drawn at are
@@ -164,7 +166,7 @@ export function RoomCodeSheet({
         </div>
         {shares && (
           <button type="button" onClick={share} style={{ ...BUTTON, marginTop: u(24), ...PAPER }}>
-            リンクを共有
+            {tr('invite.share')}
           </button>
         )}
         <button
@@ -200,14 +202,18 @@ export function RoomCodeSheet({
               />
             </svg>
           )}
-          {copied === 'failed' ? 'コピーできませんでした' : copied === 'done' ? 'コピーしました' : 'リンクをコピー'}
+          {copied === 'failed'
+            ? tr('invite.copyFailed')
+            : copied === 'done'
+              ? tr('invite.copied')
+              : tr('invite.copy')}
         </button>
         <button
           type="button"
           onClick={onClose}
           style={{ width: '100%', height: u(44), marginTop: u(8), fontSize: t(14), color: 'var(--muted)' }}
         >
-          閉じる
+          {tr('common.close')}
         </button>
       </motion.div>
     </div>

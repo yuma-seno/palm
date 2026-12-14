@@ -2,7 +2,14 @@ import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it } from 'vitest'
 import type { PlayerStats } from '../../game/stats'
-import { Stats } from './Stats'
+import { Stats, type Metric } from './Stats'
+import { en } from '../i18n/locales/en'
+import { ja } from '../i18n/locales/ja'
+import { speak } from '../i18n/testing'
+
+// The dictionary, before anything below is drawn: these fixtures are rendered at
+// import time, and a screen drawn without it says the key instead of the word.
+await speak('ja')
 
 /** 128 hands with a sample in every rate — the screen the design draws. */
 const played: PlayerStats = {
@@ -122,6 +129,63 @@ describe('the column the statistics cards stack in', () => {
 describe('the title, which is also the way back', () => {
   it('is the first button in the screen, before the column', () => {
     const first = /<button\b[^>]*>([\s\S]*?)<\/button>/.exec(markup)
-    expect(first?.[1]).toBe('成績')
+    expect(first?.[1]).toBe(ja.me.stats)
+  })
+})
+
+/**
+ * The sheet an i opens. Every number on this screen carries one, and the sheet is
+ * read as the name of the number it explains — so the heading has to be the word
+ * the row says, not the key the row was looked up by.
+ */
+describe('the sheet an i opens', () => {
+  const opened = (metric: Metric) =>
+    renderToStaticMarkup(
+      createElement(Stats, {
+        stats: played,
+        failed: false,
+        onBack: noop,
+        onRetry: noop,
+        defaultOpen: metric,
+      }),
+    )
+
+  for (const [language, words] of [
+    ['en', en],
+    ['ja', ja],
+  ] as const) {
+    it(`carries the name, the definition and the band in ${language}`, async () => {
+      await speak(language)
+      const markup = opened('vpip')
+      expect(markup).toContain(`aria-label="${words.stats.vpip}"`)
+      expect(markup).toContain(words.stats.def.vpip)
+      expect(markup).toContain(words.stats.ideal.vpip)
+    })
+
+    it(`names the folds card the way the card names itself, in ${language}`, async () => {
+      await speak(language)
+      const markup = opened('folds')
+      expect(markup).toContain(`aria-label="${words.stats.folds}"`)
+      expect(markup).toContain(words.stats.def.folds)
+    })
+  }
+
+  it('is headed by the row’s word on every metric, not by the key it was found by', async () => {
+    await speak('ja')
+    const metrics = [
+      'vpip',
+      'pfr',
+      'won',
+      'ats',
+      'threeBet',
+      'wtsd',
+      'wsd',
+      'wwsf',
+      'folds',
+      'aggression',
+    ] as const
+    for (const metric of metrics) {
+      expect(opened(metric)).toContain(`aria-label="${ja.stats[metric]}"`)
+    }
   })
 })

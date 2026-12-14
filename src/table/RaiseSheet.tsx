@@ -1,4 +1,5 @@
 import { useRef, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { motion } from 'motion/react'
 import { formatAmount, formatMultiple } from '../game'
 import { useFrame, useUnit } from '../ui/Stage'
@@ -47,6 +48,7 @@ export function RaiseSheet({
   onConfirm: (amount: number) => void
   onClose: () => void
 }) {
+  const { t, i18n } = useTranslation()
   const [amount, setAmount] = useState(() => raiseReference(track))
   const bar = useRef<HTMLDivElement>(null)
   const held = useRef(false)
@@ -77,14 +79,14 @@ export function RaiseSheet({
 
   return (
     // The table is put down while the amount is being decided, as it is under
-    // the other sheets: a press on it is the same close as 戻る. Absolute and
+    // the other sheets: a press on it is the same close as the back button. Absolute and
     // not fixed, because the sheet's top is a share of the frame, which is the
     // box this wrapper has to be.
     <div style={{ position: 'absolute', inset: 0, zIndex: 2 }}>
       <button
         type="button"
         onClick={onClose}
-        aria-label="閉じる"
+        aria-label={t('common.close')}
         style={{ position: 'absolute', inset: 0, background: 'var(--bg-950)', opacity: 0.62 }}
       />
       <motion.div
@@ -129,7 +131,7 @@ export function RaiseSheet({
             key={chips}
             type="button"
             onClick={() => nudge(chips)}
-            aria-label={chips > 0 ? `${chips} 増やす` : `${-chips} 減らす`}
+            aria-label={chips > 0 ? t('raise.more', { chips }) : t('raise.less', { chips: -chips })}
             style={{
               position: 'absolute',
               left: u(index < 2 ? 24 + index * 56 : 314 - (3 - index) * 56),
@@ -158,7 +160,7 @@ export function RaiseSheet({
             lineHeight: 1.1,
           }}
         >
-          {allIn ? 'オールイン' : formatAmount(amount)}
+          {allIn ? t('table.allIn') : formatAmount(amount, i18n.language)}
         </div>
 
         <div
@@ -173,9 +175,11 @@ export function RaiseSheet({
             color: 'var(--muted)',
           }}
         >
-          {`基準 ${formatAmount(reference)} ・ ${isBet ? 'ポット' : 'サイズ'}比 ${
-            track.basis > 0 ? formatMultiple(amount / track.basis) : '0'
-          }`}
+          {t('raise.sizing', {
+            amount: formatAmount(reference, i18n.language),
+            basis: isBet ? t('table.pot') : t('raise.size'),
+            multiple: track.basis > 0 ? formatMultiple(amount / track.basis) : '0',
+          })}
         </div>
 
         {/* The track. The finger owns the whole row, not the 1px line: the line is
@@ -272,7 +276,7 @@ export function RaiseSheet({
           </span>
         )}
         <span style={{ position: 'absolute', right: u(24), top: u(264), fontSize: u(11), color: 'var(--muted)' }}>
-          オールイン
+          {t('table.allIn')}
         </span>
 
         <div
@@ -299,7 +303,7 @@ export function RaiseSheet({
               fontSize: u(17),
             }}
           >
-            {allIn ? 'オールイン' : isBet ? 'ベット' : 'レイズ'}
+            {allIn ? t('table.allIn') : isBet ? t('table.bet') : t('table.raise')}
           </button>
           <button
             type="button"
@@ -312,7 +316,7 @@ export function RaiseSheet({
               fontSize: u(15),
             }}
           >
-            戻る
+            {t('common.back')}
           </button>
         </div>
       </motion.div>

@@ -1,10 +1,11 @@
+import { useTranslation } from 'react-i18next'
 import { u, x, y } from '../ui/design'
 
 /**
- * 〔3番 ⌄〕 — the seat this device holds, made pressable (designs/134,
+ * The seat this device holds, drawn as `[seat 3 ⌄]` and made pressable (designs/134,
  * palm-away-states). Pressing it opens the sheet the seat is moved from.
  *
- * While a move waits it reads 〔3番 → 7番〕: the seat number does not move until
+ * While a move waits it reads `[seat 3 → 7]`: the seat number does not move until
  * the deal moves it, so the chip says where this seat is *and* where it asked to
  * be. The arrow is drawn rather than typed, because the phone's font is not a
  * font this app controls.
@@ -19,11 +20,12 @@ export function SeatChip({
   moveTo?: number | null
   onPress: () => void
 }) {
+  const { t } = useTranslation()
   const waiting = moveTo !== null && moveTo !== undefined
   return (
     <button
       type="button"
-      aria-label={`${seat + 1}番から席を移動`}
+      aria-label={t('seat.moveFrom', { seat: seat + 1 })}
       onClick={onPress}
       style={{
         position: 'absolute',
@@ -44,7 +46,7 @@ export function SeatChip({
         cursor: 'pointer',
       }}
     >
-      <span>{seat + 1}番</span>
+      <span>{t('seat.number', { seat: seat + 1 })}</span>
       {waiting && (
         <>
           <svg
@@ -63,7 +65,7 @@ export function SeatChip({
               strokeLinejoin="round"
             />
           </svg>
-          <span>{moveTo + 1}番</span>
+          <span>{t('seat.number', { seat: moveTo + 1 })}</span>
         </>
       )}
       <svg

@@ -25,6 +25,12 @@ import { SeatWait } from './SeatWait'
 import { Showdown } from './Showdown'
 import { Stats } from './Stats'
 import { Table } from './Table'
+import { ja } from '../i18n/locales/ja'
+import { speak } from '../i18n/testing'
+
+// The dictionary, before anything below is drawn: these fixtures are rendered at
+// import time, and a screen drawn without it says the key instead of the word.
+await speak('ja')
 
 const noop = () => undefined
 
@@ -43,6 +49,7 @@ const dealerMoves = {
 // the whole file, as it does where a sheet is drawn on its own (ui/RoomCode),
 // because the sheet's drag arrives as its own module and reaches for the window
 // after the last test here has run.
+
 beforeAll(() => {
   vi.stubGlobal('window', {
     location: { origin: 'https://palm.test' },
@@ -140,14 +147,14 @@ const reader: Record<string, { screen: ReactNode; picture?: string }> = {
 const words: Record<string, ReactNode> = {
   'the hero card': createElement(TableCard, {
     hero: true,
-    title: '卓に入る',
+    title: ja.home.join,
     top: 0,
     height: 184,
     onPress: noop,
   }),
   'the card under it': createElement(TableCard, {
-    title: '卓を開く',
-    trailing: 'パスキー',
+    title: ja.home.open,
+    trailing: ja.home.passkey,
     top: 0,
     height: 118,
     onPress: noop,
@@ -156,8 +163,8 @@ const words: Record<string, ReactNode> = {
   'the passkey sheet': createElement(PasskeySheet, { onContinue: noop, onClose: noop }),
   'the code sheet': createElement(RoomCodeSheet, { code: '7QF2', shareable: true, onClose: noop }),
   'the room invite': createElement(RoomInvite, { code: '7QF2' }),
-  'the button': createElement(Pill, { onPress: noop, children: 'ログイン' }),
-  'the way out': createElement(LeaveConfirm, { onLeave: noop, label: '退出する' }),
+  'the button': createElement(Pill, { onPress: noop, children: ja.home.signIn }),
+  'the way out': createElement(LeaveConfirm, { onLeave: noop, label: ja.leave.label }),
 }
 
 /** The part that only places the others, and draws no word of its own. */

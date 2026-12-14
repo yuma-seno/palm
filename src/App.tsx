@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { createRoom, fetchStats, ApiError } from './api'
 import { afterGamePending, clearAfterGame, markAfterGame } from './afterGame'
 import { usePlayerToken } from './player'
@@ -194,6 +195,7 @@ function TopRoute({ onSession }: { onSession: (session: Session) => void }) {
  * the seat they are about to take.
  */
 function CreateRoute({ session, onSignOut }: { session: Session; onSignOut: () => void }) {
+  const { t } = useTranslation()
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
 
@@ -213,7 +215,7 @@ function CreateRoute({ session, onSignOut }: { session: Session; onSignOut: () =
         // Every other refusal — a bad setting, a Worker that is down — is the
         // room's own answer and stays on the screen that asked.
         if (failure instanceof ApiError && failure.status === 401) onSignOut()
-        else setError('卓を開けませんでした')
+        else setError(t('error.createRoom'))
       })
   }
 
@@ -249,6 +251,7 @@ function DealerRoute({ code, session }: { code: string; session: Session }) {
 }
 
 function RoomRoute({ code, session }: { code: string; session: Session | null }) {
+  const { t } = useTranslation()
   const player = usePlayerToken(session)
   const {
     state,
@@ -315,15 +318,15 @@ function RoomRoute({ code, session }: { code: string; session: Session | null })
           }}
         >
           {player.failed
-            ? '入室できませんでした'
+            ? t('app.joinFailed')
             : connection === 'lost'
-              ? '接続しています'
-              : '入室しています…'}
-          {error !== null && connection !== 'lost' ? `（${error}）` : ''}
+              ? t('app.reconnecting')
+              : t('app.joining')}
+          {error !== null && connection !== 'lost' ? t('app.inParens', { error }) : ''}
         </div>
         {/* A lost connection ends here, and it is not a place to be stuck: the
             way out is the same one every room screen offers. */}
-        <LeaveConfirm onLeave={leave} warnLostSeat={seatNotComingBack} label="退出する" />
+        <LeaveConfirm onLeave={leave} warnLostSeat={seatNotComingBack} />
       </div>
     )
   }

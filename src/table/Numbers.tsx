@@ -1,4 +1,5 @@
 import { useLayoutEffect, useRef, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import type { CSSProperties } from 'react'
 import { useUnit } from '../ui/Stage'
 import { u, x, y } from '../ui/design'
@@ -7,7 +8,7 @@ import { BAND, fitTier, formatCompact, TIERS } from './numbers'
 
 /**
  * The bet and the stack, the biggest thing on the screen (designs/111,
- * palm-table). They share one band: the bet at the left in 朱 — it is the number
+ * palm-table). They share one band: the bet at the left in the accent — it is the number
  * the hand turns on — and the stack at the right, which the seats across the
  * table read from your phone.
  *
@@ -35,6 +36,7 @@ export function Numbers({
    */
   arrive?: CSSProperties
 }) {
+  const { t, i18n } = useTranslation()
   // The two numbers travel to what the room now holds rather than being
   // replaced by it: a call is chips out of the stack and into the bet, and the
   // figures are the only place that is said (issue #226).
@@ -43,8 +45,8 @@ export function Numbers({
   // The tier is chosen from the figures the room sent, not from the ones
   // counting towards them: a size that changed with every frame would make the
   // band breathe, and nothing below it is allowed to move.
-  const betText = formatCompact(bet)
-  const stackText = formatCompact(stack)
+  const betText = formatCompact(bet, i18n.language)
+  const stackText = formatCompact(stack, i18n.language)
   const band = useRef<HTMLDivElement>(null)
   // The band's room in design px: the tiers are the design's sizes, so what the
   // two numbers are fitted into has to be measured in the same unit. It is the
@@ -62,18 +64,18 @@ export function Numbers({
   const size = TIERS[tier]
   // A bet of nothing is not a bet — there is nothing out there to fold to — so
   // it is drawn in paper at 45%. Whether it is this seat's turn does not touch
-  // it: the chips in front of you are in front of you while you wait, and 朱
-  // coming and going on the turn would be the number moving (rule 15).
+  // it: the chips in front of you are in front of you while you wait, and an
+  // accent coming and going on the turn would be the number moving (rule 15).
   const nothing = bet === 0
 
   return (
     <div style={{ position: 'absolute', left: x(24), right: x(24), top: y(BAND.label) }}>
       <div style={{ display: 'flex', justifyContent: 'space-between' }}>
         <span className="cap" style={label}>
-          ベット
+          {t('table.betLabel')}
         </span>
         <span className="cap" style={label}>
-          スタック
+          {t('table.stackLabel')}
         </span>
       </div>
       <div
@@ -90,16 +92,16 @@ export function Numbers({
           style={{
             fontSize: u(size.bet),
             lineHeight: 1,
-            // 朱 is a bet: a bet of nothing is paper, and a dim one at that.
+            // The accent is a bet: a bet of nothing is paper, and a dim one at that.
             color: nothing ? 'var(--fg)' : 'var(--acc)',
             opacity: nothing ? 0.45 : 1,
             ...arrive,
           }}
         >
-          {formatCompact(shownBet)}
+          {formatCompact(shownBet, i18n.language)}
         </span>
         <span className="num cap" style={{ fontSize: u(size.stack), lineHeight: 1 }}>
-          {formatCompact(shownStack)}
+          {formatCompact(shownStack, i18n.language)}
         </span>
       </div>
     </div>

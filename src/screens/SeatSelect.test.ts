@@ -1,8 +1,15 @@
+import i18next from 'i18next'
 import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it } from 'vitest'
 import { SeatSelect } from './SeatSelect'
 import type { TableState } from '../game'
+import { ja } from '../i18n/locales/ja'
+import { speak } from '../i18n/testing'
+
+// The dictionary, before anything below is drawn: these fixtures are rendered at
+// import time, and a screen drawn without it says the key instead of the word.
+await speak('ja')
 
 /** 04a — the ring before anybody sits down, with this device's seat remembered. */
 const choosing: TableState = {
@@ -29,7 +36,7 @@ const choosing: TableState = {
   ante: 5,
   post: null,
   actionResult: null,
-  handName: null,
+  handCategory: null,
   wentToShowdown: false,
   delta: 0,
   won: 0,
@@ -59,17 +66,17 @@ const html = renderToStaticMarkup(
  */
 describe('choosing a seat', () => {
   it('opens the room’s own QR from the code at the top', () => {
-    expect(html).toContain('aria-label="卓のコード 7QF2 の QR を出す"')
+    expect(html).toContain(`aria-label="${i18next.t('invite.qrLabel', { code: '7QF2' })}"`)
   })
 
   it('still sits the device down, and says which seat that is', () => {
-    expect(html).toContain('3番に座る')
+    expect(html).toContain(i18next.t('seats.sit', { seat: 3 }))
   })
 
   it('heads the screen with the design’s own title, from the left', () => {
     // designs/249 v4: the caption the middle of the screen carried is the title
     // now, and it is left on the room's own margin.
-    expect(html).toContain('席を選ぶ')
+    expect(html).toContain(ja.seats.choose)
     expect(html).toContain('font-size:min(28px, calc(var(--u) * 28));font-weight:300')
   })
 
@@ -92,7 +99,7 @@ describe('choosing a seat', () => {
   it('keeps the way in clear of the way out, on any frame', () => {
     // 04a's one button is the design's 706, and on a frame squarer than the
     // design's that place is inside the way out's row: the button is lifted to
-    // the room above it rather than drawn over the 退出する under it (#251).
+    // the room above it rather than drawn over the leave button under it (#251).
     expect(html).toContain('top:min(calc(100% / 844 * 706), calc(100% - calc(var(--safe-bottom) + calc(var(--u) * 106))))')
   })
 
@@ -105,19 +112,19 @@ describe('choosing a seat', () => {
       createElement(SeatSelect, {
         state: choosing,
         preferred: 2,
-        error: 'その席は埋まりました',
+        error: ja.error.seatTaken,
         onSit: () => undefined,
         onLeave: () => undefined,
       }),
     )
-    expect(withError).toContain('その席は埋まりました')
+    expect(withError).toContain(ja.error.seatTaken)
     expect(withError).toContain('top:min(calc(100% / 844 * 650), calc(100% - calc(var(--safe-bottom) + calc(var(--u) * 130))))')
   })
 
   it('draws the blinds on the room’s own line, with nothing holding a column open', () => {
     // The empty 40 the blinds row carried pushed the row off the middle of the
     // screen to make room for a column that was not there (issue #249).
-    expect(html).toContain('2/5 ・ アンティ 5')
+    expect(html).toContain(`2/5${i18next.t('common.ante', { amount: 5 })}`)
     expect(html).not.toContain('width:calc(var(--u) * 40)')
     expect(html).toContain('justify-content:space-between')
   })

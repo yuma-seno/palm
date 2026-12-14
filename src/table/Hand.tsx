@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { CardBack, CardFace, cardHeight } from '../ui/Card'
 import { useUnit } from '../ui/Stage'
 import { DESIGN_W, fitBottom, u, y } from '../ui/design'
@@ -55,6 +56,7 @@ export function Hand({
   /** Dev gallery only: hold the lifted state open without a thumb. */
   fixed?: boolean
 }) {
+  const { t } = useTranslation()
   const [holding, setHolding] = useState(false)
   const peeking = fixed === true || holding
   const still = usePrefersReducedMotion()
@@ -79,7 +81,7 @@ export function Hand({
           color: 'var(--fg-50)',
         }}
       >
-        フォールド
+        {t('table.folded')}
       </div>
     )
   }

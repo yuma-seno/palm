@@ -90,7 +90,7 @@ test('a signed-in player reaches the room with the token in the query string', a
       ante: 0,
       post: null,
       actionResult: null,
-      handName: null,
+      handCategory: null,
       wentToShowdown: false,
       delta: 0,
       won: 0,
