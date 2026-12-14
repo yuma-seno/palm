@@ -1010,6 +1010,49 @@ index 28d2a5e8..9ad712b7 100644
      expect(read.state?.won).toBe(0)
    },
    30_000,
+diff --git a/test/stored-room.test.ts b/test/stored-room.test.ts
+new file mode 100644
+index 00000000..b9bc7ee3
+--- /dev/null
++++ b/test/stored-room.test.ts
+@@ -0,0 +1,37 @@
++import { describe, expect, it } from 'vitest'
++import { FLUSH, PAIR } from '../game/hand'
++import { restoredRoom } from '../worker/room'
++
++type Stored = Parameters<typeof restoredRoom>[0]
++
++/**
++ * A room stored before the hand's category existed: a settled hand under the old
++ * field, which held the hand's name, and the value it was named from alongside.
++ * Cast because the shape is one this code's own type has moved past — which is
++ * the whole reason the read-back exists.
++ */
++const legacy = (...players: object[]): Stored =>
++  ({ lastActivity: 0, game: { players } }) as unknown as Stored
++
++describe('a room read back from storage', () => {
++  it('gives a hand stored under the old field the category it was named from', () => {
++    const [shown, givenUp] = restoredRoom(
++      legacy(
++        { seat: 0, handName: 'フラッシュ', value: { category: FLUSH, ranks: [13, 10] } },
++        { seat: 1, handName: null, value: null },
++      ),
++    ).game.players
++
++    expect(shown.handCategory).toBe(FLUSH)
++    expect(givenUp.handCategory).toBeNull()
++    // The defaults the map gave before this field existed are still there.
++    expect(shown.away).toBe(false)
++    expect(shown.moveTo).toBeNull()
++  })
++
++  it('keeps a category the room already stored', () => {
++    const [stored] = restoredRoom(legacy({ seat: 0, handCategory: PAIR, value: null })).game.players
++
++    expect(stored.handCategory).toBe(PAIR)
++  })
++})
 diff --git a/test/table.ts b/test/table.ts
 index a250d109..58e3f847 100644
 --- a/test/table.ts
@@ -1047,3 +1090,91 @@ index bb82143e..149fe88b 100644
        wentToShowdown: false,
        delta: 0,
        won: 0,
+diff --git a/worker/room.ts b/worker/room.ts
+index 1cf61e02..4234894a 100644
+--- a/worker/room.ts
++++ b/worker/room.ts
+@@ -147,6 +147,46 @@ interface Stored {
+   showdownResultAt: number | null
+ }
+ 
++/**
++ * A room as it reads back from storage, with a default for every field a room
++ * stored before that field existed does not have.
++ *
++ * The stored game outlives the code that wrote it, so a deploy meets rooms whose
++ * shape is older than this one's. `undefined` is not the same default for all of
++ * them: it would read as a dealer being present, a street waiting to be opened, a
++ * hand decided by comparing hands, a move waiting for the next deal, or a hand
++ * whose name is looked up from a category that is not there. Each is given what
++ * the room that stored it meant, and a field already there is left alone.
++ */
++export function restoredRoom(stored: Stored): Stored {
++  return {
++    ...stored,
++    emptyAt: stored.emptyAt ?? null,
++    actions: stored.actions ?? [],
++    showdownAt: stored.showdownAt ?? null,
++    showdownResultSince: stored.showdownResultSince ?? null,
++    showdownResultAt: stored.showdownResultAt ?? null,
++    game: {
++      ...stored.game,
++      dealer: stored.game.dealer ?? null,
++      awaitingReveal: stored.game.awaitingReveal ?? false,
++      wentToShowdown: stored.game.wentToShowdown ?? false,
++      riverAggressor: stored.game.riverAggressor ?? null,
++      showdown: stored.game.showdown ?? null,
++      players: (stored.game.players ?? []).map((player) => ({
++        ...player,
++        away: player.away ?? false,
++        waitingForBigBlind: player.waitingForBigBlind ?? false,
++        moveTo: player.moveTo ?? null,
++        value: player.value ?? null,
++        // A room stored while `game/` still named the hand holds the value it
++        // was named from, so the category comes back from there.
++        handCategory: player.handCategory ?? player.value?.category ?? null,
++      })),
++    },
++  }
++}
++
+ /** The settings a room takes when it is created: its blinds, its size and its dealer. */
+ export interface RoomSettings {
+   smallBlind: number
+@@ -195,36 +235,7 @@ export class Room extends DurableObject<Env> {
+     ctx.blockConcurrencyWhile(async () => {
+       const stored = (await ctx.storage.get<Stored>('room')) ?? null
+       this.closed = (await ctx.storage.get<boolean>('closed')) ?? false
+-      // A room stored before the action log, the dealer, the big-blind wait or
+-      // the move between seats existed reads back without one, and `undefined`
+-      // would read as a dealer being present, a street waiting to be opened, a
+-      // hand decided by comparing hands, or a move waiting for the next deal.
+-      this.room =
+-        stored === null
+-          ? null
+-          : {
+-              ...stored,
+-              emptyAt: stored.emptyAt ?? null,
+-              actions: stored.actions ?? [],
+-              showdownAt: stored.showdownAt ?? null,
+-              showdownResultSince: stored.showdownResultSince ?? null,
+-              showdownResultAt: stored.showdownResultAt ?? null,
+-              game: {
+-                ...stored.game,
+-                dealer: stored.game.dealer ?? null,
+-                awaitingReveal: stored.game.awaitingReveal ?? false,
+-                wentToShowdown: stored.game.wentToShowdown ?? false,
+-                riverAggressor: stored.game.riverAggressor ?? null,
+-                showdown: stored.game.showdown ?? null,
+-                players: (stored.game.players ?? []).map((player) => ({
+-                  ...player,
+-                  away: player.away ?? false,
+-                  waitingForBigBlind: player.waitingForBigBlind ?? false,
+-                  moveTo: player.moveTo ?? null,
+-                  value: player.value ?? null,
+-                })),
+-              },
+-            }
++      this.room = stored === null ? null : restoredRoom(stored)
+     })
+   }
