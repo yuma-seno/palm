@@ -2,6 +2,11 @@ import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import './app.css'
 import App from './App'
+import { initializeI18n } from './i18n'
+
+// Before the first render, so `<html lang>` is the language the app is about to
+// draw in rather than the one the document was served with.
+void initializeI18n()
 
 const root = createRoot(document.getElementById('root')!)
 
