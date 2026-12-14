@@ -41,7 +41,7 @@ export const en = {
   },
   home: {
     join: 'Join',
-    open: 'Open a table',
+    open: 'Open',
     passkey: 'Passkey',
     signIn: 'Sign in',
   },

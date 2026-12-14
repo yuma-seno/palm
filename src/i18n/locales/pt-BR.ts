@@ -29,7 +29,7 @@ export const ptBR: Translation = {
   },
   home: {
     join: 'Juntar-se',
-    open: 'Abrir uma mesa',
+    open: 'Abrir',
     passkey: 'Passkey',
     signIn: 'Entrar',
   },

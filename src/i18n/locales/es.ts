@@ -29,7 +29,7 @@ export const es: Translation = {
   },
   home: {
     join: 'Unirse',
-    open: 'Abrir una mesa',
+    open: 'Abrir',
     passkey: 'Passkey',
     signIn: 'Iniciar sesión',
   },

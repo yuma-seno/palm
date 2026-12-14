@@ -42,6 +42,8 @@ import { overflows, width, type Slot } from './fit'
  */
 const CARD = { width: DESIGN_W - 24 - 24, title: 24 }
 const HERO_ROOM = CARD.width - CARD.title - 26 - 88
+/** A card's title with nothing drawn at its right edge: the card's own inset is all. */
+const CARD_ROOM = CARD.width - CARD.title
 
 /** The header row: the mark, the wordmark 33 after it, and the way in, 24 inside either edge. */
 const HEADER = { mark: 27, gap: 33, padding: 12, keep: 12 }
@@ -77,7 +79,18 @@ function slots(language: Language): Slot[] {
       room: HERO_ROOM,
     },
     {
-      // The card under it: the title, and the passkey badge at its right edge
+      // The same card, at 38: the signed-in home puts the other invitation in the
+      // hero, so this one is drawn beside the glyph there (`Me.tsx:71-76`) and
+      // the small card holds `home.join` instead (`Me.tsx:80-86`).
+      where: 'src/screens/Me.tsx:73 home.open',
+      key: 'home.open',
+      size: 38,
+      tracking: -0.01,
+      weight: 600,
+      room: HERO_ROOM,
+    },
+    {
+      // The card under the hero, and the passkey badge at its right edge
       // (`TableCard.tsx:101-145`).
       where: 'src/screens/Home.tsx:116 home.open',
       key: 'home.open',
@@ -86,6 +99,16 @@ function slots(language: Language): Slot[] {
       weight: 600,
       room: (measured) =>
         CARD.width - CARD.title - 28 - (measured.word('home.passkey', 12) + 16 + 16),
+    },
+    {
+      // …and the hero's own invitation in the small card of that screen, which
+      // carries no passkey badge, so the word has the card's width (`Me.tsx:82`).
+      where: 'src/screens/Me.tsx:82 home.join',
+      key: 'home.join',
+      size: 26,
+      tracking: -0.01,
+      weight: 600,
+      room: CARD_ROOM,
     },
     {
       // The header: the lockup at the left, the way in at the right
@@ -302,25 +325,34 @@ describe('every word a screen draws', () => {
     })
   }
 
-  it('is a check that fails: the word this screen used to draw is too wide for it', () => {
+  it('is a check that fails: the words these screens used to draw are too wide for them', () => {
     // The hero card's title was "Join a table" in English, "Unirse a una mesa"
     // and "Entrar em uma mesa" beside it — each wider than the 204 the card
-    // leaves between its title and the glyph, and each drawn through it.
+    // leaves between its title and the glyph, and each drawn through it. The
+    // other invitation was in that same place on the signed-in home, and just as
+    // wide there.
     const tooLong: Slot = {
       where: 'the hero card',
-      key: 'home.join',
+      key: 'home.open',
       size: 38,
       tracking: -0.01,
       weight: 600,
       room: HERO_ROOM,
     }
-    for (const text of ['Join a table', 'Unirse a una mesa', 'Entrar em uma mesa']) {
+    for (const text of [
+      'Join a table',
+      'Unirse a una mesa',
+      'Entrar em uma mesa',
+      'Open a table',
+      'Abrir una mesa',
+      'Abrir uma mesa',
+    ]) {
       const found = overflows([tooLong], () => text)
       expect(found).toHaveLength(1)
       expect(found[0].drawn).toBeGreaterThan(HERO_ROOM)
     }
     // …and the words that replaced them fit.
-    expect(overflows([tooLong], () => 'Join')).toEqual([])
+    for (const text of ['Join', 'Open', 'Abrir']) expect(overflows([tooLong], () => text)).toEqual([])
   })
 
   it('is measured at both ratios the frame is drawn at', () => {
