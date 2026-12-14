@@ -6,7 +6,7 @@
     },
     {
       "role": "user",
-      "content": "Issue #295: 多言語対応\n\nアプリ内で使っている言語を、端末のデフォルト言語を検知して切り替えれるようにしたい。（デフォルトは英語）\nそもそも今回の技術スタックでそういうことをやる場合、どういう方法がベストプラクティスなのか調査するところからお願い。",
+      "content": "Issue #295: 多言語対応\n**Labels:** atomaton/waiting-for-person\n\nアプリ内で使っている言語を、端末のデフォルト言語を検知して切り替えれるようにしたい。（デフォルトは英語）\nそもそも今回の技術スタックでそういうことをやる場合、どういう方法がベストプラクティスなのか調査するところからお願い。",
       "atoma_metadata": {
         "author": "yuma-seno",
         "created_at": "2026-12-13T16:07:14Z",
@@ -701,22 +701,120 @@
     {
       "role": "assistant",
       "content": "調査が済んだので、結果を報告します。\n\n## 結論\n\nこの構成（React 19 + Vite の PWA）で端末言語の検知切り替えをやるなら、**軽量な自前辞書 + React Context** を推奨します。対応言語が英語・日本語の 2 つである間は、i18n ライブラリを入れなくてもベストプラクティスと同型の作りが数十行で実現でき、依存もバンドルも増えません。対応言語が 3 つ以上に増える見込みがあるなら `i18next`（+ `i18next-browser-languagedetector` + `react-i18next`）が標準解です。\n\n推奨案の動きは次のとおりです。\n\n1. 検知は `navigator.languages` を見て、`en` なら英語、`ja` なら日本語。既定は英語（要求どおり）。手動切替用に localStorage の保存値を検知結果より先に読む。\n2. 辞書は英語をキー兼ソースとして 1 ファイルに置き、日本語は `Partial` で上書き。型で英語キーとの突き合わせを強制し、キー漏れをテストで防ぐ。\n3. 文字列は JSX だけでなく `src/table/move.ts` の `moveWords()` のような素の TS 関数からも返っているので、辞書参照は「locale を引数で渡す純関数」の形に寄せる。このコードベースではここが一番自然です。\n\n## 現状で効く変更範囲\n\n<details>\n<summary>日本語文字列が置かれている場所の一覧</summary>\n\n- 画面・UI: `src/screens/*.tsx`、`src/ui/*.tsx`、`src/table/*.tsx` の計 32 ファイル約 7,200 行に日本語が直接書かれています（例: `src/screens/Table.tsx:312` の `label=\"フォールド\"`）。\n- 素の TS 側: `src/table/move.ts`・`numbers.ts`・`peek.ts`・`motion.ts`、`src/useRoom.ts`・`useSignIn.ts`・`useDealer.ts`、`src/install.ts`・`dealerMove.ts` など 30 ファイル。\n- ゲームルール側: `game/hand.ts` の役名（`handName()` が `'フラッシュ'` 等を返す）。ルール層に表示言語を持ち込まないため、カテゴリ番号を返して表示側で名前を当てる形に変えるのが清潔です。\n- シェル: `index.html:2` が `lang=\"ja\"` 固定、`public/manifest.webmanifest` の `description` も日本語。起動時に `document.documentElement.lang` を書き換える必要があります。\n- テスト: `src/copy.test.ts` が「置換済みの日本語フレーズが全ソースに残っていないこと」を検査しており多言語化と衝突します。日本語を直接 `toContain` するテストも各画面に多数あるため、テストの書き換えが実装の半分近くになります。\n- Worker はユーザーへ日本語文字列を送っていません（コメントのみ）。サーバー側の多言語化は不要です。\n\n</details>\n\n## 検討した選択肢\n\n<details>\n<summary>候補比較と、自前辞書を推す理由</summary>\n\n- **自前辞書 + Context**（推奨）: 依存ゼロ、検知・切替・フォールバックが完全に見える。2 言語なら管理コスト最小。欠点は抽出が自動でないこと（型とテストで防ぐ）。\n- **i18next**（次点）: 業界標準。検知プラグインが「端末言語 → なければフォールバック」を要求どおりにやってくれる。ただし表示文言を素の TS ヘルパーからも返すこのアプリでは `t()` の受け渡しが Context 依存になり画面とヘルパーの両方へ手が入る。依存 3 パッケージを見合わせる価値は言語 3 つ以上になってから。\n- **Lingui**: `<Trans>` マクロと抽出 CLI が強く取りこぼしが起きにくいが、Vite プラグインと抽出・コンパイルのビルド工程が増え、2 言語には過剰。\n- **Paraglide（inlang）**: コンパイル時生成でランタイム極小・型安全。言語を増やすなら有力な次点。\n\ni18next の検知プラグインの挙動は公式 getting-started で、Lingui は公式サイトの機能説明で確認済みです。文字列が JSX 外の TS に多いこと、言語が 2 つであること、依存を増やさない姿勢がコードベース全体の方針であることから自前辞書を推しています。\n\n</details>\n\n## 次の一手\n\n方針に異議がなければ、「①辞書と検知の基盤、②画面・UI の文字列置換、③`game/hand.ts` の役名の表示側移設とテスト類の書き換え」に分解して実装に着手します。この Issue は調査が依頼だったので回答を残し、方針の確認をお待ちします。@yuma-seno この方針で進めてよいか、一言もらえると助かります。",
-      "reasoning_content": "The issue asks: investigate best practice first — this is a research deliverable. I've delivered the answer. The asker (@yuma-seno) asked for investigation first. The issue stays open until they decide? The person asked \"調査するところからお願い\" — the deliverable is the investigation answer. Per rules, an ask for investigation is answered, issue stays open, end without a call (or call @yuma-seno since it's their decision). My report stands as answer; no further work until they approve direction. End with no call — machinery tells the person. But actually my last message was already the report... I then made a get_issue call, so my report is not final. I need to end with the final message. The previous message was the report; ending now should restate briefly? The final comment is the last message's body. I should end with a short closing that carries the answer (since only the final message becomes the comment). Hmm — the machinery posts my last message as the comment. So I should end now with the report again, or a concise pointer. Best: repeat the answer compactly as the final message.",
-      "finish_reason": "stop",
       "atoma_metadata": {
-        "github_comment_id": 7686497782,
+        "agent": "atomaton",
+        "github_comment_id": 7686497782
+      },
+      "reasoning_content": "The issue asks: investigate best practice first — this is a research deliverable. I've delivered the answer. The asker (@yuma-seno) asked for investigation first. The issue stays open until they decide? The person asked \"調査するところからお願い\" — the deliverable is the investigation answer. Per rules, an ask for investigation is answered, issue stays open, end without a call (or call @yuma-seno since it's their decision). My report stands as answer; no further work until they approve direction. End with no call — machinery tells the person. But actually my last message was already the report... I then made a get_issue call, so my report is not final. I need to end with the final message. The previous message was the report; ending now should restate briefly? The final comment is the last message's body. I should end with a short closing that carries the answer (since only the final message becomes the comment). Hmm — the machinery posts my last message as the comment. So I should end now with the report again, or a concise pointer. Best: repeat the answer compactly as the final message.",
+      "finish_reason": "stop"
+    },
+    {
+      "role": "user",
+      "content": "/atomaton\n3言語以上に増やしたいです。\n利用者が一定見込めそうな言語には対応してほしい。",
+      "atoma_metadata": {
+        "author": "yuma-seno",
+        "created_at": "2026-12-14T03:33:29Z",
+        "event_type": "issue_comment",
+        "id": 7686668634,
+        "layer": "github-context",
+        "source": "github"
+      }
+    },
+    {
+      "role": "user",
+      "content": "The people you may call in your closing message: @yuma-seno. @yuma-seno is the one this work belongs to.\n\nA closing message calls at most one thing: one agent, as a line holding nothing but `/name`; or one of those people, as a single `@login`; or nobody, and the machinery tells the person this work belongs to. A mention of one of them is a call — write one only when you are handing the work to them. Two calls, an agent and a person or two of either, are refused: the message is posted with its mentions left as text, nothing in it is started, and the machinery makes the call itself."
+    },
+    {
+      "role": "assistant",
+      "content": "了解しました。3 言語以上を見込むなら、前回推していた自前辞書ではなく **i18next**（+ `i18next-browser-languagedetector` + `react-i18next`）へ切り替えるのが標準解です。検知・フォールバック・キーの型付け・言語追加の運用がすべて既定でそろい、言語を増やすたびにコードを触らず済みます。\n\n対象言語は、対面ポーカー PWA の利用が見込める圏を考えて **英語・日本語・簡体字中国語・韓国語・スペイン語・ポルトガル語（ブラジル）** の 6 か国語を初期セットとして進めます。外したい言語があれば後からカタログを外すだけで済むので、先に枠を作ります。\n\n分解して着手できる部分から発注します。",
+      "tool_calls": [
+        {
+          "id": "call_059ddaa32c9846eab390a216",
+          "type": "function",
+          "function": {
+            "name": "create_sub_issue",
+            "arguments": "{\"body\":\"## 背景\\n\\n#295 多言語対応。対応言語は英語（既定）・日本語・簡体字中国語・韓国語・スペイン語・ポルトガル語（ブラジル）の 6 か国語。ライブラリは i18next + i18next-browser-languagedetector + react-i18next を採用済み（#295 の調査コメント参照）。\\n\\n## 仕事\\n\\ni18next の基盤を 1 本入れる。文字列の置換はしない（後続の兄弟 Issue が行う）。\\n\\n- `i18next`・`i18next-browser-languagedetector`・`react-i18next` を導入し、`src/i18n/` に辞書読み込みと初期化を置く。\\n- 検知: localStorage の保存値 → `navigator.languages` の順に見て、`en` / `ja` / `zh-Hans` / `ko` / `es` / `pt-BR` を選ぶ。いずれにも合わなければ既定は英語。`zh-*` は簡体字に寄せ、`pt-*` は `pt-BR` に寄せる。\\n- 手動切替のための言語保存・読み出し関数を用意する（UI は本 Issue では作らない）。\\n- 選択された言語を `document.documentElement.lang` に反映する。\\n- 6 か国語の辞書ファイルの枠（今は空でもよい、英語ソースと同じキー構造）を作る。\\n- `public/manifest.webmanifest` の日本語 `description` は本 Issue では触らない（兄弟 Issue の範囲）。\\n\\n## 受け入れ条件\\n\\n- `npm run typecheck` と `npm test` が通る。\\n- 検知・フォールバック・localStorage 優先の挙動に vitest のテストがある（`navigator.language` と localStorage をスタブして検証）。\\n- 既定言語が英語であること、未知の言語コードで英語に落ちることをテストで示す。\\n\\n## 終了条件\\n\\nこの Issue のブランチ上で、上記テストが pass し typecheck が通っている PR の head で確認できること。親 Issue #295 のブランチへマージされて閉じる。\",\"title\":\"i18n 基盤の導入（i18next・端末言語検知・既定英語）\"}"
+          }
+        }
+      ],
+      "reasoning_content": "User wants 3+ languages, and languages with likely user base. So switch recommendation to i18next (standard) or Paraglide. Given scale-up, i18next is the safe standard choice. Also need to decide which languages — that's a product decision I could ask about, but I can propose a default set (en, ja, plus likely: zh-Hans, ko, es, pt?). The person said \"利用者が一定見込めそうな言語には対応してほしい\" — for a face-to-face poker PWA by a Japanese dev, reasonable set: English, Japanese, Simplified Chinese, Korean, Spanish, Portuguese(BR)? That's a judgment; I could propose and proceed.\n\nNow this is implementation work. Decompose into sub-issues. Plan:\n\n1. i18next基盤 (detector, fallback en, localStorage override, typed keys, lang attribute, manifest)\n2. 画面/UI 文字列置換 (large)\n3. game/hand.ts役名 + TSヘルパー (moveWords等)\n4. テスト書き換え (copy.test.ts etc.)\n\nThese are dependent on foundation (1). 2 and 3 can parallel after 1. Tests maybe fold into 2/3. Also initial translation content itself is a task (translating ~strings into zh/ko/es...). That's substantial — maybe a task per language? Strings count unknown but thousands of lines.\n\nLanguage set decision: I can propose en/ja first ship + zh-Hans, ko, es as candidates, but translation content for languages without speakers is risky. The user said \"利用者が一定見込めそうな言語\" — I should ask which languages or propose? Asking once more delays. I think reasonable: propose set (en, ja, zh-Hans, ko, es, pt-BR) and proceed, noting they can trim. Actually choosing target languages is a product decision, but they've delegated \"利用者が一定見込めそうな言語\" — they're asking me to pick based on prospects. A global poker app for face-to-face play: Japanese dev's app. I'll pick en, ja, zh-Hans, ko, es, pt-BR and note it.\n\nDecomposition:\n- #A: i18next基盤 (engineer-ready leaf)\n- #B: 画面・UI文字列の辞書化+英語・日本語 (engineer, big)\n- #C: ゲーム層・TSヘルパーの辞書化\n- #D: 追加言語の翻訳カタログ作成 (zh-Hans, ko, es, pt-BR)\n- B and C depend on A; D depends on B/C keys existing.\n\nCreate sub-issues and launch A (and possibly B/C? They depend on A's interface — dependent, keep pending). Launch only A now.\n\nWrite sub-issue bodies in Japanese with close conditions. Assign A to engineer (it's a leaf), B/C/D also engineer-able but B might be big; still leaf-ish. Launch A now, B/C after A lands.\n\nLet me create the issues.",
+      "finish_reason": "tool_calls",
+      "atoma_metadata": {
+        "github_comment_id": 7686718872,
         "agent": "atomaton"
       }
+    },
+    {
+      "role": "tool",
+      "content": "{\"number\":300,\"url\":\"https://github.com/yuma-seno/palm/issues/300\",\"parent\":295}",
+      "tool_call_id": "call_059ddaa32c9846eab390a216"
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "call_5837d0ec6e8a470fa439887f",
+          "type": "function",
+          "function": {
+            "name": "create_sub_issue",
+            "arguments": "{\"body\":\"## 背景\\n\\n#295 多言語対応。基盤（#300 の i18next 導入）に乗せて、`src/` 以下の画面・UI・ヘルパーに直接書かれた日本語文字列を辞書参照に置き換える。\\n\\n## 仕事\\n\\n- `src/screens/*.tsx`、`src/ui/*.tsx`、`src/table/*.tsx` の JSX 内の日本語文字列を `useTranslation()` の `t()` に置き換える。\\n- 素の TS 側（`src/table/move.ts` の `moveWords`、`src/table/numbers.ts`、`src/table/peek.ts`、`src/table/motion.ts`、`src/useRoom.ts`、`src/useSignIn.ts`、`src/useDealer.ts`、`src/install.ts`、`src/dealerMove.ts` など）も辞書参照に寄せる。React 外の純関数は locale を引数で受けるか、i18next の `t` を受け渡す形にする。\\n- 日本語を含む既存テスト（`src/copy.test.ts` と各画面の `toContain` テスト）は、期待値を辞書から作る形に書き換える。\\n- `src/copy.test.ts` の「置換済みフレーズが残っていないこと」の検査は、日本語固定文字列が `src/` のソースに戻っていないことの検査として役立てる（辞書ファイルは除外）。\\n- 英語（既定）・日本語はすべて翻訳して埋める。簡体字中国語・韓国語・スペイン語・ポルトガル語（ブラジル）は機械訳初稿で枠を埋め、翻訳の精査は人に残すことを PR に明記する。\\n\\n## 受け入れ条件\\n\\n- `src/` のソース（テストと辞書を除く）にユーザーへ見せる日本語固定文字列が 1 つも残らない。\\n- `npm run typecheck` と `npm test` が通る。\\n- 英語・日本語それぞれの言語で、主要画面（ホーム・対局・ショーダウン・成績）の文言が辞書由来になることをテストで示す。\\n\\n## 終了条件\\n\\nこの Issue のブランチ上で、上記テストが pass した PR の head で確認できること。#300 の基盤が親 #295 ブランチへ入ったあとに取り掛かり、親ブランチへマージされて閉じる。\",\"title\":\"画面・UI・ヘルパーの文字列を辞書参照に置き換え（6 か国語）\"}"
+          }
+        }
+      ],
+      "finish_reason": "tool_calls"
+    },
+    {
+      "role": "tool",
+      "content": "{\"number\":301,\"url\":\"https://github.com/yuma-seno/palm/issues/301\",\"parent\":295}",
+      "tool_call_id": "call_5837d0ec6e8a470fa439887f"
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "call_a4bed0fe53d8437ab5dcb8b5",
+          "type": "function",
+          "function": {
+            "name": "create_sub_issue",
+            "arguments": "{\"body\":\"## 背景\\n\\n#295 多言語対応。ゲームルール層（`game/`）とアプリのシェル（`index.html`・`public/manifest.webmanifest`）の日本語を、言語に依存しない形へ移す。\\n\\n## 仕事\\n\\n- `game/hand.ts` の `handName()` / `categoryName()` は日本語の役名を返す。ルール層に表示言語を持たせないため、カテゴリ番号を返す形に変え、役名の表示は表示側（`src/` の辞書）で当てる。`game/` 内のテスト（`view.test.ts` など役名文字列を期待するもの）を合わせて書き換える。\\n- `index.html` の `lang=\\\"ja\\\"` 固定をやめ、既定を `en` にする。実行時の言語反映は #300 の基盤が `document.documentElement.lang` を書き換える。\\n- `public/manifest.webmanifest` の `description` は英語にする（PWA の説明はインストール時に端末が選ぶ言語へ動的に出し分けられないため、1 言語は英語固定）。日本語の説明は捨てず、`lang` 付きの代替を PR で提案するか、README 側に残す判断を PR に書く。\\n- `game/engine.ts` 内の日本語コメントはコード文言ではないのでそのままでよい（置換対象外）。\\n\\n## 受け入れ条件\\n\\n- `game/` のソースからユーザーへ見せる日本語文字列がなくなる（コメントを除く）。\\n- 役名が言語辞書から出ることを、英語と日本語それぞれでテストが示す。\\n- `index.html` の `lang` が `en` になり、typecheck と `npm test` が通る。\\n\\n## 終了条件\\n\\nこの Issue のブランチ上で、上記テストが pass した PR の head で確認できること。#301 と同じく親 #295 ブランチへマージされて閉じる。#300 の基盤が入っていることが前提。\",\"title\":\"役名の表示側移設とシェル（index.html・manifest）の英語既定化\"}"
+          }
+        }
+      ],
+      "finish_reason": "tool_calls"
+    },
+    {
+      "role": "tool",
+      "content": "{\"number\":302,\"url\":\"https://github.com/yuma-seno/palm/issues/302\",\"parent\":295}",
+      "tool_call_id": "call_a4bed0fe53d8437ab5dcb8b5"
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "call_036f997120e4412abc07793f",
+          "type": "function",
+          "function": {
+            "name": "launch_sub_agent",
+            "arguments": "{\"tasks\":[{\"agent\": \"atomaton\", \"issue\": 300}]}"
+          }
+        }
+      ],
+      "finish_reason": "tool_calls"
+    },
+    {
+      "role": "tool",
+      "content": "{\"dispatched\":[\"#300→atomaton\"],\"failed\":[],\"complete\":true,\"note\":\"Every sub-agent is running. This session ends here, and resumes when all sub-issues are closed.\"}",
+      "tool_call_id": "call_036f997120e4412abc07793f"
     }
   ],
   "metadata": {
     "github_context": {
       "agent": "atomaton",
-      "event_count": 2,
-      "snapshot_hash": "cc619f2905caadb36a95c577fb4cc07e4e4871ae63a1970523b3890174339a5e",
-      "version": 1,
+      "event_count": 3,
+      "session_number": "295",
+      "snapshot_hash": "0a03823f0dd4c5f55887653f074a906c9a75eff5311f0fbf46b497b11950f2c7",
       "type": "issue",
-      "session_number": "295"
+      "version": 1
     }
   },
   "atoma_runs": [
@@ -748,6 +846,24 @@
         }
       },
       "started": "2026-12-14T03:17:28Z"
+    },
+    {
+      "compactions": 0,
+      "ended": "2026-12-14T03:36:27Z",
+      "ended_because": "completed",
+      "iterations": 4,
+      "loop_recoveries": 0,
+      "messages": 84,
+      "seconds": 86,
+      "server_calls": {
+        "atomaton": {
+          "launch_sub_agent": 1
+        },
+        "github": {
+          "create_sub_issue": 3
+        }
+      },
+      "started": "2026-12-14T03:35:01Z"
     }
   ]
 }
