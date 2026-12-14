@@ -1,8 +1,11 @@
 import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
-import { describe, expect, it } from 'vitest'
+import { beforeAll, describe, expect, it } from 'vitest'
 import { Table } from './Table'
+import { initializeTestI18n } from '../i18n/testing'
 import type { TableState } from '../game'
+
+beforeAll(initializeTestI18n)
 
 /**
  * The table a hand starts on, for one seat: the state the room sends once the
@@ -36,7 +39,7 @@ const dealt: TableState = {
   ante: 5,
   post: 'big',
   actionResult: null,
-  handName: null,
+  handCategory: null,
   wentToShowdown: false,
   delta: 0,
   won: 0,

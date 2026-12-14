@@ -14,6 +14,7 @@ import { RoomCodeSheet } from '../ui/RoomCodeSheet'
 import { RoomInvite } from '../ui/RoomInvite'
 import { TableCard } from '../ui/TableCard'
 import { AfterGame } from './AfterGame'
+import { initializeTestI18n } from '../i18n/testing'
 import { Create } from './Create'
 import { Dealer } from './Dealer'
 import { Home } from './Home'
@@ -43,6 +44,8 @@ const dealerMoves = {
 // the whole file, as it does where a sheet is drawn on its own (ui/RoomCode),
 // because the sheet's drag arrives as its own module and reaches for the window
 // after the last test here has run.
+beforeAll(initializeTestI18n)
+
 beforeAll(() => {
   vi.stubGlobal('window', {
     location: { origin: 'https://palm.test' },

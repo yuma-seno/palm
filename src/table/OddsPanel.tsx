@@ -1,4 +1,4 @@
-import { categoryName } from '../../game/hand'
+import { useTranslation } from 'react-i18next'
 import { fitBottom, u } from '../ui/design'
 import { usePrefersReducedMotion } from '../ui/usePrefersReducedMotion'
 import { ODDS } from './peek'
@@ -30,6 +30,7 @@ export function OddsPanel({
   peeking: boolean
 }) {
   const still = usePrefersReducedMotion()
+  const { t } = useTranslation()
   return (
     <div
       style={{
@@ -64,7 +65,7 @@ export function OddsPanel({
             }}
           >
             <span className="cap" style={{ ...row, whiteSpace: 'nowrap', color: 'var(--muted)' }}>
-              {categoryName(odd.category)}
+              {t(`hand.${odd.category}`)}
             </span>
             <span className="cap num" style={{ ...row, flexShrink: 0, fontWeight: 600, color: 'var(--fg)' }}>
               {format(odd.probability)}

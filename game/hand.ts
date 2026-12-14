@@ -17,29 +17,6 @@ export interface HandValue {
   ranks: number[]
 }
 
-/** What each category is called at the table (screen 09 shows the name). */
-const NAMES = [
-  'ハイカード',
-  'ワンペア',
-  'ツーペア',
-  'スリーカード',
-  'ストレート',
-  'フラッシュ',
-  'フルハウス',
-  'フォーカード',
-  'ストレートフラッシュ',
-]
-
-/** The hand's name, from the category it falls in. */
-export function handName(value: HandValue): string {
-  return NAMES[value.category]
-}
-
-/** The same names, for a category alone — what the odds panel shows. */
-export function categoryName(category: number): string {
-  return NAMES[category]
-}
-
 /** The best five-card hand in `cards` (5, 6 or 7 of them — seven at a showdown). */
 export function evaluate(cards: readonly Card[]): HandValue {
   return bestOf(cards).value
