@@ -3,15 +3,29 @@ import { u, t } from './design'
 import { useId } from 'react'
 import { motion } from 'motion/react'
 import { useSheetDismiss } from './useSheetDismiss'
+import i18next from 'i18next'
+import { narrowLanguage, type Language } from '../i18n/languages'
 
 /**
- * Where a passkey is explained: Google's own account of it, in Japanese.
+ * Where a passkey is explained: Google's own account of it, in the reader's
+ * language.
  *
  * The words are theirs. A description of a passkey written here would be a
  * second copy of something the platform already explains, in a place nobody
- * looks when it changes.
+ * looks when it changes. Google serves the page under a fixed set of locale
+ * codes, so the reader's own is mapped onto the nearest one served — `ja` has
+ * its own, every other language this app speaks falls to English.
  */
-const HELP_URL = 'https://safety.google/intl/ja_ALL/safety/authentication/passkey/'
+const HELP_URLS = {
+  ja: 'https://safety.google/intl/ja_ALL/safety/authentication/passkey/',
+} as const satisfies Partial<Record<Language, string>>
+const HELP_URL_DEFAULT = 'https://safety.google/intl/en_ALL/safety/authentication/passkey/'
+
+/** The help page for the language the app is speaking right now. */
+export function passkeyHelpUrl(language: string): string {
+  const narrowed = narrowLanguage(language)
+  return (narrowed && narrowed in HELP_URLS ? HELP_URLS[narrowed] : HELP_URL_DEFAULT)
+}
 
 /**
  * The row's press: a tab of the browser's own, not a route this app pushes.
@@ -20,8 +34,8 @@ const HELP_URL = 'https://safety.google/intl/ja_ALL/safety/authentication/passke
  * navigation would put a page the app does not own on its back button. The
  * named tab with `noopener,noreferrer` keeps that page from holding the opener.
  */
-export function openPasskeyHelp(): void {
-  window.open(HELP_URL, '_blank', 'noopener,noreferrer')
+export function openPasskeyHelp(language: string): void {
+  window.open(passkeyHelpUrl(language), '_blank', 'noopener,noreferrer')
 }
 
 /**
@@ -115,7 +129,7 @@ export function PasskeySheet({
         </div>
         <button
           type="button"
-          onClick={openPasskeyHelp}
+          onClick={() => openPasskeyHelp(i18next.language)}
           aria-describedby={help}
           style={{
             marginTop: u(24),

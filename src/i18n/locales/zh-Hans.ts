@@ -110,7 +110,7 @@ export const zhHans: Translation = {
     closeAsk: '关闭这张牌桌？',
     closeAgain: '再按一次即关闭',
     close: '关闭牌桌',
-    lastOut: '最后离开的人关闭牌桌',
+    lastOut: '退出时会关闭牌桌',
     lostSeat: '座位不会保留',
   },
   away: {

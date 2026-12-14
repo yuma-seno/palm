@@ -82,10 +82,8 @@ describe('the wording the refresh replaced', () => {
 })
 
 /**
- * Everything a phone draws, less the three places Japanese is the point: the
- * Japanese dictionary, a test's own fixtures, and the dev gallery's stand-in for
- * what the room sends — a hand name, which the room still names in Japanese
- * (issue #302).
+ * Everything a phone draws, less the two places Japanese is the point: the
+ * Japanese dictionary, and a test's own fixtures.
  */
 const DRAWN = import.meta.glob(
   [
@@ -95,7 +93,6 @@ const DRAWN = import.meta.glob(
     '!./**/*.test.ts',
     '!./**/*.test.tsx',
     '!./i18n/locales/**',
-    '!./dev/Gallery.tsx',
   ],
   { query: '?raw', import: 'default', eager: true },
 ) as Record<string, string>
