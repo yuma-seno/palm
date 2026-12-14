@@ -317,44 +317,50 @@ index 00000000..53d4597a
 +writeFileSync(OUT, lines.join('\n'))
 +console.log(`wrote ${OUT}: ${measured[0].widths.size} characters in ${FACES.length} faces`)
 diff --git a/src/i18n/locales/en.ts b/src/i18n/locales/en.ts
-index 2f2c97e3..4d0d32ef 100644
+index 2f2c97e3..3b2435d3 100644
 --- a/src/i18n/locales/en.ts
 +++ b/src/i18n/locales/en.ts
-@@ -40,7 +40,7 @@ export const en = {
+@@ -40,8 +40,8 @@ export const en = {
      waiting: 'Waiting…',
    },
    home: {
 -    join: 'Join a table',
+-    open: 'Open a table',
 +    join: 'Join',
-     open: 'Open a table',
++    open: 'Open',
      passkey: 'Passkey',
      signIn: 'Sign in',
+   },
 diff --git a/src/i18n/locales/es.ts b/src/i18n/locales/es.ts
-index 1dbc88ee..802324bd 100644
+index 1dbc88ee..6608a94d 100644
 --- a/src/i18n/locales/es.ts
 +++ b/src/i18n/locales/es.ts
-@@ -28,7 +28,7 @@ export const es: Translation = {
+@@ -28,8 +28,8 @@ export const es: Translation = {
      waiting: 'Esperando…',
    },
    home: {
 -    join: 'Unirse a una mesa',
+-    open: 'Abrir una mesa',
 +    join: 'Unirse',
-     open: 'Abrir una mesa',
++    open: 'Abrir',
      passkey: 'Passkey',
      signIn: 'Iniciar sesión',
+   },
 diff --git a/src/i18n/locales/pt-BR.ts b/src/i18n/locales/pt-BR.ts
-index 85724cc3..222b6fb6 100644
+index 85724cc3..437878fa 100644
 --- a/src/i18n/locales/pt-BR.ts
 +++ b/src/i18n/locales/pt-BR.ts
-@@ -28,7 +28,7 @@ export const ptBR: Translation = {
+@@ -28,8 +28,8 @@ export const ptBR: Translation = {
      waiting: 'Aguardando…',
    },
    home: {
 -    join: 'Entrar em uma mesa',
+-    open: 'Abrir uma mesa',
 +    join: 'Juntar-se',
-     open: 'Abrir uma mesa',
++    open: 'Abrir',
      passkey: 'Passkey',
      signIn: 'Entrar',
+   },
 @@ -155,7 +155,7 @@ export const ptBR: Translation = {
    },
    install: {
@@ -366,10 +372,10 @@ index 85724cc3..222b6fb6 100644
      stepAdd: 'Role para baixo até "Adicionar à Tela de Início".',
 diff --git a/src/ui/fit.test.ts b/src/ui/fit.test.ts
 new file mode 100644
-index 00000000..8d23a915
+index 00000000..b7ab7fd7
 --- /dev/null
 +++ b/src/ui/fit.test.ts
-@@ -0,0 +1,367 @@
+@@ -0,0 +1,399 @@
 +import { describe, expect, it } from 'vitest'
 +import { formatAmount } from '../game'
 +import { DESIGN_W } from './design'
@@ -414,6 +420,8 @@ index 00000000..8d23a915
 + */
 +const CARD = { width: DESIGN_W - 24 - 24, title: 24 }
 +const HERO_ROOM = CARD.width - CARD.title - 26 - 88
++/** A card's title with nothing drawn at its right edge: the card's own inset is all. */
++const CARD_ROOM = CARD.width - CARD.title
 +
 +/** The header row: the mark, the wordmark 33 after it, and the way in, 24 inside either edge. */
 +const HEADER = { mark: 27, gap: 33, padding: 12, keep: 12 }
@@ -449,7 +457,18 @@ index 00000000..8d23a915
 +      room: HERO_ROOM,
 +    },
 +    {
-+      // The card under it: the title, and the passkey badge at its right edge
++      // The same card, at 38: the signed-in home puts the other invitation in the
++      // hero, so this one is drawn beside the glyph there (`Me.tsx:71-76`) and
++      // the small card holds `home.join` instead (`Me.tsx:80-86`).
++      where: 'src/screens/Me.tsx:73 home.open',
++      key: 'home.open',
++      size: 38,
++      tracking: -0.01,
++      weight: 600,
++      room: HERO_ROOM,
++    },
++    {
++      // The card under the hero, and the passkey badge at its right edge
 +      // (`TableCard.tsx:101-145`).
 +      where: 'src/screens/Home.tsx:116 home.open',
 +      key: 'home.open',
@@ -458,6 +477,16 @@ index 00000000..8d23a915
 +      weight: 600,
 +      room: (measured) =>
 +        CARD.width - CARD.title - 28 - (measured.word('home.passkey', 12) + 16 + 16),
++    },
++    {
++      // …and the hero's own invitation in the small card of that screen, which
++      // carries no passkey badge, so the word has the card's width (`Me.tsx:82`).
++      where: 'src/screens/Me.tsx:82 home.join',
++      key: 'home.join',
++      size: 26,
++      tracking: -0.01,
++      weight: 600,
++      room: CARD_ROOM,
 +    },
 +    {
 +      // The header: the lockup at the left, the way in at the right
@@ -674,25 +703,34 @@ index 00000000..8d23a915
 +    })
 +  }
 +
-+  it('is a check that fails: the word this screen used to draw is too wide for it', () => {
++  it('is a check that fails: the words these screens used to draw are too wide for them', () => {
 +    // The hero card's title was "Join a table" in English, "Unirse a una mesa"
 +    // and "Entrar em uma mesa" beside it — each wider than the 204 the card
-+    // leaves between its title and the glyph, and each drawn through it.
++    // leaves between its title and the glyph, and each drawn through it. The
++    // other invitation was in that same place on the signed-in home, and just as
++    // wide there.
 +    const tooLong: Slot = {
 +      where: 'the hero card',
-+      key: 'home.join',
++      key: 'home.open',
 +      size: 38,
 +      tracking: -0.01,
 +      weight: 600,
 +      room: HERO_ROOM,
 +    }
-+    for (const text of ['Join a table', 'Unirse a una mesa', 'Entrar em uma mesa']) {
++    for (const text of [
++      'Join a table',
++      'Unirse a una mesa',
++      'Entrar em uma mesa',
++      'Open a table',
++      'Abrir una mesa',
++      'Abrir uma mesa',
++    ]) {
 +      const found = overflows([tooLong], () => text)
 +      expect(found).toHaveLength(1)
 +      expect(found[0].drawn).toBeGreaterThan(HERO_ROOM)
 +    }
 +    // …and the words that replaced them fit.
-+    expect(overflows([tooLong], () => 'Join')).toEqual([])
++    for (const text of ['Join', 'Open', 'Abrir']) expect(overflows([tooLong], () => text)).toEqual([])
 +  })
 +
 +  it('is measured at both ratios the frame is drawn at', () => {
