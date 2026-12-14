@@ -16,15 +16,16 @@ import { narrowLanguage, type Language } from '../i18n/languages'
  * codes, so the reader's own is mapped onto the nearest one served — `ja` has
  * its own, every other language this app speaks falls to English.
  */
-const HELP_URLS = {
+const HELP_URLS: Partial<Record<Language, string>> = {
   ja: 'https://safety.google/intl/ja_ALL/safety/authentication/passkey/',
-} as const satisfies Partial<Record<Language, string>>
+}
 const HELP_URL_DEFAULT = 'https://safety.google/intl/en_ALL/safety/authentication/passkey/'
 
 /** The help page for the language the app is speaking right now. */
 export function passkeyHelpUrl(language: string): string {
   const narrowed = narrowLanguage(language)
-  return (narrowed && narrowed in HELP_URLS ? HELP_URLS[narrowed] : HELP_URL_DEFAULT)
+  const own = narrowed === null ? undefined : HELP_URLS[narrowed]
+  return own ?? HELP_URL_DEFAULT
 }
 
 /**
