@@ -14,10 +14,13 @@
   "dependencies": {
     "@simplewebauthn/browser": "^14.0.0",
     "@simplewebauthn/server": "^14.1.0",
+    "i18next": "^27.2.12",
+    "i18next-browser-languagedetector": "^8.3.1",
     "motion": "^15.0.2",
     "qrcode": "^1.5.4",
     "react": "^19.3.1",
-    "react-dom": "^19.3.1"
+    "react-dom": "^19.3.1",
+    "react-i18next": "^18.0.3"
   },
   "devDependencies": {
     "@cloudflare/vite-plugin": "^1.72.1",
