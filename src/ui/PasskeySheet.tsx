@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next'
 import { u, t } from './design'
 import { useId } from 'react'
 import { motion } from 'motion/react'
@@ -28,20 +29,20 @@ export function openPasskeyHelp(): void {
  * (designs/111, palm-home-passkey).
  *
  * A sheet from the bottom, on the same ground and with the same rise as the
- * raise and the definition sheets: a press on 卓を開く used to be answered by a
- * line of small print under the cards, which named the requirement without
+ * raise and the definition sheets: a press on opening a table used to be answered
+ * by a line of small print under the cards, which named the requirement without
  * saying what it would do. The two lines here say what a passkey buys — this
  * device opens tables, and a friend only reads the QR — before the tap that
  * makes one.
  *
- * `パスキーとは` is the design's row between the words and the button, and it is
- * the way out of the sheet rather than a way on: it opens Google's page in a
+ * "What a passkey is" is the design's row between the words and the button, and it
+ * is the way out of the sheet rather than a way on: it opens Google's page in a
  * browser, and the sheet is still here when that tab is closed. The line under
  * it says so, since a chevron alone cannot say a press leaves the app.
  *
- * `パスキーで続ける` is the sign-in the header offers, so it takes the same way on
- * (the whole sheet closes first: the passkey prompt is the platform's own, and
- * the sheet has said what it was for). `あとで` is the same close as the bars
+ * "Continue with a passkey" is the sign-in the header offers, so it takes the same
+ * way on (the whole sheet closes first: the passkey prompt is the platform's own,
+ * and the sheet has said what it was for). "Later" is the same close as the bars
  * and sheets elsewhere.
  */
 export function PasskeySheet({
@@ -51,6 +52,7 @@ export function PasskeySheet({
   onContinue: () => void
   onClose: () => void
 }) {
+  const { t: tr } = useTranslation()
   const { still, sheet, handle } = useSheetDismiss(onClose)
   const help = useId()
 
@@ -59,14 +61,14 @@ export function PasskeySheet({
       <button
         type="button"
         onClick={onClose}
-        aria-label="閉じる"
+        aria-label={tr('common.close')}
         style={{ position: 'absolute', inset: 0, background: 'var(--bg-950)', opacity: 0.62 }}
       />
       <motion.div
         {...sheet}
         role="dialog"
         aria-modal="true"
-        aria-label="卓を開くには"
+        aria-label={tr('passkey.title')}
         initial={{ y: still ? '0%' : '100%' }}
         animate={{ y: '0%' }}
         transition={{ duration: still ? 0 : 0.24, ease: [0.2, 0, 0, 1] }}
@@ -97,7 +99,7 @@ export function PasskeySheet({
           }}
         />
         <div style={{ marginTop: u(38), fontSize: t(22), fontWeight: 600, lineHeight: 1.32 }}>
-          卓を開くには
+          {tr('passkey.title')}
         </div>
         <div
           style={{
@@ -107,9 +109,9 @@ export function PasskeySheet({
             color: 'rgba(246, 244, 238, 0.8)',
           }}
         >
-          この端末にパスキーを作ります。
+          {tr('passkey.body')}
           <br />
-          次からは、この端末で卓を開けます。
+          {tr('passkey.bodyNext')}
         </div>
         <button
           type="button"
@@ -130,7 +132,7 @@ export function PasskeySheet({
             color: 'var(--muted)',
           }}
         >
-          パスキーとは
+          {tr('passkey.what')}
           {/* The design's own mark. It says nothing a reader needs read out: the
               row is a button, and the caption under it says where it goes. */}
           <span aria-hidden="true" style={{ fontSize: t(18), lineHeight: 1 }}>
@@ -138,7 +140,7 @@ export function PasskeySheet({
           </span>
         </button>
         <div id={help} style={{ marginTop: u(8), fontSize: t(12), lineHeight: 1.5, color: 'var(--muted)' }}>
-          ブラウザで Google 安全センターを開きます
+          {tr('passkey.help')}
         </div>
         <button
           type="button"
@@ -154,14 +156,14 @@ export function PasskeySheet({
             fontWeight: 600,
           }}
         >
-          パスキーで続ける
+          {tr('passkey.continue')}
         </button>
         <button
           type="button"
           onClick={onClose}
           style={{ marginTop: u(8), width: '100%', height: u(44), fontSize: t(14), color: 'var(--muted)' }}
         >
-          あとで
+          {tr('common.later')}
         </button>
       </motion.div>
     </div>

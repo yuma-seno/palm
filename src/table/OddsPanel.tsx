@@ -1,4 +1,5 @@
 import { useTranslation } from 'react-i18next'
+import { handName } from '../i18n/hand'
 import { fitBottom, u } from '../ui/design'
 import { usePrefersReducedMotion } from '../ui/usePrefersReducedMotion'
 import { ODDS } from './peek'
@@ -12,7 +13,7 @@ const ROWS = { top: u(42), line: u(20) }
  *
  * It is a face of its own on the felt rather than text laid on the ground: the
  * odds arrive over the dimmed table, beside the hand they are about, so they sit
- * in the corner as one object (rule 18 — 確率のカードは幅 152 まで). The rows are
+ * in the corner as one object (rule 18 — the odds card is at most 152 wide). The rows are
  * "this or better" — a table asks whether it will make a flush, not whether a
  * flush will be exactly what it ends with — so each is the sum of that category
  * and every stronger one. Seven rows, one pair through four of a kind: a straight
@@ -50,7 +51,7 @@ export function OddsPanel({
       }}
     >
       <span className="cap" style={title}>
-        役の確率
+        {t('odds.title')}
       </span>
       <div style={{ position: 'absolute', left: u(16), right: u(16), top: ROWS.top }}>
         {odds.map((odd) => (
@@ -65,7 +66,7 @@ export function OddsPanel({
             }}
           >
             <span className="cap" style={{ ...row, whiteSpace: 'nowrap', color: 'var(--muted)' }}>
-              {t(`hand.${odd.category}`)}
+              {handName(odd.category, t)}
             </span>
             <span className="cap num" style={{ ...row, flexShrink: 0, fontWeight: 600, color: 'var(--fg)' }}>
               {format(odd.probability)}

@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next'
 import { RowButton } from './RowButton'
 import { u, y } from '../ui/design'
 
@@ -9,7 +10,7 @@ import { u, y } from '../ui/design'
 const TOP = 646
 
 /**
- * 飛んだ席 — the one question a seat with no chips on it is asked: buy back in, or
+ * The cleaned-out seat — the one question a seat with no chips on it is asked: buy back in, or
  * give the seat up.
  *
  * It takes the bottom of the screen rather than all of it, because the hand that
@@ -30,6 +31,7 @@ export function BustedSheet({
   /** Give the seat up: it goes back to the table for somebody else. */
   onLeave: () => void
 }) {
+  const { t } = useTranslation()
   return (
     <>
       <div
@@ -57,7 +59,7 @@ export function BustedSheet({
           letterSpacing: '0.06em',
         }}
       >
-        チップが無くなりました
+        {t('busted.title')}
       </div>
       <div
         style={{
@@ -70,7 +72,7 @@ export function BustedSheet({
           color: 'var(--muted)',
         }}
       >
-        席は確保したままです
+        {t('busted.kept')}
       </div>
       <div
         style={{
@@ -82,8 +84,8 @@ export function BustedSheet({
           gap: u(12),
         }}
       >
-        <RowButton label="リバイする" fontSize={15} tone="fill" onPress={onRevive} />
-        <RowButton label="抜ける" fontSize={15} onPress={onLeave} />
+        <RowButton label={t('busted.revive')} fontSize={15} tone="fill" onPress={onRevive} />
+        <RowButton label={t('busted.leave')} fontSize={15} onPress={onLeave} />
       </div>
     </>
   )

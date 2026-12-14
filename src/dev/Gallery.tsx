@@ -30,7 +30,7 @@ import type { PlayerStats } from '../../game/stats'
  *
  * 04a is the seat chooser, before anybody has sat down; 04 is the wait after it,
  * with the ring's own seat marked. 05a is the seat that has stepped away: the
- * word at the top says 離席中 in the place the turn would take, and the only
+ * word at the top says the seat is away in the place the turn would take, and the only
  * control left on the felt is the way back. The room keeps the seat, so nothing
  * else about the screen changes.
  * 09a is the same seat one screen later, on the showdown a hand ended on while
@@ -55,7 +55,7 @@ import type { PlayerStats } from '../../game/stats'
  * 04q is the room-code sheet (designs/144) over the wait screen: the sheet is the
  * bigger QR, the address, and the two ways to pass it on. 04r is the same sheet
  * where the platform offers to share it — this browser has no `navigator.share`,
- * so 04q is the one with nothing but コピー. 04 is also where a dealerless room's
+ * so 04q is the one with nothing but copy. 04 is also where a dealerless room's
  * code and QR live now (`ui/RoomInvite.tsx`), in the same place the dealer's board
  * puts them while the seats fill; 04f is that screen after the room has been left
  * by everyone but one seat, which is the wait a settled hand falls back to.
@@ -374,7 +374,7 @@ const screens: Record<string, ReactNode> = {
   ),
   // 04q is 04 with the code pressed: the QR, the code, the address and the way to
   // pass it on (designs/144). The page has no `navigator.share`, so this is the
-  // sheet with コピー on the paper; 04r is the one a phone draws.
+  // sheet with copy on the paper; 04r is the one a phone draws.
   '04q': (
     <SeatWait
       state={{ ...idle, phase: 'waiting', post: null, toAct: null }}
@@ -466,15 +466,15 @@ const screens: Record<string, ReactNode> = {
   ),
   '05': <Table state={playing} onAction={noop} {...dealerMoves} />,
   // 05m is the sheet a seat is moved from (designs/134, palm-seat-move): the
-  // ring with the seat held as paper, the one asked for in 朱, and the one pill
+  // ring with the seat held as paper, the one asked for in the accent, and the one pill
   // under them. It opens on the request when one is waiting, which is what the
   // mock draws.
   '05m': <Table state={{ ...idle, moveTo: 7 }} sheet onAction={noop} {...dealerMoves} />,
-  // 05p is that request waiting for the deal: the chip reads 3番 → 7番, and the
+  // 05p is that request waiting for the deal: the chip reads seat 3 → 7, and the
   // seat number beside it does not move until the seat does.
   '05p': <Table state={{ ...idle, moveTo: 7 }} onAction={noop} {...dealerMoves} />,
   // 05k is a seat with no hand in it, which is the only time the way out is
-  // pressable: the button is at full strength and says 離席.
+  // pressable: the button is at full strength and says away.
   '05k': <Table state={{ ...idle, canAway: true }} onAction={noop} {...dealerMoves} />,
   // 05a is the seat that has stepped away: the far side says so and the one
   // control it offers is the way back. The room keeps the seat and the chips.
@@ -597,9 +597,9 @@ const screens: Record<string, ReactNode> = {
     />
   ),
   // 09o is the open sequence a second in: the seat's cards are the backs the table
-  // sees, and オープン is the press that turns them up.
+  // sees, and open is the press that turns them up.
   '09o': <Showdown {...dealerMoves} state={opening()} />,
-  // 09m is a hand losing to one already shown: マック joins オープン, and the badge
+  // 09m is a hand losing to one already shown: muck joins open, and the badge
   // of the first look is gone because somebody has opened.
   '09m': <Showdown {...dealerMoves} state={opening({ opened: [false, true], canMuck: true })} />,
   // 09f is the badge the river's aggressor is owed: the first look is theirs, and
@@ -608,7 +608,7 @@ const screens: Record<string, ReactNode> = {
   '11': <AfterGame busy={false} error={null} onContinue={noop} onLater={noop} />,
   '12': <Stats stats={played} failed={false} onBack={noop} onRetry={noop} />,
   // 12i is the sheet an i opens: the definition, the band, and the one button.
-  '12i': <Stats stats={played} failed={false} onBack={noop} onRetry={noop} defaultOpen="WTSD" />,
+  '12i': <Stats stats={played} failed={false} onBack={noop} onRetry={noop} defaultOpen="wtsd" />,
   '12e': <Stats stats={none} failed={false} onBack={noop} onRetry={noop} />,
   '12f': <Stats stats={null} failed onBack={noop} onRetry={noop} />,
   // The two states of the board: the wait, where the code and the QR are what the

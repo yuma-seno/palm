@@ -14,18 +14,18 @@ import { u } from '../ui/design'
  * moving at once and nobody knows which to watch).
  */
 export const MOTION = {
-  /** アンティとブラインド — one 240ms beat: the small blind lands at 80, the big blind at 160. */
+  /** The ante and the blinds — one 240ms beat: the small blind lands at 80, the big blind at 160. */
   blind: { beat: 240, travel: 80, lands: { small: 80, big: 160 } },
-  /** 配る — a card falls in 120ms; the next leaves 60ms later, so both have landed at 180. */
+  /** The deal — a card falls in 120ms; the next leaves 60ms later, so both have landed at 180. */
   deal: { card: 120, gap: 60 },
   /**
-   * めくる — 160ms about the card's top edge: half to fold the back away, half to
-   * lay the face down. The rank is in the bottom-right corner, so it is read from
-   * the moment the face starts coming down rather than when it has arrived.
+   * The turn — 160ms about the card's top edge: half to fold the back away, half
+   * to lay the face down. The rank is in the bottom-right corner, so it is read
+   * from the moment the face starts coming down rather than when it has arrived.
    */
   flip: { total: 160 },
   /**
-   * ボード — a street laid on the table and then turned over (issue #226). This
+   * The board — a street laid on the table and then turned over (issue #226).
    * is the dealer's screen, which is read from across the table rather than from
    * a hand, so every beat here is longer than the hand's own: a card is placed in
    * 260ms, the next leaves 90ms later, and the street is turned only once every
@@ -39,15 +39,15 @@ export const MOTION = {
    */
   board: { place: 260, placeGap: 90, hold: 140, turn: 240, turnGap: 110 },
   /**
-   * 花吹雪 — the winner's screen (issue #226). 26 petals of 朱 and paper are let
+   * The petals — the winner's screen (issue #226). 26 petals of the accent and paper are let
    * go over 2.6s, the last of them starting 0.8s in, so the flurry has an end and
    * the screen is still again before the next hand is dealt. They are 14–24px,
    * which is a petal at arm's length on a 390 phone rather than a speck.
    */
   petal: { count: 26, fall: 2600, gap: 800 },
   /**
-   * 数字が動く — chips moved, so the number that counts them travels to its new
-   * value instead of being replaced by it (issue #226). One 朱 figure at a time
+   * The numbers moving — chips moved, so the number that counts them travels to its new
+   * value instead of being replaced by it (issue #226). One accented figure at a time
    * is what the eye follows, so the count is over before the next press: 640ms,
    * two thirds of it in the first third, and the last digits are the ones that
    * settle.

@@ -42,9 +42,12 @@ export function clampRemembered(seat: number, seats: number): number {
   return Number.isInteger(seat) && seat >= 0 && seat < seats ? seat : 0
 }
 
-/** `1,250` — grouped, tabular at the call site, no currency sign: chips are count. */
-export function formatAmount(n: number): string {
-  return Math.round(n).toLocaleString('en-US')
+/**
+ * `1,250` — grouped the way the language groups, tabular at the call site, no
+ * currency sign: chips are count.
+ */
+export function formatAmount(n: number, language: string): string {
+  return Math.round(n).toLocaleString(language)
 }
 
 /** `0.5` / `1` / `1.5` — one decimal at most: a size read against the pot. */

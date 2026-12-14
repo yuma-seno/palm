@@ -1,13 +1,18 @@
+import i18next from 'i18next'
 import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
-import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { FLUSH } from '../../game/hand'
-import { initializeTestI18n } from '../i18n/testing'
 import { PAIR_TOP, Showdown, nearSide } from './Showdown'
 import { DESIGN_FRAME, SQUAREST_RATIO, TALLEST_RATIO, frameUnit } from '../ui/frame'
 import type { ShowdownView, TableState } from '../game'
+import { ja } from '../i18n/locales/ja'
+import { speak } from '../i18n/testing'
 
-beforeAll(initializeTestI18n)
+// The dictionary, before anything below is drawn: these fixtures are rendered at
+// import time, and a screen drawn without it says the key instead of the word.
+await speak('ja')
+
 
 /**
  * The showdown a hand ended on, for one seat: the state the room sends, with
@@ -67,12 +72,12 @@ const render = (state: TableState) =>
 
 describe('the showdown of a seat that is away', () => {
   it('offers the way back', () => {
-    expect(render({ ...ended, away: true })).toContain('復席')
+    expect(render({ ...ended, away: true })).toContain(ja.away.back)
   })
 
   it('offers nothing to a seat that is at the table', () => {
     // The way in is the table's: this screen only undoes an away.
-    expect(render(ended)).not.toContain('復席')
+    expect(render(ended)).not.toContain(ja.away.back)
   })
 })
 
@@ -92,20 +97,20 @@ describe('the showdown of a seat that has been cleaned out', () => {
 
   it('asks whether to buy back in or give the seat up, and keeps the result', () => {
     const markup = render(cleaned)
-    expect(markup).toContain('チップが無くなりました')
-    expect(markup).toContain('リバイする')
-    expect(markup).toContain('抜ける')
+    expect(markup).toContain(ja.busted.title)
+    expect(markup).toContain(ja.busted.revive)
+    expect(markup).toContain(ja.busted.leave)
     // The hand that cleaned it out is why the sheet takes the bottom of the
     // screen rather than all of it: the result, the board and its own cards are
     // above it. The result is what the pot paid — nothing — and the chips it left
     // are read under it (issue #252).
     expect(markup).not.toContain('-2,000')
-    expect(markup).toContain('スタック 0')
+    expect(markup).toContain(i18next.t('showdown.stack', { amount: '0' }))
   })
 
   it('asks nothing of a seat that still has chips', () => {
-    expect(render(ended)).not.toContain('リバイする')
-    expect(render(ended)).not.toContain('抜ける')
+    expect(render(ended)).not.toContain(ja.busted.revive)
+    expect(render(ended)).not.toContain(ja.busted.leave)
   })
 })
 
@@ -119,7 +124,7 @@ function result(markup: string): { number: string | null; style: string } {
  * The result is what the pot paid this seat, not what the hand did to its stack
  * (issue #252): a seat that took the pot reads the chips that came out of the
  * middle, without a sign on them, and one the pots paid nothing reads 0 — the
- * stack under it is where the cost of the hand is. The colour and 花吹雪 read the
+ * stack under it is where the cost of the hand is. The colour and the petals read the
  * same figure, so the screen never shows 0 in the colour of a win.
  */
 describe('the result of the hand', () => {
@@ -163,7 +168,7 @@ const read: TableState = {
   ],
 }
 
-/** The same board, and a hand a fold settled: no 役 was read on it. */
+/** The same board, and a hand a fold settled: no hand name was read on it. */
 const folded: TableState = { ...read, handCategory: null, wentToShowdown: false }
 
 const LIFT = 'translateY(calc(var(--u) * -8))'
@@ -300,14 +305,16 @@ describe('the hand a showdown leaves standing', () => {
     // The room hands the winning seat the deal the same way it hands it to the
     // dealer, so this is the field the screens already read.
     const markup = render({ ...ended, hasDealer: false, dealer: { canDeal: true } })
-    expect(markup).toContain('続ける')
+    expect(markup).toContain(ja.deal.carryOn)
+    // The hand is named from the dictionary too, in the language the app is in.
+    expect(markup).toContain(ja.hand[FLUSH])
     // The result screen's press is the way on from it, not a hand to name.
-    expect(markup).not.toContain('次のハンドを配る')
+    expect(markup).not.toContain(ja.deal.nextHand)
   })
 
   it('offers it to nobody else at the table', () => {
     const markup = render({ ...ended, hasDealer: false })
-    expect(markup).not.toContain('続ける')
+    expect(markup).not.toContain(ja.deal.carryOn)
   })
 
   it('tells the seat holding the room’s dealer that the winner deals', () => {
@@ -318,7 +325,7 @@ describe('the hand a showdown leaves standing', () => {
       hasDealer: true,
       dealer: null,
     })
-    expect(markup).not.toContain('続ける')
+    expect(markup).not.toContain(ja.deal.carryOn)
   })
 })
 
@@ -400,15 +407,15 @@ describe('the open sequence', () => {
     vi.setSystemTime(2_500)
     const markup = render(sequence())
     expect(turnedUp(markup)).toBe(0)
-    expect(markup).toContain('オープン')
+    expect(markup).toContain(ja.showdown.open)
   })
 
   it('offers the button a second after the action ended, and not before', () => {
     vi.useFakeTimers()
     vi.setSystemTime(1_500)
-    expect(render(sequence())).not.toContain('オープン')
+    expect(render(sequence())).not.toContain(ja.showdown.open)
     vi.setSystemTime(2_500)
-    expect(render(sequence())).toContain('オープン')
+    expect(render(sequence())).toContain(ja.showdown.open)
   })
 
   it('draws nothing of the wait before the button, or of the 3s after the hands open', () => {
@@ -435,11 +442,11 @@ describe('the open sequence', () => {
     expect(drawn(4_500, standing)).toBe(drawn(2_500, standing))
   })
 
-  it('offers マック only to a hand losing to one already shown', () => {
+  it('offers muck only to a hand losing to one already shown', () => {
     vi.useFakeTimers()
     vi.setSystemTime(2_500)
-    expect(render(sequence({ canMuck: false }))).not.toContain('マック')
-    expect(render(sequence({ canMuck: true }))).toContain('マック')
+    expect(render(sequence({ canMuck: false }))).not.toContain(ja.showdown.muck)
+    expect(render(sequence({ canMuck: true }))).toContain(ja.showdown.muck)
   })
 
   it('turns the seat’s hand up once it has opened, and offers no button after', () => {
@@ -451,17 +458,17 @@ describe('the open sequence', () => {
     // No board is drawn in this room, so the pair is the drawing's 168.
     const markup = render(sequence({ opened, canOpen: false }))
     expect(turnedUp(markup, 168)).toBe(2)
-    expect(markup).not.toContain('オープン')
+    expect(markup).not.toContain(ja.showdown.open)
   })
 
   it('badges the seat the room offers the first look to', () => {
     vi.useFakeTimers()
     vi.setSystemTime(2_500)
-    expect(render(sequence({ first: true }))).toContain('最初にオープン')
+    expect(render(sequence({ first: true }))).toContain(ja.showdown.firstOpen)
     // The badge comes down when the first hand is shown.
     const opened = [...seatsOff]
     opened[0] = true
-    expect(render(sequence({ first: true, opened, canOpen: true }))).not.toContain('最初にオープン')
+    expect(render(sequence({ first: true, opened, canOpen: true }))).not.toContain(ja.showdown.firstOpen)
   })
 
   it('holds the result and the way out until the room has read the hand', () => {
@@ -469,9 +476,9 @@ describe('the open sequence', () => {
     vi.setSystemTime(2_500)
     const markup = render(sequence())
     expect(markup).not.toContain('class="num"')
-    expect(markup).not.toContain('スタック')
-    expect(markup).not.toContain('退出する')
-    expect(markup).not.toContain('続ける')
+    expect(markup).not.toContain(ja.table.stackLabel)
+    expect(markup).not.toContain(ja.leave.label)
+    expect(markup).not.toContain(ja.deal.carryOn)
   })
 
   it('reads the result and offers the way out once the room has', () => {
@@ -483,11 +490,11 @@ describe('the open sequence', () => {
       dealer: { canDeal: true },
     })
     expect(markup).toContain('615')
-    // The hand is named from the dictionary, in the language the app is in.
-    expect(markup).toContain('Flush')
-    expect(markup).toContain('スタック')
-    expect(markup).toContain('退出する')
-    expect(markup).toContain('続ける')
+    expect(markup).toContain(ja.table.stackLabel)
+    expect(markup).toContain(ja.leave.label)
+    expect(markup).toContain(ja.deal.carryOn)
+    // The hand is named from the dictionary too, in the language the app is in.
+    expect(markup).toContain(ja.hand[FLUSH])
   })
 
   it('keeps a hand given up face down once the result is read', () => {
@@ -499,8 +506,8 @@ describe('the open sequence', () => {
       won: 0,
     })
     expect(turnedUp(markup, 168)).toBe(0)
-    expect(markup).toContain('マック')
-    expect(markup).toContain('退出する')
+    expect(markup).toContain(ja.showdown.muck)
+    expect(markup).toContain(ja.leave.label)
   })
 
   it('names a hand given up as a muck, and keeps its cards down', () => {
@@ -509,8 +516,8 @@ describe('the open sequence', () => {
     const mucked = [...seatsOff]
     mucked[3] = true
     const markup = render(sequence({ mucked, canOpen: false }))
-    expect(markup).toContain('マック')
+    expect(markup).toContain(ja.showdown.muck)
     expect(turnedUp(markup, 168)).toBe(0)
-    expect(markup).not.toContain('オープン')
+    expect(markup).not.toContain(ja.showdown.open)
   })
 })

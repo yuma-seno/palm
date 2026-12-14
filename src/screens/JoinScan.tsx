@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { useUnit } from '../ui/Stage'
 import { x, y, u, t } from '../ui/design'
 import { roomCodeFrom, roomCodeInput } from '../routes'
@@ -23,6 +24,7 @@ export function JoinScan({
   onJoin: (code: string) => void
   onClose: () => void
 }) {
+  const { t: tr } = useTranslation()
   const unit = useUnit()
   const video = useRef<HTMLVideoElement>(null)
   const [typing, setTyping] = useState(false)
@@ -136,7 +138,7 @@ export function JoinScan({
       <button
         type="button"
         onClick={onClose}
-        aria-label="閉じる"
+        aria-label={tr('common.close')}
         // The × and the box round it take the frame's share together — 32 in a
         // 44 box, a thumb's width with the glyph inside it — so a small frame
         // shrinks the target rather than the mark. The negative margins pull the
@@ -173,7 +175,7 @@ export function JoinScan({
           color: 'var(--fg-50)',
         }}
       >
-        {camera === 'denied' && 'カメラが使えません。コードを入れてください'}
+        {camera === 'denied' && tr('join.cameraDenied')}
       </div>
 
       <button
@@ -189,7 +191,7 @@ export function JoinScan({
           letterSpacing: '0.04em',
         }}
       >
-        コードを手入力
+        {tr('join.typeCode')}
       </button>
 
       {typing && (
@@ -210,7 +212,7 @@ export function JoinScan({
             gap: u(20),
           }}
         >
-          <label style={{ fontSize: t(13), color: 'var(--fg-64)' }}>卓のコード</label>
+          <label style={{ fontSize: t(13), color: 'var(--fg-64)' }}>{tr('join.codeLabel')}</label>
           <input
             autoFocus
             value={code}
@@ -236,7 +238,7 @@ export function JoinScan({
             }}
           />
           <button type="submit" style={{ fontSize: t(15), color: 'var(--acc)' }}>
-            入る
+            {tr('join.enter')}
           </button>
         </form>
       )}

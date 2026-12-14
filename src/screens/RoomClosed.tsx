@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next'
 import { u, t } from '../ui/design'
 import { LiveEdge } from '../ui/LiveEdge'
 import { Pill } from '../ui/Pill'
@@ -8,6 +9,7 @@ import { Pill } from '../ui/Pill'
  * A player has no move here but home.
  */
 export function RoomClosed({ onHome }: { onHome: () => void }) {
+  const { t: tr } = useTranslation()
   return (
     <div className="screen">
       <LiveEdge on={false} />
@@ -23,10 +25,10 @@ export function RoomClosed({ onHome }: { onHome: () => void }) {
           letterSpacing: '0.04em',
         }}
       >
-        卓がお開きになりました
+        {tr('roomClosed.title')}
       </div>
       <Pill onPress={onHome} style={{ bottom: `calc(var(--safe-bottom) + ${u(16)})` }}>
-        ホームへ
+        {tr('common.home')}
       </Pill>
     </div>
   )

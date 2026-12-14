@@ -1,8 +1,15 @@
+import i18next from 'i18next'
 import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it } from 'vitest'
 import { RaiseSheet } from './RaiseSheet'
 import type { RaiseTrack } from './raise'
+import { ja } from '../i18n/locales/ja'
+import { speak } from '../i18n/testing'
+
+// The dictionary, before anything below is drawn: these fixtures are rendered at
+// import time, and a screen drawn without it says the key instead of the word.
+await speak('ja')
 
 /**
  * The sizes the sheet offers, as a player reads them: fractions of the pot on a
@@ -26,7 +33,7 @@ describe('the raise sheet', () => {
     for (const label of ['1/3', '1/2', '1', '1.5', '2']) {
       expect(markup).toContain(`>${label}<`)
     }
-    expect(markup).toContain('オールイン')
+    expect(markup).toContain(ja.table.allIn)
     // The left end of a bet's track is the smallest bet, which no fraction
     // spells: it carries no label there.
     expect(markup).not.toContain('>min<')
@@ -44,8 +51,8 @@ describe('the raise sheet', () => {
 
   it('puts the table down, so a press outside it is a way out', () => {
     // The amount is the one thing being decided: the felt behind the sheet is
-    // dimmed by a surface of its own, and a press on it is the same close as 戻る.
-    expect(sheet(bet)).toContain('aria-label="閉じる"')
+    // dimmed by a surface of its own, and a press on it is the same close as the back button.
+    expect(sheet(bet)).toContain(`aria-label="${ja.common.close}"`)
   })
 
   it('opens a bet on half the pot, and calls it a bet', () => {
@@ -53,8 +60,10 @@ describe('the raise sheet', () => {
     // sits against the pot, and the button names what confirming it does.
     const markup = sheet(bet)
     expect(markup).toContain('>300<')
-    expect(markup).toContain('基準 300 ・ ポット比 0.5')
-    expect(markup).toContain('>ベット<')
+    expect(markup).toContain(
+      i18next.t('raise.sizing', { amount: '300', basis: ja.table.pot, multiple: '0.5' }),
+    )
+    expect(markup).toContain(`>${ja.table.bet}<`)
   })
 
   it('labels a raise in multiples of the size to match, from the smallest raise', () => {
@@ -62,7 +71,7 @@ describe('the raise sheet', () => {
     for (const label of ['min', '2', '3', '4', '5']) {
       expect(markup).toContain(`>${label}<`)
     }
-    expect(markup).toContain('オールイン')
+    expect(markup).toContain(ja.table.allIn)
   })
 
   it('opens a raise on three times the size, and calls it a raise', () => {
@@ -70,8 +79,10 @@ describe('the raise sheet', () => {
     // the size it is read against so the two bars cannot be confused.
     const markup = sheet(raise)
     expect(markup).toContain('>1,500<')
-    expect(markup).toContain('基準 1,500 ・ サイズ比 3')
-    expect(markup).toContain('>レイズ<')
+    expect(markup).toContain(
+      i18next.t('raise.sizing', { amount: '1,500', basis: ja.raise.size, multiple: '3' }),
+    )
+    expect(markup).toContain(`>${ja.table.raise}<`)
   })
 
   it('keeps all five marks where the table cannot pay the small ones', () => {
@@ -82,7 +93,9 @@ describe('the raise sheet', () => {
       expect(markup).toContain(`>${label}<`)
     }
     expect(markup).toContain('>500<')
-    expect(markup).toContain('基準 500 ・ ポット比 0.6')
+    expect(markup).toContain(
+      i18next.t('raise.sizing', { amount: '500', basis: ja.table.pot, multiple: '0.6' }),
+    )
   })
 
   it('opens a raise on the stack where three times the size is more than it', () => {
@@ -90,7 +103,9 @@ describe('the raise sheet', () => {
     // table cannot pay, so the sheet opens on the all-in and reads the amount
     // against the 500 it would have raised.
     const markup = sheet({ ...raise, max: 1200 })
-    expect(markup).toContain('基準 1,200 ・ サイズ比 2.4')
-    expect(markup).toContain('オールイン')
+    expect(markup).toContain(
+      i18next.t('raise.sizing', { amount: '1,200', basis: ja.raise.size, multiple: '2.4' }),
+    )
+    expect(markup).toContain(ja.table.allIn)
   })
 })

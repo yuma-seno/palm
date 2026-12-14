@@ -2,8 +2,8 @@ import { DESIGN_W } from '../ui/design'
 
 /**
  * The bottom of the play screen: the odds card, and the hand beside it while a
- * thumb is on the cards (designs/111, palm-table-peek, rule 18 — 確率のカードは
- * 幅 152 まで、手札は残りいっぱい).
+ * thumb is on the cards (designs/111, palm-table-peek, rule 18 — the odds card is
+ * at most 152 wide, the hand takes the rest).
  *
  * The hand is not one size. While the cards are lifted they are whatever the
  * odds card leaves, so a wider phone gives the pair more room instead of leaving

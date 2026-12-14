@@ -2,6 +2,12 @@ import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { beforeAll, describe, expect, it, vi } from 'vitest'
 import { RoomCodeSheet } from './RoomCodeSheet'
+import { ja } from '../i18n/locales/ja'
+import { speak } from '../i18n/testing'
+
+// The dictionary, before anything below is drawn: these fixtures are rendered at
+// import time, and a screen drawn without it says the key instead of the word.
+await speak('ja')
 
 const noop = () => undefined
 
@@ -28,14 +34,14 @@ beforeAll(() => {
 })
 
 /**
- * 友達を呼ぶ — what the room's four characters open (designs/144). A dealerless
+ * Calling a friend in — what the room's four characters open (designs/144). A dealerless
  * room has no screen that draws its QR, so the sheet is the only place a friend
  * arriving late is handed one.
  */
 describe('the sheet behind the room code', () => {
   it('puts the code and the address a friend needs on it', () => {
     const markup = sheet()
-    expect(markup).toContain('友達を呼ぶ')
+    expect(markup).toContain(ja.invite.title)
     expect(markup).toContain('7QF2')
     // The whole address is what gets copied; what is read drops the scheme, the
     // way the address bar does.
@@ -45,9 +51,9 @@ describe('the sheet behind the room code', () => {
 
   it('is a sheet from the foot of the screen, and can be closed', () => {
     const markup = sheet()
-    expect(markup).toMatch(/role="dialog" aria-modal="true" aria-label="友達を呼ぶ"/)
-    expect(markup).toContain('aria-label="閉じる"')
-    expect(button(markup, '閉じる')).toContain('height:calc(var(--u) * 44)')
+    expect(markup).toMatch(new RegExp(`role="dialog" aria-modal="true" aria-label="${ja.invite.title}"`))
+    expect(markup).toContain(`aria-label="${ja.common.close}"`)
+    expect(button(markup, ja.common.close)).toContain('height:calc(var(--u) * 44)')
   })
 
   it('is let go by a swipe down from the strip over its handle', () => {
@@ -60,16 +66,16 @@ describe('the sheet behind the room code', () => {
     // Node has no `navigator.share`, which is the same position a desktop browser
     // is in: with only one way to pass the link on, it takes the paper.
     const markup = sheet()
-    expect(markup).not.toContain('リンクを共有')
-    expect(button(markup, 'リンクをコピー')).toContain('background:var(--fg)')
+    expect(markup).not.toContain(ja.invite.share)
+    expect(button(markup, ja.invite.copy)).toContain('background:var(--fg)')
   })
 
   it('offers the platform sheet first and the copy under it where it can', () => {
     const markup = sheet(true)
-    expect(button(markup, 'リンクを共有')).toContain('background:var(--fg)')
-    expect(button(markup, 'リンクをコピー')).toContain('background:var(--bg-700)')
+    expect(button(markup, ja.invite.share)).toContain('background:var(--fg)')
+    expect(button(markup, ja.invite.copy)).toContain('background:var(--bg-700)')
     // The copy is not the answer to a failed share: both are there at once, and
     // the one that is not pressed does not change.
-    expect(markup).not.toContain('コピーしました')
+    expect(markup).not.toContain(ja.invite.copied)
   })
 })

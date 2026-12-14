@@ -7,14 +7,14 @@ import { Petals } from './Petals'
 /** The layer as it first paints: every petal is let go, none has moved yet. */
 const markup = renderToStaticMarkup(createElement(Petals))
 
-describe('花吹雪 on the phone that won the hand', () => {
+describe('the petals on the phone that won the hand', () => {
   it('is a flurry of petals rather than a screen of confetti', () => {
     expect(markup.match(/<svg/g)).toHaveLength(MOTION.petal.count)
     expect(MOTION.petal.count).toBe(26)
   })
 
   it('is drawn in the palette, and in nothing else', () => {
-    // 朱 for most of them and paper for the rest: two colours the screen already
+    // The accent for most of them and paper for the rest: two colours the screen already
     // has, so the flurry is the hand's, not a new thing arriving on the felt.
     expect(markup).toContain('fill:var(--acc)')
     expect(markup).toContain('fill:var(--fg)')

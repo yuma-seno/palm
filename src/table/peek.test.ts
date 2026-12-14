@@ -52,7 +52,7 @@ describe('the hand at rest', () => {
 
 describe('the hand lifted beside the odds', () => {
   it('takes whatever the odds card leaves, and no more', () => {
-    // Rule 18: 確率のカードは幅 152 まで、手札は残りいっぱい. The card is 152
+    // Rule 18: the odds card is at most 152 wide, the hand takes the rest. The card is 152
     // from 12, so the pair starts 8 after its right edge and stops 24 short of
     // the screen's own edge.
     const hand = handAt(true)

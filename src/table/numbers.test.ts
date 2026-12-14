@@ -31,16 +31,30 @@ describe('the two numbers at the top of the table', () => {
 
 describe('a number in the band', () => {
   it('is chips under six digits', () => {
-    expect(formatCompact(0)).toBe('0')
-    expect(formatCompact(5)).toBe('5')
-    expect(formatCompact(1250)).toBe('1,250')
-    expect(formatCompact(99999)).toBe('99,999')
+    expect(formatCompact(0, 'ja')).toBe('0')
+    expect(formatCompact(5, 'ja')).toBe('5')
+    expect(formatCompact(1250, 'ja')).toBe('1,250')
+    expect(formatCompact(99999, 'ja')).toBe('99,999')
   })
 
-  it('is ten-thousands from six digits up', () => {
-    expect(formatCompact(100000)).toBe('10万')
-    expect(formatCompact(120000)).toBe('12万')
-    expect(formatCompact(125000)).toBe('12.5万')
-    expect(formatCompact(1250000)).toBe('125万')
+  it('is ten-thousands from six digits up, where the language counts in them', () => {
+    expect(formatCompact(100000, 'ja')).toBe('10万')
+    expect(formatCompact(120000, 'ja')).toBe('12万')
+    expect(formatCompact(125000, 'ja')).toBe('12.5万')
+    expect(formatCompact(1250000, 'ja')).toBe('125万')
+    expect(formatCompact(125000, 'zh-Hans')).toBe('12.5万')
+    expect(formatCompact(125000, 'ko')).toBe('12.5만')
+  })
+
+  it('is the language’s own unit where it counts in thousands or millions', () => {
+    expect(formatCompact(125000, 'en')).toBe('125K')
+    expect(formatCompact(1250000, 'en')).toBe('1.3M')
+    // The space before a compact unit is a non-breaking one in Portuguese.
+    expect(formatCompact(1250000, 'pt-BR').replace(/\s/g, ' ')).toBe('1,3 mi')
+  })
+
+  it('groups the digits the way the language groups them', () => {
+    expect(formatCompact(1250, 'en')).toBe('1,250')
+    expect(formatCompact(1250, 'pt-BR')).toBe('1.250')
   })
 })

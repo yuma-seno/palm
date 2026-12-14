@@ -1,4 +1,5 @@
 import type { CSSProperties } from 'react'
+import { useTranslation } from 'react-i18next'
 import { END, RING, SEAT, TABLE, seatPoint } from './seats'
 import { MOVE_MS, u } from '../ui/design'
 import { usePrefersReducedMotion } from '../ui/usePrefersReducedMotion'
@@ -10,7 +11,7 @@ import { usePrefersReducedMotion } from '../ui/usePrefersReducedMotion'
  *
  * A seat with nobody in it is an outline; one that is taken is a face; the one
  * this device holds is the paper the numbers are written on; and the one it is
- * asking for is 朱, drawn as a ring so it can never be read as the seat already
+ * asking for is the accent, drawn as a ring so it can never be read as the seat already
  * held. A face filling is the one thing here that moves (160ms) — the ring a
  * finger asks for arrives with the press, because a ring that grows under the
  * thumb answers late.
@@ -52,6 +53,7 @@ export function SeatMap({
    */
   label?: string
 }) {
+  const { t } = useTranslation()
   const still = usePrefersReducedMotion()
   return (
     <div
@@ -119,7 +121,7 @@ export function SeatMap({
             key={seat}
             type="button"
             disabled={!pressable}
-            aria-label={`${seat + 1}番`}
+            aria-label={t('seat.number', { seat: seat + 1 })}
             aria-pressed={isMine || isChosen}
             onPointerDown={() => onChoose?.(seat)}
             style={{

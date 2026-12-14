@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { Pill } from '../ui/Pill'
 import { x, y, u, t } from '../ui/design'
 import type { RoomMode } from '../game'
@@ -12,18 +13,18 @@ import type { RoomMode } from '../game'
  * sentence under the cards restating the line was the screen saying the same
  * thing twice (issue #249).
  */
-const MODES: { mode: RoomMode; title: string; sub: string }[] = [
+const MODES = [
   {
     mode: 'dealerless',
-    title: 'ディーラーなしで遊ぶ',
-    sub: 'ボードは全員のスマホに出ます',
+    title: 'create.dealerless',
+    sub: 'create.dealerlessNote',
   },
   {
     mode: 'dealer',
-    title: 'ディーラー端末を使う',
-    sub: 'この端末がボードになります',
+    title: 'create.dealer',
+    sub: 'create.dealerNote',
   },
-]
+] as const satisfies { mode: RoomMode; title: string; sub: string }[]
 
 /**
  * The choice, in design px: the two cards, the air between them and the lines
@@ -57,10 +58,10 @@ const MARK = { top: 43, right: 25, size: 18 }
  * here is a setting a player comes back to, and the table's blinds and seats are
  * the design's own rather than a form.
  *
- * designs/142 §4 heads the screen with the word ルーム. This app has called a room
- * a 卓 since the wording refresh (issue #122), and `copy.test.ts` holds that line,
- * so the heading and the label say 卓 and the button keeps the verb that makes
- * one.
+ * designs/142 §4 heads the screen with the word "room". This app has called a room
+ * a table since the wording refresh (issue #122), and `copy.test.ts` holds that
+ * line, so the heading and the label say table and the button keeps the verb that
+ * makes one.
  */
 export function Create({
   onCreate,
@@ -70,7 +71,7 @@ export function Create({
   initial = 'dealerless',
 }: {
   onCreate: (mode: RoomMode) => void
-  /** The way out to the top, carried by the title as it is on the 成績 screen. */
+  /** The way out to the top, carried by the title as it is on the stats screen. */
   onHome: () => void
   /** The room is being made: the choice is answered and the button says so. */
   busy?: boolean
@@ -78,17 +79,18 @@ export function Create({
   /** Dev gallery only: open on the dealer's card instead of the recommended one. */
   initial?: RoomMode
 }) {
+  const { t: tr } = useTranslation()
   const [mode, setMode] = useState<RoomMode>(initial)
 
   return (
     <div className="screen">
-      {/* The title is the way back, the way the 成績 screen's is: designs/142 §4
+      {/* The title is the way back, the way the stats screen's is: designs/142 §4
           draws no button for it, and a person is not left with the one button
           that failed — an installed app has no browser back at all. */}
       <button
         type="button"
         onClick={onHome}
-        aria-label="トップへ戻る"
+        aria-label={tr('common.backToTop')}
         style={{
           position: 'absolute',
           left: x(24),
@@ -105,7 +107,7 @@ export function Create({
         }}
       >
         <span className="cap" style={{ display: 'block' }}>
-          卓を開く
+          {tr('create.title')}
         </span>
       </button>
       <span
@@ -120,7 +122,7 @@ export function Create({
           color: 'var(--muted)',
         }}
       >
-        卓のかたち
+        {tr('create.shape')}
       </span>
 
       <div
@@ -174,9 +176,9 @@ export function Create({
                   color: on ? 'var(--fg)' : 'var(--muted)',
                 }}
               >
-                {option.title}
+                {tr(option.title)}
               </span>
-              <span style={{ fontSize: t(12), color: 'var(--muted)' }}>{option.sub}</span>
+              <span style={{ fontSize: t(12), color: 'var(--muted)' }}>{tr(option.sub)}</span>
               <span
                 aria-hidden="true"
                 style={{
@@ -227,7 +229,7 @@ export function Create({
         onPress={() => onCreate(mode)}
         style={{ top: y(700), height: u(60), borderRadius: u(30), fontWeight: 600 }}
       >
-        {busy ? '卓を作っています…' : '卓を作る'}
+        {busy ? tr('create.busy') : tr('create.submit')}
       </Pill>
     </div>
   )

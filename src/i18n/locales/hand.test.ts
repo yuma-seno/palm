@@ -11,6 +11,7 @@ import {
   TRIPS,
   TWO_PAIR,
 } from '../../../game/hand'
+import { handName } from '../hand'
 import { LANGUAGES } from '../languages'
 import { resources } from './index'
 
@@ -25,7 +26,7 @@ const CATEGORIES = [HIGH_CARD, PAIR, TWO_PAIR, TRIPS, STRAIGHT, FLUSH, FULL_HOUS
 async function names(language: string): Promise<string[]> {
   const i18next = createInstance()
   await i18next.init({ resources, lng: language, fallbackLng: false, initAsync: false })
-  return CATEGORIES.map((category) => i18next.t(`hand.${category}`))
+  return CATEGORIES.map((category) => handName(category, i18next.t.bind(i18next)))
 }
 
 describe('the hand names', () => {

@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { SeatMap } from '../table/SeatMap'
 import { LeaveConfirm, clearOfFoot, footRoom } from '../ui/LeaveConfirm'
 import { LiveEdge } from '../ui/LiveEdge'
@@ -10,7 +11,7 @@ import { formatAmount, type TableState } from '../game'
  * 04a — choosing a seat (designs/249 v4). The room sends the table it turned out
  * to be and which of its seats are held, so the ring is drawn before anyone sits
  * down: the empty ones are outlines, the taken ones are faces, and the one your
- * finger is on is ringed in 朱.
+ * finger is on is ringed in the accent.
  *
  * The screen is a column: the room's own line, the title, the ring, and the way
  * in. The ring sits between two margins that are equal by construction, so it
@@ -66,6 +67,7 @@ export function SeatSelect({
   /** Dev gallery only: show the room-code sheet already open (designs/144). */
   sheet?: boolean
 }) {
+  const { t: tr, i18n } = useTranslation()
   const [chosen, setChosen] = useState(preferred)
   const held = state.taken[chosen] === true
   const full = state.taken.every(Boolean)
@@ -92,7 +94,7 @@ export function SeatSelect({
         </span>
         <span>
           {state.smallBlind}/{state.bigBlind}
-          {state.ante > 0 ? ` ・ アンティ ${formatAmount(state.ante)}` : ''}
+          {state.ante > 0 ? tr('common.ante', { amount: formatAmount(state.ante, i18n.language) }) : ''}
         </span>
       </div>
 
@@ -108,7 +110,7 @@ export function SeatSelect({
           color: 'var(--fg)',
         }}
       >
-        席を選ぶ
+        {tr('seats.choose')}
       </div>
 
       {/* The ring between the two margins: `justify-content: centre` is what
@@ -167,10 +169,10 @@ export function SeatSelect({
           letterSpacing: '0.02em',
         }}
       >
-        {full ? '満席です' : held ? 'その席は埋まっています' : `${chosen + 1}番に座る`}
+        {full ? tr('seats.full') : held ? tr('move.occupied') : tr('seats.sit', { seat: chosen + 1 })}
       </button>
 
-      <LeaveConfirm onLeave={onLeave} warnLostSeat={warnLostSeat} armed={armed} label="退出する" />
+      <LeaveConfirm onLeave={onLeave} warnLostSeat={warnLostSeat} armed={armed} />
     </div>
   )
 }

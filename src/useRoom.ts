@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { RoomSocket, type Connection, type ShowdownAction } from './room'
 import { clampRemembered, SEATS, type Action, type TableState } from './game'
 
@@ -10,13 +11,11 @@ export function rememberedSeat(code: string, seats: number): number {
   return clampRemembered(Number(sessionStorage.getItem(seatKey(code))), seats)
 }
 
-/** What the room says when the seat under the finger went to somebody else. */
-const SEAT_TAKEN = 'その席は埋まりました'
-
 /** How long a line about a dropped move stays up, in ms. */
 const NOTICE_MS = 4000
 
 export function useRoom(code: string, token: string | null) {
+  const { t } = useTranslation()
   const [state, setState] = useState<TableState | null>(null)
   const [connection, setConnection] = useState<Connection>('connecting')
   const [error, setError] = useState<string | null>(null)
@@ -29,6 +28,13 @@ export function useRoom(code: string, token: string | null) {
    */
   const [notice, setNotice] = useState<string | null>(null)
   const socket = useRef<RoomSocket | null>(null)
+  // The socket's own answers are written once per connection, so the words they
+  // carry are read through a ref: a new language re-renders the screen, and does
+  // not open a second connection to say the same thing.
+  const say = useRef(t)
+  useEffect(() => {
+    say.current = t
+  }, [t])
 
   useEffect(() => {
     if (notice === null) return
@@ -56,7 +62,7 @@ export function useRoom(code: string, token: string | null) {
         // the next state names the seats that are held, and the ring redraws.
         setError(
           errorCode === 'seat_taken' || errorCode === 'seat_out_of_range'
-            ? SEAT_TAKEN
+            ? say.current('error.seatTaken')
             : errorCode,
         )
       },
@@ -65,7 +71,7 @@ export function useRoom(code: string, token: string | null) {
       // The seat it asked for is somebody else's now, and the snapshot that
       // follows says where the seat still is: the number in the line is the one
       // the request wanted, not the one this player is sitting in.
-      onMoveCancelled: (to) => setNotice(`${to + 1}番は埋まりました`),
+      onMoveCancelled: (to) => setNotice(say.current('room.seatGone', { seat: to + 1 })),
     })
     socket.current = room
     // Nothing is joined here: the screen asks for a seat by name, and the room
@@ -78,7 +84,7 @@ export function useRoom(code: string, token: string | null) {
     }
   }, [code, token])
 
-  /** Take a seat by name. The room answers with the state, or with SEAT_TAKEN. */
+  /** Take a seat by name. The room answers with the state, or with a taken seat. */
   const join = useCallback((seat: number) => socket.current?.join(seat), [])
 
   const act = useCallback(

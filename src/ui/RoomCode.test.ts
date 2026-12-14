@@ -1,7 +1,14 @@
+import i18next from 'i18next'
 import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { beforeAll, describe, expect, it, vi } from 'vitest'
 import { RoomCode } from './RoomCode'
+import { ja } from '../i18n/locales/ja'
+import { speak } from '../i18n/testing'
+
+// The dictionary, before anything below is drawn: these fixtures are rendered at
+// import time, and a screen drawn without it says the key instead of the word.
+await speak('ja')
 
 const html = (open = false) => renderToStaticMarkup(createElement(RoomCode, { code: '7QF2', open }))
 
@@ -25,7 +32,7 @@ beforeAll(() => {
 describe('the room code', () => {
   it('is pressable, and says what pressing it does', () => {
     const markup = html()
-    expect(markup).toContain('aria-label="卓のコード 7QF2 の QR を出す"')
+    expect(markup).toContain(`aria-label="${i18next.t('invite.qrLabel', { code: '7QF2' })}"`)
     expect(markup).toContain('letter-spacing:0.06em')
   })
 
@@ -39,7 +46,7 @@ describe('the room code', () => {
   })
 
   it('opens the sheet with the code on it, and nothing until it is pressed', () => {
-    expect(html()).not.toContain('友達を呼ぶ')
-    expect(html(true)).toContain('友達を呼ぶ')
+    expect(html()).not.toContain(ja.invite.title)
+    expect(html(true)).toContain(ja.invite.title)
   })
 })

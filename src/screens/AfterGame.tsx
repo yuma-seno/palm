@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next'
 import { y, u, t } from '../ui/design'
 import { Pill } from '../ui/Pill'
 import { Brand } from './Brand'
@@ -19,6 +20,7 @@ export function AfterGame({
   onContinue: () => void
   onLater: () => void
 }) {
+  const { t: tr } = useTranslation()
   return (
     <div className="screen">
       <Brand />
@@ -34,7 +36,7 @@ export function AfterGame({
           letterSpacing: '0.04em',
         }}
       >
-        対局おつかれさまでした
+        {tr('afterGame.title')}
       </div>
       <div
         style={{
@@ -48,11 +50,11 @@ export function AfterGame({
           color: 'var(--fg-64)',
         }}
       >
-        次からはパスキーで入れます
+        {tr('afterGame.body')}
       </div>
 
       <Pill onPress={onContinue} style={{ top: y(636) }}>
-        {busy ? '待っています…' : 'アカウントを作る'}
+        {busy ? tr('common.waiting') : tr('afterGame.create')}
       </Pill>
       <div
         style={{
@@ -83,7 +85,7 @@ export function AfterGame({
           color: 'var(--fg-50)',
         }}
       >
-        あとで
+        {tr('common.later')}
       </button>
     </div>
   )

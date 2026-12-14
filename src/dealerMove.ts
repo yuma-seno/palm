@@ -9,6 +9,7 @@
  * no phone offers it. The board's own deal is the board's: one press, on the first
  * hand, with one word.
  */
+import type { TFunction } from 'i18next'
 import type { DealerAction } from './room'
 
 export type { DealerAction }
@@ -38,11 +39,12 @@ export interface DealerMove {
 export function dealerMove(
   may: { canDeal: boolean } | null,
   hand: number,
+  t: TFunction,
   place: 'wait' | 'result' = 'wait',
 ): DealerMove | null {
   if (may === null || !may.canDeal) return null
-  if (hand === 0) return { move: 'deal', label: '配る' }
+  if (hand === 0) return { move: 'deal', label: t('deal.first') }
   // The result screen is a screen you are done reading, not one you are waiting
-  // on: the same press says 続ける there, and keeps naming the hand on the wait.
-  return { move: 'deal', label: place === 'result' ? '続ける' : '次のハンドを配る' }
+  // on: the same press says "carry on" there, and keeps naming the hand on the wait.
+  return { move: 'deal', label: t(place === 'result' ? 'deal.carryOn' : 'deal.nextHand') }
 }

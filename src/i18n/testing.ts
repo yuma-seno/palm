@@ -1,19 +1,28 @@
 import i18next from 'i18next'
 import { initReactI18next } from 'react-i18next'
+import { DEFAULT_LANGUAGE, type Language } from './languages'
 import { resources } from './locales'
 
 /**
- * The app itself starting, for a test that renders a screen: `main.tsx` gives
- * i18next the dictionaries before the first render, and a screen that names a
- * hand asks it for the name rather than holding one. Without this a screen
- * rendered in a test draws the key it would have looked up.
+ * Points the app's own i18next at the real dictionaries, in the language asked
+ * for, and reads it back with `i18next.t`.
  *
- * English, because the dictionaries are the same in every language and English is
- * the one this app reads when nothing has been chosen.
+ * The suite runs with no browser to detect a language from and no `main.tsx` to
+ * start the app, so the choice is made here instead. The instance is the one
+ * `useTranslation` reads, which is what makes a screen rendered in a test say the
+ * words a phone would say — and what makes a key the dictionary does not carry
+ * fail loudly as the key itself rather than pass as a blank.
  */
-export function initializeTestI18n(): Promise<void> {
-  return i18next
-    .use(initReactI18next)
-    .init({ resources, lng: 'en', fallbackLng: false, initAsync: false })
-    .then(() => undefined)
+export async function speak(language: Language = DEFAULT_LANGUAGE): Promise<void> {
+  if (!i18next.isInitialized) {
+    await i18next.use(initReactI18next).init({
+      resources,
+      lng: language,
+      fallbackLng: DEFAULT_LANGUAGE,
+      interpolation: { escapeValue: false },
+      initAsync: false,
+    })
+    return
+  }
+  await i18next.changeLanguage(language)
 }

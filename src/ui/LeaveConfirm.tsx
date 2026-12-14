@@ -1,5 +1,6 @@
 import type { CSSProperties } from 'react'
 import { useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { t, u } from './design'
 
 /**
@@ -55,7 +56,7 @@ export function LeaveConfirm({
   warnLostSeat = false,
   armed = false,
   closing = false,
-  label = '退出する',
+  label,
   note,
   style,
 }: {
@@ -69,7 +70,7 @@ export function LeaveConfirm({
    * whether to close the table, and the wording says so.
    */
   closing?: boolean
-  /** What the button says before it asks: every play screen says 退出する. */
+  /** What the button says before it asks: every play screen says "leave". */
   label?: string
   /**
    * What the press does, where the screen knows more than "it leaves": a seat on
@@ -86,7 +87,9 @@ export function LeaveConfirm({
    */
   style?: CSSProperties
 }) {
+  const { t: tr } = useTranslation()
   const [asking, setAsking] = useState(armed)
+  const word = label ?? tr('leave.label')
 
   return (
     <div
@@ -121,15 +124,15 @@ export function LeaveConfirm({
       >
         {asking ? (
           <>
-            {closing ? '卓をお開きにしますか？' : '退出しますか？'}
-            <span style={NOTE}>{closing ? 'もう一度でお開き' : 'もう一度で退出'}</span>
+            {closing ? tr('leave.closeAsk') : tr('leave.ask')}
+            <span style={NOTE}>{closing ? tr('leave.closeAgain') : tr('leave.again')}</span>
             {note !== undefined && <span style={NOTE}>{note}</span>}
-            {warnLostSeat && <span style={NOTE}>出ると席は戻りません</span>}
+            {warnLostSeat && <span style={NOTE}>{tr('leave.lostSeat')}</span>}
           </>
         ) : closing ? (
-          'お開きにする'
+          tr('leave.close')
         ) : (
-          label
+          word
         )}
       </button>
     </div>
