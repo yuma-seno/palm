@@ -28,8 +28,8 @@ export const es: Translation = {
     waiting: 'Esperando…',
   },
   home: {
-    join: 'Unirse a una mesa',
-    open: 'Abrir una mesa',
+    join: 'Unirse',
+    open: 'Abrir',
     passkey: 'Passkey',
     signIn: 'Iniciar sesión',
   },

@@ -40,8 +40,8 @@ export const en = {
     waiting: 'Waiting…',
   },
   home: {
-    join: 'Join a table',
-    open: 'Open a table',
+    join: 'Join',
+    open: 'Open',
     passkey: 'Passkey',
     signIn: 'Sign in',
   },
