@@ -1,0 +1,745 @@
+diff --git a/index.html b/index.html
+index ce549570..65b7fe64 100644
+--- a/index.html
++++ b/index.html
+@@ -1,5 +1,5 @@
+ <!doctype html>
+-<html lang="ja">
++<html lang="en">
+   <head>
+     <meta charset="UTF-8" />
+     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+diff --git a/package-lock.json b/package-lock.json
+index 4345adbf..0d2c63f9 100644
+--- a/package-lock.json
++++ b/package-lock.json
+@@ -10,10 +10,13 @@
+       "dependencies": {
+         "@simplewebauthn/browser": "^14.0.0",
+         "@simplewebauthn/server": "^14.1.0",
++        "i18next": "^27.2.12",
++        "i18next-browser-languagedetector": "^8.3.1",
+         "motion": "^15.0.2",
+         "qrcode": "^1.5.4",
+         "react": "^19.3.1",
+-        "react-dom": "^19.3.1"
++        "react-dom": "^19.3.1",
++        "react-i18next": "^18.0.3"
+       },
+       "devDependencies": {
+         "@cloudflare/vite-plugin": "^1.72.1",
+@@ -30,6 +33,15 @@
+         "wrangler": "^4.171.1"
+       }
+     },
++    "node_modules/@babel/runtime": {
++      "version": "7.29.19",
++      "resolved": "https://registry.npmjs.org/@babel/runtime/-/runtime-7.29.19.tgz",
++      "integrity": "sha512-+JezpAGYSxs8/Yd+4fNxF/LkLzqd/YXn6RGpTsU4peX1EhXkUUYJ/A4fgEDh74BRCaznV/1jaN7ovUS+xN/Hbg==",
++      "license": "MIT",
++      "engines": {
++        "node": ">=6.9.0"
++      }
++    },
+     "node_modules/@cloudflare/kv-asset-handler": {
+       "version": "0.5.1",
+       "resolved": "https://registry.npmjs.org/@cloudflare/kv-asset-handler/-/kv-asset-handler-0.5.1.tgz",
+@@ -2161,7 +2173,7 @@
+       "version": "19.3.3",
+       "resolved": "https://registry.npmjs.org/@types/react/-/react-19.3.3.tgz",
+       "integrity": "sha512-K8uWpJc4teiuOPdiP1umjeA9rGMgVPiXuoL66fcS1QlwBT1WMqY8PORmub9FadopIs+RCW6siYEs7Lpq+vDlog==",
+-      "dev": true,
++      "devOptional": true,
+       "license": "MIT",
+       "dependencies": {
+         "csstype": "^3.2.2"
+@@ -2201,7 +2213,6 @@
+       "cpu": [
+         "ppc64"
+       ],
+-      "dev": true,
+       "license": "Apache-2.0",
+       "optional": true,
+       "os": [
+@@ -2218,7 +2229,6 @@
+       "cpu": [
+         "arm64"
+       ],
+-      "dev": true,
+       "license": "Apache-2.0",
+       "optional": true,
+       "os": [
+@@ -2235,7 +2245,6 @@
+       "cpu": [
+         "x64"
+       ],
+-      "dev": true,
+       "license": "Apache-2.0",
+       "optional": true,
+       "os": [
+@@ -2252,7 +2261,6 @@
+       "cpu": [
+         "arm64"
+       ],
+-      "dev": true,
+       "license": "Apache-2.0",
+       "optional": true,
+       "os": [
+@@ -2269,7 +2277,6 @@
+       "cpu": [
+         "x64"
+       ],
+-      "dev": true,
+       "license": "Apache-2.0",
+       "optional": true,
+       "os": [
+@@ -2286,7 +2293,6 @@
+       "cpu": [
+         "arm"
+       ],
+-      "dev": true,
+       "license": "Apache-2.0",
+       "optional": true,
+       "os": [
+@@ -2303,7 +2309,6 @@
+       "cpu": [
+         "arm64"
+       ],
+-      "dev": true,
+       "license": "Apache-2.0",
+       "optional": true,
+       "os": [
+@@ -2320,7 +2325,6 @@
+       "cpu": [
+         "loong64"
+       ],
+-      "dev": true,
+       "license": "Apache-2.0",
+       "optional": true,
+       "os": [
+@@ -2337,7 +2341,6 @@
+       "cpu": [
+         "mips64el"
+       ],
+-      "dev": true,
+       "license": "Apache-2.0",
+       "optional": true,
+       "os": [
+@@ -2354,7 +2357,6 @@
+       "cpu": [
+         "ppc64"
+       ],
+-      "dev": true,
+       "license": "Apache-2.0",
+       "optional": true,
+       "os": [
+@@ -2371,7 +2373,6 @@
+       "cpu": [
+         "riscv64"
+       ],
+-      "dev": true,
+       "license": "Apache-2.0",
+       "optional": true,
+       "os": [
+@@ -2388,7 +2389,6 @@
+       "cpu": [
+         "s390x"
+       ],
+-      "dev": true,
+       "license": "Apache-2.0",
+       "optional": true,
+       "os": [
+@@ -2405,7 +2405,6 @@
+       "cpu": [
+         "x64"
+       ],
+-      "dev": true,
+       "license": "Apache-2.0",
+       "optional": true,
+       "os": [
+@@ -2422,7 +2421,6 @@
+       "cpu": [
+         "arm64"
+       ],
+-      "dev": true,
+       "license": "Apache-2.0",
+       "optional": true,
+       "os": [
+@@ -2439,7 +2437,6 @@
+       "cpu": [
+         "x64"
+       ],
+-      "dev": true,
+       "license": "Apache-2.0",
+       "optional": true,
+       "os": [
+@@ -2456,7 +2453,6 @@
+       "cpu": [
+         "arm64"
+       ],
+-      "dev": true,
+       "license": "Apache-2.0",
+       "optional": true,
+       "os": [
+@@ -2473,7 +2469,6 @@
+       "cpu": [
+         "x64"
+       ],
+-      "dev": true,
+       "license": "Apache-2.0",
+       "optional": true,
+       "os": [
+@@ -2490,7 +2485,6 @@
+       "cpu": [
+         "x64"
+       ],
+-      "dev": true,
+       "license": "Apache-2.0",
+       "optional": true,
+       "os": [
+@@ -2507,7 +2501,6 @@
+       "cpu": [
+         "arm64"
+       ],
+-      "dev": true,
+       "license": "Apache-2.0",
+       "optional": true,
+       "os": [
+@@ -2524,7 +2517,6 @@
+       "cpu": [
+         "x64"
+       ],
+-      "dev": true,
+       "license": "Apache-2.0",
+       "optional": true,
+       "os": [
+@@ -2911,7 +2903,7 @@
+       "version": "3.2.4",
+       "resolved": "https://registry.npmjs.org/csstype/-/csstype-3.2.4.tgz",
+       "integrity": "sha512-PoKaoPzQapnEoqUSnHx1u6W6ku8CVEgKsnpmmzU3m1nwkidpPBQ8V/Zq2+bWNrsOKoKLwTGdbx6xF7BXP1zLVQ==",
+-      "dev": true,
++      "devOptional": true,
+       "license": "MIT"
+     },
+     "node_modules/decamelize": {
+@@ -3351,6 +3343,15 @@
+         "node": ">= 0.4"
+       }
+     },
++    "node_modules/html-parse-stringify": {
++      "version": "4.0.1",
++      "resolved": "https://registry.npmjs.org/html-parse-stringify/-/html-parse-stringify-4.0.1.tgz",
++      "integrity": "sha512-0zHsZJrK7S3K2aucXWL6ycoYJ/iNtIcFHC/nYQgFklPtrv5LpJctIiSCroWZWeuoXvuyFdzp6KzjJQ+OT5MfFw==",
++      "license": "MIT",
++      "funding": {
++        "url": "https://locize.com"
++      }
++    },
+     "node_modules/humanize-ms": {
+       "version": "1.2.1",
+       "resolved": "https://registry.npmjs.org/humanize-ms/-/humanize-ms-1.2.1.tgz",
+@@ -3361,6 +3362,46 @@
+         "ms": "^2.0.0"
+       }
+     },
++    "node_modules/i18next": {
++      "version": "27.2.12",
++      "resolved": "https://registry.npmjs.org/i18next/-/i18next-27.2.12.tgz",
++      "integrity": "sha512-4jpNA4vesbGXIvhT4Y6DjdjhrqLFGIzFdFbg5KiOtkFk33dHRcllrfb5bJHLSK2ZSOFIhfqAYZtBZJ2MaEQrnw==",
++      "funding": [
++        {
++          "type": "individual",
++          "url": "https://www.locize.com/i18next"
++        },
++        {
++          "type": "individual",
++          "url": "https://www.i18next.com/how-to/faq#i18next-is-awesome.-how-can-i-support-the-project"
++        },
++        {
++          "type": "individual",
++          "url": "https://www.locize.com"
++        }
++      ],
++      "license": "MIT",
++      "engines": {
++        "node": ">=22"
++      },
++      "peerDependencies": {
++        "typescript": "^5 || ^6 || ^7"
++      },
++      "peerDependenciesMeta": {
++        "typescript": {
++          "optional": true
++        }
++      }
++    },
++    "node_modules/i18next-browser-languagedetector": {
++      "version": "8.3.1",
++      "resolved": "https://registry.npmjs.org/i18next-browser-languagedetector/-/i18next-browser-languagedetector-8.3.1.tgz",
++      "integrity": "sha512-W7dfKWlmaxuy5zsKsu8vKm7SQ0R6T1Tw7XRMKCh3bt98q9m5Q73GKF1PiqtvcwzC+AZvfUCugbfcIYQkDfHeAg==",
++      "license": "MIT",
++      "dependencies": {
++        "@babel/runtime": "^7.29.2"
++      }
++    },
+     "node_modules/is-fullwidth-code-point": {
+       "version": "3.0.0",
+       "resolved": "https://registry.npmjs.org/is-fullwidth-code-point/-/is-fullwidth-code-point-3.0.0.tgz",
+@@ -4047,6 +4088,32 @@
+         "react": "^19.3.1"
+       }
+     },
++    "node_modules/react-i18next": {
++      "version": "18.0.3",
++      "resolved": "https://registry.npmjs.org/react-i18next/-/react-i18next-18.0.3.tgz",
++      "integrity": "sha512-S84rtVuaKuiRtoCOspbGEaDlFjka+KvK/A5YCOr4LQ41XF3iJOrJ5rqQTD/jJHFVUf6X1i4ZMN5PGGgpz8NN6g==",
++      "license": "MIT",
++      "dependencies": {
++        "html-parse-stringify": "^4.0.1"
++      },
++      "engines": {
++        "node": ">=22"
++      },
++      "peerDependencies": {
++        "@types/react": "*",
++        "i18next": ">= 27.0.1",
++        "react": ">= 18.0.0",
++        "typescript": "^5 || ^6 || ^7"
++      },
++      "peerDependenciesMeta": {
++        "@types/react": {
++          "optional": true
++        },
++        "typescript": {
++          "optional": true
++        }
++      }
++    },
+     "node_modules/reflect-metadata": {
+       "version": "0.2.2",
+       "resolved": "https://registry.npmjs.org/reflect-metadata/-/reflect-metadata-0.2.2.tgz",
+@@ -4327,7 +4394,7 @@
+       "version": "7.0.2",
+       "resolved": "https://registry.npmjs.org/typescript/-/typescript-7.0.2.tgz",
+       "integrity": "sha512-8FYau96o3NKOhbjKi/qNvG/W5jhzxkbdm5sj9AbZ/5T5sWqn3hJgLfGx27sRKZWTvyzCP8dLRBTf5tBTSRVUNA==",
+-      "dev": true,
++      "devOptional": true,
+       "license": "Apache-2.0",
+       "bin": {
+         "tsc": "bin/tsc"
+diff --git a/package.json b/package.json
+index dd64d37f..1af55f92 100644
+--- a/package.json
++++ b/package.json
+@@ -14,10 +14,13 @@
+   "dependencies": {
+     "@simplewebauthn/browser": "^14.0.0",
+     "@simplewebauthn/server": "^14.1.0",
++    "i18next": "^27.2.12",
++    "i18next-browser-languagedetector": "^8.3.1",
+     "motion": "^15.0.2",
+     "qrcode": "^1.5.4",
+     "react": "^19.3.1",
+-    "react-dom": "^19.3.1"
++    "react-dom": "^19.3.1",
++    "react-i18next": "^18.0.3"
+   },
+   "devDependencies": {
+     "@cloudflare/vite-plugin": "^1.72.1",
+diff --git a/src/i18n/index.test.ts b/src/i18n/index.test.ts
+new file mode 100644
+index 00000000..6ec17848
+--- /dev/null
++++ b/src/i18n/index.test.ts
+@@ -0,0 +1,137 @@
++import { afterEach, describe, expect, it, vi } from 'vitest'
++import { LANGUAGE_STORAGE_KEY, LANGUAGES } from './languages'
++import { resources } from './locales'
++
++/** A `localStorage` answering like the browser's, behind a stubbed `window`. */
++const fakeStorage = (saved?: string): Storage => {
++  const entries = new Map<string, string>()
++  if (saved !== undefined) entries.set(LANGUAGE_STORAGE_KEY, saved)
++  return {
++    get length() {
++      return entries.size
++    },
++    clear: () => entries.clear(),
++    getItem: (key) => entries.get(key) ?? null,
++    key: (index) => [...entries.keys()][index] ?? null,
++    removeItem: (key) => void entries.delete(key),
++    setItem: (key, value) => void entries.set(key, value),
++  }
++}
++
++/**
++ * The browser a test starts the app in: what it remembers from an earlier
++ * choice, and what it says it prefers. The suite runs where neither exists, so
++ * both are stubbed rather than imitated by the module under test.
++ */
++const browser = ({
++  saved,
++  languages,
++}: {
++  saved?: string
++  languages?: string[]
++}) => {
++  const localStorage = fakeStorage(saved)
++  vi.stubGlobal('window', { localStorage })
++  vi.stubGlobal(
++    'navigator',
++    languages ? { languages, language: languages[0] } : {},
++  )
++  const documentElement = { lang: '' }
++  vi.stubGlobal('document', { documentElement })
++  return { localStorage, documentElement }
++}
++
++/** The app starting behind those stubs: fresh modules, then initialization. */
++const start = async () => {
++  vi.resetModules()
++  const { initializeI18n } = await import('./index')
++  await initializeI18n()
++  const { default: i18next } = await import('i18next')
++  return i18next
++}
++
++afterEach(() => vi.unstubAllGlobals())
++
++describe('the language the app starts in', () => {
++  it('is English when the browser asks for none of the six', async () => {
++    browser({ languages: ['fr-FR', 'de-DE'] })
++    expect((await start()).language).toBe('en')
++  })
++
++  it('is English when the browser names no language at all', async () => {
++    browser({})
++    expect((await start()).language).toBe('en')
++  })
++
++  it('is the first language the browser names that the app has', async () => {
++    browser({ languages: ['fr-FR', 'ja-JP', 'ko-KR'] })
++    expect((await start()).language).toBe('ja')
++  })
++
++  it('is Simplified Chinese for a Chinese browser', async () => {
++    browser({ languages: ['zh-TW', 'en-US'] })
++    expect((await start()).language).toBe('zh-Hans')
++  })
++
++  it('is Brazilian Portuguese for a Portuguese browser', async () => {
++    browser({ languages: ['pt-PT'] })
++    expect((await start()).language).toBe('pt-BR')
++  })
++
++  it('is the choice somebody saved, whatever the browser asks for', async () => {
++    browser({ saved: 'ko', languages: ['es-ES'] })
++    expect((await start()).language).toBe('ko')
++  })
++
++  it('passes over a saved value the app has no dictionary for', async () => {
++    browser({ saved: 'fr', languages: ['es-ES'] })
++    expect((await start()).language).toBe('es')
++  })
++
++  it('is written onto the document', async () => {
++    const { documentElement } = browser({ languages: ['ko-KR'] })
++    await start()
++    expect(documentElement.lang).toBe('ko')
++  })
++
++  it('leaves the document in English when nothing matches', async () => {
++    const { documentElement } = browser({ languages: ['fr-FR'] })
++    await start()
++    expect(documentElement.lang).toBe('en')
++  })
++})
++
++describe('a manual choice', () => {
++  it('is read back as the language it saved', async () => {
++    browser({ languages: ['en-US'] })
++    vi.resetModules()
++    const { getSavedLanguage, saveLanguage } = await import('./index')
++    expect(getSavedLanguage()).toBeNull()
++
++    saveLanguage('ja')
++
++    expect(getSavedLanguage()).toBe('ja')
++  })
++
++  it('narrows a region-tagged value an older build left behind', async () => {
++    browser({ saved: 'zh-CN' })
++    vi.resetModules()
++    const { getSavedLanguage } = await import('./index')
++    expect(getSavedLanguage()).toBe('zh-Hans')
++  })
++
++  it('is what the next start uses', async () => {
++    browser({ languages: ['en-US'] })
++    vi.resetModules()
++    const { saveLanguage } = await import('./index')
++    saveLanguage('pt-BR')
++
++    expect((await start()).language).toBe('pt-BR')
++  })
++})
++
++describe('the dictionaries', () => {
++  it('cover every language the app lists', () => {
++    expect(Object.keys(resources).sort()).toEqual([...LANGUAGES].sort())
++  })
++})
+diff --git a/src/i18n/index.ts b/src/i18n/index.ts
+new file mode 100644
+index 00000000..65127420
+--- /dev/null
++++ b/src/i18n/index.ts
+@@ -0,0 +1,67 @@
++import i18next from 'i18next'
++import LanguageDetector from 'i18next-browser-languagedetector'
++import { initReactI18next } from 'react-i18next'
++import {
++  DEFAULT_LANGUAGE,
++  LANGUAGE_STORAGE_KEY,
++  LANGUAGES,
++  narrowLanguage,
++  type Language,
++} from './languages'
++import { resources } from './locales'
++
++/** The choice somebody made by hand, or null when nobody has made one. */
++export function getSavedLanguage(): Language | null {
++  const saved = storage()?.getItem(LANGUAGE_STORAGE_KEY)
++  return saved ? narrowLanguage(saved) : null
++}
++
++/** Keeps a manual choice for the next start; switching the app is the caller's. */
++export function saveLanguage(language: Language): void {
++  storage()?.setItem(LANGUAGE_STORAGE_KEY, language)
++}
++
++/**
++ * Reads the saved choice and then the browser's own order of preference, and
++ * gives the result to i18next. Nothing waits on the returned promise: the
++ * dictionaries are bundled and `initAsync` is off, so i18next has already
++ * chosen by the time this returns, and every later switch reaches
++ * `<html lang>` through the listener registered here.
++ */
++export function initializeI18n(): Promise<void> {
++  i18next.on('languageChanged', (language) => {
++    document.documentElement.lang = narrowLanguage(language) ?? DEFAULT_LANGUAGE
++  })
++
++  return i18next
++    .use(LanguageDetector)
++    .use(initReactI18next)
++    .init({
++      resources,
++      supportedLngs: [...LANGUAGES],
++      fallbackLng: DEFAULT_LANGUAGE,
++      detection: {
++        order: ['localStorage', 'navigator'],
++        lookupLocalStorage: LANGUAGE_STORAGE_KEY,
++        caches: [],
++        // A detected tag that is none of the six is left as it is, so i18next
++        // passes over it and reads the next one the browser named.
++        convertDetectedLanguage: (tag) => narrowLanguage(tag) ?? tag,
++      },
++      interpolation: { escapeValue: false },
++      initAsync: false,
++    })
++    .then(() => undefined)
++}
++
++/**
++ * The browser's own storage, or nothing where reaching it is denied — an
++ * installed app can be opened in a context that throws instead of answering.
++ */
++function storage(): Storage | undefined {
++  try {
++    return typeof window === 'undefined' ? undefined : window.localStorage
++  } catch {
++    return undefined
++  }
++}
+diff --git a/src/i18n/languages.test.ts b/src/i18n/languages.test.ts
+new file mode 100644
+index 00000000..0565e6fd
+--- /dev/null
++++ b/src/i18n/languages.test.ts
+@@ -0,0 +1,31 @@
++import { describe, expect, it } from 'vitest'
++import { LANGUAGES, narrowLanguage } from './languages'
++
++describe('the language a tag asks for', () => {
++  it('is the tag itself for each of the six', () => {
++    for (const language of LANGUAGES) expect(narrowLanguage(language)).toBe(language)
++  })
++
++  it('is Simplified Chinese for every Chinese tag', () => {
++    expect(narrowLanguage('zh')).toBe('zh-Hans')
++    expect(narrowLanguage('zh-CN')).toBe('zh-Hans')
++    expect(narrowLanguage('zh-TW')).toBe('zh-Hans')
++  })
++
++  it('is Brazilian Portuguese for every Portuguese tag', () => {
++    expect(narrowLanguage('pt')).toBe('pt-BR')
++    expect(narrowLanguage('pt-PT')).toBe('pt-BR')
++  })
++
++  it('ignores the region of the other four', () => {
++    expect(narrowLanguage('en-GB')).toBe('en')
++    expect(narrowLanguage('ja-JP')).toBe('ja')
++    expect(narrowLanguage('ko-KR')).toBe('ko')
++    expect(narrowLanguage('es-419')).toBe('es')
++  })
++
++  it('is nothing for a language the app does not offer', () => {
++    expect(narrowLanguage('fr-FR')).toBeNull()
++    expect(narrowLanguage('')).toBeNull()
++  })
++})
+diff --git a/src/i18n/languages.ts b/src/i18n/languages.ts
+new file mode 100644
+index 00000000..f2dbdf70
+--- /dev/null
++++ b/src/i18n/languages.ts
+@@ -0,0 +1,40 @@
++/**
++ * The languages the app offers. English is first because it is the one a person
++ * whose browser asks for none of the others gets.
++ */
++export const LANGUAGES = ['en', 'ja', 'zh-Hans', 'ko', 'es', 'pt-BR'] as const
++
++export type Language = (typeof LANGUAGES)[number]
++
++export const DEFAULT_LANGUAGE: Language = 'en'
++
++/** Where a manual choice is kept, read back before the browser is asked. */
++export const LANGUAGE_STORAGE_KEY = 'palm.language'
++
++/**
++ * The offered language a browser tag asks for, or null when it asks for none.
++ *
++ * Only one Chinese and one Portuguese are offered, so every `zh-*` is served as
++ * `zh-Hans` and every `pt-*` as `pt-BR` -- a preference for the other script or
++ * the other continent is still a preference for the language. The remaining
++ * four are told apart by their primary subtag alone: `en-GB`, `ja-JP` and
++ * `es-419` each mean the language this app has.
++ */
++export function narrowLanguage(tag: string): Language | null {
++  switch (tag.toLowerCase().split(/[-_]/)[0]) {
++    case 'en':
++      return 'en'
++    case 'ja':
++      return 'ja'
++    case 'zh':
++      return 'zh-Hans'
++    case 'ko':
++      return 'ko'
++    case 'es':
++      return 'es'
++    case 'pt':
++      return 'pt-BR'
++    default:
++      return null
++  }
++}
+diff --git a/src/i18n/locales/en.ts b/src/i18n/locales/en.ts
+new file mode 100644
+index 00000000..0deb6ad8
+--- /dev/null
++++ b/src/i18n/locales/en.ts
+@@ -0,0 +1,10 @@
++/**
++ * English is the source: this file decides the keys the other five follow, so a
++ * string goes here first and every other locale is filled in from it.
++ *
++ * Empty until the screens' wording moves in (issue #295).
++ */
++export const en = {}
++
++/** The keys every locale carries: whatever English has. */
++export type Translation = typeof en
+diff --git a/src/i18n/locales/es.ts b/src/i18n/locales/es.ts
+new file mode 100644
+index 00000000..124121c1
+--- /dev/null
++++ b/src/i18n/locales/es.ts
+@@ -0,0 +1,3 @@
++import type { Translation } from './en'
++
++export const es: Translation = {}
+diff --git a/src/i18n/locales/index.ts b/src/i18n/locales/index.ts
+new file mode 100644
+index 00000000..ab86fdcd
+--- /dev/null
++++ b/src/i18n/locales/index.ts
+@@ -0,0 +1,16 @@
++import type { Resource } from 'i18next'
++import { en } from './en'
++import { es } from './es'
++import { ja } from './ja'
++import { ko } from './ko'
++import { ptBR } from './pt-BR'
++import { zhHans } from './zh-Hans'
++
++export const resources = {
++  en: { translation: en },
++  ja: { translation: ja },
++  'zh-Hans': { translation: zhHans },
++  ko: { translation: ko },
++  es: { translation: es },
++  'pt-BR': { translation: ptBR },
++} satisfies Resource
+diff --git a/src/i18n/locales/ja.ts b/src/i18n/locales/ja.ts
+new file mode 100644
+index 00000000..2418a3bf
+--- /dev/null
++++ b/src/i18n/locales/ja.ts
+@@ -0,0 +1,3 @@
++import type { Translation } from './en'
++
++export const ja: Translation = {}
+diff --git a/src/i18n/locales/ko.ts b/src/i18n/locales/ko.ts
+new file mode 100644
+index 00000000..7708dc7c
+--- /dev/null
++++ b/src/i18n/locales/ko.ts
+@@ -0,0 +1,3 @@
++import type { Translation } from './en'
++
++export const ko: Translation = {}
+diff --git a/src/i18n/locales/pt-BR.ts b/src/i18n/locales/pt-BR.ts
+new file mode 100644
+index 00000000..13955d71
+--- /dev/null
++++ b/src/i18n/locales/pt-BR.ts
+@@ -0,0 +1,3 @@
++import type { Translation } from './en'
++
++export const ptBR: Translation = {}
+diff --git a/src/i18n/locales/zh-Hans.ts b/src/i18n/locales/zh-Hans.ts
+new file mode 100644
+index 00000000..73c11da0
+--- /dev/null
++++ b/src/i18n/locales/zh-Hans.ts
+@@ -0,0 +1,3 @@
++import type { Translation } from './en'
++
++export const zhHans: Translation = {}
+diff --git a/src/main.tsx b/src/main.tsx
+index 2c58ae92..8858e518 100644
+--- a/src/main.tsx
++++ b/src/main.tsx
+@@ -2,6 +2,11 @@ import { StrictMode } from 'react'
+ import { createRoot } from 'react-dom/client'
+ import './app.css'
+ import App from './App'
++import { initializeI18n } from './i18n'
++
++// Before the first render, so `<html lang>` is the language the app is about to
++// draw in rather than the one the document was served with.
++void initializeI18n()
+ 
+ const root = createRoot(document.getElementById('root')!)
