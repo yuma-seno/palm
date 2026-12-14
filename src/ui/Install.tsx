@@ -1,4 +1,5 @@
 import { useUnit } from './Stage'
+import { useTranslation } from 'react-i18next'
 import { u, t } from './design'
 import { useState, useSyncExternalStore } from 'react'
 import { installSnapshot, promptInstall, subscribeInstall } from '../install'
@@ -24,6 +25,7 @@ export const INSTALL_BAR_H = 68
  * sheet — the only place iOS installs from.
  */
 export function InstallBar() {
+  const { t: tr } = useTranslation()
   const unit = useUnit()
   // The same snapshot where there is no browser: the bar is drawn in a test's
   // markup as it is in the app, rather than skipped for having no store.
@@ -59,7 +61,7 @@ export function InstallBar() {
             lineHeight: 1,
           }}
         >
-          ホーム画面に追加
+          {tr('install.label')}
         </div>
         {/* Against the bar's right edge rather than at the design's x: the bar
             itself is inset 24 either side, so a narrow screen has less room
@@ -82,7 +84,7 @@ export function InstallBar() {
             letterSpacing: '0.02em',
           }}
         >
-          追加
+          {tr('install.add')}
         </button>
       </div>
       {steps && <ShareSheet onClose={() => setSteps(false)} />}
@@ -97,11 +99,12 @@ export function InstallBar() {
  * nothing here to press.
  */
 export function ShareSheet({ onClose }: { onClose: () => void }) {
+  const { t: tr } = useTranslation()
   return (
     <div
       role="dialog"
       aria-modal="true"
-      aria-label="ホーム画面に追加"
+      aria-label={tr('install.label')}
       // The steps ask for nothing to be agreed to, so there is no way to refuse
       // them: tapping off the column is the way back to the bar.
       onClick={onClose}
@@ -127,20 +130,20 @@ export function ShareSheet({ onClose }: { onClose: () => void }) {
           width: '100%',
         }}
       >
-        <div style={{ fontSize: t(17), letterSpacing: '0.04em' }}>ホーム画面に追加</div>
+        <div style={{ fontSize: t(17), letterSpacing: '0.04em' }}>{tr('install.label')}</div>
 
         <div style={{ marginTop: u(22) }}>
           <ShareDiagram />
         </div>
 
         <div style={{ marginTop: u(24), fontSize: t(13), lineHeight: 1.9, color: 'var(--fg-64)' }}>
-          ツールバーの共有をタップ。
+          {tr('install.stepShare')}
           <br />
-          下へスクロールして「ホーム画面に追加」。
+          {tr('install.stepAdd')}
         </div>
 
         <div style={{ marginTop: u(18), fontSize: t(12), lineHeight: 1.8, color: 'var(--fg-50)' }}>
-          「ウェブアプリとして開く」を入れると全画面、入れないとタブのショートカットです。
+          {tr('install.openAsApp')}
         </div>
       </div>
     </div>
@@ -153,6 +156,7 @@ export function ShareSheet({ onClose }: { onClose: () => void }) {
  * palette.
  */
 function ShareDiagram() {
+  const { t: tr } = useTranslation()
   return (
     <svg width="100%" viewBox="0 0 300 272" style={{ display: 'block', maxWidth: u(300) }} aria-hidden="true">
       <circle cx={150} cy={40} r={32} fill="rgba(246,244,238,0.07)" />
@@ -162,7 +166,7 @@ function ShareDiagram() {
         <path d="M134 42 v14 a5 5 0 0 0 5 5 h22 a5 5 0 0 0 5-5 V42" />
       </g>
       <text x={150} y={92} textAnchor="middle" fontSize={11} letterSpacing="0.08em" fill="var(--fg-64)">
-        共有
+        {tr('install.share')}
       </text>
 
       {/* The sheet is below the fold; this is the scroll that reaches it. */}
@@ -199,7 +203,7 @@ function ShareDiagram() {
         <path d="M68 214 v12 M62 220 h12" />
       </g>
       <text x={90} y={225} fontSize={13.5} fill="var(--fg)" textAnchor="start">
-        ホーム画面に追加
+        {tr('install.label')}
       </text>
     </svg>
   )

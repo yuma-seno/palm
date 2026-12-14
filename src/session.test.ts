@@ -29,7 +29,7 @@ function token(claims: Record<string, unknown>): string {
   return `${payload}.c2lnbmF0dXJl`
 }
 
-const USER = { id: 'user-1', displayName: 'あかり' }
+const USER = { id: 'user-1', displayName: 'Akari' }
 
 /** An expiry the Worker would sign, counted from now in the seconds it uses. */
 function expiringIn(seconds: number): number {

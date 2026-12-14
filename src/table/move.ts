@@ -1,3 +1,5 @@
+import type { TFunction } from 'i18next'
+
 /**
  * What the move sheet says under its ring (designs/134, palm-seat-move): one pill
  * and one line.
@@ -14,7 +16,7 @@ export interface MoveWords {
   enabled: boolean
   /** The line under the ring. */
   note: string
-  /** That line is 朱 when it is not the plain answer. */
+  /** That line is accented when it is not the plain answer. */
   noteAccent: boolean
   /**
    * The pill takes back the request already waiting rather than asking for a
@@ -29,6 +31,7 @@ export function moveWords({
   taken,
   isTurn,
   pending = null,
+  t,
 }: {
   /** The seat the sheet has under the finger. */
   chosen: number
@@ -40,6 +43,8 @@ export function moveWords({
   isTurn: boolean
   /** The seat a move is already waiting for, if one is. */
   pending?: number | null
+  /** The dictionary, as the screen that draws the sheet has it. */
+  t: TFunction
 }): MoveWords {
   const staying = chosen === seat
   const occupied = !staying && taken[chosen] === true
@@ -49,14 +54,14 @@ export function moveWords({
   const asked = !staying && !occupied && chosen === pending
   return {
     label: staying
-      ? '今の席です'
+      ? t('move.staying')
       : occupied
-        ? 'その席は埋まっています'
+        ? t('move.occupied')
         : asked
-          ? '移動をやめる'
-          : `${chosen + 1}番へ移動`,
+          ? t('move.withdraw')
+          : t('move.to', { seat: chosen + 1 }),
     enabled: !staying && !occupied,
-    note: isTurn ? 'あなたの番です' : occupied ? 'その席は埋まっています' : '次のハンドから',
+    note: isTurn ? t('move.yourTurn') : occupied ? t('move.occupied') : t('move.nextHand'),
     noteAccent: isTurn || occupied,
     withdraw: asked,
   }

@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next'
 import { DESIGN_W, u, t } from '../ui/design'
 import { useUnit } from '../ui/Stage'
 import type { PlayerStats } from '../../game/stats'
@@ -13,7 +14,7 @@ const CARD = 118
 const STATS = 148
 
 /**
- * A position inside the 成績 card, as the design draws it. The card is inset 24
+ * A position inside the stats card, as the design draws it. The card is inset 24
  * either side, so `x()` — a share of the screen — would read this card's own
  * width as if it were the screen's and pull every column toward the left. The
  * card's design width is the screen's minus those two insets.
@@ -39,6 +40,7 @@ export function Me({
   onJoin: () => void
   onStats: () => void
 }) {
+  const { t: tr } = useTranslation()
   const unit = useUnit()
   return (
     <div className="screen">
@@ -68,7 +70,7 @@ export function Me({
         <CardSlot height={HERO}>
           <TableCard
             hero
-            title="卓を開く"
+            title={tr('home.open')}
             top={0}
             height={HERO}
             onPress={onCreate}
@@ -76,7 +78,7 @@ export function Me({
         </CardSlot>
         <CardSlot height={CARD}>
           <TableCard
-            title="卓に入る"
+            title={tr('home.join')}
             top={0}
             height={CARD}
             onPress={onJoin}
@@ -108,7 +110,7 @@ export function Me({
               color: 'var(--fg-50)',
             }}
           >
-            成績
+            {tr('me.stats')}
           </div>
           <div
             className="num"
@@ -127,7 +129,7 @@ export function Me({
               color: 'var(--muted)',
             }}
           >
-            ハンド
+            {tr('me.hands')}
           </div>
           {(['vpip', 'pfr'] as const).map((key) => {
             const value = stats === null ? null : rate(stats[key])

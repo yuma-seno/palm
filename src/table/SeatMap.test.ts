@@ -2,10 +2,17 @@ import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it } from 'vitest'
 import { SeatMap } from './SeatMap'
+import i18next from 'i18next'
+import { ja } from '../i18n/locales/ja'
+import { speak } from '../i18n/testing'
+
+// The dictionary, before anything below is drawn: these fixtures are rendered at
+// import time, and a screen drawn without it says the key instead of the word.
+await speak('ja')
 
 /**
  * The four marks a seat can carry (designs/249 v4, seat-states): an outline, a
- * face, the paper this device sits on, and the 朱 ring it is asking for. They are
+ * face, the paper this device sits on, and the accent ring it is asking for. They are
  * read off the markup because the difference between them is the only thing this
  * component is.
  */
@@ -22,7 +29,7 @@ const markup = (props: Partial<Parameters<typeof SeatMap>[0]> = {}) =>
 
 /** The button of one seat, as the browser would receive it. */
 function seatTag(html: string, seat: number): string {
-  const at = html.indexOf(`aria-label="${seat}番"`)
+  const at = html.indexOf(`aria-label="${i18next.t('seat.number', { seat })}"`)
   return html.slice(html.lastIndexOf('<', at), html.indexOf('>', at) + 1)
 }
 
@@ -40,7 +47,7 @@ describe('the ring of seats', () => {
     expect(mine).toContain('font-size:calc(var(--u) * 18);font-weight:700')
   })
 
-  it('draws the seat it is asking for as a 朱 ring on the ground, never a disc', () => {
+  it('draws the seat it is asking for as an accent ring on the ground, never a disc', () => {
     const asked = seatTag(markup(), 5)
     expect(asked).toContain('border:2px solid var(--acc)')
     expect(asked).toContain('color:var(--acc)')
@@ -87,8 +94,9 @@ describe('the ring of seats', () => {
   it('carries the name a screen gives the ring, and nothing when it gives none', () => {
     // A seat's name is only its number and a taken seat is told as `disabled`, so
     // how many are filled is drawn as a face and told as the ring's own name.
-    expect(markup({ label: '2人が着席' })).toContain('role="group" aria-label="2人が着席"')
-    expect(markup()).not.toContain('人が着席')
+    const label = i18next.t('wait.seated', { seated: 2 })
+    expect(markup({ label })).toContain(`role="group" aria-label="${label}"`)
+    expect(markup()).not.toContain(ja.wait.seated.split('{{seated}}')[1])
   })
 })
 

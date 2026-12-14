@@ -1,8 +1,7 @@
 import { useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { continueWithPasskey } from './api'
 import { saveSession, type Session } from './session'
-
-const FAILED = 'パスキーを使えませんでした。もう一度お試しください'
 
 /**
  * The one operation two screens share: a passkey this device already holds signs
@@ -10,6 +9,7 @@ const FAILED = 'パスキーを使えませんでした。もう一度お試し�
  * Both tops and the invitation after a hand offer it, so it is written once.
  */
 export function useSignIn(onSession: (session: Session) => void) {
+  const { t } = useTranslation()
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
@@ -21,7 +21,7 @@ export function useSignIn(onSession: (session: Session) => void) {
       saveSession(next)
       onSession(next)
     } catch {
-      setError(FAILED)
+      setError(t('error.passkey'))
     } finally {
       setBusy(false)
     }

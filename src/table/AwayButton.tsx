@@ -1,12 +1,13 @@
+import { useTranslation } from 'react-i18next'
 import { u, x, y } from '../ui/design'
 import { usePrefersReducedMotion } from '../ui/usePrefersReducedMotion'
 
 /**
- * 離席 / 復席 at the right end of the badge row (designs/134, palm-away-states).
+ * Away / back at the right end of the badge row (designs/134, palm-away-states).
  *
  * Only a button that can be pressed is drawn at full strength: a seat holding a
  * hand is refused by the room, so it sits at 40% and says so before it is
- * pressed. Coming back is always allowed, which is why 復席 is never dimmed. The
+ * pressed. Coming back is always allowed, which is why the way back is never dimmed. The
  * control is not on the screen at all while the cards are lifted or the move
  * sheet is open, and it leaves by fading rather than vanishing, so what was under
  * the thumb is not a hole (120ms; immediately when the phone asks for less
@@ -25,6 +26,7 @@ export function AwayButton({
   hidden?: boolean
   onPress: (away: boolean) => void
 }) {
+  const { t } = useTranslation()
   const still = usePrefersReducedMotion()
   const disabled = !away && !canAway
   return (
@@ -53,7 +55,7 @@ export function AwayButton({
         transition: still ? 'none' : 'opacity 120ms var(--ease-out)',
       }}
     >
-      {away ? '復席' : '離席'}
+      {away ? t('away.back') : t('away.away')}
     </button>
   )
 }

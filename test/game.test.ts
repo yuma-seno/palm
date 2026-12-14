@@ -3,8 +3,10 @@ import { betAction, clampRemembered, formatAmount, formatMultiple } from '../src
 import { backoff, decode, encode } from '../src/room'
 
 test('amounts are grouped and carry no currency sign', () => {
-  expect(formatAmount(1250)).toBe('1,250')
-  expect(formatAmount(0)).toBe('0')
+  expect(formatAmount(1250, 'en')).toBe('1,250')
+  expect(formatAmount(0, 'en')).toBe('0')
+  // The grouping is the language's: a thousand is a dot in Portuguese.
+  expect(formatAmount(1250, 'pt-BR')).toBe('1.250')
 })
 
 test('a multiple reads as a number of the bet', () => {

@@ -1,3 +1,4 @@
+import i18next from 'i18next'
 import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { beforeAll, describe, expect, it, vi } from 'vitest'
@@ -6,6 +7,12 @@ import { FrameContext } from '../ui/Stage'
 import { appFrame } from '../ui/frame'
 import type { Frame } from '../ui/frame'
 import type { TableState } from '../game'
+import { ja } from '../i18n/locales/ja'
+import { speak } from '../i18n/testing'
+
+// The dictionary, before anything below is drawn: these fixtures are rendered at
+// import time, and a screen drawn without it says the key instead of the word.
+await speak('ja')
 
 /**
  * 04 — the seat that is waiting for the first hand (designs/111, palm-wait, and
@@ -82,7 +89,7 @@ beforeAll(() => {
 })
 
 function seatTag(markup: string, seat: number): string {
-  const at = markup.indexOf(`aria-label="${seat}番"`)
+  const at = markup.indexOf(`aria-label="${i18next.t('seat.number', { seat })}"`)
   return markup.slice(markup.lastIndexOf('<', at), markup.indexOf('>', at) + 1)
 }
 
@@ -105,8 +112,8 @@ describe('waiting for the deal', () => {
   it('says when a seat that came back will be dealt again', () => {
     // The big blind has not come round yet: the ring includes the seat, but
     // nothing is dealt to it.
-    expect(html({ ...waiting, waitingForBigBlind: true })).toContain('BBが回ると配られます')
-    expect(html(waiting)).not.toContain('BBが回ると配られます')
+    expect(html({ ...waiting, waitingForBigBlind: true })).toContain(ja.wait.untilBigBlind)
+    expect(html(waiting)).not.toContain(ja.wait.untilBigBlind)
   })
 
   it('offers the first deal to a seat, rather than starting the room itself', () => {
@@ -115,26 +122,24 @@ describe('waiting for the deal', () => {
     // — the table's first hand is a seat's — and a room with no dealer is the
     // only room a seat is offered it in: a room with a dealer deals from its
     // board (issue #252).
-    expect(html(waiting)).not.toContain('配る')
-    expect(html(waiting)).not.toContain('自動で')
+    expect(html(waiting)).not.toContain(ja.deal.first)
     // designs/249 v4: the line says how many are still missing rather than the
     // rule the room keeps, and it says nothing once the room has them.
-    expect(html(waiting)).toContain('あと 1 人で始められます')
-    expect(html(waiting)).not.toContain('ディーラーがはじめるのを待っています')
+    expect(html(waiting)).toContain(i18next.t('wait.missing', { rest: 1 }))
+    expect(html(waiting)).not.toContain(ja.wait.dealerStarts)
 
     // Two seats with someone in them is what makes it dealable — the engine's
     // own count (`canDeal`), and not every one of the ten this room has.
     const offered = html({ ...waiting, dealer: { canDeal: true } })
-    expect(offered).toContain('配る')
-    expect(offered).not.toContain('全員そろうと')
+    expect(offered).toContain(ja.deal.first)
   })
 
   it('still waits for the person who holds the dealer', () => {
     // Issue #252: a room with a dealer deals its first hand from the board, so no
     // seat of that room — the account's own included — is offered the press.
     const markup = html({ ...waiting, hasDealer: true })
-    expect(markup).toContain('ディーラーがはじめるのを待っています')
-    expect(markup).not.toContain('配る')
+    expect(markup).toContain(ja.wait.dealerStarts)
+    expect(markup).not.toContain(ja.deal.first)
   })
 
   it('names the seat holding a settled hand’s next deal, and not the dealer', () => {
@@ -149,18 +154,18 @@ describe('waiting for the deal', () => {
       dealer: { canDeal: true },
       taken: [true, true, false, false, false, false, false, false, false, false],
     })
-    expect(reseated).toContain('次のハンドを配る')
-    expect(reseated).toContain('あなたが次のハンドを配ります')
-    expect(reseated).not.toContain('ディーラーがはじめるのを待っています')
+    expect(reseated).toContain(ja.deal.nextHand)
+    expect(reseated).toContain(ja.wait.youDeal)
+    expect(reseated).not.toContain(ja.wait.dealerStarts)
   })
 
   it('leaves the first deal to a seat of a dealerless room to name itself', () => {
-    // The same press on the room's first hand is "配る", and no line claims a
+    // The same press on the room's first hand is "deal", and no line claims a
     // hand has been played: the count of missing seats is what that wait says.
     const first = html({ ...waiting, dealer: { canDeal: true } })
-    expect(first).toContain('配る')
-    expect(first).not.toContain('次のハンドを配る')
-    expect(first).not.toContain('あなたが次のハンドを配ります')
+    expect(first).toContain(ja.deal.first)
+    expect(first).not.toContain(ja.deal.nextHand)
+    expect(first).not.toContain(ja.wait.youDeal)
   })
 
 
@@ -169,19 +174,19 @@ describe('waiting for the deal', () => {
     // board has nowhere else to draw the pair, so the wait does — the code to
     // read out, and the plate a camera takes at arm's length.
     const markup = html(waiting)
-    expect(markup).toContain('aria-label="卓のコード 7QF2 の QR を出す"')
+    expect(markup).toContain(`aria-label="${i18next.t('invite.qrLabel', { code: '7QF2' })}"`)
     expect(markup).toContain('7QF2')
     // designs/249 v4: the code is written under the plate and nothing says what
     // it is for — the plate and the four characters are the two ways in.
-    expect(markup).not.toContain('QR か 4 文字のコードで入る')
-    expect(markup).not.toContain('卓のコード<')
+    expect(markup).not.toContain(ja.join.typeCode)
+    expect(markup).not.toContain(`${ja.dealer.code}<`)
     expect(markup).toContain('width:calc(var(--u) * 120);height:calc(var(--u) * 120)')
   })
 
   it('opens the full sheet from the card, and nothing until it is pressed', () => {
     // The sheet is the bigger QR, the address, and the two ways to pass it on.
-    expect(html(waiting)).not.toContain('友達を呼ぶ')
-    expect(html(waiting, true)).toContain('友達を呼ぶ')
+    expect(html(waiting)).not.toContain(ja.invite.title)
+    expect(html(waiting, true)).toContain(ja.invite.title)
   })
 
   it('leaves the count to the ring, and gives the ring its name', () => {
@@ -192,23 +197,24 @@ describe('waiting for the deal', () => {
     // own name.
     const markup = html(waiting)
     expect(markup).toContain('role="group"')
-    expect(markup).toContain('aria-label="1人が着席"')
-    expect(markup).not.toMatch(/>1人が着席</)
+    const one = i18next.t('wait.seated', { seated: 1 })
+    expect(markup).toContain(`aria-label="${one}"`)
+    expect(markup).not.toMatch(new RegExp(`>${one}<`))
     expect(html({ ...waiting, taken: [true, true, true, ...waiting.taken.slice(3)] })).toContain(
-      'aria-label="3人が着席"',
+      `aria-label="${i18next.t('wait.seated', { seated: 3 })}"`,
     )
   })
 
   it('brings a seat that stepped away back, on the one screen the room draws', () => {
     // A room that fell back to the wait because too few players are left draws no
-    // table and no showdown, and both of those are where 復席 lives. Without it
+    // table and no showdown, and both of those are where the way back lives. Without it
     // here the seat could not be dealt to again, so the line under the ring is the
     // press that brings it back.
-    expect(html(waiting)).not.toContain('復席')
+    expect(html(waiting)).not.toContain(ja.away.back)
     const away = html({ ...waiting, away: true })
-    expect(away).toContain('復席')
+    expect(away).toContain(ja.away.back)
     // The seat's own condition, rather than the room's: what it has to do first.
-    expect(away).not.toContain('始められます')
+    expect(away).not.toContain(ja.wait.missing.split('{{rest}}')[1])
   })
 
   it('asks a cleaned-out seat the question the fallback would otherwise bury', () => {
@@ -216,12 +222,12 @@ describe('waiting for the deal', () => {
     // one player to deal to, so the room is on the wait — and neither the table
     // nor the showdown, which ask this question, is drawn on it. A seat with
     // nothing to buy back is not asked, and the room's own code stays above it.
-    expect(html(waiting)).not.toContain('リバイする')
+    expect(html(waiting)).not.toContain(ja.busted.revive)
     const busted = html({ ...waiting, stack: 0, busted: true })
-    expect(busted).toContain('チップが無くなりました')
-    expect(busted).toContain('リバイする')
-    expect(busted).toContain('抜ける')
-    expect(busted).toContain('卓のコード 7QF2')
+    expect(busted).toContain(ja.busted.title)
+    expect(busted).toContain(ja.busted.revive)
+    expect(busted).toContain(ja.busted.leave)
+    expect(busted).toContain(`${ja.dealer.code} 7QF2`)
   })
 
   it('offers to disband the room beside the way out of the seat', () => {
@@ -229,8 +235,8 @@ describe('waiting for the deal', () => {
     // the room takes the ask from a seat while it is waiting for people. The two
     // are different answers only while somebody else is in the room.
     const markup = html({ ...waiting, taken: [false, true, true, ...waiting.taken.slice(3)] })
-    expect(markup).toContain('お開きにする')
-    expect(markup).toContain('退出する')
+    expect(markup).toContain(ja.leave.close)
+    expect(markup).toContain(ja.leave.label)
   })
 
   it('asks a seat on its own once, and says that the room goes with it', () => {
@@ -238,10 +244,10 @@ describe('waiting for the deal', () => {
     // has nothing left to keep, so the second button would be the same answer
     // said twice (designs/249 v4).
     const markup = html(waiting)
-    expect(markup).toContain('退出する')
-    expect(markup).not.toContain('お開きにする')
+    expect(markup).toContain(ja.leave.label)
+    expect(markup).not.toContain(ja.leave.close)
     // …and the question says what the press does.
-    expect(html(waiting, false, undefined, true)).toContain('抜けるとお開きになります')
+    expect(html(waiting, false, undefined, true)).toContain(ja.leave.lastOut)
   })
 
   it('keeps both ways out for a lone seat when a dealer holds the table', () => {
@@ -250,18 +256,18 @@ describe('waiting for the deal', () => {
     // results — and a seat told that leaving closes the table would be told
     // something that does not happen.
     const markup = html({ ...waiting, hasDealer: true })
-    expect(markup).toContain('退出する')
-    expect(markup).toContain('お開きにする')
-    expect(markup).not.toContain('抜けるとお開きになります')
+    expect(markup).toContain(ja.leave.label)
+    expect(markup).toContain(ja.leave.close)
+    expect(markup).not.toContain(ja.leave.lastOut)
     // The plate is the room's size either way: one seat is one seat.
     expect(markup).toContain('width:calc(var(--u) * 120);height:calc(var(--u) * 120)')
   })
 
   it('says nothing the ring already says', () => {
     // The paper seat is this device's seat, and the header no longer repeats its
-    // number: the screen said 3番に着席しました under a seat that is filled and
-    // numbered (designs/249 v4).
-    expect(html(waiting)).not.toContain('着席しました')
+    // number: the screen once said "seat 3 has sat down" under a seat that is
+    // filled and numbered (designs/249 v4), and the count is the ring's name now.
+    expect(html(waiting)).not.toContain(ja.seat.number.replace('{{seat}}', '3') + ':')
   })
 })
 

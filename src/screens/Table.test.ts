@@ -1,8 +1,15 @@
+import i18next from 'i18next'
 import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it } from 'vitest'
 import { Table } from './Table'
 import type { TableState } from '../game'
+import { ja } from '../i18n/locales/ja'
+import { speak } from '../i18n/testing'
+
+// The dictionary, before anything below is drawn: these fixtures are rendered at
+// import time, and a screen drawn without it says the key instead of the word.
+await speak('ja')
 
 /**
  * The table a hand starts on, for one seat: the state the room sends once the
@@ -74,7 +81,8 @@ function tagFor(markup: string, needle: string): string {
 
 describe('the hand being dealt on the table', () => {
   it('shows the blind this seat posted, with the ante kept out of it', () => {
-    // palm-motion, strip A: アンティ 5 は BB の数字に足さずポットへ. The number
+    // palm-motion, strip A: the 5 ante goes to the pot, not onto the BB's
+    // number. The number
     // beside the badge is the bet, so the big blind reads 5 and not 10.
     const markup = html(dealt)
     expect(markup).toContain('>BB 5<')
@@ -150,15 +158,16 @@ describe('the bottom row', () => {
 
 /**
  * The two controls designs/134 moves and adds: the seat number becomes the way
- * into the move sheet, and 離席 sits at the right end of the badge row with four
+ * into the move sheet, and the away button sits at the right end of the badge row
+ * with four
  * states of its own.
  */
 describe('the seat button', () => {
   it('is the seat this device holds, 30 tall on the top line’s right end', () => {
-    // 〔4番 ⌄〕 at the position the plain number used to have (designs/134,
+    // `[seat 4 ⌄]` at the position the plain number used to have (designs/134,
     // palm-away-states): right 24, 30 tall, fully rounded, with the chevron
     // drawn rather than typed.
-    const chip = tagFor(html(dealt), 'aria-label="4番から席を移動"')
+    const chip = tagFor(html(dealt), `aria-label="${i18next.t('seat.moveFrom', { seat: 4 })}"`)
     expect(chip).toContain('right:calc(100% / 390 * 24)')
     expect(chip).toContain('top:calc(100% / 844 * 33)')
     expect(chip).toContain('height:calc(var(--u) * 30)')
@@ -166,11 +175,11 @@ describe('the seat button', () => {
   })
 
   it('says where the seat is going without moving the number it holds', () => {
-    // 〔4番 → 7番〕 while the request waits: which seat this is stays the room's
+    // `[seat 4 → 7]` while the request waits: which seat this is stays the room's
     // to move, and it does not move until the deal does.
     const waiting = html({ ...dealt, moveTo: 6 })
-    expect(waiting).toContain('>4番<')
-    expect(waiting).toContain('>7番<')
+    expect(waiting).toContain(`>${i18next.t('seat.number', { seat: 4 })}<`)
+    expect(waiting).toContain(`>${i18next.t('seat.number', { seat: 7 })}<`)
     // The arrow is a path, not a glyph: no font on the phone can decide whether
     // the screen has one.
     expect(waiting).toContain('M0.75 4H12.25M8.5 1 11.5 4 8.5 7')
@@ -203,9 +212,9 @@ describe('the away button', () => {
     expect(button).toContain('disabled')
   })
 
-  it('says 復席 for a seat that stepped away, and is pressable again', () => {
+  it('says the seat is back for one that stepped away, and is pressable again', () => {
     const away = html({ ...dealt, away: true, canAway: false })
-    expect(away).toContain('>復席<')
+    expect(away).toContain(`>${ja.away.back}<`)
     const button = tagFor(away, 'top:calc(100% / 844 * 74)')
     expect(button).toContain('opacity:1')
     expect(button).toContain('font-weight:600')
@@ -223,17 +232,22 @@ describe('the away button', () => {
 })
 
 describe('the word for whose turn it is', () => {
-  it('says BB待ち for a seat that is back and waiting for the big blind', () => {
-    expect(html({ ...dealt, waitingForBigBlind: true, toAct: 5 })).toContain('>BB待ち<')
+  it('says it waits for the big blind when the seat is back and the blind is due', () => {
+    expect(html({ ...dealt, waitingForBigBlind: true, toAct: 5 })).toContain(
+      `>${ja.table.waitingBigBlind}<`,
+    )
     // It outranks the seat that is to act: the wait is this seat's own news.
-    expect(html({ ...dealt, waitingForBigBlind: true, toAct: 5 })).not.toContain('>6番の番<')
+    expect(html({ ...dealt, waitingForBigBlind: true, toAct: 5 })).not.toContain(
+      `>${i18next.t('table.seatTurn', { seat: 6 })}<`,
+    )
   })
 })
 
 describe('a move the deal dropped', () => {
   it('is said in a line of its own above the bet', () => {
-    expect(html(dealt, { notice: '7番は埋まりました' })).toContain('7番は埋まりました')
-    expect(html(dealt)).not.toContain('埋まりました')
+    const taken = i18next.t('room.seatGone', { seat: 7 })
+    expect(html(dealt, { notice: taken })).toContain(taken)
+    expect(html(dealt)).not.toContain(ja.room.seatGone.split('{{seat}}')[1])
   })
 })
 
@@ -244,21 +258,21 @@ describe('a seat that is not to act', () => {
     // designs/111, rule 15: the row is not dimmed, it is not there. The place it
     // would take is kept, so nothing above or below it moves.
     const markup = html(waiting)
-    expect(markup).not.toContain('フォールド')
-    expect(markup).not.toContain('コール')
-    expect(markup).not.toContain('レイズ')
-    expect(markup).not.toContain('チェック')
+    expect(markup).not.toContain(ja.table.fold)
+    expect(markup).not.toContain(ja.table.call.split(' ')[0])
+    expect(markup).not.toContain(ja.table.raise)
+    expect(markup).not.toContain(ja.table.check)
   })
 
   it('says whose turn it is where your own turn is said, in grey', () => {
-    // Same place, same size, colour only: 朱 is this seat's turn and nothing
+    // Same place, same size, colour only: the accent is this seat's turn and nothing
     // else, so somebody else's is not a second size of word.
     const mine = html({ ...dealt, isTurn: true })
-    expect(mine).toContain('あなたの番')
+    expect(mine).toContain(ja.table.yourTurn)
     expect(mine).toContain('color:var(--acc)')
 
     const theirs = html(waiting)
-    expect(theirs).toContain('4番の番')
+    expect(theirs).toContain(i18next.t('table.seatTurn', { seat: 4 }))
     expect(theirs).toContain('color:var(--muted)')
     expect(times(mine, 'font-size:calc(var(--u) * 20)')).toBe(1)
     expect(times(theirs, 'font-size:calc(var(--u) * 20)')).toBe(1)
@@ -281,16 +295,16 @@ describe('the row of actions', () => {
     // the choice is two rather than three — not a fold that greys out. The third
     // button is a bet: nobody has bet the street, so there is nothing to raise.
     const markup = html({ ...dealt, isTurn: true, callAmount: 0, bet: 0, currentBet: 0 })
-    expect(markup).toContain('チェック')
-    expect(markup).toContain('ベット')
-    expect(markup).not.toContain('フォールド')
+    expect(markup).toContain(ja.table.check)
+    expect(markup).toContain(ja.table.betLabel)
+    expect(markup).not.toContain(ja.table.fold)
   })
 
   it('keeps the fold and the raise when there is a call to make', () => {
     const markup = html({ ...dealt, isTurn: true, callAmount: 250 })
-    expect(markup).toContain('フォールド')
-    expect(markup).toContain('コール 250')
-    expect(markup).toContain('レイズ')
+    expect(markup).toContain(ja.table.fold)
+    expect(markup).toContain(i18next.t('table.call', { amount: '250' }))
+    expect(markup).toContain(ja.table.raise)
   })
 
   it('names the big blind’s option a raise, and does not call it a bet', () => {
@@ -299,11 +313,11 @@ describe('the row of actions', () => {
     // against the round it has to match rather than against the pot. A street
     // nobody has bet is the only one that opens with a bet (see above).
     const markup = html({ ...dealt, isTurn: true, callAmount: 0, bet: 20, currentBet: 20 })
-    expect(markup).toContain('チェック')
-    expect(markup).toContain('レイズ')
-    // ベット is the band's own label over the chips in front of the seat; the row
+    expect(markup).toContain(ja.table.check)
+    expect(markup).toContain(ja.table.raise)
+    // Bet is the band's own label over the chips in front of the seat; the row
     // of actions says it nowhere.
-    expect(times(markup, 'ベット')).toBe(1)
+    expect(times(markup, ja.table.betLabel)).toBe(1)
   })
 
   it('lays the two choices out in the design’s 165, and the three in its 108', () => {
@@ -322,7 +336,9 @@ describe('the sheet the row opens', () => {
       { ...dealt, isTurn: true, pot: 600, bet: 0, currentBet: 0, callAmount: 0, minBet: 10, stack: 2000 },
       { raise: true },
     )
-    expect(betting).toContain('基準 300 ・ ポット比 0.5')
+    expect(betting).toContain(
+      i18next.t('raise.sizing', { amount: '300', basis: ja.table.pot, multiple: '0.5' }),
+    )
 
     // Something to call: the axis is the 500 the round costs to match, and three
     // times it is the reference — not three times the pot in the middle.
@@ -330,7 +346,9 @@ describe('the sheet the row opens', () => {
       { ...dealt, isTurn: true, pot: 600, bet: 0, currentBet: 500, callAmount: 500, minBet: 1000, stack: 2000 },
       { raise: true },
     )
-    expect(raising).toContain('基準 1,500 ・ サイズ比 3')
+    expect(raising).toContain(
+      i18next.t('raise.sizing', { amount: '1,500', basis: ja.raise.size, multiple: '3' }),
+    )
   })
 })
 
@@ -379,9 +397,9 @@ describe('the board a dealerless room deals to every phone', () => {
     const markup = html(dealt)
     expect(times(markup, slot)).toBe(5)
     expect(times(markup, '1px dashed')).toBe(5)
-    expect(markup).toContain('ポット')
+    expect(markup).toContain(ja.table.pot)
     expect(markup).toContain(potLabel)
-    expect(markup).not.toContain('ボード')
+    expect(times(markup, ja.table.pot)).toBe(1)
   })
 
   it('shows the cards that have been opened, in the design’s band', () => {
@@ -403,7 +421,7 @@ describe('the board a dealerless room deals to every phone', () => {
     expect(times(markup, 'width:62px')).toBe(2)
   })
 
-  it('writes the pot in 朱 above the board, because a call is priced against it', () => {
+  it('writes the pot in the accent above the board, because a call is priced against it', () => {
     // A room with no dealer has no screen that draws the pot, and the call and
     // the raise are both sized against it: it sits on the band, under the words
     // that name it. It is drawn after the cards rather than before them, so a
@@ -413,7 +431,7 @@ describe('the board a dealerless room deals to every phone', () => {
     expect(markup).toContain(potValue)
     expect(markup).toContain('font-size:calc(var(--u) * 28)')
     expect(markup).toContain('1,250')
-    expect(markup.indexOf('ポット')).toBeLessThan(markup.indexOf('1,250'))
+    expect(markup.indexOf(ja.table.pot)).toBeLessThan(markup.indexOf('1,250'))
     expect(markup.indexOf(slot)).toBeLessThan(markup.indexOf('1,250'))
   })
 
@@ -423,7 +441,7 @@ describe('the board a dealerless room deals to every phone', () => {
     // would be the same cards and the same chips twice.
     const markup = html({ ...flop, hasDealer: true })
     expect(times(markup, slot)).toBe(0)
-    expect(markup).not.toContain('ポット')
+    expect(markup).not.toContain(ja.table.pot)
   })
 
   it('stays lit while the cards are lifted, because the odds are counted on it', () => {
@@ -434,7 +452,7 @@ describe('the board a dealerless room deals to every phone', () => {
     // which of them the veil covers.
     const markup = html(flop, { peek: true })
     const veil = markup.indexOf('class="layer"')
-    expect(markup.indexOf('ポット')).toBeGreaterThan(veil)
+    expect(markup.indexOf(ja.table.pot)).toBeGreaterThan(veil)
     expect(markup.indexOf(slot)).toBeGreaterThan(veil)
   })
 
@@ -474,14 +492,14 @@ describe('the seat that has been cleaned out', () => {
 
   it('asks whether to buy back in or give the seat up', () => {
     const markup = html(cleaned)
-    expect(markup).toContain('チップが無くなりました')
-    expect(markup).toContain('リバイする')
-    expect(markup).toContain('抜ける')
+    expect(markup).toContain(ja.busted.title)
+    expect(markup).toContain(ja.busted.revive)
+    expect(markup).toContain(ja.busted.leave)
   })
 
   it('asks nothing while the seat still has chips', () => {
-    expect(html(dealt)).not.toContain('リバイする')
-    expect(html(dealt)).not.toContain('抜ける')
+    expect(html(dealt)).not.toContain(ja.busted.revive)
+    expect(html(dealt)).not.toContain(ja.busted.leave)
   })
 
   it('takes the bottom of the screen, under the row of actions', () => {
@@ -495,7 +513,7 @@ describe('the seat that has been cleaned out', () => {
 
 /** The way-out button's own tag, from where it is written on the screen. */
 function awayButton(markup: string): string {
-  const end = markup.indexOf('離席')
+  const end = markup.indexOf(ja.away.away)
   return markup.slice(markup.lastIndexOf('<button', end), end)
 }
 

@@ -1,5 +1,6 @@
 import type { CSSProperties } from 'react'
 import { useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { motion } from 'motion/react'
 import type { PlayerStats, Ratio } from '../../game/stats'
 import { useUnit } from '../ui/Stage'
@@ -20,56 +21,28 @@ import { useSheetDismiss } from '../ui/useSheetDismiss'
  * brightest mark on the card. The band a good rate sits in is the paper at 85%
  * and lives on the bars alone — a ring has no scale to read a tick against.
  *
- * Nothing here is red. 朱 means a bet, a turn, or the dealer button (rule 4),
+ * Nothing here is red. The accent means a bet, a turn, or the dealer button (rule 4),
  * and none of these numbers is any of those.
  *
  * Every name carries an i: the definition and the band a good one sits in, from
  * the wording this screen already had, on the sheet the app already uses.
  */
 
-/** What each rate counts, and the band a good one sits in. */
-const DEFS: Record<string, { definition: string; ideal: string }> = {
-  VPIP: {
-    definition: 'プリフロップでブラインド以外のチップを出したハンドの割合',
-    ideal: '理想 20〜30%（25% 前後）',
-  },
-  PFR: {
-    definition: 'プリフロップでレイズしたハンドの割合',
-    ideal: '理想 16〜24%（20% 前後）・VPIP との差が 2〜6pt だと収まります',
-  },
-  勝率: {
-    definition: '参加したハンドのうち勝った割合',
-    ideal: '人数で変わるので目安はありません。記録はログイン後のハンドだけです',
-  },
-  ATS: {
-    definition: '自分の前に全員フォールドした状態で CO・BTN・SB からレイズした割合',
-    ideal: '理想 35〜50%',
-  },
-  '3-BET': {
-    definition: 'プリフロップで再レイズした割合',
-    ideal: '理想 5〜8%',
-  },
-  WTSD: {
-    definition: 'フロップを見たハンドのうち、ショーダウンまで行った割合',
-    ideal: '理想 25〜30%',
-  },
-  WSD: {
-    definition: 'ショーダウンまで行ったハンドのうち勝った割合',
-    ideal: '理想 50〜60%',
-  },
-  WWSF: {
-    definition: 'フロップを見たハンドのうち勝った割合',
-    ideal: '理想 30〜35%・上の WSD と並べて見ます',
-  },
-  ストリート別フォールド: {
-    definition: 'フロップ・ターン・リバーのそれぞれでフォールドした割合',
-    ideal: '理想 10〜20% → 10〜15% → 5〜10%（下流ほど下がる）',
-  },
-  アグレッション: {
-    definition: 'フォールド以外のアクションのうち bet・all-in の割合（check も分母）',
-    ideal: '理想 50〜60%',
-  },
-}
+/** What each rate counts, and the band a good one sits in, as dictionary keys. */
+const METRICS = {
+  vpip: { definition: 'stats.def.vpip', ideal: 'stats.ideal.vpip' },
+  pfr: { definition: 'stats.def.pfr', ideal: 'stats.ideal.pfr' },
+  won: { definition: 'stats.def.won', ideal: 'stats.ideal.won' },
+  ats: { definition: 'stats.def.ats', ideal: 'stats.ideal.ats' },
+  threeBet: { definition: 'stats.def.threeBet', ideal: 'stats.ideal.threeBet' },
+  wtsd: { definition: 'stats.def.wtsd', ideal: 'stats.ideal.wtsd' },
+  wsd: { definition: 'stats.def.wsd', ideal: 'stats.ideal.wsd' },
+  wwsf: { definition: 'stats.def.wwsf', ideal: 'stats.ideal.wwsf' },
+  folds: { definition: 'stats.def.folds', ideal: 'stats.ideal.folds' },
+  aggression: { definition: 'stats.def.aggression', ideal: 'stats.ideal.aggression' },
+} as const
+
+type Metric = keyof typeof METRICS
 
 /** The bands the bars mark: the range a good rate sits in. */
 const BAND = {
@@ -90,24 +63,24 @@ function percent(ratio: Ratio): string {
 
 /** The three at the top, in the order they are read. */
 const RINGED = [
-  { name: 'VPIP', key: 'vpip' },
-  { name: 'PFR', key: 'pfr' },
-  { name: '勝率', key: 'won' },
+  { name: 'stats.vpip', key: 'vpip' },
+  { name: 'stats.pfr', key: 'pfr' },
+  { name: 'stats.won', key: 'won' },
 ] as const
 
 const ROWED = [
-  { name: 'ATS', key: 'ats' },
-  { name: '3-BET', key: 'threeBet' },
-  { name: 'WTSD', key: 'wtsd' },
-  { name: 'WSD', key: 'wsd' },
-  { name: 'WWSF', key: 'wwsf' },
-  { name: 'アグレッション', key: 'aggression' },
+  { name: 'stats.ats', key: 'ats' },
+  { name: 'stats.threeBet', key: 'threeBet' },
+  { name: 'stats.wtsd', key: 'wtsd' },
+  { name: 'stats.wsd', key: 'wsd' },
+  { name: 'stats.wwsf', key: 'wwsf' },
+  { name: 'stats.aggression', key: 'aggression' },
 ] as const
 
 const STREETS = [
-  { name: 'フロップ', key: 'flop' },
-  { name: 'ターン', key: 'turn' },
-  { name: 'リバー', key: 'river' },
+  { name: 'stats.flop', key: 'flop' },
+  { name: 'stats.turn', key: 'turn' },
+  { name: 'stats.river', key: 'river' },
 ] as const
 
 /** A face on the black, the ground of one group. */
@@ -147,9 +120,10 @@ const INFO: CSSProperties = {
 function InfoButton({ onPress, label }: { onPress: () => void; label: string }) {
   // A drawing is a length like a box: it takes the frame's share, while the
   // viewBox inside it is left in the mark's own units.
+  const { t: tr } = useTranslation()
   const unit = useUnit()
   return (
-    <button type="button" onClick={onPress} aria-label={`${label} の説明`} style={INFO}>
+    <button type="button" onClick={onPress} aria-label={tr('stats.about', { name: label })} style={INFO}>
       <svg width={14 * unit} height={14 * unit} viewBox="0 0 14 14" aria-hidden="true">
         <circle cx={7} cy={7} r={6.5} fill="none" stroke="var(--fg)" strokeOpacity={0.34} />
         <text x={7} y={10.2} fontSize={9.5} fontWeight={600} fill="var(--muted)" textAnchor="middle">
@@ -220,6 +194,7 @@ export function Stats({
   /** Dev gallery only: the sheet already open, without a tap. */
   defaultOpen?: string
 }) {
+  const { t: tr } = useTranslation()
   const unit = useUnit()
   const [open, setOpen] = useState<string | null>(defaultOpen ?? null)
 
@@ -240,10 +215,10 @@ export function Stats({
           }}
         >
           {failed
-            ? '成績を読めませんでした'
+            ? tr('stats.failed')
             : stats === null
-              ? '集計しています…'
-              : 'まだデータがありません'}
+              ? tr('stats.counting')
+              : tr('stats.empty')}
           {failed && (
             <button
               type="button"
@@ -258,12 +233,12 @@ export function Stats({
                 color: 'var(--fg-64)',
               }}
             >
-              開き直す
+              {tr('stats.retry')}
             </button>
           )}
           {!failed && stats !== null && (
             <div style={{ paddingTop: u(10), fontSize: t(11), color: 'var(--fg-50)' }}>
-              ログインしてから打ったハンドが、ここに貯まります
+              {tr('stats.note')}
             </div>
           )}
         </div>
@@ -271,7 +246,7 @@ export function Stats({
     )
   }
 
-  const sheet = open === null ? null : DEFS[open]
+  const sheet = open === null ? null : METRICS[open as Metric]
 
   return (
     <div className="screen">
@@ -354,8 +329,8 @@ export function Stats({
                     fontWeight: 500,
                   }}
                 >
-                  {ring.name}
-                  <InfoButton onPress={() => setOpen(ring.name)} label={ring.name} />
+                  {tr(ring.name)}
+                  <InfoButton onPress={() => setOpen(ring.key)} label={tr(ring.name)} />
                 </div>
                 <div
                   style={{
@@ -369,7 +344,7 @@ export function Stats({
                   }}
                 >
                   {ring.key === 'won'
-                    ? `${ratio.numerator} 勝`
+                    ? tr('stats.wins', { wins: ratio.numerator })
                     : `${ratio.numerator} / ${ratio.denominator}`}
                 </div>
               </div>
@@ -402,8 +377,8 @@ export function Stats({
                     fontWeight: 500,
                   }}
                 >
-                  {row.name}
-                  <InfoButton onPress={() => setOpen(row.name)} label={row.name} />
+                  {tr(row.name)}
+                  <InfoButton onPress={() => setOpen(row.key)} label={tr(row.name)} />
                   <span className="num" style={{ marginLeft: 'auto', fontSize: t(15), fontWeight: 600 }}>
                     {percent(ratio)}
                   </span>
@@ -439,8 +414,8 @@ export function Stats({
               color: 'var(--muted)',
             }}
           >
-            ストリート別フォールド
-            <InfoButton onPress={() => setOpen('ストリート別フォールド')} label="ストリート別フォールド" />
+            {tr('stats.folds')}
+            <InfoButton onPress={() => setOpen('folds')} label={tr('stats.folds')} />
           </div>
           <div
             style={{
@@ -470,7 +445,7 @@ export function Stats({
                   </div>
                   <div style={{ width: u(64), height: u(height), borderRadius: u(4), background: 'var(--fg)', opacity: 0.72 }} />
                   <div style={{ fontSize: t(11), lineHeight: 1, fontWeight: 500, color: 'var(--fg-50)', marginTop: u(14) }}>
-                    {street.name}
+                    {tr(street.name)}
                   </div>
                 </div>
               )
@@ -482,9 +457,9 @@ export function Stats({
       {sheet !== undefined && sheet !== null && open !== null && (
         <InfoSheet
           name={open}
-          value={valueOf(stats, open)}
-          definition={sheet.definition}
-          ideal={sheet.ideal}
+          value={valueOf(stats, open as Metric)}
+          definition={tr(sheet.definition)}
+          ideal={tr(sheet.ideal)}
           onClose={() => setOpen(null)}
         />
       )}
@@ -494,6 +469,7 @@ export function Stats({
 
 /** The title, which is also the way back: the design has no room for a button. */
 function Title({ onBack, hands }: { onBack: () => void; hands?: number }) {
+  const { t: tr, i18n } = useTranslation()
   return (
     <>
       <button
@@ -512,7 +488,7 @@ function Title({ onBack, hands }: { onBack: () => void; hands?: number }) {
           letterSpacing: '-0.01em',
         }}
       >
-        成績
+        {tr('stats.title')}
       </button>
       {hands !== undefined && (
         <div
@@ -526,7 +502,7 @@ function Title({ onBack, hands }: { onBack: () => void; hands?: number }) {
             color: 'var(--fg-50)',
           }}
         >
-          {hands.toLocaleString('en-US')} ハンド
+          {tr('stats.hands', { total: hands.toLocaleString(i18n.language) })}
         </div>
       )}
     </>
@@ -534,11 +510,10 @@ function Title({ onBack, hands }: { onBack: () => void; hands?: number }) {
 }
 
 /** The number the i was pressed beside, as the sheet's right-hand side. */
-function valueOf(stats: PlayerStats, name: string): string {
-  if (name === '勝率') return percent(stats.won)
-  const ring = RINGED.find((r) => r.name === name)
+function valueOf(stats: PlayerStats, metric: Metric): string {
+  const ring = RINGED.find((r) => r.key === metric)
   if (ring !== undefined) return percent(stats[ring.key])
-  const row = ROWED.find((r) => r.name === name)
+  const row = ROWED.find((r) => r.key === metric)
   if (row !== undefined) return percent(stats[row.key])
   return ''
 }
@@ -564,6 +539,7 @@ function InfoSheet({
   ideal: string
   onClose: () => void
 }) {
+  const { t: tr } = useTranslation()
   const { sheet, handle } = useSheetDismiss(onClose)
 
   return (
@@ -576,7 +552,7 @@ function InfoSheet({
       <button
         type="button"
         onClick={onClose}
-        aria-label="閉じる"
+        aria-label={tr('common.close')}
         style={{
           position: 'absolute',
           inset: 0,
@@ -643,7 +619,7 @@ function InfoSheet({
             fontWeight: 600,
           }}
         >
-          閉じる
+          {tr('common.close')}
         </button>
       </motion.div>
     </div>

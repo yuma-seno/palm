@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { RoomCodeSheet } from './RoomCodeSheet'
 import { u } from './design'
 
@@ -24,6 +25,7 @@ export function RoomCode({
   /** Dev gallery only: draw the sheet already open. */
   open?: boolean
 }) {
+  const { t } = useTranslation()
   const [asked, setAsked] = useState(open)
 
   return (
@@ -31,7 +33,7 @@ export function RoomCode({
       <button
         type="button"
         onClick={() => setAsked(true)}
-        aria-label={`卓のコード ${code} の QR を出す`}
+        aria-label={t('invite.qrLabel', { code })}
         style={{ position: 'relative', letterSpacing: '0.06em' }}
       >
         {code}

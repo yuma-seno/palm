@@ -3,6 +3,12 @@ import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it } from 'vitest'
 import type { PlayerStats } from '../../game/stats'
 import { Stats } from './Stats'
+import { ja } from '../i18n/locales/ja'
+import { speak } from '../i18n/testing'
+
+// The dictionary, before anything below is drawn: these fixtures are rendered at
+// import time, and a screen drawn without it says the key instead of the word.
+await speak('ja')
 
 /** 128 hands with a sample in every rate — the screen the design draws. */
 const played: PlayerStats = {
@@ -122,6 +128,6 @@ describe('the column the statistics cards stack in', () => {
 describe('the title, which is also the way back', () => {
   it('is the first button in the screen, before the column', () => {
     const first = /<button\b[^>]*>([\s\S]*?)<\/button>/.exec(markup)
-    expect(first?.[1]).toBe('成績')
+    expect(first?.[1]).toBe(ja.me.stats)
   })
 })

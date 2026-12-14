@@ -1,34 +1,34 @@
-/* 墨と朱 (designs/111, palm-direction.svg). One flat black ground with two
+/* The ink and the accent (designs/111, palm-direction.svg). One flat black ground with two
    plates above it, paper for text, and a single red that means a bet, your turn,
    or the dealer button. The ground carries no gradient, no weave and no vignette
    (rule 1); strength comes from the size and weight of the type (rule 2), and
    only what is in hand carries a shadow (rule 3). */
 :root {
-  /* 墨 — the ground. */
+  /* The ink — the ground. */
   --bg-950: #070708;
-  /* 板 — the plate the move sheet's seats sit round: one step up from the
+  /* The plate — the surface the move sheet's seats sit round: one step up from the
      ground, and still under the faces on it (designs/134, palm-seat-move). */
   --bg-900: #0d0d10;
-  /* 面 — a face laid on it. */
+  /* A face — laid on it. */
   --bg-800: #121214;
-  /* 面 2 — the face that is raised. */
+  /* Face two — the face that is raised. */
   --bg-700: #1c1c1f;
-  /* 面 3 — a seat with somebody in it (designs/134): a face you can see from
-     across the table, where 面 2 read as another outline. */
+  /* Face three — a seat with somebody in it (designs/134): a face you can see
+     from across the table, where face two read as another outline. */
   --bg-600: #2a2a2e;
-  /* 紙 — text, and the card. */
+  /* Paper — text, and the card. */
   --fg: #f6f4ee;
   --fg-64: rgba(246, 244, 238, 0.64);
   --fg-50: rgba(246, 244, 238, 0.5);
-  /* 灰 — a word that is there but carries nothing. */
+  /* Grey — a word that is there but carries nothing. */
   --muted: #9a999e;
-  /* 紙の上 — the type the paper card carries, which the ground's greys cannot. */
+  /* On paper — the type the paper card carries, which the ground's greys cannot. */
   --ink-on-paper: #161618;
   --sub-on-paper: #55545a;
-  /* 朱 — a bet, your turn, the dealer button. Nowhere else (rule 4). */
+  /* The accent — a bet, your turn, the dealer button. Nowhere else (rule 4). */
   --acc: #ee5a3c;
   --acc-dim: rgba(238, 90, 60, 0.3);
-  /* The card's hearts and diamonds are the same 朱, so a red on the table means
+  /* The card's hearts and diamonds are the same accent, so a red on the table means
      one thing whichever surface it is on. */
   --red: #ee5a3c;
 
@@ -72,8 +72,9 @@ body {
   margin: 0;
   overflow: hidden;
   overscroll-behavior: none;
-  /* 長押しでのテキスト選択と iOS のコールアウトを画面全体で止める (#273)。
-     入力欄（JoinScan）とルームコード表示は .selectable で選択を戻す。 */
+  /* Stop text selection on a long press, and iOS's callout, on the whole screen
+     (#273). The input (JoinScan) and the room code take selection back with
+     `.selectable`. */
   user-select: none;
   -webkit-user-select: none;
   -webkit-touch-callout: none;
@@ -239,7 +240,7 @@ button {
   }
 }
 
-/* 配る (designs/111, palm-motion): a card falls from the middle of the table
+/* The deal (designs/111, palm-motion): a card falls from the middle of the table
    straight down to the hand. It does not turn and does not bounce, so the only
    thing the keyframe says is where it starts — `--deal-from` is the distance,
    which the hand measures as a share of the screen the mock was drawn on. The
@@ -250,7 +251,7 @@ button {
   }
 }
 
-/* アンティとブラインド: the chips are pushed out from under the hand to where
+/* The ante and the blinds: the chips are pushed out from under the hand to where
    the seat wears them, so the marker comes forward and fades up as it lands. */
 @keyframes blind {
   from {
@@ -259,7 +260,7 @@ button {
   }
 }
 
-/* ボード (issue #226): a street's cards are laid on the table one at a time. The
+/* The board (issue #226): a street's cards are laid on the table one at a time. The
    card comes down from just above the row — a card's own height and 24 of air,
    which is the same drop at 140px on the dealer's board and at 62 on a phone —
    and is paper rather than a hole by the time it is half way down. It is face
@@ -274,7 +275,7 @@ button {
   }
 }
 
-/* 花吹雪 (issue #226): a petal falls the whole height of the glass, so it passes
+/* The petals (issue #226): a petal falls the whole height of the glass, so it passes
    the screen rather than landing on it, and drifts across the width on the way —
    out one way by the middle of the fall and back the other by the end, which is
    what tells two petals apart. The spin is the petal's own, so no two of them

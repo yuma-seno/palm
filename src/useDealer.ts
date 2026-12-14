@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { RoomSocket, type Connection } from './room'
 import type { DealerState } from './game'
 
@@ -17,12 +18,19 @@ import type { DealerState } from './game'
  * first hand (issue #252) — the deal the board holds, and no other.
  */
 export function useDealer(code: string, token: string | null) {
+  const { t } = useTranslation()
   const [state, setState] = useState<DealerState | null>(null)
   const [connection, setConnection] = useState<Connection>('connecting')
   const [error, setError] = useState<string | null>(null)
   /** The table has been closed: the board is gone, and there is nothing to go back to. */
   const [closed, setClosed] = useState(false)
   const socket = useRef<RoomSocket | null>(null)
+  // The words a snapshot is answered with are read through a ref, so a new
+  // language re-renders the board without opening a second connection.
+  const say = useRef(t)
+  useEffect(() => {
+    say.current = t
+  }, [t])
 
   useEffect(() => {
     if (code === '' || token === null) return
@@ -38,7 +46,7 @@ export function useDealer(code: string, token: string | null) {
       },
       // A player's snapshot on this route means this token is not the creator's:
       // the room decides that by the token, and says so by what it sends.
-      onState: () => setError('この卓のディーラーではありません'),
+      onState: () => setError(say.current('error.notDealer')),
       onError: (errorCode) => setError(errorCode),
       onConnection: setConnection,
       // The room is gone rather than this connection: it is the screen that

@@ -4,7 +4,7 @@
  * Chrome fires `beforeinstallprompt` once the app qualifies; the event has to
  * be caught with `preventDefault()` and can be replayed once, from a tap. It can
  * fire before React mounts, so the listener is registered here, at import.
- * iOS never fires it — the only install is "ホーム画面に追加" inside the share
+ * iOS never fires it — the only install is "Add to Home Screen" inside the share
  * sheet — so there the bar's button opens the steps instead of a prompt.
  */
 

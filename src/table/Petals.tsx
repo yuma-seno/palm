@@ -24,9 +24,9 @@ function spread(index: number, salt: number): number {
 }
 
 /**
- * 花吹雪 — the winner's phone (issue #226). Petals of 朱 and paper let go above
+ * The petals — the winner's phone (issue #226). Petals of the accent and paper let go above
  * the glass and fall past everything on it, so the number the hand paid is read
- * through them: the ground is 墨, and a colour that is not already the palette's
+ * through them: the ground is the ink, and a colour that is not already the palette's
  * would be the only thing on this screen nobody had seen before.
  *
  * It is not a loop. A hand is won once, so the drift is over in three seconds and
@@ -61,7 +61,7 @@ export function Petals() {
                 top: 0,
                 width: size,
                 height: size,
-                // 朱 for most of them, paper for the rest: the same two colours
+                // The accent for most of them, paper for the rest: the same two colours
                 // the result and the cards it was made of are drawn in.
                 fill: index % 3 === 0 ? 'var(--fg)' : 'var(--acc)',
                 '--drift': `${spread(index, 3) * 140 - 70}px`,

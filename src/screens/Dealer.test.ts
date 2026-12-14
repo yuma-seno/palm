@@ -1,3 +1,4 @@
+import i18next from 'i18next'
 import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it } from 'vitest'
@@ -7,6 +8,12 @@ import { FrameContext } from '../ui/Stage'
 import { DESIGN_FRAME, appFrame, frameUnit } from '../ui/frame'
 import type { Frame } from '../ui/frame'
 import type { DealerState } from '../game'
+import { ja } from '../i18n/locales/ja'
+import { speak } from '../i18n/testing'
+
+// The dictionary, before anything below is drawn: these fixtures are rendered at
+// import time, and a screen drawn without it says the key instead of the word.
+await speak('ja')
 
 /**
  * A board read from across the table, in the box the dealer's screen lies in.
@@ -146,7 +153,8 @@ describe('the dealer’s board', () => {
  */
 describe('what the board offers to press', () => {
   it('opens no street by hand', () => {
-    expect(render(state)).not.toContain('ボードを開く')
+    // The board presses one thing and nothing else: the deal.
+    expect(render(state)).not.toContain(ja.showdown.open)
   })
 
   it('deals the room’s first hand and nothing else', () => {
@@ -154,22 +162,22 @@ describe('what the board offers to press', () => {
     // dealer there is no seat to ask from — so the wait carries the one press the
     // board holds.
     const waiting = render({ ...state, phase: 'waiting', hand: 0, community: [], canDeal: true, players: [] })
-    expect(waiting).toContain('配る')
+    expect(waiting).toContain(ja.deal.first)
 
     // Nothing to deal to yet: one player, or two without chips, is no hand.
     const alone = render({ ...state, phase: 'waiting', hand: 0, canDeal: false, players: [] })
-    expect(alone).not.toContain('配る')
+    expect(alone).not.toContain(ja.deal.first)
 
     // And the press is gone for good once the play has begun: the hands after it
     // are the room's or the winning seat's, never the board's.
     const playing = render({ ...state, phase: 'flop', hand: 1, canDeal: true })
-    expect(playing).not.toContain('配る')
-    expect(playing).not.toContain('次のハンドを配る')
+    expect(playing).not.toContain(ja.deal.first)
+    expect(playing).not.toContain(ja.deal.nextHand)
   })
 
   it('deals no hand once it is in play, whatever the queue of them', () => {
     const played = render({ ...state, phase: 'showdown', hand: 3, canDeal: true })
-    expect(played).not.toContain('配る')
+    expect(played).not.toContain(ja.deal.first)
   })
 })
 
@@ -242,26 +250,26 @@ describe('the box the board lies in', () => {
 describe('the wait a board falls back to', () => {
   it('is the room’s code, its QR, and how many are sitting', () => {
     const markup = render(oneLeft)
-    expect(markup).toContain('卓のコード')
-    expect(markup).toContain('1 人が着席')
+    expect(markup).toContain(ja.join.codeLabel)
+    expect(markup).toContain(i18next.t('dealer.seated', { seated: 1 }))
     // The line under it that restated the room's own rule is gone (issue #249):
     // how many are sitting is what the board has to say.
-    expect(markup).not.toContain('人からはじめられます')
+    expect(markup).not.toContain(ja.wait.missing.split('{{rest}}')[1])
   })
 
   it('has no hand on it, and nothing to press', () => {
     const markup = render(oneLeft)
-    expect(markup).not.toContain('ポット')
+    expect(markup).not.toContain(ja.table.pot)
     expect(markup.match(/<svg width="140"/g)).toBeNull()
     // Nothing can be dealt to one player, and the board says nothing about it:
     // the deal is the room's own, and the count above is what it tells the room.
-    expect(markup).not.toContain('配る')
+    expect(markup).not.toContain(ja.deal.first)
   })
 
   it('counts the seats it is sent, not a full table', () => {
-    expect(render({ ...oneLeft, players: [] })).toContain('0 人が着席')
+    expect(render({ ...oneLeft, players: [] })).toContain(i18next.t('dealer.seated', { seated: 0 }))
     const two = [{ ...oneLeft.players[0] }, { ...oneLeft.players[0], seat: 1 }]
-    expect(render({ ...oneLeft, players: two })).toContain('2 人が着席')
+    expect(render({ ...oneLeft, players: two })).toContain(i18next.t('dealer.seated', { seated: 2 }))
   })
 })
 
@@ -271,17 +279,17 @@ describe('the wait a board falls back to', () => {
  */
 describe('the board of a closed table', () => {
   it('says the table is over, in the words a player is given', () => {
-    expect(renderClosed()).toContain('卓がお開きになりました')
-    expect(renderClosed()).toContain('新しい卓はホームから立てられます')
+    expect(renderClosed()).toContain(ja.roomClosed.title)
+    expect(renderClosed()).toContain(ja.roomClosed.dealerNote)
   })
 
   it('offers home and nothing else', () => {
     const markup = renderClosed()
-    expect(markup).toContain('ホームへ')
-    expect(markup).not.toContain('卓のコード')
+    expect(markup).toContain(ja.common.home)
+    expect(markup).not.toContain(ja.join.codeLabel)
     expect(markup).not.toContain('7QF2')
-    expect(markup).not.toContain('ポット')
-    expect(markup).not.toContain('お開きにする')
+    expect(markup).not.toContain(ja.table.pot)
+    expect(markup).not.toContain(ja.leave.close)
   })
 
   it('draws itself in the board’s measure, not the frame’s', () => {
@@ -304,7 +312,7 @@ describe('the board of a closed table', () => {
 
 /**
  * The card the code is drawn on is the code plus a fixed band round it — 150
- * round 卓のコード's 122, 56 round the 44 in the hand's corner — in design px of
+ * round the room-code label's 122, 56 round the 44 in the hand's corner — in design px of
  * the board rather than as a share of it, which comes out narrower than the 122
  * on a small phone and wider than the design's band on a large screen. Both the
  * card and the code on it are drawn at the frame's scale, so the band round the

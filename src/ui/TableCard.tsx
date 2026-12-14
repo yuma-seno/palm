@@ -99,7 +99,7 @@ export function TableCard({
       style={{ ...base, borderRadius: u(26), background: 'var(--bg-800)' }}
     >
       {/* The word is the card's middle now that the line under it is gone: the
-          QR glyph and the パスキー badge already say what it would have. */}
+          QR glyph and the passkey badge already say what it would have. */}
       <div
         style={{
           position: 'absolute',

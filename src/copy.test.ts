@@ -9,7 +9,9 @@ import { describe, expect, it } from 'vitest'
  * trusting the review.
  *
  * The whole of `src/` is read, comments included: a comment is where the old
- * phrase would otherwise survive the change and be read as still true.
+ * phrase would otherwise survive the change and be read as still true. That
+ * includes `src/i18n/locales/`: a dictionary is where the old phrase would now
+ * be said by every screen at once.
  */
 const REPLACED = [
   'ルームに参加する',
@@ -43,6 +45,14 @@ const REPLACED = [
   'ディーラー画面',
 ]
 
+/**
+ * Japanese, as broadly as JavaScript spells it: the kana, the punctuation that
+ * goes with them, the ideographs, and the full-width forms. A screen that holds
+ * any of it is a screen that has not moved its words into the dictionary, and it
+ * would say Japanese to a reader whose app is in English.
+ */
+const JAPANESE = /[\u3000-\u30ff\u3400-\u4dbf\u4e00-\u9fff\uff00-\uff60]/
+
 // Read through Vite rather than node: the suite runs in the Workers runtime,
 // which has no filesystem, and this is resolved when the test is transformed.
 const FILES = import.meta.glob(['./**/*.ts', './**/*.tsx', '!./copy.test.ts'], {
@@ -67,6 +77,34 @@ describe('the wording the refresh replaced', () => {
         if (text.includes(phrase)) offenders.push(`${file}: ${phrase}`)
       }
     }
+    expect(offenders).toEqual([])
+  })
+})
+
+/**
+ * Everything a phone draws, less the three places Japanese is the point: the
+ * Japanese dictionary, a test's own fixtures, and the dev gallery's stand-in for
+ * what the room sends — a hand name, which the room still names in Japanese
+ * (issue #302).
+ */
+const DRAWN = import.meta.glob(
+  [
+    './**/*.ts',
+    './**/*.tsx',
+    './**/*.css',
+    '!./**/*.test.ts',
+    '!./**/*.test.tsx',
+    '!./i18n/locales/**',
+    '!./dev/Gallery.tsx',
+  ],
+  { query: '?raw', import: 'default', eager: true },
+) as Record<string, string>
+
+describe('the Japanese a screen still holds', () => {
+  it('is only in the dictionary that means to hold it', () => {
+    const offenders = Object.entries(DRAWN)
+      .filter(([, text]) => JAPANESE.test(text))
+      .map(([file]) => file)
     expect(offenders).toEqual([])
   })
 })

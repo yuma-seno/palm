@@ -1,4 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { motion } from 'motion/react'
 import { usedOnBoard } from '../../game/hand'
 import { CardRow } from '../table/Cards'
@@ -46,7 +47,7 @@ const GAP = 44
 
 /** Where the design puts the button that opens the next hand, and the air it keeps. */
 const PILL_TOP = 678
-/** Where the マック press sits under the button. */
+/** Where the muck press sits under the button. */
 const MUCK_TOP = 768
 /** The aggressor's badge: the chip and the thumb's box it is read in. */
 const BADGE_TOP = 87
@@ -114,6 +115,7 @@ function resultSize(won: number): number {
  * first hand is shown, and the i opens the one line of explanation the picture has.
  */
 function FirstBadge({ onPress }: { onPress: () => void }) {
+  const { t: tr } = useTranslation()
   return (
     <button
       type="button"
@@ -163,7 +165,7 @@ function FirstBadge({ onPress }: { onPress: () => void }) {
         >
           i
         </span>
-        最初にオープン
+        {tr('showdown.firstOpen')}
       </span>
     </button>
   )
@@ -171,6 +173,7 @@ function FirstBadge({ onPress }: { onPress: () => void }) {
 
 /** What the badge means, in the design's own three lines (designs/259 v4, D). */
 function FirstDialog({ onClose, still }: { onClose: () => void; still: boolean }) {
+  const { t: tr } = useTranslation()
   return (
     <motion.div
       initial={{ opacity: 0 }}
@@ -187,7 +190,7 @@ function FirstDialog({ onClose, still }: { onClose: () => void; still: boolean }
       <div
         role="dialog"
         aria-modal="true"
-        aria-label="最初にオープン"
+        aria-label={tr('showdown.firstOpen')}
         onClick={(event) => event.stopPropagation()}
         style={{
           position: 'absolute',
@@ -201,7 +204,9 @@ function FirstDialog({ onClose, still }: { onClose: () => void; still: boolean }
           padding: u(24),
         }}
       >
-        <div style={{ fontSize: t(15), fontWeight: 500, letterSpacing: '0.04em' }}>最初にオープン</div>
+        <div style={{ fontSize: t(15), fontWeight: 500, letterSpacing: '0.04em' }}>
+          {tr('showdown.firstOpen')}
+        </div>
         <p
           style={{
             margin: `${u(20)} 0 0`,
@@ -210,10 +215,10 @@ function FirstDialog({ onClose, still }: { onClose: () => void; still: boolean }
             color: 'var(--fg-64)',
           }}
         >
-          リバーで最後にベットした席が最初に手札を開きます。チェックで回ったときは、残っている席でいちばん良い位置の席です。このハンドではあなたの席です。
+          {tr('showdown.firstBody')}
         </p>
         <p style={{ margin: `${u(8)} 0 0`, fontSize: t(11), color: 'var(--fg-50)' }}>
-          全員が開くと、3 秒後に結果が出ます。
+          {tr('showdown.firstNote')}
         </p>
         <button
           type="button"
@@ -231,7 +236,7 @@ function FirstDialog({ onClose, still }: { onClose: () => void; still: boolean }
             letterSpacing: '0.04em',
           }}
         >
-          閉じる
+          {tr('common.close')}
         </button>
       </div>
     </motion.div>
@@ -247,8 +252,8 @@ function FirstDialog({ onClose, still }: { onClose: () => void; still: boolean }
  *
  * The result is not on the screen when it settles: a hand that reached the
  * showdown runs its open sequence first. One second after the action ends every
- * seat is offered 「オープン」, and the hands are turned up by hand; a seat losing
- * to one already shown may give its hand up with 「マック」 instead, and an all-in
+ * seat is offered "open", and the hands are turned up by hand; a seat losing to
+ * one already shown may give its hand up with "muck" instead, and an all-in
  * seat is opened by the room one beat in, because it has no decision to make.
  * When every seat still in the hand has chosen, the result waits three seconds —
  * unless the last choice was a muck, which nobody is going to read. Nothing of
@@ -261,7 +266,7 @@ function FirstDialog({ onClose, still }: { onClose: () => void; still: boolean }
  * leave a hand half shown.
  *
  * The seat that won the hand deals the next one from the result screen, in a room
- * with a dealer and in one without alike, and the word there is 「続ける」: the
+ * with a dealer and in one without alike, and the word there is "carry on": the
  * press is the way on from the result, not a job with a hand to name.
  */
 export function Showdown({
@@ -288,6 +293,7 @@ export function Showdown({
   /** Dev gallery only: show the way out already asking. */
   armed?: boolean
 }) {
+  const { t: tr, i18n } = useTranslation()
   const open: ShowdownView | null = state.showdown
   const running = open !== null && !open.revealed
   const still = usePrefersReducedMotion()
@@ -302,14 +308,14 @@ export function Showdown({
   // Who starts the next hand: the seat that won it, in a room with a dealer and
   // in one without alike. The room hands that seat the deal the way it hands the
   // dealer the street it opens.
-  const move = dealerMove(state.dealer, state.hand, 'result')
+  const move = dealerMove(state.dealer, state.hand, tr, 'result')
   // A room with a dealer keeps its board on the dealer's screen, and this one
   // draws no band and no cards at all rather than a second copy of a board the
   // table already has in front of it — the rule the table itself reads with
   // `hasDealer`. A room with none deals the board to every phone in it.
   const showBoard = !state.hasDealer
   // The board cards this hand was made of. The room names a hand only when the
-  // result is read, so a pot won by folds — a board and no 役 — and a hand still
+  // result is read, so a pot won by folds — a board and no hand name — and a hand still
   // opening have nothing on the board to point at.
   const used = showBoard && state.handName !== null ? usedOnBoard(state.holeCards, state.community) : []
   const { band, row } = useBoardRow(BOARD)
@@ -390,10 +396,10 @@ export function Showdown({
         <span style={{ letterSpacing: '0.06em' }}>{state.roomId}</span>
         <span>
           {state.smallBlind}/{state.bigBlind}
-          {state.ante > 0 ? ` ・ アンティ ${formatAmount(state.ante)}` : ''}
+          {state.ante > 0 ? tr('common.ante', { amount: formatAmount(state.ante, i18n.language) }) : ''}
         </span>
         <span style={{ fontVariantNumeric: 'tabular-nums' }}>
-          {state.seat === null ? '' : `${state.seat + 1}番`}
+          {state.seat === null ? '' : tr('seat.number', { seat: state.seat + 1 })}
         </span>
       </div>
 
@@ -413,7 +419,7 @@ export function Showdown({
             color: 'var(--fg)',
           }}
         >
-          復席
+          {tr('away.back')}
         </button>
       )}
 
@@ -422,7 +428,7 @@ export function Showdown({
       )}
 
       {/* The result is written only once the table has read it. The hand that has
-          not opened yet has no 役, no number and no stack on the screen: those are
+          not opened yet has no hand name, no number and no stack on the screen: those are
           the result, and the result waits for the cards. */}
       {!running && (
         <>
@@ -454,7 +460,7 @@ export function Showdown({
               color: won > 0 ? 'var(--acc)' : 'var(--fg-64)',
             }}
           >
-            {formatAmount(paid)}
+            {formatAmount(paid, i18n.language)}
           </div>
 
           <div
@@ -468,10 +474,10 @@ export function Showdown({
               color: 'var(--muted)',
             }}
           >
-            スタック {formatAmount(stack)}
+            {tr('showdown.stack', { amount: formatAmount(stack, i18n.language) })}
           </div>
 
-          {/* 花吹雪 on the phone the pot paid (issue #226). It is laid in after the
+          {/* The petals on the phone the pot paid (issue #226). It is laid in after the
               result so the petals cross it, and before the board and the buttons so
               neither the cards the hand was read on nor the press that deals the next
               one is ever behind them. */}
@@ -540,7 +546,7 @@ export function Showdown({
             color: 'var(--muted)',
           }}
         >
-          マック
+          {tr('showdown.muck')}
         </div>
       )}
 
@@ -562,7 +568,7 @@ export function Showdown({
           style={{ position: 'absolute', inset: 0 }}
         >
           <Pill primary onPress={() => onShowdown('open')} style={{ top: pressTop }}>
-            オープン
+            {tr('showdown.open')}
           </Pill>
           {open.canMuck && (
             <button
@@ -580,7 +586,7 @@ export function Showdown({
                 color: 'var(--fg-64)',
               }}
             >
-              マック
+              {tr('showdown.muck')}
             </button>
           )}
         </motion.div>
@@ -600,7 +606,7 @@ export function Showdown({
       {/* The way out waits for the sequence to be read: leaving halfway through
           would take a hand away from the table that has not shown it yet. */}
       {!running && (
-        <LeaveConfirm onLeave={onLeave} warnLostSeat={warnLostSeat} armed={armed} label="退出する" />
+        <LeaveConfirm onLeave={onLeave} warnLostSeat={warnLostSeat} armed={armed} />
       )}
 
       {/* Last, so it covers the band the seat would wait in: a seat that has been

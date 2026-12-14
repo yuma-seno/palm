@@ -1,5 +1,6 @@
 import type { CSSProperties } from 'react'
 import { BOARD_H, BOARD_W, boardBox, type BoardBox } from '../dealerBoard'
+import { useTranslation } from 'react-i18next'
 import { formatAmount, type DealerState } from '../game'
 import { path } from '../routes'
 import { Board, useBoardDeal } from '../ui/Board'
@@ -72,7 +73,7 @@ export const BOARD_X = DW / 2 - (5 * CARD_W + 4 * CARD_GAP) / 2
 
 /**
  * The white card a code is drawn on: the code, plus the band of card round it
- * twice over — 14 a side round the 卓のコード label, 6 round the corner's. `qrCard`
+ * twice over — 14 a side round the room-code label, 6 round the corner's. `qrCard`
  * rather than `card`, because the cards this screen deals are the other kind.
  *
  * The card and the code on it are design px of the board, like the code this
@@ -135,6 +136,7 @@ export function Dealer({
   // takes the table with it — the code being scanned and the play being read are
   // both on it. `DealerClosed` is a table already gone, and asks for nothing.
   useWakeLock()
+  const { t, i18n } = useTranslation()
   const unit = board.width / BOARD_W
   const waiting = state === null || state.phase === 'waiting'
   const roomId = state?.roomId ?? code
@@ -154,7 +156,7 @@ export function Dealer({
   // mid-hand, or a phone joining one — is the table's, not a deal to play.
   const { dealt } = useBoardDeal(state === null ? null : state.community.length)
   const url = `${window.location.origin}${path.room(roomId)}`
-  const trouble = connection === 'lost' ? '接続しています' : error
+  const trouble = connection === 'lost' ? t('common.connecting') : error
   // The room's first hand waits for this press (issue #252): the room deals none
   // of its own before a person has asked for it, and the board is the person here.
   // Every later hand is the room's or the seat that won the showdown, so the board
@@ -180,7 +182,7 @@ export function Dealer({
               color: 'var(--fg-50)',
             }}
           >
-            卓のコード
+            {t('dealer.code')}
           </div>
           <div
             className="num"
@@ -210,7 +212,7 @@ export function Dealer({
               color: 'var(--fg-64)',
             }}
           >
-            {seated === null ? '' : `${seated} 人が着席`}
+            {seated === null ? '' : t('dealer.seated', { seated })}
           </div>
           <div
             style={{
@@ -235,7 +237,7 @@ export function Dealer({
               first one. */}
           {firstHand && (
             <Pill primary onPress={onDeal} style={DEAL}>
-              <span style={{ fontWeight: 600 }}>配る</span>
+              <span style={{ fontWeight: 600 }}>{t('deal.first')}</span>
             </Pill>
           )}
           <LeaveConfirm closing onLeave={onLeave} style={TOP_CORNER} />
@@ -308,7 +310,7 @@ export function Dealer({
               color: 'var(--fg-50)',
             }}
           >
-            ポット
+            {t('table.pot')}
           </div>
           <div
             className="num"
@@ -322,7 +324,7 @@ export function Dealer({
               color: 'var(--acc)',
             }}
           >
-            {formatAmount(pot)}
+            {formatAmount(pot, i18n.language)}
           </div>
 
           {/* Nothing to press once the play is under way: the street the betting
@@ -363,6 +365,7 @@ export function Dealer({
  * while the table was there, and the sentence is the whole of the glass.
  */
 export function DealerClosed({ onHome }: { onHome: () => void }) {
+  const { t } = useTranslation()
   const frame = useFrame()
   const board = boardBox(frame.width, frame.height)
   return (
@@ -380,7 +383,7 @@ export function DealerClosed({ onHome }: { onHome: () => void }) {
           letterSpacing: '0.04em',
         }}
       >
-        卓がお開きになりました
+        {t('roomClosed.title')}
       </div>
       <div
         style={{
@@ -394,7 +397,7 @@ export function DealerClosed({ onHome }: { onHome: () => void }) {
           color: 'var(--muted)',
         }}
       >
-        新しい卓はホームから立てられます
+        {t('roomClosed.dealerNote')}
       </div>
       <Pill
         primary
@@ -411,7 +414,7 @@ export function DealerClosed({ onHome }: { onHome: () => void }) {
           fontSize: u(17),
         }}
       >
-        <span style={{ fontWeight: 600 }}>ホームへ</span>
+        <span style={{ fontWeight: 600 }}>{t('common.home')}</span>
       </Pill>
     </div>
   )

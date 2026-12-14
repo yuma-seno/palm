@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { path } from '../routes'
 import { Qr } from './Qr'
 import { RoomCodeSheet } from './RoomCodeSheet'
@@ -57,6 +58,7 @@ export function RoomInvite({
   open?: boolean
   plate?: InvitePlate
 }) {
+  const { t: tr } = useTranslation()
   const still = usePrefersReducedMotion()
   const unit = useUnit()
   const [asked, setAsked] = useState(open)
@@ -70,7 +72,7 @@ export function RoomInvite({
       <button
         type="button"
         onClick={() => setAsked(true)}
-        aria-label={`卓のコード ${code} の QR を出す`}
+        aria-label={tr('invite.qrLabel', { code })}
         style={{
           width: u(card),
           height: u(card),
