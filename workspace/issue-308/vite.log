@@ -1,0 +1,15 @@
+
+> palm-poker@0.0.0 dev
+> vite --port 5174 --strictPort
+
+
+  VITE v8.4.2  ready in 2206 ms
+
+  ➜  Local:   http://localhost:5174/
+  ➜  Network: use --host to expose
+  ➜  Debug:   http://localhost:5174/__debug
+11:23:22 AM [vite] (client) page reload src/i18n/locales/en.ts
+11:23:22 AM [vite] (client) page reload src/i18n/locales/es.ts
+11:23:22 AM [vite] (client) page reload src/i18n/locales/pt-BR.ts
+11:23:41 AM [vite] (client) page reload src/i18n/locales/en.ts
+11:23:45 AM [vite] (client) page reload src/i18n/locales/en.ts
