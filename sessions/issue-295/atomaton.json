@@ -820,7 +820,7 @@
     },
     {
       "role": "user",
-      "content": "Atomaton: All sub-tasks completed (last: #300). Re-invoking the parent's agent for aggregation.",
+      "content": "Atomaton: All sub-tasks completed (last: #300). Re-invoking the parent's agent for aggregation.\n",
       "atoma_metadata": {
         "author": "github-actions[bot]",
         "created_at": "2026-12-14T03:58:18Z",
@@ -879,24 +879,164 @@
           }
         }
       ],
-      "finish_reason": "tool_calls",
       "atoma_metadata": {
-        "github_comment_id": 7687108356,
-        "agent": "atomaton"
-      }
+        "agent": "atomaton",
+        "github_comment_id": 7687108356
+      },
+      "finish_reason": "tool_calls"
     },
     {
       "role": "tool",
       "content": "{\"dispatched\":[\"#301→atomaton\",\"#302→atomaton\"],\"failed\":[],\"complete\":true,\"note\":\"Every sub-agent is running. This session ends here, and resumes when all sub-issues are closed.\"}",
       "tool_call_id": "call_e809960c40034ae9a70a9cf7"
+    },
+    {
+      "role": "user",
+      "content": "<details><summary>Report</summary>\n\n**Sub-issue #302**\n\n#302 の受け入れ条件は、マージ先 `atomaton/issue-295` の内容で満たされています。\n\n| 受け入れ条件 | マージ後の状態 |\n| --- | --- |\n| `game/` のソースからユーザーへ見せる日本語文字列がなくなる（コメントを除く） | 満たす。`game/hand.ts` から `NAMES`・`handName()`・`categoryName()` が消え、役は `HandValue.category`（番号）で運ばれます。`src/rules-copy.test.ts` が `game/*.ts`（テスト・コメントを除く）に日本語が残っていないことを検査し、CI で通っています |\n| 役名が言語辞書から出ることを英語・日本語それぞれでテストが示す | 満たす。`src/i18n/locales/hand.test.ts` が `hand.0`〜`hand.8` を英語辞書から 9 名、日本語辞書から移設前と同じ 9 文字列として検査し、6 言語すべてに欠けがないことも見ています。`src/screens/Showdown.test.ts` は結果画面が `Flush` を描くことまで確認しています |\n| `index.html` の `lang` が `en`、typecheck と `npm test` が通る | 満たす。`index.html:2` は `lang=\"en\"`（#304 の親ブランチで済んでいたもの、この PR では変更なし）。`npm run typecheck` と `npm test`（61 files / 656 tests）はこの head のツリーで pass、#305 の head の `atomaton-check` も success |\n| `public/manifest.webmanifest` の `description` を英語、`lang` を `en` に | 満たす。`\"description\": \"Play poker face to face, phones on the table\"`, `\"lang\": \"en\"`。日本語の説明は捨てておらず、同じ一文が README の書き出しに残っています（このブランチの `README.md:3`、main の `README.ja.md:5`） |\n\nマージ後にレビューで見つかった「デプロイをまたいだ部屋で `hand.undefined` が描かれる」件も、`worker/room.ts` の読み戻しに `handCategory: player.handCategory ?? player.value?.category ?? null` を足して解消済みで、`test/stored-room.test.ts` が旧形の部屋を固定しています（既定行を外すと `expected undefined to be 5` で落ちることを確認）。\n\n残っている作業は #302 の受け入れ条件の外に 1 つあります。README の wire 記述が `handName` のままで、このブランチの `README.md:198`、main の `README.ja.md:218` の両方に残っています。README を書き換えた #298/#299 の版に対しても直す必要があるため、README 側の変更で `handCategory`（カテゴリ番号）に直してください。`src/` に残る日本語文字列は #301 の担当です。\n\n検証の根拠: typecheck と `npm test` は #305 の head（`f8c80ee`）のツリーで私が実行した結果、`atomaton-check` はその head とマージ後の CI の結果です。マージ後のファイル内容は `atomaton/issue-295` の各ファイルを直接読んで確かめました（この run のチェックアウトは main のため）。\n\nLinked pull requests:\n- #305 役名を表示側の辞書へ移し、シェルを英語既定にする (done)\n\n</details>",
+      "atoma_metadata": {
+        "author": "github-actions[bot]",
+        "created_at": "2026-12-14T04:44:45Z",
+        "event_type": "issue_comment",
+        "id": 7687879223,
+        "layer": "github-context",
+        "source": "github"
+      }
+    },
+    {
+      "role": "user",
+      "content": "<details><summary>Report</summary>\n\n**Sub-issue #301**\n\n#301 is done on the parent's branch, and all three acceptance criteria hold.\n\n- **No user-facing Japanese left in `src/`.** `src/copy.test.ts` reads every `.ts`, `.tsx` and `.css` a phone draws, with tests and `src/i18n/locales/` excluded, and finds none. The one exclusion left is `src/dev/Gallery.tsx`, whose `handName: 'フラッシュ'` fixture #305 removed — that line can be deleted in a later pass, and nothing depends on it now.\n- **`npm run typecheck` and `npm test` pass** on the head that merged (`3efe7c66`): typecheck clean across the four configs, 672 tests in 62 files, `npm run build` builds.\n- **The four named screens take their words from the dictionary in both languages.** `src/i18n/screens.test.ts` draws home, table, showdown and stats in `en` and in `ja`, asserts each says the dictionary's words, and asserts the two drawings differ — so a screen carrying its own words could not pass. `src/screens/Stats.test.ts` does the same for the definition sheet on all ten metrics.\n\nThe review's two findings were fixed before the merge: the stats sheet is titled by the word its row says (and `defaultOpen` is typed as a metric, so the gallery's screen 12i cannot silently open nothing), and nine files were merged onto the parent's newer hand-name model rather than kept on this branch's older one.\n\nTwo things are not this issue's to close, and both are recorded on the thread rather than in code: no speaker has read `es`, `ko`, `pt-BR` or `zh-Hans`, and `src/ui/PasskeySheet.tsx` still sends every language to Google's `intl/ja_ALL` page (issue #302's shell).\n\nLinked pull requests:\n- #306 Say every screen's words from the dictionary (#301) (done)\n\n</details>",
+      "atoma_metadata": {
+        "author": "github-actions[bot]",
+        "created_at": "2026-12-14T05:17:04Z",
+        "event_type": "issue_comment",
+        "id": 7688437499,
+        "layer": "github-context",
+        "source": "github"
+      }
+    },
+    {
+      "role": "user",
+      "content": "Atomaton: All sub-tasks completed (last: #301). Re-invoking the parent's agent for aggregation.",
+      "atoma_metadata": {
+        "author": "github-actions[bot]",
+        "created_at": "2026-12-14T05:17:07Z",
+        "event_type": "issue_comment",
+        "id": 7688438222,
+        "layer": "github-context",
+        "source": "github"
+      }
+    },
+    {
+      "role": "user",
+      "content": "The people you may call in your closing message: @yuma-seno. @yuma-seno is the one this work belongs to.\n\nA closing message calls at most one thing: one agent, as a line holding nothing but `/name`; or one of those people, as a single `@login`; or nobody, and the machinery tells the person this work belongs to. A mention of one of them is a call — write one only when you are handing the work to them. Two calls, an agent and a person or two of either, are refused: the message is posted with its mentions left as text, nothing in it is started, and the machinery makes the call itself."
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "call_f571dc5a9ed248d0a7f38aac",
+          "type": "function",
+          "function": {
+            "name": "bash",
+            "arguments": "{\"command\":\"git log --oneline -8 && git status | head -5\"}"
+          }
+        }
+      ],
+      "finish_reason": "tool_calls"
+    },
+    {
+      "role": "tool",
+      "content": "{\"status\":\"completed\",\"exit_code\":0,\"working_directory\":\"/home/runner/work/palm/palm\",\"stdout\":\"d5faecc Merge pull request #306 from yuma-seno/atomaton/issue-301\\n3efe7c6 Take the parent's hand names in, and keep speaking the dictionary (#301)\\n271486c Head the stats sheet with the row's word, not its key (#301)\\n42e1349 Merge pull request #305 from yuma-seno/atomaton/issue-302\\n8ed2600 Say every screen's words from the dictionary (issue #301)\\nf8c80ee Default the hand's category when a stored room reads back\\n7910e3e Carry a hand's category to the display instead of its Japanese name\\n9ad8281 Merge pull request #304 from yuma-seno/atomaton/issue-300\\nOn branch atomaton/issue-295\\nYour branch is up to date with 'origin/atomaton/issue-295'.\\n\\nnothing to commit, working tree clean\\n\",\"stderr\":\"\",\"output_truncated\":false,\"execution_time_ms\":243}",
+      "tool_call_id": "call_f571dc5a9ed248d0a7f38aac"
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "call_7645ef352f314f3cbd2bb43e",
+          "type": "function",
+          "function": {
+            "name": "bash",
+            "arguments": "{\"command\":\"npm run typecheck 2>&1 | tail -3 && npm test 2>&1 | tail -6\",\"timeout_seconds\":600}"
+          }
+        }
+      ],
+      "finish_reason": "tool_calls"
+    },
+    {
+      "role": "tool",
+      "content": "{\"status\":\"completed\",\"exit_code\":0,\"working_directory\":\"/home/runner/work/palm/palm\",\"stdout\":\"npm notice Changelog: https://github.com/npm/cli/releases/tag/v12.2.3\\nnpm notice To update run: npm install -g npm@12.2.3\\nnpm notice\\n\\n\\u001b[2m Test Files \\u001b[22m \\u001b[1m\\u001b[32m62 passed\\u001b[39m\\u001b[22m\\u001b[90m (62)\\u001b[39m\\n\\u001b[2m      Tests \\u001b[22m \\u001b[1m\\u001b[32m672 passed\\u001b[39m\\u001b[22m\\u001b[90m (672)\\u001b[39m\\n\\u001b[2m   Start at \\u001b[22m 05:18:50\\n\\u001b[2m   Duration \\u001b[22m 188.96s\\u001b[2m (transform 3.09s, setup 47.51s, import 18.15s, tests 93.50s, environment 7ms)\\u001b[22m\\n\\n\",\"stderr\":\"\",\"output_truncated\":false,\"execution_time_ms\":192019}",
+      "tool_call_id": "call_7645ef352f314f3cbd2bb43e"
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "call_3133c017fe864ed38393e6bf",
+          "type": "function",
+          "function": {
+            "name": "bash",
+            "arguments": "{\"command\":\"grep -nP '[\\\\x{3040}-\\\\x{30FF}\\\\x{4E00}-\\\\x{9FFF}]' src/screens/*.tsx src/ui/*.tsx src/table/*.tsx 2>/dev/null | grep -v '^\\\\s*//' | head -5; echo \\\"---src ts---\\\"; grep -rlP '[\\\\x{3040}-\\\\x{30FF}]' src --include='*.ts' --include='*.tsx' | grep -v test | grep -v locales | grep -v Gallery; echo \\\"---game---\\\"; grep -rlP '[\\\\x{3040}-\\\\x{30FF}]' game --include='*.ts' | grep -v test; echo \\\"---manifest---\\\"; grep -c 'lang' public/manifest.webmanifest\"}"
+          }
+        }
+      ],
+      "finish_reason": "tool_calls"
+    },
+    {
+      "role": "tool",
+      "content": "{\"status\":\"completed\",\"exit_code\":0,\"working_directory\":\"/home/runner/work/palm/palm\",\"stdout\":\"---src ts---\\n---game---\\ngame/engine.ts\\n---manifest---\\n1\\n\",\"stderr\":\"\",\"output_truncated\":false,\"execution_time_ms\":198}",
+      "tool_call_id": "call_3133c017fe864ed38393e6bf"
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "call_5a37a97c33d943c39b8c5c97",
+          "type": "function",
+          "function": {
+            "name": "bash",
+            "arguments": "{\"command\":\"grep -nP '[\\\\x{3040}-\\\\x{30FF}]' game/engine.ts | head -5; ls src/i18n/locales | head -12\"}"
+          }
+        }
+      ],
+      "finish_reason": "tool_calls"
+    },
+    {
+      "role": "tool",
+      "content": "{\"status\":\"completed\",\"exit_code\":0,\"working_directory\":\"/home/runner/work/palm/palm\",\"stdout\":\"1123:   * Whose turn it is, for the word above the numbers: a table says \\\"2番の番\\\",\\nen.ts\\nes.ts\\nhand.test.ts\\nindex.ts\\nja.ts\\nko.ts\\npt-BR.ts\\nzh-Hans.ts\\n\",\"stderr\":\"\",\"output_truncated\":false,\"execution_time_ms\":192}",
+      "tool_call_id": "call_5a37a97c33d943c39b8c5c97"
+    },
+    {
+      "role": "assistant",
+      "content": "子 3 件（#300 #301 #302）がいずれも親ブランチへマージ済みで、要件を満たしていることを親ブランチ上で再確認しました。検証結果をまとめ、親 Issue の PR を開いてデリバリーします。",
+      "tool_calls": [
+        {
+          "id": "call_90a58e313bfd4cf6a714e31b",
+          "type": "function",
+          "function": {
+            "name": "create_pr",
+            "arguments": "{\"body\":\"多言語対応 (#295)。i18next 基盤＋端末言語検知（既定英語）、6 か国語辞書（en / ja / zh-Hans / ko / es / pt-BR）、`src/`・`game/` の日本語固定文字列の辞書参照化、シェル（index.html・manifest）の英語既定化。\\n\\n- 親ブランチ `atomaton/issue-295` 上で typecheck pass、`npm test` 62 ファイル 672 件 pass、`game/engine.ts` に残る日本語はコメントのみ\\n- 個別 PR: #304（基盤）・#305（役名の表示側移設＋シェル）・#306（画面文字列の辞書化）\\n- 残タスク（本 PR の範囲外）: es・ko・pt-BR・zh-Hans は機械訳初稿で未精査、`src/ui/PasskeySheet.tsx` の Google 認証ページが `intl/ja_ALL` 固定、README の wire 記述の `handName` → `handCategory` 直し（#298/#299 と統合）\",\"reviewer\":\"reviewer\",\"title\":\"多言語対応: i18next 基盤と 6 か国語辞書への移設 (#295)\"}"
+          }
+        }
+      ],
+      "finish_reason": "tool_calls",
+      "atoma_metadata": {
+        "github_comment_id": 7688533385,
+        "agent": "atomaton"
+      }
+    },
+    {
+      "role": "tool",
+      "content": "{\"number\":307,\"url\":\"https://github.com/yuma-seno/palm/pull/307\",\"base\":\"\",\"validation_dispatched\":true}",
+      "tool_call_id": "call_90a58e313bfd4cf6a714e31b"
     }
   ],
   "metadata": {
     "github_context": {
       "agent": "atomaton",
-      "event_count": 5,
+      "event_count": 8,
       "session_number": "295",
-      "snapshot_hash": "31796cadf4b3d4891f075c3212712751da467fa1a793c7de8f57732593ce5bcf",
+      "snapshot_hash": "67927f40d2a9f30f205113f80f90e88ce4bafca9ece3a53f31790649321632ba",
       "type": "issue",
       "version": 1
     }
@@ -966,6 +1106,24 @@
         }
       },
       "started": "2026-12-14T03:59:47Z"
+    },
+    {
+      "compactions": 0,
+      "ended": "2026-12-14T05:22:26Z",
+      "ended_because": "completed",
+      "iterations": 5,
+      "loop_recoveries": 0,
+      "messages": 106,
+      "seconds": 228,
+      "server_calls": {
+        "github": {
+          "create_pr": 1
+        },
+        "shell": {
+          "bash": 4
+        }
+      },
+      "started": "2026-12-14T05:18:38Z"
     }
   ]
 }
