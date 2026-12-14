@@ -1092,6 +1092,10 @@
           }
         }
       ],
+      "atoma_metadata": {
+        "agent": "engineer",
+        "github_comment_id": 7687507209
+      },
       "provider_items": [
         {
           "content": [
@@ -1106,11 +1110,7 @@
           "type": "reasoning"
         }
       ],
-      "finish_reason": "stop",
-      "atoma_metadata": {
-        "github_comment_id": 7687507209,
-        "agent": "engineer"
-      }
+      "finish_reason": "stop"
     },
     {
       "role": "tool",
@@ -2329,16 +2329,644 @@
       "role": "tool",
       "content": "{\"number\":305,\"url\":\"https://github.com/yuma-seno/palm/pull/305\",\"base\":\"atomaton/issue-295\",\"validation_dispatched\":true}",
       "tool_call_id": "chatcmpl-tool-93e3a2cdaa394e21"
+    },
+    {
+      "role": "user",
+      "content": "PR #305: 役名を表示側の辞書へ移し、シェルを英語既定にする\n**Labels:** atomaton/in-progress\n**Linked Issue:** #302\n\n/reviewer\n\nPart of #302\n`game/` から役名の日本語を消しました。役は `handCategory`（`game/hand` が比較に使うカテゴリ番号）で運び、名前は `src/i18n/locales` の辞書から引きます。シェルは `index.html` が `lang=\"en\"`（#304 の親ブランチで済んでいたので確認のみ、変更なし）、`public/manifest.webmanifest` は `description` と `lang` を英語にしました。\n\n## 変えたもの\n\n- **ルール層** (`game/hand.ts`, `game/engine.ts`): `NAMES` / `handName()` / `categoryName()` を削除。`Player.handName: string | null` と `ClientState`・`DealerSeat` の同じフィールドを `handCategory: number | null` に改名し、`settle()` は `value.category` を入れます。差分は名前ではなく番号が流れるだけで、伏せる規則（オープン演出中・マックした手・配られていない席は `null`）は変えていません。\n- **辞書** (`src/i18n/locales/*.ts`): `hand.0`〜`hand.8` を 6 か国語に追加。日本語は `game/hand.ts` にあった 9 文字列をそのまま移しました。英語がソース（`Translation = typeof en`）なので、残り 4 言語も同じ 9 キーを持たせています。\n- **表示** (`src/screens/Showdown.tsx`, `src/table/OddsPanel.tsx`): `t(\\`hand.${category}\\`)` で引きます。`Showdown.tsx` は `../ui/design` の `t`（設計 px）と衝突するので i18next 側を `translate` に受けています。\n- **テスト**: 役名文字列の期待を `FLUSH` / `PAIR` などの定数に置換（`game/view.test.ts`, `test/room.test.ts`, `src/screens/Showdown.test.ts`, `src/dev/Gallery.tsx`）。`test/table.ts` の wire 型も `handCategory: number | null` に。\n- **manifest**: `\"description\": \"Play poker face to face, phones on the table\"`, `\"lang\": \"en\"`。\n\n## 決めたこと\n\n- **辞書のキーはカテゴリ番号**。役の強さの順序を `game/hand.ts` の定数だけに持たせるためです。名前キー（`hand.flush` など）にすると `src/` 側に 9 個の対応表が増え、定数とずれたときに気づけません。番号キーなら表示側は定数を import せずに引き当てられます。\n- **manifest の日本語の説明は捨てていません**。同じ一文（「全員のスマホを机に置いて対面で遊ぶ、リアルタイムポーカーの PWA です。」）が README の書き出しにそのままあります（このブランチの `README.md:3`、#298 後は `README.ja.md:5`）。manifest は `description` を 1 つしか持てず、インストール時に端末が言語で選び分ける仕組みがないため、1 言語を英語に固定して `lang` も `en` にしました。日本語の説明は README のタグラインが持ちます。\n\n## 検証（このブランチの HEAD で実行）\n\n- `npm run typecheck` — pass\n- `npm test` — 60 files / 654 tests pass\n- `npm run build` — pass\n\n足したテスト:\n\n- `src/i18n/locales/hand.test.ts` — 英語辞書から 9 役名が出ること、日本語辞書から移設前と同じ 9 文字列が出ること、6 言語すべてが 9 カテゴリを持ち欠けたキーが key 文字列のまま出てこないこと。\n- `src/screens/Showdown.test.ts` — 結果画面が `Flush` を描くこと（カテゴリ番号 → 辞書 → 画面の経路）。描画テストはアプリ起動時の i18n 初期化を持たないので、`src/i18n/testing.ts` の `initializeTestI18n()` を `Showdown` / `Table` / `type` の各テストで `beforeAll` しています。これが無いと画面は引き当て先の無い key を描きます。\n- `src/rules-copy.test.ts` — `game/` のソース（テスト除く、コメント除く）に日本語が残っていないこと。`src/copy.test.ts` と同じくソースを読んで確かめる形にしました。\n\n## やっていないこと\n\n`README.md:198`（main では英日 2 ファイル）が wire のフィールドを `handName` と名指ししたままです。このブランチの README は #298 で書き換わる前の版なので触っておらず、main 側の英日どちらの版にも同じ記述が残っています。README を触る作業（#298 以降）で `handCategory`（カテゴリ番号）に直す必要があります。\n\n---\n_Opened by [`engineer`](https://github.com/yuma-seno/palm/actions/runs/49210061334)_\n",
+      "atoma_metadata": {
+        "author": "github-actions[bot]",
+        "created_at": "2026-12-14T04:22:57Z",
+        "event_type": "pr_opened",
+        "id": "pr-305",
+        "layer": "github-context",
+        "source": "github"
+      }
+    },
+    {
+      "role": "user",
+      "content": "/engineer\n\nデプロイをまたいだ部屋で、決着済みのハンドの役名が `hand.undefined` と描かれます。`worker/room.ts:219-225` の読み戻しが、席ごとの新しいフィールド `handCategory` に既定を与えていないためです。同じ map に `handCategory: player.value?.category ?? null` を足してください。\n\n保存される `Stored.game.players` は席をそのまま持ちます。この変更より前に保存された部屋の席には `handCategory` がなく、`handName` だけが残ります。この map は `away`・`waitingForBigBlind`・`moveTo`・`value` に同じ理由で既定を入れています（「A room stored before … reads back without one」のコメント）。`viewFor`（`game/engine.ts:1325`）は `player.handCategory` をそのまま返し、`worker/room.ts:1058` の `JSON.stringify` が値の無いキーを落とすので、クライアントの `state.handCategory === null`（`src/screens/Showdown.tsx:443`）が偽になり、`translate('hand.undefined')` がキー文字列を描きます。欠けたキーがキーとして返ることは `src/i18n/locales/hand.test.ts:63-64` の注記が書いているとおりです。\n\n`player.value` も同じ map が読み戻しているので、`value?.category` から戻せば、開いたままのショーダウンの役名もそのまま出ます。影響は、デプロイ時点で決着済み・未清算のハンドを抱えていた部屋の、その 1 ハンド分です。\n\n<details><summary>確認したこと</summary>\n\n- `handName` / `categoryName` の削除に残った呼び出しはありません（`game/`・`src/`・`worker/`・`test/`・`scripts/`・`docs/` を検索。名前が残るのは README の wire 記述だけです）。\n- `game/*.ts`（テスト除く）にコメント外の日本語は残っていません。\n- 辞書は 6 言語とも 9 カテゴリを持ち、`en` の型が残り 5 言語を縛っています。英語名・日本語名は `hand.test.ts` が、画面までの経路は `Showdown.test.ts` の `'Flush'` が示しています。\n- `index.html:2` は `lang=\"en\"`、manifest は `description` が英語で `lang` が `en` です。`src/copy.test.ts` が走査するフレーズとは当たりません。\n- head の `atomaton-check`（secret スキャン・typecheck・`npm test`・build）は success です。\n\n</details>\n\nテストはこの run では走らせていません（シェルがありません）。上の green は CI の結果です。\n\nREADME の `handName`（このブランチの `README.md:198`、main の `README.ja.md:218`）は、このブランチの README が #299 の書き換え前の版なので触られていません。ここで直すと #299 と衝突するため、別の変更が要ります。\n\n\n---\n_Tokens: 1527421 total (1498176 prompt + 29245 completion, 1422247 of the prompt cached)_\n_run by [reviewer](https://github.com/yuma-seno/palm/actions/runs/49212414376) · [metrics](https://github.com/yuma-seno/palm/blob/atomaton-data/metrics/report.md) · [dashboard](https://github.com/yuma-seno/palm/blob/atomaton-dashboard/index.html)_",
+      "atoma_metadata": {
+        "author": "github-actions[bot]",
+        "created_at": "2026-12-14T04:31:42Z",
+        "event_type": "pr_comment",
+        "id": 7687656873,
+        "layer": "github-context",
+        "source": "github"
+      }
+    },
+    {
+      "role": "user",
+      "content": "```diff\ndiff --git a/game/engine.test.ts b/game/engine.test.ts\nindex 9be0a9c5..3bcae883 100644\n--- a/game/engine.test.ts\n+++ b/game/engine.test.ts\n@@ -685,7 +685,7 @@ describe('waiting for people', () => {\n       phase: 'waiting',\n       community: [],\n       pot: 0,\n-      handName: null,\n+      handCategory: null,\n       showdown: null,\n       won: 0,\n       delta: 0,\n@@ -723,7 +723,7 @@ describe('waiting for people', () => {\n       phase: 'waiting',\n       community: [],\n       pot: 0,\n-      handName: null,\n+      handCategory: null,\n       showdown: null,\n       won: 0,\n       delta: 0,\ndiff --git a/game/engine.ts b/game/engine.ts\nindex 0753fb2e..4c598bca 100644\n--- a/game/engine.ts\n+++ b/game/engine.ts\n@@ -1,5 +1,5 @@\n import { createDeck, cryptoRandom, shuffle, type Card, type Random } from './cards'\n-import { compare, evaluate, handName, usedOnBoard, type HandValue } from './hand'\n+import { compare, evaluate, usedOnBoard, type HandValue } from './hand'\n \n /**\n  * No-limit Texas hold'em for 2–9 players, as a pure module: no socket, no clock,\n@@ -73,8 +73,12 @@ export interface Player {\n   /** Has acted since the last bet or raise. */\n   acted: boolean\n   result: ActionResult | null\n-  /** The hand this player turned over at the showdown; null during a hand and after a fold. */\n-  handName: string | null\n+  /**\n+   * The category of the hand this player turned over at the showdown, as\n+   * `game/hand` numbers them; null during a hand and after a fold. The name is\n+   * the reader's language's, so it is not decided here — the display looks it up.\n+   */\n+  handCategory: number | null\n   /**\n    * The hand the showdown read for this seat, kept for the open sequence: a seat\n    * may muck only while an opened hand beats this one. Null before a showdown,\n@@ -529,7 +533,7 @@ export function joinSeat(game: Game, seat: number, playerId: string | null): Out\n     allIn: false,\n     acted: false,\n     result: null,\n-    handName: null,\n+    handCategory: null,\n     value: null,\n     left: false,\n   })\n@@ -731,7 +735,7 @@ function resetHand(game: Game): void {\n     player.allIn = false\n     player.acted = false\n     player.result = null\n-    player.handName = null\n+    player.handCategory = null\n     player.value = null\n   }\n }\n@@ -1137,8 +1141,8 @@ export interface ClientState {\n    */\n   post: 'button' | 'small' | 'big' | null\n   actionResult: ActionResult | null\n-  /** The hand this player turned over at the showdown, named; null before then. */\n-  handName: string | null\n+  /** The category of the hand this player turned over at the showdown; null before then. */\n+  handCategory: number | null\n   /**\n    * Whether the hand on the table was decided by turning the hands up and\n    * reading them, rather than by everybody else folding. False between the deal\n@@ -1199,9 +1203,9 @@ export interface ClientState {\n    * a sequence it left standing before this shape existed.\n    *\n    * While this is here and `revealed` is false, the result fields with it are\n-   * held back: `handName`, `won`, `delta` and the stack are the hand's own, and\n-   * sending them before the table has turned its cards up would read the result\n-   * off the wire. What is in it is public — who opened, who mucked — plus this\n+   * held back: `handCategory`, `won`, `delta` and the stack are the hand's own,\n+   * and sending them before the table has turned its cards up would read the\n+   * result off the wire. What is in it is public — who opened, who mucked — plus this\n    * seat's own permission to muck, which is a comparison the room makes against\n    * hands already shown.\n    */\n@@ -1318,7 +1322,7 @@ export function viewFor(\n               ? 'big'\n               : null,\n     actionResult: player === null || waiting ? null : player.result,\n-    handName: player === null || waiting || held || mucked ? null : player.handName,\n+    handCategory: player === null || waiting || held || mucked ? null : player.handCategory,\n     wentToShowdown: !waiting && game.wentToShowdown,\n     delta: player === null || waiting || held ? 0 : player.stack - player.stackAtStart,\n     won: player === null || waiting || !player.inHand || held ? 0 : wonBy(game, player.seat),\n@@ -1405,7 +1409,8 @@ export interface DealerSeat {\n   folded: boolean\n   allIn: boolean\n   result: ActionResult | null\n-  handName: string | null\n+  /** The category of the hand the seat turned up, as `game/hand` numbers them. */\n+  handCategory: number | null\n }\n \n /**\n@@ -1479,7 +1484,7 @@ export function dealerViewFor(game: Game, clock: ShowdownClock | null = null): D\n       // A hand given up is not named here either: the board reads the table, and\n       // what the table saw was a seat that turned its cards over face down. The\n       // seat's own snapshot has the same rule (`viewFor`).\n-      handName: held || muckedAt(open, player.seat) ? null : player.handName,\n+      handCategory: held || muckedAt(open, player.seat) ? null : player.handCategory,\n     })),\n   }\n }\n@@ -1695,7 +1700,7 @@ function settle(game: Game, live: Player[]): void {\n   // itself stays here — the open sequence reads it to decide who may muck.\n   for (const player of game.players) {\n     const value = values.get(player.seat)\n-    player.handName = value === undefined ? null : handName(value)\n+    player.handCategory = value === undefined ? null : value.category\n     player.value = value ?? null\n   }\n   // The pots are paid, so a player who left mid-hand is gone from the table now.\ndiff --git a/game/hand.ts b/game/hand.ts\nindex 89d5646a..207ff6c1 100644\n--- a/game/hand.ts\n+++ b/game/hand.ts\n@@ -17,29 +17,6 @@ export interface HandValue {\n   ranks: number[]\n }\n \n-/** What each category is called at the table (screen 09 shows the name). */\n-const NAMES = [\n-  'ハイカード',\n-  'ワンペア',\n-  'ツーペア',\n-  'スリーカード',\n-  'ストレート',\n-  'フラッシュ',\n-  'フルハウス',\n-  'フォーカード',\n-  'ストレートフラッシュ',\n-]\n-\n-/** The hand's name, from the category it falls in. */\n-export function handName(value: HandValue): string {\n-  return NAMES[value.category]\n-}\n-\n-/** The same names, for a category alone — what the odds panel shows. */\n-export function categoryName(category: number): string {\n-  return NAMES[category]\n-}\n-\n /** The best five-card hand in `cards` (5, 6 or 7 of them — seven at a showdown). */\n export function evaluate(cards: readonly Card[]): HandValue {\n   return bestOf(cards).value\ndiff --git a/game/view.test.ts b/game/view.test.ts\nindex 63f3d7ae..e62ea7dd 100644\n--- a/game/view.test.ts\n+++ b/game/view.test.ts\n@@ -22,6 +22,7 @@ import {\n   DEFAULT_STACK,\n   type Game,\n } from './engine'\n+import { FLUSH, PAIR } from './hand'\n import { cardSignatures, lowRandom, parseCards } from './testing'\n \n function table(seats: number[]): Game {\n@@ -126,7 +127,7 @@ describe('the state a client is sent', () => {\n       'dealer',\n       'delta',\n       'hand',\n-      'handName',\n+      'handCategory',\n       'hasDealer',\n       'holeCards',\n       'isTurn',\n@@ -213,7 +214,7 @@ describe('the state a client is sent', () => {\n       ante: 0,\n       post: null,\n       actionResult: null,\n-      handName: null,\n+      handCategory: null,\n       wentToShowdown: false,\n       delta: 0,\n       won: 0,\n@@ -363,9 +364,9 @@ describe('the showdown a client is sent', () => {\n   it('names your own hand, and nobody else’s', () => {\n     const game = shown()\n     expect(game.phase).toBe('showdown')\n-    expect(viewFor(game, 0).handName).toBe('フラッシュ')\n-    expect(viewFor(game, 1).handName).toBe('ワンペア')\n-    expect(viewFor(game, null).handName).toBeNull()\n+    expect(viewFor(game, 0).handCategory).toBe(FLUSH)\n+    expect(viewFor(game, 1).handCategory).toBe(PAIR)\n+    expect(viewFor(game, null).handCategory).toBeNull()\n   })\n \n   /** The room's clock for the sequence the hand is running: 1s to the button. */\n@@ -384,7 +385,7 @@ describe('the showdown a client is sent', () => {\n     })\n     // Nothing of the result is in it: the hand is the seat's own, and it has not\n     // been turned up yet. The stack is the one the hand was dealt with, too.\n-    expect(view.handName).toBeNull()\n+    expect(view.handCategory).toBeNull()\n     expect(view.won).toBe(0)\n     expect(view.delta).toBe(0)\n     expect(view.stack).toBe(DEFAULT_STACK)\n@@ -416,10 +417,10 @@ describe('the showdown a client is sent', () => {\n     // No hand, no winner, and no press: the board reads the result off the same\n     // cards the phones would.\n     expect(held.canDeal).toBe(false)\n-    expect(held.players.every((player) => player.handName === null)).toBe(true)\n+    expect(held.players.every((player) => player.handCategory === null)).toBe(true)\n     expect(held.pots.every((pot) => pot.winners.length === 0)).toBe(true)\n     // A sequence with no clock cannot run, so the board reads the result at once.\n-    expect(dealerViewFor(game).players.some((player) => player.handName !== null)).toBe(true)\n+    expect(dealerViewFor(game).players.some((player) => player.handCategory !== null)).toBe(true)\n   })\n \n   it('does not name a hand the table never saw, on the board either', () => {\n@@ -429,11 +430,11 @@ describe('the showdown a client is sent', () => {\n     if (!mucked.ok) throw new Error(mucked.code)\n     const read = revealShowdown(mucked.game)\n     // The flush was shown and is named; the pair was given up and is not.\n-    expect(viewFor(read, 0, null, clock).handName).toBe('フラッシュ')\n-    expect(viewFor(read, 1, null, clock).handName).toBeNull()\n+    expect(viewFor(read, 0, null, clock).handCategory).toBe(FLUSH)\n+    expect(viewFor(read, 1, null, clock).handCategory).toBeNull()\n     const board = dealerViewFor(read, clock)\n-    expect(board.players[0].handName).toBe('フラッシュ')\n-    expect(board.players[1].handName).toBeNull()\n+    expect(board.players[0].handCategory).toBe(FLUSH)\n+    expect(board.players[1].handCategory).toBeNull()\n   })\n \n   it('reads the result only once the room reveals it', () => {\n@@ -441,7 +442,7 @@ describe('the showdown a client is sent', () => {\n     if (!opened.ok) throw new Error(opened.code)\n     const read = revealShowdown(opened.game)\n     expect(viewFor(read, 0, null, clock)).toMatchObject({\n-      handName: 'フラッシュ',\n+      handCategory: FLUSH,\n       won: 40,\n       delta: 20,\n       stack: DEFAULT_STACK + 20,\n@@ -579,8 +580,8 @@ describe('the showdown a client is sent', () => {\n     let game = startHand(table([0, 1]), lowRandom)\n     game = play(game, 0, { action: 'fold' })\n     expect(game.phase).toBe('showdown')\n-    expect(viewFor(game, 0).handName).toBeNull()\n-    expect(viewFor(game, 1).handName).toBeNull()\n+    expect(viewFor(game, 0).handCategory).toBeNull()\n+    expect(viewFor(game, 1).handCategory).toBeNull()\n     expect(viewFor(game, 0).delta).toBe(-10)\n     expect(viewFor(game, 1).delta).toBe(10)\n   })\n@@ -626,7 +627,7 @@ describe('the showdown a client is sent', () => {\n     expect(canDeal(joined.game)).toBe(true)\n     expect(viewFor(joined.game, 1)).toMatchObject({\n       phase: 'waiting',\n-      handName: null,\n+      handCategory: null,\n       won: 0,\n       delta: 0,\n     })\n@@ -786,7 +787,7 @@ describe('the state the dealer is sent', () => {\n       'allIn',\n       'bet',\n       'folded',\n-      'handName',\n+      'handCategory',\n       'inHand',\n       'result',\n       'seat',\n@@ -807,7 +808,7 @@ describe('the state the dealer is sent', () => {\n     const before = dealerViewFor(game)\n     expect(before.community).toEqual([])\n     // A hand is named here only once the showdown has read it.\n-    expect(before.players.map((player) => player.handName)).toEqual([null, null, null])\n+    expect(before.players.map((player) => player.handCategory)).toEqual([null, null, null])\n     for (const signature of holeCards) expect(JSON.stringify(before)).not.toContain(signature)\n \n     game = play(play(play(game, 0, { action: 'call' }), 1, { action: 'call' }), 2, { action: 'check' })\n@@ -840,7 +841,7 @@ describe('the state the dealer is sent', () => {\n     // are the room's either way — they are read from the settle.\n     expect(view.phase).toBe('showdown')\n     expect(view.community).toEqual(parseCards('2c 7d 9s 3h 4c'))\n-    expect(view.players.map((player) => player.handName)).toEqual(['ワンペア', 'ワンペア'])\n+    expect(view.players.map((player) => player.handCategory)).toEqual([PAIR, PAIR])\n     // Both hands were read, so this is the showdown the room leaves standing for\n     // the seat that won it rather than one it deals over itself.\n     expect(view.wentToShowdown).toBe(true)\ndiff --git a/public/manifest.webmanifest b/public/manifest.webmanifest\nindex 89cf5bd7..0aa6290e 100644\n--- a/public/manifest.webmanifest\n+++ b/public/manifest.webmanifest\n@@ -1,8 +1,8 @@\n {\n   \"name\": \"Palm Poker\",\n   \"short_name\": \"Palm\",\n-  \"description\": \"全員のスマホを机に置いて対面で遊ぶポーカー\",\n-  \"lang\": \"ja\",\n+  \"description\": \"Play poker face to face, phones on the table\",\n+  \"lang\": \"en\",\n   \"start_url\": \"/\",\n   \"scope\": \"/\",\n   \"display\": \"standalone\",\ndiff --git a/src/dev/Gallery.tsx b/src/dev/Gallery.tsx\nindex e147a9ea..79239b0f 100644\n--- a/src/dev/Gallery.tsx\n+++ b/src/dev/Gallery.tsx\n@@ -13,6 +13,7 @@ import { Dealer, DealerClosed } from '../screens/Dealer'\n import { RoomCodeSheet } from '../ui/RoomCodeSheet'\n import { Stage } from '../ui/Stage'\n import type { DealerState, TableState } from '../game'\n+import { FLUSH } from '../../game/hand'\n import type { PlayerStats } from '../../game/stats'\n \n /**\n@@ -99,7 +100,7 @@ export const idle: TableState = {\n   ante: 5,\n   post: 'button',\n   actionResult: null,\n-  handName: null,\n+  handCategory: null,\n   wentToShowdown: false,\n   delta: 0,\n   won: 0,\n@@ -145,12 +146,12 @@ export const board: DealerState = {\n   canDeal: false,\n   wentToShowdown: false,\n   players: [\n-    { seat: 0, stack: 900, bet: 250, totalBet: 750, inHand: true, folded: false, allIn: false, result: null, handName: null },\n-    { seat: 1, stack: 1200, bet: 0, totalBet: 150, inHand: true, folded: true, allIn: false, result: null, handName: null },\n-    { seat: 2, stack: 0, bet: 500, totalBet: 1500, inHand: true, folded: false, allIn: true, result: null, handName: null },\n-    { seat: 3, stack: 1875, bet: 250, totalBet: 750, inHand: true, folded: false, allIn: false, result: null, handName: null },\n-    { seat: 4, stack: 640, bet: 250, totalBet: 750, inHand: true, folded: false, allIn: false, result: null, handName: null },\n-    { seat: 5, stack: 2200, bet: 250, totalBet: 400, inHand: true, folded: false, allIn: false, result: null, handName: null },\n+    { seat: 0, stack: 900, bet: 250, totalBet: 750, inHand: true, folded: false, allIn: false, result: null, handCategory: null },\n+    { seat: 1, stack: 1200, bet: 0, totalBet: 150, inHand: true, folded: true, allIn: false, result: null, handCategory: null },\n+    { seat: 2, stack: 0, bet: 500, totalBet: 1500, inHand: true, folded: false, allIn: true, result: null, handCategory: null },\n+    { seat: 3, stack: 1875, bet: 250, totalBet: 750, inHand: true, folded: false, allIn: false, result: null, handCategory: null },\n+    { seat: 4, stack: 640, bet: 250, totalBet: 750, inHand: true, folded: false, allIn: false, result: null, handCategory: null },\n+    { seat: 5, stack: 2200, bet: 250, totalBet: 400, inHand: true, folded: false, allIn: false, result: null, handCategory: null },\n   ],\n }\n \n@@ -166,7 +167,7 @@ const oneLeft: DealerState = {\n   settledPot: 0,\n   canDeal: false,\n   players: [\n-    { seat: 3, stack: 1875, bet: 0, totalBet: 0, inHand: false, folded: false, allIn: false, result: null, handName: null },\n+    { seat: 3, stack: 1875, bet: 0, totalBet: 0, inHand: false, folded: false, allIn: false, result: null, handCategory: null },\n   ],\n }\n \n@@ -233,7 +234,7 @@ export const shown: TableState = {\n     { rank: 3, suit: 'd' },\n   ],\n   stack: 1875,\n-  handName: 'フラッシュ',\n+  handCategory: FLUSH,\n   wentToShowdown: true,\n   delta: 375,\n   won: 615,\n@@ -252,7 +253,7 @@ function opening(over: Partial<NonNullable<TableState['showdown']>> = {}): Table\n   const seatsOff = Array.from({ length: idle.seats }, () => false)\n   return {\n     ...shown,\n-    handName: null,\n+    handCategory: null,\n     delta: 0,\n     won: 0,\n     stack: 800,\n@@ -708,8 +709,8 @@ const screens: Record<string, ReactNode> = {\n         awaitingReveal: false,\n         canDeal: true,\n         players: [\n-          { seat: 0, stack: 900, bet: 0, totalBet: 0, inHand: false, folded: false, allIn: false, result: null, handName: null },\n-          { seat: 3, stack: 1875, bet: 0, totalBet: 0, inHand: false, folded: false, allIn: false, result: null, handName: null },\n+          { seat: 0, stack: 900, bet: 0, totalBet: 0, inHand: false, folded: false, allIn: false, result: null, handCategory: null },\n+          { seat: 3, stack: 1875, bet: 0, totalBet: 0, inHand: false, folded: false, allIn: false, result: null, handCategory: null },\n         ],\n       }}\n       connection=\"open\"\ndiff --git a/src/i18n/locales/en.ts b/src/i18n/locales/en.ts\nindex 0deb6ad8..610133aa 100644\n--- a/src/i18n/locales/en.ts\n+++ b/src/i18n/locales/en.ts\n@@ -1,10 +1,27 @@\n /**\n  * English is the source: this file decides the keys the other five follow, so a\n  * string goes here first and every other locale is filled in from it.\n- *\n- * Empty until the screens' wording moves in (issue #295).\n  */\n-export const en = {}\n+export const en = {\n+  /**\n+   * What the table calls each hand. The key is the category number `game/hand`\n+   * gives it — a bigger number is a stronger hand — so that the one thing every\n+   * language has to agree on, the order the hands get stronger in, is written\n+   * where the hands are compared and nowhere else. `hand.test.ts` holds this\n+   * file and the five others to the same nine categories.\n+   */\n+  hand: {\n+    0: 'High Card',\n+    1: 'One Pair',\n+    2: 'Two Pair',\n+    3: 'Three of a Kind',\n+    4: 'Straight',\n+    5: 'Flush',\n+    6: 'Full House',\n+    7: 'Four of a Kind',\n+    8: 'Straight Flush',\n+  },\n+}\n \n /** The keys every locale carries: whatever English has. */\n export type Translation = typeof en\ndiff --git a/src/i18n/locales/es.ts b/src/i18n/locales/es.ts\nindex 124121c1..a515af59 100644\n--- a/src/i18n/locales/es.ts\n+++ b/src/i18n/locales/es.ts\n@@ -1,3 +1,15 @@\n import type { Translation } from './en'\n \n-export const es: Translation = {}\n+export const es: Translation = {\n+  hand: {\n+    0: 'Carta alta',\n+    1: 'Pareja',\n+    2: 'Doble pareja',\n+    3: 'Trío',\n+    4: 'Escalera',\n+    5: 'Color',\n+    6: 'Full',\n+    7: 'Póker',\n+    8: 'Escalera de color',\n+  },\n+}\ndiff --git a/src/i18n/locales/hand.test.ts b/src/i18n/locales/hand.test.ts\nnew file mode 100644\nindex 00000000..44b4c063\n--- /dev/null\n+++ b/src/i18n/locales/hand.test.ts\n@@ -0,0 +1,69 @@\n+import { createInstance } from 'i18next'\n+import { describe, expect, it } from 'vitest'\n+import {\n+  FLUSH,\n+  FULL_HOUSE,\n+  HIGH_CARD,\n+  PAIR,\n+  QUADS,\n+  STRAIGHT,\n+  STRAIGHT_FLUSH,\n+  TRIPS,\n+  TWO_PAIR,\n+} from '../../../game/hand'\n+import { LANGUAGES } from '../languages'\n+import { resources } from './index'\n+\n+/** Every category the rules layer reads, weakest first. */\n+const CATEGORIES = [HIGH_CARD, PAIR, TWO_PAIR, TRIPS, STRAIGHT, FLUSH, FULL_HOUSE, QUADS, STRAIGHT_FLUSH]\n+\n+/**\n+ * What the screens say for one language: the key is built from the category the\n+ * room sent, exactly as `Showdown` and `OddsPanel` build it. A language of its\n+ * own instance, so one test's choice of language is not the next one's.\n+ */\n+async function names(language: string): Promise<string[]> {\n+  const i18next = createInstance()\n+  await i18next.init({ resources, lng: language, fallbackLng: false, initAsync: false })\n+  return CATEGORIES.map((category) => i18next.t(`hand.${category}`))\n+}\n+\n+describe('the hand names', () => {\n+  it('are English names in English', async () => {\n+    expect(await names('en')).toEqual([\n+      'High Card',\n+      'One Pair',\n+      'Two Pair',\n+      'Three of a Kind',\n+      'Straight',\n+      'Flush',\n+      'Full House',\n+      'Four of a Kind',\n+      'Straight Flush',\n+    ])\n+  })\n+\n+  it('are the Japanese names the table already used in Japanese', async () => {\n+    expect(await names('ja')).toEqual([\n+      'ハイカード',\n+      'ワンペア',\n+      'ツーペア',\n+      'スリーカード',\n+      'ストレート',\n+      'フラッシュ',\n+      'フルハウス',\n+      'フォーカード',\n+      'ストレートフラッシュ',\n+    ])\n+  })\n+\n+  it('are there for every hand in every language the app offers', async () => {\n+    for (const language of LANGUAGES) {\n+      for (const [index, name] of (await names(language)).entries()) {\n+        // A missing key comes back as the key itself, which is what a language\n+        // with a category left out of its file would show at the table.\n+        expect(name, `${language} hand ${CATEGORIES[index]}`).not.toBe(`hand.${CATEGORIES[index]}`)\n+      }\n+    }\n+  })\n+})\ndiff --git a/src/i18n/locales/ja.ts b/src/i18n/locales/ja.ts\nindex 2418a3bf..eb0da9d3 100644\n--- a/src/i18n/locales/ja.ts\n+++ b/src/i18n/locales/ja.ts\n@@ -1,3 +1,15 @@\n import type { Translation } from './en'\n \n-export const ja: Translation = {}\n+export const ja: Translation = {\n+  hand: {\n+    0: 'ハイカード',\n+    1: 'ワンペア',\n+    2: 'ツーペア',\n+    3: 'スリーカード',\n+    4: 'ストレート',\n+    5: 'フラッシュ',\n+    6: 'フルハウス',\n+    7: 'フォーカード',\n+    8: 'ストレートフラッシュ',\n+  },\n+}\ndiff --git a/src/i18n/locales/ko.ts b/src/i18n/locales/ko.ts\nindex 7708dc7c..d6d98fcd 100644\n--- a/src/i18n/locales/ko.ts\n+++ b/src/i18n/locales/ko.ts\n@@ -1,3 +1,15 @@\n import type { Translation } from './en'\n \n-export const ko: Translation = {}\n+export const ko: Translation = {\n+  hand: {\n+    0: '하이 카드',\n+    1: '원 페어',\n+    2: '투 페어',\n+    3: '트리플',\n+    4: '스트레이트',\n+    5: '플러시',\n+    6: '풀 하우스',\n+    7: '포 카드',\n+    8: '스트레이트 플러시',\n+  },\n+}\ndiff --git a/src/i18n/locales/pt-BR.ts b/src/i18n/locales/pt-BR.ts\nindex 13955d71..9163ef82 100644\n--- a/src/i18n/locales/pt-BR.ts\n+++ b/src/i18n/locales/pt-BR.ts\n@@ -1,3 +1,15 @@\n import type { Translation } from './en'\n \n-export const ptBR: Translation = {}\n+export const ptBR: Translation = {\n+  hand: {\n+    0: 'Carta alta',\n+    1: 'Um par',\n+    2: 'Dois pares',\n+    3: 'Trinca',\n+    4: 'Sequência',\n+    5: 'Flush',\n+    6: 'Full house',\n+    7: 'Quadra',\n+    8: 'Straight flush',\n+  },\n+}\ndiff --git a/src/i18n/locales/zh-Hans.ts b/src/i18n/locales/zh-Hans.ts\nindex 73c11da0..3022633a 100644\n--- a/src/i18n/locales/zh-Hans.ts\n+++ b/src/i18n/locales/zh-Hans.ts\n@@ -1,3 +1,15 @@\n import type { Translation } from './en'\n \n-export const zhHans: Translation = {}\n+export const zhHans: Translation = {\n+  hand: {\n+    0: '高牌',\n+    1: '一对',\n+    2: '两对',\n+    3: '三条',\n+    4: '顺子',\n+    5: '同花',\n+    6: '葫芦',\n+    7: '四条',\n+    8: '同花顺',\n+  },\n+}\ndiff --git a/src/i18n/testing.ts b/src/i18n/testing.ts\nnew file mode 100644\nindex 00000000..3062cbd8\n--- /dev/null\n+++ b/src/i18n/testing.ts\n@@ -0,0 +1,19 @@\n+import i18next from 'i18next'\n+import { initReactI18next } from 'react-i18next'\n+import { resources } from './locales'\n+\n+/**\n+ * The app itself starting, for a test that renders a screen: `main.tsx` gives\n+ * i18next the dictionaries before the first render, and a screen that names a\n+ * hand asks it for the name rather than holding one. Without this a screen\n+ * rendered in a test draws the key it would have looked up.\n+ *\n+ * English, because the dictionaries are the same in every language and English is\n+ * the one this app reads when nothing has been chosen.\n+ */\n+export function initializeTestI18n(): Promise<void> {\n+  return i18next\n+    .use(initReactI18next)\n+    .init({ resources, lng: 'en', fallbackLng: false, initAsync: false })\n+    .then(() => undefined)\n+}\ndiff --git a/src/rules-copy.test.ts b/src/rules-copy.test.ts\nnew file mode 100644\nindex 00000000..d5828df2\n--- /dev/null\n+++ b/src/rules-copy.test.ts\n@@ -0,0 +1,32 @@\n+import { describe, expect, it } from 'vitest'\n+\n+/**\n+ * The rules layer decides what a hand is worth, never what it is called: a\n+ * category comes out of `game/`, and the screens put it into the words the\n+ * reader has, through `src/i18n/locales` (issue #302). A Japanese string left in\n+ * there is a table named in one language for everybody.\n+ *\n+ * Comments are read out of a file before it is searched — `game/engine.ts`\n+ * quotes the table's own words to explain a rule, and explaining a rule is still\n+ * the rules layer's business.\n+ */\n+const SOURCES = import.meta.glob(['../game/*.ts', '!../game/*.test.ts'], {\n+  query: '?raw',\n+  import: 'default',\n+  eager: true,\n+}) as Record<string, string>\n+\n+const JAPANESE = /[\\p{Script=Hiragana}\\p{Script=Katakana}\\p{Script=Han}]/u\n+\n+describe('the rules layer', () => {\n+  it('names no hand in a language of its own', () => {\n+    const offenders = Object.entries(SOURCES)\n+      .filter(([, source]) => JAPANESE.test(withoutComments(source)))\n+      .map(([file]) => file)\n+    expect(offenders).toEqual([])\n+  })\n+})\n+\n+function withoutComments(source: string): string {\n+  return source.replace(/\\/\\*[\\s\\S]*?\\*\\//g, '').replace(/\\/\\/[^\\n]*/g, '')\n+}\ndiff --git a/src/screens/Dealer.test.ts b/src/screens/Dealer.test.ts\nindex 3c5b2c37..ff004c88 100644\n--- a/src/screens/Dealer.test.ts\n+++ b/src/screens/Dealer.test.ts\n@@ -94,7 +94,7 @@ const oneLeft: DealerState = {\n       folded: false,\n       allIn: false,\n       result: null,\n-      handName: null,\n+      handCategory: null,\n     },\n   ],\n }\ndiff --git a/src/screens/SeatSelect.test.ts b/src/screens/SeatSelect.test.ts\nindex a51aebac..bc1a2ab9 100644\n--- a/src/screens/SeatSelect.test.ts\n+++ b/src/screens/SeatSelect.test.ts\n@@ -29,7 +29,7 @@ const choosing: TableState = {\n   ante: 5,\n   post: null,\n   actionResult: null,\n-  handName: null,\n+  handCategory: null,\n   wentToShowdown: false,\n   delta: 0,\n   won: 0,\ndiff --git a/src/screens/SeatWait.test.ts b/src/screens/SeatWait.test.ts\nindex dd14f5da..3b1c25b0 100644\n--- a/src/screens/SeatWait.test.ts\n+++ b/src/screens/SeatWait.test.ts\n@@ -37,7 +37,7 @@ const waiting: TableState = {\n   ante: 5,\n   post: null,\n   actionResult: null,\n-  handName: null,\n+  handCategory: null,\n   wentToShowdown: false,\n   delta: 0,\n   won: 0,\ndiff --git a/src/screens/Showdown.test.ts b/src/screens/Showdown.test.ts\nindex e5b871c1..f215daf9 100644\n--- a/src/screens/Showdown.test.ts\n+++ b/src/screens/Showdown.test.ts\n@@ -1,10 +1,14 @@\n import { createElement } from 'react'\n import { renderToStaticMarkup } from 'react-dom/server'\n-import { afterEach, describe, expect, it, vi } from 'vitest'\n+import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'\n+import { FLUSH } from '../../game/hand'\n+import { initializeTestI18n } from '../i18n/testing'\n import { PAIR_TOP, Showdown, nearSide } from './Showdown'\n import { DESIGN_FRAME, SQUAREST_RATIO, TALLEST_RATIO, frameUnit } from '../ui/frame'\n import type { ShowdownView, TableState } from '../game'\n \n+beforeAll(initializeTestI18n)\n+\n /**\n  * The showdown a hand ended on, for one seat: the state the room sends, with\n  * nothing in it a player would not be sent.\n@@ -36,7 +40,7 @@ const ended: TableState = {\n   ante: 5,\n   post: 'button',\n   actionResult: null,\n-  handName: 'フラッシュ',\n+  handCategory: FLUSH,\n   wentToShowdown: true,\n   delta: 375,\n   won: 615,\n@@ -160,7 +164,7 @@ const read: TableState = {\n }\n \n /** The same board, and a hand a fold settled: no 役 was read on it. */\n-const folded: TableState = { ...read, handName: null, wentToShowdown: false }\n+const folded: TableState = { ...read, handCategory: null, wentToShowdown: false }\n \n const LIFT = 'translateY(calc(var(--u) * -8))'\n \n@@ -265,7 +269,7 @@ describe('the board of a room with a dealer', () => {\n  */\n const dealtByTheRoom: TableState = {\n   ...ended,\n-  handName: null,\n+  handCategory: null,\n   wentToShowdown: false,\n   hasDealer: false,\n   nextDeal: { since: 1_000, at: 6_000 },\n@@ -370,7 +374,7 @@ const sequence = (over: Partial<ShowdownView> = {}): TableState => ({\n   ...ended,\n   // Nothing of the result has been sent yet: the room holds it back until the\n   // table has turned its cards up.\n-  handName: null,\n+  handCategory: null,\n   delta: 0,\n   won: 0,\n   stack: 800,\n@@ -473,12 +477,14 @@ describe('the open sequence', () => {\n   it('reads the result and offers the way out once the room has', () => {\n     const markup = render({\n       ...sequence({ revealed: true }),\n-      handName: 'フラッシュ',\n+      handCategory: FLUSH,\n       won: 615,\n       delta: 375,\n       dealer: { canDeal: true },\n     })\n     expect(markup).toContain('615')\n+    // The hand is named from the dictionary, in the language the app is in.\n+    expect(markup).toContain('Flush')\n     expect(markup).toContain('スタック')\n     expect(markup).toContain('退出する')\n     expect(markup).toContain('続ける')\n@@ -489,7 +495,7 @@ describe('the open sequence', () => {\n     mucked[3] = true\n     const markup = render({\n       ...sequence({ mucked, revealed: true }),\n-      handName: null,\n+      handCategory: null,\n       won: 0,\n     })\n     expect(turnedUp(markup, 168)).toBe(0)\ndiff --git a/src/screens/Showdown.tsx b/src/screens/Showdown.tsx\nindex 67079c39..a03a6a57 100644\n--- a/src/screens/Showdown.tsx\n+++ b/src/screens/Showdown.tsx\n@@ -1,5 +1,6 @@\n import { useEffect, useLayoutEffect, useRef, useState } from 'react'\n import { motion } from 'motion/react'\n+import { useTranslation } from 'react-i18next'\n import { usedOnBoard } from '../../game/hand'\n import { CardRow } from '../table/Cards'\n import { BustedSheet } from '../table/BustedSheet'\n@@ -291,6 +292,7 @@ export function Showdown({\n   const open: ShowdownView | null = state.showdown\n   const running = open !== null && !open.revealed\n   const still = usePrefersReducedMotion()\n+  const { t: translate } = useTranslation()\n   const won = state.won\n   // What the hand paid this seat, counted up from nothing: the pots it took less\n   // the bet it still had out when the hand ended, so a raise the table folded to\n@@ -311,7 +313,7 @@ export function Showdown({\n   // The board cards this hand was made of. The room names a hand only when the\n   // result is read, so a pot won by folds — a board and no 役 — and a hand still\n   // opening have nothing on the \n```\n\n*[Diff truncated at 30000 characters due to size]*",
+      "atoma_metadata": {
+        "author": "github",
+        "created_at": "2026-12-14T04:32:34Z",
+        "event_type": "pr_diff",
+        "id": "pr-305-diff",
+        "layer": "github-context",
+        "sha": "7910e3e2",
+        "source": "github"
+      }
+    },
+    {
+      "role": "user",
+      "content": "The people you may call in your closing message: @yuma-seno. @yuma-seno is the one this work belongs to.\n\nA closing message calls at most one thing: one agent, as a line holding nothing but `/name`; or one of those people, as a single `@login`; or nobody, and the machinery tells the person this work belongs to. A mention of one of them is a call — write one only when you are handing the work to them. Two calls, an agent and a person or two of either, are refused: the message is posted with its mentions left as text, nothing in it is started, and the machinery makes the call itself."
+    },
+    {
+      "role": "assistant",
+      "content": "The reviewer found a real gap: the stored-room read-back map doesn't default the new field. Let me look at it.\n\n",
+      "tool_calls": [
+        {
+          "id": "chatcmpl-tool-9dba70d7676520a7",
+          "type": "function",
+          "function": {
+            "name": "bash",
+            "arguments": "{\"command\": \"cd /home/runner/work/palm/palm && sed -n '180,260p' worker/room.ts\"}"
+          }
+        },
+        {
+          "id": "chatcmpl-tool-a3e63db43f61e0e2",
+          "type": "function",
+          "function": {
+            "name": "bash",
+            "arguments": "{\"command\": \"cd /home/runner/work/palm/palm && grep -n \\\"Stored\\\\|structuredClone\\\\|stored\\\" worker/room.ts | head -30\"}"
+          }
+        }
+      ],
+      "provider_items": [
+        {
+          "content": [
+            {
+              "text": "The reviewer found a real defect: `worker/room.ts:219-225` reads back a stored game and gives defaults for fields added after the save; it doesn't default `handCategory`. Need to add `handCategory: player.value?.category ?? null` (their suggestion) at that map.\n\nLet me read worker/room.ts around 200-280 and the saving code, plus verify the claim. Then implement, add a regression test (if feasible — a stored room test), validate, commit, update the PR.\n\nLet me look.",
+              "type": "reasoning_text"
+            }
+          ],
+          "id": "rs_30498093-a312-4633-bfb1-67d49ebb89a7",
+          "status": "completed",
+          "summary": [],
+          "type": "reasoning"
+        }
+      ],
+      "finish_reason": "stop"
+    },
+    {
+      "role": "tool",
+      "content": "{\"status\":\"completed\",\"exit_code\":0,\"working_directory\":\"/home/runner/work/palm/palm\",\"stdout\":\"   * connection to it is told the table has closed rather than being handed a new\\n   * room under the same four characters.\\n   */\\n  private closed = false\\n  /**\\n   * The messages each connection has sent recently, for the window above. In\\n   * memory and nowhere else: a rate is not a fact about the table, so hibernation\\n   * losing it costs only a measurement started again.\\n   */\\n  private readonly recent = new WeakMap<WebSocket, number[]>()\\n\\n  constructor(ctx: DurableObjectState, env: Env) {\\n    super(ctx, env)\\n    // Hibernation drops everything in memory, so the game is read back before\\n    // the first message is handled.\\n    ctx.blockConcurrencyWhile(async () => {\\n      const stored = (await ctx.storage.get<Stored>('room')) ?? null\\n      this.closed = (await ctx.storage.get<boolean>('closed')) ?? false\\n      // A room stored before the action log, the dealer, the big-blind wait or\\n      // the move between seats existed reads back without one, and `undefined`\\n      // would read as a dealer being present, a street waiting to be opened, a\\n      // hand decided by comparing hands, or a move waiting for the next deal.\\n      this.room =\\n        stored === null\\n          ? null\\n          : {\\n              ...stored,\\n              emptyAt: stored.emptyAt ?? null,\\n              actions: stored.actions ?? [],\\n              showdownAt: stored.showdownAt ?? null,\\n              showdownResultSince: stored.showdownResultSince ?? null,\\n              showdownResultAt: stored.showdownResultAt ?? null,\\n              game: {\\n                ...stored.game,\\n                dealer: stored.game.dealer ?? null,\\n                awaitingReveal: stored.game.awaitingReveal ?? false,\\n                wentToShowdown: stored.game.wentToShowdown ?? false,\\n                riverAggressor: stored.game.riverAggressor ?? null,\\n                showdown: stored.game.showdown ?? null,\\n                players: (stored.game.players ?? []).map((player) => ({\\n                  ...player,\\n                  away: player.away ?? false,\\n                  waitingForBigBlind: player.waitingForBigBlind ?? false,\\n                  moveTo: player.moveTo ?? null,\\n                  value: player.value ?? null,\\n                })),\\n              },\\n            }\\n    })\\n  }\\n\\n  async fetch(request: Request): Promise<Response> {\\n    // The Worker creates a room by handing it its settings before anybody joins;\\n    // every other request to this object is a socket.\\n    if (new URL(request.url).pathname === '/init') return this.init(request)\\n\\n    if (request.headers.get('Upgrade')?.toLowerCase() !== 'websocket') {\\n      return new Response('Expected a WebSocket upgrade', { status: 426 })\\n    }\\n\\n    // The Worker throws away whatever identity the client claimed and writes the\\n    // verified one in its place, so this header is the only identity a room\\n    // trusts. A request that reached a room without one came around the Worker.\\n    const playerId = authenticatedUserId(request)\\n    if (playerId === null) return new Response('Unauthorized', { status: 401 })\\n\\n    if (this.closed) return this.closedSocket()\\n\\n    // A room is made by `/init` and by nothing else. A code nobody made is\\n    // answered here, before any socket or storage: a guest token is the one\\n    // anyone can mint, so without this a script fills the namespace with tables\\n    // nobody is sitting at and pays for each of them.\\n    const room = this.room\\n    if (room === null) return new Response('room_not_found', { status: 404 })\\n    if (this.ctx.getWebSockets().length >= MAX_SOCKETS) {\\n      return new Response('too_many_connections', { status: 429 })\\n    }\\n\\n    // Somebody is here again: the clock that closes a table nobody is connected\\n    // to stops, and the next check is the deal or the idle TTL again.\\n    if (room.emptyAt !== null) {\\n\",\"stderr\":\"\",\"output_truncated\":false,\"execution_time_ms\":199}",
+      "tool_call_id": "chatcmpl-tool-9dba70d7676520a7"
+    },
+    {
+      "role": "tool",
+      "content": "{\"status\":\"completed\",\"exit_code\":0,\"working_directory\":\"/home/runner/work/palm/palm\",\"stdout\":\"120:interface Stored {\\n177:  private room: Stored | null = null\\n196:      const stored = (await ctx.storage.get<Stored>('room')) ?? null\\n198:      // A room stored before the action log, the dealer, the big-blind wait or\\n203:        stored === null\\n206:              ...stored,\\n207:              emptyAt: stored.emptyAt ?? null,\\n208:              actions: stored.actions ?? [],\\n209:              showdownAt: stored.showdownAt ?? null,\\n210:              showdownResultSince: stored.showdownResultSince ?? null,\\n211:              showdownResultAt: stored.showdownResultAt ?? null,\\n213:                ...stored.game,\\n214:                dealer: stored.game.dealer ?? null,\\n215:                awaitingReveal: stored.game.awaitingReveal ?? false,\\n216:                wentToShowdown: stored.game.wentToShowdown ?? false,\\n217:                riverAggressor: stored.game.riverAggressor ?? null,\\n218:                showdown: stored.game.showdown ?? null,\\n219:                players: (stored.game.players ?? []).map((player) => ({\\n373:        // A room stored before this clock existed, or one whose close event was\\n428:  private async join(room: Stored, socket: WebSocket, requested: unknown): Promise<void> {\\n471:    room: Stored,\\n489:    // The statistics go in before the change is stored: an action can be the one\\n504:  private async move(room: Stored, socket: WebSocket, target: unknown): Promise<void> {\\n538:  private async takeBack(room: Stored, socket: WebSocket, seat: number): Promise<void> {\\n553:  private async away(room: Stored, socket: WebSocket, away: unknown): Promise<void> {\\n571:  private async revive(room: Stored, socket: WebSocket): Promise<void> {\\n588:  private async leave(room: Stored, socket: WebSocket): Promise<void> {\\n607:    // goes before the change is stored, because storing it may give the hand up —\\n633:  private async dealer(room: Stored, socket: WebSocket, action: unknown): Promise<void> {\\n674:  private async deal(room: Stored): Promise<boolean> {\\n\",\"stderr\":\"\",\"output_truncated\":false,\"execution_time_ms\":165}",
+      "tool_call_id": "chatcmpl-tool-a3e63db43f61e0e2"
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "chatcmpl-tool-952dd6f3e3969eb7",
+          "type": "function",
+          "function": {
+            "name": "bash",
+            "arguments": "{\"command\": \"cd /home/runner/work/palm/palm && grep -rn \\\"runInDurableObject\\\\|storage.put\\\\|storage.get\\\" test/*.ts | head -20; echo '---'; grep -rn \\\"reads back\\\\|hibernat\\\" test/room.test.ts | head\"}"
+          }
+        }
+      ],
+      "provider_items": [
+        {
+          "content": [
+            {
+              "text": "Confirmed. The read-back map gives defaults to fields added later. `handCategory` needs one: `handCategory: player.handCategory ?? player.value?.category ?? null`.\n\nWait — what should the default be? A room stored before this change has players with `handName` (string) and `value` (HandValue | null). `value` is stored too? `value: HandValue | null` is in Player and is persisted (the whole game is stored). So `player.value?.category ?? null` recovers the category. But also consider: a player whose `value` exists but the hand was mucked/held — `viewFor` gates on `held || mucked` anyway, and `handCategory` from `value.category` matches what `settle()` would have set (settle sets handCategory = value.category for every player with a value; null otherwise). So `player.handCategory ?? player.value?.category ?? null` is exactly the pre-change semantics. And when handCategory exists, keep it.\n\nHmm: `player.handCategory ?? player.value?.category ?? null` — since handCategory is `number | null` in the type, a stored old room has `undefined` at runtime (type lies), so `??` handles it. Good.\n\nReviewer's suggestion was `handCategory: player.value?.category ?? null` — but that would overwrite a valid stored handCategory with null if value is null... could handCategory be non-null while value is null? In settle both are set together from the same `value`; resetHand clears both. So they're always in sync. But `??` chain on handCategory first is strictly safer and self-documenting. However, careful: TS type says `handCategory: number | null`, so `player.handCategory ?? ...` — TS may warn \"left operand can't be null/undefined\"? No, `??` with `number | null` is fine.\n\nHmm, but a subtlety: TS believes `player.handCategory` is `number | null`, so `player.handCategory ?? player.value?.category ?? null` is valid and the `??` isn't flagged as unnecessary (no such lint here).\n\nNow the comment above the map (\"A room stored before the action log, the dealer, the big-blind wait or the move between seats existed reads back without one...\") should mention this field. Let me extend: \"...or the hand's category (a room that stored the hand's name) reads back without one, and `undefined` would read as a dealer being present, ... or a hand whose name is looked up from a category that is not there.\"\n\nLet me phrase carefully and concisely.\n\nThen a regression test. Where? `test/room.test.ts` drives rooms through the API — can it write a stored room directly? There's `runInDurableObject` from cloudflare:test imported in test/room.test.ts. A test could:\n1. Create a room via API, get its Durable Object via `env.ROOM.get(id)`.\n2. Use `runInDurableObject(stub, async (instance, state) => { ... })` to seed `state.storage.put('room', legacyStored)` with a player lacking handCategory but having value, then... the constructor has already run (blockConcurrencyWhile), so the read-back happens at instantiation. To test the read-back, I'd need to seed storage BEFORE the object is instantiated, then construct a new stub → hibernate/reset? Hmm, tricky: `runInDurableObject` gives an instance; to re-run the constructor I'd need to evict the object. There's `runInDurableObject` + `state` — cloudflare:test has `runInDurableObject(stub, callback)` and you can also use `stub` with `env` binding; forcing a restart is not directly supported... Actually cloudflare's testing utilities: `runInDurableObject` gives `(instance, state)`; there's also `runDurableObjectAlarm`. There's no evict API. But `vi.resetModules`? No.\n\nAlternative: test the read-back as a pure function. Could I extract the read-back map into an exported function in worker/room.ts, e.g. `export function reborn(stored: Stored): Stored`? That's a refactor of the constructor, and the test can then call it with a legacy shape. That's a clean, testable seam: `worker/room.ts` exports `readStored(stored)`.\n\nBut is adding an export + refactor justified? The reviewer asked for the one-line default. A regression test would be good (\"focused regression coverage\"), but the seam may be extra machinery. Let me see whether the repo already tests the read-back. grep test/room.test.ts for storage.put or 'room' seeding.\n\nLet me check if any test seeds storage to simulate hibernation.",
+              "type": "reasoning_text"
+            }
+          ],
+          "id": "rs_898db863-2251-4b42-950b-f823c6cf3626",
+          "status": "completed",
+          "summary": [],
+          "type": "reasoning"
+        }
+      ],
+      "finish_reason": "stop"
+    },
+    {
+      "role": "tool",
+      "content": "{\"status\":\"completed\",\"exit_code\":0,\"working_directory\":\"/home/runner/work/palm/palm\",\"stdout\":\"test/hand-players.test.ts:1:import { env, runInDurableObject } from 'cloudflare:test'\\ntest/hand-players.test.ts:194:    await runInDurableObject(env.ROOM.getByName(code), (room) => room.alarm())\\ntest/room.test.ts:1:import { env, runInDurableObject } from 'cloudflare:test'\\ntest/room.test.ts:45:  await runInDurableObject(env.ROOM.getByName(code), (instance) => {\\ntest/room.test.ts:237:      await runInDurableObject(env.ROOM.getByName(code), (room) => room.alarm())\\ntest/room.test.ts:556:  const alarm = await runInDurableObject(stub, (_room, state) => state.storage.getAlarm())\\ntest/room.test.ts:564:  const room = (await runInDurableObject(stub, (_room, state) =>\\ntest/room.test.ts:565:    state.storage.get('room'),\\ntest/room.test.ts:598:        await runInDurableObject(stub, (room) => room.alarm())\\ntest/room.test.ts:867:      await runInDurableObject(env.ROOM.getByName(code), (room) => room.alarm())\\ntest/room.test.ts:985:      await runInDurableObject(env.ROOM.getByName(code), (room) => room.alarm())\\ntest/room.test.ts:1457:  const stored = await runInDurableObject(stub, (_room, state) => state.storage.get('room'))\\ntest/room.test.ts:1819:  const alarm = await runInDurableObject(stub, (_room, state) => state.storage.getAlarm())\\ntest/room.test.ts:1849:  const scheduled = await runInDurableObject(stub, (_room, state) => state.storage.getAlarm())\\ntest/room.test.ts:1858:    await runInDurableObject(stub, (room) => room.alarm())\\ntest/room.test.ts:1863:  const left = await runInDurableObject(stub, (_room, state) => state.storage.get('room'))\\ntest/room.test.ts:2043:    await runInDurableObject(env.ROOM.getByName(code), (room) => room.alarm())\\ntest/room.test.ts:2053:    const alarm = await runInDurableObject(stub, (_room, state) => state.storage.getAlarm())\\ntest/room.test.ts:2058:    await runInDurableObject(stub, (room) => room.alarm())\\ntest/room.test.ts:2059:    const still = await runInDurableObject(stub, (_room, state) => state.storage.get('room'))\\n---\\n\",\"stderr\":\"\",\"output_truncated\":false,\"execution_time_ms\":170}",
+      "tool_call_id": "chatcmpl-tool-952dd6f3e3969eb7"
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "chatcmpl-tool-92a9137d33a89109",
+          "type": "function",
+          "function": {
+            "name": "bash",
+            "arguments": "{\"command\": \"cd /home/runner/work/palm/palm && sed -n '30,60p' test/room.test.ts && echo '=== 1440-1470' && sed -n '1440,1470p' test/room.test.ts && echo '=== 550-575' && sed -n '550,575p' test/room.test.ts\"}"
+          }
+        }
+      ],
+      "provider_items": [
+        {
+          "content": [
+            {
+              "text": "Tests can read storage via runInDurableObject, but they run against a live instance (constructor already run). To exercise the read-back for a *legacy* stored room, the test would need the object to be constructed from seeded storage. In Miniflare, `runInDurableObject` provides the instance — but if you `storage.put` on a not-yet-instantiated object... you can't without touching the instance.\n\nHmm, actually in cloudflare:test, `runInDurableObject(stub, cb)` instantiates. There's also `state.storage` access with the ability to `put`. After putting a legacy 'room' and then... the constructor won't re-run within the same isolate. Whether Miniflare evicts between tests is unknown — but tests in this repo are in one worker isolate per file.\n\nAlternative test: extract the read-back as an exported pure function and test it directly. That's the only clean unit test. Is a refactor warranted? The read-back is 30 lines of `??` defaults in the constructor — extracting it to a module-level function `rebornStore(stored: Stored): Stored` makes it testable and arguably clearer. But it also touches code beyond the defect, and the reviewer asked for a one-line default. \"Implement only the requested leaf behaviour\" + \"focused regression coverage\".\n\nMiddle ground: fix the map, and *can* I write a test that shows the defect and fix without the seam? What about the actual user-visible symptom — `hand.undefined` — which needs a legacy stored room. Without the seam, no.\n\nConsider: does the repo's own test suite simulate hibernation anywhere (e.g. by seeding storage before first access)? test/room.test.ts:45 `runInDurableObject(env.ROOM.getByName(code), (instance) => {...})` — let me look at line 40-60 and 1450-1470 to see what patterns exist.\n\nActually — there might be a way: create the room, then `await runInDurableObject(...)` to mutate storage to a legacy shape, then... the instance's in-memory `this.room` still has the new field. Unless we ask the object to be aborted: cloudflare:test does something for hibernation? No API.\n\nHmm, but wait: the `Room` constructor reads storage in `blockConcurrencyWhile`. In Miniflare, each `runInDurableObject` call may create a *new* instance per test? No.\n\nLet me check test/room.test.ts:40-60.",
+              "type": "reasoning_text"
+            }
+          ],
+          "id": "rs_f2a7953d-326f-4912-8ad7-fb455aa1f1c8",
+          "status": "completed",
+          "summary": [],
+          "type": "reasoning"
+        }
+      ],
+      "finish_reason": "stop"
+    },
+    {
+      "role": "tool",
+      "content": "{\"status\":\"completed\",\"exit_code\":0,\"working_directory\":\"/home/runner/work/palm/palm\",\"stdout\":\"  return answer.state as WireState\\n}\\n\\n\\n/**\\n * Pin the cards a room's hand is played with: the two seats' hands, and the\\n * board as the deck deals it (popped from the end, as the engine's own tests\\n * read it). The room deals at random, so a test that needs a known winner has to\\n * put the cards there itself.\\n */\\nasync function forceHand(\\n  code: string,\\n  holes: string[],\\n  deck: string,\\n): Promise<void> {\\n  await runInDurableObject(env.ROOM.getByName(code), (instance) => {\\n    const room = (instance as unknown as { room: { game: Game } }).room\\n    room.game.players.forEach((player, seat) => {\\n      player.hole = parseCards(holes[seat])\\n    })\\n    room.game.deck = parseCards(deck)\\n  })\\n}\\n\\n/** Long enough for the close of a socket to be seen by the object. */\\nconst settled = () => new Promise((resolve) => setTimeout(resolve, 50))\\n\\ntest('a seat holding chips belongs to the player in it, not to whoever asks next', async () => {\\n  const alice = await register('Alice')\\n  const bob = await register('Bob')\\n  await roomAt('seats')\\n=== 1440-1470\\n  // Closing the table is the dealer's way out, and the answer is not a seat.\\n  const marks = table.map((client) => client.log.length)\\n  const dealerMark = dealer.log.length\\n  dealer.send({ type: 'dealer', action: 'close' })\\n\\n  for (const [index, client] of table.entries()) {\\n    expect(await until(client, (m) => m.type === 'room_closed', marks[index])).toEqual({\\n      type: 'room_closed',\\n    })\\n  }\\n  expect(await until(dealer, (m) => m.type === 'room_closed', dealerMark)).toEqual({\\n    type: 'room_closed',\\n  })\\n\\n  // The game is gone, and the code is not a table again: a client that kept the\\n  // address is told what happened instead of being sat down at a new room.\\n  const stub = env.ROOM.getByName(code)\\n  const stored = await runInDurableObject(stub, (_room, state) => state.storage.get('room'))\\n  expect(stored).toBeUndefined()\\n\\n  const again = await open((await register('Carol')).body.token, code)\\n  expect(await until(again, (m) => m.type === 'room_closed')).toEqual({ type: 'room_closed' })\\n})\\n\\ntest('a waiting room is disbanded from a seat, whoever is dealing it', async () => {\\n  const host = await register('Host')\\n  const code = await newRoom(host.body.token, { smallBlind: 5, bigBlind: 10, seats: 2 })\\n  const dealer = await open<DealerWire>(host.body.token, code, 'dealer')\\n  await until(dealer, () => true)\\n\\n  const table: Client[] = []\\n=== 550-575\\n/** The ms between two instants, for the waits a test measures rather than guesses. */\\nconst since = (from: number) => Date.now() - from\\n\\n/** When the room has decided to wake itself: the alarm standing on its storage. */\\nasync function armedAt(code: string): Promise<number> {\\n  const stub = env.ROOM.getByName(code)\\n  const alarm = await runInDurableObject(stub, (_room, state) => state.storage.getAlarm())\\n  expect(alarm).not.toBeNull()\\n  return alarm as number\\n}\\n\\n/** The game as the room has stored it: what its own timer would deal from. */\\nasync function storedGame(code: string): Promise<{ phase: string; hand: number }> {\\n  const stub = env.ROOM.getByName(code)\\n  const room = (await runInDurableObject(stub, (_room, state) =>\\n    state.storage.get('room'),\\n  )) as { game: { phase: string; hand: number } }\\n  return room.game\\n}\\n\\ntest(\\n  'a room made deals its own first hand with a dealer, and waits for a seat without one',\\n  async () => {\\n    const host = await register('Host')\\n    // The two ways a table is run: the dealer's screen, and the phones alone.\\n    for (const mode of ['dealer', 'dealerless'] as const) {\\n\",\"stderr\":\"\",\"output_truncated\":false,\"execution_time_ms\":165}",
+      "tool_call_id": "chatcmpl-tool-92a9137d33a89109"
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "chatcmpl-tool-abe4e2632203e14a",
+          "type": "function",
+          "function": {
+            "name": "bash",
+            "arguments": "{\"command\": \"cd /home/runner/work/palm/palm && sed -n '100,180p' worker/room.ts\"}"
+          }
+        }
+      ],
+      "provider_items": [
+        {
+          "content": [
+            {
+              "text": "There's precedent for poking the instance's internal `room` (`forceHand` casts the instance). But there's no way to re-run the constructor.\n\nHmm — what about testing the read-back with a *second* Durable Object namespace instance? No.\n\nCould a test seed storage before the object is constructed? In cloudflare:test, `env.ROOM.getByName(name)` then `runInDurableObject` constructs it. But storage could be seeded first using... the same stub's storage only via an instance. Hmm.\n\nWait — Miniflare's Durable Objects: does the object get evicted after each `runInDurableObject`? Actually `runInDurableObject` may use a fresh instance per call if the object isn't held. Let me test empirically: \n1. Create room via API (instance constructed, room stored).\n2. `runInDurableObject(stub, (_room, state) => state.storage.put('room', legacy))` — writes a legacy-shaped store, mutating storage.\n3. Then open a socket and see whether the state has handCategory.\n\nWhether a NEW instance is built at step 3 depends on Miniflare's eviction policy. In the cloudflare vitest pool, `runInDurableObject` isn't documented to evict. Risky/slow to discover.\n\nDecision: extract the read-back into an exported pure function in `worker/room.ts` — `restore(stored: Stored): Stored` — and test it directly with a legacy-shaped store. This is a legitimate seam: the constructor becomes `this.room = stored === null ? null : restored(stored)` with the big comment staying where the defaults are. The test file: `test/room.test.ts`? It's a worker file; the unit test of a pure function could live in `worker/`? There's no worker/*.test.ts convention (tests are in test/). test/ includes worker-side tests (`test/routes.test.ts`, `test/ws.test.ts`). A test `test/stored-room.test.ts` importing `restoreRoom` from worker/room — but worker/room.ts is a Durable Object module; importing it in a test is already done (`MESSAGE_LIMIT` is imported in room.test.ts). Good.\n\nHmm, but does importing worker/room.ts in a plain (non-DO) test work? test/routes.test.ts presumably imports worker/index. Fine.\n\nCost/benefit: the refactor is ~10 lines moved + export; the test ~30 lines. It locks in the read-back defaults for the whole class of \"field added later\" bugs, which is the actual failure mode (the reviewer says the map exists exactly for this). I think it's justified — this is the second time this class of bug bit (per the comment: dealer, big-blind wait, move, action log).\n\nHmm, but \"Implement only the requested leaf behaviour... preserve unrelated work\" — the reviewer asked for the default line; adding the seam is a small restructure of the code the fix touches. I'd say yes, but let me keep it minimal:\n\nIn worker/room.ts:\n\n```ts\n/** The game as stored, with a default for every field a room older than it reads back without. */\nexport function restored(stored: Stored): Stored {\n  return { ...stored, ... }\n}\n```\nWait, `Stored` is an interface in room.ts (line 120) — is it exported? Let me check. If it's `interface Stored` (not exported), I can export the function typed with it (return type inference fine, but the parameter type must be nameable — a non-exported interface in the same module is fine for the signature, though it means consumers can't name the type; TS allows it as long as it's not required to be named... Actually exporting a function whose parameter type is a non-exported interface is fine for declaration emit; for `tsc --noEmit` no problem, and the test can pass an object literal that structurally matches (with `as` casts if needed since it must satisfy the type).\n\nHmm, `Stored` includes `game: Game` which is a big type — the test would build a full Game... heavy. Instead the test can pass a minimal object cast: `restored({ game: { players: [{...}] } } as unknown as Stored)` — the existing tests already cast internals (`instance as unknown as {...}`), so this is in keeping.\n\nHmm. Alternatively type the function parameter loosely: `export function restored(stored: Stored): Stored`. The test needs `Stored` exported? Not necessarily — just cast.\n\nOK wait. Let me reconsider a cheaper, equally honest regression test that exercises the real symptom end-to-end: can I make the *saved* store have a player without handCategory? The room stores `this.room` (structuredClone-ish via storage.put). If I, via `runInDurableObject`, delete `player.handCategory` from BOTH the instance's `room.game.players` and... no: the read-back only happens at construction.\n\nUnless... the alarm/deal re-reads storage? Line 373 comment: \"A room stored before this clock existed\" is a different thing. `this.room` is only read at construction.\n\nSo: extraction is the only route to a test. \n\nAlternative: no test, just the fix, and say so? The role says add focused regression coverage. For a one-line default in a read-back map whose class of bug recurs, a test is worth it.\n\nLet me look at the Stored interface and decide the exact extraction.",
+              "type": "reasoning_text"
+            }
+          ],
+          "id": "rs_6390ded0-145a-469a-8adb-ee1cd2a1c623",
+          "status": "completed",
+          "summary": [],
+          "type": "reasoning"
+        }
+      ],
+      "finish_reason": "stop"
+    },
+    {
+      "role": "tool",
+      "content": "{\"status\":\"completed\",\"exit_code\":0,\"working_directory\":\"/home/runner/work/palm/palm\",\"stdout\":\"\\n/** Error codes on the wire: the rules' own, plus the ones only a socket sees. */\\ntype WireCode = ErrorCode | 'invalid_message' | 'not_dealer'\\n\\n/** Which of the two roles a connection holds: the dealer's board, or a seat. */\\ntype View = 'dealer' | 'player'\\n\\n/** Per-socket state, written with the Hibernation API so it outlives eviction. */\\ninterface Attachment {\\n  seat: number | null\\n  playerId: string\\n  /**\\n   * Decided by the connection rather than by the account, because the dealer's\\n   * account has two of them: the shared link it sits down on, and the board it\\n   * deals from, which asks for `view=dealer`.\\n   */\\n  view: View\\n}\\n\\n/** Everything this object owns, under one storage key. */\\ninterface Stored {\\n  game: Game\\n  /** Wall clock of the last change: the room's idle TTL is measured from it. */\\n  lastActivity: number\\n  /**\\n   * When the last socket closed, or null while somebody is connected. The empty\\n   * TTL is measured from here and not from `lastActivity`: a phone that drops\\n   * after a quiet spell has still only just dropped.\\n   */\\n  emptyAt: number | null\\n  /** Every action of the hand in progress, in order, for the statistics. */\\n  actions: LoggedAction[]\\n  /**\\n   * When the hand on the table settled into its open sequence, or null when no\\n   * sequence is running. Wall clock, because the alarm and the phones read it.\\n   */\\n  showdownAt: number | null\\n  /**\\n   * When the last seat opened or mucked, or null while one still has to. The\\n   * room's own wait to the result is measured from here: `showdownResultAt` is\\n   * this plus the reading time, and the room reads the result at that moment.\\n   */\\n  showdownResultSince: number | null\\n  /**\\n   * When the room reads the result of that sequence, or null while a seat still\\n   * has to open or muck. Null after a result too: the clock has done its work.\\n   */\\n  showdownResultAt: number | null\\n}\\n\\n/** The settings a room takes when it is created: its blinds, its size and its dealer. */\\nexport interface RoomSettings {\\n  smallBlind: number\\n  bigBlind: number\\n  seats: number\\n  /** The big blind's ante, in chips. Omitted: the table plays without one. */\\n  ante?: number\\n  /**\\n   * How the table is run. Omitted: the creator deals it, which is what every room\\n   * made before the room could be dealerless asked for.\\n   */\\n  mode?: RoomMode\\n  /** The verified identity that created the room: it deals and opens the board. */\\n  dealer?: string\\n}\\n\\n/**\\n * One object per room, and the only authority over that room's state. The rules\\n * live in `game/` and know nothing about sockets; this class decides who is\\n * asking, keeps the game in SQLite-backed storage and sends each player a\\n * snapshot filtered to themselves.\\n *\\n * A socket closing needs no handler and is not a player leaving: the seat is\\n * held so the phone that dropped lands back on it, and only `leave`, the dealer's\\n * `close` or the room's own timer gives a seat up.\\n */\\nexport class Room extends DurableObject<Env> {\\n  private room: Stored | null = null\\n  /**\\n   * The room was closed for good. Its game is gone, and the code stays dead: a\\n   * connection to it is told the table has closed rather than being handed a new\\n\",\"stderr\":\"\",\"output_truncated\":false,\"execution_time_ms\":164}",
+      "tool_call_id": "chatcmpl-tool-abe4e2632203e14a"
+    },
+    {
+      "role": "assistant",
+      "content": "The reviewer is right — the stored-room read-back is where fields added later get their defaults, and `handCategory` was missed. I'll fix it and make that map testable, since a room surviving a deploy is exactly what this map exists for.\n\n\n\n",
+      "tool_calls": [
+        {
+          "id": "chatcmpl-tool-bd381318a40e34e8",
+          "type": "function",
+          "function": {
+            "name": "bash",
+            "arguments": "{\"command\": \"cd /home/runner/work/palm/palm && python3 - <<'PY'\\nimport pathlib\\np = pathlib.Path('worker/room.ts'); s = p.read_text()\\n\\nold = \\\"\\\"\\\"      const stored = (await ctx.storage.get<Stored>('room')) ?? null\\n      this.closed = (await ctx.storage.get<boolean>('closed')) ?? false\\n      // A room stored before the action log, the dealer, the big-blind wait or\\n      // the move between seats existed reads back without one, and `undefined`\\n      // would read as a dealer being present, a street waiting to be opened, a\\n      // hand decided by comparing hands, or a move waiting for the next deal.\\n      this.room =\\n        stored === null\\n          ? null\\n          : {\\n              ...stored,\\n              emptyAt: stored.emptyAt ?? null,\\n              actions: stored.actions ?? [],\\n              showdownAt: stored.showdownAt ?? null,\\n              showdownResultSince: stored.showdownResultSince ?? null,\\n              showdownResultAt: stored.showdownResultAt ?? null,\\n              game: {\\n                ...stored.game,\\n                dealer: stored.game.dealer ?? null,\\n                awaitingReveal: stored.game.awaitingReveal ?? false,\\n                wentToShowdown: stored.game.wentToShowdown ?? false,\\n                riverAggressor: stored.game.riverAggressor ?? null,\\n                showdown: stored.game.showdown ?? null,\\n                players: (stored.game.players ?? []).map((player) => ({\\n                  ...player,\\n                  away: player.away ?? false,\\n                  waitingForBigBlind: player.waitingForBigBlind ?? false,\\n                  moveTo: player.moveTo ?? null,\\n                  value: player.value ?? null,\\n                })),\\n              },\\n            }\\n\\\"\\\"\\\"\\nnew = \\\"\\\"\\\"      const stored = (await ctx.storage.get<Stored>('room')) ?? null\\n      this.closed = (await ctx.storage.get<boolean>('closed')) ?? false\\n      this.room = stored === null ? null : restoredRoom(stored)\\n\\\"\\\"\\\"\\nassert s.count(old) == 1\\ns = s.replace(old, new)\\n\\nanchor = \\\"\\\"\\\"/** The settings a room takes when it is created: its blinds, its size and its dealer. */\\\"\\\"\\\"\\nfunction = \\\"\\\"\\\"/**\\n * A room as it reads back from storage, with a default for every field a room\\n * stored before that field existed does not have.\\n *\\n * The stored game outlives the code that wrote it, so a deploy meets rooms whose\\n * shape is older than this one's. `undefined` is not the same default for all of\\n * them: it would read as a dealer being present, a street waiting to be opened, a\\n * hand decided by comparing hands, a move waiting for the next deal, or a hand\\n * whose name is looked up from a category that is not there. Each is given what\\n * the room that stored it meant, and a field already there is left alone.\\n */\\nexport function restoredRoom(stored: Stored): Stored {\\n  return {\\n    ...stored,\\n    emptyAt: stored.emptyAt ?? null,\\n    actions: stored.actions ?? [],\\n    showdownAt: stored.showdownAt ?? null,\\n    showdownResultSince: stored.showdownResultSince ?? null,\\n    showdownResultAt: stored.showdownResultAt ?? null,\\n    game: {\\n      ...stored.game,\\n      dealer: stored.game.dealer ?? null,\\n      awaitingReveal: stored.game.awaitingReveal ?? false,\\n      wentToShowdown: stored.game.wentToShowdown ?? false,\\n      riverAggressor: stored.game.riverAggressor ?? null,\\n      showdown: stored.game.showdown ?? null,\\n      players: (stored.game.players ?? []).map((player) => ({\\n        ...player,\\n        away: player.away ?? false,\\n        waitingForBigBlind: player.waitingForBigBlind ?? false,\\n        moveTo: player.moveTo ?? null,\\n        value: player.value ?? null,\\n        // A room stored while `game/` still named the hand holds the value it\\n        // was named from, so the category comes back from there.\\n        handCategory: player.handCategory ?? player.value?.category ?? null,\\n      })),\\n    },\\n  }\\n}\\n\\n\\\"\\\"\\\"\\nassert s.count(anchor) == 1\\ns = s.replace(anchor, function + anchor)\\np.write_text(s)\\nPY\\nsed -n '190,215p' worker/room.ts\"}"
+          }
+        }
+      ],
+      "provider_items": [
+        {
+          "content": [
+            {
+              "text": "I'll extract the read-back into an exported function `restored(stored: Stored): Stored`... but `Stored` isn't exported. The test can cast. Hmm, exporting `Stored` too is a bigger API surface. The test can do:\n\n```ts\nimport { restoredRoom } from '../worker/room'\n...\nconst stored = { game: { players: [{ seat: 0, value: { category: FLUSH, ranks: [] } }] } } as unknown as Parameters<typeof restoredRoom>[0]\nconst read = restoredRoom(stored)\nexpect(read.game.players[0]).toMatchObject({ handCategory: FLUSH })\n```\nUsing `Parameters<typeof restoredRoom>[0]` avoids exporting the type. That reads fine.\n\nNaming: `restoredRoom(stored)`. Hmm, \"the room as it reads back\". Maybe `readBack(stored)`? Or `asStored`? I'll use `restoredRoom` — a room read back from storage.\n\nWait, should I be more conservative and instead just make the fix without the seam? Let me weigh one more time. The reviewer's finding is a genuine bug. A test that would have caught it needs the seam. The seam is small, exports a pure function from worker/room.ts (no behaviour change), and the constructor keeps the comment. I'm confident this is the right engineering call — and the next field added later gets a test in the same place.\n\nBut caution: adding to room.test.ts vs a new file? `test/room.test.ts` is huge; a small focused file `test/stored-room.test.ts` is cleaner. Does test/ have such focused files? test/routes.test.ts, test/token.test.ts, test/guest.test.ts, test/ws.test.ts, test/account.ts. So `test/stored-room.test.ts` fits.\n\nNow, careful about what the function must handle: `stored.game.players ?? []` (players may be missing in very old stores). Keep as is.\n\nLet me write:\n\n```ts\n/**\n * A room as it reads back from storage.\n *\n * A room stored before a field existed reads back without it, and `undefined`\n * would read as a dealer being present, a street waiting to be opened, a hand\n * decided by comparing hands, a move waiting for the next deal, or a hand whose\n * name is looked up from a category that is not there. Each of those is given\n * what the room that stored it meant, and a field that is already there is left\n * alone.\n */\nexport function restoredRoom(stored: Stored): Stored {\n  return {\n    ...stored,\n    emptyAt: stored.emptyAt ?? null,\n    actions: stored.actions ?? [],\n    showdownAt: stored.showdownAt ?? null,\n    showdownResultSince: stored.showdownResultSince ?? null,\n    showdownResultAt: stored.showdownResultAt ?? null,\n    game: {\n      ...stored.game,\n      dealer: stored.game.dealer ?? null,\n      awaitingReveal: stored.game.awaitingReveal ?? false,\n      wentToShowdown: stored.game.wentToShowdown ?? false,\n      riverAggressor: stored.game.riverAggressor ?? null,\n      showdown: stored.game.showdown ?? null,\n      players: (stored.game.players ?? []).map((player) => ({\n        ...player,\n        away: player.away ?? false,\n        waitingForBigBlind: player.waitingForBigBlind ?? false,\n        moveTo: player.moveTo ?? null,\n        value: player.value ?? null,\n        // A room stored while the hand's name was decided in `game/` holds the\n        // value it was read from, so the category comes back from there.\n        handCategory: player.handCategory ?? player.value?.category ?? null,\n      })),\n    },\n  }\n}\n```\n\nAnd the constructor:\n```ts\n      this.room = stored === null ? null : restoredRoom(stored)\n```\nwith the comment moved to the function (the comment explains the defaults, so it belongs there). Keep a short comment in the constructor? The constructor's comment says \"Hibernation drops everything in memory, so the game is read back before the first message is handled.\" — that stays.\n\nNow: is `player.handCategory` present on the type of `player`? `stored.game.players` is `Player[]` per the type, so `player.handCategory` is `number | null` — TS thinks it can't be undefined, and `??` is allowed (no error; maybe with `strict` no complaint about unnecessary ??).\n\nHmm — one TS concern: `player.value?.category` where `value: HandValue | null` — fine.\n\nNow write the test:\n\n```ts\nimport { describe, expect, it } from 'vitest'\nimport { FLUSH, PAIR } from '../game/hand'\nimport { restoredRoom } from '../worker/room'\n\ntype Stored = Parameters<typeof restoredRoom>[0]\n\n/** A room stored before the hand's category existed: a seat's value, and no name in it. */\nconst legacy = () => ({ ... } as unknown as Stored)\n```\n\nTest 1: 'gives a hand stored under the old field the category it was read from':\n```ts\nconst stored = legacy()\nconst [first, second] = restoredRoom(stored).game.players\nexpect(first.handCategory).toBe(FLUSH)\nexpect(second.handCategory).toBe(null)\n```\nwhere first has `value: { category: FLUSH, ranks: [5] }` and handName: 'フラッシュ' (the legacy field), second has `value: null, handName: null`.\n\nTest 2: 'leaves a category the room already stored alone' — a player with handCategory PAIR and value null (or mismatched) stays PAIR. That locks the `??` order.\n\nAlso maybe assert the other defaults still work (away=false etc.) — that's the map's existing behaviour; a light assertion: expect(first.away).toBe(false). Good to include in test 1 as the general shape.\n\nLegacy object: what fields do I need? The cast bypasses type checking, so I can give `{ lastActivity: 0, game: { players: [...] } }` and the function will fill the rest with undefined→defaults. But `stored.game.dealer ?? null` etc. fine. `emptyAt` etc. undefined → null/[]. Good: this also demonstrates that an older store lacking those top-level fields is handled.\n\nTest needs a Game-shaped object? Type is cast anyway.\n\nDoes importing worker/room.ts in a test require cloudflare:test env? `Room extends DurableObject<Env>` — importing the module executes the class definition; `DurableObject` is provided by cloudflare:workers at runtime in workerd. The vitest config uses the cloudflare plugin for all tests, so it works (test/room.test.ts imports MESSAGE_LIMIT from it already).\n\nLet me now implement.\n\nAlso: after the fix, does `viewFor` produce the number for such rooms? yes.\n\nLet me also double check no other place needs a default: `worker/room.ts` also has a `revive`/`rebuild`? Only this map. And `test/table.ts` types.\n\nAdditionally, should the read-back strip the stale `handName`? Not needed.\n\nLet me implement.",
+              "type": "reasoning_text"
+            }
+          ],
+          "id": "rs_cc891d50-7671-408c-9e5d-f87f8a9ee6d6",
+          "status": "completed",
+          "summary": [],
+          "type": "reasoning"
+        }
+      ],
+      "finish_reason": "stop"
+    },
+    {
+      "role": "tool",
+      "content": "{\"status\":\"completed\",\"exit_code\":0,\"working_directory\":\"/home/runner/work/palm/palm\",\"stdout\":\"/** The settings a room takes when it is created: its blinds, its size and its dealer. */\\nexport interface RoomSettings {\\n  smallBlind: number\\n  bigBlind: number\\n  seats: number\\n  /** The big blind's ante, in chips. Omitted: the table plays without one. */\\n  ante?: number\\n  /**\\n   * How the table is run. Omitted: the creator deals it, which is what every room\\n   * made before the room could be dealerless asked for.\\n   */\\n  mode?: RoomMode\\n  /** The verified identity that created the room: it deals and opens the board. */\\n  dealer?: string\\n}\\n\\n/**\\n * One object per room, and the only authority over that room's state. The rules\\n * live in `game/` and know nothing about sockets; this class decides who is\\n * asking, keeps the game in SQLite-backed storage and sends each player a\\n * snapshot filtered to themselves.\\n *\\n * A socket closing needs no handler and is not a player leaving: the seat is\\n * held so the phone that dropped lands back on it, and only `leave`, the dealer's\\n * `close` or the room's own timer gives a seat up.\\n */\\n\",\"stderr\":\"\",\"output_truncated\":false,\"execution_time_ms\":183}",
+      "tool_call_id": "chatcmpl-tool-bd381318a40e34e8"
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "chatcmpl-tool-a3b16e4dcb754468",
+          "type": "function",
+          "function": {
+            "name": "bash",
+            "arguments": "{\"command\": \"cd /home/runner/work/palm/palm && sed -n '150,192p' worker/room.ts && echo '=== constructor' && sed -n '224,240p' worker/room.ts\"}"
+          }
+        }
+      ],
+      "finish_reason": "stop"
+    },
+    {
+      "role": "tool",
+      "content": "{\"status\":\"completed\",\"exit_code\":0,\"working_directory\":\"/home/runner/work/palm/palm\",\"stdout\":\"/**\\n * A room as it reads back from storage, with a default for every field a room\\n * stored before that field existed does not have.\\n *\\n * The stored game outlives the code that wrote it, so a deploy meets rooms whose\\n * shape is older than this one's. `undefined` is not the same default for all of\\n * them: it would read as a dealer being present, a street waiting to be opened, a\\n * hand decided by comparing hands, a move waiting for the next deal, or a hand\\n * whose name is looked up from a category that is not there. Each is given what\\n * the room that stored it meant, and a field already there is left alone.\\n */\\nexport function restoredRoom(stored: Stored): Stored {\\n  return {\\n    ...stored,\\n    emptyAt: stored.emptyAt ?? null,\\n    actions: stored.actions ?? [],\\n    showdownAt: stored.showdownAt ?? null,\\n    showdownResultSince: stored.showdownResultSince ?? null,\\n    showdownResultAt: stored.showdownResultAt ?? null,\\n    game: {\\n      ...stored.game,\\n      dealer: stored.game.dealer ?? null,\\n      awaitingReveal: stored.game.awaitingReveal ?? false,\\n      wentToShowdown: stored.game.wentToShowdown ?? false,\\n      riverAggressor: stored.game.riverAggressor ?? null,\\n      showdown: stored.game.showdown ?? null,\\n      players: (stored.game.players ?? []).map((player) => ({\\n        ...player,\\n        away: player.away ?? false,\\n        waitingForBigBlind: player.waitingForBigBlind ?? false,\\n        moveTo: player.moveTo ?? null,\\n        value: player.value ?? null,\\n        // A room stored while `game/` still named the hand holds the value it\\n        // was named from, so the category comes back from there.\\n        handCategory: player.handCategory ?? player.value?.category ?? null,\\n      })),\\n    },\\n  }\\n}\\n\\n/** The settings a room takes when it is created: its blinds, its size and its dealer. */\\nexport interface RoomSettings {\\n  smallBlind: number\\n=== constructor\\n  /**\\n   * The messages each connection has sent recently, for the window above. In\\n   * memory and nowhere else: a rate is not a fact about the table, so hibernation\\n   * losing it costs only a measurement started again.\\n   */\\n  private readonly recent = new WeakMap<WebSocket, number[]>()\\n\\n  constructor(ctx: DurableObjectState, env: Env) {\\n    super(ctx, env)\\n    // Hibernation drops everything in memory, so the game is read back before\\n    // the first message is handled.\\n    ctx.blockConcurrencyWhile(async () => {\\n      const stored = (await ctx.storage.get<Stored>('room')) ?? null\\n      this.closed = (await ctx.storage.get<boolean>('closed')) ?? false\\n      this.room = stored === null ? null : restoredRoom(stored)\\n    })\\n  }\\n\",\"stderr\":\"\",\"output_truncated\":false,\"execution_time_ms\":163}",
+      "tool_call_id": "chatcmpl-tool-a3b16e4dcb754468"
+    },
+    {
+      "role": "assistant",
+      "content": "Now the regression test for that read-back:\n\n",
+      "tool_calls": [
+        {
+          "id": "chatcmpl-tool-a20be905de69912d",
+          "type": "function",
+          "function": {
+            "name": "write",
+            "arguments": "{\"content\": \"import { describe, expect, it } from 'vitest'\\nimport { FLUSH, PAIR } from '../game/hand'\\nimport { restoredRoom } from '../worker/room'\\n\\ntype Stored = Parameters<typeof restoredRoom>[0]\\n\\n/**\\n * A room stored before the hand's category existed: a settled hand under the old\\n * field, which held the hand's name, and the value it was named from alongside.\\n * Cast because the shape is one this code's own type has moved past — which is\\n * the whole reason the read-back exists.\\n */\\nconst legacy = (...players: object[]): Stored =>\\n  ({ lastActivity: 0, game: { players } }) as unknown as Stored\\n\\ndescribe('a room read back from storage', () => {\\n  it('gives a hand stored under the old field the category it was named from', () => {\\n    const [shown, givenUp] = restoredRoom(\\n      legacy(\\n        { seat: 0, handName: 'フラッシュ', value: { category: FLUSH, ranks: [13, 10] } },\\n        { seat: 1, handName: null, value: null },\\n      ),\\n    ).game.players\\n\\n    expect(shown.handCategory).toBe(FLUSH)\\n    expect(givenUp.handCategory).toBeNull()\\n    // The defaults the map gave before this field existed are still there.\\n    expect(shown.away).toBe(false)\\n    expect(shown.moveTo).toBeNull()\\n  })\\n\\n  it('keeps a category the room already stored', () => {\\n    const [stored] = restoredRoom(legacy({ seat: 0, handCategory: PAIR, value: null })).game.players\\n\\n    expect(stored.handCategory).toBe(PAIR)\\n  })\\n})\\n\", \"path\": \"/home/runner/work/palm/palm/test/stored-room.test.ts\"}"
+          }
+        }
+      ],
+      "finish_reason": "stop"
+    },
+    {
+      "role": "tool",
+      "content": "Wrote test/stored-room.test.ts (1401 characters).",
+      "tool_call_id": "chatcmpl-tool-a20be905de69912d"
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "chatcmpl-tool-a3d9053e3347f184",
+          "type": "function",
+          "function": {
+            "name": "bash",
+            "arguments": "{\"command\": \"cd /home/runner/work/palm/palm && timeout 600 npx vitest run test/stored-room.test.ts 2>&1 | tail -20\", \"timeout_seconds\": 660}"
+          }
+        }
+      ],
+      "finish_reason": "stop"
+    },
+    {
+      "role": "tool",
+      "content": "{\"status\":\"completed\",\"exit_code\":0,\"working_directory\":\"/home/runner/work/palm/palm\",\"stdout\":\"\\n\\u001b[1m\\u001b[30m\\u001b[46m RUN \\u001b[49m\\u001b[39m\\u001b[22m \\u001b[36mv4.1.12 \\u001b[39m\\u001b[90m/home/runner/work/palm/palm\\u001b[39m\\n\\n \\u001b[32m✓\\u001b[39m test/stored-room.test.ts \\u001b[2m(\\u001b[22m\\u001b[2m2 tests\\u001b[22m\\u001b[2m)\\u001b[22m\\u001b[32m 3\\u001b[2mms\\u001b[22m\\u001b[39m\\n\\n\\u001b[2m Test Files \\u001b[22m \\u001b[1m\\u001b[32m1 passed\\u001b[39m\\u001b[22m\\u001b[90m (1)\\u001b[39m\\n\\u001b[2m      Tests \\u001b[22m \\u001b[1m\\u001b[32m2 passed\\u001b[39m\\u001b[22m\\u001b[90m (2)\\u001b[39m\\n\\u001b[2m   Start at \\u001b[22m 04:34:41\\n\\u001b[2m   Duration \\u001b[22m 1.96s\\u001b[2m (transform 557ms, setup 1.37s, import 11ms, tests 3ms, environment 0ms)\\u001b[22m\\n\\nnpm notice\\nnpm notice New major version of npm available! 11.19.1 -> 12.2.3\\nnpm notice Changelog: https://github.com/npm/cli/releases/tag/v12.2.3\\nnpm notice To update run: npm install -g npm@12.2.3\\nnpm notice\\n\",\"stderr\":\"\",\"output_truncated\":false,\"execution_time_ms\":3450}",
+      "tool_call_id": "chatcmpl-tool-a3d9053e3347f184"
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "chatcmpl-tool-9f31928e72193091",
+          "type": "function",
+          "function": {
+            "name": "bash",
+            "arguments": "{\"command\": \"cd /home/runner/work/palm/palm && cp worker/room.ts /tmp/room.bak && python3 - <<'PY'\\nimport pathlib\\np = pathlib.Path('worker/room.ts'); s = p.read_text()\\ns = s.replace(\\\"        handCategory: player.handCategory ?? player.value?.category ?? null,\\\\n\\\", \\\"\\\")\\np.write_text(s)\\nPY\\ntimeout 300 npx vitest run test/stored-room.test.ts 2>&1 | grep -E \\\"Tests |expected|AssertionError\\\" | head -6; cp /tmp/room.bak worker/room.ts && grep -c \\\"handCategory: player.handCategory\\\" worker/room.ts\", \"timeout_seconds\": 360}"
+          }
+        }
+      ],
+      "provider_items": [
+        {
+          "content": [
+            {
+              "text": "Passes. Now verify the test actually catches the defect — revert the one line mentally: if `handCategory` default were absent, `shown.handCategory` would be undefined → `toBe(FLUSH)` fails. Good (it's an existence test, not tautological).\n\nLet me confirm by temporarily removing the line... quick sanity check is worthwhile (\"do not write as measured what you did not measure\"). I'll temporarily patch, run, restore.",
+              "type": "reasoning_text"
+            }
+          ],
+          "id": "rs_94e1ed01-a59c-4b51-85c1-f12a2e5ba181",
+          "status": "completed",
+          "summary": [],
+          "type": "reasoning"
+        }
+      ],
+      "finish_reason": "stop"
+    },
+    {
+      "role": "tool",
+      "content": "{\"status\":\"completed\",\"exit_code\":0,\"working_directory\":\"/home/runner/work/palm/palm\",\"stdout\":\"\\u001b[31m⎯⎯⎯⎯⎯⎯⎯\\u001b[39m\\u001b[1m\\u001b[41m Failed Tests 1 \\u001b[49m\\u001b[22m\\u001b[31m⎯⎯⎯⎯⎯⎯⎯\\u001b[39m\\n\\u001b[31m\\u001b[1mAssertionError\\u001b[22m: expected undefined to be 5 // Object.is equality\\u001b[39m\\n\\u001b[2m      Tests \\u001b[22m \\u001b[1m\\u001b[31m1 failed\\u001b[39m\\u001b[22m\\u001b[2m | \\u001b[22m\\u001b[1m\\u001b[32m1 passed\\u001b[39m\\u001b[22m\\u001b[90m (2)\\u001b[39m\\n1\\n\",\"stderr\":\"\",\"output_truncated\":false,\"execution_time_ms\":2882}",
+      "tool_call_id": "chatcmpl-tool-9f31928e72193091"
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "chatcmpl-tool-8e656875a4c61ea3",
+          "type": "function",
+          "function": {
+            "name": "bash",
+            "arguments": "{\"command\": \"cd /home/runner/work/palm/palm && npm run typecheck 2>&1 | tail -5 && timeout 1500 npm test 2>&1 | grep -E \\\"Test Files|Tests |FAIL|stderr\\\" | head -10\", \"timeout_seconds\": 1560}"
+          }
+        }
+      ],
+      "provider_items": [
+        {
+          "content": [
+            {
+              "text": "The test fails without the fix (`expected undefined to be 5`) and passes with it. Restored (`grep -c` = 1 line back).\n\nNow typecheck + full suite, then commit and update the PR body.\n\nNote: `test/stored-room.test.ts` imports `restoredRoom` from worker/room — does the worker tsconfig include test/? Yes (\"`test` は `worker` 側で見ます\"). Typecheck will confirm.\n\nRun typecheck, then full test.",
+              "type": "reasoning_text"
+            }
+          ],
+          "id": "rs_b8c872c1-1b29-468c-9067-59ae06222288",
+          "status": "completed",
+          "summary": [],
+          "type": "reasoning"
+        }
+      ],
+      "finish_reason": "stop"
+    },
+    {
+      "role": "tool",
+      "content": "{\"status\":\"completed\",\"exit_code\":0,\"working_directory\":\"/home/runner/work/palm/palm\",\"stdout\":\"\\n> palm-poker@0.0.0 typecheck\\n> tsc --noEmit -p tsconfig.app.json && tsc --noEmit -p tsconfig.worker.json && tsc --noEmit -p tsconfig.game.json && tsc --noEmit -p tsconfig.node.json\\n\\n\\u001b[2m Test Files \\u001b[22m \\u001b[1m\\u001b[32m61 passed\\u001b[39m\\u001b[22m\\u001b[90m (61)\\u001b[39m\\n\\u001b[2m      Tests \\u001b[22m \\u001b[1m\\u001b[32m656 passed\\u001b[39m\\u001b[22m\\u001b[90m (656)\\u001b[39m\\n\",\"stderr\":\"\",\"output_truncated\":false,\"execution_time_ms\":169144}",
+      "tool_call_id": "chatcmpl-tool-8e656875a4c61ea3"
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "chatcmpl-tool-bbabd7a705e158f6",
+          "type": "function",
+          "function": {
+            "name": "bash",
+            "arguments": "{\"command\": \"cd /home/runner/work/palm/palm && git diff --stat && git status --short | grep '??'\"}"
+          }
+        }
+      ],
+      "finish_reason": "stop"
+    },
+    {
+      "role": "tool",
+      "content": "{\"status\":\"completed\",\"exit_code\":0,\"working_directory\":\"/home/runner/work/palm/palm\",\"stdout\":\" worker/room.ts | 71 +++++++++++++++++++++++++++++++++-------------------------\\n 1 file changed, 41 insertions(+), 30 deletions(-)\\n?? test/stored-room.test.ts\\n\",\"stderr\":\"\",\"output_truncated\":false,\"execution_time_ms\":226}",
+      "tool_call_id": "chatcmpl-tool-bbabd7a705e158f6"
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "chatcmpl-tool-9b412b1e96bb2d15",
+          "type": "function",
+          "function": {
+            "name": "commit_and_push",
+            "arguments": "{\"message\": \"Default the hand's category when a stored room reads back\\n\\nA room that survives a deploy is read back from storage by a map that gives every\\nfield added since it was stored its own default, and `handCategory` was not one of\\nthem. A seat settled before the rename had a `value` and no `handCategory`, so\\n`viewFor` passed `undefined` on, the wire dropped the key, and the screen drew\\n`hand.undefined` instead of the hand's name.\\n\\nThe category comes from the value it was named from, which the same map already\\nreads back. The map moves into `restoredRoom` so a test can hold it to a room\\nstored in the older shape, which is the only way to reach it without a deploy.\"}"
+          }
+        }
+      ],
+      "finish_reason": "stop"
+    },
+    {
+      "role": "tool",
+      "content": "{\"ok\":true,\"committed\":true,\"pushed\":true}",
+      "tool_call_id": "chatcmpl-tool-9b412b1e96bb2d15"
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "chatcmpl-tool-bd5cf2c478974f6e",
+          "type": "function",
+          "function": {
+            "name": "update_pr",
+            "arguments": "{\"body\": \"`game/` から役名の日本語を消しました。役は `handCategory`（`game/hand` が比較に使うカテゴリ番号）で運び、名前は `src/i18n/locales` の辞書から引きます。シェルは `index.html` が `lang=\\\"en\\\"`（#304 の親ブランチで済んでいたので確認のみ、変更なし）、`public/manifest.webmanifest` は `description` と `lang` を英語にしました。\\n\\nデプロイをまたいだ部屋の読み戻しが `handCategory` に既定を持っていなかった件（review で指摘）も、この PR で直しています。\\n\\n## 変えたもの\\n\\n- **ルール層** (`game/hand.ts`, `game/engine.ts`): `NAMES` / `handName()` / `categoryName()` を削除。`Player.handName: string | null` と `ClientState`・`DealerSeat` の同じフィールドを `handCategory: number | null` に改名し、`settle()` は `value.category` を入れます。差分は名前ではなく番号が流れるだけで、伏せる規則（オープン演出中・マックした手・配られていない席は `null`）は変えていません。\\n- **保存された部屋の読み戻し** (`worker/room.ts`): `handCategory` の既定を足しました。デプロイ前から hibernation で残っている部屋の席は `handCategory` を持たず `value` だけを持つので、`player.handCategory ?? player.value?.category ?? null` でカテゴリを戻します。既定を入れる map は `restoredRoom()` として切り出し、古い形の部屋を直接テストできるようにしました（コンストラクタの挙動は変えていません）。\\n- **辞書** (`src/i18n/locales/*.ts`): `hand.0`〜`hand.8` を 6 か国語に追加。日本語は `game/hand.ts` にあった 9 文字列をそのまま移しました。英語がソース（`Translation = typeof en`）なので、残り 4 言語も同じ 9 キーを持たせています。\\n- **表示** (`src/screens/Showdown.tsx`, `src/table/OddsPanel.tsx`): `t(\\\\`hand.${category}\\\\`)` で引きます。`Showdown.tsx` は `../ui/design` の `t`（設計 px）と衝突するので i18next 側を `translate` に受けています。\\n- **テスト**: 役名文字列の期待を `FLUSH` / `PAIR` などの定数に置換（`game/view.test.ts`, `test/room.test.ts`, `src/screens/Showdown.test.ts`, `src/dev/Gallery.tsx`）。`test/table.ts` の wire 型も `handCategory: number | null` に。\\n- **manifest**: `\\\"description\\\": \\\"Play poker face to face, phones on the table\\\"`, `\\\"lang\\\": \\\"en\\\"`。\\n\\n## 決めたこと\\n\\n- **辞書のキーはカテゴリ番号**。役の強さの順序を `game/hand.ts` の定数だけに持たせるためです。名前キー（`hand.flush` など）にすると `src/` 側に 9 個の対応表が増え、定数とずれたときに気づけません。番号キーなら表示側は定数を import せずに引き当てられます。\\n- **読み戻しの既定は `value.category` から**。`handCategory` と `value` は `settle()` が同じ値から同時に書き、`resetHand()` が同時に消すので、古い部屋では `value` が唯一の手がかりです。すでに `handCategory` を持つ部屋はその値のままです（`??` の順序）。\\n- **manifest の日本語の説明は捨てていません**。同じ一文（「全員のスマホを机に置いて対面で遊ぶ、リアルタイムポーカーの PWA です。」）が README の書き出しにそのままあります（このブランチの `README.md:3`、#298 後は `README.ja.md:5`）。manifest は `description` を 1 つしか持てず、インストール時に端末が言語で選び分ける仕組みがないため、1 言語を英語に固定して `lang` も `en` にしました。日本語の説明は README のタグラインが持ちます。\\n\\n## 検証（このブランチの HEAD で実行）\\n\\n- `npm run typecheck` — pass\\n- `npm test` — 61 files / 656 tests pass\\n- `npm run build` — pass（読み戻しの変更前の head で実行。変更後に走らせたのは typecheck と全テスト）\\n\\n足したテスト:\\n\\n- `test/stored-room.test.ts` — 旧フィールドで保存された部屋の席に、`value` からカテゴリが戻ること（`handCategory` の既定を外すと `expected undefined to be 5` で落ちることを確認済み）、すでに保存されているカテゴリを上書きしないこと。\\n- `src/i18n/locales/hand.test.ts` — 英語辞書から 9 役名が出ること、日本語辞書から移設前と同じ 9 文字列が出ること、6 言語すべてが 9 カテゴリを持ち欠けたキーが key 文字列のまま出てこないこと。\\n- `src/screens/Showdown.test.ts` — 結果画面が `Flush` を描くこと（カテゴリ番号 → 辞書 → 画面の経路）。描画テストはアプリ起動時の i18n 初期化を持たないので、`src/i18n/testing.ts` の `initializeTestI18n()` を `Showdown` / `Table` / `type` の各テストで `beforeAll` しています。これが無いと画面は引き当て先の無い key を描きます。\\n- `src/rules-copy.test.ts` — `game/` のソース（テスト除く、コメント除く）に日本語が残っていないこと。`src/copy.test.ts` と同じくソースを読んで確かめる形にしました。\\n\\n## やっていないこと\\n\\n`README.md:198`（main では英日 2 ファイル）が wire のフィールドを `handName` と名指ししたままです。このブランチの README は #298 で書き換わる前の版なので触っておらず、main 側の英日どちらの版にも同じ記述が残っています。README を触る作業（#298 以降）で `handCategory`（カテゴリ番号）に直す必要があります。\\n\", \"pull_number\": 305}"
+          }
+        }
+      ],
+      "finish_reason": "stop"
+    },
+    {
+      "role": "tool",
+      "content": "{\"number\":305,\"url\":\"https://github.com/yuma-seno/palm/pull/305\"}",
+      "tool_call_id": "chatcmpl-tool-bd5cf2c478974f6e"
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "chatcmpl-tool-868f6c1e25f75e9c",
+          "type": "function",
+          "function": {
+            "name": "get_check_runs",
+            "arguments": "{\"ref\": \"atomaton/issue-302\"}"
+          }
+        }
+      ],
+      "provider_items": [
+        {
+          "content": [
+            {
+              "text": "PR body updated. Now, per the role, after addressing review findings I should validate, commit, update the PR — done. The pull request's next holder: the reviewer line is preserved by update_pr (it keeps the `/<agent>` line). The push dispatches validation (commit_and_push pushes → if a PR is open it posts a hold comment and dispatches CI validation, which then routes back to the reviewer since the PR body names `/reviewer`).\n\nShould I end with `/reviewer` to hand it back? The role's re-entry says: \"If a review requests changes, inspect the current pull request and address only concrete findings, then validate, commit, and update the same pull request.\" The dispatch after a push goes to CI validation which dispatches the agent named on the PR thread (reviewer). So no explicit call needed... but the reviewer is the one waiting on the fix. The machinery: after a push to an open PR, it dispatches validation, and when checks pass the reviewer is dispatched. So handing back via `/reviewer` would duplicate.\n\nHmm — but is there a case where nothing is dispatched? The push happened via commit_and_push, which posts the hold and dispatches validation (the code path we saw in pushBranch). So the reviewer will be re-invoked after checks. Ending with a plain comment (no call) is right; machinery tells the person only when nothing runs — but something does run (the validation).\n\nWait: if my closing message is a plain report, the machinery might tell @yuma-seno that nothing is running. But the push already dispatched validation. The safest: end with no call, as the work is handed back by the dispatch. Actually the reviewer is the one who asked; the validation dispatch will route to the reviewer. Per the general rule: \"Report to whoever started this run\" — this run was started by the reviewer's directive. So the final line should be `/reviewer`? Hmm: \"When another agent started it, that agent is named to you at the start of this run, and the way to reach it is the same slash line: end with `/<that agent>`.\"\n\nThe run above was a `/engineer` directive from the reviewer. So my closing message should end with `/reviewer` and a short request: re-check the fix. But careful about double dispatch: if I write `/reviewer` in my report, the machinery dispatches the reviewer immediately (not waiting for CI?). A directive dispatch starts a reviewer run now, which could see CI still pending. The validation dispatch is the designed path (routes to reviewer once checks pass). Two dispatches → duplicate review runs.\n\nHmm. Which is right? The tool `create_pr` note: \"validation runs the checks and then dispatches whichever agent the result calls for\". For a push to an existing PR, the same happens. So writing `/reviewer` would be a second, premature dispatch.\n\nThe instruction says a message that calls no tool ends the run and the machinery tells the person; but an agent that started this run is waiting for the result — \"A run that finishes with a plain comment and no such line leaves the agent that started it never told the work is done.\" Hmm, that's the general rule and it conflicts with the automatic validation dispatch.\n\nGiven the push already dispatched CI validation which routes back to `reviewer` (the PR names it), the reviewer will be told. Adding `/reviewer` would dispatch it now, before CI. I judge the safer option is... hmm.\n\nLet me check the machinery: after a push, pushBranch dispatches pr validation. If validation is dispatched, \"the session ends here\" only for create_pr. For commit_and_push, it doesn't end my session.\n\nConsider what happens if validation passes and dispatches the reviewer: it reads the PR thread, sees the fix comment, reviews. Good.\n\nIf instead I write `/reviewer`: the reviewer starts immediately with a directive, likely also runs CI checks (the reviewer agent reads check runs). That could review a red/pending CI. The reviewer's own contract says it waits for checks... but its tooling may refuse to merge and it'd re-check.\n\nI think the intended flow is the automatic one. Also note the reviewer's comment ended with a directive to engineer (`/engineer`), and my re-entry instruction says nothing about handing back explicitly.\n\nHmm, but the general rule is explicit: \"When another agent started it, that agent is named to you at the start of this run, and the way to reach it is the same slash line.\" Was the reviewer \"named to me at the start of this run\"? The run started with the reviewer's message containing `/engineer` — the reviewer is the origin agent. The tool result of `create_pr` earlier: on the first run I ended with... I ended my first run after create_pr (validation_dispatched true → session ended there). Now this run started from the reviewer's directive.\n\nBalance: The machinery's own post-push dispatch tells the reviewer when checks are green — that IS the hand-back designed for this repo. Writing `/reviewer` would start a second run that may race the validation.\n\nDecision: end with a plain report, no call, and state that CI validation was dispatched and will route back to the reviewer. Hmm, but then \"the machinery tells the person nothing is running\" — a minor notification to @yuma-seno, which is noise but harmless.\n\nHmm, let me reconsider once more. Which is worse: (a) the reviewer never being re-invoked (work stalls), or (b) a duplicate reviewer dispatch (some wasted tokens)?\n\nIf the push's validation dispatch already happened (as designed), (a) can't happen. Unless validation fails → then the engineer (me) is dispatched again, which is also correct behaviour.\n\nI'll go with no call, but say clearly in the report that validation was dispatched for the pushed head and will route to the reviewer. Actually — wait. If I make no call and the machinery posts \"nothing is running\" to @yuma-seno, that's a false statement in a sense (validation is running). That's machinery behaviour I can't control.\n\nHmm, hold on. Let me re-read: \"When you end without writing anything at all it says that too\". The person-notification happens \"only because you made none\". It's a standard end-of-run notice. Fine.\n\nBut the explicit rule about reporting to the agent that started the run nags. Let me look at what the reviewer's message expects: \"同じ map に `handCategory: player.value?.category ?? null` を足してください。\" — a directive to fix. My report answers it. The reviewer will be re-invoked by validation.\n\nI'll write the report and end without a call — no. Hmm.\n\nLet me think about the \"third identical failure ends the run\" style guidance: the machinery is opinionated about hand-offs. The instruction \"A run that finishes with a plain comment and no such line leaves the agent that started it never told the work is done\" is a strong statement — it implies the machinery does NOT automatically re-dispatch the originating agent after commit_and_push... but pushBranch clearly does dispatch validation when a PR is open, which then dispatches the reviewer. Unless `validationAlreadyRunning` short-circuits it (it checks a hold marker; our push posts a new hold). It dispatched.\n\nLet me verify empirically: check whether a validation run was started for the new head (I can look at check runs / actions runs on the branch? `get_check_runs` on the head branch). If a `atomaton-check` run is queued/in progress for the new head, the automatic dispatch happened, and no `/reviewer` line is needed.\n\nLet me check get_check_runs for atomaton/issue-302.",
+              "type": "reasoning_text"
+            }
+          ],
+          "id": "rs_57854ee5-dc2f-4de1-9fce-6b3e63f5ac00",
+          "status": "completed",
+          "summary": [],
+          "type": "reasoning"
+        }
+      ],
+      "finish_reason": "stop"
+    },
+    {
+      "role": "tool",
+      "content": "[]",
+      "tool_call_id": "chatcmpl-tool-868f6c1e25f75e9c"
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "chatcmpl-tool-9acb04859380501b",
+          "type": "function",
+          "function": {
+            "name": "get_pr",
+            "arguments": "{\"pull_number\": 305}"
+          }
+        }
+      ],
+      "provider_items": [
+        {
+          "content": [
+            {
+              "text": "No check runs registered yet for the branch head (maybe listed by commit sha?). Let me get the head sha and query. Or list the PR to see its head sha and state.\n\nActually `get_check_runs` with a branch name may return the runs for the branch tip. Empty means nothing registered yet (dispatch may take a moment), or the dispatch happened on the PR's head sha which is the same.\n\nLet me check the PR state and the head sha, then check runs on the sha.",
+              "type": "reasoning_text"
+            }
+          ],
+          "id": "rs_1959348c-5505-4b5a-82ae-0fac46393088",
+          "status": "completed",
+          "summary": [],
+          "type": "reasoning"
+        }
+      ],
+      "finish_reason": "stop"
+    },
+    {
+      "role": "tool",
+      "content": "{\"baseRefName\":\"atomaton/issue-295\",\"createdAt\":\"2026-12-14T04:22:57Z\",\"headRefName\":\"atomaton/issue-302\",\"number\":305,\"state\":\"OPEN\",\"title\":\"役名を表示側の辞書へ移し、シェルを英語既定にする\",\"body\":\"/reviewer\\n\\nPart of #302\\n`game/` から役名の日本語を消しました。役は `handCategory`（`game/hand` が比較に使うカテゴリ番号）で運び、名前は `src/i18n/locales` の辞書から引きます。シェルは `index.html` が `lang=\\\"en\\\"`（#304 の親ブランチで済んでいたので確認のみ、変更なし）、`public/manifest.webmanifest` は `description` と `lang` を英語にしました。\\n\\nデプロイをまたいだ部屋の読み戻しが `handCategory` に既定を持っていなかった件（review で指摘）も、この PR で直しています。\\n\\n## 変えたもの\\n\\n- **ルール層** (`game/hand.ts`, `game/engine.ts`): `NAMES` / `handName()` / `categoryName()` を削除。`Player.handName: string | null` と `ClientState`・`DealerSeat` の同じフィールドを `handCategory: number | null` に改名し、`settle()` は `value.category` を入れます。差分は名前ではなく番号が流れるだけで、伏せる規則（オープン演出中・マックした手・配られていない席は `null`）は変えていません。\\n- **保存された部屋の読み戻し** (`worker/room.ts`): `handCategory` の既定を足しました。デプロイ前から hibernation で残っている部屋の席は `handCategory` を持たず `value` だけを持つので、`player.handCategory ?? player.value?.category ?? null` でカテゴリを戻します。既定を入れる map は `restoredRoom()` として切り出し、古い形の部屋を直接テストできるようにしました（コンストラクタの挙動は変えていません）。\\n- **辞書** (`src/i18n/locales/*.ts`): `hand.0`〜`hand.8` を 6 か国語に追加。日本語は `game/hand.ts` にあった 9 文字列をそのまま移しました。英語がソース（`Translation = typeof en`）なので、残り 4 言語も同じ 9 キーを持たせています。\\n- **表示** (`src/screens/Showdown.tsx`, `src/table/OddsPanel.tsx`): `t(\\\\`hand.${category}\\\\`)` で引きます。`Showdown.tsx` は `../ui/design` の `t`（設計 px）と衝突するので i18next 側を `translate` に受けています。\\n- **テスト**: 役名文字列の期待を `FLUSH` / `PAIR` などの定数に置換（`game/view.test.ts`, `test/room.test.ts`, `src/screens/Showdown.test.ts`, `src/dev/Gallery.tsx`）。`test/table.ts` の wire 型も `handCategory: number | null` に。\\n- **manifest**: `\\\"description\\\": \\\"Play poker face to face, phones on the table\\\"`, `\\\"lang\\\": \\\"en\\\"`。\\n\\n## 決めたこと\\n\\n- **辞書のキーはカテゴリ番号**。役の強さの順序を `game/hand.ts` の定数だけに持たせるためです。名前キー（`hand.flush` など）にすると `src/` 側に 9 個の対応表が増え、定数とずれたときに気づけません。番号キーなら表示側は定数を import せずに引き当てられます。\\n- **読み戻しの既定は `value.category` から**。`handCategory` と `value` は `settle()` が同じ値から同時に書き、`resetHand()` が同時に消すので、古い部屋では `value` が唯一の手がかりです。すでに `handCategory` を持つ部屋はその値のままです（`??` の順序）。\\n- **manifest の日本語の説明は捨てていません**。同じ一文（「全員のスマホを机に置いて対面で遊ぶ、リアルタイムポーカーの PWA です。」）が README の書き出しにそのままあります（このブランチの `README.md:3`、#298 後は `README.ja.md:5`）。manifest は `description` を 1 つしか持てず、インストール時に端末が言語で選び分ける仕組みがないため、1 言語を英語に固定して `lang` も `en` にしました。日本語の説明は README のタグラインが持ちます。\\n\\n## 検証（このブランチの HEAD で実行）\\n\\n- `npm run typecheck` — pass\\n- `npm test` — 61 files / 656 tests pass\\n- `npm run build` — pass（読み戻しの変更前の head で実行。変更後に走らせたのは typecheck と全テスト）\\n\\n足したテスト:\\n\\n- `test/stored-room.test.ts` — 旧フィールドで保存された部屋の席に、`value` からカテゴリが戻ること（`handCategory` の既定を外すと `expected undefined to be 5` で落ちることを確認済み）、すでに保存されているカテゴリを上書きしないこと。\\n- `src/i18n/locales/hand.test.ts` — 英語辞書から 9 役名が出ること、日本語辞書から移設前と同じ 9 文字列が出ること、6 言語すべてが 9 カテゴリを持ち欠けたキーが key 文字列のまま出てこないこと。\\n- `src/screens/Showdown.test.ts` — 結果画面が `Flush` を描くこと（カテゴリ番号 → 辞書 → 画面の経路）。描画テストはアプリ起動時の i18n 初期化を持たないので、`src/i18n/testing.ts` の `initializeTestI18n()` を `Showdown` / `Table` / `type` の各テストで `beforeAll` しています。これが無いと画面は引き当て先の無い key を描きます。\\n- `src/rules-copy.test.ts` — `game/` のソース（テスト除く、コメント除く）に日本語が残っていないこと。`src/copy.test.ts` と同じくソースを読んで確かめる形にしました。\\n\\n## やっていないこと\\n\\n`README.md:198`（main では英日 2 ファイル）が wire のフィールドを `handName` と名指ししたままです。このブランチの README は #298 で書き換わる前の版なので触っておらず、main 側の英日どちらの版にも同じ記述が残っています。README を触る作業（#298 以降）で `handCategory`（カテゴリ番号）に直す必要があります。\\n\\n---\\n_Opened by [`engineer`](https://github.com/yuma-seno/palm/actions/runs/49210061334)_\\n\"}",
+      "tool_call_id": "chatcmpl-tool-9acb04859380501b"
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "chatcmpl-tool-8d03f4ea0dd546a8",
+          "type": "function",
+          "function": {
+            "name": "get_branch",
+            "arguments": "{\"branch\": \"atomaton/issue-302\"}"
+          }
+        }
+      ],
+      "provider_items": [
+        {
+          "content": [
+            {
+              "text": "The PR is open, head atomaton/issue-302. Check runs returned [] — the validation dispatch may have just happened (workflow run creation lag) or `get_check_runs` by branch name didn't resolve.\n\nLet me check the branch head sha and query check runs with it.",
+              "type": "reasoning_text"
+            }
+          ],
+          "id": "rs_f8b810ea-0b81-47da-b1cc-9535db0743fd",
+          "status": "completed",
+          "summary": [],
+          "type": "reasoning"
+        }
+      ],
+      "finish_reason": "stop"
+    },
+    {
+      "role": "tool",
+      "content": "{\"branch\":\"atomaton/issue-302\",\"exists\":true,\"sha\":\"f8c80ee29f799cba57f15e956067c6171740ad12\",\"protected\":false}",
+      "tool_call_id": "chatcmpl-tool-8d03f4ea0dd546a8"
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "chatcmpl-tool-bca9cc253195d5a8",
+          "type": "function",
+          "function": {
+            "name": "get_check_runs",
+            "arguments": "{\"ref\": \"f8c80ee29f799cba57f15e956067c6171740ad12\"}"
+          }
+        }
+      ],
+      "finish_reason": "stop"
+    },
+    {
+      "role": "tool",
+      "content": "[]",
+      "tool_call_id": "chatcmpl-tool-bca9cc253195d5a8"
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "chatcmpl-tool-abd06eba5b638bb4",
+          "type": "function",
+          "function": {
+            "name": "check_merge_readiness",
+            "arguments": "{\"pull_number\": 305}"
+          }
+        }
+      ],
+      "provider_items": [
+        {
+          "content": [
+            {
+              "text": "No check runs on the new head yet — either the workflow run hasn't registered checks yet (takes a few seconds), or the dispatch didn't happen.\n\nLet me check `check_merge_readiness` which reports blockers and can dispatch CI when the only missing thing is a run on the head commit. That's the documented recovery. It's read-only apart from dispatch.\n\nThat call will tell me whether CI is dispatched/pending. Let me call it.",
+              "type": "reasoning_text"
+            }
+          ],
+          "id": "rs_2d4d2280-a846-4ebe-b03b-abcf56442470",
+          "status": "completed",
+          "summary": [],
+          "type": "reasoning"
+        }
+      ],
+      "finish_reason": "stop"
+    },
+    {
+      "role": "tool",
+      "content": "{\"number\":305,\"ready\":true,\"blockers\":[],\"stacked_merge\":true,\"stacked_merge_note\":\"this pull request delivers #302, whose parent is #295, and it merges into atomaton/issue-295 — the branch that parent owns. That makes this a checkpoint inside the tree, not the merge that delivers the work: `merge.policy`, `merge.governed_paths` and `merge.gates` describe the delivery merge and were not applied here. The pull request that carries atomaton/issue-295 to the base branch is judged on that aggregate instead.\",\"required_checks\":[],\"checks\":[],\"ci_dispatched\":false,\"validation_dispatched\":false,\"summary\":\"Ready to merge.\"}",
+      "tool_call_id": "chatcmpl-tool-abd06eba5b638bb4"
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "chatcmpl-tool-abb5ecf806bee8b4",
+          "type": "function",
+          "function": {
+            "name": "bash",
+            "arguments": "{\"command\": \"sleep 75; echo done\", \"timeout_seconds\": 120}"
+          }
+        }
+      ],
+      "provider_items": [
+        {
+          "content": [
+            {
+              "text": "`required_checks: []` and `ready: true`, `ci_dispatched: false`. Hmm. It says ready to merge with no required checks — meaning the repository's ruleset for this base branch (`atomaton/issue-295`) requires no checks? The stacked note says merge.policy/gates not applied for a checkpoint PR.\n\nSo no CI is required on this PR's base? But earlier the reviewer said \"head の `atomaton-check`（secret スキャン・typecheck・`npm test`・build）は success です\" — so checks DID run on the previous head. And now checks = [] on the new head, and check_merge_readiness did not dispatch.\n\nHmm: \"When the only thing missing is a CI run on the head commit, this dispatches CI and says so\". It answered ready with no blockers — so from its perspective nothing is missing. But did my push dispatch a validation? pushBranch → dispatchPrValidation only if... let me re-read: pushBranch pushes, then `gh pr list --head branch --state open` → finds PR → posts hold comment and dispatches validation. That happens unless `dispatchPrValidation` reports `validationAlreadyRunning`.\n\nSince check runs are empty for this head, maybe the dispatch did happen just now and check runs take a moment to register (the previous validation's checks are attached to the old head sha, and this is a brand-new run). The workflow needs to start (queue) — several seconds to a minute.\n\nGiven check_merge_readiness says ready (no required checks configured at all — required_checks is []), maybe this repo's ruleset genuinely requires nothing on this base... but the reviewer clearly saw `atomaton-check`. That was probably on the earlier head, dispatched by create_pr.\n\nHmm, \"required_checks\": [] — so the PR (as a stacked checkpoint) doesn't require checks. That's why ready:true. So the reviewer will be dispatched by the validation workflow once checks finish (the validation run's own dispatch logic), regardless of the ruleset.\n\nWait, but is a validation actually running? `validation_dispatched: false` from check_merge_readiness means it didn't dispatch anything now (nothing missing).\n\nI can't see workflow runs with my tools (list_prs/get_check_runs only). Let me wait a couple of seconds and re-query check runs? Two calls with sleep between — I can sleep in bash.\n\nActually, the reviewer's report said \"head の `atomaton-check` ... は success\" — they saw checks. After my push, the new head should get its own `atomaton-check` run. Let me sleep ~60s and query again. That costs time but tells me whether the hand-back is automatic.\n\nAlternatively, decide on the hand-off without that evidence: the safest is to explicitly hand back with `/reviewer`, which guarantees the reviewer is told the fix is in. Risk: a duplicate reviewer run if validation also dispatches one. The duplicate would be a wasted run, but the failure mode of silence (stalled work) is worse... \n\nHmm, but the machinery refuses messages with two calls; one call to `/reviewer` is allowed.\n\nLet me check the pending state first with a sleep.",
+              "type": "reasoning_text"
+            }
+          ],
+          "id": "rs_423bb891-7d14-4ec0-a66d-c8ac27f49af6",
+          "status": "completed",
+          "summary": [],
+          "type": "reasoning"
+        }
+      ],
+      "finish_reason": "stop"
+    },
+    {
+      "role": "tool",
+      "content": "{\"status\":\"completed\",\"exit_code\":0,\"working_directory\":\"/home/runner/work/palm/palm\",\"stdout\":\"done\\n\",\"stderr\":\"\",\"output_truncated\":false,\"execution_time_ms\":75168}",
+      "tool_call_id": "chatcmpl-tool-abb5ecf806bee8b4"
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "chatcmpl-tool-88b501dfdf173d4b",
+          "type": "function",
+          "function": {
+            "name": "get_check_runs",
+            "arguments": "{\"ref\": \"f8c80ee29f799cba57f15e956067c6171740ad12\"}"
+          }
+        }
+      ],
+      "finish_reason": "stop"
+    },
+    {
+      "role": "tool",
+      "content": "[]",
+      "tool_call_id": "chatcmpl-tool-88b501dfdf173d4b"
+    },
+    {
+      "role": "assistant",
+      "content": "The fix is in and validated locally; the new head has no CI run registered yet, so the reviewer needs the turn.\n\n`worker/room.ts` の読み戻しに `handCategory` の既定を足しました。`player.handCategory ?? player.value?.category ?? null` で、デプロイ前に決着した部屋の席は `value` からカテゴリが戻ります（既に `handCategory` を持つ部屋はそのまま）。既定を入れる map は `restoredRoom()` として切り出したので、古い形の部屋をテストから直接読めます。既定行を外すと `test/stored-room.test.ts` が `expected undefined to be 5` で落ちることを確認済みです。`npm run typecheck` と `npm test`（61 files / 656 tests）は通っています。\n\n`/reviewer`\nもう一度見てください。指摘の 1 点だけを直した差分です（`worker/room.ts` の `restoredRoom`、新規 `test/stored-room.test.ts`）。この head (`f8c80ee`) にはまだ check run が 1 つも登録されていません（`get_check_runs` が空、`check_merge_readiness` も `required_checks: []` で何も dispatch しないと答えています）。検証の起動はそちらの経路でお願いします。\n\n<details><summary>測ったこと</summary>\n\n- `npm run typecheck` — pass\n- `npm test` — 61 files / 656 tests pass\n- 既定行をコメントアウトした状態で `npx vitest run test/stored-room.test.ts` — `expected undefined to be 5` で 1 件 fail、戻すと 2 件 pass\n- この head の check run: 空（push から約 75 秒後にも空のまま）\n- `README.md:198` の `handName` は依然として古いままです。このブランチの README は #298 前の版なので触っておらず、PR 本文の「やっていないこと」に残しています\n\n</details>",
+      "provider_items": [
+        {
+          "content": [
+            {
+              "text": "Still nothing after ~75s. So the push's validation dispatch either didn't happen or the run hasn't registered a check. Earlier the reviewer saw `atomaton-check` on the previous head — so checks do register when a validation runs.\n\nPossibility: `pushBranch`'s dispatch ran but `validationAlreadyRunning` returned true (the hold comment from the *previous* validation on the same head? no, head changed) — or the dispatch call failed silently with a warning (\"CI validation for PR #305 was NOT dispatched after this push\") which I didn't see because commit_and_push only returns {ok, committed, pushed}.\n\nSo it's plausible nothing is scheduled. check_merge_readiness said nothing to dispatch because required_checks is empty (no required check configured for this base branch), so its \"absent required check\" blocker never fires.\n\nConclusion: I should hand the PR back to the reviewer explicitly with `/reviewer` — that is also what the general rule requires (the agent that started this run is told). If validation was in fact dispatched, the reviewer will see the pending CI and wait/handle it.\n\nSo my closing message: a short report + `/reviewer` on its own line at the end with the request on the following lines.\n\nWait: format — \"one agent, as a line holding nothing but `/` and the agent's name, from the list below. The request goes on the lines after it — nothing but the name on the call's line\". And the request should lead with the ask. My report comes first, then the call line, then... hmm, \"The request goes on the lines after it\". So structure:\n\n<report prose>\n\n/reviewer\nFix for the read-back finding, and why the map moved into restoredRoom. <details>...</details>\n\nHmm, but the report is what gets posted as the comment body. The call line is part of the comment too. Order: lead with the answer, then the call at the end with the request after it.\n\nActually re-reading: \"The request goes on the lines after it\" and skill says \"Lead with the request itself — what to do, in the work's own words — and fold the grounds for it\". That's when handing work to a colleague. So the comment should be short prose + `/reviewer` + two lines of ask + folded detail.\n\nBut my answer to the reviewer is also important (what I changed and measured). I'll write: 2–3 sentences answering, then the call line, then the ask lines with a folded detail.\n\nCareful: the fold must not nest and the ask lines after the call line are part of the request. Let me write it.\n\nContent of the ask: \"読み戻しの既定を足した件を再確認してください。`worker/room.ts` の既定 map を `restoredRoom()` に切り出し、旧形の部屋を `test/stored-room.test.ts` で直接テストしています。CI はこの head ではまだ走っていません（`get_check_runs` が空）ので、検証はそちらで dispatch してください。\"\n\nThat last bit is important — checks aren't running on the new head, so the reviewer should call check_merge_readiness / dispatch validation. Since required_checks is empty for the stacked base, check_merge_readiness won't dispatch... The reviewer's own validation flow may handle it.\n\nLet me write the final message.",
+              "type": "reasoning_text"
+            }
+          ],
+          "id": "rs_0a0b2594-fe0f-4992-927d-352bc4627c10",
+          "status": "completed",
+          "summary": [],
+          "type": "reasoning"
+        }
+      ],
+      "finish_reason": "stop",
+      "atoma_metadata": {
+        "github_comment_id": 7687798692,
+        "agent": "engineer"
+      }
     }
   ],
   "metadata": {
     "github_context": {
       "agent": "engineer",
-      "event_count": 2,
-      "snapshot_hash": "9f0c7640cd076f1cfa9c5f5b6db5076c4ed871add5985230d143e9242d841ee5",
-      "version": 1,
+      "event_count": 5,
+      "session_number": "302",
+      "snapshot_hash": "843099f2b6f385a8c1289a332868f4ad2b8c80340b909b57d52e873bdb7d6f69",
       "type": "issue",
-      "session_number": "302"
+      "version": 1
     }
   },
   "atoma_runs": [
@@ -2370,6 +2998,32 @@
         }
       },
       "started": "2026-12-14T04:09:42Z"
+    },
+    {
+      "compactions": 0,
+      "ended": "2026-12-14T04:39:47Z",
+      "ended_because": "completed",
+      "iterations": 21,
+      "loop_recoveries": 0,
+      "messages": 211,
+      "seconds": 347,
+      "server_calls": {
+        "files": {
+          "write": 1
+        },
+        "github": {
+          "check_merge_readiness": 1,
+          "commit_and_push": 1,
+          "get_branch": 1,
+          "get_check_runs": 3,
+          "get_pr": 1,
+          "update_pr": 1
+        },
+        "shell": {
+          "bash": 12
+        }
+      },
+      "started": "2026-12-14T04:34:00Z"
     }
   ]
 }
