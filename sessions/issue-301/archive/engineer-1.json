@@ -1,0 +1,40 @@
+{
+  "messages": [
+    {
+      "role": "user",
+      "content": "Issue #301: 画面・UI・ヘルパーの文字列を辞書参照に置き換え（6 か国語）\n**Labels:** atomaton/in-progress, atomaton/sub-issue, atomaton/launched\n**Sub-issue of:** #295\n\n## 背景\n\n#295 多言語対応。基盤（#300 の i18next 導入）に乗せて、`src/` 以下の画面・UI・ヘルパーに直接書かれた日本語文字列を辞書参照に置き換える。\n\n## 仕事\n\n- `src/screens/*.tsx`、`src/ui/*.tsx`、`src/table/*.tsx` の JSX 内の日本語文字列を `useTranslation()` の `t()` に置き換える。\n- 素の TS 側（`src/table/move.ts` の `moveWords`、`src/table/numbers.ts`、`src/table/peek.ts`、`src/table/motion.ts`、`src/useRoom.ts`、`src/useSignIn.ts`、`src/useDealer.ts`、`src/install.ts`、`src/dealerMove.ts` など）も辞書参照に寄せる。React 外の純関数は locale を引数で受けるか、i18next の `t` を受け渡す形にする。\n- 日本語を含む既存テスト（`src/copy.test.ts` と各画面の `toContain` テスト）は、期待値を辞書から作る形に書き換える。\n- `src/copy.test.ts` の「置換済みフレーズが残っていないこと」の検査は、日本語固定文字列が `src/` のソースに戻っていないことの検査として役立てる（辞書ファイルは除外）。\n- 英語（既定）・日本語はすべて翻訳して埋める。簡体字中国語・韓国語・スペイン語・ポルトガル語（ブラジル）は機械訳初稿で枠を埋め、翻訳の精査は人に残すことを PR に明記する。\n\n## 受け入れ条件\n\n- `src/` のソース（テストと辞書を除く）にユーザーへ見せる日本語固定文字列が 1 つも残らない。\n- `npm run typecheck` と `npm test` が通る。\n- 英語・日本語それぞれの言語で、主要画面（ホーム・対局・ショーダウン・成績）の文言が辞書由来になることをテストで示す。\n\n## 終了条件\n\nこの Issue のブランチ上で、上記テストが pass した PR の head で確認できること。#300 の基盤が親 #295 ブランチへ入ったあとに取り掛かり、親ブランチへマージされて閉じる。",
+      "atoma_metadata": {
+        "source": "github",
+        "layer": "github-context",
+        "event_type": "issue_opened",
+        "id": "issue-301",
+        "author": "github-actions[bot]",
+        "created_at": "2026-12-14T03:35:58Z"
+      }
+    },
+    {
+      "role": "user",
+      "content": "`#300` の基盤（PR #304 マージ済み、親ブランチ先端）の内容を確認しました。i18next / react-i18next / 言語検知 / 6 か国のロケール枠（`src/i18n/locales/{en,ja,zh-Hans,ko,es,pt-BR}.ts`、英語がキーのソースで `Translation` 型が他言語に課される構造）が既にあります。日本語を含むのは src/ 内 60 ファイル・約 539 行で、これは 1 本の PR として `engineer` に引き渡せる範囲です（責務は「文字列を辞書参照に置き換える」一点、受け入れ条件も観測可能、アーキテクチャ判断は #300 で済み）。\n\n`/engineer`\n\n`src/` の画面・UI・ヘルパーの日本語文字列を i18n 辞書参照に置き換えてください（issue #301 の本文が仕事の定義です）。スコープと制約は次のとおりです。\n\n<details><summary>作業の詳細</summary>\n\n**基盤（既に親ブランチに着地済み、PR #304）**\n- `src/i18n/index.ts`（`initializeI18n` / `getSavedLanguage` / `saveLanguage`）、`src/i18n/languages.ts`（`LANGUAGES = ['en','ja','zh-Hans','ko','es','pt-BR']`、`narrowLanguage`）。`src/main.tsx` が初期化済み。\n- ロケールは `src/i18n/locales/en.ts` がキーのソースで `export type Translation = typeof en`、他の 5 言語は `Translation` 型で完全性が強制されます。現在は全ロケール空 `{}`。\n- **注意: この run の worktree は `main` にチェックアウトされており `src/i18n/` は存在しません**（`git fetch`/`checkout` は shell guard で拒まれます）。辞書の型構造は PR #304 の差分から読めます。`commit_and_push` は親ブランチ `atomaton/issue-295` の先端からブランチを切り出します。あなたが作成した `src/i18n/locales/*.ts` は親側にも存在するため競合します → 各パスを自分の側（`:3:` の完全版）で解決し `resolved_paths` で宣言してください。`src/main.tsx`・`index.html`・`package.json` は #300 が変更済みなので触れないこと（触れると競合）。\n\n**置き換え対象（日本語を含むファイルの実測: 60 ファイル / 539 行）**\n- React コンポーネント（`src/screens/*.tsx`、`src/ui/*.tsx`、`src/table/*.tsx`、`src/App.tsx`、`src/dev/Gallery.tsx`）: `useTranslation()` の `t()` に置き換え。\n- React 外の純関数（`src/table/move.ts` の `moveWords`、`src/table/numbers.ts`、`src/table/peek.ts`、`src/table/motion.ts`、`src/useRoom.ts`、`src/useSignIn.ts`、`src/useDealer.ts`、`src/install.ts`、`src/dealerMove.ts`、`src/afterGame.ts` 等）: `t` を渡すか locale を引数で受ける形に寄せる。呼び出し側からの受け渡し方針はあなたが決めてください（issue は両方を許容しています）。\n- テスト: 日本語期待値を持つ既存テスト（`src/copy.test.ts` と各 `*.test.ts` の `toContain`）は期待値を辞書から作る形に書き換え。`src/copy.test.ts` の「置換済みフレーズ残留検査」は「`src/` のソース（テストと辞書を除く）に日本語固定文字列が戻っていないこと」の検査として機能させる。\n\n**翻訳**\n- 英語・日本語: 全キーを翻訳して埋める（英語がキーのソースなので英文の文面設計もここ）。\n- 簡体字中国語・韓国語・スペイン語・ポルトガル語（ブラジル）: 機械訳初稿で枠を埋め、翻訳の精査が人に残ることを PR 本文に明記。\n\n**検証**\n- `npm run typecheck` と `npm test` を worktree で通してから `commit_and_push`。ただし worktree は main ベースのため、i18n 未導入状態での実行に注意（辞書参照のコードは main 上では型エラーになる → 親ブランチ切替後の CI で最終確認される。可能なら `node_modules` に i18next がない状況を想定した検証方法を自分で工夫すること。`npm i` で依存を入れてしまって構わないが `package.json` / `package-lock.json` は変更しないこと）。\n- `npm run build` も通すこと。\n\n</details>\n\n**受け入れ条件**（issue 本文より）\n1. `src/` のソース（テストと辞書を除く）にユーザーへ見せる日本語固定文字列が 1 つも残らない。\n2. `npm run typecheck` と `npm test` が通る。\n3. 英語・日本語それぞれの言語で、主要画面（ホーム・対局・ショーダウン・成績）の文言が辞書由来になることをテストで示す。\n\n**終了条件**: この Issue のブランチ（親 `atomaton/issue-295` から切り出される）上で、上記テストが pass した PR の head で確認できること。PR の reviewer は通常どおり `reviewer` を指定。役名の表示側移設とシェル（`index.html`・manifest）の英語既定化は兄弟 issue #302 の範囲なので扱わないこと。\n\n\n---\n_Tokens: 510987 total (505191 prompt + 5796 completion, 433024 of the prompt cached)_\n_run by [atomaton](https://github.com/yuma-seno/palm/actions/runs/49209165352) · [metrics](https://github.com/yuma-seno/palm/blob/atomaton-data/metrics/report.md) · [dashboard](https://github.com/yuma-seno/palm/blob/atomaton-dashboard/index.html)_\n_Counted from the session: 5 refused or errored tool calls._",
+      "atoma_metadata": {
+        "source": "github",
+        "layer": "github-context",
+        "event_type": "issue_comment",
+        "id": 7687195090,
+        "author": "github-actions[bot]",
+        "created_at": "2026-12-14T04:05:17Z"
+      }
+    },
+    {
+      "role": "user",
+      "content": "The people you may call in your closing message: @yuma-seno. @yuma-seno is the one this work belongs to.\n\nA closing message calls at most one thing: one agent, as a line holding nothing but `/name`; or one of those people, as a single `@login`; or nobody, and the machinery tells the person this work belongs to. A mention of one of them is a call — write one only when you are handing the work to them. Two calls, an agent and a person or two of either, are refused: the message is posted with its mentions left as text, nothing in it is started, and the machinery makes the call itself."
+    }
+  ],
+  "metadata": {
+    "github_context": {
+      "version": 1,
+      "snapshot_hash": "ecfca16cd8a5ba558d863c01591a88e5b902166aaae3993510dd3dc6b9705a4a",
+      "event_count": 2,
+      "agent": "engineer"
+    }
+  }
+}
