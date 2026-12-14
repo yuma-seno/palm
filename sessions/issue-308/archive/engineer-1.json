@@ -1,0 +1,40 @@
+{
+  "messages": [
+    {
+      "role": "user",
+      "content": "Issue #308: 言語によっては文字がかぶったりしてる\n**Labels:** atomaton/in-progress\n\n/atomaton\n例えば英語のルーム参加がログインしてない画面でQRコードの印と被る。\n任せるけど、シンプルにJoinだけでいいんじゃないかな。\n他にも同様にかぶっているものがないか、画面比の最大と最小それぞれで確認し、文言を修正して。\n\nそして、CIではじきたい。\n画面比を決めてるから、それぞれの文章の幅について、綺麗に表示できる下限・上限っていうのは決めれるはず。\n使ってるフォントから文章の幅を計算して、その範囲に収まってなければCIではじくようにしたい。\nあと、画面修正でそれも一緒に直すようengineerとreviewerのプロンプトに書いときたいね。",
+      "atoma_metadata": {
+        "source": "github",
+        "layer": "github-context",
+        "event_type": "issue_opened",
+        "id": "issue-308",
+        "author": "yuma-seno",
+        "created_at": "2026-12-14T10:24:56Z"
+      }
+    },
+    {
+      "role": "user",
+      "content": "技術的な前提は確認済みです。CI測定に必要なフォント(NotoSansCJKのTTC)は環境にインストール済みで、fontkit/opentype.jsは未導入のためengineer側で依存追加が必要です。これを含めて担当へ引き渡します。\n\n`/engineer`\nissue #308 の対応をお願いします。要約: 言語によってはホーム画面のヒーローカードのタイトルがQRグリフに被る(en \"Join a table\" 等)。文言を短く修正し、全画面・全言語・画面比の両端(3:2 と 12:5、`src/ui/frame.ts` の `SQUAREST_RATIO`/`TALLEST_RATIO`)で同様の被りを洗い出して修正し、フォントメトリックから文字列幅を計算してCIではじくテストを追加し、engineer/reviewer のプロンプトに画面修正時の確認ルールを書き足す、という一連の対応です。\n\n<details>\n<summary>詳細なスコープ・制約・検証</summary>\n\n**スコープ**\n\n1. **文言修正**。ヒーローカード(`src/ui/TableCard.tsx` hero 分岐、タイトルは `home.join`、呼び出しは `src/screens/Home.tsx:107`)の被り修正。en は `home.join` を `'Join a table'` → `'Join'` に(依頼者の意向)。es は \"Unirse a una mesa\"、pt-BR は \"Entrar em una mesa\" も同様に被るので、短い語(\"Unirse\"、\"Entrar\" 等、判断はあなたに任せる)に。ja/ko/zh-Hans は被らないのでそのまま。\n2. **全画面の洗い出し**。3:2 と 12:5 の両画面比で、全6言語の辞書(`src/i18n/locales/`)を使い、`t()` テキストと固定幅要素(QRグリフ、passkey バッジ等)の隣接スロットを確認。対象は Home のヘッダー \"PALM POKER\" + signIn、`home.open` + passkey、JoinScan の `join.typeCode`/`join.cameraDenied`、Showdown、Table、Stats、Dealer。被りが見つかれば文言を短くして修正。既に `fitText` が処理している箇所は触らない。\n3. **CI での強制**。Vitest テストを追加(既存の `src/copy.test.ts` のパターンに倣う)。仕組み: 実フォントから文字列の advance width を合計してデザイン px の幅を算出し、文字列ごとの割当幅(呼び出し側の `t()`/`u()` サイズ、文字間隔、隣接要素までの room)と比較。3:2 と 12:5 両方で収まらなければ fail。フォントは Noto Sans JP(環境に `NotoSansCJK-*.ttc` が `/usr/share/fonts/opentype/noto/` にあり、setup_commands で導入済み)。fontkit または opentype.js を依存に追加して TTC を読む(node/DOM なしで動くこと)。文字列→割当の対応表は画面ごとにコードとして持ち、呼び出し側のレイアウトが変わったらテストが気づくようにコメントで紐付ける。\n4. **プロンプト更新**。`.github/atomaton/agent-definitions/engineer.md` と `reviewer.md` にルールを追記: 画面レイアウト・文言・辞書を変更する PR は、両画面比で影響する文字列の幅が割当内に収まること(フォントメトリックテストがこれを見る)、reviewer はそのパスで確認する。`config.yaml` は触らない。\n\n**受け入れ条件**\n\n- `home.join` が全言語で短縮され、ヒーロータイトルがQRグリフに被らない。\n- 洗い出しで見つかった被りは全て修正されている(見つからなければそれを報告)。\n- 新テストが両画面比×全言語を検査し、あえて超過する文字列を入れると fail する。\n- `npm run typecheck` / `npm run test` / `npm run build` がクリーンに通る。\n\n**制約**\n\n- 視覚デザインのトークンやルールは変えない。新しいレイアウト機構は追加しない。\n- `src/copy.test.ts`(REPLACED フレーズ表)に \"Join a table\" 短縮の影響があれば正しく更新。\n- テストの幅計算は `t()` のキャップ後でなくデザイン px サイズに対して行う。\n\n**検証**: `npm run typecheck && npm run test && npm run build`。PR はこの issue のブランチ向けに。\n</details>\n\n\n---\n_Tokens: 859897 total (854399 prompt + 5498 completion, 782641 of the prompt cached)_\n_run by [atomaton](https://github.com/yuma-seno/palm/actions/runs/49264664671) · [metrics](https://github.com/yuma-seno/palm/blob/atomaton-data/metrics/report.md) · [dashboard](https://github.com/yuma-seno/palm/blob/atomaton-dashboard/index.html)_\n_Counted from the session: 2 refused or errored tool calls._",
+      "atoma_metadata": {
+        "source": "github",
+        "layer": "github-context",
+        "event_type": "issue_comment",
+        "id": 7695563516,
+        "author": "github-actions[bot]",
+        "created_at": "2026-12-14T10:29:55Z"
+      }
+    },
+    {
+      "role": "user",
+      "content": "The people you may call in your closing message: @yuma-seno. @yuma-seno is the one this work belongs to.\n\nA closing message calls at most one thing: one agent, as a line holding nothing but `/name`; or one of those people, as a single `@login`; or nobody, and the machinery tells the person this work belongs to. A mention of one of them is a call — write one only when you are handing the work to them. Two calls, an agent and a person or two of either, are refused: the message is posted with its mentions left as text, nothing in it is started, and the machinery makes the call itself."
+    }
+  ],
+  "metadata": {
+    "github_context": {
+      "version": 1,
+      "snapshot_hash": "811406c954ac3f80f54e47b15771f357fe8526b3a0147d66a85bae44c7e160cc",
+      "event_count": 2,
+      "agent": "engineer"
+    }
+  }
+}
