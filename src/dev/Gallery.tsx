@@ -13,6 +13,7 @@ import { Dealer, DealerClosed } from '../screens/Dealer'
 import { RoomCodeSheet } from '../ui/RoomCodeSheet'
 import { Stage } from '../ui/Stage'
 import type { DealerState, TableState } from '../game'
+import { FLUSH } from '../../game/hand'
 import type { PlayerStats } from '../../game/stats'
 
 /**
@@ -99,7 +100,7 @@ export const idle: TableState = {
   ante: 5,
   post: 'button',
   actionResult: null,
-  handName: null,
+  handCategory: null,
   wentToShowdown: false,
   delta: 0,
   won: 0,
@@ -145,12 +146,12 @@ export const board: DealerState = {
   canDeal: false,
   wentToShowdown: false,
   players: [
-    { seat: 0, stack: 900, bet: 250, totalBet: 750, inHand: true, folded: false, allIn: false, result: null, handName: null },
-    { seat: 1, stack: 1200, bet: 0, totalBet: 150, inHand: true, folded: true, allIn: false, result: null, handName: null },
-    { seat: 2, stack: 0, bet: 500, totalBet: 1500, inHand: true, folded: false, allIn: true, result: null, handName: null },
-    { seat: 3, stack: 1875, bet: 250, totalBet: 750, inHand: true, folded: false, allIn: false, result: null, handName: null },
-    { seat: 4, stack: 640, bet: 250, totalBet: 750, inHand: true, folded: false, allIn: false, result: null, handName: null },
-    { seat: 5, stack: 2200, bet: 250, totalBet: 400, inHand: true, folded: false, allIn: false, result: null, handName: null },
+    { seat: 0, stack: 900, bet: 250, totalBet: 750, inHand: true, folded: false, allIn: false, result: null, handCategory: null },
+    { seat: 1, stack: 1200, bet: 0, totalBet: 150, inHand: true, folded: true, allIn: false, result: null, handCategory: null },
+    { seat: 2, stack: 0, bet: 500, totalBet: 1500, inHand: true, folded: false, allIn: true, result: null, handCategory: null },
+    { seat: 3, stack: 1875, bet: 250, totalBet: 750, inHand: true, folded: false, allIn: false, result: null, handCategory: null },
+    { seat: 4, stack: 640, bet: 250, totalBet: 750, inHand: true, folded: false, allIn: false, result: null, handCategory: null },
+    { seat: 5, stack: 2200, bet: 250, totalBet: 400, inHand: true, folded: false, allIn: false, result: null, handCategory: null },
   ],
 }
 
@@ -166,7 +167,7 @@ const oneLeft: DealerState = {
   settledPot: 0,
   canDeal: false,
   players: [
-    { seat: 3, stack: 1875, bet: 0, totalBet: 0, inHand: false, folded: false, allIn: false, result: null, handName: null },
+    { seat: 3, stack: 1875, bet: 0, totalBet: 0, inHand: false, folded: false, allIn: false, result: null, handCategory: null },
   ],
 }
 
@@ -233,7 +234,7 @@ export const shown: TableState = {
     { rank: 3, suit: 'd' },
   ],
   stack: 1875,
-  handName: 'フラッシュ',
+  handCategory: FLUSH,
   wentToShowdown: true,
   delta: 375,
   won: 615,
@@ -252,7 +253,7 @@ function opening(over: Partial<NonNullable<TableState['showdown']>> = {}): Table
   const seatsOff = Array.from({ length: idle.seats }, () => false)
   return {
     ...shown,
-    handName: null,
+    handCategory: null,
     delta: 0,
     won: 0,
     stack: 800,
@@ -708,8 +709,8 @@ const screens: Record<string, ReactNode> = {
         awaitingReveal: false,
         canDeal: true,
         players: [
-          { seat: 0, stack: 900, bet: 0, totalBet: 0, inHand: false, folded: false, allIn: false, result: null, handName: null },
-          { seat: 3, stack: 1875, bet: 0, totalBet: 0, inHand: false, folded: false, allIn: false, result: null, handName: null },
+          { seat: 0, stack: 900, bet: 0, totalBet: 0, inHand: false, folded: false, allIn: false, result: null, handCategory: null },
+          { seat: 3, stack: 1875, bet: 0, totalBet: 0, inHand: false, folded: false, allIn: false, result: null, handCategory: null },
         ],
       }}
       connection="open"

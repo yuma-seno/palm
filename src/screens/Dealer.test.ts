@@ -94,7 +94,7 @@ const oneLeft: DealerState = {
       folded: false,
       allIn: false,
       result: null,
-      handName: null,
+      handCategory: null,
     },
   ],
 }

@@ -46,8 +46,8 @@ export interface WireState {
   /** What the hand paid this seat, and what it did to the stack: held until the result is read. */
   won: number
   delta: number
-  /** The hand this seat turned up, named only once the table has read it. */
-  handName: string | null
+  /** The hand this seat turned up, as its category, once the table has read it. */
+  handCategory: number | null
   /**
    * The open sequence the settled hand is running, with the room's clock on it.
    * Null between hands and for a hand a fold settled.
@@ -112,7 +112,7 @@ export interface DealerWireState {
     folded: boolean
     allIn: boolean
     result: { action: string; amount: number } | null
-    handName: string | null
+    handCategory: number | null
   }[]
 }
 

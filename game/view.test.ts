@@ -22,6 +22,7 @@ import {
   DEFAULT_STACK,
   type Game,
 } from './engine'
+import { FLUSH, PAIR } from './hand'
 import { cardSignatures, lowRandom, parseCards } from './testing'
 
 function table(seats: number[]): Game {
@@ -126,7 +127,7 @@ describe('the state a client is sent', () => {
       'dealer',
       'delta',
       'hand',
-      'handName',
+      'handCategory',
       'hasDealer',
       'holeCards',
       'isTurn',
@@ -213,7 +214,7 @@ describe('the state a client is sent', () => {
       ante: 0,
       post: null,
       actionResult: null,
-      handName: null,
+      handCategory: null,
       wentToShowdown: false,
       delta: 0,
       won: 0,
@@ -363,9 +364,9 @@ describe('the showdown a client is sent', () => {
   it('names your own hand, and nobody else’s', () => {
     const game = shown()
     expect(game.phase).toBe('showdown')
-    expect(viewFor(game, 0).handName).toBe('フラッシュ')
-    expect(viewFor(game, 1).handName).toBe('ワンペア')
-    expect(viewFor(game, null).handName).toBeNull()
+    expect(viewFor(game, 0).handCategory).toBe(FLUSH)
+    expect(viewFor(game, 1).handCategory).toBe(PAIR)
+    expect(viewFor(game, null).handCategory).toBeNull()
   })
 
   /** The room's clock for the sequence the hand is running: 1s to the button. */
@@ -384,7 +385,7 @@ describe('the showdown a client is sent', () => {
     })
     // Nothing of the result is in it: the hand is the seat's own, and it has not
     // been turned up yet. The stack is the one the hand was dealt with, too.
-    expect(view.handName).toBeNull()
+    expect(view.handCategory).toBeNull()
     expect(view.won).toBe(0)
     expect(view.delta).toBe(0)
     expect(view.stack).toBe(DEFAULT_STACK)
@@ -416,10 +417,10 @@ describe('the showdown a client is sent', () => {
     // No hand, no winner, and no press: the board reads the result off the same
     // cards the phones would.
     expect(held.canDeal).toBe(false)
-    expect(held.players.every((player) => player.handName === null)).toBe(true)
+    expect(held.players.every((player) => player.handCategory === null)).toBe(true)
     expect(held.pots.every((pot) => pot.winners.length === 0)).toBe(true)
     // A sequence with no clock cannot run, so the board reads the result at once.
-    expect(dealerViewFor(game).players.some((player) => player.handName !== null)).toBe(true)
+    expect(dealerViewFor(game).players.some((player) => player.handCategory !== null)).toBe(true)
   })
 
   it('does not name a hand the table never saw, on the board either', () => {
@@ -429,11 +430,11 @@ describe('the showdown a client is sent', () => {
     if (!mucked.ok) throw new Error(mucked.code)
     const read = revealShowdown(mucked.game)
     // The flush was shown and is named; the pair was given up and is not.
-    expect(viewFor(read, 0, null, clock).handName).toBe('フラッシュ')
-    expect(viewFor(read, 1, null, clock).handName).toBeNull()
+    expect(viewFor(read, 0, null, clock).handCategory).toBe(FLUSH)
+    expect(viewFor(read, 1, null, clock).handCategory).toBeNull()
     const board = dealerViewFor(read, clock)
-    expect(board.players[0].handName).toBe('フラッシュ')
-    expect(board.players[1].handName).toBeNull()
+    expect(board.players[0].handCategory).toBe(FLUSH)
+    expect(board.players[1].handCategory).toBeNull()
   })
 
   it('reads the result only once the room reveals it', () => {
@@ -441,7 +442,7 @@ describe('the showdown a client is sent', () => {
     if (!opened.ok) throw new Error(opened.code)
     const read = revealShowdown(opened.game)
     expect(viewFor(read, 0, null, clock)).toMatchObject({
-      handName: 'フラッシュ',
+      handCategory: FLUSH,
       won: 40,
       delta: 20,
       stack: DEFAULT_STACK + 20,
@@ -579,8 +580,8 @@ describe('the showdown a client is sent', () => {
     let game = startHand(table([0, 1]), lowRandom)
     game = play(game, 0, { action: 'fold' })
     expect(game.phase).toBe('showdown')
-    expect(viewFor(game, 0).handName).toBeNull()
-    expect(viewFor(game, 1).handName).toBeNull()
+    expect(viewFor(game, 0).handCategory).toBeNull()
+    expect(viewFor(game, 1).handCategory).toBeNull()
     expect(viewFor(game, 0).delta).toBe(-10)
     expect(viewFor(game, 1).delta).toBe(10)
   })
@@ -626,7 +627,7 @@ describe('the showdown a client is sent', () => {
     expect(canDeal(joined.game)).toBe(true)
     expect(viewFor(joined.game, 1)).toMatchObject({
       phase: 'waiting',
-      handName: null,
+      handCategory: null,
       won: 0,
       delta: 0,
     })
@@ -786,7 +787,7 @@ describe('the state the dealer is sent', () => {
       'allIn',
       'bet',
       'folded',
-      'handName',
+      'handCategory',
       'inHand',
       'result',
       'seat',
@@ -807,7 +808,7 @@ describe('the state the dealer is sent', () => {
     const before = dealerViewFor(game)
     expect(before.community).toEqual([])
     // A hand is named here only once the showdown has read it.
-    expect(before.players.map((player) => player.handName)).toEqual([null, null, null])
+    expect(before.players.map((player) => player.handCategory)).toEqual([null, null, null])
     for (const signature of holeCards) expect(JSON.stringify(before)).not.toContain(signature)
 
     game = play(play(play(game, 0, { action: 'call' }), 1, { action: 'call' }), 2, { action: 'check' })
@@ -840,7 +841,7 @@ describe('the state the dealer is sent', () => {
     // are the room's either way — they are read from the settle.
     expect(view.phase).toBe('showdown')
     expect(view.community).toEqual(parseCards('2c 7d 9s 3h 4c'))
-    expect(view.players.map((player) => player.handName)).toEqual(['ワンペア', 'ワンペア'])
+    expect(view.players.map((player) => player.handCategory)).toEqual([PAIR, PAIR])
     // Both hands were read, so this is the showdown the room leaves standing for
     // the seat that won it rather than one it deals over itself.
     expect(view.wentToShowdown).toBe(true)

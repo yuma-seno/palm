@@ -1,9 +1,13 @@
 import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
+import { FLUSH } from '../../game/hand'
+import { initializeTestI18n } from '../i18n/testing'
 import { PAIR_TOP, Showdown, nearSide } from './Showdown'
 import { DESIGN_FRAME, SQUAREST_RATIO, TALLEST_RATIO, frameUnit } from '../ui/frame'
 import type { ShowdownView, TableState } from '../game'
+
+beforeAll(initializeTestI18n)
 
 /**
  * The showdown a hand ended on, for one seat: the state the room sends, with
@@ -36,7 +40,7 @@ const ended: TableState = {
   ante: 5,
   post: 'button',
   actionResult: null,
-  handName: 'フラッシュ',
+  handCategory: FLUSH,
   wentToShowdown: true,
   delta: 375,
   won: 615,
@@ -160,7 +164,7 @@ const read: TableState = {
 }
 
 /** The same board, and a hand a fold settled: no 役 was read on it. */
-const folded: TableState = { ...read, handName: null, wentToShowdown: false }
+const folded: TableState = { ...read, handCategory: null, wentToShowdown: false }
 
 const LIFT = 'translateY(calc(var(--u) * -8))'
 
@@ -265,7 +269,7 @@ describe('the board of a room with a dealer', () => {
  */
 const dealtByTheRoom: TableState = {
   ...ended,
-  handName: null,
+  handCategory: null,
   wentToShowdown: false,
   hasDealer: false,
   nextDeal: { since: 1_000, at: 6_000 },
@@ -370,7 +374,7 @@ const sequence = (over: Partial<ShowdownView> = {}): TableState => ({
   ...ended,
   // Nothing of the result has been sent yet: the room holds it back until the
   // table has turned its cards up.
-  handName: null,
+  handCategory: null,
   delta: 0,
   won: 0,
   stack: 800,
@@ -473,12 +477,14 @@ describe('the open sequence', () => {
   it('reads the result and offers the way out once the room has', () => {
     const markup = render({
       ...sequence({ revealed: true }),
-      handName: 'フラッシュ',
+      handCategory: FLUSH,
       won: 615,
       delta: 375,
       dealer: { canDeal: true },
     })
     expect(markup).toContain('615')
+    // The hand is named from the dictionary, in the language the app is in.
+    expect(markup).toContain('Flush')
     expect(markup).toContain('スタック')
     expect(markup).toContain('退出する')
     expect(markup).toContain('続ける')
@@ -489,7 +495,7 @@ describe('the open sequence', () => {
     mucked[3] = true
     const markup = render({
       ...sequence({ mucked, revealed: true }),
-      handName: null,
+      handCategory: null,
       won: 0,
     })
     expect(turnedUp(markup, 168)).toBe(0)

@@ -1,5 +1,5 @@
 import { createDeck, cryptoRandom, shuffle, type Card, type Random } from './cards'
-import { compare, evaluate, handName, usedOnBoard, type HandValue } from './hand'
+import { compare, evaluate, usedOnBoard, type HandValue } from './hand'
 
 /**
  * No-limit Texas hold'em for 2–9 players, as a pure module: no socket, no clock,
@@ -73,8 +73,12 @@ export interface Player {
   /** Has acted since the last bet or raise. */
   acted: boolean
   result: ActionResult | null
-  /** The hand this player turned over at the showdown; null during a hand and after a fold. */
-  handName: string | null
+  /**
+   * The category of the hand this player turned over at the showdown, as
+   * `game/hand` numbers them; null during a hand and after a fold. The name is
+   * the reader's language's, so it is not decided here — the display looks it up.
+   */
+  handCategory: number | null
   /**
    * The hand the showdown read for this seat, kept for the open sequence: a seat
    * may muck only while an opened hand beats this one. Null before a showdown,
@@ -529,7 +533,7 @@ export function joinSeat(game: Game, seat: number, playerId: string | null): Out
     allIn: false,
     acted: false,
     result: null,
-    handName: null,
+    handCategory: null,
     value: null,
     left: false,
   })
@@ -731,7 +735,7 @@ function resetHand(game: Game): void {
     player.allIn = false
     player.acted = false
     player.result = null
-    player.handName = null
+    player.handCategory = null
     player.value = null
   }
 }
@@ -1137,8 +1141,8 @@ export interface ClientState {
    */
   post: 'button' | 'small' | 'big' | null
   actionResult: ActionResult | null
-  /** The hand this player turned over at the showdown, named; null before then. */
-  handName: string | null
+  /** The category of the hand this player turned over at the showdown; null before then. */
+  handCategory: number | null
   /**
    * Whether the hand on the table was decided by turning the hands up and
    * reading them, rather than by everybody else folding. False between the deal
@@ -1199,9 +1203,9 @@ export interface ClientState {
    * a sequence it left standing before this shape existed.
    *
    * While this is here and `revealed` is false, the result fields with it are
-   * held back: `handName`, `won`, `delta` and the stack are the hand's own, and
-   * sending them before the table has turned its cards up would read the result
-   * off the wire. What is in it is public — who opened, who mucked — plus this
+   * held back: `handCategory`, `won`, `delta` and the stack are the hand's own,
+   * and sending them before the table has turned its cards up would read the
+   * result off the wire. What is in it is public — who opened, who mucked — plus this
    * seat's own permission to muck, which is a comparison the room makes against
    * hands already shown.
    */
@@ -1318,7 +1322,7 @@ export function viewFor(
               ? 'big'
               : null,
     actionResult: player === null || waiting ? null : player.result,
-    handName: player === null || waiting || held || mucked ? null : player.handName,
+    handCategory: player === null || waiting || held || mucked ? null : player.handCategory,
     wentToShowdown: !waiting && game.wentToShowdown,
     delta: player === null || waiting || held ? 0 : player.stack - player.stackAtStart,
     won: player === null || waiting || !player.inHand || held ? 0 : wonBy(game, player.seat),
@@ -1405,7 +1409,8 @@ export interface DealerSeat {
   folded: boolean
   allIn: boolean
   result: ActionResult | null
-  handName: string | null
+  /** The category of the hand the seat turned up, as `game/hand` numbers them. */
+  handCategory: number | null
 }
 
 /**
@@ -1479,7 +1484,7 @@ export function dealerViewFor(game: Game, clock: ShowdownClock | null = null): D
       // A hand given up is not named here either: the board reads the table, and
       // what the table saw was a seat that turned its cards over face down. The
       // seat's own snapshot has the same rule (`viewFor`).
-      handName: held || muckedAt(open, player.seat) ? null : player.handName,
+      handCategory: held || muckedAt(open, player.seat) ? null : player.handCategory,
     })),
   }
 }
@@ -1695,7 +1700,7 @@ function settle(game: Game, live: Player[]): void {
   // itself stays here — the open sequence reads it to decide who may muck.
   for (const player of game.players) {
     const value = values.get(player.seat)
-    player.handName = value === undefined ? null : handName(value)
+    player.handCategory = value === undefined ? null : value.category
     player.value = value ?? null
   }
   // The pots are paid, so a player who left mid-hand is gone from the table now.

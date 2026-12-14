@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { motion } from 'motion/react'
+import { useTranslation } from 'react-i18next'
 import { usedOnBoard } from '../../game/hand'
 import { CardRow } from '../table/Cards'
 import { BustedSheet } from '../table/BustedSheet'
@@ -291,6 +292,7 @@ export function Showdown({
   const open: ShowdownView | null = state.showdown
   const running = open !== null && !open.revealed
   const still = usePrefersReducedMotion()
+  const { t: translate } = useTranslation()
   const won = state.won
   // What the hand paid this seat, counted up from nothing: the pots it took less
   // the bet it still had out when the hand ended, so a raise the table folded to
@@ -311,7 +313,7 @@ export function Showdown({
   // The board cards this hand was made of. The room names a hand only when the
   // result is read, so a pot won by folds — a board and no 役 — and a hand still
   // opening have nothing on the board to point at.
-  const used = showBoard && state.handName !== null ? usedOnBoard(state.holeCards, state.community) : []
+  const used = showBoard && state.handCategory !== null ? usedOnBoard(state.holeCards, state.community) : []
   const { band, row } = useBoardRow(BOARD)
   // The near side hangs from the board's bottom edge rather than from a place on
   // the screen: see `nearSide` for why, and for the width it may take. The result
@@ -438,7 +440,7 @@ export function Showdown({
               color: 'var(--fg-64)',
             }}
           >
-            {state.handName ?? ''}
+            {state.handCategory === null ? '' : translate(`hand.${state.handCategory}`)}
           </div>
 
           <div
