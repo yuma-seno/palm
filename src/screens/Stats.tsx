@@ -28,21 +28,32 @@ import { useSheetDismiss } from '../ui/useSheetDismiss'
  * the wording this screen already had, on the sheet the app already uses.
  */
 
-/** What each rate counts, and the band a good one sits in, as dictionary keys. */
+/**
+ * What each rate is called, what it counts, and the band a good one sits in — as
+ * dictionary keys, so the sheet the i opens carries the same name the row does.
+ */
 const METRICS = {
-  vpip: { definition: 'stats.def.vpip', ideal: 'stats.ideal.vpip' },
-  pfr: { definition: 'stats.def.pfr', ideal: 'stats.ideal.pfr' },
-  won: { definition: 'stats.def.won', ideal: 'stats.ideal.won' },
-  ats: { definition: 'stats.def.ats', ideal: 'stats.ideal.ats' },
-  threeBet: { definition: 'stats.def.threeBet', ideal: 'stats.ideal.threeBet' },
-  wtsd: { definition: 'stats.def.wtsd', ideal: 'stats.ideal.wtsd' },
-  wsd: { definition: 'stats.def.wsd', ideal: 'stats.ideal.wsd' },
-  wwsf: { definition: 'stats.def.wwsf', ideal: 'stats.ideal.wwsf' },
-  folds: { definition: 'stats.def.folds', ideal: 'stats.ideal.folds' },
-  aggression: { definition: 'stats.def.aggression', ideal: 'stats.ideal.aggression' },
+  vpip: { name: 'stats.vpip', definition: 'stats.def.vpip', ideal: 'stats.ideal.vpip' },
+  pfr: { name: 'stats.pfr', definition: 'stats.def.pfr', ideal: 'stats.ideal.pfr' },
+  won: { name: 'stats.won', definition: 'stats.def.won', ideal: 'stats.ideal.won' },
+  ats: { name: 'stats.ats', definition: 'stats.def.ats', ideal: 'stats.ideal.ats' },
+  threeBet: {
+    name: 'stats.threeBet',
+    definition: 'stats.def.threeBet',
+    ideal: 'stats.ideal.threeBet',
+  },
+  wtsd: { name: 'stats.wtsd', definition: 'stats.def.wtsd', ideal: 'stats.ideal.wtsd' },
+  wsd: { name: 'stats.wsd', definition: 'stats.def.wsd', ideal: 'stats.ideal.wsd' },
+  wwsf: { name: 'stats.wwsf', definition: 'stats.def.wwsf', ideal: 'stats.ideal.wwsf' },
+  folds: { name: 'stats.folds', definition: 'stats.def.folds', ideal: 'stats.ideal.folds' },
+  aggression: {
+    name: 'stats.aggression',
+    definition: 'stats.def.aggression',
+    ideal: 'stats.ideal.aggression',
+  },
 } as const
 
-type Metric = keyof typeof METRICS
+export type Metric = keyof typeof METRICS
 
 /** The bands the bars mark: the range a good rate sits in. */
 const BAND = {
@@ -192,11 +203,11 @@ export function Stats({
   onBack: () => void
   onRetry: () => void
   /** Dev gallery only: the sheet already open, without a tap. */
-  defaultOpen?: string
+  defaultOpen?: Metric
 }) {
   const { t: tr } = useTranslation()
   const unit = useUnit()
-  const [open, setOpen] = useState<string | null>(defaultOpen ?? null)
+  const [open, setOpen] = useState<Metric | null>(defaultOpen ?? null)
 
   if (stats === null || stats.hands === 0) {
     return (
@@ -246,7 +257,7 @@ export function Stats({
     )
   }
 
-  const sheet = open === null ? null : METRICS[open as Metric]
+  const sheet = open === null ? null : METRICS[open]
 
   return (
     <div className="screen">
@@ -454,10 +465,10 @@ export function Stats({
         </div>
       </div>
 
-      {sheet !== undefined && sheet !== null && open !== null && (
+      {sheet !== null && open !== null && (
         <InfoSheet
-          name={open}
-          value={valueOf(stats, open as Metric)}
+          name={tr(sheet.name)}
+          value={valueOf(stats, open)}
           definition={tr(sheet.definition)}
           ideal={tr(sheet.ideal)}
           onClose={() => setOpen(null)}

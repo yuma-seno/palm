@@ -607,7 +607,7 @@ const screens: Record<string, ReactNode> = {
   '11': <AfterGame busy={false} error={null} onContinue={noop} onLater={noop} />,
   '12': <Stats stats={played} failed={false} onBack={noop} onRetry={noop} />,
   // 12i is the sheet an i opens: the definition, the band, and the one button.
-  '12i': <Stats stats={played} failed={false} onBack={noop} onRetry={noop} defaultOpen="WTSD" />,
+  '12i': <Stats stats={played} failed={false} onBack={noop} onRetry={noop} defaultOpen="wtsd" />,
   '12e': <Stats stats={none} failed={false} onBack={noop} onRetry={noop} />,
   '12f': <Stats stats={null} failed onBack={noop} onRetry={noop} />,
   // The two states of the board: the wait, where the code and the QR are what the
