@@ -1085,6 +1085,10 @@
           }
         }
       ],
+      "atoma_metadata": {
+        "agent": "engineer",
+        "github_comment_id": 7687076948
+      },
       "provider_items": [
         {
           "content": [
@@ -1099,11 +1103,7 @@
           "type": "reasoning"
         }
       ],
-      "finish_reason": "stop",
-      "atoma_metadata": {
-        "github_comment_id": 7686888765,
-        "agent": "engineer"
-      }
+      "finish_reason": "stop"
     },
     {
       "role": "tool",
@@ -1128,16 +1128,227 @@
       "role": "tool",
       "content": "{\"number\":304,\"url\":\"https://github.com/yuma-seno/palm/pull/304\",\"base\":\"atomaton/issue-295\",\"validation_dispatched\":true}",
       "tool_call_id": "chatcmpl-tool-84a9960d58031fde"
+    },
+    {
+      "role": "user",
+      "content": "PR #304: i18n 基盤: i18next・端末言語検知・既定英語\n**Labels:** atomaton/in-progress\n**Linked Issue:** #300\n\n/reviewer\n\nPart of #300\nThe i18next foundation is in place: six languages (`en`, `ja`, `zh-Hans`, `ko`, `es`, `pt-BR`), detection from a saved manual choice then `navigator.languages`, English as the default, and the chosen language written to `<html lang>`. No existing string is replaced and `public/manifest.webmanifest` is untouched — this is the groundwork the sibling issues fill in.\n\n**What is here**\n\n- `src/i18n/languages.ts:1` — the six languages, `DEFAULT_LANGUAGE = 'en'`, the storage key, and `narrowLanguage(tag)`: every `zh-*` is served as `zh-Hans`, every `pt-*` as `pt-BR`, the other four by primary subtag (`en-GB` → `en`, `es-419` → `es`), anything else is `null`.\n- `src/i18n/index.ts:27` — `initializeI18n()` wires `i18next-browser-languagedetector` with `order: ['localStorage', 'navigator']`, `fallbackLng: 'en'`, the six `supportedLngs`, and `convertDetectedLanguage` doing the narrowing. A tag the app has no dictionary for is left as it is, so i18next skips it and reads the next one the browser named. The `languageChanged` listener sets `document.documentElement.lang`, so a later manual switch is reflected too.\n- `src/i18n/index.ts:14` — `getSavedLanguage()` / `saveLanguage()` for the manual-switch UI a sibling issue will add. `saveLanguage` only persists; switching the app is the caller's job, deliberately.\n- `src/i18n/locales/` — six empty dictionaries plus the resources map. `en` is the source and exports `Translation = typeof en`; the other five are typed with it, so once English carries a key a locale that is missing it (or invents another) fails typecheck.\n- `src/main.tsx:6` calls `initializeI18n()` before the first render, and `index.html` now serves `lang=\"en\"` rather than `lang=\"ja\"`, so the pre-JS document agrees with the default.\n\n**Verification (run in this tree)**\n\n- `npm run typecheck` — exits 0.\n- `npm test` — 58 files, 650 tests, all passing, including the 18 new ones in `src/i18n/`.\n- `npm run build` — exits 0; it prints the >500 kB chunk advisory for the main bundle, which i18next and react-i18next add to.\n\nThe detection tests run in the Workers test runtime, which has neither DOM nor storage, so they stub `navigator`, `window.localStorage` and `document` and start a fresh module registry per case (`src/i18n/index.test.ts:47`). They cover: English when nothing matches, English when the browser names nothing, the first browser language the app has, `zh-TW` → `zh-Hans`, `pt-PT` → `pt-BR`, a saved `ko` beating a browser `es`, an unusable saved `fr` falling through to the browser, `<html lang>` in both the matched and English cases, and `saveLanguage`/`getSavedLanguage` round-tripping (including `zh-CN` stored by an older build narrowing to `zh-Hans`).\n\nNothing was checked in a real browser: the manifest/`<html lang>` behaviour under an actual `navigator.languages` in Chrome and Safari is unverified here.\n\n---\n_Opened by [`engineer`](https://github.com/yuma-seno/palm/actions/runs/49206815715)_\n",
+      "atoma_metadata": {
+        "author": "github-actions[bot]",
+        "created_at": "2026-12-14T03:46:38Z",
+        "event_type": "pr_opened",
+        "id": "pr-304",
+        "layer": "github-context",
+        "source": "github"
+      }
+    },
+    {
+      "role": "user",
+      "content": "\nAtomaton: the pull request for this issue merged. Decide whether what merged satisfies what this issue asked for. Say which acceptance criteria are met and which are not; conclude the issue when they are met, and carry on with the work when they are not.",
+      "atoma_metadata": {
+        "author": "github-actions[bot]",
+        "created_at": "2026-12-14T03:56:18Z",
+        "event_type": "issue_comment",
+        "id": 7687046106,
+        "layer": "github-context",
+        "source": "github"
+      }
+    },
+    {
+      "role": "user",
+      "content": "```diff\ndiff --git a/index.html b/index.html\nindex ce549570..65b7fe64 100644\n--- a/index.html\n+++ b/index.html\n@@ -1,5 +1,5 @@\n <!doctype html>\n-<html lang=\"ja\">\n+<html lang=\"en\">\n   <head>\n     <meta charset=\"UTF-8\" />\n     <meta name=\"viewport\" content=\"width=device-width, initial-scale=1.0, viewport-fit=cover\" />\ndiff --git a/package-lock.json b/package-lock.json\nindex 4345adbf..0d2c63f9 100644\n--- a/package-lock.json\n+++ b/package-lock.json\n@@ -10,10 +10,13 @@\n       \"dependencies\": {\n         \"@simplewebauthn/browser\": \"^14.0.0\",\n         \"@simplewebauthn/server\": \"^14.1.0\",\n+        \"i18next\": \"^27.2.12\",\n+        \"i18next-browser-languagedetector\": \"^8.3.1\",\n         \"motion\": \"^15.0.2\",\n         \"qrcode\": \"^1.5.4\",\n         \"react\": \"^19.3.1\",\n-        \"react-dom\": \"^19.3.1\"\n+        \"react-dom\": \"^19.3.1\",\n+        \"react-i18next\": \"^18.0.3\"\n       },\n       \"devDependencies\": {\n         \"@cloudflare/vite-plugin\": \"^1.72.1\",\n@@ -30,6 +33,15 @@\n         \"wrangler\": \"^4.171.1\"\n       }\n     },\n+    \"node_modules/@babel/runtime\": {\n+      \"version\": \"7.29.19\",\n+      \"resolved\": \"https://registry.npmjs.org/@babel/runtime/-/runtime-7.29.19.tgz\",\n+      \"integrity\": \"sha512-+JezpAGYSxs8/Yd+4fNxF/LkLzqd/YXn6RGpTsU4peX1EhXkUUYJ/A4fgEDh74BRCaznV/1jaN7ovUS+xN/Hbg==\",\n+      \"license\": \"MIT\",\n+      \"engines\": {\n+        \"node\": \">=6.9.0\"\n+      }\n+    },\n     \"node_modules/@cloudflare/kv-asset-handler\": {\n       \"version\": \"0.5.1\",\n       \"resolved\": \"https://registry.npmjs.org/@cloudflare/kv-asset-handler/-/kv-asset-handler-0.5.1.tgz\",\n@@ -2161,7 +2173,7 @@\n       \"version\": \"19.3.3\",\n       \"resolved\": \"https://registry.npmjs.org/@types/react/-/react-19.3.3.tgz\",\n       \"integrity\": \"sha512-K8uWpJc4teiuOPdiP1umjeA9rGMgVPiXuoL66fcS1QlwBT1WMqY8PORmub9FadopIs+RCW6siYEs7Lpq+vDlog==\",\n-      \"dev\": true,\n+      \"devOptional\": true,\n       \"license\": \"MIT\",\n       \"dependencies\": {\n         \"csstype\": \"^3.2.2\"\n@@ -2201,7 +2213,6 @@\n       \"cpu\": [\n         \"ppc64\"\n       ],\n-      \"dev\": true,\n       \"license\": \"Apache-2.0\",\n       \"optional\": true,\n       \"os\": [\n@@ -2218,7 +2229,6 @@\n       \"cpu\": [\n         \"arm64\"\n       ],\n-      \"dev\": true,\n       \"license\": \"Apache-2.0\",\n       \"optional\": true,\n       \"os\": [\n@@ -2235,7 +2245,6 @@\n       \"cpu\": [\n         \"x64\"\n       ],\n-      \"dev\": true,\n       \"license\": \"Apache-2.0\",\n       \"optional\": true,\n       \"os\": [\n@@ -2252,7 +2261,6 @@\n       \"cpu\": [\n         \"arm64\"\n       ],\n-      \"dev\": true,\n       \"license\": \"Apache-2.0\",\n       \"optional\": true,\n       \"os\": [\n@@ -2269,7 +2277,6 @@\n       \"cpu\": [\n         \"x64\"\n       ],\n-      \"dev\": true,\n       \"license\": \"Apache-2.0\",\n       \"optional\": true,\n       \"os\": [\n@@ -2286,7 +2293,6 @@\n       \"cpu\": [\n         \"arm\"\n       ],\n-      \"dev\": true,\n       \"license\": \"Apache-2.0\",\n       \"optional\": true,\n       \"os\": [\n@@ -2303,7 +2309,6 @@\n       \"cpu\": [\n         \"arm64\"\n       ],\n-      \"dev\": true,\n       \"license\": \"Apache-2.0\",\n       \"optional\": true,\n       \"os\": [\n@@ -2320,7 +2325,6 @@\n       \"cpu\": [\n         \"loong64\"\n       ],\n-      \"dev\": true,\n       \"license\": \"Apache-2.0\",\n       \"optional\": true,\n       \"os\": [\n@@ -2337,7 +2341,6 @@\n       \"cpu\": [\n         \"mips64el\"\n       ],\n-      \"dev\": true,\n       \"license\": \"Apache-2.0\",\n       \"optional\": true,\n       \"os\": [\n@@ -2354,7 +2357,6 @@\n       \"cpu\": [\n         \"ppc64\"\n       ],\n-      \"dev\": true,\n       \"license\": \"Apache-2.0\",\n       \"optional\": true,\n       \"os\": [\n@@ -2371,7 +2373,6 @@\n       \"cpu\": [\n         \"riscv64\"\n       ],\n-      \"dev\": true,\n       \"license\": \"Apache-2.0\",\n       \"optional\": true,\n       \"os\": [\n@@ -2388,7 +2389,6 @@\n       \"cpu\": [\n         \"s390x\"\n       ],\n-      \"dev\": true,\n       \"license\": \"Apache-2.0\",\n       \"optional\": true,\n       \"os\": [\n@@ -2405,7 +2405,6 @@\n       \"cpu\": [\n         \"x64\"\n       ],\n-      \"dev\": true,\n       \"license\": \"Apache-2.0\",\n       \"optional\": true,\n       \"os\": [\n@@ -2422,7 +2421,6 @@\n       \"cpu\": [\n         \"arm64\"\n       ],\n-      \"dev\": true,\n       \"license\": \"Apache-2.0\",\n       \"optional\": true,\n       \"os\": [\n@@ -2439,7 +2437,6 @@\n       \"cpu\": [\n         \"x64\"\n       ],\n-      \"dev\": true,\n       \"license\": \"Apache-2.0\",\n       \"optional\": true,\n       \"os\": [\n@@ -2456,7 +2453,6 @@\n       \"cpu\": [\n         \"arm64\"\n       ],\n-      \"dev\": true,\n       \"license\": \"Apache-2.0\",\n       \"optional\": true,\n       \"os\": [\n@@ -2473,7 +2469,6 @@\n       \"cpu\": [\n         \"x64\"\n       ],\n-      \"dev\": true,\n       \"license\": \"Apache-2.0\",\n       \"optional\": true,\n       \"os\": [\n@@ -2490,7 +2485,6 @@\n       \"cpu\": [\n         \"x64\"\n       ],\n-      \"dev\": true,\n       \"license\": \"Apache-2.0\",\n       \"optional\": true,\n       \"os\": [\n@@ -2507,7 +2501,6 @@\n       \"cpu\": [\n         \"arm64\"\n       ],\n-      \"dev\": true,\n       \"license\": \"Apache-2.0\",\n       \"optional\": true,\n       \"os\": [\n@@ -2524,7 +2517,6 @@\n       \"cpu\": [\n         \"x64\"\n       ],\n-      \"dev\": true,\n       \"license\": \"Apache-2.0\",\n       \"optional\": true,\n       \"os\": [\n@@ -2911,7 +2903,7 @@\n       \"version\": \"3.2.4\",\n       \"resolved\": \"https://registry.npmjs.org/csstype/-/csstype-3.2.4.tgz\",\n       \"integrity\": \"sha512-PoKaoPzQapnEoqUSnHx1u6W6ku8CVEgKsnpmmzU3m1nwkidpPBQ8V/Zq2+bWNrsOKoKLwTGdbx6xF7BXP1zLVQ==\",\n-      \"dev\": true,\n+      \"devOptional\": true,\n       \"license\": \"MIT\"\n     },\n     \"node_modules/decamelize\": {\n@@ -3351,6 +3343,15 @@\n         \"node\": \">= 0.4\"\n       }\n     },\n+    \"node_modules/html-parse-stringify\": {\n+      \"version\": \"4.0.1\",\n+      \"resolved\": \"https://registry.npmjs.org/html-parse-stringify/-/html-parse-stringify-4.0.1.tgz\",\n+      \"integrity\": \"sha512-0zHsZJrK7S3K2aucXWL6ycoYJ/iNtIcFHC/nYQgFklPtrv5LpJctIiSCroWZWeuoXvuyFdzp6KzjJQ+OT5MfFw==\",\n+      \"license\": \"MIT\",\n+      \"funding\": {\n+        \"url\": \"https://locize.com\"\n+      }\n+    },\n     \"node_modules/humanize-ms\": {\n       \"version\": \"1.2.1\",\n       \"resolved\": \"https://registry.npmjs.org/humanize-ms/-/humanize-ms-1.2.1.tgz\",\n@@ -3361,6 +3362,46 @@\n         \"ms\": \"^2.0.0\"\n       }\n     },\n+    \"node_modules/i18next\": {\n+      \"version\": \"27.2.12\",\n+      \"resolved\": \"https://registry.npmjs.org/i18next/-/i18next-27.2.12.tgz\",\n+      \"integrity\": \"sha512-4jpNA4vesbGXIvhT4Y6DjdjhrqLFGIzFdFbg5KiOtkFk33dHRcllrfb5bJHLSK2ZSOFIhfqAYZtBZJ2MaEQrnw==\",\n+      \"funding\": [\n+        {\n+          \"type\": \"individual\",\n+          \"url\": \"https://www.locize.com/i18next\"\n+        },\n+        {\n+          \"type\": \"individual\",\n+          \"url\": \"https://www.i18next.com/how-to/faq#i18next-is-awesome.-how-can-i-support-the-project\"\n+        },\n+        {\n+          \"type\": \"individual\",\n+          \"url\": \"https://www.locize.com\"\n+        }\n+      ],\n+      \"license\": \"MIT\",\n+      \"engines\": {\n+        \"node\": \">=22\"\n+      },\n+      \"peerDependencies\": {\n+        \"typescript\": \"^5 || ^6 || ^7\"\n+      },\n+      \"peerDependenciesMeta\": {\n+        \"typescript\": {\n+          \"optional\": true\n+        }\n+      }\n+    },\n+    \"node_modules/i18next-browser-languagedetector\": {\n+      \"version\": \"8.3.1\",\n+      \"resolved\": \"https://registry.npmjs.org/i18next-browser-languagedetector/-/i18next-browser-languagedetector-8.3.1.tgz\",\n+      \"integrity\": \"sha512-W7dfKWlmaxuy5zsKsu8vKm7SQ0R6T1Tw7XRMKCh3bt98q9m5Q73GKF1PiqtvcwzC+AZvfUCugbfcIYQkDfHeAg==\",\n+      \"license\": \"MIT\",\n+      \"dependencies\": {\n+        \"@babel/runtime\": \"^7.29.2\"\n+      }\n+    },\n     \"node_modules/is-fullwidth-code-point\": {\n       \"version\": \"3.0.0\",\n       \"resolved\": \"https://registry.npmjs.org/is-fullwidth-code-point/-/is-fullwidth-code-point-3.0.0.tgz\",\n@@ -4047,6 +4088,32 @@\n         \"react\": \"^19.3.1\"\n       }\n     },\n+    \"node_modules/react-i18next\": {\n+      \"version\": \"18.0.3\",\n+      \"resolved\": \"https://registry.npmjs.org/react-i18next/-/react-i18next-18.0.3.tgz\",\n+      \"integrity\": \"sha512-S84rtVuaKuiRtoCOspbGEaDlFjka+KvK/A5YCOr4LQ41XF3iJOrJ5rqQTD/jJHFVUf6X1i4ZMN5PGGgpz8NN6g==\",\n+      \"license\": \"MIT\",\n+      \"dependencies\": {\n+        \"html-parse-stringify\": \"^4.0.1\"\n+      },\n+      \"engines\": {\n+        \"node\": \">=22\"\n+      },\n+      \"peerDependencies\": {\n+        \"@types/react\": \"*\",\n+        \"i18next\": \">= 27.0.1\",\n+        \"react\": \">= 18.0.0\",\n+        \"typescript\": \"^5 || ^6 || ^7\"\n+      },\n+      \"peerDependenciesMeta\": {\n+        \"@types/react\": {\n+          \"optional\": true\n+        },\n+        \"typescript\": {\n+          \"optional\": true\n+        }\n+      }\n+    },\n     \"node_modules/reflect-metadata\": {\n       \"version\": \"0.2.2\",\n       \"resolved\": \"https://registry.npmjs.org/reflect-metadata/-/reflect-metadata-0.2.2.tgz\",\n@@ -4327,7 +4394,7 @@\n       \"version\": \"7.0.2\",\n       \"resolved\": \"https://registry.npmjs.org/typescript/-/typescript-7.0.2.tgz\",\n       \"integrity\": \"sha512-8FYau96o3NKOhbjKi/qNvG/W5jhzxkbdm5sj9AbZ/5T5sWqn3hJgLfGx27sRKZWTvyzCP8dLRBTf5tBTSRVUNA==\",\n-      \"dev\": true,\n+      \"devOptional\": true,\n       \"license\": \"Apache-2.0\",\n       \"bin\": {\n         \"tsc\": \"bin/tsc\"\ndiff --git a/package.json b/package.json\nindex dd64d37f..1af55f92 100644\n--- a/package.json\n+++ b/package.json\n@@ -14,10 +14,13 @@\n   \"dependencies\": {\n     \"@simplewebauthn/browser\": \"^14.0.0\",\n     \"@simplewebauthn/server\": \"^14.1.0\",\n+    \"i18next\": \"^27.2.12\",\n+    \"i18next-browser-languagedetector\": \"^8.3.1\",\n     \"motion\": \"^15.0.2\",\n     \"qrcode\": \"^1.5.4\",\n     \"react\": \"^19.3.1\",\n-    \"react-dom\": \"^19.3.1\"\n+    \"react-dom\": \"^19.3.1\",\n+    \"react-i18next\": \"^18.0.3\"\n   },\n   \"devDependencies\": {\n     \"@cloudflare/vite-plugin\": \"^1.72.1\",\ndiff --git a/src/i18n/index.test.ts b/src/i18n/index.test.ts\nnew file mode 100644\nindex 00000000..6ec17848\n--- /dev/null\n+++ b/src/i18n/index.test.ts\n@@ -0,0 +1,137 @@\n+import { afterEach, describe, expect, it, vi } from 'vitest'\n+import { LANGUAGE_STORAGE_KEY, LANGUAGES } from './languages'\n+import { resources } from './locales'\n+\n+/** A `localStorage` answering like the browser's, behind a stubbed `window`. */\n+const fakeStorage = (saved?: string): Storage => {\n+  const entries = new Map<string, string>()\n+  if (saved !== undefined) entries.set(LANGUAGE_STORAGE_KEY, saved)\n+  return {\n+    get length() {\n+      return entries.size\n+    },\n+    clear: () => entries.clear(),\n+    getItem: (key) => entries.get(key) ?? null,\n+    key: (index) => [...entries.keys()][index] ?? null,\n+    removeItem: (key) => void entries.delete(key),\n+    setItem: (key, value) => void entries.set(key, value),\n+  }\n+}\n+\n+/**\n+ * The browser a test starts the app in: what it remembers from an earlier\n+ * choice, and what it says it prefers. The suite runs where neither exists, so\n+ * both are stubbed rather than imitated by the module under test.\n+ */\n+const browser = ({\n+  saved,\n+  languages,\n+}: {\n+  saved?: string\n+  languages?: string[]\n+}) => {\n+  const localStorage = fakeStorage(saved)\n+  vi.stubGlobal('window', { localStorage })\n+  vi.stubGlobal(\n+    'navigator',\n+    languages ? { languages, language: languages[0] } : {},\n+  )\n+  const documentElement = { lang: '' }\n+  vi.stubGlobal('document', { documentElement })\n+  return { localStorage, documentElement }\n+}\n+\n+/** The app starting behind those stubs: fresh modules, then initialization. */\n+const start = async () => {\n+  vi.resetModules()\n+  const { initializeI18n } = await import('./index')\n+  await initializeI18n()\n+  const { default: i18next } = await import('i18next')\n+  return i18next\n+}\n+\n+afterEach(() => vi.unstubAllGlobals())\n+\n+describe('the language the app starts in', () => {\n+  it('is English when the browser asks for none of the six', async () => {\n+    browser({ languages: ['fr-FR', 'de-DE'] })\n+    expect((await start()).language).toBe('en')\n+  })\n+\n+  it('is English when the browser names no language at all', async () => {\n+    browser({})\n+    expect((await start()).language).toBe('en')\n+  })\n+\n+  it('is the first language the browser names that the app has', async () => {\n+    browser({ languages: ['fr-FR', 'ja-JP', 'ko-KR'] })\n+    expect((await start()).language).toBe('ja')\n+  })\n+\n+  it('is Simplified Chinese for a Chinese browser', async () => {\n+    browser({ languages: ['zh-TW', 'en-US'] })\n+    expect((await start()).language).toBe('zh-Hans')\n+  })\n+\n+  it('is Brazilian Portuguese for a Portuguese browser', async () => {\n+    browser({ languages: ['pt-PT'] })\n+    expect((await start()).language).toBe('pt-BR')\n+  })\n+\n+  it('is the choice somebody saved, whatever the browser asks for', async () => {\n+    browser({ saved: 'ko', languages: ['es-ES'] })\n+    expect((await start()).language).toBe('ko')\n+  })\n+\n+  it('passes over a saved value the app has no dictionary for', async () => {\n+    browser({ saved: 'fr', languages: ['es-ES'] })\n+    expect((await start()).language).toBe('es')\n+  })\n+\n+  it('is written onto the document', async () => {\n+    const { documentElement } = browser({ languages: ['ko-KR'] })\n+    await start()\n+    expect(documentElement.lang).toBe('ko')\n+  })\n+\n+  it('leaves the document in English when nothing matches', async () => {\n+    const { documentElement } = browser({ languages: ['fr-FR'] })\n+    await start()\n+    expect(documentElement.lang).toBe('en')\n+  })\n+})\n+\n+describe('a manual choice', () => {\n+  it('is read back as the language it saved', async () => {\n+    browser({ languages: ['en-US'] })\n+    vi.resetModules()\n+    const { getSavedLanguage, saveLanguage } = await import('./index')\n+    expect(getSavedLanguage()).toBeNull()\n+\n+    saveLanguage('ja')\n+\n+    expect(getSavedLanguage()).toBe('ja')\n+  })\n+\n+  it('narrows a region-tagged value an older build left behind', async () => {\n+    browser({ saved: 'zh-CN' })\n+    vi.resetModules()\n+    const { getSavedLanguage } = await import('./index')\n+    expect(getSavedLanguage()).toBe('zh-Hans')\n+  })\n+\n+  it('is what the next start uses', async () => {\n+    browser({ languages: ['en-US'] })\n+    vi.resetModules()\n+    const { saveLanguage } = await import('./index')\n+    saveLanguage('pt-BR')\n+\n+    expect((await start()).language).toBe('pt-BR')\n+  })\n+})\n+\n+describe('the dictionaries', () => {\n+  it('cover every language the app lists', () => {\n+    expect(Object.keys(resources).sort()).toEqual([...LANGUAGES].sort())\n+  })\n+})\ndiff --git a/src/i18n/index.ts b/src/i18n/index.ts\nnew file mode 100644\nindex 00000000..65127420\n--- /dev/null\n+++ b/src/i18n/index.ts\n@@ -0,0 +1,67 @@\n+import i18next from 'i18next'\n+import LanguageDetector from 'i18next-browser-languagedetector'\n+import { initReactI18next } from 'react-i18next'\n+import {\n+  DEFAULT_LANGUAGE,\n+  LANGUAGE_STORAGE_KEY,\n+  LANGUAGES,\n+  narrowLanguage,\n+  type Language,\n+} from './languages'\n+import { resources } from './locales'\n+\n+/** The choice somebody made by hand, or null when nobody has made one. */\n+export function getSavedLanguage(): Language | null {\n+  const saved = storage()?.getItem(LANGUAGE_STORAGE_KEY)\n+  return saved ? narrowLanguage(saved) : null\n+}\n+\n+/** Keeps a manual choice for the next start; switching the app is the caller's. */\n+export function saveLanguage(language: Language): void {\n+  storage()?.setItem(LANGUAGE_STORAGE_KEY, language)\n+}\n+\n+/**\n+ * Reads the saved choice and then the browser's own order of preference, and\n+ * gives the result to i18next. Nothing waits on the returned promise: the\n+ * dictionaries are bundled and `initAsync` is off, so i18next has already\n+ * chosen by the time this returns, and every later switch reaches\n+ * `<html lang>` through the listener registered here.\n+ */\n+export function initializeI18n(): Promise<void> {\n+  i18next.on('languageChanged', (language) => {\n+    document.documentElement.lang = narrowLanguage(language) ?? DEFAULT_LANGUAGE\n+  })\n+\n+  return i18next\n+    .use(LanguageDetector)\n+    .use(initReactI18next)\n+    .init({\n+      resources,\n+      supportedLngs: [...LANGUAGES],\n+      fallbackLng: DEFAULT_LANGUAGE,\n+      detection: {\n+        order: ['localStorage', 'navigator'],\n+        lookupLocalStorage: LANGUAGE_STORAGE_KEY,\n+        caches: [],\n+        // A detected tag that is none of the six is left as it is, so i18next\n+        // passes over it and reads the next one the browser named.\n+        convertDetectedLanguage: (tag) => narrowLanguage(tag) ?? tag,\n+      },\n+      interpolation: { escapeValue: false },\n+      initAsync: false,\n+    })\n+    .then(() => undefined)\n+}\n+\n+/**\n+ * The browser's own storage, or nothing where reaching it is denied — an\n+ * installed app can be opened in a context that throws instead of answering.\n+ */\n+function storage(): Storage | undefined {\n+  try {\n+    return typeof window === 'undefined' ? undefined : window.localStorage\n+  } catch {\n+    return undefined\n+  }\n+}\ndiff --git a/src/i18n/languages.test.ts b/src/i18n/languages.test.ts\nnew file mode 100644\nindex 00000000..0565e6fd\n--- /dev/null\n+++ b/src/i18n/languages.test.ts\n@@ -0,0 +1,31 @@\n+import { describe, expect, it } from 'vitest'\n+import { LANGUAGES, narrowLanguage } from './languages'\n+\n+describe('the language a tag asks for', () => {\n+  it('is the tag itself for each of the six', () => {\n+    for (const language of LANGUAGES) expect(narrowLanguage(language)).toBe(language)\n+  })\n+\n+  it('is Simplified Chinese for every Chinese tag', () => {\n+    expect(narrowLanguage('zh')).toBe('zh-Hans')\n+    expect(narrowLanguage('zh-CN')).toBe('zh-Hans')\n+    expect(narrowLanguage('zh-TW')).toBe('zh-Hans')\n+  })\n+\n+  it('is Brazilian Portuguese for every Portuguese tag', () => {\n+    expect(narrowLanguage('pt')).toBe('pt-BR')\n+    expect(narrowLanguage('pt-PT')).toBe('pt-BR')\n+  })\n+\n+  it('ignores the region of the other four', () => {\n+    expect(narrowLanguage('en-GB')).toBe('en')\n+    expect(narrowLanguage('ja-JP')).toBe('ja')\n+    expect(narrowLanguage('ko-KR')).toBe('ko')\n+    expect(narrowLanguage('es-419')).toBe('es')\n+  })\n+\n+  it('is nothing for a language the app does not offer', () => {\n+    expect(narrowLanguage('fr-FR')).toBeNull()\n+    expect(narrowLanguage('')).toBeNull()\n+  })\n+})\ndiff --git a/src/i18n/languages.ts b/src/i18n/languages.ts\nnew file mode 100644\nindex 00000000..f2dbdf70\n--- /dev/null\n+++ b/src/i18n/languages.ts\n@@ -0,0 +1,40 @@\n+/**\n+ * The languages the app offers. English is first because it is the one a person\n+ * whose browser asks for none of the others gets.\n+ */\n+export const LANGUAGES = ['en', 'ja', 'zh-Hans', 'ko', 'es', 'pt-BR'] as const\n+\n+export type Language = (typeof LANGUAGES)[number]\n+\n+export const DEFAULT_LANGUAGE: Language = 'en'\n+\n+/** Where a manual choice is kept, read back before the browser is asked. */\n+export const LANGUAGE_STORAGE_KEY = 'palm.language'\n+\n+/**\n+ * The offered language a browser tag asks for, or null when it asks for none.\n+ *\n+ * Only one Chinese and one Portuguese are offered, so every `zh-*` is served as\n+ * `zh-Hans` and every `pt-*` as `pt-BR` -- a preference for the other script or\n+ * the other continent is still a preference for the language. The remaining\n+ * four are told apart by their primary subtag alone: `en-GB`, `ja-JP` and\n+ * `es-419` each mean the language this app has.\n+ */\n+export function narrowLanguage(tag: string): Language | null {\n+  switch (tag.toLowerCase().split(/[-_]/)[0]) {\n+    case 'en':\n+      return 'en'\n+    case 'ja':\n+      return 'ja'\n+    case 'zh':\n+      return 'zh-Hans'\n+    case 'ko':\n+      return 'ko'\n+    case 'es':\n+      return 'es'\n+    case 'pt':\n+      return 'pt-BR'\n+    default:\n+      return null\n+  }\n+}\ndiff --git a/src/i18n/locales/en.ts b/src/i18n/locales/en.ts\nnew file mode 100644\nindex 00000000..0deb6ad8\n--- /dev/null\n+++ b/src/i18n/locales/en.ts\n@@ -0,0 +1,10 @@\n+/**\n+ * English is the source: this file decides the keys the other five follow, so a\n+ * string goes here first and every other locale is filled in from it.\n+ *\n+ * Empty until the screens' wording moves in (issue #295).\n+ */\n+export const en = {}\n+\n+/** The keys every locale carries: whatever English has. */\n+export type Translation = typeof en\ndiff --git a/src/i18n/locales/es.ts b/src/i18n/locales/es.ts\nnew file mode 100644\nindex 00000000..124121c1\n--- /dev/null\n+++ b/src/i18n/locales/es.ts\n@@ -0,0 +1,3 @@\n+import type { Translation } from './en'\n+\n+export const es: Translation = {}\ndiff --git a/src/i18n/locales/index.ts b/src/i18n/locales/index.ts\nnew file mode 100644\nindex 00000000..ab86fdcd\n--- /dev/null\n+++ b/src/i18n/locales/index.ts\n@@ -0,0 +1,16 @@\n+import type { Resource } from 'i18next'\n+import { en } from './en'\n+import { es } from './es'\n+import { ja } from './ja'\n+import { ko } from './ko'\n+import { ptBR } from './pt-BR'\n+import { zhHans } from './zh-Hans'\n+\n+export const resources = {\n+  en: { translation: en },\n+  ja: { translation: ja },\n+  'zh-Hans': { translation: zhHans },\n+  ko: { translation: ko },\n+  es: { translation: es },\n+  'pt-BR': { translation: ptBR },\n+} satisfies Resource\ndiff --git a/src/i18n/locales/ja.ts b/src/i18n/locales/ja.ts\nnew file mode 100644\nindex 00000000..2418a3bf\n--- /dev/null\n+++ b/src/i18n/locales/ja.ts\n@@ -0,0 +1,3 @@\n+import type { Translation } from './en'\n+\n+export const ja: Translation = {}\ndiff --git a/src/i18n/locales/ko.ts b/src/i18n/locales/ko.ts\nnew file mode 100644\nindex 00000000..7708dc7c\n--- /dev/null\n+++ b/src/i18n/locales/ko.ts\n@@ -0,0 +1,3 @@\n+import type { Translation } from './en'\n+\n+export const ko: Translation = {}\ndiff --git a/src/i18n/locales/pt-BR.ts b/src/i18n/locales/pt-BR.ts\nnew file mode 100644\nindex 00000000..13955d71\n--- /dev/null\n+++ b/src/i18n/locales/pt-BR.ts\n@@ -0,0 +1,3 @@\n+import type { Translation } from './en'\n+\n+export const ptBR: Translation = {}\ndiff --git a/src/i18n/locales/zh-Hans.ts b/src/i18n/locales/zh-Hans.ts\nnew file mode 100644\nindex 00000000..73c11da0\n--- /dev/null\n+++ b/src/i18n/locales/zh-Hans.ts\n@@ -0,0 +1,3 @@\n+import type { Translation } from './en'\n+\n+export const zhHans: Translation = {}\ndiff --git a/src/main.tsx b/src/main.tsx\nindex 2c58ae92..8858e518 100644\n--- a/src/main.tsx\n+++ b/src/main.tsx\n@@ -2,6 +2,11 @@ import { StrictMode } from 'react'\n import { createRoot } from 'react-dom/client'\n import './app.css'\n import App from './App'\n+import { initializeI18n } from './i18n'\n+\n+// Before the first render, so `<html lang>` is the language the app is about to\n+// draw in rather than the one the document was served with.\n+void initializeI18n()\n \n const root = createRoot(document.getElementById('root')!)\n```",
+      "atoma_metadata": {
+        "author": "github",
+        "created_at": "2026-12-14T03:56:33Z",
+        "event_type": "pr_diff",
+        "id": "pr-304-diff",
+        "layer": "github-context",
+        "sha": "a599b1ad",
+        "source": "github"
+      }
+    },
+    {
+      "role": "user",
+      "content": "No merge-blocking defect. The branch is merged into `atomaton/issue-295`, and the required check `atomaton-check` was green on the head — it aggregates the `typecheck`, `test` and `build` jobs this project declares in `.github/atomaton/config.yaml:39`, so the acceptance criteria (`npm run typecheck`, `npm test`) hold on the merged head. I did not run the suite myself (this run has no shell); that check run is the evidence.\n\nWhat I verified beyond the diff:\n\n- **The fall-through claim is real, not just asserted.** `i18next-browser-languagedetector@8.3.1` concatenates every detector's result rather than stopping at the first non-empty one (`node_modules/i18next-browser-languagedetector/dist/esm/i18nextBrowserLanguageDetector.js:411-423`), and i18next's `getBestMatchFromCodes` skips an unsupported code and takes the next one. So a saved `fr` really does fall through to `es-ES`, and `navigator.languages` order is preserved — the tests describe the actual mechanism.\n- **`initAsync: false` exists and does what the comment says** in i18next 27 (`node_modules/i18next/dist/esm/i18next.js:2133`), so `initializeI18n()`'s promise resolves after the language is chosen.\n- **The removed `lang=\"ja\"` has no reader.** Nothing in `src/`, `src/app.css` or `game/` reads `document.documentElement.lang` (only the new listener writes it), and no test asserted on `index.html`, so changing the served default to `en` is not a regression.\n- **Lockfile and manifest.** `package.json` and `package-lock.json` moved together, and the CI job ran `npm ci` before the checks, so the lockfile is installable; `public/manifest.webmanifest` is untouched, as #300 scoped it — its `\"lang\": \"ja\"` and Japanese `description` are still there and belong to #302.\n\nTwo things worth carrying forward, neither blocking: `index.html`'s `lang=\"en\"` already satisfies one acceptance criterion of sibling #302 (\"`index.html` の `lang` が `en` になり\"), so #302's remaining scope is the manifest and the role names; and the behaviour under a real `navigator.languages` in Chrome and Safari is still unchecked by anyone — the tests stub the platform, so that is a browser check left for a person.\n\n\n---\n_Tokens: 822239 total (799496 prompt + 22743 completion, 759574 of the prompt cached)_\n_run by [reviewer](https://github.com/yuma-seno/palm/actions/runs/49208141145) · [metrics](https://github.com/yuma-seno/palm/blob/atomaton-data/metrics/report.md) · [dashboard](https://github.com/yuma-seno/palm/blob/atomaton-dashboard/index.html)_",
+      "atoma_metadata": {
+        "author": "github-actions[bot]",
+        "created_at": "2026-12-14T03:56:33Z",
+        "event_type": "pr_comment",
+        "id": 7687050504,
+        "layer": "github-context",
+        "source": "github"
+      }
+    },
+    {
+      "role": "user",
+      "content": "The people you may call in your closing message: @yuma-seno. @yuma-seno is the one this work belongs to.\n\nA closing message calls at most one thing: one agent, as a line holding nothing but `/name`; or one of those people, as a single `@login`; or nobody, and the machinery tells the person this work belongs to. A mention of one of them is a call — write one only when you are handing the work to them. Two calls, an agent and a person or two of either, are refused: the message is posted with its mentions left as text, nothing in it is started, and the machinery makes the call itself."
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "chatcmpl-tool-895a200d7b97ab93",
+          "type": "function",
+          "function": {
+            "name": "get_pr",
+            "arguments": "{\"pull_number\": 304}"
+          }
+        },
+        {
+          "id": "chatcmpl-tool-a3d0fd6fbe85713b",
+          "type": "function",
+          "function": {
+            "name": "get_branch",
+            "arguments": "{\"branch\": \"atomaton/issue-295\"}"
+          }
+        }
+      ],
+      "provider_items": [
+        {
+          "content": [
+            {
+              "text": "The pull request merged. Now I must judge whether what merged satisfies the issue #300 acceptance criteria, and if so, call request_close_issue.\n\nLet me verify the merged state on the parent branch (atomaton/issue-295) — the branch this sub-issue's PR merged into. The diff given is the PR diff. I should check the branch head contains the files and that checks were green. The reviewer comment says check atomaton-check was green on head.\n\nAcceptance criteria:\n1. `npm run typecheck` and `npm test` pass — reviewer says atomaton-check (typecheck, test, build) green on head. I also ran them locally before opening the PR (typecheck exit 0, 650 tests pass, build). But better to verify current head of atomaton/issue-295 has the code and maybe check runs.\n2. Tests for detection/fallback/localStorage priority exist — yes in the diff.\n3. Default English, unknown code falls to English — tests present.\n\nExit condition: \"この Issue のブランチ上で、上記テストが pass し typecheck が通っている PR の head で確認できること。親 Issue #295 のブランチへマージされて閉じる。\" That is satisfied: PR merged into atomaton/issue-295.\n\nSo call `request_close_issue` with a summary. The tool checks the branch first: \"a close is refused while a merge... has not landed its tip\". Since the PR was merged into the parent branch, the branch's work has been delivered. Let me verify the branch state via get_branch / maybe get_pr to confirm merged, and check the merged head has files. A quick get_branch on atomaton/issue-295 and maybe list files? I could check via search_remote_code or get_pr to see merge status. Let me do a couple of quick checks:\n- get_pr(304) → merged state, base branch.\n- get_branch('atomaton/issue-295') → sha.\n\nDo I need to read the file on the parent branch to confirm it landed? The diff given is the PR's, and the reviewer says merged. get_pr will confirm merged_at. That's sufficient evidence.\n\nMaybe also confirm the required check was green: get_check_runs on the merged head? The reviewer already said so, but verifying is cheap: get_pr gives merge commit sha / head sha; get_check_runs on head ref.\n\nLet me do get_pr(304) and get_check_runs on the PR head sha if available.\n\nThen request_close_issue with a summary stating criteria met.\n\nSummary should be short: what merged, criteria met, what remains for siblings (manifest, role names — out of scope; index.html lang done).\n\nNote: since a sub-issue close fires parent phase-gating, mention that. Keep concise.\n\nLet me make the calls.",
+              "type": "reasoning_text"
+            }
+          ],
+          "id": "rs_014a648c-4c88-4799-a345-c5a0558a813d",
+          "status": "completed",
+          "summary": [],
+          "type": "reasoning"
+        }
+      ],
+      "finish_reason": "stop"
+    },
+    {
+      "role": "tool",
+      "content": "{\"baseRefName\":\"atomaton/issue-295\",\"createdAt\":\"2026-12-14T03:46:38Z\",\"headRefName\":\"atomaton/issue-300\",\"number\":304,\"state\":\"MERGED\",\"title\":\"i18n 基盤: i18next・端末言語検知・既定英語\",\"body\":\"/reviewer\\n\\nPart of #300\\nThe i18next foundation is in place: six languages (`en`, `ja`, `zh-Hans`, `ko`, `es`, `pt-BR`), detection from a saved manual choice then `navigator.languages`, English as the default, and the chosen language written to `<html lang>`. No existing string is replaced and `public/manifest.webmanifest` is untouched — this is the groundwork the sibling issues fill in.\\n\\n**What is here**\\n\\n- `src/i18n/languages.ts:1` — the six languages, `DEFAULT_LANGUAGE = 'en'`, the storage key, and `narrowLanguage(tag)`: every `zh-*` is served as `zh-Hans`, every `pt-*` as `pt-BR`, the other four by primary subtag (`en-GB` → `en`, `es-419` → `es`), anything else is `null`.\\n- `src/i18n/index.ts:27` — `initializeI18n()` wires `i18next-browser-languagedetector` with `order: ['localStorage', 'navigator']`, `fallbackLng: 'en'`, the six `supportedLngs`, and `convertDetectedLanguage` doing the narrowing. A tag the app has no dictionary for is left as it is, so i18next skips it and reads the next one the browser named. The `languageChanged` listener sets `document.documentElement.lang`, so a later manual switch is reflected too.\\n- `src/i18n/index.ts:14` — `getSavedLanguage()` / `saveLanguage()` for the manual-switch UI a sibling issue will add. `saveLanguage` only persists; switching the app is the caller's job, deliberately.\\n- `src/i18n/locales/` — six empty dictionaries plus the resources map. `en` is the source and exports `Translation = typeof en`; the other five are typed with it, so once English carries a key a locale that is missing it (or invents another) fails typecheck.\\n- `src/main.tsx:6` calls `initializeI18n()` before the first render, and `index.html` now serves `lang=\\\"en\\\"` rather than `lang=\\\"ja\\\"`, so the pre-JS document agrees with the default.\\n\\n**Verification (run in this tree)**\\n\\n- `npm run typecheck` — exits 0.\\n- `npm test` — 58 files, 650 tests, all passing, including the 18 new ones in `src/i18n/`.\\n- `npm run build` — exits 0; it prints the >500 kB chunk advisory for the main bundle, which i18next and react-i18next add to.\\n\\nThe detection tests run in the Workers test runtime, which has neither DOM nor storage, so they stub `navigator`, `window.localStorage` and `document` and start a fresh module registry per case (`src/i18n/index.test.ts:47`). They cover: English when nothing matches, English when the browser names nothing, the first browser language the app has, `zh-TW` → `zh-Hans`, `pt-PT` → `pt-BR`, a saved `ko` beating a browser `es`, an unusable saved `fr` falling through to the browser, `<html lang>` in both the matched and English cases, and `saveLanguage`/`getSavedLanguage` round-tripping (including `zh-CN` stored by an older build narrowing to `zh-Hans`).\\n\\nNothing was checked in a real browser: the manifest/`<html lang>` behaviour under an actual `navigator.languages` in Chrome and Safari is unverified here.\\n\\n---\\n_Opened by [`engineer`](https://github.com/yuma-seno/palm/actions/runs/49206815715)_\\n\"}",
+      "tool_call_id": "chatcmpl-tool-895a200d7b97ab93"
+    },
+    {
+      "role": "tool",
+      "content": "{\"branch\":\"atomaton/issue-295\",\"exists\":true,\"sha\":\"9ad828164586506f336c11e000431761ac050232\",\"protected\":false}",
+      "tool_call_id": "chatcmpl-tool-a3d0fd6fbe85713b"
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "chatcmpl-tool-8ffd9916969e4403",
+          "type": "function",
+          "function": {
+            "name": "get_check_runs",
+            "arguments": "{\"ref\": \"9ad828164586506f336c11e000431761ac050232\"}"
+          }
+        }
+      ],
+      "provider_items": [
+        {
+          "content": [
+            {
+              "text": "PR merged into atomaton/issue-295. Now verify the merged head contains the i18n files and that the check on the head was green. Let me check the check runs on the parent branch head, and confirm the tree has src/i18n/index.ts. Use search_remote_code? That searches default branch probably... Actually search_remote_code searches the current repository (estimated default branch/index). Better: get_check_runs on the parent branch sha 9ad8281, and maybe fetch the file listing? There's no tool to read a remote file directly. The merge status + diff given is enough.\n\nLet me check check runs on the merged head to confirm typecheck/test passed post-merge (the merge commit is on the parent branch).",
+              "type": "reasoning_text"
+            }
+          ],
+          "id": "rs_9011b7a9-73cd-475f-979b-0466b25f7cee",
+          "status": "completed",
+          "summary": [],
+          "type": "reasoning"
+        }
+      ],
+      "finish_reason": "stop"
+    },
+    {
+      "role": "tool",
+      "content": "[]",
+      "tool_call_id": "chatcmpl-tool-8ffd9916969e4403"
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "chatcmpl-tool-83f45fec233f8fad",
+          "type": "function",
+          "function": {
+            "name": "get_branch",
+            "arguments": "{\"branch\": \"atomaton/issue-300\"}"
+          }
+        },
+        {
+          "id": "chatcmpl-tool-8298869a92a06c42",
+          "type": "function",
+          "function": {
+            "name": "list_prs",
+            "arguments": "{\"state\": \"merged\", \"limit\": 5}"
+          }
+        }
+      ],
+      "provider_items": [
+        {
+          "content": [
+            {
+              "text": "No check runs on the parent branch merge commit (checks run on PR heads). Check the PR head commit. get_pr didn't give head sha. Let me get the PR's head branch sha: get_branch('atomaton/issue-300') — might be deleted after merge. Or check runs on the PR ref. Let's try get_branch for atomaton/issue-300.",
+              "type": "reasoning_text"
+            }
+          ],
+          "id": "rs_c9479d3d-a118-45f2-ba55-e46a2620b47f",
+          "status": "completed",
+          "summary": [],
+          "type": "reasoning"
+        }
+      ],
+      "finish_reason": "stop"
+    },
+    {
+      "role": "tool",
+      "content": "{\"branch\":\"atomaton/issue-300\",\"exists\":false}",
+      "tool_call_id": "chatcmpl-tool-83f45fec233f8fad"
+    },
+    {
+      "role": "tool",
+      "content": "{\"state\":\"merged\",\"limit\":5,\"returned\":5,\"total_unavailable\":\"GraphQL query failed: gh: Variable $repo of type String! was provided invalid value\",\"pull_requests\":[{\"baseRefName\":\"atomaton/issue-295\",\"headRefName\":\"atomaton/issue-300\",\"number\":304,\"state\":\"MERGED\",\"title\":\"i18n 基盤: i18next・端末言語検知・既定英語\"},{\"baseRefName\":\"main\",\"headRefName\":\"atomaton/issue-294\",\"number\":303,\"state\":\"MERGED\",\"title\":\"README: English default with badges and screenshots, Japanese to README.ja.md\"},{\"baseRefName\":\"atomaton/issue-294\",\"headRefName\":\"atomaton/issue-298\",\"number\":299,\"state\":\"MERGED\",\"title\":\"README: English landing page with badges and screenshots, Japanese text to README.ja.md\"},{\"baseRefName\":\"main\",\"headRefName\":\"atomaton/update-v0.42.1\",\"number\":297,\"state\":\"MERGED\",\"title\":\"Take Atomaton v0.42.1 onto this tree\"},{\"baseRefName\":\"main\",\"headRefName\":\"atomaton/issue-291\",\"number\":296,\"state\":\"MERGED\",\"title\":\"決着したハンドを待機に戻すときに捨てる（issue #291）\"}]}",
+      "tool_call_id": "chatcmpl-tool-8298869a92a06c42"
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "chatcmpl-tool-b7e8c52d14bca2e9",
+          "type": "function",
+          "function": {
+            "name": "request_close_issue",
+            "arguments": "{\"summary\": \"#300 の受け入れ条件は、`atomaton/issue-295` にマージされた PR #304 の head で満たされています。\\n\\n**受け入れ条件**\\n\\n- `npm run typecheck` と `npm test` — PR を開く前にこの作業ツリーで実行し、typecheck は exit 0、テストは 58 ファイル 650 件すべて pass（新規 18 件を含む）。マージ前の head でも `atomaton-check`（typecheck / test / build）が green だったことを reviewer が確認しています。\\n- 検知・フォールバック・localStorage 優先の vitest — `src/i18n/index.test.ts` が Workers 実行環境で `navigator`・`window.localStorage`・`document` をスタブし、ケースごとにモジュールを読み直して検証しています。saved `ko` が browser `es` に勝つこと、使えない saved `fr` が browser `es` へ落ちること、browser が `fr-FR`/`de-DE` のみなら `en`、`navigator` が言語を名指さなくても `en`。\\n- 既定英語・未知コードの英語フォールバック — 上記 2 ケースで明示。`narrowLanguage` の単体テスト（`src/i18n/languages.test.ts`）が `zh-*` → `zh-Hans`、`pt-*` → `pt-BR`、`en-GB`/`ja-JP`/`ko-KR`/`es-419` の地域無視、`fr-FR` と空文字が `null` を返すことを押さえています。\\n\\n**スコープどおりの状態**\\n\\n`i18next`・`i18next-browser-languagedetector`・`react-i18next` を依存に追加し、`src/i18n/` に初期化・検知・辞書読み込みを置きました。`getSavedLanguage` / `saveLanguage` は公開済みで UI は未作成、`document.documentElement.lang` は初期化時の検知結果と以後の切替の両方に反映、6 か国語の辞書は英語ソース（`Translation = typeof en`）に揃えた空の枠、既存文字列の置換はなし、`public/manifest.webmanifest` は未変更。`index.html` の `lang` だけは既定英語に合わせて `en` にしています。\\n\\n残るのは兄弟 Issue の範囲（manifest の `description`/`lang` とロール名、画面文字列の辞書への移動）です。実ブラウザの `navigator.languages` での挙動はテストがプラットフォームをスタブしているため未確認のままです。\"}"
+          }
+        }
+      ],
+      "provider_items": [
+        {
+          "content": [
+            {
+              "text": "The head branch is deleted after merge, so I can't query check runs for its head SHA directly. But the reviewer's report states the required check was green on head, and my own run of typecheck/test before opening the PR is recorded. Also the merge itself required the check.\n\nLet me verify the merged parent branch actually contains src/i18n — via get_pr_diff? That's the diff of the PR, already given. Could I use search_remote_code? It searches \"the current repository\" via GitHub code search, which likely uses default branch (main), where these files don't exist yet. Not useful.\n\nAlternative: the merge commit sha 9ad8281 is the parent branch head; get_pr_diff(304) shows it merged. Enough.\n\nAcceptance criteria check:\n1. typecheck + test pass on the PR head — verified: I ran them (typecheck exit 0; 650 tests pass), and the reviewer confirmed atomaton-check green on head.\n2. Detection/fallback/localStorage priority tests with stubs — in the merged diff.\n3. Default English, unknown → English tests — present.\n\nAlso the exit condition: merged into #295's branch — done.\n\nScope notes: manifest untouched ✓; no string replacement ✓ (diff shows none); 6 dictionaries ✓; save/read functions ✓; document.documentElement.lang ✓; main.tsx init ✓.\n\nOne item from the issue's spec I should double check: \"検知: localStorage の保存値 → navigator.languages の順\" — done via detector order.\n\nEverything is satisfied. Call request_close_issue with a summary. The tool posts the summary and closes; it checks the branch's work landed — merged PR tip is in the parent branch so should pass.\n\nThe summary should be the answer: which criteria are met, and what remains for siblings (out of scope). Keep it focused.\n\nAlso: after request_close_issue, the session ends. No further call.\n\nWrite summary in Japanese (thread language is Japanese). Yes, issue is Japanese.\n\nSummary:\n\n\"#300 の受け入れ条件は、マージ済みの head で満たされています。\" then bullets per criterion, and note what remains with siblings (manifest description/lang, role names, string replacement). Mention the parent branch received it and this close fires #295's phase gating.\n\nKeep short.",
+              "type": "reasoning_text"
+            }
+          ],
+          "id": "rs_985c6fa1-b94a-459b-a2d0-83fdb641c9a8",
+          "status": "completed",
+          "summary": [],
+          "type": "reasoning"
+        }
+      ],
+      "finish_reason": "stop"
+    },
+    {
+      "role": "tool",
+      "content": "Issue #300 is concluded: your conclusion is on the issue. All sub-tasks of the parent issue complete. The parent's agent was re-invoked. Nothing else is yours to do here.",
+      "tool_call_id": "chatcmpl-tool-b7e8c52d14bca2e9"
     }
   ],
   "metadata": {
     "github_context": {
       "agent": "engineer",
-      "event_count": 2,
-      "snapshot_hash": "e52097de127f3259e4eb4009bce0bfdf3cf03aece32d808d11e3aeb06e480a9f",
-      "version": 1,
+      "event_count": 6,
+      "session_number": "300",
+      "snapshot_hash": "f2fed6ed35e84edd4feb290366a86f87206ef80f1e9f6d78f66b592dfa21fd3e",
       "type": "issue",
-      "session_number": "300"
+      "version": 1
     }
   },
   "atoma_runs": [
@@ -1164,6 +1375,27 @@
         }
       },
       "started": "2026-12-14T03:40:36Z"
+    },
+    {
+      "compactions": 0,
+      "ended": "2026-12-14T03:58:22Z",
+      "ended_because": "completed",
+      "iterations": 4,
+      "loop_recoveries": 0,
+      "messages": 94,
+      "seconds": 30,
+      "server_calls": {
+        "atomaton_env": {
+          "request_close_issue": 1
+        },
+        "github": {
+          "get_branch": 2,
+          "get_check_runs": 1,
+          "get_pr": 1,
+          "list_prs": 1
+        }
+      },
+      "started": "2026-12-14T03:57:52Z"
     }
   ]
 }
