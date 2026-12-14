@@ -815,7 +815,7 @@ index c4aceaf4..192fb4d7 100644
     out one way by the middle of the fall and back the other by the end, which is
     what tells two petals apart. The spin is the petal's own, so no two of them
 diff --git a/src/copy.test.ts b/src/copy.test.ts
-index 24ad3e22..d6b6380b 100644
+index 24ad3e22..f5518771 100644
 --- a/src/copy.test.ts
 +++ b/src/copy.test.ts
 @@ -9,7 +9,9 @@ import { describe, expect, it } from 'vitest'
@@ -844,16 +844,14 @@ index 24ad3e22..d6b6380b 100644
  // Read through Vite rather than node: the suite runs in the Workers runtime,
  // which has no filesystem, and this is resolved when the test is transformed.
  const FILES = import.meta.glob(['./**/*.ts', './**/*.tsx', '!./copy.test.ts'], {
-@@ -70,3 +80,31 @@ describe('the wording the refresh replaced', () => {
+@@ -70,3 +80,28 @@ describe('the wording the refresh replaced', () => {
      expect(offenders).toEqual([])
    })
  })
 +
 +/**
-+ * Everything a phone draws, less the three places Japanese is the point: the
-+ * Japanese dictionary, a test's own fixtures, and the dev gallery's stand-in for
-+ * what the room sends — a hand name, which the room still names in Japanese
-+ * (issue #302).
++ * Everything a phone draws, less the two places Japanese is the point: the
++ * Japanese dictionary, and a test's own fixtures.
 + */
 +const DRAWN = import.meta.glob(
 +  [
@@ -863,7 +861,6 @@ index 24ad3e22..d6b6380b 100644
 +    '!./**/*.test.ts',
 +    '!./**/*.test.tsx',
 +    '!./i18n/locales/**',
-+    '!./dev/Gallery.tsx',
 +  ],
 +  { query: '?raw', import: 'default', eager: true },
 +) as Record<string, string>
@@ -2342,7 +2339,7 @@ index 00000000..35612073
 +}
 diff --git a/src/i18n/locales/ko.ts b/src/i18n/locales/ko.ts
 new file mode 100644
-index 00000000..6d95dfa2
+index 00000000..40ba81a4
 --- /dev/null
 +++ b/src/i18n/locales/ko.ts
 @@ -0,0 +1,244 @@
@@ -2439,7 +2436,7 @@ index 00000000..6d95dfa2
 +      '리버에서 마지막으로 벳한 자리가 먼저 핸드를 오픈합니다. 라운드가 체크로 넘어갔다면, 핸드에 남아 있는 자리 중 가장 좋은 위치의 자리입니다. 이 핸드에서는 당신의 자리입니다.',
 +    firstNote: '모두가 오픈하면 3초 후에 결과가 나옵니다.',
 +    open: '오픈',
-+    muck: '먹',
++    muck: '머크',
 +    stack: '스택 {{amount}}',
 +  },
 +  dealer: {
@@ -2842,7 +2839,7 @@ index 00000000..85724cc3
 +}
 diff --git a/src/i18n/locales/zh-Hans.ts b/src/i18n/locales/zh-Hans.ts
 new file mode 100644
-index 00000000..fc28f336
+index 00000000..c804fd33
 --- /dev/null
 +++ b/src/i18n/locales/zh-Hans.ts
 @@ -0,0 +1,244 @@
@@ -2958,7 +2955,7 @@ index 00000000..fc28f336
 +    closeAsk: '关闭这张牌桌？',
 +    closeAgain: '再按一次即关闭',
 +    close: '关闭牌桌',
-+    lastOut: '最后离开的人关闭牌桌',
++    lastOut: '退出时会关闭牌桌',
 +    lostSeat: '座位不会保留',
 +  },
 +  away: {
@@ -7255,7 +7252,7 @@ index 4b4c34a9..fb99316e 100644
        </button>
      </div>
 diff --git a/src/ui/PasskeySheet.test.ts b/src/ui/PasskeySheet.test.ts
-index a48d7f75..82bc8abf 100644
+index a48d7f75..97770efe 100644
 --- a/src/ui/PasskeySheet.test.ts
 +++ b/src/ui/PasskeySheet.test.ts
 @@ -2,12 +2,18 @@ import { createElement } from 'react'
@@ -7308,7 +7305,7 @@ index a48d7f75..82bc8abf 100644
    })
  
    it('is let go by a swipe down from the strip over its handle', () => {
-@@ -40,23 +46,23 @@ describe('the sheet that explains a passkey', () => {
+@@ -40,40 +46,47 @@ describe('the sheet that explains a passkey', () => {
  })
  
  /**
@@ -7337,16 +7334,88 @@ index a48d7f75..82bc8abf 100644
      const caption = /aria-describedby="([^"]+)"/.exec(markup)?.[1]
      expect(caption).toBeDefined()
      expect(markup).toContain(`id="${caption}"`)
+   })
+ 
+-  it('opens Google\'s page in a tab of the browser\'s own', () => {
++  it('opens Google\'s page in a tab of the browser\'s own, in the reader\'s language', () => {
+     const open = vi.fn()
+     vi.stubGlobal('window', { open })
+     try {
+-      openPasskeyHelp()
++      // The sheet is spoken in Japanese here, and the page follows the app's
++      // language: Japanese gets Google's own Japanese page, and a language
++      // Google does not serve falls to the English one.
++      openPasskeyHelp('ja')
++      openPasskeyHelp('ko')
++      openPasskeyHelp('en-GB')
++      openPasskeyHelp('fr-FR')
+     } finally {
+       vi.unstubAllGlobals()
+     }
+-    expect(open).toHaveBeenCalledWith(
+-      'https://safety.google/intl/ja_ALL/safety/authentication/passkey/',
+-      '_blank',
+-      'noopener,noreferrer',
+-    )
++    const JA = 'https://safety.google/intl/ja_ALL/safety/authentication/passkey/'
++    const EN = 'https://safety.google/intl/en_ALL/safety/authentication/passkey/'
++    expect(open).toHaveBeenCalledWith(JA, '_blank', 'noopener,noreferrer')
++    expect(open).toHaveBeenNthCalledWith(2, EN, '_blank', 'noopener,noreferrer')
++    expect(open).toHaveBeenNthCalledWith(3, EN, '_blank', 'noopener,noreferrer')
++    expect(open).toHaveBeenNthCalledWith(4, EN, '_blank', 'noopener,noreferrer')
+   })
+ })
 diff --git a/src/ui/PasskeySheet.tsx b/src/ui/PasskeySheet.tsx
-index 7bd0725d..ab927841 100644
+index 7bd0725d..f5538922 100644
 --- a/src/ui/PasskeySheet.tsx
 +++ b/src/ui/PasskeySheet.tsx
-@@ -1,3 +1,4 @@
+@@ -1,16 +1,31 @@
 +import { useTranslation } from 'react-i18next'
  import { u, t } from './design'
  import { useId } from 'react'
  import { motion } from 'motion/react'
-@@ -28,20 +29,20 @@ export function openPasskeyHelp(): void {
+ import { useSheetDismiss } from './useSheetDismiss'
++import i18next from 'i18next'
++import { narrowLanguage, type Language } from '../i18n/languages'
+ 
+ /**
+- * Where a passkey is explained: Google's own account of it, in Japanese.
++ * Where a passkey is explained: Google's own account of it, in the reader's
++ * language.
+  *
+  * The words are theirs. A description of a passkey written here would be a
+  * second copy of something the platform already explains, in a place nobody
+- * looks when it changes.
++ * looks when it changes. Google serves the page under a fixed set of locale
++ * codes, so the reader's own is mapped onto the nearest one served — `ja` has
++ * its own, every other language this app speaks falls to English.
+  */
+-const HELP_URL = 'https://safety.google/intl/ja_ALL/safety/authentication/passkey/'
++const HELP_URLS = {
++  ja: 'https://safety.google/intl/ja_ALL/safety/authentication/passkey/',
++} as const satisfies Partial<Record<Language, string>>
++const HELP_URL_DEFAULT = 'https://safety.google/intl/en_ALL/safety/authentication/passkey/'
++
++/** The help page for the language the app is speaking right now. */
++export function passkeyHelpUrl(language: string): string {
++  const narrowed = narrowLanguage(language)
++  return (narrowed && narrowed in HELP_URLS ? HELP_URLS[narrowed] : HELP_URL_DEFAULT)
++}
+ 
+ /**
+  * The row's press: a tab of the browser's own, not a route this app pushes.
+@@ -19,8 +34,8 @@ const HELP_URL = 'https://safety.google/intl/ja_ALL/safety/authentication/passke
+  * navigation would put a page the app does not own on its back button. The
+  * named tab with `noopener,noreferrer` keeps that page from holding the opener.
+  */
+-export function openPasskeyHelp(): void {
+-  window.open(HELP_URL, '_blank', 'noopener,noreferrer')
++export function openPasskeyHelp(language: string): void {
++  window.open(passkeyHelpUrl(language), '_blank', 'noopener,noreferrer')
+ }
+ 
+ /**
+@@ -28,20 +43,20 @@ export function openPasskeyHelp(): void {
   * (designs/111, palm-home-passkey).
   *
   * A sheet from the bottom, on the same ground and with the same rise as the
@@ -7374,7 +7443,7 @@ index 7bd0725d..ab927841 100644
   * and sheets elsewhere.
   */
  export function PasskeySheet({
-@@ -51,6 +52,7 @@ export function PasskeySheet({
+@@ -51,6 +66,7 @@ export function PasskeySheet({
    onContinue: () => void
    onClose: () => void
  }) {
@@ -7382,7 +7451,7 @@ index 7bd0725d..ab927841 100644
    const { still, sheet, handle } = useSheetDismiss(onClose)
    const help = useId()
  
-@@ -59,14 +61,14 @@ export function PasskeySheet({
+@@ -59,14 +75,14 @@ export function PasskeySheet({
        <button
          type="button"
          onClick={onClose}
@@ -7399,7 +7468,7 @@ index 7bd0725d..ab927841 100644
          initial={{ y: still ? '0%' : '100%' }}
          animate={{ y: '0%' }}
          transition={{ duration: still ? 0 : 0.24, ease: [0.2, 0, 0, 1] }}
-@@ -97,7 +99,7 @@ export function PasskeySheet({
+@@ -97,7 +113,7 @@ export function PasskeySheet({
            }}
          />
          <div style={{ marginTop: u(38), fontSize: t(22), fontWeight: 600, lineHeight: 1.32 }}>
@@ -7408,7 +7477,7 @@ index 7bd0725d..ab927841 100644
          </div>
          <div
            style={{
-@@ -107,9 +109,9 @@ export function PasskeySheet({
+@@ -107,13 +123,13 @@ export function PasskeySheet({
              color: 'rgba(246, 244, 238, 0.8)',
            }}
          >
@@ -7420,7 +7489,12 @@ index 7bd0725d..ab927841 100644
          </div>
          <button
            type="button"
-@@ -130,7 +132,7 @@ export function PasskeySheet({
+-          onClick={openPasskeyHelp}
++          onClick={() => openPasskeyHelp(i18next.language)}
+           aria-describedby={help}
+           style={{
+             marginTop: u(24),
+@@ -130,7 +146,7 @@ export function PasskeySheet({
              color: 'var(--muted)',
            }}
          >
@@ -7429,7 +7503,7 @@ index 7bd0725d..ab927841 100644
            {/* The design's own mark. It says nothing a reader needs read out: the
                row is a button, and the caption under it says where it goes. */}
            <span aria-hidden="true" style={{ fontSize: t(18), lineHeight: 1 }}>
-@@ -138,7 +140,7 @@ export function PasskeySheet({
+@@ -138,7 +154,7 @@ export function PasskeySheet({
            </span>
          </button>
          <div id={help} style={{ marginTop: u(8), fontSize: t(12), lineHeight: 1.5, color: 'var(--muted)' }}>
@@ -7438,7 +7512,7 @@ index 7bd0725d..ab927841 100644
          </div>
          <button
            type="button"
-@@ -154,14 +156,14 @@ export function PasskeySheet({
+@@ -154,14 +170,14 @@ export function PasskeySheet({
              fontWeight: 600,
            }}
          >
