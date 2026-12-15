@@ -40059,7 +40059,7 @@
   {
     "path": "sessions/pr-314/reviewer.json",
     "agent": "reviewer",
-    "messages": 15,
+    "messages": 19,
     "calls": 3,
     "failed": 0,
     "refused": 0,
@@ -40097,6 +40097,28 @@
         "seconds": 6,
         "ended_because": "completed",
         "messages": 15,
+        "compactions": 0,
+        "iterations": 2,
+        "server_calls": {},
+        "loop_recoveries": 0
+      },
+      {
+        "started": "2026-12-15T16:32:21Z",
+        "ended": "2026-12-15T16:32:27Z",
+        "seconds": 6,
+        "ended_because": "completed",
+        "messages": 17,
+        "compactions": 0,
+        "iterations": 2,
+        "server_calls": {},
+        "loop_recoveries": 0
+      },
+      {
+        "started": "2026-12-15T16:32:28Z",
+        "ended": "2026-12-15T16:32:33Z",
+        "seconds": 5,
+        "ended_because": "completed",
+        "messages": 19,
         "compactions": 0,
         "iterations": 2,
         "server_calls": {},
