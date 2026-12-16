@@ -26142,6 +26142,71 @@
     ]
   },
   {
+    "path": "sessions/issue-317/engineer.json",
+    "agent": "engineer",
+    "messages": 72,
+    "calls": 34,
+    "failed": 4,
+    "refused": 1,
+    "skills": [],
+    "reported": false,
+    "tools": {
+      "read": 2,
+      "bash": 21,
+      "get_issue": 1,
+      "get_issue_comments": 1,
+      "get_branch": 1,
+      "search_remote_code": 1,
+      "list_prs": 1,
+      "fetch": 1,
+      "merge_base_into_branch": 1,
+      "write": 1,
+      "delegate_large": 1,
+      "commit_and_push": 1,
+      "create_pr": 1
+    },
+    "acts": {
+      "other": 21
+    },
+    "runs": [
+      {
+        "started": "2026-12-16T02:18:20Z",
+        "ended": "2026-12-16T02:23:42Z",
+        "seconds": 322,
+        "ended_because": "completed",
+        "messages": 72,
+        "compactions": 0,
+        "iterations": 28,
+        "server_calls": {
+          "delegate": {
+            "delegate_large": 1
+          },
+          "files": {
+            "read": 2,
+            "write": 1
+          },
+          "github": {
+            "commit_and_push": 1,
+            "create_pr": 1,
+            "get_branch": 1,
+            "get_issue": 1,
+            "get_issue_comments": 1,
+            "list_prs": 1,
+            "merge_base_into_branch": 1,
+            "search_remote_code": 1
+          },
+          "shell": {
+            "bash": 21
+          },
+          "web": {
+            "fetch": 1
+          }
+        },
+        "loop_recoveries": 0
+      }
+    ]
+  },
+  {
     "path": "sessions/issue-318/engineer.json",
     "agent": "engineer",
     "messages": 100,
