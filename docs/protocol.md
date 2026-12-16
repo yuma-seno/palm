@@ -277,7 +277,7 @@ stateDiagram-v2
 | `wrong_phase` | ベッティング外の `action`、ショーダウン中の `move`、配れないときの `deal` |
 | `not_your_turn` | 自分の手番でない |
 | `cannot_check` / `nothing_to_call` | チェックできない（コールが必要）／コールするものがない |
-| `in_hand` | ハンドを持ったままの `away`、チップがあるまたはまだハンド中の席への `revive` |
+| `in_hand` | ハンドを持ったままの `away`、チップが 0 でもまだハンド中（オールインなど）の席への `revive`（チップのある席は `nothing_to_revive`） |
 | `nothing_to_revive` | チップのある席への `revive` |
 | `nothing_to_reveal` | 開くストリートがないときの `dealer: reveal` |
 | `nothing_to_open` | シーケンス外、`openAt` 前、決定済み、all-in 席の `open` |
