@@ -13,6 +13,7 @@ import { PILL_HEIGHT, Pill } from '../ui/Pill'
 import { DESIGN_H, fitText, x, y, u, t } from '../ui/design'
 import { useFrame } from '../ui/Stage'
 import { frameUnit, type Frame } from '../ui/frame'
+import { USED_LIFT } from '../dealerBoard'
 import { dealerMove, type DealerAction } from '../dealerMove'
 import type { ShowdownAction } from '../room'
 import { useCountUp } from '../ui/countUp'
@@ -29,7 +30,7 @@ import { formatAmount, type ShowdownView, type TableState } from '../game'
  * drawn in; the band is measured before the row is placed, so it is also what
  * stands in for that measure until the first paint.
  */
-const BOARD = { left: 24, width: 62, gap: 8, top: 286 }
+const BOARD = { left: 24, width: 62, gap: 8 }
 
 /** Where the seat's own two cards are drawn, and the width the drawing gives them. */
 const PAIR_W = 148
@@ -57,6 +58,25 @@ const BADGE_H = 26
 /** Where the result is written, and where the stack it is told over. */
 const RESULT_TOP = 153
 const STACK_TOP = 266
+
+/** The stack line's font size, in design px (`t(13)`: capped at 13 on a wide frame). */
+const STACK_SIZE = 13
+
+/** The room kept between the stack line and the cards that stand lifted under it. */
+const AIR = 4
+
+/**
+ * Where the board's cards start, in the frame's px: under the stack line, its
+ * line-height of 1 and a gap, with the lift of the cards this hand took added so
+ * that those, standing out of the row, still clear the text. Measured from the
+ * line rather than as a share of the height, since the text and the lift follow
+ * the width and a squarer frame would otherwise close the gap.
+ */
+export function boardTop(frame: Frame): number {
+  const unit = frameUnit(frame)
+  const line = Math.min(STACK_SIZE, STACK_SIZE * unit)
+  return (frame.height * STACK_TOP) / DESIGN_H + line + (AIR + USED_LIFT) * unit
+}
 /** The line the result is written on, and the air kept above the stack under it. */
 const RESULT_LINE = 1.05
 const RESULT_AIR = 10
@@ -94,7 +114,7 @@ export function nearSide(
   const gap = GAP * unit
   const top =
     from === undefined
-      ? (frame.height * BOARD.top) / DESIGN_H + boardCard * CARD_SHAPE + gap
+      ? boardTop(frame) + boardCard * CARD_SHAPE + gap
       : (frame.height * from) / DESIGN_H
   const pressTop = line ?? (frame.height * PILL_TOP) / DESIGN_H
   const width = Math.max(0, Math.min(pairWidth * unit, (pressTop - top - gap) / CARD_SHAPE))
@@ -471,7 +491,8 @@ export function Showdown({
               right: 0,
               top: y(STACK_TOP),
               textAlign: 'center',
-              fontSize: t(13),
+              fontSize: t(STACK_SIZE),
+              lineHeight: 1,
               color: 'var(--muted)',
             }}
           >
@@ -500,7 +521,7 @@ export function Showdown({
             cards={state.community}
             used={used}
             width={row.card}
-            top={y(BOARD.top)}
+            top={`${boardTop(frame)}px`}
             place={(index) => `calc(${x(BOARD.left)} + ${index * row.step}px)`}
           />
         </>

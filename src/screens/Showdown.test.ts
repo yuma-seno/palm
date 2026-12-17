@@ -2,8 +2,9 @@ import i18next from 'i18next'
 import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import { USED_LIFT } from '../dealerBoard'
 import { FLUSH } from '../../game/hand'
-import { PAIR_TOP, Showdown, nearSide } from './Showdown'
+import { PAIR_TOP, Showdown, boardTop, nearSide } from './Showdown'
 import { DESIGN_FRAME, SQUAREST_RATIO, TALLEST_RATIO, frameUnit } from '../ui/frame'
 import type { ShowdownView, TableState } from '../game'
 import { ja } from '../i18n/locales/ja'
@@ -180,7 +181,10 @@ const lifted = (markup: string) => markup.split(LIFT).length - 1
  * How many of the seat's own cards the screen turns up: the pair is drawn at the
  * showdown's 148, where the board's are the band's own width.
  */
-const turnedUp = (markup: string, width = 148) =>
+// The pair on the design's frame, under a board standing 291 down (issue #336).
+const PAIR_WIDTH = (678 - 291 - 62 * 1.44 - 44 - 44) / 1.44
+
+const turnedUp = (markup: string, width = PAIR_WIDTH) =>
   markup
     .split(`<svg width="${width}" height="${width * 1.44}"`)
     .slice(1)
@@ -218,9 +222,9 @@ describe('the showdown board', () => {
   it('turns the pair up under the board, where the drawing puts it', () => {
     // The hand hangs from the board's bottom edge rather than from the place the
     // drawing gives it: a 390 phone gives a card 62 of width and 89.28 of height,
-    // so the edge is at 286 + 89.28 + 44 = 419.28 (designs/259 v4).
-    expect(render(read)).toContain(`top:${286 + 62 * 1.44 + 44}px`)
-    expect(render(read)).toContain('<svg width="148"')
+    // so the edge is at 291 + 89.28 + 44 = 424.28 (designs/259 v4).
+    expect(render(read)).toContain(`top:${291 + 62 * 1.44 + 44}px`)
+    expect(render(read)).toContain(`<svg width="${PAIR_WIDTH}"`)
   })
 })
 
@@ -340,8 +344,10 @@ describe('the near side of the showdown', () => {
   it('is the hand the design draws, on the frame the design was drawn in', () => {
     // designs/111: the two cards 148 wide, hung under a board that ends where the
     // band's cards do.
-    expect(design.width).toBeCloseTo(148)
-    expect(design.top).toBeCloseTo((844 * 286) / 844 + 62 * 1.44 + 44)
+    // The board stands 291 down (the stack line at 266, 13 tall, 4 of air and the
+    // 8 the used cards lift), which leaves the hand 146 rather than 148.
+    expect(design.width).toBeCloseTo((678 - 291 - 62 * 1.44 - 44 - 44) / 1.44)
+    expect(design.top).toBeCloseTo(291 + 62 * 1.44 + 44)
   })
 
   it('stays under the board and above the line under it, at every shape a frame is drawn at', () => {
@@ -353,11 +359,22 @@ describe('the near side of the showdown', () => {
       const frame = { turned: false, width: 390, height: 390 * ratio }
       const boardCard = 62 * frameUnit(frame)
       const near = nearSide(frame, boardCard)
-      const boardBottom = (frame.height * 286) / 844 + boardCard * 1.44
+      const boardBottom = boardTop(frame) + boardCard * 1.44
       const pressTop = (frame.height * 678) / 844
       expect(near.top).toBeGreaterThanOrEqual(boardBottom)
       expect(near.top + near.width * 1.44).toBeLessThanOrEqual(pressTop)
       expect(near.width).toBeLessThanOrEqual(148 * frameUnit(frame) + 0.001)
+    }
+  })
+
+  it('keeps the cards the hand took clear of the stack line over them, at every shape', () => {
+    // The used cards stand 8 out of the row, so the row must start that far under
+    // the line and a gap (issue #336). The line is 13 tall at most, set solid.
+    for (let ratio = SQUAREST_RATIO; ratio <= TALLEST_RATIO; ratio += 0.02) {
+      const frame = { turned: false, width: 390, height: 390 * ratio }
+      const unit = frameUnit(frame)
+      const lineBottom = (frame.height * 266) / 844 + Math.min(13, 13 * unit)
+      expect(boardTop(frame) - USED_LIFT * unit).toBeGreaterThanOrEqual(lineBottom + 4 * unit - 0.001)
     }
   })
 
