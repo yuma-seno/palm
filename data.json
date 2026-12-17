@@ -1,8 +1,22 @@
 {
   "schemaVersion": 1,
   "repo": "yuma-seno/palm",
-  "generatedAt": "2026-12-17T04:40:00.423Z",
+  "generatedAt": "2026-12-17T09:01:21.802Z",
   "issues": [
+    {
+      "number": 331,
+      "title": "Restore the local changes v0.45.2 overwrote",
+      "url": "https://github.com/yuma-seno/palm/issues/331",
+      "state": "done",
+      "parent": null,
+      "children": [],
+      "progress": {
+        "done": 0,
+        "total": 0
+      },
+      "updatedAt": "2026-12-17T09:00:52Z",
+      "prs": []
+    },
     {
       "number": 327,
       "title": "Restore the local changes v0.45.0 overwrote",
