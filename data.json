@@ -1,9 +1,23 @@
 {
   "schemaVersion": 1,
   "repo": "yuma-seno/palm",
-  "generatedAt": "2026-12-17T16:38:40.839Z",
-  "runNumber": "761",
+  "generatedAt": "2026-12-17T16:39:14.488Z",
+  "runNumber": "762",
   "issues": [
+    {
+      "number": 338,
+      "title": "待ち受け画面のボードが、レイアウト変更時に一瞬ゆらゆら揺れる",
+      "url": "https://github.com/yuma-seno/palm/issues/338",
+      "state": "running",
+      "parent": null,
+      "children": [],
+      "progress": {
+        "done": 0,
+        "total": 0
+      },
+      "updatedAt": "2026-12-17T16:39:13Z",
+      "prs": []
+    },
     {
       "number": 336,
       "title": "ディーラーなしのショーダウンで、スタックとボードが重なる",
@@ -30,20 +44,6 @@
         "total": 0
       },
       "updatedAt": "2026-12-17T16:38:15Z",
-      "prs": []
-    },
-    {
-      "number": 338,
-      "title": "待ち受け画面のボードが、レイアウト変更時に一瞬ゆらゆら揺れる",
-      "url": "https://github.com/yuma-seno/palm/issues/338",
-      "state": "running",
-      "parent": null,
-      "children": [],
-      "progress": {
-        "done": 0,
-        "total": 0
-      },
-      "updatedAt": "2026-12-17T16:37:25Z",
       "prs": []
     },
     {
