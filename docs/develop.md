@@ -40,7 +40,7 @@ npm run dev
 | `game/` | ポーカーのルール（純 TypeScript）。テストは同じ場所の `*.test.ts` |
 | `worker/` | Worker の入口 `index.ts`、`auth/`（パスキー）、`room.ts`（Durable Object）、`rooms.ts`、`stats.ts`、`env.ts` |
 | `src/` | React クライアント。`screens/`（画面）、`table/`（卓の部品）、`ui/`（共通 UI）、`i18n/`（文言）、`dev/`（開発用ギャラリー） |
-| `test/` | Worker のテスト（ルームのソケット、パスキー、D1 など） |
+| `test/` | Worker のテスト（ルームのソケット、パスキー、D1 など）、`scripts/provision.mjs` のテスト `provision.test.mjs`、テスト共通のヘルパー（`setup.ts`、`account.ts`、`table.ts` など） |
 | `migrations/` | D1 のスキーマ（`0001_auth.sql` から連番） |
 | `public/` | `manifest.webmanifest`、Service Worker `sw.js`、アイコン |
 | `scripts/` | `provision.mjs`（デプロイ前の D1 の用意）、`font-metrics.mjs` |
@@ -48,6 +48,14 @@ npm run dev
 | `docs/` | このドキュメント一式（目次は [`README.md`](README.md)） |
 
 各層の責務と依存の向きは [`architecture.md`](architecture.md) にあります。
+
+新しいファイルの置き場所:
+
+- ルールのテストは `game/`、ブラウザ側のテストは `src/` に、対象と同じ場所の `*.test.ts` として置きます。Worker と `scripts/` のテストは `test/` に置きます。
+- 直下に置くのは、ツールが直下から読む設定ファイル（`package.json`、`tsconfig*.json`、`vite.config.ts`、`vitest.config.ts`、`wrangler.jsonc`、`index.html`）だけです。
+- README と文書が使う画像は `docs/screenshots/` に置きます。
+- ビルドや実行の出力（`dist/`、`.wrangler/`）と手元の秘密（`.dev.vars*`）はコミットしません（`.gitignore` 済み）。
+- 一時的なメモやスクリプトはリポジトリに置きません。
 
 ## 開発用ギャラリー
 
