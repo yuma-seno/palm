@@ -1,8 +1,51 @@
 {
   "schemaVersion": 1,
   "repo": "yuma-seno/palm",
-  "generatedAt": "2026-12-17T11:36:43.047Z",
+  "generatedAt": "2026-12-17T16:29:32.526Z",
+  "runNumber": "54",
   "issues": [
+    {
+      "number": 336,
+      "title": "ディーラーなしのショーダウンで、スタックとボードが重なる",
+      "url": "https://github.com/yuma-seno/palm/issues/336",
+      "state": "running",
+      "parent": null,
+      "children": [],
+      "progress": {
+        "done": 0,
+        "total": 0
+      },
+      "updatedAt": "2026-12-17T16:29:31Z",
+      "prs": []
+    },
+    {
+      "number": 337,
+      "title": "自分のハンドを見るとき、カードが上にずれすぎる",
+      "url": "https://github.com/yuma-seno/palm/issues/337",
+      "state": "open",
+      "parent": null,
+      "children": [],
+      "progress": {
+        "done": 0,
+        "total": 0
+      },
+      "updatedAt": "2026-12-17T16:29:32Z",
+      "prs": []
+    },
+    {
+      "number": 338,
+      "title": "待ち受け画面のボードが、レイアウト変更時に一瞬ゆらゆら揺れる",
+      "url": "https://github.com/yuma-seno/palm/issues/338",
+      "state": "open",
+      "parent": null,
+      "children": [],
+      "progress": {
+        "done": 0,
+        "total": 0
+      },
+      "updatedAt": "2026-12-17T16:29:29Z",
+      "prs": []
+    },
     {
       "number": 332,
       "title": "フォルダ整理：一時ファイルの削除と、構成の見直し",
