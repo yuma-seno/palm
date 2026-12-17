@@ -1,21 +1,21 @@
 {
   "schemaVersion": 1,
   "repo": "yuma-seno/palm",
-  "generatedAt": "2026-12-17T16:52:07.583Z",
+  "generatedAt": "2026-12-17T16:53:30.363Z",
   "runNumber": "765",
   "issues": [
     {
       "number": 336,
       "title": "ディーラーなしのショーダウンで、スタックとボードが重なる",
       "url": "https://github.com/yuma-seno/palm/issues/336",
-      "state": "running",
+      "state": "needs",
       "parent": null,
       "children": [],
       "progress": {
         "done": 0,
         "total": 0
       },
-      "updatedAt": "2026-12-17T16:52:06Z",
+      "updatedAt": "2026-12-17T16:53:29Z",
       "prs": [
         {
           "number": 340,
