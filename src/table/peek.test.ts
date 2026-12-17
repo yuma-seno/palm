@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { cardHeight } from '../ui/Card'
-import { DESIGN_H, DESIGN_W } from '../ui/design'
+import { DESIGN_H, DESIGN_W, FOOT } from '../ui/design'
 import { SQUAREST_RATIO, TALLEST_RATIO, appFrame, frameUnit } from '../ui/frame'
 import { handAt, ODDS } from './peek'
 
@@ -21,8 +21,13 @@ function column(width: number, height: number): number {
  * both given by `fitBottom` (design.ts), worked out in the numbers it is written
  * in — `y(top)` as a share of the height, `u(DESIGN_H - top)` as a size.
  */
-function fitted(top: number, inColumn: number): number {
-  return Math.min((top * inColumn) / DESIGN_H, inColumn - (DESIGN_H - top))
+function fitted(top: number, inColumn: number, height = ODDS.height): number {
+  return Math.min((top * inColumn) / DESIGN_H, inColumn - (height + FOOT))
+}
+
+/** The lifted pair: the odds card's place plus the design's own line below its top. */
+function liftedTop(inColumn: number): number {
+  return fitted(ODDS.top, inColumn) + handAt(true).top - ODDS.top
 }
 
 /** Where `y()` puts a box of the design's `top` when nothing makes it give way. */
@@ -120,15 +125,15 @@ describe('the bottom row on a frame squarer than the design', () => {
     // with the four-of-a-kind row in it. The card gives way to 347 instead and
     // keeps the design's 50 of air under it.
     expect((ODDS.top * 585) / DESIGN_H + ODDS.height).toBeGreaterThan(585)
-    expect(fitted(ODDS.top, 585)).toBe(347)
-    expect(fitted(ODDS.top, 585) + ODDS.height).toBe(535)
+    expect(fitted(ODDS.top, 585)).toBe(385)
+    expect(fitted(ODDS.top, 585) + ODDS.height).toBe(573)
   })
 
   it('holds the lifted hand inside the frame too, beside the card', () => {
     const lifted = handAt(true)
     for (const shape of shapes) {
       const inColumn = column(shape.width, shape.height)
-      const shown = fitted(lifted.top, inColumn)
+      const shown = liftedTop(inColumn)
       expect(shown + cardHeight(lifted.card)).toBeLessThanOrEqual(inColumn)
       // Beside the card rather than on it: a frame is always 390 design px
       // across, so the row keeps the 8 the design leaves between them.
@@ -136,8 +141,8 @@ describe('the bottom row on a frame squarer than the design', () => {
     }
     // The same two places as the card, in the design's own proportions: 363 for
     // the pair's top at 3:2, with the design's 66.48 of air under its 155.52.
-    expect(fitted(lifted.top, 585)).toBe(363)
-    expect(fitted(lifted.top, 585) + cardHeight(lifted.card)).toBeCloseTo(518.52)
+    expect(liftedTop(585)).toBe(401)
+    expect(liftedTop(585) + cardHeight(lifted.card)).toBeCloseTo(556.52)
   })
 
   it('leaves the pair at rest on the design’s own place, clear of the row of answers', () => {
@@ -155,7 +160,7 @@ describe('the bottom row on a frame squarer than the design', () => {
     expect(placed(handAt(false).top, 585)).toBeCloseTo(415.88, 2)
     // …and the clamp on its own would put it on the row: 341..557 at 3:2, 42.8
     // into the buttons' 58 — which is why the pair at rest is not given it.
-    expect(fitted(handAt(false).top, 585)).toBeLessThan(rowFoot(585))
+    expect(fitted(handAt(false).top, 585, cardHeight(handAt(false).card))).toBeLessThan(rowFoot(585))
   })
 
   it('keeps the line the design drew between the card and the pair', () => {
@@ -163,7 +168,7 @@ describe('the bottom row on a frame squarer than the design', () => {
     // the frame's — so the pair is still the design's 16 below the card's top
     // and 16.48 above its bottom, on the squarest frame as on the design's.
     const card = fitted(ODDS.top, 585)
-    const pair = fitted(handAt(true).top, 585)
+    const pair = liftedTop(585)
     expect(pair - card).toBe(handAt(true).top - ODDS.top)
     expect(card + ODDS.height - (pair + cardHeight(handAt(true).card))).toBeCloseTo(16.48, 2)
   })
@@ -172,6 +177,17 @@ describe('the bottom row on a frame squarer than the design', () => {
     // 606 + 188 is inside 844 with 50 to spare, so nothing on the design's own
     // frame moves: the clamp and the design's place are the same number there.
     expect(fitted(ODDS.top, DESIGN_H)).toBe(ODDS.top)
-    expect(fitted(handAt(true).top, DESIGN_H)).toBe(handAt(true).top)
+    expect(liftedTop(DESIGN_H)).toBe(handAt(true).top)
+  })
+})
+
+describe('lifting the hand on any shape of frame (issue #337)', () => {
+  it.each([585, 664, 693, 844, 936])('does not jump up and keeps its foot at %i', (h) => {
+    const rest = placed(handAt(false).top, h)
+    const lifted = liftedTop(h)
+    // The design moves the pair 22 down on lifting; no frame moves it more than 22 up.
+    expect(lifted - rest).toBeGreaterThanOrEqual(-22)
+    expect(fitted(ODDS.top, h) + ODDS.height).toBeLessThanOrEqual(h - FOOT)
+    expect(lifted + cardHeight(handAt(true).card)).toBeLessThanOrEqual(h - FOOT)
   })
 })

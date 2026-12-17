@@ -6,7 +6,7 @@ import { DESIGN_W, fitBottom, u, y } from '../ui/design'
 import { usePrefersReducedMotion } from '../ui/usePrefersReducedMotion'
 import type { Card } from '../game'
 import { DECK_CY, dealStyle, flipStyle, timings } from './motion'
-import { handAt } from './peek'
+import { handAt, ODDS } from './peek'
 
 /** How long the pair takes to slide over, in ms. */
 const SLIDE = 160
@@ -123,7 +123,9 @@ export function Hand({
         // touch surface, and brought up to the frame's bottom it would be drawn
         // over the row of answers, 42.8 of their 58 on a 3:2 frame, in the state
         // those buttons are pressed in.
-        top: peeking ? fitBottom(hand.top) : y(hand.top),
+        top: peeking
+          ? `calc(${fitBottom(ODDS.top, ODDS.height)} + ${u(hand.top - ODDS.top)})`
+          : y(hand.top),
         width: hand.total * unit,
         height: cardHeight(hand.card) * unit,
       }}
