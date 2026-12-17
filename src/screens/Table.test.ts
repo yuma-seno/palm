@@ -136,18 +136,18 @@ describe('the bottom row', () => {
     // At 3:2 the frame is worth 585 design px of height: the design's 606 is 420
     // there, while the card's 188 is taken off the width and stays 188, so its
     // bottom would land 22 past the frame's edge with the four-of-a-kind row in
-    // it. The card gives way to the frame's bottom less its own 238 — its 188
-    // and the design's 50 of air under it — and is 347 instead.
+    // it. The card gives way to the frame's bottom less its own 200 — its 188
+    // and a 12 foot — and is 385 instead.
     expect(html(dealt, { peek: true })).toContain(
-      'top:min(calc(100% / 844 * 606), calc(100% - calc(var(--u) * 238)))',
+      'top:min(calc(100% / 844 * 606), calc(100% - calc(var(--u) * 200)))',
     )
   })
 
   it('gives the lifted hand the same band under it, and leaves the rest where the design put it', () => {
-    // The pair's lifted place is 622 and its band 222: the same box as the card,
-    // so the hand rises with it rather than out of the line the design drew.
+    // The pair's lifted place is the card's top plus the design's 16, so the hand
+    // rises with the card rather than out of the line the design drew.
     expect(html(dealt, { peek: true })).toContain(
-      'top:min(calc(100% / 844 * 622), calc(100% - calc(var(--u) * 222)))',
+      'top:calc(min(calc(100% / 844 * 606), calc(100% - calc(var(--u) * 200))) + calc(var(--u) * 16))',
     )
     // At rest it is not lifted for the odds and it stands below the row of
     // answers, so it keeps the design's own 600: brought up to the frame's
