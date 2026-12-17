@@ -39,7 +39,7 @@ export function OddsPanel({
         left: u(ODDS.left),
         // The design's 606, or as high as a frame squarer than the design's has
         // to hold the card, its last row and the air under it (#271).
-        top: fitBottom(ODDS.top),
+        top: fitBottom(ODDS.top, ODDS.height),
         width: u(ODDS.width),
         height: u(ODDS.height),
         borderRadius: u(24),
