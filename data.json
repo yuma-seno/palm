@@ -1,8 +1,8 @@
 {
   "schemaVersion": 1,
   "repo": "yuma-seno/palm",
-  "generatedAt": "2026-12-17T16:49:48.358Z",
-  "runNumber": "764",
+  "generatedAt": "2026-12-17T16:50:17.861Z",
+  "runNumber": "763",
   "issues": [
     {
       "number": 338,
@@ -45,10 +45,10 @@
           "number": 340,
           "title": "Fix stack/board overlap in the dealer-less showdown (#336)",
           "url": "https://github.com/yuma-seno/palm/pull/340",
-          "state": "OPEN",
+          "state": "MERGED",
           "draft": false,
           "checks": "PENDING",
-          "updatedAt": "2026-12-17T16:49:46Z"
+          "updatedAt": "2026-12-17T16:50:20Z"
         }
       ]
     },
@@ -72,7 +72,7 @@
           "state": "OPEN",
           "draft": false,
           "checks": "FAILURE",
-          "updatedAt": "2026-12-17T16:48:00Z"
+          "updatedAt": "2026-12-17T16:50:10Z"
         }
       ]
     },
