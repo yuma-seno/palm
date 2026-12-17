@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "repo": "yuma-seno/palm",
-  "generatedAt": "2026-12-17T11:06:21.032Z",
+  "generatedAt": "2026-12-17T11:08:01.216Z",
   "runNumber": "752",
   "issues": [
     {
@@ -22,16 +22,16 @@
             "done": 0,
             "total": 0
           },
-          "updatedAt": "2026-12-17T10:53:28Z",
+          "updatedAt": "2026-12-17T11:06:58Z",
           "prs": [
             {
               "number": 334,
               "title": "docs/develop.md に新しいファイルの置き場所の規則を足す",
               "url": "https://github.com/yuma-seno/palm/pull/334",
-              "state": "OPEN",
+              "state": "MERGED",
               "draft": false,
               "checks": "PENDING",
-              "updatedAt": "2026-12-17T11:06:19Z"
+              "updatedAt": "2026-12-17T11:07:58Z"
             }
           ]
         }
