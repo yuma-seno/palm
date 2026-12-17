@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "repo": "yuma-seno/palm",
-  "generatedAt": "2026-12-17T16:54:05.848Z",
+  "generatedAt": "2026-12-17T16:58:32.966Z",
   "runNumber": "766",
   "issues": [
     {
@@ -47,8 +47,8 @@
           "url": "https://github.com/yuma-seno/palm/pull/341",
           "state": "OPEN",
           "draft": false,
-          "checks": "PENDING",
-          "updatedAt": "2026-12-17T16:47:21Z"
+          "checks": "FAILURE",
+          "updatedAt": "2026-12-17T16:58:33Z"
         }
       ]
     },
@@ -71,8 +71,8 @@
           "url": "https://github.com/yuma-seno/palm/pull/339",
           "state": "OPEN",
           "draft": false,
-          "checks": "FAILURE",
-          "updatedAt": "2026-12-17T16:54:01Z"
+          "checks": "PENDING",
+          "updatedAt": "2026-12-17T16:58:28Z"
         }
       ]
     },
