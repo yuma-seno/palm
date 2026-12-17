@@ -1,8 +1,8 @@
 {
   "schemaVersion": 1,
   "repo": "yuma-seno/palm",
-  "generatedAt": "2026-12-17T17:06:19.536Z",
-  "runNumber": "769",
+  "generatedAt": "2026-12-17T17:07:00.785Z",
+  "runNumber": "770",
   "issues": [
     {
       "number": 336,
@@ -39,7 +39,7 @@
         "done": 0,
         "total": 0
       },
-      "updatedAt": "2026-12-17T17:05:12Z",
+      "updatedAt": "2026-12-17T17:06:59Z",
       "prs": [
         {
           "number": 339,
@@ -56,23 +56,23 @@
       "number": 338,
       "title": "待ち受け画面のボードが、レイアウト変更時に一瞬ゆらゆら揺れる",
       "url": "https://github.com/yuma-seno/palm/issues/338",
-      "state": "running",
+      "state": "done",
       "parent": null,
       "children": [],
       "progress": {
         "done": 0,
         "total": 0
       },
-      "updatedAt": "2026-12-17T16:47:23Z",
+      "updatedAt": "2026-12-17T17:06:58Z",
       "prs": [
         {
           "number": 341,
           "title": "SeatWait: 縮小率を行き先から計算し、レイアウト変更時の揺れを止める (#338)",
           "url": "https://github.com/yuma-seno/palm/pull/341",
-          "state": "OPEN",
+          "state": "MERGED",
           "draft": false,
           "checks": "PENDING",
-          "updatedAt": "2026-12-17T17:06:11Z"
+          "updatedAt": "2026-12-17T17:06:56Z"
         }
       ]
     },
