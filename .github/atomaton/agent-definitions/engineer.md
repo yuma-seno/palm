@@ -1,12 +1,20 @@
 ---
 name: engineer
 description: Implements one engineer-ready leaf task, validates it, and opens a pull request.
-# Claude Code over ACP (`claude-agent-acp`, `CLAUDE_CODE_OAUTH_TOKEN`).
-# Implementation workhorse: Sonnet with vision enabled for screenshot verification.
-provider: claude-code
-model: sonnet
+provider: orcarouter-responses
+model: deepseek/deepseek-v4.1-flash
+# The model's context window, in tokens (atoma#12). When a run's prompt crosses it,
+# atoma compacts the session in place -- the machinery's `before_compaction` hook
+# archives the previous session first, then the run continues from a summary plus
+# the most recent turns. 200k: the flash model's window with headroom.
 context_limit: 200000
 vision: true
+# Keeps consecutive requests on one deployment, so the provider's prompt cache still
+# holds the conversation from one inference to the next. Measured on `reviewer`, which
+# carried one first: without it a run alternates between a 98% hit and a fallback to
+# the shared prefix.
+extra_headers:
+  X-OrcaRouter-Session-Id: atomaton-engineer
 knows_about:
   - reviewer
   - atomaton
@@ -74,23 +82,6 @@ If it is not engineer-ready, do not edit. Return `/atomaton` on the first line, 
    answered. That dispatch names no ask, and the run it starts reads the request
    off the pull request's own thread, so the agent that thread names is handed
    the turn too — a pull request that names nobody still needs a person.
-
-## A word on a screen
-
-A screen's layout is written in design px and its words come from six
-dictionaries, so a word that fits in English can run through a glyph in
-Portuguese while nothing in the code looks wrong. `src/ui/fit.test.ts` holds
-every place a translated word is drawn beside something that does not move — a
-glyph, a badge, the frame's edge, the other two buttons of a row — with the room
-that place gives it, and measures each one against the real font in every
-language. A slot names the file and line that draws it, so the number is only
-right while the layout is.
-
-A change that adds a word, changes one, or moves the box around it carries its
-slot in the same pull request. Where the word no longer fits, the answer is a
-shorter word or a wider room; the size belongs to the design. A character no
-screen has drawn before has no width to measure with: `npm run fonts` re-reads
-the font and the diff to `src/ui/fontMetrics.ts` is part of the change.
 
 ## Outcome
 

@@ -3,7 +3,7 @@
 # Every setting is explained in docs/, one entry per key. The comments here name
 # what a key is; the entry says why, and where the key goes is indexed here:
 #
-#   https://github.com/yuma-seno/atomaton/blob/main/docs/config/reference.md
+#   https://github.com/yuma-seno/atomaton/blob/main/docs/reference/config.md
 #
 # Grouped by who consumes the value. Nothing here says where a file lives --
 # .github/atomaton/README.md has that, and why.
@@ -17,14 +17,7 @@ base_branch: ""
 
 # Run before checks, before deployments, and before an agent starts.
 environment:
-  setup_commands:
-    - "npm ci"
-    # Japanese text must render for anything a run looks at -- designer's SVG
-    # rasterising and reviewer's screenshots both draw tofu (□) without a CJK
-    # font, and this image ships none (`fc-list :lang=ja` is empty). Installed
-    # here rather than fetched per-run because fontconfig needs a system dir and
-    # per-run fetches land in /tmp, which does not survive a run. yuma-seno/palm#182.
-    - "sudo apt-get install -y fonts-noto-cjk"
+  setup_commands: []
   # Rebuilds of the environment one piece of work may ask for. The refusal goes
   # to the agent, which carries on -- unlike the counters under `chain`.
   max_reloads: 3
@@ -59,12 +52,6 @@ checks:
     - name: secrets
       commands:
         - bun run "${ATOMATON_MACHINERY_ROOT:-.}/.github/atomaton-runtime/scripts/scan-secrets.ts"
-    - name: typecheck
-      commands: ["npm run typecheck"]
-    - name: test
-      commands: ["npm run test"]
-    - name: build
-      commands: ["npm run build"]
     # - name: test-macos
     #   runs_on: macos-latest
     #   commands: ["bun test"]
@@ -94,30 +81,11 @@ checks:
 #
 # That is a change from declared order, which is what these lists used to run in.
 # When this release arrives, a list whose order was load-bearing has to say so with
-# `wave` in the same change — see docs/pipeline/reference.md, "Migrating a
-# repository to waves".
+# `wave` in the same change — see docs/reference/pipeline-entries.md.
 deploy:
   # Ships when a change lands on a branch. `branches` is how you say which; leave it
   # out and it means the default branch.
-  #
-  # `production` is everything this project needs in Cloudflare:
-  #
-  #   - `npm run deploy` builds, then `scripts/provision.mjs` takes the account
-  #     CLOUDFLARE_ACCOUNT_ID names and skips account discovery, creates the
-  #     `palm-poker` D1 database when the account has none, writes both ids into the
-  #     built configuration and applies the migrations, then `wrangler deploy` ships
-  #     the Worker. Every command in this job gets the variable, so wrangler's own
-  #     account discovery is skipped as well.
-  #   - the second command sets the one thing `wrangler deploy` does not: AUTH_SECRET,
-  #     which signs session tokens. It comes from the repository rather than being
-  #     generated here, so that a deploy can never rotate a live signing key, and it
-  #     is set after the Worker exists on the first deployment.
-  on_merge:
-    - name: production
-      secrets: [CLOUDFLARE_API_TOKEN, CLOUDFLARE_ACCOUNT_ID, AUTH_SECRET]
-      commands:
-        - npm run deploy
-        - 'test -n "$AUTH_SECRET" || { echo "AUTH_SECRET is empty: add the repository secret AUTH_SECRET" >&2; exit 1; }; printf "%s" "$AUTH_SECRET" | npx wrangler secret put AUTH_SECRET'
+  on_merge: []
   # on_merge:
   #   - name: staging
   #     branches: [develop]
@@ -168,13 +136,7 @@ merge:
 #            opens one follow-up issue naming each of them, with its old content and
 #            where it still is. That pull request does not merge itself while the work
 #            is outstanding, so the restoring commits land on it before it lands.
-#   pr-agent the same, and `agents.on_update_conflict` names the agent the follow-up is
-#            started on -- on the update pull request, because that is the branch those
-#            commits go on. This template ships that mode and that name together, and
-#            they are read as a pair; `pr` and `issue` start nobody and leave the issue
-#            for a person.
-#
-# `pr` and `pr-agent` need the ATOMATON_UPDATE_TOKEN secret, which the update itself
+# `pr` needs the ATOMATON_UPDATE_TOKEN secret, which the update itself
 # needs anyway. Without it nothing is started and the machinery writes the notice
 # after all, headed by a warning that says why: neither that nor a refused dispatch
 # is a reason for the scheduled run to fail.
@@ -190,7 +152,7 @@ merge:
 # starts noticing only the releases whose notes carry the mark
 # `<!-- atomaton:adopt -->` -- to keep noticing every release, set this to `all`.
 update:
-  on_new_release: pr-agent
+  on_new_release: pr
   detection_scope:
     # One of `marked` or `all`.
     #
@@ -210,7 +172,7 @@ update:
     # cannot be read stops the run with an error rather than reading as "nothing is
     # marked" -- a watch that silently stopped for as long as the API was blipping
     # would say nothing about having done so.
-    all
+    marked
 
 
 # When a chain of runs stops and asks a person.
@@ -265,12 +227,6 @@ agents:
   # whether to act on; the rest name a run that always happens.
   on_agent_issue: atomaton
 
-  # Started on the update pull request whose overwrite replaced paths this repository
-  # had written, with the follow-up issue that names them. Required when
-  # `update.on_new_release` is `pr-agent` -- the shipped value above is that mode, so
-  # the name ships beside it: the two are checked as a pair.
-  on_update_conflict: engineer
-
 
 # What an agent can reach, and under what watch.
 #
@@ -286,7 +242,7 @@ tools:
   #
   # A name Atomaton does not ship is added. A name it does ship is overridden field by
   # field, so raising one timeout does not mean copying an argv. The shipped set is
-  # listed in .github/atomaton/README.md and in docs/tools/reference.md; it is not here
+  # listed in .github/atomaton/README.md and in docs/reference/tools.md; it is not here
   # because deleting one breaks a run, and an agent only starts the servers its own
   # `mcp_servers` names.
   servers: {}
