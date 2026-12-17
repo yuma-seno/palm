@@ -1,8 +1,8 @@
 {
   "schemaVersion": 1,
   "repo": "yuma-seno/palm",
-  "generatedAt": "2026-12-17T16:51:44.275Z",
-  "runNumber": "763",
+  "generatedAt": "2026-12-17T16:52:07.583Z",
+  "runNumber": "765",
   "issues": [
     {
       "number": 336,
@@ -15,7 +15,7 @@
         "done": 0,
         "total": 0
       },
-      "updatedAt": "2026-12-17T16:50:23Z",
+      "updatedAt": "2026-12-17T16:52:06Z",
       "prs": [
         {
           "number": 340,
@@ -72,7 +72,7 @@
           "state": "OPEN",
           "draft": false,
           "checks": "FAILURE",
-          "updatedAt": "2026-12-17T16:51:39Z"
+          "updatedAt": "2026-12-17T16:51:54Z"
         }
       ]
     },
