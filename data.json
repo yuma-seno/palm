@@ -1,14 +1,14 @@
 {
   "schemaVersion": 1,
   "repo": "yuma-seno/palm",
-  "generatedAt": "2026-12-17T11:30:24.560Z",
+  "generatedAt": "2026-12-17T11:31:33.687Z",
   "runNumber": "756",
   "issues": [
     {
       "number": 332,
       "title": "フォルダ整理：一時ファイルの削除と、構成の見直し",
       "url": "https://github.com/yuma-seno/palm/issues/332",
-      "state": "running",
+      "state": "done",
       "parent": null,
       "children": [
         {
@@ -40,7 +40,7 @@
         "done": 1,
         "total": 1
       },
-      "updatedAt": "2026-12-17T11:30:23Z",
+      "updatedAt": "2026-12-17T11:31:31Z",
       "prs": [
         {
           "number": 335,
