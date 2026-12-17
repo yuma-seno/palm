@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "repo": "yuma-seno/palm",
-  "generatedAt": "2026-12-17T11:08:54.124Z",
+  "generatedAt": "2026-12-17T11:10:20.541Z",
   "runNumber": "753",
   "issues": [
     {
@@ -15,14 +15,14 @@
           "number": 333,
           "title": "docs/develop.md の「ディレクトリ構成」に新しいファイルの置き場所の規則を足す",
           "url": "https://github.com/yuma-seno/palm/issues/333",
-          "state": "running",
+          "state": "done",
           "parent": 332,
           "children": [],
           "progress": {
             "done": 0,
             "total": 0
           },
-          "updatedAt": "2026-12-17T11:08:53Z",
+          "updatedAt": "2026-12-17T11:10:18Z",
           "prs": [
             {
               "number": 334,
@@ -37,10 +37,10 @@
         }
       ],
       "progress": {
-        "done": 0,
+        "done": 1,
         "total": 1
       },
-      "updatedAt": "2026-12-17T10:50:17Z",
+      "updatedAt": "2026-12-17T11:09:23Z",
       "prs": []
     },
     {
