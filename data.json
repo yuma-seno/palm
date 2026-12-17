@@ -1,9 +1,33 @@
 {
   "schemaVersion": 1,
   "repo": "yuma-seno/palm",
-  "generatedAt": "2026-12-17T16:50:17.861Z",
-  "runNumber": "763",
+  "generatedAt": "2026-12-17T16:51:23.943Z",
+  "runNumber": "764",
   "issues": [
+    {
+      "number": 336,
+      "title": "ディーラーなしのショーダウンで、スタックとボードが重なる",
+      "url": "https://github.com/yuma-seno/palm/issues/336",
+      "state": "running",
+      "parent": null,
+      "children": [],
+      "progress": {
+        "done": 0,
+        "total": 0
+      },
+      "updatedAt": "2026-12-17T16:50:23Z",
+      "prs": [
+        {
+          "number": 340,
+          "title": "Fix stack/board overlap in the dealer-less showdown (#336)",
+          "url": "https://github.com/yuma-seno/palm/pull/340",
+          "state": "MERGED",
+          "draft": false,
+          "checks": "PENDING",
+          "updatedAt": "2026-12-17T16:51:20Z"
+        }
+      ]
+    },
     {
       "number": 338,
       "title": "待ち受け画面のボードが、レイアウト変更時に一瞬ゆらゆら揺れる",
@@ -29,30 +53,6 @@
       ]
     },
     {
-      "number": 336,
-      "title": "ディーラーなしのショーダウンで、スタックとボードが重なる",
-      "url": "https://github.com/yuma-seno/palm/issues/336",
-      "state": "running",
-      "parent": null,
-      "children": [],
-      "progress": {
-        "done": 0,
-        "total": 0
-      },
-      "updatedAt": "2026-12-17T16:44:02Z",
-      "prs": [
-        {
-          "number": 340,
-          "title": "Fix stack/board overlap in the dealer-less showdown (#336)",
-          "url": "https://github.com/yuma-seno/palm/pull/340",
-          "state": "MERGED",
-          "draft": false,
-          "checks": "PENDING",
-          "updatedAt": "2026-12-17T16:50:20Z"
-        }
-      ]
-    },
-    {
       "number": 337,
       "title": "自分のハンドを見るとき、カードが上にずれすぎる",
       "url": "https://github.com/yuma-seno/palm/issues/337",
@@ -72,7 +72,7 @@
           "state": "OPEN",
           "draft": false,
           "checks": "FAILURE",
-          "updatedAt": "2026-12-17T16:50:10Z"
+          "updatedAt": "2026-12-17T16:50:53Z"
         }
       ]
     },
