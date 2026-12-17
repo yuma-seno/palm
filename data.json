@@ -1,8 +1,33 @@
 {
   "schemaVersion": 1,
   "repo": "yuma-seno/palm",
-  "generatedAt": "2026-12-17T17:07:13.182Z",
+  "generatedAt": "2026-12-17T17:08:21.660Z",
+  "runNumber": "771",
   "issues": [
+    {
+      "number": 337,
+      "title": "自分のハンドを見るとき、カードが上にずれすぎる",
+      "url": "https://github.com/yuma-seno/palm/issues/337",
+      "state": "needs",
+      "parent": null,
+      "children": [],
+      "progress": {
+        "done": 0,
+        "total": 0
+      },
+      "updatedAt": "2026-12-17T17:08:20Z",
+      "prs": [
+        {
+          "number": 339,
+          "title": "Fix lifted hand jumping up on squarer screens (#337)",
+          "url": "https://github.com/yuma-seno/palm/pull/339",
+          "state": "MERGED",
+          "draft": false,
+          "checks": "PENDING",
+          "updatedAt": "2026-12-17T17:06:15Z"
+        }
+      ]
+    },
     {
       "number": 336,
       "title": "ディーラーなしのショーダウンで、スタックとボードが重なる",
@@ -28,30 +53,6 @@
       ]
     },
     {
-      "number": 337,
-      "title": "自分のハンドを見るとき、カードが上にずれすぎる",
-      "url": "https://github.com/yuma-seno/palm/issues/337",
-      "state": "running",
-      "parent": null,
-      "children": [],
-      "progress": {
-        "done": 0,
-        "total": 0
-      },
-      "updatedAt": "2026-12-17T17:07:03Z",
-      "prs": [
-        {
-          "number": 339,
-          "title": "Fix lifted hand jumping up on squarer screens (#337)",
-          "url": "https://github.com/yuma-seno/palm/pull/339",
-          "state": "MERGED",
-          "draft": false,
-          "checks": "PENDING",
-          "updatedAt": "2026-12-17T17:06:15Z"
-        }
-      ]
-    },
-    {
       "number": 338,
       "title": "待ち受け画面のボードが、レイアウト変更時に一瞬ゆらゆら揺れる",
       "url": "https://github.com/yuma-seno/palm/issues/338",
@@ -62,7 +63,7 @@
         "done": 0,
         "total": 0
       },
-      "updatedAt": "2026-12-17T17:07:13Z",
+      "updatedAt": "2026-12-17T17:07:31Z",
       "prs": [
         {
           "number": 341,
