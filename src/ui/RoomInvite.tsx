@@ -31,7 +31,7 @@ import { MOVE_MS, t, u } from './design'
  * about 0.88 of the type's size below its top, and the box is that much shorter
  * than the band above it.
  */
-const CODE_GAP = 40
+export const CODE_GAP = 40
 const BASELINE = 0.88
 
 /**
@@ -39,7 +39,7 @@ const BASELINE = 0.88
  * the code under it. The ink is what a camera reads, so the band is a real
  * margin and not a share the type can swallow.
  */
-const PLATES = {
+export const PLATES = {
   /** A table with one seat in it: the plate is what the screen is drawn for. */
   first: { card: 120, radius: 17, band: 11, type: 26 },
   /** A table filling up: the ring of seats is, and the plate gives it the room. */
@@ -52,15 +52,19 @@ export function RoomInvite({
   code,
   open = false,
   plate = 'first',
+  unit: drawnUnit,
 }: {
   code: string
   /** Dev gallery only: draw the sheet already open. */
   open?: boolean
   plate?: InvitePlate
+  /** The unit the room is drawn in, when a screen gives way and `--u` is not the frame's. */
+  unit?: number
 }) {
   const { t: tr } = useTranslation()
   const still = usePrefersReducedMotion()
-  const unit = useUnit()
+  const frameUnit = useUnit()
+  const unit = drawnUnit ?? frameUnit
   const [asked, setAsked] = useState(open)
   const url = `${window.location.origin}${path.room(code)}`
   const { card, radius, band, type } = PLATES[plate]

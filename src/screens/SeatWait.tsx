@@ -10,6 +10,7 @@ import { RoomInvite } from '../ui/RoomInvite'
 import { useUnit } from '../ui/Stage'
 import { usePrefersReducedMotion } from '../ui/usePrefersReducedMotion'
 import { DESIGN_H, MOVE_MS, t, u, x, y } from '../ui/design'
+import { fitUnit, STATUS_HEIGHT, STATUS_GAP, STATUS_TYPE } from './seatWaitFit'
 import { dealerMove, type DealerAction } from '../dealerMove'
 import { MIN_PLAYERS, type TableState } from '../game'
 
@@ -67,10 +68,6 @@ const EXIT_BOTTOM = 44
 /** The room the deal leaves under the picture, measured from the frame's foot. */
 const DEAL_BOTTOM = DESIGN_H - DEAL_TOP
 
-/** The line under the ring: 24 below it, 15 of type. */
-const STATUS_GAP = 24
-const STATUS_TYPE = 15
-const STATUS_HEIGHT = STATUS_GAP + STATUS_TYPE
 
 export function SeatWait({
   state,
@@ -109,35 +106,23 @@ export function SeatWait({
   const still = usePrefersReducedMotion()
   const unit = useUnit()
   // The picture is the room's plate and the ring, and the room it has is what the
-  // line above it and the foot below it leave. Both are measured rather than
-  // worked out: the plate changes size, the line under the ring comes and goes,
-  // and the way out's row is a thumb's box the glass decides the height of. On a
+  // line above it and the foot below it leave. The room is measured, from a box
+  // that does not move (the way out's row is a thumb's box the glass decides the
+  // height of), and the picture's own height is worked out from where it is going
+  // (`fitUnit`): measuring the picture itself while it moves feeds back. On a
   // frame of the design's shape the room holds the picture and nothing is scaled;
   // on a squarer one the block gives way as a whole, so the ring and the numbers
   // on it stay one picture instead of one part crossing the deal button or the way
   // out (issue #251).
-  const column = useRef<HTMLDivElement>(null)
-  const block = useRef<HTMLDivElement>(null)
-  const [scale, setScale] = useState(1)
+  const holding = useRef<HTMLDivElement>(null)
+  const [room, setRoom] = useState(0)
   useLayoutEffect(() => {
-    const holding = column.current
-    const picture = block.current
-    if (holding === null || picture === null) return
-    const read = () => {
-      const room = holding.clientHeight
-      const height = picture.offsetHeight
-      if (room <= 0 || height <= 0) return
-      // The block is drawn in the frame's unit, so its height is that unit's own
-      // share of it: the scale that fits is the share of the one it has now.
-      setScale((was) => {
-        const next = Math.min(1, (was * room) / height)
-        return Math.abs(next - was) < 0.002 ? was : next
-      })
-    }
+    const probe = holding.current
+    if (probe === null) return
+    const read = () => setRoom(probe.clientHeight)
     read()
     const watcher = new ResizeObserver(read)
-    watcher.observe(holding)
-    watcher.observe(picture)
+    watcher.observe(probe)
     return () => watcher.disconnect()
   }, [])
   const move = dealerMove(state.dealer, state.hand, tr)
@@ -195,6 +180,10 @@ export function SeatWait({
       tr('wait.missing', { rest: MIN_PLAYERS - count })
     ) : null
 
+  const drawn = fitUnit(room, unit, plate, status !== null)
+  const bottom = `max(${y(move === null ? EXIT_BOTTOM : DEAL_BOTTOM)}, ${footRoom(move === null ? 0 : PILL_HEIGHT)})`
+  const columnBox: CSSProperties = { position: 'absolute', left: 0, right: 0, top: y(COLUMN_TOP) }
+
   return (
     <div className="screen">
       <LiveEdge on={move !== null} />
@@ -214,17 +203,20 @@ export function SeatWait({
         {state.ante > 0 ? tr('common.ante', { amount: state.ante }) : ''}
       </div>
 
+      {/* The room the column has, where it is going: the column's own box, with no
+          slide and nothing in it, so what is measured is never half way. */}
       <div
-        ref={column}
+        ref={holding}
+        aria-hidden="true"
+        style={{ ...columnBox, bottom, visibility: 'hidden', pointerEvents: 'none' }}
+      />
+      <div
         style={{
-          position: 'absolute',
-          left: 0,
-          right: 0,
-          top: y(COLUMN_TOP),
+          ...columnBox,
           // The foot of the column is the way out's own row, and the design's
           // place stops on it whichever frame this is drawn in: `footRoom` is
           // where that row ends, plus the room the deal button takes over it.
-          bottom: `max(${y(move === null ? EXIT_BOTTOM : DEAL_BOTTOM)}, ${footRoom(move === null ? 0 : PILL_HEIGHT)})`,
+          bottom,
           display: 'flex',
           flexDirection: 'column',
           justifyContent: 'center',
@@ -235,8 +227,8 @@ export function SeatWait({
       >
         {/* The block carries its own `--u`: the frame's unit where the room holds
             it, and the share of it that fits where the room does not. */}
-        <div ref={block} style={{ flexShrink: 0, '--u': `${unit * scale}px` } as CSSProperties}>
-          <RoomInvite code={state.roomId} open={sheet} plate={plate} />
+        <div style={{ flexShrink: 0, '--u': `${drawn}px` } as CSSProperties}>
+          <RoomInvite code={state.roomId} open={sheet} plate={plate} unit={drawn} />
           <SeatMap
             seats={state.seats}
             taken={state.taken}
