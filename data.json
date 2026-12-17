@@ -1,9 +1,23 @@
 {
   "schemaVersion": 1,
   "repo": "yuma-seno/palm",
-  "generatedAt": "2026-12-17T16:38:15.838Z",
-  "runNumber": "760",
+  "generatedAt": "2026-12-17T16:38:40.839Z",
+  "runNumber": "761",
   "issues": [
+    {
+      "number": 336,
+      "title": "ディーラーなしのショーダウンで、スタックとボードが重なる",
+      "url": "https://github.com/yuma-seno/palm/issues/336",
+      "state": "running",
+      "parent": null,
+      "children": [],
+      "progress": {
+        "done": 0,
+        "total": 0
+      },
+      "updatedAt": "2026-12-17T16:38:40Z",
+      "prs": []
+    },
     {
       "number": 337,
       "title": "自分のハンドを見るとき、カードが上にずれすぎる",
@@ -30,20 +44,6 @@
         "total": 0
       },
       "updatedAt": "2026-12-17T16:37:25Z",
-      "prs": []
-    },
-    {
-      "number": 336,
-      "title": "ディーラーなしのショーダウンで、スタックとボードが重なる",
-      "url": "https://github.com/yuma-seno/palm/issues/336",
-      "state": "running",
-      "parent": null,
-      "children": [],
-      "progress": {
-        "done": 0,
-        "total": 0
-      },
-      "updatedAt": "2026-12-17T16:36:41Z",
       "prs": []
     },
     {
