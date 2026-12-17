@@ -1,9 +1,33 @@
 {
   "schemaVersion": 1,
   "repo": "yuma-seno/palm",
-  "generatedAt": "2026-12-17T16:43:56.987Z",
-  "runNumber": "760",
+  "generatedAt": "2026-12-17T16:44:03.902Z",
+  "runNumber": "761",
   "issues": [
+    {
+      "number": 336,
+      "title": "ディーラーなしのショーダウンで、スタックとボードが重なる",
+      "url": "https://github.com/yuma-seno/palm/issues/336",
+      "state": "running",
+      "parent": null,
+      "children": [],
+      "progress": {
+        "done": 0,
+        "total": 0
+      },
+      "updatedAt": "2026-12-17T16:44:02Z",
+      "prs": [
+        {
+          "number": 340,
+          "title": "Fix stack/board overlap in the dealer-less showdown (#336)",
+          "url": "https://github.com/yuma-seno/palm/pull/340",
+          "state": "OPEN",
+          "draft": false,
+          "checks": "PENDING",
+          "updatedAt": "2026-12-17T16:43:10Z"
+        }
+      ]
+    },
     {
       "number": 337,
       "title": "自分のハンドを見るとき、カードが上にずれすぎる",
@@ -25,30 +49,6 @@
           "draft": false,
           "checks": "PENDING",
           "updatedAt": "2026-12-17T16:42:59Z"
-        }
-      ]
-    },
-    {
-      "number": 336,
-      "title": "ディーラーなしのショーダウンで、スタックとボードが重なる",
-      "url": "https://github.com/yuma-seno/palm/issues/336",
-      "state": "running",
-      "parent": null,
-      "children": [],
-      "progress": {
-        "done": 0,
-        "total": 0
-      },
-      "updatedAt": "2026-12-17T16:43:12Z",
-      "prs": [
-        {
-          "number": 340,
-          "title": "Fix stack/board overlap in the dealer-less showdown (#336)",
-          "url": "https://github.com/yuma-seno/palm/pull/340",
-          "state": "OPEN",
-          "draft": false,
-          "checks": "PENDING",
-          "updatedAt": "2026-12-17T16:43:10Z"
         }
       ]
     },
