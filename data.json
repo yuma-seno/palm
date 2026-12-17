@@ -1,23 +1,9 @@
 {
   "schemaVersion": 1,
   "repo": "yuma-seno/palm",
-  "generatedAt": "2026-12-17T16:29:38.647Z",
-  "runNumber": "56",
+  "generatedAt": "2026-12-17T16:29:35.804Z",
+  "runNumber": "55",
   "issues": [
-    {
-      "number": 337,
-      "title": "自分のハンドを見るとき、カードが上にずれすぎる",
-      "url": "https://github.com/yuma-seno/palm/issues/337",
-      "state": "running",
-      "parent": null,
-      "children": [],
-      "progress": {
-        "done": 0,
-        "total": 0
-      },
-      "updatedAt": "2026-12-17T16:29:37Z",
-      "prs": []
-    },
     {
       "number": 338,
       "title": "待ち受け画面のボードが、レイアウト変更時に一瞬ゆらゆら揺れる",
@@ -44,6 +30,20 @@
         "total": 0
       },
       "updatedAt": "2026-12-17T16:29:31Z",
+      "prs": []
+    },
+    {
+      "number": 337,
+      "title": "自分のハンドを見るとき、カードが上にずれすぎる",
+      "url": "https://github.com/yuma-seno/palm/issues/337",
+      "state": "open",
+      "parent": null,
+      "children": [],
+      "progress": {
+        "done": 0,
+        "total": 0
+      },
+      "updatedAt": "2026-12-17T16:29:32Z",
       "prs": []
     },
     {
