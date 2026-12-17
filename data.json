@@ -1,8 +1,46 @@
 {
   "schemaVersion": 1,
   "repo": "yuma-seno/palm",
-  "generatedAt": "2026-12-17T18:01:11.136Z",
+  "generatedAt": "2026-12-17T22:01:49.126Z",
   "issues": [
+    {
+      "number": 343,
+      "title": "Restore the local changes v0.45.3 overwrote",
+      "url": "https://github.com/yuma-seno/palm/issues/343",
+      "state": "done",
+      "parent": null,
+      "children": [],
+      "progress": {
+        "done": 0,
+        "total": 0
+      },
+      "updatedAt": "2026-12-17T22:01:00Z",
+      "prs": []
+    },
+    {
+      "number": 336,
+      "title": "ディーラーなしのショーダウンで、スタックとボードが重なる",
+      "url": "https://github.com/yuma-seno/palm/issues/336",
+      "state": "done",
+      "parent": null,
+      "children": [],
+      "progress": {
+        "done": 0,
+        "total": 0
+      },
+      "updatedAt": "2026-12-17T18:01:18Z",
+      "prs": [
+        {
+          "number": 340,
+          "title": "Fix stack/board overlap in the dealer-less showdown (#336)",
+          "url": "https://github.com/yuma-seno/palm/pull/340",
+          "state": "MERGED",
+          "draft": false,
+          "checks": "PENDING",
+          "updatedAt": "2026-12-17T16:51:20Z"
+        }
+      ]
+    },
     {
       "number": 337,
       "title": "自分のハンドを見るとき、カードが上にずれすぎる",
@@ -24,30 +62,6 @@
           "draft": false,
           "checks": "PENDING",
           "updatedAt": "2026-12-17T17:06:15Z"
-        }
-      ]
-    },
-    {
-      "number": 336,
-      "title": "ディーラーなしのショーダウンで、スタックとボードが重なる",
-      "url": "https://github.com/yuma-seno/palm/issues/336",
-      "state": "done",
-      "parent": null,
-      "children": [],
-      "progress": {
-        "done": 0,
-        "total": 0
-      },
-      "updatedAt": "2026-12-17T18:01:02Z",
-      "prs": [
-        {
-          "number": 340,
-          "title": "Fix stack/board overlap in the dealer-less showdown (#336)",
-          "url": "https://github.com/yuma-seno/palm/pull/340",
-          "state": "MERGED",
-          "draft": false,
-          "checks": "PENDING",
-          "updatedAt": "2026-12-17T16:51:20Z"
         }
       ]
     },
