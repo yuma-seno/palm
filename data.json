@@ -1,8 +1,23 @@
 {
   "schemaVersion": 1,
   "repo": "yuma-seno/palm",
-  "generatedAt": "2026-12-17T22:01:49.126Z",
+  "generatedAt": "2026-12-19T16:08:39.226Z",
+  "runNumber": "57",
   "issues": [
+    {
+      "number": 349,
+      "title": "Atomaton 動作確認（全リポ入れ替え後）",
+      "url": "https://github.com/yuma-seno/palm/issues/349",
+      "state": "running",
+      "parent": null,
+      "children": [],
+      "progress": {
+        "done": 0,
+        "total": 0
+      },
+      "updatedAt": "2026-12-19T16:08:38Z",
+      "prs": []
+    },
     {
       "number": 343,
       "title": "Restore the local changes v0.45.3 overwrote",
@@ -2985,36 +3000,36 @@
       ]
     },
     {
+      "number": 80,
+      "title": "ディーラー画面（src/screens/Dealer.tsx）が #64 で消えた色トークンを参照していて、強調と抑揚が効いていない",
+      "url": "https://github.com/yuma-seno/palm/issues/80",
+      "state": "done",
+      "parent": null,
+      "children": [],
+      "progress": {
+        "done": 0,
+        "total": 0
+      },
+      "updatedAt": "2026-12-11T11:58:00Z",
+      "prs": [
+        {
+          "number": 82,
+          "title": "ディーラー画面の消えた色トークンを現行テーマに張り替える",
+          "url": "https://github.com/yuma-seno/palm/pull/82",
+          "state": "CLOSED",
+          "draft": false,
+          "checks": "PENDING",
+          "updatedAt": "2026-12-11T11:00:55Z"
+        }
+      ]
+    },
+    {
       "number": 46,
       "title": "デザインを見直したい",
       "url": "https://github.com/yuma-seno/palm/issues/46",
       "state": "done",
       "parent": null,
       "children": [
-        {
-          "number": 80,
-          "title": "ディーラー画面（src/screens/Dealer.tsx）が #64 で消えた色トークンを参照していて、強調と抑揚が効いていない",
-          "url": "https://github.com/yuma-seno/palm/issues/80",
-          "state": "done",
-          "parent": 46,
-          "children": [],
-          "progress": {
-            "done": 0,
-            "total": 0
-          },
-          "updatedAt": "2026-12-11T11:58:00Z",
-          "prs": [
-            {
-              "number": 82,
-              "title": "ディーラー画面の消えた色トークンを現行テーマに張り替える",
-              "url": "https://github.com/yuma-seno/palm/pull/82",
-              "state": "CLOSED",
-              "draft": false,
-              "checks": "PENDING",
-              "updatedAt": "2026-12-11T11:00:55Z"
-            }
-          ]
-        },
         {
           "number": 63,
           "title": "手札を押している間、自分の手札＋場のカードから各役ができる確率を見せる",
@@ -3195,8 +3210,8 @@
         }
       ],
       "progress": {
-        "done": 5,
-        "total": 5
+        "done": 4,
+        "total": 4
       },
       "updatedAt": "2026-12-11T11:57:29Z",
       "prs": [
