@@ -1,5 +1,7 @@
 # Palm Poker
 
+Repository name: `palm`.
+
 [![Atomaton Validate PR](https://github.com/yuma-seno/palm/actions/workflows/atomaton-validate-pr.yml/badge.svg)](https://github.com/yuma-seno/palm/actions/workflows/atomaton-validate-pr.yml)
 [![Atomaton Deploy](https://github.com/yuma-seno/palm/actions/workflows/atomaton-deploy.yml/badge.svg)](https://github.com/yuma-seno/palm/actions/workflows/atomaton-deploy.yml)
 
