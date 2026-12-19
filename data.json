@@ -1,8 +1,8 @@
 {
   "schemaVersion": 1,
   "repo": "yuma-seno/palm",
-  "generatedAt": "2026-12-19T16:15:16.348Z",
-  "runNumber": "772",
+  "generatedAt": "2026-12-19T17:49:13.640Z",
+  "runNumber": "58",
   "issues": [
     {
       "number": 349,
@@ -16,6 +16,20 @@
         "total": 0
       },
       "updatedAt": "2026-12-19T16:15:15Z",
+      "prs": []
+    },
+    {
+      "number": 350,
+      "title": "Atomaton 動作確認（v0.45.10 入れ替え後）",
+      "url": "https://github.com/yuma-seno/palm/issues/350",
+      "state": "running",
+      "parent": null,
+      "children": [],
+      "progress": {
+        "done": 0,
+        "total": 0
+      },
+      "updatedAt": "2026-12-19T17:49:12Z",
       "prs": []
     },
     {
