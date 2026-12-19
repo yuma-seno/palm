@@ -90,3 +90,5 @@ This English README is the canonical one, and [`README.ja.md`](README.ja.md) is 
 | Deploy to Cloudflare | [`docs/deploy.md`](docs/deploy.md) |
 
 The index is [`docs/README.md`](docs/README.md).
+
+Repository name: `palm`.
