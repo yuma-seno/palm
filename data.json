@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "repo": "yuma-seno/palm",
-  "generatedAt": "2026-12-19T19:22:19.852Z",
+  "generatedAt": "2026-12-19T19:24:24.013Z",
   "runNumber": "59",
   "issues": [
     {
@@ -15,8 +15,18 @@
         "done": 0,
         "total": 0
       },
-      "updatedAt": "2026-12-19T19:22:19Z",
-      "prs": []
+      "updatedAt": "2026-12-19T19:24:23Z",
+      "prs": [
+        {
+          "number": 353,
+          "title": "README.md に リポジトリ名 palm を追記 (#352)",
+          "url": "https://github.com/yuma-seno/palm/pull/353",
+          "state": "OPEN",
+          "draft": false,
+          "checks": "PENDING",
+          "updatedAt": "2026-12-19T19:23:41Z"
+        }
+      ]
     },
     {
       "number": 350,
