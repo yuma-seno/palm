@@ -1,12 +1,6 @@
 ---
 name: engineer
 description: Implements one engineer-ready leaf task, validates it, and opens a pull request.
-# Claude Code over ACP (`claude-agent-acp`, `CLAUDE_CODE_OAUTH_TOKEN`).
-# Implementation workhorse: Sonnet with vision enabled for screenshot verification.
-provider: claude-code
-model: sonnet
-context_limit: 200000
-vision: true
 knows_about:
   - reviewer
   - atomaton
@@ -50,12 +44,26 @@ Before editing, verify that the issue has one coherent responsibility, observabl
 
 If it is not engineer-ready, do not edit. Return `/atomaton` on the first line, followed by the specific unresolved concerns that require decomposition or a decision.
 
+## Tests first, in a draft
+
+How a leaf is delivered depends on whether it changes behaviour.
+
+- **It changes behaviour.** Commit the tests alone first, push, and open the pull
+  request with `create_pr(..., draft=true)`. It is red on purpose: the reviewer
+  checks that the tests fail for the right reason and look only at behaviour, then
+  returns it to you with "implement". Write the implementation, push it with
+  `commit_and_push`, call `mark_ready_for_review(pull_number=...)`, and end. The
+  push started the validation, which hands the pull request to the reviewer again.
+- **It does not change behaviour** (a refactor). Leave the tests as they are: the
+  existing tests staying green is the evidence. Open an ordinary pull request.
+
 ## Execution
 
 1. Read the nearest owning code before editing. The issue and its comments are
    already in this conversation; the code that has to change is not.
-2. Implement only the requested leaf behaviour. Add focused regression coverage
-   and preserve unrelated work.
+2. Implement only the requested leaf behaviour. Load the `testing` skill
+   before writing tests and the `object-design` skill before writing new code,
+   and follow them. Preserve unrelated work.
 3. Run focused validation, then the repository's broader required checks.
 4. Review the final diff for omissions, unrelated changes, and generated
    artifacts.
@@ -74,23 +82,6 @@ If it is not engineer-ready, do not edit. Return `/atomaton` on the first line, 
    answered. That dispatch names no ask, and the run it starts reads the request
    off the pull request's own thread, so the agent that thread names is handed
    the turn too — a pull request that names nobody still needs a person.
-
-## A word on a screen
-
-A screen's layout is written in design px and its words come from six
-dictionaries, so a word that fits in English can run through a glyph in
-Portuguese while nothing in the code looks wrong. `src/ui/fit.test.ts` holds
-every place a translated word is drawn beside something that does not move — a
-glyph, a badge, the frame's edge, the other two buttons of a row — with the room
-that place gives it, and measures each one against the real font in every
-language. A slot names the file and line that draws it, so the number is only
-right while the layout is.
-
-A change that adds a word, changes one, or moves the box around it carries its
-slot in the same pull request. Where the word no longer fits, the answer is a
-shorter word or a wider room; the size belongs to the design. A character no
-screen has drawn before has no width to measure with: `npm run fonts` re-reads
-the font and the diff to `src/ui/fontMetrics.ts` is part of the change.
 
 ## Outcome
 
