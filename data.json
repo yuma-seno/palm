@@ -1,21 +1,20 @@
 {
   "schemaVersion": 1,
   "repo": "yuma-seno/palm",
-  "generatedAt": "2026-12-19T19:34:49.848Z",
-  "runNumber": "774",
+  "generatedAt": "2026-12-19T23:02:53.252Z",
   "issues": [
     {
       "number": 352,
       "title": "v0.45.11 入れ替え後の動作確認",
       "url": "https://github.com/yuma-seno/palm/issues/352",
-      "state": "needs",
+      "state": "done",
       "parent": null,
       "children": [],
       "progress": {
         "done": 0,
         "total": 0
       },
-      "updatedAt": "2026-12-19T19:34:48Z",
+      "updatedAt": "2026-12-19T23:02:42Z",
       "prs": [
         {
           "number": 353,
