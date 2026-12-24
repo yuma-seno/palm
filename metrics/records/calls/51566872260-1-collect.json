@@ -1,1 +1,0 @@
-{"runId":"51566872260","attempt":"1","workflow":"Atomaton Patrol","job":"collect","at":"2026-12-24T10:36:20.647Z","counts":{"api rate_limit":2,"api repos/:repo/issues/comments":1,"api repos/:repo/actions/artifacts":2,"api repos/:repo/actions/artifacts/:n/zip":42},"coreUsed":{"start":41,"end":92},"graphqlUsed":{"start":23,"end":29}}
