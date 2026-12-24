@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "repo": "yuma-seno/palm",
-  "fullReadAt": "2026-12-24T16:08:56.155Z",
+  "fullReadAt": "2026-12-24T17:07:32.810Z",
   "truncated": [],
   "issues": [
     {
@@ -24,8 +24,8 @@
           "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
         }
       ],
-      "readAt": "2026-12-24T16:08:56.155Z",
-      "parentReadAt": "2026-12-24T16:08:56.155Z"
+      "readAt": "2026-12-24T17:07:32.810Z",
+      "parentReadAt": "2026-12-24T17:07:32.810Z"
     },
     {
       "lastHumanComment": {
@@ -48,8 +48,8 @@
         }
       ],
       "agent": "engineer",
-      "readAt": "2026-12-24T16:08:56.155Z",
-      "parentReadAt": "2026-12-24T16:08:56.155Z"
+      "readAt": "2026-12-24T17:07:32.810Z",
+      "parentReadAt": "2026-12-24T17:07:32.810Z"
     },
     {
       "lastHumanComment": {
@@ -72,8 +72,8 @@
         }
       ],
       "agent": "atomaton",
-      "readAt": "2026-12-24T16:08:56.155Z",
-      "parentReadAt": "2026-12-24T16:08:56.155Z"
+      "readAt": "2026-12-24T17:07:32.810Z",
+      "parentReadAt": "2026-12-24T17:07:32.810Z"
     },
     {
       "lastHumanComment": {
@@ -96,8 +96,8 @@
         }
       ],
       "agent": "atomaton",
-      "readAt": "2026-12-24T16:08:56.155Z",
-      "parentReadAt": "2026-12-24T16:08:56.155Z"
+      "readAt": "2026-12-24T17:07:32.810Z",
+      "parentReadAt": "2026-12-24T17:07:32.810Z"
     },
     {
       "lastHumanComment": null,
@@ -115,8 +115,8 @@
       },
       "commenters": [],
       "agent": "designer",
-      "readAt": "2026-12-24T16:08:56.155Z",
-      "parentReadAt": "2026-12-24T16:08:56.155Z",
+      "readAt": "2026-12-24T17:07:32.810Z",
+      "parentReadAt": "2026-12-24T17:07:32.810Z",
       "parentNumber": 4
     },
     {
@@ -135,8 +135,8 @@
       },
       "commenters": [],
       "agent": "engineer",
-      "readAt": "2026-12-24T16:08:56.155Z",
-      "parentReadAt": "2026-12-24T16:08:56.155Z",
+      "readAt": "2026-12-24T17:07:32.810Z",
+      "parentReadAt": "2026-12-24T17:07:32.810Z",
       "parentNumber": 4
     },
     {
@@ -155,8 +155,8 @@
       },
       "commenters": [],
       "agent": "engineer",
-      "readAt": "2026-12-24T16:08:56.155Z",
-      "parentReadAt": "2026-12-24T16:08:56.155Z",
+      "readAt": "2026-12-24T17:07:32.810Z",
+      "parentReadAt": "2026-12-24T17:07:32.810Z",
       "parentNumber": 4
     },
     {
@@ -175,8 +175,8 @@
       },
       "commenters": [],
       "agent": "engineer",
-      "readAt": "2026-12-24T16:08:56.155Z",
-      "parentReadAt": "2026-12-24T16:08:56.155Z",
+      "readAt": "2026-12-24T17:07:32.810Z",
+      "parentReadAt": "2026-12-24T17:07:32.810Z",
       "parentNumber": 4
     },
     {
@@ -195,8 +195,8 @@
       },
       "commenters": [],
       "agent": "engineer",
-      "readAt": "2026-12-24T16:08:56.155Z",
-      "parentReadAt": "2026-12-24T16:08:56.155Z",
+      "readAt": "2026-12-24T17:07:32.810Z",
+      "parentReadAt": "2026-12-24T17:07:32.810Z",
       "parentNumber": 4
     },
     {
@@ -220,8 +220,8 @@
         }
       ],
       "agent": "atomaton",
-      "readAt": "2026-12-24T16:08:56.155Z",
-      "parentReadAt": "2026-12-24T16:08:56.155Z"
+      "readAt": "2026-12-24T17:07:32.810Z",
+      "parentReadAt": "2026-12-24T17:07:32.810Z"
     },
     {
       "lastHumanComment": null,
@@ -239,8 +239,8 @@
       },
       "commenters": [],
       "agent": "engineer",
-      "readAt": "2026-12-24T16:08:56.155Z",
-      "parentReadAt": "2026-12-24T16:08:56.155Z",
+      "readAt": "2026-12-24T17:07:32.810Z",
+      "parentReadAt": "2026-12-24T17:07:32.810Z",
       "parentNumber": 4
     },
     {
@@ -264,8 +264,8 @@
         }
       ],
       "agent": "atomaton",
-      "readAt": "2026-12-24T16:08:56.155Z",
-      "parentReadAt": "2026-12-24T16:08:56.155Z"
+      "readAt": "2026-12-24T17:07:32.810Z",
+      "parentReadAt": "2026-12-24T17:07:32.810Z"
     },
     {
       "lastHumanComment": null,
@@ -283,8 +283,8 @@
       },
       "commenters": [],
       "agent": "engineer",
-      "readAt": "2026-12-24T16:08:56.155Z",
-      "parentReadAt": "2026-12-24T16:08:56.155Z",
+      "readAt": "2026-12-24T17:07:32.810Z",
+      "parentReadAt": "2026-12-24T17:07:32.810Z",
       "parentNumber": 4
     },
     {
@@ -300,8 +300,8 @@
       },
       "commenters": [],
       "agent": "atomaton",
-      "readAt": "2026-12-24T16:08:56.155Z",
-      "parentReadAt": "2026-12-24T16:08:56.155Z"
+      "readAt": "2026-12-24T17:07:32.810Z",
+      "parentReadAt": "2026-12-24T17:07:32.810Z"
     },
     {
       "lastHumanComment": null,
@@ -319,8 +319,8 @@
       },
       "commenters": [],
       "agent": "engineer",
-      "readAt": "2026-12-24T16:08:56.155Z",
-      "parentReadAt": "2026-12-24T16:08:56.155Z",
+      "readAt": "2026-12-24T17:07:32.810Z",
+      "parentReadAt": "2026-12-24T17:07:32.810Z",
       "parentNumber": 4
     },
     {
@@ -339,8 +339,8 @@
       },
       "commenters": [],
       "agent": "engineer",
-      "readAt": "2026-12-24T16:08:56.155Z",
-      "parentReadAt": "2026-12-24T16:08:56.155Z",
+      "readAt": "2026-12-24T17:07:32.810Z",
+      "parentReadAt": "2026-12-24T17:07:32.810Z",
       "parentNumber": 4
     },
     {
@@ -359,8 +359,8 @@
       },
       "commenters": [],
       "agent": "engineer",
-      "readAt": "2026-12-24T16:08:56.155Z",
-      "parentReadAt": "2026-12-24T16:08:56.155Z",
+      "readAt": "2026-12-24T17:07:32.810Z",
+      "parentReadAt": "2026-12-24T17:07:32.810Z",
       "parentNumber": 4
     },
     {
@@ -384,8 +384,8 @@
         }
       ],
       "agent": "engineer",
-      "readAt": "2026-12-24T16:08:56.155Z",
-      "parentReadAt": "2026-12-24T16:08:56.155Z"
+      "readAt": "2026-12-24T17:07:32.810Z",
+      "parentReadAt": "2026-12-24T17:07:32.810Z"
     },
     {
       "lastHumanComment": {
@@ -408,8 +408,8 @@
         }
       ],
       "agent": "atomaton",
-      "readAt": "2026-12-24T16:08:56.155Z",
-      "parentReadAt": "2026-12-24T16:08:56.155Z"
+      "readAt": "2026-12-24T17:07:32.810Z",
+      "parentReadAt": "2026-12-24T17:07:32.810Z"
     },
     {
       "lastHumanComment": null,
@@ -427,8 +427,8 @@
       },
       "commenters": [],
       "agent": "engineer",
-      "readAt": "2026-12-24T16:08:56.155Z",
-      "parentReadAt": "2026-12-24T16:08:56.155Z",
+      "readAt": "2026-12-24T17:07:32.810Z",
+      "parentReadAt": "2026-12-24T17:07:32.810Z",
       "parentNumber": 3
     },
     {
@@ -447,8 +447,8 @@
       },
       "commenters": [],
       "agent": "engineer",
-      "readAt": "2026-12-24T16:08:56.155Z",
-      "parentReadAt": "2026-12-24T16:08:56.155Z",
+      "readAt": "2026-12-24T17:07:32.810Z",
+      "parentReadAt": "2026-12-24T17:07:32.810Z",
       "parentNumber": 3
     },
     {
@@ -467,8 +467,8 @@
       },
       "commenters": [],
       "agent": "engineer",
-      "readAt": "2026-12-24T16:08:56.155Z",
-      "parentReadAt": "2026-12-24T16:08:56.155Z",
+      "readAt": "2026-12-24T17:07:32.810Z",
+      "parentReadAt": "2026-12-24T17:07:32.810Z",
       "parentNumber": 3
     },
     {
@@ -487,8 +487,8 @@
       },
       "commenters": [],
       "agent": "engineer",
-      "readAt": "2026-12-24T16:08:56.155Z",
-      "parentReadAt": "2026-12-24T16:08:56.155Z",
+      "readAt": "2026-12-24T17:07:32.810Z",
+      "parentReadAt": "2026-12-24T17:07:32.810Z",
       "parentNumber": 3
     },
     {
@@ -507,8 +507,8 @@
       },
       "commenters": [],
       "agent": "engineer",
-      "readAt": "2026-12-24T16:08:56.155Z",
-      "parentReadAt": "2026-12-24T16:08:56.155Z",
+      "readAt": "2026-12-24T17:07:32.810Z",
+      "parentReadAt": "2026-12-24T17:07:32.810Z",
       "parentNumber": 3
     },
     {
@@ -532,8 +532,8 @@
         }
       ],
       "agent": "engineer",
-      "readAt": "2026-12-24T16:08:56.155Z",
-      "parentReadAt": "2026-12-24T16:08:56.155Z"
+      "readAt": "2026-12-24T17:07:32.810Z",
+      "parentReadAt": "2026-12-24T17:07:32.810Z"
     },
     {
       "lastHumanComment": null,
@@ -551,8 +551,8 @@
       },
       "commenters": [],
       "agent": "atomaton",
-      "readAt": "2026-12-24T16:08:56.155Z",
-      "parentReadAt": "2026-12-24T16:08:56.155Z",
+      "readAt": "2026-12-24T17:07:32.810Z",
+      "parentReadAt": "2026-12-24T17:07:32.810Z",
       "parentNumber": 46
     },
     {
@@ -571,8 +571,8 @@
       },
       "commenters": [],
       "agent": "engineer",
-      "readAt": "2026-12-24T16:08:56.155Z",
-      "parentReadAt": "2026-12-24T16:08:56.155Z",
+      "readAt": "2026-12-24T17:07:32.810Z",
+      "parentReadAt": "2026-12-24T17:07:32.810Z",
       "parentNumber": 46
     },
     {
@@ -594,8 +594,8 @@
       },
       "commenters": [],
       "agent": "atomaton",
-      "readAt": "2026-12-24T16:08:56.155Z",
-      "parentReadAt": "2026-12-24T16:08:56.155Z",
+      "readAt": "2026-12-24T17:07:32.810Z",
+      "parentReadAt": "2026-12-24T17:07:32.810Z",
       "parentNumber": 46
     },
     {
@@ -614,8 +614,8 @@
       },
       "commenters": [],
       "agent": "atomaton",
-      "readAt": "2026-12-24T16:08:56.155Z",
-      "parentReadAt": "2026-12-24T16:08:56.155Z",
+      "readAt": "2026-12-24T17:07:32.810Z",
+      "parentReadAt": "2026-12-24T17:07:32.810Z",
       "parentNumber": 46
     },
     {
@@ -639,8 +639,8 @@
         }
       ],
       "agent": "atomaton",
-      "readAt": "2026-12-24T16:08:56.155Z",
-      "parentReadAt": "2026-12-24T16:08:56.155Z"
+      "readAt": "2026-12-24T17:07:32.810Z",
+      "parentReadAt": "2026-12-24T17:07:32.810Z"
     },
     {
       "lastHumanComment": null,
@@ -658,8 +658,8 @@
       },
       "commenters": [],
       "agent": "atomaton",
-      "readAt": "2026-12-24T16:08:56.155Z",
-      "parentReadAt": "2026-12-24T16:08:56.155Z",
+      "readAt": "2026-12-24T17:07:32.810Z",
+      "parentReadAt": "2026-12-24T17:07:32.810Z",
       "parentNumber": 64
     },
     {
@@ -678,8 +678,8 @@
       },
       "commenters": [],
       "agent": "atomaton",
-      "readAt": "2026-12-24T16:08:56.155Z",
-      "parentReadAt": "2026-12-24T16:08:56.155Z",
+      "readAt": "2026-12-24T17:07:32.810Z",
+      "parentReadAt": "2026-12-24T17:07:32.810Z",
       "parentNumber": 64
     },
     {
@@ -698,8 +698,8 @@
       },
       "commenters": [],
       "agent": "engineer",
-      "readAt": "2026-12-24T16:08:56.155Z",
-      "parentReadAt": "2026-12-24T16:08:56.155Z",
+      "readAt": "2026-12-24T17:07:32.810Z",
+      "parentReadAt": "2026-12-24T17:07:32.810Z",
       "parentNumber": 64
     },
     {
@@ -715,8 +715,8 @@
       },
       "commenters": [],
       "agent": "atomaton",
-      "readAt": "2026-12-24T16:08:56.155Z",
-      "parentReadAt": "2026-12-24T16:08:56.155Z"
+      "readAt": "2026-12-24T17:07:32.810Z",
+      "parentReadAt": "2026-12-24T17:07:32.810Z"
     },
     {
       "lastHumanComment": null,
@@ -731,8 +731,8 @@
       },
       "commenters": [],
       "agent": "atomaton",
-      "readAt": "2026-12-24T16:08:56.155Z",
-      "parentReadAt": "2026-12-24T16:08:56.155Z"
+      "readAt": "2026-12-24T17:07:32.810Z",
+      "parentReadAt": "2026-12-24T17:07:32.810Z"
     },
     {
       "lastHumanComment": {
@@ -755,8 +755,8 @@
         }
       ],
       "agent": "atomaton",
-      "readAt": "2026-12-24T16:08:56.155Z",
-      "parentReadAt": "2026-12-24T16:08:56.155Z"
+      "readAt": "2026-12-24T17:07:32.810Z",
+      "parentReadAt": "2026-12-24T17:07:32.810Z"
     },
     {
       "lastHumanComment": {
@@ -779,8 +779,8 @@
         }
       ],
       "agent": "atomaton",
-      "readAt": "2026-12-24T16:08:56.155Z",
-      "parentReadAt": "2026-12-24T16:08:56.155Z"
+      "readAt": "2026-12-24T17:07:32.810Z",
+      "parentReadAt": "2026-12-24T17:07:32.810Z"
     },
     {
       "lastHumanComment": null,
@@ -800,8 +800,8 @@
         }
       ],
       "agent": "atomaton",
-      "readAt": "2026-12-24T16:08:56.155Z",
-      "parentReadAt": "2026-12-24T16:08:56.155Z"
+      "readAt": "2026-12-24T17:07:32.810Z",
+      "parentReadAt": "2026-12-24T17:07:32.810Z"
     },
     {
       "lastHumanComment": null,
@@ -821,8 +821,8 @@
         }
       ],
       "agent": "atomaton",
-      "readAt": "2026-12-24T16:08:56.155Z",
-      "parentReadAt": "2026-12-24T16:08:56.155Z"
+      "readAt": "2026-12-24T17:07:32.810Z",
+      "parentReadAt": "2026-12-24T17:07:32.810Z"
     },
     {
       "lastHumanComment": {
@@ -845,8 +845,8 @@
         }
       ],
       "agent": "engineer",
-      "readAt": "2026-12-24T16:08:56.155Z",
-      "parentReadAt": "2026-12-24T16:08:56.155Z"
+      "readAt": "2026-12-24T17:07:32.810Z",
+      "parentReadAt": "2026-12-24T17:07:32.810Z"
     },
     {
       "lastHumanComment": null,
@@ -864,8 +864,8 @@
       },
       "commenters": [],
       "agent": "engineer",
-      "readAt": "2026-12-24T16:08:56.155Z",
-      "parentReadAt": "2026-12-24T16:08:56.155Z",
+      "readAt": "2026-12-24T17:07:32.810Z",
+      "parentReadAt": "2026-12-24T17:07:32.810Z",
       "parentNumber": 85
     },
     {
@@ -884,8 +884,8 @@
       },
       "commenters": [],
       "agent": "engineer",
-      "readAt": "2026-12-24T16:08:56.155Z",
-      "parentReadAt": "2026-12-24T16:08:56.155Z",
+      "readAt": "2026-12-24T17:07:32.810Z",
+      "parentReadAt": "2026-12-24T17:07:32.810Z",
       "parentNumber": 85
     },
     {
@@ -904,8 +904,8 @@
       },
       "commenters": [],
       "agent": "engineer",
-      "readAt": "2026-12-24T16:08:56.155Z",
-      "parentReadAt": "2026-12-24T16:08:56.155Z",
+      "readAt": "2026-12-24T17:07:32.810Z",
+      "parentReadAt": "2026-12-24T17:07:32.810Z",
       "parentNumber": 84
     },
     {
@@ -924,8 +924,8 @@
       },
       "commenters": [],
       "agent": "engineer",
-      "readAt": "2026-12-24T16:08:56.155Z",
-      "parentReadAt": "2026-12-24T16:08:56.155Z",
+      "readAt": "2026-12-24T17:07:32.810Z",
+      "parentReadAt": "2026-12-24T17:07:32.810Z",
       "parentNumber": 84
     },
     {
@@ -946,8 +946,8 @@
         }
       ],
       "agent": "atomaton",
-      "readAt": "2026-12-24T16:08:56.155Z",
-      "parentReadAt": "2026-12-24T16:08:56.155Z"
+      "readAt": "2026-12-24T17:07:32.810Z",
+      "parentReadAt": "2026-12-24T17:07:32.810Z"
     },
     {
       "lastHumanComment": null,
@@ -967,8 +967,8 @@
         }
       ],
       "agent": "engineer",
-      "readAt": "2026-12-24T16:08:56.155Z",
-      "parentReadAt": "2026-12-24T16:08:56.155Z"
+      "readAt": "2026-12-24T17:07:32.810Z",
+      "parentReadAt": "2026-12-24T17:07:32.810Z"
     },
     {
       "lastHumanComment": null,
@@ -986,8 +986,8 @@
       },
       "commenters": [],
       "agent": "engineer",
-      "readAt": "2026-12-24T16:08:56.155Z",
-      "parentReadAt": "2026-12-24T16:08:56.155Z",
+      "readAt": "2026-12-24T17:07:32.810Z",
+      "parentReadAt": "2026-12-24T17:07:32.810Z",
       "parentNumber": 92
     },
     {
@@ -1006,8 +1006,8 @@
       },
       "commenters": [],
       "agent": "engineer",
-      "readAt": "2026-12-24T16:08:56.155Z",
-      "parentReadAt": "2026-12-24T16:08:56.155Z",
+      "readAt": "2026-12-24T17:07:32.810Z",
+      "parentReadAt": "2026-12-24T17:07:32.810Z",
       "parentNumber": 92
     },
     {
@@ -1028,8 +1028,8 @@
         }
       ],
       "agent": "engineer",
-      "readAt": "2026-12-24T16:08:56.155Z",
-      "parentReadAt": "2026-12-24T16:08:56.155Z"
+      "readAt": "2026-12-24T17:07:32.810Z",
+      "parentReadAt": "2026-12-24T17:07:32.810Z"
     },
     {
       "lastHumanComment": null,
@@ -1047,8 +1047,8 @@
       },
       "commenters": [],
       "agent": "engineer",
-      "readAt": "2026-12-24T16:08:56.155Z",
-      "parentReadAt": "2026-12-24T16:08:56.155Z",
+      "readAt": "2026-12-24T17:07:32.810Z",
+      "parentReadAt": "2026-12-24T17:07:32.810Z",
       "parentNumber": 92
     },
     {
@@ -1072,8 +1072,8 @@
         }
       ],
       "agent": "atomaton",
-      "readAt": "2026-12-24T16:08:56.155Z",
-      "parentReadAt": "2026-12-24T16:08:56.155Z"
+      "readAt": "2026-12-24T17:07:32.810Z",
+      "parentReadAt": "2026-12-24T17:07:32.810Z"
     },
     {
       "lastHumanComment": {
@@ -1096,8 +1096,8 @@
         }
       ],
       "agent": "engineer",
-      "readAt": "2026-12-24T16:08:56.155Z",
-      "parentReadAt": "2026-12-24T16:08:56.155Z"
+      "readAt": "2026-12-24T17:07:32.810Z",
+      "parentReadAt": "2026-12-24T17:07:32.810Z"
     },
     {
       "lastHumanComment": null,
@@ -1112,8 +1112,8 @@
       },
       "commenters": [],
       "agent": "atomaton",
-      "readAt": "2026-12-24T16:08:56.155Z",
-      "parentReadAt": "2026-12-24T16:08:56.155Z"
+      "readAt": "2026-12-24T17:07:32.810Z",
+      "parentReadAt": "2026-12-24T17:07:32.810Z"
     },
     {
       "lastHumanComment": null,
@@ -1133,8 +1133,8 @@
         }
       ],
       "agent": "engineer",
-      "readAt": "2026-12-24T16:08:56.155Z",
-      "parentReadAt": "2026-12-24T16:08:56.155Z"
+      "readAt": "2026-12-24T17:07:32.810Z",
+      "parentReadAt": "2026-12-24T17:07:32.810Z"
     },
     {
       "lastHumanComment": null,
@@ -1152,8 +1152,8 @@
       },
       "commenters": [],
       "agent": "engineer",
-      "readAt": "2026-12-24T16:08:56.155Z",
-      "parentReadAt": "2026-12-24T16:08:56.155Z",
+      "readAt": "2026-12-24T17:07:32.810Z",
+      "parentReadAt": "2026-12-24T17:07:32.810Z",
       "parentNumber": 111
     },
     {
@@ -1172,8 +1172,8 @@
       },
       "commenters": [],
       "agent": "engineer",
-      "readAt": "2026-12-24T16:08:56.155Z",
-      "parentReadAt": "2026-12-24T16:08:56.155Z",
+      "readAt": "2026-12-24T17:07:32.810Z",
+      "parentReadAt": "2026-12-24T17:07:32.810Z",
       "parentNumber": 111
     },
     {
@@ -1192,8 +1192,8 @@
       },
       "commenters": [],
       "agent": "engineer",
-      "readAt": "2026-12-24T16:08:56.155Z",
-      "parentReadAt": "2026-12-24T16:08:56.155Z",
+      "readAt": "2026-12-24T17:07:32.810Z",
+      "parentReadAt": "2026-12-24T17:07:32.810Z",
       "parentNumber": 111
     },
     {
@@ -1212,8 +1212,8 @@
       },
       "commenters": [],
       "agent": "engineer",
-      "readAt": "2026-12-24T16:08:56.155Z",
-      "parentReadAt": "2026-12-24T16:08:56.155Z",
+      "readAt": "2026-12-24T17:07:32.810Z",
+      "parentReadAt": "2026-12-24T17:07:32.810Z",
       "parentNumber": 111
     },
     {
@@ -1232,8 +1232,8 @@
       },
       "commenters": [],
       "agent": "engineer",
-      "readAt": "2026-12-24T16:08:56.155Z",
-      "parentReadAt": "2026-12-24T16:08:56.155Z",
+      "readAt": "2026-12-24T17:07:32.810Z",
+      "parentReadAt": "2026-12-24T17:07:32.810Z",
       "parentNumber": 111
     },
     {
@@ -1252,8 +1252,8 @@
       },
       "commenters": [],
       "agent": "engineer",
-      "readAt": "2026-12-24T16:08:56.155Z",
-      "parentReadAt": "2026-12-24T16:08:56.155Z",
+      "readAt": "2026-12-24T17:07:32.810Z",
+      "parentReadAt": "2026-12-24T17:07:32.810Z",
       "parentNumber": 111
     },
     {
@@ -1277,8 +1277,8 @@
         }
       ],
       "agent": "atomaton",
-      "readAt": "2026-12-24T16:08:56.155Z",
-      "parentReadAt": "2026-12-24T16:08:56.155Z"
+      "readAt": "2026-12-24T17:07:32.810Z",
+      "parentReadAt": "2026-12-24T17:07:32.810Z"
     },
     {
       "lastHumanComment": {
@@ -1301,8 +1301,8 @@
         }
       ],
       "agent": "atomaton",
-      "readAt": "2026-12-24T16:08:56.155Z",
-      "parentReadAt": "2026-12-24T16:08:56.155Z"
+      "readAt": "2026-12-24T17:07:32.810Z",
+      "parentReadAt": "2026-12-24T17:07:32.810Z"
     },
     {
       "lastHumanComment": {
@@ -1325,8 +1325,8 @@
         }
       ],
       "agent": "atomaton",
-      "readAt": "2026-12-24T16:08:56.155Z",
-      "parentReadAt": "2026-12-24T16:08:56.155Z"
+      "readAt": "2026-12-24T17:07:32.810Z",
+      "parentReadAt": "2026-12-24T17:07:32.810Z"
     },
     {
       "lastHumanComment": null,
@@ -1344,8 +1344,8 @@
       },
       "commenters": [],
       "agent": "engineer",
-      "readAt": "2026-12-24T16:08:56.155Z",
-      "parentReadAt": "2026-12-24T16:08:56.155Z",
+      "readAt": "2026-12-24T17:07:32.810Z",
+      "parentReadAt": "2026-12-24T17:07:32.810Z",
       "parentNumber": 134
     },
     {
@@ -1364,8 +1364,8 @@
       },
       "commenters": [],
       "agent": "engineer",
-      "readAt": "2026-12-24T16:08:56.155Z",
-      "parentReadAt": "2026-12-24T16:08:56.155Z",
+      "readAt": "2026-12-24T17:07:32.810Z",
+      "parentReadAt": "2026-12-24T17:07:32.810Z",
       "parentNumber": 134
     },
     {
@@ -1389,8 +1389,8 @@
         }
       ],
       "agent": "atomaton",
-      "readAt": "2026-12-24T16:08:56.155Z",
-      "parentReadAt": "2026-12-24T16:08:56.155Z"
+      "readAt": "2026-12-24T17:07:32.810Z",
+      "parentReadAt": "2026-12-24T17:07:32.810Z"
     },
     {
       "lastHumanComment": null,
@@ -1408,8 +1408,8 @@
       },
       "commenters": [],
       "agent": "engineer",
-      "readAt": "2026-12-24T16:08:56.155Z",
-      "parentReadAt": "2026-12-24T16:08:56.155Z",
+      "readAt": "2026-12-24T17:07:32.810Z",
+      "parentReadAt": "2026-12-24T17:07:32.810Z",
       "parentNumber": 142
     },
     {
@@ -1430,8 +1430,8 @@
       },
       "commenters": [],
       "agent": "engineer",
-      "readAt": "2026-12-24T16:08:56.155Z",
-      "parentReadAt": "2026-12-24T16:08:56.155Z",
+      "readAt": "2026-12-24T17:07:32.810Z",
+      "parentReadAt": "2026-12-24T17:07:32.810Z",
       "parentNumber": 142
     },
     {
@@ -1450,8 +1450,8 @@
       },
       "commenters": [],
       "agent": "engineer",
-      "readAt": "2026-12-24T16:08:56.155Z",
-      "parentReadAt": "2026-12-24T16:08:56.155Z",
+      "readAt": "2026-12-24T17:07:32.810Z",
+      "parentReadAt": "2026-12-24T17:07:32.810Z",
       "parentNumber": 111
     },
     {
@@ -1470,8 +1470,8 @@
       },
       "commenters": [],
       "agent": "engineer",
-      "readAt": "2026-12-24T16:08:56.155Z",
-      "parentReadAt": "2026-12-24T16:08:56.155Z",
+      "readAt": "2026-12-24T17:07:32.810Z",
+      "parentReadAt": "2026-12-24T17:07:32.810Z",
       "parentNumber": 111
     },
     {
@@ -1490,8 +1490,8 @@
       },
       "commenters": [],
       "agent": "engineer",
-      "readAt": "2026-12-24T16:08:56.155Z",
-      "parentReadAt": "2026-12-24T16:08:56.155Z",
+      "readAt": "2026-12-24T17:07:32.810Z",
+      "parentReadAt": "2026-12-24T17:07:32.810Z",
       "parentNumber": 111
     },
     {
@@ -1507,8 +1507,8 @@
       },
       "commenters": [],
       "agent": "atomaton",
-      "readAt": "2026-12-24T16:08:56.155Z",
-      "parentReadAt": "2026-12-24T16:08:56.155Z"
+      "readAt": "2026-12-24T17:07:32.810Z",
+      "parentReadAt": "2026-12-24T17:07:32.810Z"
     },
     {
       "lastHumanComment": {
@@ -1534,8 +1534,8 @@
         }
       ],
       "agent": "atomaton",
-      "readAt": "2026-12-24T16:08:56.155Z",
-      "parentReadAt": "2026-12-24T16:08:56.155Z",
+      "readAt": "2026-12-24T17:07:32.810Z",
+      "parentReadAt": "2026-12-24T17:07:32.810Z",
       "parentNumber": 142
     },
     {
@@ -1554,8 +1554,8 @@
       },
       "commenters": [],
       "agent": "engineer",
-      "readAt": "2026-12-24T16:08:56.155Z",
-      "parentReadAt": "2026-12-24T16:08:56.155Z",
+      "readAt": "2026-12-24T17:07:32.810Z",
+      "parentReadAt": "2026-12-24T17:07:32.810Z",
       "parentNumber": 111
     },
     {
@@ -1574,8 +1574,8 @@
       },
       "commenters": [],
       "agent": "engineer",
-      "readAt": "2026-12-24T16:08:56.155Z",
-      "parentReadAt": "2026-12-24T16:08:56.155Z",
+      "readAt": "2026-12-24T17:07:32.810Z",
+      "parentReadAt": "2026-12-24T17:07:32.810Z",
       "parentNumber": 142
     },
     {
@@ -1594,8 +1594,8 @@
       },
       "commenters": [],
       "agent": "engineer",
-      "readAt": "2026-12-24T16:08:56.155Z",
-      "parentReadAt": "2026-12-24T16:08:56.155Z",
+      "readAt": "2026-12-24T17:07:32.810Z",
+      "parentReadAt": "2026-12-24T17:07:32.810Z",
       "parentNumber": 134
     },
     {
@@ -1611,8 +1611,8 @@
       },
       "commenters": [],
       "agent": "engineer",
-      "readAt": "2026-12-24T16:08:56.155Z",
-      "parentReadAt": "2026-12-24T16:08:56.155Z"
+      "readAt": "2026-12-24T17:07:32.810Z",
+      "parentReadAt": "2026-12-24T17:07:32.810Z"
     },
     {
       "lastHumanComment": null,
@@ -1630,8 +1630,8 @@
       },
       "commenters": [],
       "agent": "engineer",
-      "readAt": "2026-12-24T16:08:56.155Z",
-      "parentReadAt": "2026-12-24T16:08:56.155Z",
+      "readAt": "2026-12-24T17:07:32.810Z",
+      "parentReadAt": "2026-12-24T17:07:32.810Z",
       "parentNumber": 111
     },
     {
@@ -1650,8 +1650,8 @@
       },
       "commenters": [],
       "agent": "engineer",
-      "readAt": "2026-12-24T16:08:56.155Z",
-      "parentReadAt": "2026-12-24T16:08:56.155Z",
+      "readAt": "2026-12-24T17:07:32.810Z",
+      "parentReadAt": "2026-12-24T17:07:32.810Z",
       "parentNumber": 111
     },
     {
@@ -1670,8 +1670,8 @@
       },
       "commenters": [],
       "agent": "engineer",
-      "readAt": "2026-12-24T16:08:56.155Z",
-      "parentReadAt": "2026-12-24T16:08:56.155Z",
+      "readAt": "2026-12-24T17:07:32.810Z",
+      "parentReadAt": "2026-12-24T17:07:32.810Z",
       "parentNumber": 142
     },
     {
@@ -1695,8 +1695,8 @@
         }
       ],
       "agent": "engineer",
-      "readAt": "2026-12-24T16:08:56.155Z",
-      "parentReadAt": "2026-12-24T16:08:56.155Z"
+      "readAt": "2026-12-24T17:07:32.810Z",
+      "parentReadAt": "2026-12-24T17:07:32.810Z"
     },
     {
       "lastHumanComment": null,
@@ -1716,8 +1716,8 @@
         }
       ],
       "agent": "atomaton",
-      "readAt": "2026-12-24T16:08:56.155Z",
-      "parentReadAt": "2026-12-24T16:08:56.155Z"
+      "readAt": "2026-12-24T17:07:32.810Z",
+      "parentReadAt": "2026-12-24T17:07:32.810Z"
     },
     {
       "lastHumanComment": {
@@ -1738,8 +1738,8 @@
       },
       "commenters": [],
       "agent": "atomaton",
-      "readAt": "2026-12-24T16:08:56.155Z",
-      "parentReadAt": "2026-12-24T16:08:56.155Z",
+      "readAt": "2026-12-24T17:07:32.810Z",
+      "parentReadAt": "2026-12-24T17:07:32.810Z",
       "parentNumber": 144
     },
     {
@@ -1755,8 +1755,8 @@
       },
       "commenters": [],
       "agent": "atomaton",
-      "readAt": "2026-12-24T16:08:56.155Z",
-      "parentReadAt": "2026-12-24T16:08:56.155Z"
+      "readAt": "2026-12-24T17:07:32.810Z",
+      "parentReadAt": "2026-12-24T17:07:32.810Z"
     },
     {
       "lastHumanComment": null,
@@ -1774,8 +1774,8 @@
       },
       "commenters": [],
       "agent": "engineer",
-      "readAt": "2026-12-24T16:08:56.155Z",
-      "parentReadAt": "2026-12-24T16:08:56.155Z",
+      "readAt": "2026-12-24T17:07:32.810Z",
+      "parentReadAt": "2026-12-24T17:07:32.810Z",
       "parentNumber": 179
     },
     {
@@ -1794,8 +1794,8 @@
       },
       "commenters": [],
       "agent": "engineer",
-      "readAt": "2026-12-24T16:08:56.155Z",
-      "parentReadAt": "2026-12-24T16:08:56.155Z",
+      "readAt": "2026-12-24T17:07:32.810Z",
+      "parentReadAt": "2026-12-24T17:07:32.810Z",
       "parentNumber": 179
     },
     {
@@ -1814,8 +1814,8 @@
       },
       "commenters": [],
       "agent": "engineer",
-      "readAt": "2026-12-24T16:08:56.155Z",
-      "parentReadAt": "2026-12-24T16:08:56.155Z",
+      "readAt": "2026-12-24T17:07:32.810Z",
+      "parentReadAt": "2026-12-24T17:07:32.810Z",
       "parentNumber": 142
     },
     {
@@ -1839,8 +1839,8 @@
         }
       ],
       "agent": "atomaton",
-      "readAt": "2026-12-24T16:08:56.155Z",
-      "parentReadAt": "2026-12-24T16:08:56.155Z"
+      "readAt": "2026-12-24T17:07:32.810Z",
+      "parentReadAt": "2026-12-24T17:07:32.810Z"
     },
     {
       "lastHumanComment": null,
@@ -1860,8 +1860,8 @@
         }
       ],
       "agent": "engineer",
-      "readAt": "2026-12-24T16:08:56.155Z",
-      "parentReadAt": "2026-12-24T16:08:56.155Z"
+      "readAt": "2026-12-24T17:07:32.810Z",
+      "parentReadAt": "2026-12-24T17:07:32.810Z"
     },
     {
       "lastHumanComment": {
@@ -1882,8 +1882,8 @@
       },
       "commenters": [],
       "agent": "engineer",
-      "readAt": "2026-12-24T16:08:56.155Z",
-      "parentReadAt": "2026-12-24T16:08:56.155Z",
+      "readAt": "2026-12-24T17:07:32.810Z",
+      "parentReadAt": "2026-12-24T17:07:32.810Z",
       "parentNumber": 196
     },
     {
@@ -1902,8 +1902,8 @@
       },
       "commenters": [],
       "agent": "engineer",
-      "readAt": "2026-12-24T16:08:56.155Z",
-      "parentReadAt": "2026-12-24T16:08:56.155Z",
+      "readAt": "2026-12-24T17:07:32.810Z",
+      "parentReadAt": "2026-12-24T17:07:32.810Z",
       "parentNumber": 196
     },
     {
@@ -1922,8 +1922,8 @@
       },
       "commenters": [],
       "agent": "engineer",
-      "readAt": "2026-12-24T16:08:56.155Z",
-      "parentReadAt": "2026-12-24T16:08:56.155Z",
+      "readAt": "2026-12-24T17:07:32.810Z",
+      "parentReadAt": "2026-12-24T17:07:32.810Z",
       "parentNumber": 196
     },
     {
@@ -1942,8 +1942,8 @@
       },
       "commenters": [],
       "agent": "engineer",
-      "readAt": "2026-12-24T16:08:56.155Z",
-      "parentReadAt": "2026-12-24T16:08:56.155Z",
+      "readAt": "2026-12-24T17:07:32.810Z",
+      "parentReadAt": "2026-12-24T17:07:32.810Z",
       "parentNumber": 196
     },
     {
@@ -1965,8 +1965,8 @@
       },
       "commenters": [],
       "agent": "engineer",
-      "readAt": "2026-12-24T16:08:56.155Z",
-      "parentReadAt": "2026-12-24T16:08:56.155Z",
+      "readAt": "2026-12-24T17:07:32.810Z",
+      "parentReadAt": "2026-12-24T17:07:32.810Z",
       "parentNumber": 196
     },
     {
@@ -1985,8 +1985,8 @@
       },
       "commenters": [],
       "agent": "engineer",
-      "readAt": "2026-12-24T16:08:56.155Z",
-      "parentReadAt": "2026-12-24T16:08:56.155Z",
+      "readAt": "2026-12-24T17:07:32.810Z",
+      "parentReadAt": "2026-12-24T17:07:32.810Z",
       "parentNumber": 196
     },
     {
@@ -2005,8 +2005,8 @@
       },
       "commenters": [],
       "agent": "engineer",
-      "readAt": "2026-12-24T16:08:56.155Z",
-      "parentReadAt": "2026-12-24T16:08:56.155Z",
+      "readAt": "2026-12-24T17:07:32.810Z",
+      "parentReadAt": "2026-12-24T17:07:32.810Z",
       "parentNumber": 196
     },
     {
@@ -2025,8 +2025,8 @@
       },
       "commenters": [],
       "agent": "atomaton",
-      "readAt": "2026-12-24T16:08:56.155Z",
-      "parentReadAt": "2026-12-24T16:08:56.155Z",
+      "readAt": "2026-12-24T17:07:32.810Z",
+      "parentReadAt": "2026-12-24T17:07:32.810Z",
       "parentNumber": 196
     },
     {
@@ -2045,8 +2045,8 @@
       },
       "commenters": [],
       "agent": "engineer",
-      "readAt": "2026-12-24T16:08:56.155Z",
-      "parentReadAt": "2026-12-24T16:08:56.155Z",
+      "readAt": "2026-12-24T17:07:32.810Z",
+      "parentReadAt": "2026-12-24T17:07:32.810Z",
       "parentNumber": 196
     },
     {
@@ -2070,8 +2070,8 @@
         }
       ],
       "agent": "atomaton",
-      "readAt": "2026-12-24T16:08:56.155Z",
-      "parentReadAt": "2026-12-24T16:08:56.155Z"
+      "readAt": "2026-12-24T17:07:32.810Z",
+      "parentReadAt": "2026-12-24T17:07:32.810Z"
     },
     {
       "lastHumanComment": {
@@ -2094,8 +2094,8 @@
         }
       ],
       "agent": "engineer",
-      "readAt": "2026-12-24T16:08:56.155Z",
-      "parentReadAt": "2026-12-24T16:08:56.155Z"
+      "readAt": "2026-12-24T17:07:32.810Z",
+      "parentReadAt": "2026-12-24T17:07:32.810Z"
     },
     {
       "lastHumanComment": {
@@ -2118,8 +2118,8 @@
         }
       ],
       "agent": "atomaton",
-      "readAt": "2026-12-24T16:08:56.155Z",
-      "parentReadAt": "2026-12-24T16:08:56.155Z"
+      "readAt": "2026-12-24T17:07:32.810Z",
+      "parentReadAt": "2026-12-24T17:07:32.810Z"
     },
     {
       "lastHumanComment": null,
@@ -2137,8 +2137,8 @@
       },
       "commenters": [],
       "agent": "engineer",
-      "readAt": "2026-12-24T16:08:56.155Z",
-      "parentReadAt": "2026-12-24T16:08:56.155Z",
+      "readAt": "2026-12-24T17:07:32.810Z",
+      "parentReadAt": "2026-12-24T17:07:32.810Z",
       "parentNumber": 221
     },
     {
@@ -2159,8 +2159,8 @@
         }
       ],
       "agent": "atomaton",
-      "readAt": "2026-12-24T16:08:56.155Z",
-      "parentReadAt": "2026-12-24T16:08:56.155Z"
+      "readAt": "2026-12-24T17:07:32.810Z",
+      "parentReadAt": "2026-12-24T17:07:32.810Z"
     },
     {
       "lastHumanComment": null,
@@ -2180,8 +2180,8 @@
         }
       ],
       "agent": "engineer",
-      "readAt": "2026-12-24T16:08:56.155Z",
-      "parentReadAt": "2026-12-24T16:08:56.155Z"
+      "readAt": "2026-12-24T17:07:32.810Z",
+      "parentReadAt": "2026-12-24T17:07:32.810Z"
     },
     {
       "lastHumanComment": null,
@@ -2199,8 +2199,8 @@
       },
       "commenters": [],
       "agent": "engineer",
-      "readAt": "2026-12-24T16:08:56.155Z",
-      "parentReadAt": "2026-12-24T16:08:56.155Z",
+      "readAt": "2026-12-24T17:07:32.810Z",
+      "parentReadAt": "2026-12-24T17:07:32.810Z",
       "parentNumber": 223
     },
     {
@@ -2221,8 +2221,8 @@
         }
       ],
       "agent": "designer",
-      "readAt": "2026-12-24T16:08:56.155Z",
-      "parentReadAt": "2026-12-24T16:08:56.155Z"
+      "readAt": "2026-12-24T17:07:32.810Z",
+      "parentReadAt": "2026-12-24T17:07:32.810Z"
     },
     {
       "lastHumanComment": {
@@ -2245,8 +2245,8 @@
         }
       ],
       "agent": "designer",
-      "readAt": "2026-12-24T16:08:56.155Z",
-      "parentReadAt": "2026-12-24T16:08:56.155Z"
+      "readAt": "2026-12-24T17:07:32.810Z",
+      "parentReadAt": "2026-12-24T17:07:32.810Z"
     },
     {
       "lastHumanComment": null,
@@ -2266,8 +2266,8 @@
         }
       ],
       "agent": "engineer",
-      "readAt": "2026-12-24T16:08:56.155Z",
-      "parentReadAt": "2026-12-24T16:08:56.155Z"
+      "readAt": "2026-12-24T17:07:32.810Z",
+      "parentReadAt": "2026-12-24T17:07:32.810Z"
     },
     {
       "lastHumanComment": {
@@ -2290,8 +2290,8 @@
         }
       ],
       "agent": "engineer",
-      "readAt": "2026-12-24T16:08:56.155Z",
-      "parentReadAt": "2026-12-24T16:08:56.155Z"
+      "readAt": "2026-12-24T17:07:32.810Z",
+      "parentReadAt": "2026-12-24T17:07:32.810Z"
     },
     {
       "lastHumanComment": {
@@ -2314,8 +2314,8 @@
         }
       ],
       "agent": "atomaton",
-      "readAt": "2026-12-24T16:08:56.155Z",
-      "parentReadAt": "2026-12-24T16:08:56.155Z"
+      "readAt": "2026-12-24T17:07:32.810Z",
+      "parentReadAt": "2026-12-24T17:07:32.810Z"
     },
     {
       "lastHumanComment": {
@@ -2338,8 +2338,8 @@
         }
       ],
       "agent": "engineer",
-      "readAt": "2026-12-24T16:08:56.155Z",
-      "parentReadAt": "2026-12-24T16:08:56.155Z"
+      "readAt": "2026-12-24T17:07:32.810Z",
+      "parentReadAt": "2026-12-24T17:07:32.810Z"
     },
     {
       "lastHumanComment": null,
@@ -2357,8 +2357,8 @@
       },
       "commenters": [],
       "agent": "engineer",
-      "readAt": "2026-12-24T16:08:56.155Z",
-      "parentReadAt": "2026-12-24T16:08:56.155Z",
+      "readAt": "2026-12-24T17:07:32.810Z",
+      "parentReadAt": "2026-12-24T17:07:32.810Z",
       "parentNumber": 221
     },
     {
@@ -2374,8 +2374,8 @@
       },
       "commenters": [],
       "agent": "atomaton",
-      "readAt": "2026-12-24T16:08:56.155Z",
-      "parentReadAt": "2026-12-24T16:08:56.155Z"
+      "readAt": "2026-12-24T17:07:32.810Z",
+      "parentReadAt": "2026-12-24T17:07:32.810Z"
     },
     {
       "lastHumanComment": {
@@ -2398,8 +2398,8 @@
         }
       ],
       "agent": "engineer",
-      "readAt": "2026-12-24T16:08:56.155Z",
-      "parentReadAt": "2026-12-24T16:08:56.155Z"
+      "readAt": "2026-12-24T17:07:32.810Z",
+      "parentReadAt": "2026-12-24T17:07:32.810Z"
     },
     {
       "lastHumanComment": {
@@ -2422,8 +2422,8 @@
         }
       ],
       "agent": "engineer",
-      "readAt": "2026-12-24T16:08:56.155Z",
-      "parentReadAt": "2026-12-24T16:08:56.155Z"
+      "readAt": "2026-12-24T17:07:32.810Z",
+      "parentReadAt": "2026-12-24T17:07:32.810Z"
     },
     {
       "lastHumanComment": {
@@ -2446,8 +2446,8 @@
         }
       ],
       "agent": "atomaton",
-      "readAt": "2026-12-24T16:08:56.155Z",
-      "parentReadAt": "2026-12-24T16:08:56.155Z"
+      "readAt": "2026-12-24T17:07:32.810Z",
+      "parentReadAt": "2026-12-24T17:07:32.810Z"
     },
     {
       "lastHumanComment": null,
@@ -2467,8 +2467,8 @@
         }
       ],
       "agent": "atomaton",
-      "readAt": "2026-12-24T16:08:56.155Z",
-      "parentReadAt": "2026-12-24T16:08:56.155Z"
+      "readAt": "2026-12-24T17:07:32.810Z",
+      "parentReadAt": "2026-12-24T17:07:32.810Z"
     },
     {
       "lastHumanComment": null,
@@ -2488,8 +2488,8 @@
         }
       ],
       "agent": "atomaton",
-      "readAt": "2026-12-24T16:08:56.155Z",
-      "parentReadAt": "2026-12-24T16:08:56.155Z"
+      "readAt": "2026-12-24T17:07:32.810Z",
+      "parentReadAt": "2026-12-24T17:07:32.810Z"
     },
     {
       "lastHumanComment": {
@@ -2515,8 +2515,8 @@
         }
       ],
       "agent": "atomaton",
-      "readAt": "2026-12-24T16:08:56.155Z",
-      "parentReadAt": "2026-12-24T16:08:56.155Z",
+      "readAt": "2026-12-24T17:07:32.810Z",
+      "parentReadAt": "2026-12-24T17:07:32.810Z",
       "parentNumber": 252
     },
     {
@@ -2535,8 +2535,8 @@
       },
       "commenters": [],
       "agent": "engineer",
-      "readAt": "2026-12-24T16:08:56.155Z",
-      "parentReadAt": "2026-12-24T16:08:56.155Z",
+      "readAt": "2026-12-24T17:07:32.810Z",
+      "parentReadAt": "2026-12-24T17:07:32.810Z",
       "parentNumber": 252
     },
     {
@@ -2552,8 +2552,8 @@
       },
       "commenters": [],
       "agent": "atomaton",
-      "readAt": "2026-12-24T16:08:56.155Z",
-      "parentReadAt": "2026-12-24T16:08:56.155Z"
+      "readAt": "2026-12-24T17:07:32.810Z",
+      "parentReadAt": "2026-12-24T17:07:32.810Z"
     },
     {
       "lastHumanComment": null,
@@ -2568,8 +2568,8 @@
       },
       "commenters": [],
       "agent": "atomaton",
-      "readAt": "2026-12-24T16:08:56.155Z",
-      "parentReadAt": "2026-12-24T16:08:56.155Z"
+      "readAt": "2026-12-24T17:07:32.810Z",
+      "parentReadAt": "2026-12-24T17:07:32.810Z"
     },
     {
       "lastHumanComment": {
@@ -2592,8 +2592,8 @@
         }
       ],
       "agent": "atomaton",
-      "readAt": "2026-12-24T16:08:56.155Z",
-      "parentReadAt": "2026-12-24T16:08:56.155Z"
+      "readAt": "2026-12-24T17:07:32.810Z",
+      "parentReadAt": "2026-12-24T17:07:32.810Z"
     },
     {
       "lastHumanComment": null,
@@ -2611,8 +2611,8 @@
       },
       "commenters": [],
       "agent": "engineer",
-      "readAt": "2026-12-24T16:08:56.155Z",
-      "parentReadAt": "2026-12-24T16:08:56.155Z",
+      "readAt": "2026-12-24T17:07:32.810Z",
+      "parentReadAt": "2026-12-24T17:07:32.810Z",
       "parentNumber": 252
     },
     {
@@ -2633,8 +2633,8 @@
         }
       ],
       "agent": "engineer",
-      "readAt": "2026-12-24T16:08:56.155Z",
-      "parentReadAt": "2026-12-24T16:08:56.155Z"
+      "readAt": "2026-12-24T17:07:32.810Z",
+      "parentReadAt": "2026-12-24T17:07:32.810Z"
     },
     {
       "lastHumanComment": {
@@ -2657,8 +2657,8 @@
         }
       ],
       "agent": "engineer",
-      "readAt": "2026-12-24T16:08:56.155Z",
-      "parentReadAt": "2026-12-24T16:08:56.155Z"
+      "readAt": "2026-12-24T17:07:32.810Z",
+      "parentReadAt": "2026-12-24T17:07:32.810Z"
     },
     {
       "lastHumanComment": null,
@@ -2678,8 +2678,8 @@
         }
       ],
       "agent": "atomaton",
-      "readAt": "2026-12-24T16:08:56.155Z",
-      "parentReadAt": "2026-12-24T16:08:56.155Z"
+      "readAt": "2026-12-24T17:07:32.810Z",
+      "parentReadAt": "2026-12-24T17:07:32.810Z"
     },
     {
       "lastHumanComment": null,
@@ -2699,8 +2699,8 @@
         }
       ],
       "agent": "engineer",
-      "readAt": "2026-12-24T16:08:56.155Z",
-      "parentReadAt": "2026-12-24T16:08:56.155Z"
+      "readAt": "2026-12-24T17:07:32.810Z",
+      "parentReadAt": "2026-12-24T17:07:32.810Z"
     },
     {
       "lastHumanComment": {
@@ -2723,8 +2723,8 @@
         }
       ],
       "agent": "atomaton",
-      "readAt": "2026-12-24T16:08:56.155Z",
-      "parentReadAt": "2026-12-24T16:08:56.155Z"
+      "readAt": "2026-12-24T17:07:32.810Z",
+      "parentReadAt": "2026-12-24T17:07:32.810Z"
     },
     {
       "lastHumanComment": null,
@@ -2742,8 +2742,8 @@
       },
       "commenters": [],
       "agent": "engineer",
-      "readAt": "2026-12-24T16:08:56.155Z",
-      "parentReadAt": "2026-12-24T16:08:56.155Z",
+      "readAt": "2026-12-24T17:07:32.810Z",
+      "parentReadAt": "2026-12-24T17:07:32.810Z",
       "parentNumber": 279
     },
     {
@@ -2759,8 +2759,8 @@
       },
       "commenters": [],
       "agent": "atomaton",
-      "readAt": "2026-12-24T16:08:56.155Z",
-      "parentReadAt": "2026-12-24T16:08:56.155Z"
+      "readAt": "2026-12-24T17:07:32.810Z",
+      "parentReadAt": "2026-12-24T17:07:32.810Z"
     },
     {
       "lastHumanComment": {
@@ -2783,8 +2783,8 @@
         }
       ],
       "agent": "engineer",
-      "readAt": "2026-12-24T16:08:56.155Z",
-      "parentReadAt": "2026-12-24T16:08:56.155Z"
+      "readAt": "2026-12-24T17:07:32.810Z",
+      "parentReadAt": "2026-12-24T17:07:32.810Z"
     },
     {
       "lastHumanComment": {
@@ -2807,8 +2807,8 @@
         }
       ],
       "agent": "atomaton",
-      "readAt": "2026-12-24T16:08:56.155Z",
-      "parentReadAt": "2026-12-24T16:08:56.155Z"
+      "readAt": "2026-12-24T17:07:32.810Z",
+      "parentReadAt": "2026-12-24T17:07:32.810Z"
     },
     {
       "lastHumanComment": null,
@@ -2826,8 +2826,8 @@
       },
       "commenters": [],
       "agent": "engineer",
-      "readAt": "2026-12-24T16:08:56.155Z",
-      "parentReadAt": "2026-12-24T16:08:56.155Z",
+      "readAt": "2026-12-24T17:07:32.810Z",
+      "parentReadAt": "2026-12-24T17:07:32.810Z",
       "parentNumber": 284
     },
     {
@@ -2848,8 +2848,8 @@
         }
       ],
       "agent": "engineer",
-      "readAt": "2026-12-24T16:08:56.155Z",
-      "parentReadAt": "2026-12-24T16:08:56.155Z"
+      "readAt": "2026-12-24T17:07:32.810Z",
+      "parentReadAt": "2026-12-24T17:07:32.810Z"
     },
     {
       "lastHumanComment": {
@@ -2872,8 +2872,8 @@
         }
       ],
       "agent": "engineer",
-      "readAt": "2026-12-24T16:08:56.155Z",
-      "parentReadAt": "2026-12-24T16:08:56.155Z"
+      "readAt": "2026-12-24T17:07:32.810Z",
+      "parentReadAt": "2026-12-24T17:07:32.810Z"
     },
     {
       "lastHumanComment": {
@@ -2896,8 +2896,8 @@
         }
       ],
       "agent": "atomaton",
-      "readAt": "2026-12-24T16:08:56.155Z",
-      "parentReadAt": "2026-12-24T16:08:56.155Z"
+      "readAt": "2026-12-24T17:07:32.810Z",
+      "parentReadAt": "2026-12-24T17:07:32.810Z"
     },
     {
       "lastHumanComment": {
@@ -2920,8 +2920,8 @@
         }
       ],
       "agent": "atomaton",
-      "readAt": "2026-12-24T16:08:56.155Z",
-      "parentReadAt": "2026-12-24T16:08:56.155Z"
+      "readAt": "2026-12-24T17:07:32.810Z",
+      "parentReadAt": "2026-12-24T17:07:32.810Z"
     },
     {
       "lastHumanComment": null,
@@ -2939,8 +2939,8 @@
       },
       "commenters": [],
       "agent": "engineer",
-      "readAt": "2026-12-24T16:08:56.155Z",
-      "parentReadAt": "2026-12-24T16:08:56.155Z",
+      "readAt": "2026-12-24T17:07:32.810Z",
+      "parentReadAt": "2026-12-24T17:07:32.810Z",
       "parentNumber": 294
     },
     {
@@ -2959,8 +2959,8 @@
       },
       "commenters": [],
       "agent": "engineer",
-      "readAt": "2026-12-24T16:08:56.155Z",
-      "parentReadAt": "2026-12-24T16:08:56.155Z",
+      "readAt": "2026-12-24T17:07:32.810Z",
+      "parentReadAt": "2026-12-24T17:07:32.810Z",
       "parentNumber": 295
     },
     {
@@ -2979,8 +2979,8 @@
       },
       "commenters": [],
       "agent": "engineer",
-      "readAt": "2026-12-24T16:08:56.155Z",
-      "parentReadAt": "2026-12-24T16:08:56.155Z",
+      "readAt": "2026-12-24T17:07:32.810Z",
+      "parentReadAt": "2026-12-24T17:07:32.810Z",
       "parentNumber": 295
     },
     {
@@ -2999,8 +2999,8 @@
       },
       "commenters": [],
       "agent": "engineer",
-      "readAt": "2026-12-24T16:08:56.155Z",
-      "parentReadAt": "2026-12-24T16:08:56.155Z",
+      "readAt": "2026-12-24T17:07:32.810Z",
+      "parentReadAt": "2026-12-24T17:07:32.810Z",
       "parentNumber": 295
     },
     {
@@ -3021,8 +3021,8 @@
         }
       ],
       "agent": "engineer",
-      "readAt": "2026-12-24T16:08:56.155Z",
-      "parentReadAt": "2026-12-24T16:08:56.155Z"
+      "readAt": "2026-12-24T17:07:32.810Z",
+      "parentReadAt": "2026-12-24T17:07:32.810Z"
     },
     {
       "lastHumanComment": null,
@@ -3036,8 +3036,8 @@
         "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
       },
       "commenters": [],
-      "readAt": "2026-12-24T16:08:56.155Z",
-      "parentReadAt": "2026-12-24T16:08:56.155Z"
+      "readAt": "2026-12-24T17:07:32.810Z",
+      "parentReadAt": "2026-12-24T17:07:32.810Z"
     },
     {
       "lastHumanComment": null,
@@ -3051,8 +3051,8 @@
         "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
       },
       "commenters": [],
-      "readAt": "2026-12-24T16:08:56.155Z",
-      "parentReadAt": "2026-12-24T16:08:56.155Z"
+      "readAt": "2026-12-24T17:07:32.810Z",
+      "parentReadAt": "2026-12-24T17:07:32.810Z"
     },
     {
       "lastHumanComment": {
@@ -3075,8 +3075,8 @@
         }
       ],
       "agent": "engineer",
-      "readAt": "2026-12-24T16:08:56.155Z",
-      "parentReadAt": "2026-12-24T16:08:56.155Z"
+      "readAt": "2026-12-24T17:07:32.810Z",
+      "parentReadAt": "2026-12-24T17:07:32.810Z"
     },
     {
       "lastHumanComment": null,
@@ -3094,8 +3094,8 @@
       },
       "commenters": [],
       "agent": "engineer",
-      "readAt": "2026-12-24T16:08:56.155Z",
-      "parentReadAt": "2026-12-24T16:08:56.155Z",
+      "readAt": "2026-12-24T17:07:32.810Z",
+      "parentReadAt": "2026-12-24T17:07:32.810Z",
       "parentNumber": 316
     },
     {
@@ -3114,8 +3114,8 @@
       },
       "commenters": [],
       "agent": "atomaton",
-      "readAt": "2026-12-24T16:08:56.155Z",
-      "parentReadAt": "2026-12-24T16:08:56.155Z",
+      "readAt": "2026-12-24T17:07:32.810Z",
+      "parentReadAt": "2026-12-24T17:07:32.810Z",
       "parentNumber": 316
     },
     {
@@ -3134,8 +3134,8 @@
       },
       "commenters": [],
       "agent": "engineer",
-      "readAt": "2026-12-24T16:08:56.155Z",
-      "parentReadAt": "2026-12-24T16:08:56.155Z",
+      "readAt": "2026-12-24T17:07:32.810Z",
+      "parentReadAt": "2026-12-24T17:07:32.810Z",
       "parentNumber": 316
     },
     {
@@ -3154,8 +3154,8 @@
       },
       "commenters": [],
       "agent": "engineer",
-      "readAt": "2026-12-24T16:08:56.155Z",
-      "parentReadAt": "2026-12-24T16:08:56.155Z",
+      "readAt": "2026-12-24T17:07:32.810Z",
+      "parentReadAt": "2026-12-24T17:07:32.810Z",
       "parentNumber": 316
     },
     {
@@ -3178,8 +3178,8 @@
           "avatarUrl": "https://avatars.githubusercontent.com/u/118330057?u=21aaa84b2d2c2c5de74ac83557d30c7a94fff204&v=4"
         }
       ],
-      "readAt": "2026-12-24T16:08:56.155Z",
-      "parentReadAt": "2026-12-24T16:08:56.155Z"
+      "readAt": "2026-12-24T17:07:32.810Z",
+      "parentReadAt": "2026-12-24T17:07:32.810Z"
     },
     {
       "lastHumanComment": {
@@ -3201,8 +3201,8 @@
           "avatarUrl": "https://avatars.githubusercontent.com/u/118330057?u=21aaa84b2d2c2c5de74ac83557d30c7a94fff204&v=4"
         }
       ],
-      "readAt": "2026-12-24T16:08:56.155Z",
-      "parentReadAt": "2026-12-24T16:08:56.155Z"
+      "readAt": "2026-12-24T17:07:32.810Z",
+      "parentReadAt": "2026-12-24T17:07:32.810Z"
     },
     {
       "lastHumanComment": {
@@ -3224,8 +3224,8 @@
           "avatarUrl": "https://avatars.githubusercontent.com/u/118330057?u=21aaa84b2d2c2c5de74ac83557d30c7a94fff204&v=4"
         }
       ],
-      "readAt": "2026-12-24T16:08:56.155Z",
-      "parentReadAt": "2026-12-24T16:08:56.155Z"
+      "readAt": "2026-12-24T17:07:32.810Z",
+      "parentReadAt": "2026-12-24T17:07:32.810Z"
     },
     {
       "lastHumanComment": {
@@ -3248,8 +3248,8 @@
         }
       ],
       "agent": "atomaton",
-      "readAt": "2026-12-24T16:08:56.155Z",
-      "parentReadAt": "2026-12-24T16:08:56.155Z"
+      "readAt": "2026-12-24T17:07:32.810Z",
+      "parentReadAt": "2026-12-24T17:07:32.810Z"
     },
     {
       "lastHumanComment": null,
@@ -3267,8 +3267,8 @@
       },
       "commenters": [],
       "agent": "engineer",
-      "readAt": "2026-12-24T16:08:56.155Z",
-      "parentReadAt": "2026-12-24T16:08:56.155Z",
+      "readAt": "2026-12-24T17:07:32.810Z",
+      "parentReadAt": "2026-12-24T17:07:32.810Z",
       "parentNumber": 332
     },
     {
@@ -3292,8 +3292,8 @@
         }
       ],
       "agent": "engineer",
-      "readAt": "2026-12-24T16:08:56.155Z",
-      "parentReadAt": "2026-12-24T16:08:56.155Z"
+      "readAt": "2026-12-24T17:07:32.810Z",
+      "parentReadAt": "2026-12-24T17:07:32.810Z"
     },
     {
       "lastHumanComment": {
@@ -3316,8 +3316,8 @@
         }
       ],
       "agent": "engineer",
-      "readAt": "2026-12-24T16:08:56.155Z",
-      "parentReadAt": "2026-12-24T16:08:56.155Z"
+      "readAt": "2026-12-24T17:07:32.810Z",
+      "parentReadAt": "2026-12-24T17:07:32.810Z"
     },
     {
       "lastHumanComment": null,
@@ -3337,8 +3337,8 @@
         }
       ],
       "agent": "engineer",
-      "readAt": "2026-12-24T16:08:56.155Z",
-      "parentReadAt": "2026-12-24T16:08:56.155Z"
+      "readAt": "2026-12-24T17:07:32.810Z",
+      "parentReadAt": "2026-12-24T17:07:32.810Z"
     },
     {
       "lastHumanComment": {
@@ -3360,8 +3360,8 @@
           "avatarUrl": "https://avatars.githubusercontent.com/u/118330057?u=21aaa84b2d2c2c5de74ac83557d30c7a94fff204&v=4"
         }
       ],
-      "readAt": "2026-12-24T16:08:56.155Z",
-      "parentReadAt": "2026-12-24T16:08:56.155Z"
+      "readAt": "2026-12-24T17:07:32.810Z",
+      "parentReadAt": "2026-12-24T17:07:32.810Z"
     },
     {
       "lastHumanComment": {
@@ -3384,8 +3384,8 @@
         }
       ],
       "agent": "atomaton",
-      "readAt": "2026-12-24T16:08:56.155Z",
-      "parentReadAt": "2026-12-24T16:08:56.155Z"
+      "readAt": "2026-12-24T17:07:32.810Z",
+      "parentReadAt": "2026-12-24T17:07:32.810Z"
     },
     {
       "lastHumanComment": null,
@@ -3405,8 +3405,8 @@
         }
       ],
       "agent": "atomaton",
-      "readAt": "2026-12-24T16:08:56.155Z",
-      "parentReadAt": "2026-12-24T16:08:56.155Z"
+      "readAt": "2026-12-24T17:07:32.810Z",
+      "parentReadAt": "2026-12-24T17:07:32.810Z"
     },
     {
       "lastHumanComment": {
@@ -3429,12 +3429,13 @@
         }
       ],
       "agent": "atomaton",
-      "readAt": "2026-12-24T16:08:56.155Z",
-      "parentReadAt": "2026-12-24T16:08:56.155Z"
+      "readAt": "2026-12-24T17:07:32.810Z",
+      "parentReadAt": "2026-12-24T17:07:32.810Z"
     }
   ],
   "prs": [
     {
+      "lastHumanComment": null,
       "number": 5,
       "title": "Take Atomaton v0.36.3 onto this tree",
       "state": "MERGED",
@@ -3453,9 +3454,10 @@
         }
       ],
       "issues": [],
-      "readAt": "2026-12-24T16:08:56.155Z"
+      "readAt": "2026-12-24T17:07:32.810Z"
     },
     {
+      "lastHumanComment": null,
       "number": 8,
       "title": "開発環境の土台: Vite + React + Workers + Durable Object + D1",
       "state": "MERGED",
@@ -3472,9 +3474,13 @@
       "issues": [
         7
       ],
-      "readAt": "2026-12-24T16:08:56.155Z"
+      "readAt": "2026-12-24T17:07:32.810Z"
     },
     {
+      "lastHumanComment": {
+        "login": "yuma-seno",
+        "at": "2026-12-08T13:06:32Z"
+      },
       "number": 9,
       "title": "Palm Poker 開発環境の土台",
       "state": "MERGED",
@@ -3496,9 +3502,10 @@
       "issues": [
         4
       ],
-      "readAt": "2026-12-24T16:08:56.155Z"
+      "readAt": "2026-12-24T17:07:32.810Z"
     },
     {
+      "lastHumanComment": null,
       "number": 10,
       "title": "Take Atomaton v0.36.4 onto this tree",
       "state": "MERGED",
@@ -3517,9 +3524,10 @@
         }
       ],
       "issues": [],
-      "readAt": "2026-12-24T16:08:56.155Z"
+      "readAt": "2026-12-24T17:07:32.810Z"
     },
     {
+      "lastHumanComment": null,
       "number": 14,
       "title": "パスキー認証を実装する",
       "state": "MERGED",
@@ -3536,9 +3544,10 @@
       "issues": [
         11
       ],
-      "readAt": "2026-12-24T16:08:56.155Z"
+      "readAt": "2026-12-24T17:07:32.810Z"
     },
     {
+      "lastHumanComment": null,
       "number": 15,
       "title": "ポーカーゲームエンジンとルーム状態を実装する",
       "state": "MERGED",
@@ -3555,9 +3564,13 @@
       "issues": [
         12
       ],
-      "readAt": "2026-12-24T16:08:56.155Z"
+      "readAt": "2026-12-24T17:07:32.810Z"
     },
     {
+      "lastHumanComment": {
+        "login": "yuma-seno",
+        "at": "2026-12-08T16:02:47Z"
+      },
       "number": 16,
       "title": "対局 UI・4 つのジェスチャー・ルームの WebSocket クライアント・PWA シェル",
       "state": "MERGED",
@@ -3574,9 +3587,10 @@
       "issues": [
         13
       ],
-      "readAt": "2026-12-24T16:08:56.155Z"
+      "readAt": "2026-12-24T17:07:32.810Z"
     },
     {
+      "lastHumanComment": null,
       "number": 19,
       "title": "画面とルームの state を 1 つの宣言にまとめ、ルーム作成 API を通す",
       "state": "MERGED",
@@ -3593,9 +3607,10 @@
       "issues": [
         18
       ],
-      "readAt": "2026-12-24T16:08:56.155Z"
+      "readAt": "2026-12-24T17:07:32.810Z"
     },
     {
+      "lastHumanComment": null,
       "number": 21,
       "title": "Palm Poker: 初期設計の実装一式",
       "state": "MERGED",
@@ -3611,9 +3626,10 @@
       "issues": [
         4
       ],
-      "readAt": "2026-12-24T16:08:56.155Z"
+      "readAt": "2026-12-24T17:07:32.810Z"
     },
     {
+      "lastHumanComment": null,
       "number": 22,
       "title": "記憶した席を部屋の席数に合わせる",
       "state": "MERGED",
@@ -3630,9 +3646,10 @@
       "issues": [
         4
       ],
-      "readAt": "2026-12-24T16:08:56.155Z"
+      "readAt": "2026-12-24T17:07:32.810Z"
     },
     {
+      "lastHumanComment": null,
       "number": 23,
       "title": "Take Atomaton v0.37.0 onto this tree",
       "state": "MERGED",
@@ -3651,9 +3668,10 @@
         }
       ],
       "issues": [],
-      "readAt": "2026-12-24T16:08:56.155Z"
+      "readAt": "2026-12-24T17:07:32.810Z"
     },
     {
+      "lastHumanComment": null,
       "number": 24,
       "title": "Cloudflare へのデプロイ手順を docs/deploy.md に書く",
       "state": "MERGED",
@@ -3670,9 +3688,10 @@
       "issues": [
         4
       ],
-      "readAt": "2026-12-24T16:08:56.155Z"
+      "readAt": "2026-12-24T17:07:32.810Z"
     },
     {
+      "lastHumanComment": null,
       "number": 26,
       "title": "デプロイが D1 を自分で用意するようにし、人の手順をトークン 1 つに縮める",
       "state": "MERGED",
@@ -3689,9 +3708,13 @@
       "issues": [
         25
       ],
-      "readAt": "2026-12-24T16:08:56.155Z"
+      "readAt": "2026-12-24T17:07:32.810Z"
     },
     {
+      "lastHumanComment": {
+        "login": "yuma-seno",
+        "at": "2026-12-09T15:38:43Z"
+      },
       "number": 27,
       "title": "デプロイが D1 を自分で用意し、人の手順をトークン 1 つに縮める",
       "state": "MERGED",
@@ -3713,9 +3736,10 @@
       "issues": [
         4
       ],
-      "readAt": "2026-12-24T16:08:56.155Z"
+      "readAt": "2026-12-24T17:07:32.810Z"
     },
     {
+      "lastHumanComment": null,
       "number": 30,
       "title": "workers.dev サブドメインを provision で登録し、デプロイ手順を「マージが通常経路」に直す",
       "state": "MERGED",
@@ -3732,9 +3756,10 @@
       "issues": [
         29
       ],
-      "readAt": "2026-12-24T16:08:56.155Z"
+      "readAt": "2026-12-24T17:07:32.810Z"
     },
     {
+      "lastHumanComment": null,
       "number": 31,
       "title": "workers.dev サブドメインを provision で自動登録し、deploy を「マージが通常経路」に揃える",
       "state": "MERGED",
@@ -3751,9 +3776,13 @@
       "issues": [
         4
       ],
-      "readAt": "2026-12-24T16:08:56.155Z"
+      "readAt": "2026-12-24T17:07:32.810Z"
     },
     {
+      "lastHumanComment": {
+        "login": "yuma-seno",
+        "at": "2026-12-10T13:57:32Z"
+      },
       "number": 32,
       "title": "Take Atomaton v0.38.0 onto this tree",
       "state": "CLOSED",
@@ -3772,9 +3801,10 @@
         }
       ],
       "issues": [],
-      "readAt": "2026-12-24T16:08:56.155Z"
+      "readAt": "2026-12-24T17:07:32.810Z"
     },
     {
+      "lastHumanComment": null,
       "number": 34,
       "title": "provision のアカウント発見を GET /accounts へ移し、whoami はフォールバックにする",
       "state": "MERGED",
@@ -3791,9 +3821,10 @@
       "issues": [
         33
       ],
-      "readAt": "2026-12-24T16:08:56.155Z"
+      "readAt": "2026-12-24T17:07:32.810Z"
     },
     {
+      "lastHumanComment": null,
       "number": 35,
       "title": "provision のアカウント発見を whoami から GET /accounts に移し、テンプレートのトークンで通るようにする",
       "state": "MERGED",
@@ -3810,9 +3841,13 @@
       "issues": [
         4
       ],
-      "readAt": "2026-12-24T16:08:56.155Z"
+      "readAt": "2026-12-24T17:07:32.810Z"
     },
     {
+      "lastHumanComment": {
+        "login": "yuma-seno",
+        "at": "2026-12-10T13:57:36Z"
+      },
       "number": 36,
       "title": "Take Atomaton v0.38.1 onto this tree",
       "state": "CLOSED",
@@ -3831,9 +3866,10 @@
         }
       ],
       "issues": [],
-      "readAt": "2026-12-24T16:08:56.155Z"
+      "readAt": "2026-12-24T17:07:32.810Z"
     },
     {
+      "lastHumanComment": null,
       "number": 37,
       "title": "Take Atomaton v0.38.2 onto this tree",
       "state": "MERGED",
@@ -3852,9 +3888,10 @@
         }
       ],
       "issues": [],
-      "readAt": "2026-12-24T16:08:56.155Z"
+      "readAt": "2026-12-24T17:07:32.810Z"
     },
     {
+      "lastHumanComment": null,
       "number": 38,
       "title": "Take Atomaton v0.38.3 onto this tree",
       "state": "MERGED",
@@ -3873,9 +3910,10 @@
         }
       ],
       "issues": [],
-      "readAt": "2026-12-24T16:08:56.155Z"
+      "readAt": "2026-12-24T17:07:32.810Z"
     },
     {
+      "lastHumanComment": null,
       "number": 39,
       "title": "Take Atomaton v0.38.4 onto this tree",
       "state": "MERGED",
@@ -3894,9 +3932,10 @@
         }
       ],
       "issues": [],
-      "readAt": "2026-12-24T16:08:56.155Z"
+      "readAt": "2026-12-24T17:07:32.810Z"
     },
     {
+      "lastHumanComment": null,
       "number": 41,
       "title": "deploy のアカウントを CLOUDFLARE_ACCOUNT_ID から取り、発見をしない",
       "state": "MERGED",
@@ -3913,9 +3952,10 @@
       "issues": [
         40
       ],
-      "readAt": "2026-12-24T16:08:56.155Z"
+      "readAt": "2026-12-24T17:07:32.810Z"
     },
     {
+      "lastHumanComment": null,
       "number": 42,
       "title": "provision のアカウントを CLOUDFLARE_ACCOUNT_ID から取り、発見をしない",
       "state": "MERGED",
@@ -3932,9 +3972,10 @@
       "issues": [
         4
       ],
-      "readAt": "2026-12-24T16:08:56.155Z"
+      "readAt": "2026-12-24T17:07:32.810Z"
     },
     {
+      "lastHumanComment": null,
       "number": 44,
       "title": "ルーム作成画面に招待リンクのコピーと共有を追加",
       "state": "MERGED",
@@ -3951,9 +3992,10 @@
       "issues": [
         43
       ],
-      "readAt": "2026-12-24T16:08:56.155Z"
+      "readAt": "2026-12-24T17:07:32.810Z"
     },
     {
+      "lastHumanComment": null,
       "number": 45,
       "title": "トップ画面に PWA のインストール導線を出す",
       "state": "MERGED",
@@ -3970,9 +4012,10 @@
       "issues": [
         2
       ],
-      "readAt": "2026-12-24T16:08:56.155Z"
+      "readAt": "2026-12-24T17:07:32.810Z"
     },
     {
+      "lastHumanComment": null,
       "number": 51,
       "title": "ゲスト参加: アカウントなしで QR・部屋番号から着席する",
       "state": "MERGED",
@@ -3989,9 +4032,10 @@
       "issues": [
         47
       ],
-      "readAt": "2026-12-24T16:08:56.155Z"
+      "readAt": "2026-12-24T17:07:32.810Z"
     },
     {
+      "lastHumanComment": null,
       "number": 52,
       "title": "トップをログイン状態で 2 画面に分け、対局後にアカウント作成へ導く",
       "state": "MERGED",
@@ -4008,9 +4052,13 @@
       "issues": [
         48
       ],
-      "readAt": "2026-12-24T16:08:56.155Z"
+      "readAt": "2026-12-24T17:07:32.810Z"
     },
     {
+      "lastHumanComment": {
+        "login": "yuma-seno",
+        "at": "2026-12-10T18:06:42Z"
+      },
       "number": 53,
       "title": "ハンドごとの成績を D1 に書く（統計の元データ）",
       "state": "MERGED",
@@ -4027,9 +4075,10 @@
       "issues": [
         49
       ],
-      "readAt": "2026-12-24T16:08:56.155Z"
+      "readAt": "2026-12-24T17:07:32.810Z"
     },
     {
+      "lastHumanComment": null,
       "number": 55,
       "title": "Table の最初のタップで全画面を一度だけ要求する",
       "state": "MERGED",
@@ -4046,9 +4095,10 @@
       "issues": [
         54
       ],
-      "readAt": "2026-12-24T16:08:56.155Z"
+      "readAt": "2026-12-24T17:07:32.810Z"
     },
     {
+      "lastHumanComment": null,
       "number": 56,
       "title": "統計画面: VPIP など 10 項目の集計 API と画面",
       "state": "MERGED",
@@ -4065,9 +4115,13 @@
       "issues": [
         50
       ],
-      "readAt": "2026-12-24T16:08:56.155Z"
+      "readAt": "2026-12-24T17:07:32.810Z"
     },
     {
+      "lastHumanComment": {
+        "login": "yuma-seno",
+        "at": "2026-12-10T19:09:36Z"
+      },
       "number": 57,
       "title": "アカウントなしで参加できる対局と、ログイン後の成績画面",
       "state": "MERGED",
@@ -4089,9 +4143,10 @@
       "issues": [
         3
       ],
-      "readAt": "2026-12-24T16:08:56.155Z"
+      "readAt": "2026-12-24T17:07:32.810Z"
     },
     {
+      "lastHumanComment": null,
       "number": 59,
       "title": "期限切れセッションをサインアウトとして扱い、ルーム作成の 401 でサインイン画面へ戻す",
       "state": "MERGED",
@@ -4108,9 +4163,10 @@
       "issues": [
         58
       ],
-      "readAt": "2026-12-24T16:08:56.155Z"
+      "readAt": "2026-12-24T17:07:32.810Z"
     },
     {
+      "lastHumanComment": null,
       "number": 61,
       "title": "Take Atomaton v0.39.0 onto this tree",
       "state": "MERGED",
@@ -4129,9 +4185,10 @@
         }
       ],
       "issues": [],
-      "readAt": "2026-12-24T16:08:56.155Z"
+      "readAt": "2026-12-24T17:07:32.810Z"
     },
     {
+      "lastHumanComment": null,
       "number": 69,
       "title": "対局画面でブラウザの戻る操作で抜けられないようにする",
       "state": "MERGED",
@@ -4148,9 +4205,13 @@
       "issues": [
         60
       ],
-      "readAt": "2026-12-24T16:08:56.155Z"
+      "readAt": "2026-12-24T17:07:32.810Z"
     },
     {
+      "lastHumanComment": {
+        "login": "yuma-seno",
+        "at": "2026-12-11T02:47:46Z"
+      },
       "number": 70,
       "title": "手札を押している間、自分の手札＋場のカードから各役ができる確率を見せる",
       "state": "MERGED",
@@ -4167,9 +4228,10 @@
       "issues": [
         63
       ],
-      "readAt": "2026-12-24T16:08:56.155Z"
+      "readAt": "2026-12-24T17:07:32.810Z"
     },
     {
+      "lastHumanComment": null,
       "number": 71,
       "title": "ルームの作成者をディーラーにし、ハンドを配る・ボードを開くをその操作にする",
       "state": "MERGED",
@@ -4186,9 +4248,10 @@
       "issues": [
         62
       ],
-      "readAt": "2026-12-24T16:08:56.155Z"
+      "readAt": "2026-12-24T17:07:32.810Z"
     },
     {
+      "lastHumanComment": null,
       "number": 72,
       "title": "トークンをモノトーンへ張り替え、控えめマテリアルを共通化する",
       "state": "MERGED",
@@ -4205,9 +4268,10 @@
       "issues": [
         66
       ],
-      "readAt": "2026-12-24T16:08:56.155Z"
+      "readAt": "2026-12-24T17:07:32.810Z"
     },
     {
+      "lastHumanComment": null,
       "number": 73,
       "title": "対局面の誤操作を低減する（フォールドは指を離すまで確定しない・コールの当たり72px・オールインの見える化）",
       "state": "MERGED",
@@ -4224,9 +4288,10 @@
       "issues": [
         67
       ],
-      "readAt": "2026-12-24T16:08:56.155Z"
+      "readAt": "2026-12-24T17:07:32.810Z"
     },
     {
+      "lastHumanComment": null,
       "number": 74,
       "title": "入口と退出のフローを整える（退出は共通部品の2段階確認・FirstHint はタップ送り）",
       "state": "MERGED",
@@ -4243,9 +4308,10 @@
       "issues": [
         68
       ],
-      "readAt": "2026-12-24T16:08:56.155Z"
+      "readAt": "2026-12-24T17:07:32.810Z"
     },
     {
+      "lastHumanComment": null,
       "number": 75,
       "title": "全体をモノトーンへ再設計する（テーマの張り替え・対局面の誤操作低減・入口と退出のフロー整え）",
       "state": "MERGED",
@@ -4262,9 +4328,10 @@
       "issues": [
         64
       ],
-      "readAt": "2026-12-24T16:08:56.155Z"
+      "readAt": "2026-12-24T17:07:32.810Z"
     },
     {
+      "lastHumanComment": null,
       "number": 78,
       "title": "reviewer: route post-merge work defects under the tree's issue (#77)",
       "state": "MERGED",
@@ -4279,9 +4346,10 @@
       "commenters": [],
       "agent": "reviewer",
       "issues": [],
-      "readAt": "2026-12-24T16:08:56.155Z"
+      "readAt": "2026-12-24T17:07:32.810Z"
     },
     {
+      "lastHumanComment": null,
       "number": 79,
       "title": "確率パネルの長い行を折り返し、カードの面に乗らないようにする",
       "state": "MERGED",
@@ -4298,9 +4366,10 @@
       "issues": [
         63
       ],
-      "readAt": "2026-12-24T16:08:56.155Z"
+      "readAt": "2026-12-24T17:07:32.810Z"
     },
     {
+      "lastHumanComment": null,
       "number": 81,
       "title": "デザインを見直す（モノトーンの再設計・戻るガード・役の確率表示・ディーラーモード）",
       "state": "MERGED",
@@ -4317,9 +4386,10 @@
       "issues": [
         46
       ],
-      "readAt": "2026-12-24T16:08:56.155Z"
+      "readAt": "2026-12-24T17:07:32.810Z"
     },
     {
+      "lastHumanComment": null,
       "number": 82,
       "title": "ディーラー画面の消えた色トークンを現行テーマに張り替える",
       "state": "CLOSED",
@@ -4336,9 +4406,10 @@
       "issues": [
         80
       ],
-      "readAt": "2026-12-24T16:08:56.155Z"
+      "readAt": "2026-12-24T17:07:32.810Z"
     },
     {
+      "lastHumanComment": null,
       "number": 89,
       "title": "アイコンのカードを中央に揃える（CardMark・SVG・PNG の再配置）",
       "state": "MERGED",
@@ -4355,9 +4426,10 @@
       "issues": [
         83
       ],
-      "readAt": "2026-12-24T16:08:56.155Z"
+      "readAt": "2026-12-24T17:07:32.810Z"
     },
     {
+      "lastHumanComment": null,
       "number": 93,
       "title": "ベットジェスチャー: スワイプ領域の圧縮と倍率スナップ、ドラッグ中の倍率表示",
       "state": "MERGED",
@@ -4374,9 +4446,10 @@
       "issues": [
         88
       ],
-      "readAt": "2026-12-24T16:08:56.155Z"
+      "readAt": "2026-12-24T17:07:32.810Z"
     },
     {
+      "lastHumanComment": null,
       "number": 94,
       "title": "エンジンとRoom: 役割を接続ごとに決め、ディーラーの着席を許す",
       "state": "MERGED",
@@ -4393,9 +4466,10 @@
       "issues": [
         90
       ],
-      "readAt": "2026-12-24T16:08:56.155Z"
+      "readAt": "2026-12-24T17:07:32.810Z"
     },
     {
+      "lastHumanComment": null,
       "number": 96,
       "title": "画面レイアウト: ディーラー画面をボードに絞り、対局画面のスタック・ベット・手札を拡大",
       "state": "MERGED",
@@ -4412,9 +4486,10 @@
       "issues": [
         87
       ],
-      "readAt": "2026-12-24T16:08:56.155Z"
+      "readAt": "2026-12-24T17:07:32.810Z"
     },
     {
+      "lastHumanComment": null,
       "number": 97,
       "title": "ディーラーボードを縦持ちでも横向きに描く",
       "state": "MERGED",
@@ -4431,9 +4506,10 @@
       "issues": [
         95
       ],
-      "readAt": "2026-12-24T16:08:56.155Z"
+      "readAt": "2026-12-24T17:07:32.810Z"
     },
     {
+      "lastHumanComment": null,
       "number": 100,
       "title": "クライアント: ディーラー操作を対局画面に載せ、is_dealer の転送を外す",
       "state": "MERGED",
@@ -4450,9 +4526,13 @@
       "issues": [
         91
       ],
-      "readAt": "2026-12-24T16:08:56.155Z"
+      "readAt": "2026-12-24T17:07:32.810Z"
     },
     {
+      "lastHumanComment": {
+        "login": "yuma-seno",
+        "at": "2026-12-11T12:56:10Z"
+      },
       "number": 102,
       "title": "退室を「席を返す」、ディーラーの退出を「卓のお開き」にする",
       "state": "MERGED",
@@ -4469,9 +4549,10 @@
       "issues": [
         86
       ],
-      "readAt": "2026-12-24T16:08:56.155Z"
+      "readAt": "2026-12-24T17:07:32.810Z"
     },
     {
+      "lastHumanComment": null,
       "number": 103,
       "title": "画面の構成を見直す: ディーラー画面の整理・対局画面の拡大・ベットジェスチャーのスナップ",
       "state": "MERGED",
@@ -4488,9 +4569,10 @@
       "issues": [
         85
       ],
-      "readAt": "2026-12-24T16:08:56.155Z"
+      "readAt": "2026-12-24T17:07:32.810Z"
     },
     {
+      "lastHumanComment": null,
       "number": 104,
       "title": "ディーラーありの部屋を自動で進め、役で勝負した手のあとだけボタンで次の手へ",
       "state": "MERGED",
@@ -4507,9 +4589,10 @@
       "issues": [
         98
       ],
-      "readAt": "2026-12-24T16:08:56.155Z"
+      "readAt": "2026-12-24T17:07:32.810Z"
     },
     {
+      "lastHumanComment": null,
       "number": 105,
       "title": "Show an already-made hand as 成立中 instead of a probability",
       "state": "MERGED",
@@ -4526,9 +4609,10 @@
       "issues": [
         101
       ],
-      "readAt": "2026-12-24T16:08:56.155Z"
+      "readAt": "2026-12-24T17:07:32.810Z"
     },
     {
+      "lastHumanComment": null,
       "number": 106,
       "title": "ディーラーのアカウントでも席に着けるようにする",
       "state": "MERGED",
@@ -4545,9 +4629,10 @@
       "issues": [
         84
       ],
-      "readAt": "2026-12-24T16:08:56.155Z"
+      "readAt": "2026-12-24T17:07:32.810Z"
     },
     {
+      "lastHumanComment": null,
       "number": 107,
       "title": "離席ボタンを足し、離席中の席は自動フォールドで卓から外れるようにする",
       "state": "MERGED",
@@ -4564,9 +4649,10 @@
       "issues": [
         99
       ],
-      "readAt": "2026-12-24T16:08:56.155Z"
+      "readAt": "2026-12-24T17:07:32.810Z"
     },
     {
+      "lastHumanComment": null,
       "number": 109,
       "title": "ショーダウン画面からも復席できるようにする",
       "state": "MERGED",
@@ -4583,9 +4669,13 @@
       "issues": [
         108
       ],
-      "readAt": "2026-12-24T16:08:56.155Z"
+      "readAt": "2026-12-24T17:07:32.810Z"
     },
     {
+      "lastHumanComment": {
+        "login": "yuma-seno",
+        "at": "2026-12-11T15:52:29Z"
+      },
       "number": 110,
       "title": "ディーラー操作の自動化と離席ボタン",
       "state": "MERGED",
@@ -4602,9 +4692,13 @@
       "issues": [
         92
       ],
-      "readAt": "2026-12-24T16:08:56.155Z"
+      "readAt": "2026-12-24T17:07:32.810Z"
     },
     {
+      "lastHumanComment": {
+        "login": "yuma-seno",
+        "at": "2026-12-11T15:31:17Z"
+      },
       "number": 114,
       "title": "Document attach_file 404 (installation token) and its workaround in README",
       "state": "CLOSED",
@@ -4625,9 +4719,10 @@
       "issues": [
         113
       ],
-      "readAt": "2026-12-24T16:08:56.155Z"
+      "readAt": "2026-12-24T17:07:32.810Z"
     },
     {
+      "lastHumanComment": null,
       "number": 115,
       "title": "ルームIDの手入力欄を半角英数字のみに畳み、半角キーボードを出す",
       "state": "MERGED",
@@ -4644,9 +4739,10 @@
       "issues": [
         112
       ],
-      "readAt": "2026-12-24T16:08:56.155Z"
+      "readAt": "2026-12-24T17:07:32.810Z"
     },
     {
+      "lastHumanComment": null,
       "number": 117,
       "title": "セッショントークンの寿命を 30 日に延ばす",
       "state": "MERGED",
@@ -4663,9 +4759,10 @@
       "issues": [
         116
       ],
-      "readAt": "2026-12-24T16:08:56.155Z"
+      "readAt": "2026-12-24T17:07:32.810Z"
     },
     {
+      "lastHumanComment": null,
       "number": 118,
       "title": "Take Atomaton v0.40.0 onto this tree",
       "state": "MERGED",
@@ -4684,9 +4781,10 @@
         }
       ],
       "issues": [],
-      "readAt": "2026-12-24T16:08:56.155Z"
+      "readAt": "2026-12-24T17:07:32.810Z"
     },
     {
+      "lastHumanComment": null,
       "number": 119,
       "title": "Take Atomaton v0.40.1 onto this tree",
       "state": "MERGED",
@@ -4705,9 +4803,10 @@
         }
       ],
       "issues": [],
-      "readAt": "2026-12-24T16:08:56.155Z"
+      "readAt": "2026-12-24T17:07:32.810Z"
     },
     {
+      "lastHumanComment": null,
       "number": 124,
       "title": "トークン基盤の刷新（墨と朱）",
       "state": "MERGED",
@@ -4724,9 +4823,10 @@
       "issues": [
         120
       ],
-      "readAt": "2026-12-24T16:08:56.155Z"
+      "readAt": "2026-12-24T17:07:32.810Z"
     },
     {
+      "lastHumanComment": null,
       "number": 125,
       "title": "ホーム・ディーラー・成績を墨と朱の画面にする",
       "state": "MERGED",
@@ -4743,9 +4843,10 @@
       "issues": [
         122
       ],
-      "readAt": "2026-12-24T16:08:56.155Z"
+      "readAt": "2026-12-24T17:07:32.810Z"
     },
     {
+      "lastHumanComment": null,
       "number": 126,
       "title": "Rebuild the play screens: table, lift, raise, seat and showdown",
       "state": "MERGED",
@@ -4762,9 +4863,10 @@
       "issues": [
         121
       ],
-      "readAt": "2026-12-24T16:08:56.155Z"
+      "readAt": "2026-12-24T17:07:32.810Z"
     },
     {
+      "lastHumanComment": null,
       "number": 127,
       "title": "Animate the deal, the turn and the blinds on the table",
       "state": "MERGED",
@@ -4781,9 +4883,10 @@
       "issues": [
         123
       ],
-      "readAt": "2026-12-24T16:08:56.155Z"
+      "readAt": "2026-12-24T17:07:32.810Z"
     },
     {
+      "lastHumanComment": null,
       "number": 128,
       "title": "デザイン刷新「墨と朱」の実装",
       "state": "MERGED",
@@ -4800,9 +4903,10 @@
       "issues": [
         111
       ],
-      "readAt": "2026-12-24T16:08:56.155Z"
+      "readAt": "2026-12-24T17:07:32.810Z"
     },
     {
+      "lastHumanComment": null,
       "number": 129,
       "title": "ホーム画面の縦の重なりを直す（比例配置から列へ）",
       "state": "MERGED",
@@ -4819,9 +4923,10 @@
       "issues": [
         111
       ],
-      "readAt": "2026-12-24T16:08:56.155Z"
+      "readAt": "2026-12-24T17:07:32.810Z"
     },
     {
+      "lastHumanComment": null,
       "number": 131,
       "title": "mark: the spade on the card's centre, the fold in 朱, and the dropped tagline gone",
       "state": "MERGED",
@@ -4838,9 +4943,10 @@
       "issues": [
         130
       ],
-      "readAt": "2026-12-24T16:08:56.155Z"
+      "readAt": "2026-12-24T17:07:32.810Z"
     },
     {
+      "lastHumanComment": null,
       "number": 132,
       "title": "service worker のシェルキャッシュを v2 に上げる",
       "state": "MERGED",
@@ -4857,9 +4963,10 @@
       "issues": [
         111
       ],
-      "readAt": "2026-12-24T16:08:56.155Z"
+      "readAt": "2026-12-24T17:07:32.810Z"
     },
     {
+      "lastHumanComment": null,
       "number": 135,
       "title": "ホームヘッダーの wordmark を mark の行の中央に、アイコンを designs/111 の余白に",
       "state": "MERGED",
@@ -4876,9 +4983,13 @@
       "issues": [
         133
       ],
-      "readAt": "2026-12-24T16:08:56.155Z"
+      "readAt": "2026-12-24T17:07:32.810Z"
     },
     {
+      "lastHumanComment": {
+        "login": "yuma-seno",
+        "at": "2026-12-12T04:56:11Z"
+      },
       "number": 137,
       "title": "fetch が SVG をテキストとして返せるようにする（#136）",
       "state": "CLOSED",
@@ -4894,9 +5005,10 @@
       "issues": [
         111
       ],
-      "readAt": "2026-12-24T16:08:56.155Z"
+      "readAt": "2026-12-24T17:07:32.810Z"
     },
     {
+      "lastHumanComment": null,
       "number": 139,
       "title": "ホームヘッダーのアイコンと wordmark の位置・余白を整える",
       "state": "MERGED",
@@ -4918,9 +5030,10 @@
       "issues": [
         111
       ],
-      "readAt": "2026-12-24T16:08:56.155Z"
+      "readAt": "2026-12-24T17:07:32.810Z"
     },
     {
+      "lastHumanComment": null,
       "number": 145,
       "title": "席の移動と、ハンド中の離席の拒否・復席の BB 待ち",
       "state": "MERGED",
@@ -4937,9 +5050,10 @@
       "issues": [
         140
       ],
-      "readAt": "2026-12-24T16:08:56.155Z"
+      "readAt": "2026-12-24T17:07:32.810Z"
     },
     {
+      "lastHumanComment": null,
       "number": 146,
       "title": "room: dealerless mode — create a room with no dealer, and let it run itself",
       "state": "MERGED",
@@ -4956,9 +5070,10 @@
       "issues": [
         143
       ],
-      "readAt": "2026-12-24T16:08:56.155Z"
+      "readAt": "2026-12-24T17:07:32.810Z"
     },
     {
+      "lastHumanComment": null,
       "number": 150,
       "title": "ホーム: カードの等間隔・縦中央化と、ログイン前「卓を開く」のパスキーシート",
       "state": "MERGED",
@@ -4975,9 +5090,13 @@
       "issues": [
         147
       ],
-      "readAt": "2026-12-24T16:08:56.155Z"
+      "readAt": "2026-12-24T17:07:32.810Z"
     },
     {
+      "lastHumanComment": {
+        "login": "yuma-seno",
+        "at": "2026-12-12T06:04:49Z"
+      },
       "number": 151,
       "title": "成績: カード化と色の沈め、基準線のグレー化、シートの高さ（#148）",
       "state": "MERGED",
@@ -4999,9 +5118,10 @@
       "issues": [
         148
       ],
-      "readAt": "2026-12-24T16:08:56.155Z"
+      "readAt": "2026-12-24T17:07:32.810Z"
     },
     {
+      "lastHumanComment": null,
       "number": 152,
       "title": "対局: アクションの出し分け、ベット/スタックの上揃え、覗きの再設計",
       "state": "MERGED",
@@ -5018,9 +5138,10 @@
       "issues": [
         149
       ],
-      "readAt": "2026-12-24T16:08:56.155Z"
+      "readAt": "2026-12-24T17:07:32.810Z"
     },
     {
+      "lastHumanComment": null,
       "number": 154,
       "title": "fetch: return SVG as text instead of rejecting it as an unshowable image",
       "state": "CLOSED",
@@ -5036,9 +5157,13 @@
       "issues": [
         153
       ],
-      "readAt": "2026-12-24T16:08:56.155Z"
+      "readAt": "2026-12-24T17:07:32.810Z"
     },
     {
+      "lastHumanComment": {
+        "login": "yuma-seno",
+        "at": "2026-12-12T06:50:15Z"
+      },
       "number": 155,
       "title": "席の移動 UI と離席ボタンの配置（クライアント）",
       "state": "MERGED",
@@ -5055,9 +5180,10 @@
       "issues": [
         141
       ],
-      "readAt": "2026-12-24T16:08:56.155Z"
+      "readAt": "2026-12-24T17:07:32.810Z"
     },
     {
+      "lastHumanComment": null,
       "number": 156,
       "title": "デザイン改訂の第 2 巡（ホーム・成績・対局の 7 点）",
       "state": "MERGED",
@@ -5074,9 +5200,10 @@
       "issues": [
         111
       ],
-      "readAt": "2026-12-24T16:08:56.155Z"
+      "readAt": "2026-12-24T17:07:32.810Z"
     },
     {
+      "lastHumanComment": null,
       "number": 159,
       "title": "成績: カードを縦列にして短い画面でスクロール可能にする",
       "state": "MERGED",
@@ -5093,9 +5220,10 @@
       "issues": [
         158
       ],
-      "readAt": "2026-12-24T16:08:56.155Z"
+      "readAt": "2026-12-24T17:07:32.810Z"
     },
     {
+      "lastHumanComment": null,
       "number": 163,
       "title": "成績: 短い画面でスクロール可能にする",
       "state": "MERGED",
@@ -5112,9 +5240,10 @@
       "issues": [
         111
       ],
-      "readAt": "2026-12-24T16:08:56.155Z"
+      "readAt": "2026-12-24T17:07:32.810Z"
     },
     {
+      "lastHumanComment": null,
       "number": 164,
       "title": "保留中の席の移動を取りやめられるようにする",
       "state": "MERGED",
@@ -5131,9 +5260,10 @@
       "issues": [
         161
       ],
-      "readAt": "2026-12-24T16:08:56.155Z"
+      "readAt": "2026-12-24T17:07:32.810Z"
     },
     {
+      "lastHumanComment": null,
       "number": 165,
       "title": "ショーダウンとディーラー画面のボードを1つの描画にし、役に使われたカードを浮かせる",
       "state": "MERGED",
@@ -5150,9 +5280,10 @@
       "issues": [
         160
       ],
-      "readAt": "2026-12-24T16:08:56.155Z"
+      "readAt": "2026-12-24T17:07:32.810Z"
     },
     {
+      "lastHumanComment": null,
       "number": 166,
       "title": "成績: 戻るタイトルを列の前に戻し、タブ順・読み上げ順の先頭にする",
       "state": "MERGED",
@@ -5169,9 +5300,10 @@
       "issues": [
         162
       ],
-      "readAt": "2026-12-24T16:08:56.155Z"
+      "readAt": "2026-12-24T17:07:32.810Z"
     },
     {
+      "lastHumanComment": null,
       "number": 167,
       "title": "席の移動機能と、離席・復席の作り直し",
       "state": "MERGED",
@@ -5188,9 +5320,10 @@
       "issues": [
         134
       ],
-      "readAt": "2026-12-24T16:08:56.155Z"
+      "readAt": "2026-12-24T17:07:32.810Z"
     },
     {
+      "lastHumanComment": null,
       "number": 171,
       "title": "ショーダウンのカードを左が上に重ねる（覗き見と揃える）",
       "state": "MERGED",
@@ -5207,9 +5340,10 @@
       "issues": [
         168
       ],
-      "readAt": "2026-12-24T16:08:56.155Z"
+      "readAt": "2026-12-24T17:07:32.810Z"
     },
     {
+      "lastHumanComment": null,
       "number": 172,
       "title": "ホーム: パスキーのシートに「パスキーとは ›」を入れ、Google 安全センターへ送る",
       "state": "MERGED",
@@ -5226,9 +5360,10 @@
       "issues": [
         169
       ],
-      "readAt": "2026-12-24T16:08:56.155Z"
+      "readAt": "2026-12-24T17:07:32.810Z"
     },
     {
+      "lastHumanComment": null,
       "number": 174,
       "title": "申し送り 2 件: ショーダウンのカード重なりと「パスキーとは」",
       "state": "MERGED",
@@ -5245,9 +5380,10 @@
       "issues": [
         111
       ],
-      "readAt": "2026-12-24T16:08:56.155Z"
+      "readAt": "2026-12-24T17:07:32.810Z"
     },
     {
+      "lastHumanComment": null,
       "number": 176,
       "title": "ディーラーなしのルームの卓にボードを出す",
       "state": "MERGED",
@@ -5264,9 +5400,10 @@
       "issues": [
         170
       ],
-      "readAt": "2026-12-24T16:08:56.155Z"
+      "readAt": "2026-12-24T17:07:32.810Z"
     },
     {
+      "lastHumanComment": null,
       "number": 177,
       "title": "レイズシートの下に手札を潜らせる（スタッキングコンテキストの修正）",
       "state": "MERGED",
@@ -5283,9 +5420,10 @@
       "issues": [
         175
       ],
-      "readAt": "2026-12-24T16:08:56.155Z"
+      "readAt": "2026-12-24T17:07:32.810Z"
     },
     {
+      "lastHumanComment": null,
       "number": 178,
       "title": "ディーラー端末なしで遊べる部屋を作る",
       "state": "MERGED",
@@ -5302,9 +5440,10 @@
       "issues": [
         142
       ],
-      "readAt": "2026-12-24T16:08:56.155Z"
+      "readAt": "2026-12-24T17:07:32.810Z"
     },
     {
+      "lastHumanComment": null,
       "number": 180,
       "title": "Take Atomaton v0.40.2 onto this tree",
       "state": "MERGED",
@@ -5323,9 +5462,10 @@
         }
       ],
       "issues": [],
-      "readAt": "2026-12-24T16:08:56.155Z"
+      "readAt": "2026-12-24T17:07:32.810Z"
     },
     {
+      "lastHumanComment": null,
       "number": 181,
       "title": "インストール案内バーを「インストール済みか」だけで決める（閉じるボタン・スヌーズ削除）",
       "state": "MERGED",
@@ -5342,9 +5482,13 @@
       "issues": [
         173
       ],
-      "readAt": "2026-12-24T16:08:56.155Z"
+      "readAt": "2026-12-24T17:07:32.810Z"
     },
     {
+      "lastHumanComment": {
+        "login": "yuma-seno",
+        "at": "2026-12-12T09:09:56Z"
+      },
       "number": 183,
       "title": "Install fonts-noto-cjk in the run environment (#182)",
       "state": "MERGED",
@@ -5366,9 +5510,10 @@
       "issues": [
         182
       ],
-      "readAt": "2026-12-24T16:08:56.155Z"
+      "readAt": "2026-12-24T17:07:32.810Z"
     },
     {
+      "lastHumanComment": null,
       "number": 186,
       "title": "iOS のインストール手順を Safari のツールバー共有へ向け直す",
       "state": "MERGED",
@@ -5385,9 +5530,10 @@
       "issues": [
         173
       ],
-      "readAt": "2026-12-24T16:08:56.155Z"
+      "readAt": "2026-12-24T17:07:32.810Z"
     },
     {
+      "lastHumanComment": null,
       "number": 187,
       "title": "全画面の上部に safe-area-inset-top の余白を入れる",
       "state": "MERGED",
@@ -5404,9 +5550,10 @@
       "issues": [
         185
       ],
-      "readAt": "2026-12-24T16:08:56.155Z"
+      "readAt": "2026-12-24T17:07:32.810Z"
     },
     {
+      "lastHumanComment": null,
       "number": 188,
       "title": "部屋コードから QR と参加 URL のシートを開く（designs/144）",
       "state": "MERGED",
@@ -5423,9 +5570,10 @@
       "issues": [
         184
       ],
-      "readAt": "2026-12-24T16:08:56.155Z"
+      "readAt": "2026-12-24T17:07:32.810Z"
     },
     {
+      "lastHumanComment": null,
       "number": 189,
       "title": "部屋コードの QR シートとノッチ余白（designs/144）",
       "state": "MERGED",
@@ -5442,9 +5590,10 @@
       "issues": [
         179
       ],
-      "readAt": "2026-12-24T16:08:56.155Z"
+      "readAt": "2026-12-24T17:07:32.810Z"
     },
     {
+      "lastHumanComment": null,
       "number": 190,
       "title": "ディーラーなしのボード帯にポットを出す（designs/142 §4）",
       "state": "MERGED",
@@ -5461,9 +5610,10 @@
       "issues": [
         144
       ],
-      "readAt": "2026-12-24T16:08:56.155Z"
+      "readAt": "2026-12-24T17:07:32.810Z"
     },
     {
+      "lastHumanComment": null,
       "number": 191,
       "title": "ボードの5枚を左右マージンの間で分ける（designs/142 §1）",
       "state": "MERGED",
@@ -5480,9 +5630,10 @@
       "issues": [
         144
       ],
-      "readAt": "2026-12-24T16:08:56.155Z"
+      "readAt": "2026-12-24T17:07:32.810Z"
     },
     {
+      "lastHumanComment": null,
       "number": 192,
       "title": "ボード帯にポットを出し、ボードの行をどの幅でも揃える",
       "state": "MERGED",
@@ -5499,9 +5650,10 @@
       "issues": [
         142
       ],
-      "readAt": "2026-12-24T16:08:56.155Z"
+      "readAt": "2026-12-24T17:07:32.810Z"
     },
     {
+      "lastHumanComment": null,
       "number": 194,
       "title": "Size the showdown's board row from its band, as the table does",
       "state": "MERGED",
@@ -5518,9 +5670,10 @@
       "issues": [
         193
       ],
-      "readAt": "2026-12-24T16:08:56.155Z"
+      "readAt": "2026-12-24T17:07:32.810Z"
     },
     {
+      "lastHumanComment": null,
       "number": 195,
       "title": "ショーダウンのボード行を卓の帯と同じ寸法に揃える",
       "state": "MERGED",
@@ -5537,9 +5690,10 @@
       "issues": [
         142
       ],
-      "readAt": "2026-12-24T16:08:56.155Z"
+      "readAt": "2026-12-24T17:07:32.810Z"
     },
     {
+      "lastHumanComment": null,
       "number": 207,
       "title": "席選択の同時競合の調査と同時 join テストの追加",
       "state": "MERGED",
@@ -5556,9 +5710,10 @@
       "issues": [
         205
       ],
-      "readAt": "2026-12-24T16:08:56.155Z"
+      "readAt": "2026-12-24T17:07:32.810Z"
     },
     {
+      "lastHumanComment": null,
       "number": 208,
       "title": "fix(dealer): size the waiting QR card from the code, not from the board",
       "state": "MERGED",
@@ -5575,9 +5730,10 @@
       "issues": [
         197
       ],
-      "readAt": "2026-12-24T16:08:56.155Z"
+      "readAt": "2026-12-24T17:07:32.810Z"
     },
     {
+      "lastHumanComment": null,
       "number": 209,
       "title": "Size the raise sheet in fractions of the pot",
       "state": "MERGED",
@@ -5594,9 +5750,10 @@
       "issues": [
         199
       ],
-      "readAt": "2026-12-24T16:08:56.155Z"
+      "readAt": "2026-12-24T17:07:32.810Z"
     },
     {
+      "lastHumanComment": null,
       "number": 210,
       "title": "未ログインホームのログインボタンをロゴ・タイトルと同じ中心に揃える",
       "state": "MERGED",
@@ -5613,9 +5770,10 @@
       "issues": [
         206
       ],
-      "readAt": "2026-12-24T16:08:56.155Z"
+      "readAt": "2026-12-24T17:07:32.810Z"
     },
     {
+      "lastHumanComment": null,
       "number": 211,
       "title": "ディーラーボード画面のカードを 140px に広げる",
       "state": "MERGED",
@@ -5632,9 +5790,10 @@
       "issues": [
         201
       ],
-      "readAt": "2026-12-24T16:08:56.155Z"
+      "readAt": "2026-12-24T17:07:32.810Z"
     },
     {
+      "lastHumanComment": null,
       "number": 212,
       "title": "リザルト画面のバーをルームの配る時刻に合わせ、次のハンドは勝った席が配る",
       "state": "MERGED",
@@ -5651,9 +5810,10 @@
       "issues": [
         203
       ],
-      "readAt": "2026-12-24T16:08:56.155Z"
+      "readAt": "2026-12-24T17:07:32.810Z"
     },
     {
+      "lastHumanComment": null,
       "number": 213,
       "title": "最初のハンドはルームではなく人が配る",
       "state": "MERGED",
@@ -5670,9 +5830,10 @@
       "issues": [
         198
       ],
-      "readAt": "2026-12-24T16:08:56.155Z"
+      "readAt": "2026-12-24T17:07:32.810Z"
     },
     {
+      "lastHumanComment": null,
       "number": 214,
       "title": "Show the result's hole cards only when the hand reached the showdown",
       "state": "MERGED",
@@ -5689,9 +5850,10 @@
       "issues": [
         202
       ],
-      "readAt": "2026-12-24T16:08:56.155Z"
+      "readAt": "2026-12-24T17:07:32.810Z"
     },
     {
+      "lastHumanComment": null,
       "number": 215,
       "title": "Issue #196 機能改善まとめ: 開始操作・ポット比レイズ・待受画面・リザルト進行・カード表示などの改善",
       "state": "MERGED",
@@ -5708,9 +5870,10 @@
       "issues": [
         196
       ],
-      "readAt": "2026-12-24T16:08:56.155Z"
+      "readAt": "2026-12-24T17:07:32.810Z"
     },
     {
+      "lastHumanComment": null,
       "number": 216,
       "title": "着席待ちに部屋番号と QR、解散を置き、2 人を切ったら待受に戻す",
       "state": "MERGED",
@@ -5727,9 +5890,10 @@
       "issues": [
         200
       ],
-      "readAt": "2026-12-24T16:08:56.155Z"
+      "readAt": "2026-12-24T17:07:32.810Z"
     },
     {
+      "lastHumanComment": null,
       "number": 217,
       "title": "飛んだ席に、リバイするか抜けるかを選ばせる",
       "state": "MERGED",
@@ -5746,9 +5910,10 @@
       "issues": [
         204
       ],
-      "readAt": "2026-12-24T16:08:56.155Z"
+      "readAt": "2026-12-24T17:07:32.810Z"
     },
     {
+      "lastHumanComment": null,
       "number": 218,
       "title": "Issue #196 機能改善まとめ（後半）: 飛んだ席のリバイ/退出選択、待受画面の番号・QR・解散・人数表示",
       "state": "MERGED",
@@ -5765,9 +5930,10 @@
       "issues": [
         196
       ],
-      "readAt": "2026-12-24T16:08:56.155Z"
+      "readAt": "2026-12-24T17:07:32.810Z"
     },
     {
+      "lastHumanComment": null,
       "number": 227,
       "title": "リザルト画面: ディーラーありはボード非表示+ディーラー画面で役カードをずらす、ディーラーなしは重なり解消",
       "state": "MERGED",
@@ -5784,9 +5950,10 @@
       "issues": [
         225
       ],
-      "readAt": "2026-12-24T16:08:56.155Z"
+      "readAt": "2026-12-24T17:07:32.810Z"
     },
     {
+      "lastHumanComment": null,
       "number": 228,
       "title": "次のハンドを配るボタンを勝った席だけに残す",
       "state": "MERGED",
@@ -5803,9 +5970,10 @@
       "issues": [
         224
       ],
-      "readAt": "2026-12-24T16:08:56.155Z"
+      "readAt": "2026-12-24T17:07:32.810Z"
     },
     {
+      "lastHumanComment": null,
       "number": 229,
       "title": "Issue #226 演出の強化: ボードのオープン、チップ移動のカウントアップ、勝者の花吹雪",
       "state": "MERGED",
@@ -5822,9 +5990,10 @@
       "issues": [
         226
       ],
-      "readAt": "2026-12-24T16:08:56.155Z"
+      "readAt": "2026-12-24T17:07:32.810Z"
     },
     {
+      "lastHumanComment": null,
       "number": 230,
       "title": "Size the dealer and table screens from the frame, not the glass",
       "state": "MERGED",
@@ -5841,9 +6010,10 @@
       "issues": [
         222
       ],
-      "readAt": "2026-12-24T16:08:56.155Z"
+      "readAt": "2026-12-24T17:07:32.810Z"
     },
     {
+      "lastHumanComment": null,
       "number": 232,
       "title": "全画面の要求をやめる",
       "state": "MERGED",
@@ -5860,9 +6030,10 @@
       "issues": [
         220
       ],
-      "readAt": "2026-12-24T16:08:56.155Z"
+      "readAt": "2026-12-24T17:07:32.810Z"
     },
     {
+      "lastHumanComment": null,
       "number": 233,
       "title": "リザルト画面: ディーラーありはボード非表示+ディーラー画面で役カードをずらす、ディーラーなしは重なり解消",
       "state": "MERGED",
@@ -5879,9 +6050,10 @@
       "issues": [
         223
       ],
-      "readAt": "2026-12-24T16:08:56.155Z"
+      "readAt": "2026-12-24T17:07:32.810Z"
     },
     {
+      "lastHumanComment": null,
       "number": 237,
       "title": "画面の向き・縦横比非依存のレイアウトと待ち受け/対局画面の比率ベースサイズ計算",
       "state": "MERGED",
@@ -5898,9 +6070,10 @@
       "issues": [
         221
       ],
-      "readAt": "2026-12-24T16:08:56.155Z"
+      "readAt": "2026-12-24T17:07:32.810Z"
     },
     {
+      "lastHumanComment": null,
       "number": 239,
       "title": "レイズシートの目盛りをベット（ポット比）とレイズ（現在のサイズ比）で切り替える",
       "state": "MERGED",
@@ -5917,9 +6090,13 @@
       "issues": [
         235
       ],
-      "readAt": "2026-12-24T16:08:56.155Z"
+      "readAt": "2026-12-24T17:07:32.810Z"
     },
     {
+      "lastHumanComment": {
+        "login": "yuma-seno",
+        "at": "2026-12-12T18:16:02Z"
+      },
       "number": 240,
       "title": "下から開くシートを、ハンドルのスワイプと外側のタップで閉じられるようにする",
       "state": "MERGED",
@@ -5936,9 +6113,13 @@
       "issues": [
         234
       ],
-      "readAt": "2026-12-24T16:08:56.155Z"
+      "readAt": "2026-12-24T17:07:32.810Z"
     },
     {
+      "lastHumanComment": {
+        "login": "yuma-seno",
+        "at": "2026-12-12T18:39:01Z"
+      },
       "number": 242,
       "title": "ディーラーの盤面を待受に戻し、閉じた卓の画面を足す (issue #238)",
       "state": "MERGED",
@@ -5955,9 +6136,10 @@
       "issues": [
         238
       ],
-      "readAt": "2026-12-24T16:08:56.155Z"
+      "readAt": "2026-12-24T17:07:32.810Z"
     },
     {
+      "lastHumanComment": null,
       "number": 243,
       "title": "Keep the frame the glass's own shape between 3:2 and 12:5, and cap a word at its own design size",
       "state": "MERGED",
@@ -5974,9 +6156,10 @@
       "issues": [
         241
       ],
-      "readAt": "2026-12-24T16:08:56.155Z"
+      "readAt": "2026-12-24T17:07:32.810Z"
     },
     {
+      "lastHumanComment": null,
       "number": 245,
       "title": "枠の縦横比を 3:2〜12:5 でクランプし、読み手の画面の文字サイズは上限固定・小さい枠で縮む",
       "state": "MERGED",
@@ -5993,9 +6176,10 @@
       "issues": [
         221
       ],
-      "readAt": "2026-12-24T16:08:56.155Z"
+      "readAt": "2026-12-24T17:07:32.810Z"
     },
     {
+      "lastHumanComment": null,
       "number": 246,
       "title": "Run test files sequentially to stop the room-test CI timeout flake",
       "state": "MERGED",
@@ -6012,9 +6196,10 @@
       "issues": [
         244
       ],
-      "readAt": "2026-12-24T16:08:56.155Z"
+      "readAt": "2026-12-24T17:07:32.810Z"
     },
     {
+      "lastHumanComment": null,
       "number": 247,
       "title": "Take Atomaton v0.41.0 onto this tree",
       "state": "MERGED",
@@ -6033,9 +6218,13 @@
         }
       ],
       "issues": [],
-      "readAt": "2026-12-24T16:08:56.155Z"
+      "readAt": "2026-12-24T17:07:32.810Z"
     },
     {
+      "lastHumanComment": {
+        "login": "yuma-seno",
+        "at": "2026-12-13T02:01:30Z"
+      },
       "number": 248,
       "title": "文言を見直し、機械っぽい説明を画面から落とす (issue #231)",
       "state": "MERGED",
@@ -6052,9 +6241,10 @@
       "issues": [
         231
       ],
-      "readAt": "2026-12-24T16:08:56.155Z"
+      "readAt": "2026-12-24T17:07:32.810Z"
     },
     {
+      "lastHumanComment": null,
       "number": 250,
       "title": "Draw the seat screens as designs/249 v4: a stadium table, seats outside it, one plate that shrinks",
       "state": "MERGED",
@@ -6071,9 +6261,10 @@
       "issues": [
         249
       ],
-      "readAt": "2026-12-24T16:08:56.155Z"
+      "readAt": "2026-12-24T17:07:32.810Z"
     },
     {
+      "lastHumanComment": null,
       "number": 254,
       "title": "ボードから押すものを無くし、ポットは確定額・リザルトは獲得ポット額を出す",
       "state": "MERGED",
@@ -6090,9 +6281,10 @@
       "issues": [
         252
       ],
-      "readAt": "2026-12-24T16:08:56.155Z"
+      "readAt": "2026-12-24T17:07:32.810Z"
     },
     {
+      "lastHumanComment": null,
       "number": 255,
       "title": "バイイン額を 800 に調整する",
       "state": "MERGED",
@@ -6109,9 +6301,10 @@
       "issues": [
         253
       ],
-      "readAt": "2026-12-24T16:08:56.155Z"
+      "readAt": "2026-12-24T17:07:32.810Z"
     },
     {
+      "lastHumanComment": null,
       "number": 256,
       "title": "Keep the foot of a screen clear, and centre the hero card's title",
       "state": "MERGED",
@@ -6128,9 +6321,10 @@
       "issues": [
         251
       ],
-      "readAt": "2026-12-24T16:08:56.155Z"
+      "readAt": "2026-12-24T17:07:32.810Z"
     },
     {
+      "lastHumanComment": null,
       "number": 257,
       "title": "最初のハンドは人が配る形に戻し、押せるボタンを 2 つだけにする",
       "state": "MERGED",
@@ -6147,9 +6341,13 @@
       "issues": [
         252
       ],
-      "readAt": "2026-12-24T16:08:56.155Z"
+      "readAt": "2026-12-24T17:07:32.810Z"
     },
     {
+      "lastHumanComment": {
+        "login": "yuma-seno",
+        "at": "2026-12-13T07:46:36Z"
+      },
       "number": 261,
       "title": "ホーム画面 成績カードのバーを短くする",
       "state": "MERGED",
@@ -6166,9 +6364,10 @@
       "issues": [
         258
       ],
-      "readAt": "2026-12-24T16:08:56.155Z"
+      "readAt": "2026-12-24T17:07:32.810Z"
     },
     {
+      "lastHumanComment": null,
       "number": 262,
       "title": "Centre the hero card's glyph, the passkey label, and the choice cards' words",
       "state": "MERGED",
@@ -6185,9 +6384,13 @@
       "issues": [
         251
       ],
-      "readAt": "2026-12-24T16:08:56.155Z"
+      "readAt": "2026-12-24T17:07:32.810Z"
     },
     {
+      "lastHumanComment": {
+        "login": "yuma-seno",
+        "at": "2026-12-13T08:41:15Z"
+      },
       "number": 263,
       "title": "決着したハンドに後から入った席へは、リザルトではなく待機画面を送る",
       "state": "MERGED",
@@ -6209,9 +6412,10 @@
       "issues": [
         260
       ],
-      "readAt": "2026-12-24T16:08:56.155Z"
+      "readAt": "2026-12-24T17:07:32.810Z"
     },
     {
+      "lastHumanComment": null,
       "number": 268,
       "title": "cleanedOutRoom: deal until a hand actually busts a seat (fixes the 30s flake)",
       "state": "MERGED",
@@ -6228,9 +6432,10 @@
       "issues": [
         265
       ],
-      "readAt": "2026-12-24T16:08:56.155Z"
+      "readAt": "2026-12-24T17:07:32.810Z"
     },
     {
+      "lastHumanComment": null,
       "number": 269,
       "title": "ショーダウンのオープン演出を実装する（designs/259 v4）",
       "state": "MERGED",
@@ -6247,9 +6452,10 @@
       "issues": [
         267
       ],
-      "readAt": "2026-12-24T16:08:56.155Z"
+      "readAt": "2026-12-24T17:07:32.810Z"
     },
     {
+      "lastHumanComment": null,
       "number": 270,
       "title": "ディーラー画面の演出とリザルト表示を変える（#252）",
       "state": "MERGED",
@@ -6266,9 +6472,13 @@
       "issues": [
         252
       ],
-      "readAt": "2026-12-24T16:08:56.155Z"
+      "readAt": "2026-12-24T17:07:32.810Z"
     },
     {
+      "lastHumanComment": {
+        "login": "yuma-seno",
+        "at": "2026-12-13T11:45:03Z"
+      },
       "number": 275,
       "title": "長押しでのテキスト選択を無効化 (#273)",
       "state": "MERGED",
@@ -6285,9 +6495,10 @@
       "issues": [
         273
       ],
-      "readAt": "2026-12-24T16:08:56.155Z"
+      "readAt": "2026-12-24T17:07:32.810Z"
     },
     {
+      "lastHumanComment": null,
       "number": 276,
       "title": "Hold the odds card and the hand inside a frame squarer than the design's",
       "state": "MERGED",
@@ -6304,9 +6515,10 @@
       "issues": [
         271
       ],
-      "readAt": "2026-12-24T16:08:56.155Z"
+      "readAt": "2026-12-24T17:07:32.810Z"
     },
     {
+      "lastHumanComment": null,
       "number": 277,
       "title": "Keep the dealer's screen awake while the board is up (#274)",
       "state": "MERGED",
@@ -6323,9 +6535,10 @@
       "issues": [
         274
       ],
-      "readAt": "2026-12-24T16:08:56.155Z"
+      "readAt": "2026-12-24T17:07:32.810Z"
     },
     {
+      "lastHumanComment": null,
       "number": 278,
       "title": "ショーダウン画面のタイマーバーを削除する",
       "state": "MERGED",
@@ -6342,9 +6555,10 @@
       "issues": [
         272
       ],
-      "readAt": "2026-12-24T16:08:56.155Z"
+      "readAt": "2026-12-24T17:07:32.810Z"
     },
     {
+      "lastHumanComment": null,
       "number": 281,
       "title": "存在しないルームへの接続を拒否し、ルームごとの接続数とメッセージ頻度に上限を入れる",
       "state": "MERGED",
@@ -6361,9 +6575,10 @@
       "issues": [
         280
       ],
-      "readAt": "2026-12-24T16:08:56.155Z"
+      "readAt": "2026-12-24T17:07:32.810Z"
     },
     {
+      "lastHumanComment": null,
       "number": 286,
       "title": "APIを1分10回のIP単位レート制限で守る",
       "state": "MERGED",
@@ -6380,9 +6595,10 @@
       "issues": [
         285
       ],
-      "readAt": "2026-12-24T16:08:56.155Z"
+      "readAt": "2026-12-24T17:07:32.810Z"
     },
     {
+      "lastHumanComment": null,
       "number": 287,
       "title": "存在しないルームへの接続でDurable Objectを作らない＋接続数・メッセージ頻度の上限 (#279)",
       "state": "MERGED",
@@ -6399,9 +6615,13 @@
       "issues": [
         279
       ],
-      "readAt": "2026-12-24T16:08:56.155Z"
+      "readAt": "2026-12-24T17:07:32.810Z"
     },
     {
+      "lastHumanComment": {
+        "login": "yuma-seno",
+        "at": "2026-12-13T13:10:22Z"
+      },
       "number": 288,
       "title": "API全体にIP単位のレート制限をかける (#284)",
       "state": "MERGED",
@@ -6423,9 +6643,10 @@
       "issues": [
         284
       ],
-      "readAt": "2026-12-24T16:08:56.155Z"
+      "readAt": "2026-12-24T17:07:32.810Z"
     },
     {
+      "lastHumanComment": null,
       "number": 289,
       "title": "Take Atomaton v0.42.0 onto this tree",
       "state": "MERGED",
@@ -6444,9 +6665,10 @@
         }
       ],
       "issues": [],
-      "readAt": "2026-12-24T16:08:56.155Z"
+      "readAt": "2026-12-24T17:07:32.810Z"
     },
     {
+      "lastHumanComment": null,
       "number": 292,
       "title": "リザルト画面の勝者が退室したら、ルームが次のハンドを配る",
       "state": "MERGED",
@@ -6463,9 +6685,10 @@
       "issues": [
         291
       ],
-      "readAt": "2026-12-24T16:08:56.155Z"
+      "readAt": "2026-12-24T17:07:32.810Z"
     },
     {
+      "lastHumanComment": null,
       "number": 293,
       "title": "ポットの二重ロジックを1本にし、ショーダウンとボード公開のタイミングを直す",
       "state": "MERGED",
@@ -6482,9 +6705,13 @@
       "issues": [
         290
       ],
-      "readAt": "2026-12-24T16:08:56.155Z"
+      "readAt": "2026-12-24T17:07:32.810Z"
     },
     {
+      "lastHumanComment": {
+        "login": "yuma-seno",
+        "at": "2026-12-13T18:17:08Z"
+      },
       "number": 296,
       "title": "決着したハンドを待機に戻すときに捨てる（issue #291）",
       "state": "MERGED",
@@ -6506,9 +6733,10 @@
       "issues": [
         291
       ],
-      "readAt": "2026-12-24T16:08:56.155Z"
+      "readAt": "2026-12-24T17:07:32.810Z"
     },
     {
+      "lastHumanComment": null,
       "number": 297,
       "title": "Take Atomaton v0.42.1 onto this tree",
       "state": "MERGED",
@@ -6527,9 +6755,10 @@
         }
       ],
       "issues": [],
-      "readAt": "2026-12-24T16:08:56.155Z"
+      "readAt": "2026-12-24T17:07:32.810Z"
     },
     {
+      "lastHumanComment": null,
       "number": 299,
       "title": "README: English landing page with badges and screenshots, Japanese text to README.ja.md",
       "state": "MERGED",
@@ -6546,9 +6775,10 @@
       "issues": [
         298
       ],
-      "readAt": "2026-12-24T16:08:56.155Z"
+      "readAt": "2026-12-24T17:07:32.810Z"
     },
     {
+      "lastHumanComment": null,
       "number": 303,
       "title": "README: English default with badges and screenshots, Japanese to README.ja.md",
       "state": "MERGED",
@@ -6565,9 +6795,10 @@
       "issues": [
         294
       ],
-      "readAt": "2026-12-24T16:08:56.155Z"
+      "readAt": "2026-12-24T17:07:32.810Z"
     },
     {
+      "lastHumanComment": null,
       "number": 304,
       "title": "i18n 基盤: i18next・端末言語検知・既定英語",
       "state": "MERGED",
@@ -6584,9 +6815,10 @@
       "issues": [
         300
       ],
-      "readAt": "2026-12-24T16:08:56.155Z"
+      "readAt": "2026-12-24T17:07:32.810Z"
     },
     {
+      "lastHumanComment": null,
       "number": 305,
       "title": "役名を表示側の辞書へ移し、シェルを英語既定にする",
       "state": "MERGED",
@@ -6603,9 +6835,10 @@
       "issues": [
         302
       ],
-      "readAt": "2026-12-24T16:08:56.155Z"
+      "readAt": "2026-12-24T17:07:32.810Z"
     },
     {
+      "lastHumanComment": null,
       "number": 306,
       "title": "Say every screen's words from the dictionary (#301)",
       "state": "MERGED",
@@ -6622,9 +6855,13 @@
       "issues": [
         301
       ],
-      "readAt": "2026-12-24T16:08:56.155Z"
+      "readAt": "2026-12-24T17:07:32.810Z"
     },
     {
+      "lastHumanComment": {
+        "login": "yuma-seno",
+        "at": "2026-12-14T06:09:12Z"
+      },
       "number": 307,
       "title": "多言語対応: i18next 基盤と 6 か国語辞書への移設 (#295)",
       "state": "MERGED",
@@ -6646,9 +6883,13 @@
       "issues": [
         295
       ],
-      "readAt": "2026-12-24T16:08:56.155Z"
+      "readAt": "2026-12-24T17:07:32.810Z"
     },
     {
+      "lastHumanComment": {
+        "login": "yuma-seno",
+        "at": "2026-12-14T11:35:12Z"
+      },
       "number": 309,
       "title": "Fit the home hero's invitation beside its QR glyph, and measure every word against its room",
       "state": "MERGED",
@@ -6670,9 +6911,10 @@
       "issues": [
         308
       ],
-      "readAt": "2026-12-24T16:08:56.155Z"
+      "readAt": "2026-12-24T17:07:32.810Z"
     },
     {
+      "lastHumanComment": null,
       "number": 310,
       "title": "Take Atomaton v0.43.0 onto this tree",
       "state": "MERGED",
@@ -6691,9 +6933,10 @@
         }
       ],
       "issues": [],
-      "readAt": "2026-12-24T16:08:56.155Z"
+      "readAt": "2026-12-24T17:07:32.810Z"
     },
     {
+      "lastHumanComment": null,
       "number": 311,
       "title": "Take Atomaton v0.44.0 onto this tree",
       "state": "MERGED",
@@ -6713,9 +6956,10 @@
       ],
       "agent": "reviewer",
       "issues": [],
-      "readAt": "2026-12-24T16:08:56.155Z"
+      "readAt": "2026-12-24T17:07:32.810Z"
     },
     {
+      "lastHumanComment": null,
       "number": 313,
       "title": "chore: エージェント・デリゲート定義を Claude Code (ACP) へ切り替え",
       "state": "MERGED",
@@ -6734,9 +6978,10 @@
         }
       ],
       "issues": [],
-      "readAt": "2026-12-24T16:08:56.155Z"
+      "readAt": "2026-12-24T17:07:32.810Z"
     },
     {
+      "lastHumanComment": null,
       "number": 314,
       "title": "Take Atomaton v0.44.1 onto this tree",
       "state": "CLOSED",
@@ -6756,9 +7001,10 @@
       ],
       "agent": "reviewer",
       "issues": [],
-      "readAt": "2026-12-24T16:08:56.155Z"
+      "readAt": "2026-12-24T17:07:32.810Z"
     },
     {
+      "lastHumanComment": null,
       "number": 321,
       "title": "docs: docs/deploy.md を作り直す（デプロイ運用）",
       "state": "MERGED",
@@ -6775,9 +7021,10 @@
       "issues": [
         320
       ],
-      "readAt": "2026-12-24T16:08:56.155Z"
+      "readAt": "2026-12-24T17:07:32.810Z"
     },
     {
+      "lastHumanComment": null,
       "number": 322,
       "title": "docs: architecture.md と develop.md を新規作成",
       "state": "MERGED",
@@ -6794,9 +7041,10 @@
       "issues": [
         319
       ],
-      "readAt": "2026-12-24T16:08:56.155Z"
+      "readAt": "2026-12-24T17:07:32.810Z"
     },
     {
+      "lastHumanComment": null,
       "number": 323,
       "title": "docs: docs/protocol.md（WebSocket プロトコルと状態）を新規作成",
       "state": "MERGED",
@@ -6813,9 +7061,10 @@
       "issues": [
         318
       ],
-      "readAt": "2026-12-24T16:08:56.155Z"
+      "readAt": "2026-12-24T17:07:32.810Z"
     },
     {
+      "lastHumanComment": null,
       "number": 324,
       "title": "docs: docs/play.md（遊び方とルール）を新規作成",
       "state": "MERGED",
@@ -6832,9 +7081,10 @@
       "issues": [
         317
       ],
-      "readAt": "2026-12-24T16:08:56.155Z"
+      "readAt": "2026-12-24T17:07:32.810Z"
     },
     {
+      "lastHumanComment": null,
       "number": 325,
       "title": "docs: README 日英を LP として書き直し、docs 目次を追加",
       "state": "MERGED",
@@ -6851,9 +7101,10 @@
       "issues": [
         316
       ],
-      "readAt": "2026-12-24T16:08:56.155Z"
+      "readAt": "2026-12-24T17:07:32.810Z"
     },
     {
+      "lastHumanComment": null,
       "number": 326,
       "title": "Take Atomaton v0.45.0 onto this tree",
       "state": "MERGED",
@@ -6873,9 +7124,10 @@
       ],
       "agent": "reviewer",
       "issues": [],
-      "readAt": "2026-12-24T16:08:56.155Z"
+      "readAt": "2026-12-24T17:07:32.810Z"
     },
     {
+      "lastHumanComment": null,
       "number": 328,
       "title": "Take Atomaton v0.45.1 onto this tree",
       "state": "MERGED",
@@ -6894,9 +7146,13 @@
         }
       ],
       "issues": [],
-      "readAt": "2026-12-24T16:08:56.155Z"
+      "readAt": "2026-12-24T17:07:32.810Z"
     },
     {
+      "lastHumanComment": {
+        "login": "yuma-seno",
+        "at": "2026-12-17T21:25:22Z"
+      },
       "number": 330,
       "title": "Take Atomaton v0.45.2 onto this tree",
       "state": "CLOSED",
@@ -6915,9 +7171,10 @@
         }
       ],
       "issues": [],
-      "readAt": "2026-12-24T16:08:56.155Z"
+      "readAt": "2026-12-24T17:07:32.810Z"
     },
     {
+      "lastHumanComment": null,
       "number": 334,
       "title": "docs/develop.md に新しいファイルの置き場所の規則を足す",
       "state": "MERGED",
@@ -6934,9 +7191,10 @@
       "issues": [
         333
       ],
-      "readAt": "2026-12-24T16:08:56.155Z"
+      "readAt": "2026-12-24T17:07:32.810Z"
     },
     {
+      "lastHumanComment": null,
       "number": 335,
       "title": "docs/develop.md に新しいファイルの置き場所の規則を足す（#332）",
       "state": "MERGED",
@@ -6953,9 +7211,10 @@
       "issues": [
         332
       ],
-      "readAt": "2026-12-24T16:08:56.155Z"
+      "readAt": "2026-12-24T17:07:32.810Z"
     },
     {
+      "lastHumanComment": null,
       "number": 339,
       "title": "Fix lifted hand jumping up on squarer screens (#337)",
       "state": "MERGED",
@@ -6972,9 +7231,10 @@
       "issues": [
         337
       ],
-      "readAt": "2026-12-24T16:08:56.155Z"
+      "readAt": "2026-12-24T17:07:32.810Z"
     },
     {
+      "lastHumanComment": null,
       "number": 340,
       "title": "Fix stack/board overlap in the dealer-less showdown (#336)",
       "state": "MERGED",
@@ -6991,9 +7251,13 @@
       "issues": [
         336
       ],
-      "readAt": "2026-12-24T16:08:56.155Z"
+      "readAt": "2026-12-24T17:07:32.810Z"
     },
     {
+      "lastHumanComment": {
+        "login": "yuma-seno",
+        "at": "2026-12-17T17:00:09Z"
+      },
       "number": 341,
       "title": "SeatWait: 縮小率を行き先から計算し、レイアウト変更時の揺れを止める (#338)",
       "state": "MERGED",
@@ -7010,9 +7274,10 @@
       "issues": [
         338
       ],
-      "readAt": "2026-12-24T16:08:56.155Z"
+      "readAt": "2026-12-24T17:07:32.810Z"
     },
     {
+      "lastHumanComment": null,
       "number": 342,
       "title": "Take Atomaton v0.45.3 onto this tree",
       "state": "MERGED",
@@ -7031,9 +7296,10 @@
         }
       ],
       "issues": [],
-      "readAt": "2026-12-24T16:08:56.155Z"
+      "readAt": "2026-12-24T17:07:32.810Z"
     },
     {
+      "lastHumanComment": null,
       "number": 344,
       "title": "Take Atomaton v0.45.4 onto this tree",
       "state": "MERGED",
@@ -7052,9 +7318,10 @@
         }
       ],
       "issues": [],
-      "readAt": "2026-12-24T16:08:56.155Z"
+      "readAt": "2026-12-24T17:07:32.810Z"
     },
     {
+      "lastHumanComment": null,
       "number": 345,
       "title": "Take Atomaton v0.45.5 onto this tree",
       "state": "MERGED",
@@ -7073,9 +7340,10 @@
         }
       ],
       "issues": [],
-      "readAt": "2026-12-24T16:08:56.155Z"
+      "readAt": "2026-12-24T17:07:32.810Z"
     },
     {
+      "lastHumanComment": null,
       "number": 346,
       "title": "Take Atomaton v0.45.6 onto this tree",
       "state": "MERGED",
@@ -7094,9 +7362,10 @@
         }
       ],
       "issues": [],
-      "readAt": "2026-12-24T16:08:56.155Z"
+      "readAt": "2026-12-24T17:07:32.810Z"
     },
     {
+      "lastHumanComment": null,
       "number": 347,
       "title": "Take Atomaton v0.45.8 onto this tree",
       "state": "MERGED",
@@ -7115,9 +7384,13 @@
         }
       ],
       "issues": [],
-      "readAt": "2026-12-24T16:08:56.155Z"
+      "readAt": "2026-12-24T17:07:32.810Z"
     },
     {
+      "lastHumanComment": {
+        "login": "yuma-seno",
+        "at": "2026-12-19T16:05:00Z"
+      },
       "number": 348,
       "title": "Take Atomaton v0.45.9 onto this tree",
       "state": "CLOSED",
@@ -7136,9 +7409,13 @@
         }
       ],
       "issues": [],
-      "readAt": "2026-12-24T16:08:56.155Z"
+      "readAt": "2026-12-24T17:07:32.810Z"
     },
     {
+      "lastHumanComment": {
+        "login": "yuma-seno",
+        "at": "2026-12-19T18:03:42Z"
+      },
       "number": 351,
       "title": "README.md にリポジトリ名 palm を追記（動作確認 #350）",
       "state": "CLOSED",
@@ -7159,9 +7436,10 @@
       "issues": [
         350
       ],
-      "readAt": "2026-12-24T16:08:56.155Z"
+      "readAt": "2026-12-24T17:07:32.810Z"
     },
     {
+      "lastHumanComment": null,
       "number": 353,
       "title": "README.md に リポジトリ名 palm を追記 (#352)",
       "state": "MERGED",
@@ -7178,9 +7456,10 @@
       "issues": [
         352
       ],
-      "readAt": "2026-12-24T16:08:56.155Z"
+      "readAt": "2026-12-24T17:07:32.810Z"
     },
     {
+      "lastHumanComment": null,
       "number": 354,
       "title": "Take Atomaton v0.45.12 onto this tree",
       "state": "MERGED",
@@ -7199,9 +7478,10 @@
         }
       ],
       "issues": [],
-      "readAt": "2026-12-24T16:08:56.155Z"
+      "readAt": "2026-12-24T17:07:32.810Z"
     },
     {
+      "lastHumanComment": null,
       "number": 355,
       "title": "Take Atomaton v0.45.13 onto this tree",
       "state": "MERGED",
@@ -7220,9 +7500,10 @@
         }
       ],
       "issues": [],
-      "readAt": "2026-12-24T16:08:56.155Z"
+      "readAt": "2026-12-24T17:07:32.810Z"
     },
     {
+      "lastHumanComment": null,
       "number": 356,
       "title": "Take Atomaton v0.45.14 onto this tree",
       "state": "MERGED",
@@ -7241,9 +7522,13 @@
         }
       ],
       "issues": [],
-      "readAt": "2026-12-24T16:08:56.155Z"
+      "readAt": "2026-12-24T17:07:32.810Z"
     },
     {
+      "lastHumanComment": {
+        "login": "yuma-seno",
+        "at": "2026-12-21T08:09:07Z"
+      },
       "number": 357,
       "title": "Take Atomaton v0.45.15 onto this tree",
       "state": "CLOSED",
@@ -7262,9 +7547,10 @@
         }
       ],
       "issues": [],
-      "readAt": "2026-12-24T16:08:56.155Z"
+      "readAt": "2026-12-24T17:07:32.810Z"
     },
     {
+      "lastHumanComment": null,
       "number": 358,
       "title": "Take Atomaton v0.45.17 onto this tree",
       "state": "MERGED",
@@ -7283,9 +7569,10 @@
         }
       ],
       "issues": [],
-      "readAt": "2026-12-24T16:08:56.155Z"
+      "readAt": "2026-12-24T17:07:32.810Z"
     },
     {
+      "lastHumanComment": null,
       "number": 359,
       "title": "Take Atomaton v0.45.18 onto this tree",
       "state": "MERGED",
@@ -7304,9 +7591,10 @@
         }
       ],
       "issues": [],
-      "readAt": "2026-12-24T16:08:56.155Z"
+      "readAt": "2026-12-24T17:07:32.810Z"
     },
     {
+      "lastHumanComment": null,
       "number": 360,
       "title": "Take Atomaton v0.45.19 onto this tree",
       "state": "MERGED",
@@ -7325,9 +7613,10 @@
         }
       ],
       "issues": [],
-      "readAt": "2026-12-24T16:08:56.155Z"
+      "readAt": "2026-12-24T17:07:32.810Z"
     },
     {
+      "lastHumanComment": null,
       "number": 361,
       "title": "Take Atomaton v0.45.20 onto this tree",
       "state": "MERGED",
@@ -7346,9 +7635,13 @@
         }
       ],
       "issues": [],
-      "readAt": "2026-12-24T16:08:56.155Z"
+      "readAt": "2026-12-24T17:07:32.810Z"
     },
     {
+      "lastHumanComment": {
+        "login": "yuma-seno",
+        "at": "2026-12-22T03:46:23Z"
+      },
       "number": 362,
       "title": "Take Atomaton v0.45.21 onto this tree",
       "state": "CLOSED",
@@ -7367,9 +7660,10 @@
         }
       ],
       "issues": [],
-      "readAt": "2026-12-24T16:08:56.155Z"
+      "readAt": "2026-12-24T17:07:32.810Z"
     },
     {
+      "lastHumanComment": null,
       "number": 363,
       "title": "Take Atomaton v0.45.22 onto this tree",
       "state": "MERGED",
@@ -7388,9 +7682,10 @@
         }
       ],
       "issues": [],
-      "readAt": "2026-12-24T16:08:56.155Z"
+      "readAt": "2026-12-24T17:07:32.810Z"
     },
     {
+      "lastHumanComment": null,
       "number": 364,
       "title": "Take Atomaton v0.45.23 onto this tree",
       "state": "MERGED",
@@ -7409,9 +7704,10 @@
         }
       ],
       "issues": [],
-      "readAt": "2026-12-24T16:08:56.155Z"
+      "readAt": "2026-12-24T17:07:32.810Z"
     },
     {
+      "lastHumanComment": null,
       "number": 365,
       "title": "Take Atomaton v0.45.24 onto this tree",
       "state": "MERGED",
@@ -7425,9 +7721,13 @@
       },
       "commenters": [],
       "issues": [],
-      "readAt": "2026-12-24T16:08:56.155Z"
+      "readAt": "2026-12-24T17:07:32.810Z"
     },
     {
+      "lastHumanComment": {
+        "login": "yuma-seno",
+        "at": "2026-12-23T08:51:29Z"
+      },
       "number": 366,
       "title": "Take Atomaton v0.45.25 onto this tree",
       "state": "CLOSED",
@@ -7446,9 +7746,10 @@
         }
       ],
       "issues": [],
-      "readAt": "2026-12-24T16:08:56.155Z"
+      "readAt": "2026-12-24T17:07:32.810Z"
     },
     {
+      "lastHumanComment": null,
       "number": 367,
       "title": "Take Atomaton v0.45.26 onto this tree",
       "state": "MERGED",
@@ -7462,9 +7763,10 @@
       },
       "commenters": [],
       "issues": [],
-      "readAt": "2026-12-24T16:08:56.155Z"
+      "readAt": "2026-12-24T17:07:32.810Z"
     },
     {
+      "lastHumanComment": null,
       "number": 368,
       "title": "Take Atomaton v0.45.27 onto this tree",
       "state": "MERGED",
@@ -7478,9 +7780,10 @@
       },
       "commenters": [],
       "issues": [],
-      "readAt": "2026-12-24T16:08:56.155Z"
+      "readAt": "2026-12-24T17:07:32.810Z"
     },
     {
+      "lastHumanComment": null,
       "number": 369,
       "title": "Take Atomaton v0.45.28 onto this tree",
       "state": "MERGED",
@@ -7494,9 +7797,10 @@
       },
       "commenters": [],
       "issues": [],
-      "readAt": "2026-12-24T16:08:56.155Z"
+      "readAt": "2026-12-24T17:07:32.810Z"
     },
     {
+      "lastHumanComment": null,
       "number": 370,
       "title": "定義から無くなった draft と mark_ready_for_review の呼び出しを外す",
       "state": "MERGED",
@@ -7515,9 +7819,10 @@
         }
       ],
       "issues": [],
-      "readAt": "2026-12-24T16:08:56.155Z"
+      "readAt": "2026-12-24T17:07:32.810Z"
     },
     {
+      "lastHumanComment": null,
       "number": 371,
       "title": "Take Atomaton v0.45.29 onto this tree",
       "state": "MERGED",
@@ -7531,9 +7836,10 @@
       },
       "commenters": [],
       "issues": [],
-      "readAt": "2026-12-24T16:08:56.155Z"
+      "readAt": "2026-12-24T17:07:32.810Z"
     },
     {
+      "lastHumanComment": null,
       "number": 372,
       "title": "Take Atomaton v0.45.30 onto this tree",
       "state": "MERGED",
@@ -7547,9 +7853,10 @@
       },
       "commenters": [],
       "issues": [],
-      "readAt": "2026-12-24T16:08:56.155Z"
+      "readAt": "2026-12-24T17:07:32.810Z"
     },
     {
+      "lastHumanComment": null,
       "number": 373,
       "title": "Take Atomaton v0.45.31 onto this tree",
       "state": "MERGED",
@@ -7563,9 +7870,10 @@
       },
       "commenters": [],
       "issues": [],
-      "readAt": "2026-12-24T16:08:56.155Z"
+      "readAt": "2026-12-24T17:07:32.810Z"
     },
     {
+      "lastHumanComment": null,
       "number": 374,
       "title": "Take Atomaton v0.45.32 onto this tree",
       "state": "MERGED",
@@ -7579,9 +7887,10 @@
       },
       "commenters": [],
       "issues": [],
-      "readAt": "2026-12-24T16:08:56.155Z"
+      "readAt": "2026-12-24T17:07:32.810Z"
     },
     {
+      "lastHumanComment": null,
       "number": 375,
       "title": "Take Atomaton v0.45.33 onto this tree",
       "state": "MERGED",
@@ -7595,9 +7904,10 @@
       },
       "commenters": [],
       "issues": [],
-      "readAt": "2026-12-24T16:08:56.155Z"
+      "readAt": "2026-12-24T17:07:32.810Z"
     },
     {
+      "lastHumanComment": null,
       "number": 376,
       "title": "Take Atomaton v0.45.34 onto this tree",
       "state": "MERGED",
@@ -7611,9 +7921,10 @@
       },
       "commenters": [],
       "issues": [],
-      "readAt": "2026-12-24T16:08:56.155Z"
+      "readAt": "2026-12-24T17:07:32.810Z"
     },
     {
+      "lastHumanComment": null,
       "number": 377,
       "title": "Take Atomaton v0.45.35 onto this tree",
       "state": "MERGED",
@@ -7627,9 +7938,13 @@
       },
       "commenters": [],
       "issues": [],
-      "readAt": "2026-12-24T16:08:56.155Z"
+      "readAt": "2026-12-24T17:07:32.810Z"
     },
     {
+      "lastHumanComment": {
+        "login": "yuma-seno",
+        "at": "2026-12-24T10:46:38Z"
+      },
       "number": 378,
       "title": "定義の複製を配布版 v0.45.36 にそろえる（6 ファイル）",
       "state": "MERGED",
@@ -7649,9 +7964,10 @@
       ],
       "agent": "reviewer",
       "issues": [],
-      "readAt": "2026-12-24T16:08:56.155Z"
+      "readAt": "2026-12-24T17:07:32.810Z"
     },
     {
+      "lastHumanComment": null,
       "number": 379,
       "title": "Take Atomaton v0.45.36 onto this tree",
       "state": "MERGED",
@@ -7665,9 +7981,10 @@
       },
       "commenters": [],
       "issues": [],
-      "readAt": "2026-12-24T16:08:56.155Z"
+      "readAt": "2026-12-24T17:07:32.810Z"
     },
     {
+      "lastHumanComment": null,
       "number": 380,
       "title": "Take Atomaton v0.45.37 onto this tree",
       "state": "MERGED",
@@ -7681,7 +7998,24 @@
       },
       "commenters": [],
       "issues": [],
-      "readAt": "2026-12-24T16:08:56.155Z"
+      "readAt": "2026-12-24T17:07:32.810Z"
+    },
+    {
+      "lastHumanComment": null,
+      "number": 381,
+      "title": "Take Atomaton v0.45.38 onto this tree",
+      "state": "MERGED",
+      "draft": false,
+      "checks": "SUCCESS",
+      "labels": [],
+      "updatedAt": "2026-12-24T16:17:22Z",
+      "author": {
+        "login": "github-actions",
+        "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
+      },
+      "commenters": [],
+      "issues": [],
+      "readAt": "2026-12-24T17:07:32.810Z"
     }
   ]
 }
