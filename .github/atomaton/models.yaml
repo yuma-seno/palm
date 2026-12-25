@@ -33,41 +33,51 @@ agents:
   architect:
     vision: false
     models:
+      - { provider: antigravity, model: claude-opus-5-5-high, context_limit: 200000 }
       - { provider: claude-code, model: opus, context_limit: 200000 }
   atomaton:
     vision: false
     models:
+      - { provider: antigravity, model: claude-sonnet-5-5-low, context_limit: 200000 }
       - { provider: claude-code, model: haiku, context_limit: 200000 }
   auditor:
     vision: false
     models:
+      - { provider: antigravity, model: claude-sonnet-5-5-medium, context_limit: 200000 }
       - { provider: claude-code, model: sonnet, context_limit: 200000 }
   designer:
     vision: true
     models:
+      - { provider: antigravity, model: claude-sonnet-5-5-medium, context_limit: 200000 }
       - { provider: claude-code, model: sonnet, context_limit: 200000 }
   engineer:
     vision: true
     models:
+      - { provider: antigravity, model: claude-sonnet-5-5-medium, context_limit: 200000 }
       - { provider: claude-code, model: sonnet, context_limit: 200000 }
   reviewer:
     vision: true
     models:
+      - { provider: antigravity, model: claude-sonnet-5-5-medium, context_limit: 200000 }
       - { provider: claude-code, model: sonnet, context_limit: 200000 }
 
   delegate:
     vision: false
     models:
+      - { provider: antigravity, model: claude-sonnet-5-5-low, context_limit: 200000 }
       - { provider: claude-code, model: haiku, context_limit: 200000 }
   delegate_large:
     vision: false
     models:
+      - { provider: antigravity, model: claude-sonnet-5-5-low, context_limit: 200000 }
       - { provider: claude-code, model: haiku, context_limit: 200000 }
   delegate_readonly:
     vision: false
     models:
+      - { provider: antigravity, model: claude-sonnet-5-5-low, context_limit: 200000 }
       - { provider: claude-code, model: haiku, context_limit: 200000 }
   delegate_readonly_large:
     vision: false
     models:
+      - { provider: antigravity, model: claude-sonnet-5-5-low, context_limit: 200000 }
       - { provider: claude-code, model: haiku, context_limit: 200000 }
