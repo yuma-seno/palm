@@ -1,8 +1,8 @@
 {
   "schemaVersion": 2,
   "repo": "yuma-seno/palm",
-  "generatedAt": "2026-12-27T16:08:11.193Z",
-  "fullReadAt": "2026-12-27T16:08:11.193Z",
+  "generatedAt": "2026-12-27T17:06:38.519Z",
+  "fullReadAt": "2026-12-27T17:06:38.519Z",
   "truncated": [],
   "issues": [
     {
@@ -1513,56 +1513,6 @@
           "agent": "reviewer",
           "issues": [
             294
-          ]
-        }
-      ]
-    },
-    {
-      "number": 290,
-      "title": "不具合修正",
-      "url": "https://github.com/yuma-seno/palm/issues/290",
-      "state": "done",
-      "subtreeState": "done",
-      "labels": [],
-      "author": {
-        "login": "yuma-seno",
-        "avatarUrl": "https://avatars.githubusercontent.com/u/118330057?u=21aaa84b2d2c2c5de74ac83557d30c7a94fff204&v=4"
-      },
-      "commenters": [
-        {
-          "login": "github-actions",
-          "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
-        }
-      ],
-      "lastHumanComment": null,
-      "agent": "engineer",
-      "parent": null,
-      "children": [],
-      "progress": {
-        "done": 0,
-        "total": 0
-      },
-      "updatedAt": "2026-12-13T16:58:17Z",
-      "prs": [
-        {
-          "number": 293,
-          "title": "ポットの二重ロジックを1本にし、ショーダウンとボード公開のタイミングを直す",
-          "url": "https://github.com/yuma-seno/palm/pull/293",
-          "state": "MERGED",
-          "turnState": "done",
-          "draft": false,
-          "checks": "SUCCESS",
-          "labels": [],
-          "updatedAt": "2026-12-13T16:48:42Z",
-          "author": {
-            "login": "github-actions",
-            "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
-          },
-          "commenters": [],
-          "lastHumanComment": null,
-          "agent": "reviewer",
-          "issues": [
-            290
           ]
         }
       ]
