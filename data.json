@@ -1,8 +1,8 @@
 {
   "schemaVersion": 2,
   "repo": "yuma-seno/palm",
-  "generatedAt": "2026-12-27T04:09:34.114Z",
-  "fullReadAt": "2026-12-27T04:09:34.114Z",
+  "generatedAt": "2026-12-27T05:08:21.510Z",
+  "fullReadAt": "2026-12-27T05:08:21.510Z",
   "truncated": [],
   "issues": [
     {
@@ -2491,59 +2491,6 @@
           "agent": "reviewer",
           "issues": [
             253
-          ]
-        }
-      ]
-    },
-    {
-      "number": 249,
-      "title": "席の選択画面が全体的にダサい",
-      "url": "https://github.com/yuma-seno/palm/issues/249",
-      "state": "done",
-      "subtreeState": "done",
-      "labels": [],
-      "author": {
-        "login": "yuma-seno",
-        "avatarUrl": "https://avatars.githubusercontent.com/u/118330057?u=21aaa84b2d2c2c5de74ac83557d30c7a94fff204&v=4"
-      },
-      "commenters": [
-        {
-          "login": "github-actions",
-          "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
-        }
-      ],
-      "lastHumanComment": {
-        "login": "yuma-seno",
-        "at": "2026-12-13T03:59:35Z"
-      },
-      "agent": "engineer",
-      "parent": null,
-      "children": [],
-      "progress": {
-        "done": 0,
-        "total": 0
-      },
-      "updatedAt": "2026-12-13T04:51:08Z",
-      "prs": [
-        {
-          "number": 250,
-          "title": "Draw the seat screens as designs/249 v4: a stadium table, seats outside it, one plate that shrinks",
-          "url": "https://github.com/yuma-seno/palm/pull/250",
-          "state": "MERGED",
-          "turnState": "done",
-          "draft": false,
-          "checks": "SUCCESS",
-          "labels": [],
-          "updatedAt": "2026-12-13T04:46:38Z",
-          "author": {
-            "login": "github-actions",
-            "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
-          },
-          "commenters": [],
-          "lastHumanComment": null,
-          "agent": "reviewer",
-          "issues": [
-            249
           ]
         }
       ]
