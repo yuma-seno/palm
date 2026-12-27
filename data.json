@@ -1,8 +1,8 @@
 {
   "schemaVersion": 2,
   "repo": "yuma-seno/palm",
-  "generatedAt": "2026-12-27T02:11:28.464Z",
-  "fullReadAt": "2026-12-27T02:11:28.464Z",
+  "generatedAt": "2026-12-27T03:09:59.984Z",
+  "fullReadAt": "2026-12-27T03:09:59.984Z",
   "truncated": [],
   "issues": [
     {
@@ -2544,62 +2544,6 @@
           "agent": "reviewer",
           "issues": [
             249
-          ]
-        }
-      ]
-    },
-    {
-      "number": 231,
-      "title": "デザインの見直し・AIっぽい文章を消したい",
-      "url": "https://github.com/yuma-seno/palm/issues/231",
-      "state": "done",
-      "subtreeState": "done",
-      "labels": [],
-      "author": {
-        "login": "yuma-seno",
-        "avatarUrl": "https://avatars.githubusercontent.com/u/118330057?u=21aaa84b2d2c2c5de74ac83557d30c7a94fff204&v=4"
-      },
-      "commenters": [
-        {
-          "login": "github-actions",
-          "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
-        }
-      ],
-      "lastHumanComment": {
-        "login": "yuma-seno",
-        "at": "2026-12-12T20:09:20Z"
-      },
-      "agent": "designer",
-      "parent": null,
-      "children": [],
-      "progress": {
-        "done": 0,
-        "total": 0
-      },
-      "updatedAt": "2026-12-13T02:16:29Z",
-      "prs": [
-        {
-          "number": 248,
-          "title": "文言を見直し、機械っぽい説明を画面から落とす (issue #231)",
-          "url": "https://github.com/yuma-seno/palm/pull/248",
-          "state": "MERGED",
-          "turnState": "done",
-          "draft": false,
-          "checks": "SUCCESS",
-          "labels": [],
-          "updatedAt": "2026-12-13T02:05:11Z",
-          "author": {
-            "login": "github-actions",
-            "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
-          },
-          "commenters": [],
-          "lastHumanComment": {
-            "login": "yuma-seno",
-            "at": "2026-12-13T02:01:30Z"
-          },
-          "agent": "reviewer",
-          "issues": [
-            231
           ]
         }
       ]
