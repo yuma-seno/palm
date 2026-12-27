@@ -1,8 +1,8 @@
 {
   "schemaVersion": 2,
   "repo": "yuma-seno/palm",
-  "generatedAt": "2026-12-27T13:07:08.274Z",
-  "fullReadAt": "2026-12-27T13:07:08.274Z",
+  "generatedAt": "2026-12-27T14:07:19.653Z",
+  "fullReadAt": "2026-12-27T14:07:19.653Z",
   "truncated": [],
   "issues": [
     {
@@ -1563,116 +1563,6 @@
           "agent": "reviewer",
           "issues": [
             290
-          ]
-        }
-      ]
-    },
-    {
-      "number": 284,
-      "title": "API全体にIP単位のレート制限をかける",
-      "url": "https://github.com/yuma-seno/palm/issues/284",
-      "state": "done",
-      "subtreeState": "done",
-      "labels": [],
-      "author": {
-        "login": "yuma-seno",
-        "avatarUrl": "https://avatars.githubusercontent.com/u/118330057?u=21aaa84b2d2c2c5de74ac83557d30c7a94fff204&v=4"
-      },
-      "commenters": [
-        {
-          "login": "github-actions",
-          "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
-        }
-      ],
-      "lastHumanComment": {
-        "login": "yuma-seno",
-        "at": "2026-12-13T12:34:40Z"
-      },
-      "agent": "atomaton",
-      "parent": null,
-      "children": [
-        {
-          "number": 285,
-          "title": "API全体（/api/*）にIP単位のレート制限（1分10回）を追加する",
-          "url": "https://github.com/yuma-seno/palm/issues/285",
-          "state": "done",
-          "subtreeState": "done",
-          "labels": [
-            "atomaton/sub-issue",
-            "atomaton/launched"
-          ],
-          "author": {
-            "login": "github-actions",
-            "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
-          },
-          "commenters": [],
-          "lastHumanComment": null,
-          "agent": "engineer",
-          "parent": 284,
-          "children": [],
-          "progress": {
-            "done": 0,
-            "total": 0
-          },
-          "updatedAt": "2026-12-13T12:55:41Z",
-          "prs": [
-            {
-              "number": 286,
-              "title": "APIを1分10回のIP単位レート制限で守る",
-              "url": "https://github.com/yuma-seno/palm/pull/286",
-              "state": "MERGED",
-              "turnState": "done",
-              "draft": false,
-              "checks": "SUCCESS",
-              "labels": [],
-              "updatedAt": "2026-12-13T12:54:12Z",
-              "author": {
-                "login": "github-actions",
-                "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
-              },
-              "commenters": [],
-              "lastHumanComment": null,
-              "agent": "reviewer",
-              "issues": [
-                285
-              ]
-            }
-          ]
-        }
-      ],
-      "progress": {
-        "done": 1,
-        "total": 1
-      },
-      "updatedAt": "2026-12-13T13:05:25Z",
-      "prs": [
-        {
-          "number": 288,
-          "title": "API全体にIP単位のレート制限をかける (#284)",
-          "url": "https://github.com/yuma-seno/palm/pull/288",
-          "state": "MERGED",
-          "turnState": "done",
-          "draft": false,
-          "checks": "SUCCESS",
-          "labels": [],
-          "updatedAt": "2026-12-13T13:20:18Z",
-          "author": {
-            "login": "yuma-seno",
-            "avatarUrl": "https://avatars.githubusercontent.com/u/118330057?u=21aaa84b2d2c2c5de74ac83557d30c7a94fff204&v=4"
-          },
-          "commenters": [
-            {
-              "login": "github-actions",
-              "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
-            }
-          ],
-          "lastHumanComment": {
-            "login": "yuma-seno",
-            "at": "2026-12-13T13:10:22Z"
-          },
-          "agent": "reviewer",
-          "issues": [
-            284
           ]
         }
       ]
@@ -3659,29 +3549,6 @@
       "checks": "FAILURE",
       "labels": [],
       "updatedAt": "2026-12-14T02:16:30Z",
-      "author": {
-        "login": "yuma-seno",
-        "avatarUrl": "https://avatars.githubusercontent.com/u/118330057?u=21aaa84b2d2c2c5de74ac83557d30c7a94fff204&v=4"
-      },
-      "commenters": [
-        {
-          "login": "github-actions",
-          "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
-        }
-      ],
-      "lastHumanComment": null,
-      "issues": []
-    },
-    {
-      "number": 289,
-      "title": "Take Atomaton v0.42.0 onto this tree",
-      "url": "https://github.com/yuma-seno/palm/pull/289",
-      "state": "MERGED",
-      "turnState": "done",
-      "draft": false,
-      "checks": "SUCCESS",
-      "labels": [],
-      "updatedAt": "2026-12-13T14:06:16Z",
       "author": {
         "login": "yuma-seno",
         "avatarUrl": "https://avatars.githubusercontent.com/u/118330057?u=21aaa84b2d2c2c5de74ac83557d30c7a94fff204&v=4"
