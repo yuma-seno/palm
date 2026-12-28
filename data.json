@@ -1,8 +1,8 @@
 {
   "schemaVersion": 2,
   "repo": "yuma-seno/palm",
-  "generatedAt": "2026-12-28T04:11:01.545Z",
-  "fullReadAt": "2026-12-28T04:11:01.545Z",
+  "generatedAt": "2026-12-28T05:09:53.381Z",
+  "fullReadAt": "2026-12-28T05:09:53.381Z",
   "truncated": [],
   "issues": [
     {
@@ -1411,108 +1411,6 @@
           "agent": "reviewer",
           "issues": [
             295
-          ]
-        }
-      ]
-    },
-    {
-      "number": 294,
-      "title": "READMEをリッチにしたい",
-      "url": "https://github.com/yuma-seno/palm/issues/294",
-      "state": "done",
-      "subtreeState": "done",
-      "labels": [],
-      "author": {
-        "login": "yuma-seno",
-        "avatarUrl": "https://avatars.githubusercontent.com/u/118330057?u=21aaa84b2d2c2c5de74ac83557d30c7a94fff204&v=4"
-      },
-      "commenters": [
-        {
-          "login": "github-actions",
-          "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
-        }
-      ],
-      "lastHumanComment": {
-        "login": "yuma-seno",
-        "at": "2026-12-14T03:16:13Z"
-      },
-      "agent": "atomaton",
-      "parent": null,
-      "children": [
-        {
-          "number": 298,
-          "title": "README を英語デフォルト＋バッジ＋スクショ付きにリッチ化",
-          "url": "https://github.com/yuma-seno/palm/issues/298",
-          "state": "done",
-          "subtreeState": "done",
-          "labels": [
-            "atomaton/sub-issue",
-            "atomaton/launched"
-          ],
-          "author": {
-            "login": "github-actions",
-            "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
-          },
-          "commenters": [],
-          "lastHumanComment": null,
-          "agent": "engineer",
-          "parent": 294,
-          "children": [],
-          "progress": {
-            "done": 0,
-            "total": 0
-          },
-          "updatedAt": "2026-12-14T03:41:06Z",
-          "prs": [
-            {
-              "number": 299,
-              "title": "README: English landing page with badges and screenshots, Japanese text to README.ja.md",
-              "url": "https://github.com/yuma-seno/palm/pull/299",
-              "state": "MERGED",
-              "turnState": "done",
-              "draft": false,
-              "checks": "SUCCESS",
-              "labels": [],
-              "updatedAt": "2026-12-14T03:38:28Z",
-              "author": {
-                "login": "github-actions",
-                "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
-              },
-              "commenters": [],
-              "lastHumanComment": null,
-              "agent": "reviewer",
-              "issues": [
-                298
-              ]
-            }
-          ]
-        }
-      ],
-      "progress": {
-        "done": 1,
-        "total": 1
-      },
-      "updatedAt": "2026-12-14T04:12:29Z",
-      "prs": [
-        {
-          "number": 303,
-          "title": "README: English default with badges and screenshots, Japanese to README.ja.md",
-          "url": "https://github.com/yuma-seno/palm/pull/303",
-          "state": "MERGED",
-          "turnState": "done",
-          "draft": false,
-          "checks": "SUCCESS",
-          "labels": [],
-          "updatedAt": "2026-12-14T03:50:47Z",
-          "author": {
-            "login": "github-actions",
-            "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
-          },
-          "commenters": [],
-          "lastHumanComment": null,
-          "agent": "reviewer",
-          "issues": [
-            294
           ]
         }
       ]
