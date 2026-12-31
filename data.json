@@ -1,8 +1,8 @@
 {
   "schemaVersion": 2,
   "repo": "yuma-seno/palm",
-  "generatedAt": "2026-12-31T11:07:43.829Z",
-  "fullReadAt": "2026-12-31T11:07:43.829Z",
+  "generatedAt": "2026-12-31T12:11:36.312Z",
+  "fullReadAt": "2026-12-31T12:11:36.312Z",
   "truncated": [],
   "issues": [
     {
@@ -529,108 +529,6 @@
           "agent": "reviewer",
           "issues": [
             338
-          ]
-        }
-      ]
-    },
-    {
-      "number": 332,
-      "title": "フォルダ整理：一時ファイルの削除と、構成の見直し",
-      "url": "https://github.com/yuma-seno/palm/issues/332",
-      "state": "done",
-      "subtreeState": "done",
-      "labels": [],
-      "author": {
-        "login": "yuma-seno",
-        "avatarUrl": "https://avatars.githubusercontent.com/u/118330057?u=21aaa84b2d2c2c5de74ac83557d30c7a94fff204&v=4"
-      },
-      "commenters": [
-        {
-          "login": "github-actions",
-          "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
-        }
-      ],
-      "lastHumanComment": {
-        "login": "yuma-seno",
-        "at": "2026-12-17T11:31:07Z"
-      },
-      "agent": "atomaton",
-      "parent": null,
-      "children": [
-        {
-          "number": 333,
-          "title": "docs/develop.md の「ディレクトリ構成」に新しいファイルの置き場所の規則を足す",
-          "url": "https://github.com/yuma-seno/palm/issues/333",
-          "state": "done",
-          "subtreeState": "done",
-          "labels": [
-            "atomaton/sub-issue",
-            "atomaton/launched"
-          ],
-          "author": {
-            "login": "github-actions",
-            "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
-          },
-          "commenters": [],
-          "lastHumanComment": null,
-          "agent": "engineer",
-          "parent": 332,
-          "children": [],
-          "progress": {
-            "done": 0,
-            "total": 0
-          },
-          "updatedAt": "2026-12-17T11:10:18Z",
-          "prs": [
-            {
-              "number": 334,
-              "title": "docs/develop.md に新しいファイルの置き場所の規則を足す",
-              "url": "https://github.com/yuma-seno/palm/pull/334",
-              "state": "MERGED",
-              "turnState": "done",
-              "draft": false,
-              "checks": "SUCCESS",
-              "labels": [],
-              "updatedAt": "2026-12-17T11:07:58Z",
-              "author": {
-                "login": "github-actions",
-                "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
-              },
-              "commenters": [],
-              "lastHumanComment": null,
-              "agent": "reviewer",
-              "issues": [
-                333
-              ]
-            }
-          ]
-        }
-      ],
-      "progress": {
-        "done": 1,
-        "total": 1
-      },
-      "updatedAt": "2026-12-17T11:31:31Z",
-      "prs": [
-        {
-          "number": 335,
-          "title": "docs/develop.md に新しいファイルの置き場所の規則を足す（#332）",
-          "url": "https://github.com/yuma-seno/palm/pull/335",
-          "state": "MERGED",
-          "turnState": "done",
-          "draft": false,
-          "checks": "SUCCESS",
-          "labels": [],
-          "updatedAt": "2026-12-17T11:29:11Z",
-          "author": {
-            "login": "github-actions",
-            "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
-          },
-          "commenters": [],
-          "lastHumanComment": null,
-          "agent": "reviewer",
-          "issues": [
-            332
           ]
         }
       ]
