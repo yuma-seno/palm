@@ -1,9 +1,8 @@
 {
   "schemaVersion": 2,
   "repo": "yuma-seno/palm",
-  "generatedAt": "2026-12-31T17:37:16.914Z",
-  "fullReadAt": "2026-12-31T17:07:35.061Z",
-  "runNumber": "782",
+  "generatedAt": "2026-12-31T18:09:20.731Z",
+  "fullReadAt": "2026-12-31T18:09:20.731Z",
   "truncated": [],
   "issues": [
     {
@@ -374,112 +373,6 @@
       },
       "updatedAt": "2026-12-17T22:01:00Z",
       "prs": []
-    },
-    {
-      "number": 336,
-      "title": "ディーラーなしのショーダウンで、スタックとボードが重なる",
-      "url": "https://github.com/yuma-seno/palm/issues/336",
-      "state": "done",
-      "subtreeState": "done",
-      "labels": [],
-      "author": {
-        "login": "yuma-seno",
-        "avatarUrl": "https://avatars.githubusercontent.com/u/118330057?u=21aaa84b2d2c2c5de74ac83557d30c7a94fff204&v=4"
-      },
-      "commenters": [
-        {
-          "login": "github-actions",
-          "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
-        }
-      ],
-      "lastHumanComment": {
-        "login": "yuma-seno",
-        "at": "2026-12-17T18:01:02Z"
-      },
-      "agent": "engineer",
-      "parent": null,
-      "children": [],
-      "progress": {
-        "done": 0,
-        "total": 0
-      },
-      "updatedAt": "2026-12-17T18:01:18Z",
-      "prs": [
-        {
-          "number": 340,
-          "title": "Fix stack/board overlap in the dealer-less showdown (#336)",
-          "url": "https://github.com/yuma-seno/palm/pull/340",
-          "state": "MERGED",
-          "turnState": "done",
-          "draft": false,
-          "checks": "SUCCESS",
-          "labels": [],
-          "updatedAt": "2026-12-17T16:51:20Z",
-          "author": {
-            "login": "github-actions",
-            "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
-          },
-          "commenters": [],
-          "lastHumanComment": null,
-          "agent": "reviewer",
-          "issues": [
-            336
-          ]
-        }
-      ]
-    },
-    {
-      "number": 337,
-      "title": "自分のハンドを見るとき、カードが上にずれすぎる",
-      "url": "https://github.com/yuma-seno/palm/issues/337",
-      "state": "done",
-      "subtreeState": "done",
-      "labels": [],
-      "author": {
-        "login": "yuma-seno",
-        "avatarUrl": "https://avatars.githubusercontent.com/u/118330057?u=21aaa84b2d2c2c5de74ac83557d30c7a94fff204&v=4"
-      },
-      "commenters": [
-        {
-          "login": "github-actions",
-          "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
-        }
-      ],
-      "lastHumanComment": {
-        "login": "yuma-seno",
-        "at": "2026-12-17T18:00:55Z"
-      },
-      "agent": "engineer",
-      "parent": null,
-      "children": [],
-      "progress": {
-        "done": 0,
-        "total": 0
-      },
-      "updatedAt": "2026-12-17T18:01:10Z",
-      "prs": [
-        {
-          "number": 339,
-          "title": "Fix lifted hand jumping up on squarer screens (#337)",
-          "url": "https://github.com/yuma-seno/palm/pull/339",
-          "state": "MERGED",
-          "turnState": "done",
-          "draft": false,
-          "checks": "SUCCESS",
-          "labels": [],
-          "updatedAt": "2026-12-17T17:06:15Z",
-          "author": {
-            "login": "github-actions",
-            "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
-          },
-          "commenters": [],
-          "lastHumanComment": null,
-          "agent": "reviewer",
-          "issues": [
-            337
-          ]
-        }
-      ]
     },
     {
       "number": 4,
@@ -1164,14 +1057,12 @@
       "number": 402,
       "title": "Take Atomaton v0.45.55 onto this tree",
       "url": "https://github.com/yuma-seno/palm/pull/402",
-      "state": "OPEN",
-      "turnState": "needs",
+      "state": "MERGED",
+      "turnState": "done",
       "draft": false,
       "checks": "SUCCESS",
-      "labels": [
-        "atomaton/waiting-for-person"
-      ],
-      "updatedAt": "2026-12-31T17:37:12Z",
+      "labels": [],
+      "updatedAt": "2026-12-31T17:39:43Z",
       "author": {
         "login": "github-actions",
         "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
