@@ -1,7 +1,7 @@
 {
   "schemaVersion": 2,
   "repo": "yuma-seno/palm",
-  "generatedAt": "2026-12-31T17:35:00.438Z",
+  "generatedAt": "2026-12-31T17:37:16.914Z",
   "fullReadAt": "2026-12-31T17:07:35.061Z",
   "runNumber": "782",
   "truncated": [],
@@ -1165,13 +1165,13 @@
       "title": "Take Atomaton v0.45.55 onto this tree",
       "url": "https://github.com/yuma-seno/palm/pull/402",
       "state": "OPEN",
-      "turnState": "running",
+      "turnState": "needs",
       "draft": false,
       "checks": "SUCCESS",
       "labels": [
-        "atomaton/in-progress"
+        "atomaton/waiting-for-person"
       ],
-      "updatedAt": "2026-12-31T17:34:51Z",
+      "updatedAt": "2026-12-31T17:37:12Z",
       "author": {
         "login": "github-actions",
         "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
