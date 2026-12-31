@@ -1,8 +1,8 @@
 {
   "schemaVersion": 2,
   "repo": "yuma-seno/palm",
-  "generatedAt": "2026-12-31T06:13:49.768Z",
-  "fullReadAt": "2026-12-31T06:13:49.768Z",
+  "generatedAt": "2026-12-31T07:09:13.483Z",
+  "fullReadAt": "2026-12-31T07:09:13.483Z",
   "truncated": [],
   "issues": [
     {
@@ -1344,6 +1344,24 @@
     }
   ],
   "unlinkedPrs": [
+    {
+      "number": 401,
+      "title": "Take Atomaton v0.45.54 onto this tree",
+      "url": "https://github.com/yuma-seno/palm/pull/401",
+      "state": "MERGED",
+      "turnState": "done",
+      "draft": false,
+      "checks": "SUCCESS",
+      "labels": [],
+      "updatedAt": "2026-12-31T06:23:13Z",
+      "author": {
+        "login": "github-actions",
+        "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
+      },
+      "commenters": [],
+      "lastHumanComment": null,
+      "issues": []
+    },
     {
       "number": 400,
       "title": "Take Atomaton v0.45.53 onto this tree",
