@@ -236,7 +236,7 @@ your comment as it arrived and treat it as the last row.
 
 | Blocker | Meaning | Do |
 | --- | --- | --- |
-| `checks-missing` | a required check has not run on the head commit | report which one and end — you cannot wait for it inside your turn, and retrying the merge does not make it land. End with `hand_off_after_ci(on_green="reviewer", on_red=<the agent `Opened by` names>, report=...)`, which brings you back once the checks conclude; a `/reviewer` line would start you again at once |
+| `checks-missing` | a required check has not run on the head commit | do not retry the merge: call `hand_off_after_ci` with `on_green="reviewer"`, `on_red` naming the agent the body's `Opened by` line names (`reviewer` when it names none), and a `report` saying which check is missing. It waits for CI on the head, then starts that agent. Do not write a `/reviewer` line instead: it can start you before any check exists |
 | `validation-not-started` | no validation was ever started for this head commit, so no check will ever land | person: report it and end by calling the person this work belongs to — they must start "Atomaton Validate PR"; do not wait and do not retry the merge |
 | `checks-pending` | a required check has not finished | the same: report which one and end with that `hand_off_after_ci` call, to be called back on the verdict |
 | `checks-failing` | a real defect | return to the agent the body's `Opened by` line names, with the failing check and its location; never retry the merge hoping it passes |
