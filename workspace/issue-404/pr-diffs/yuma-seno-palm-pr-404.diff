@@ -16206,6 +16206,28 @@ index cae6a704b..cae5025bf 100644
  | `validation-not-started` | no validation was ever started for this head commit, so no check will ever land | person: report it and end by calling the person this work belongs to — they must start "Atomaton Validate PR"; do not wait and do not retry the merge |
  | `checks-pending` | a required check has not finished | the same: report which one and end with that `hand_off_after_ci` call, to be called back on the verdict |
  | `checks-failing` | a real defect | return to the agent the body's `Opened by` line names, with the failing check and its location; never retry the merge hoping it passes |
+diff --git a/.github/atomaton/config.yaml b/.github/atomaton/config.yaml
+index 6a58203ea..230b9da53 100644
+--- a/.github/atomaton/config.yaml
++++ b/.github/atomaton/config.yaml
+@@ -17,14 +17,15 @@ base_branch: ""
+ 
+ # Run before checks, before deployments, and before an agent starts.
+ environment:
+-  setup_commands:
+-    - "npm ci"
++  system_commands:
+     # Japanese text must render for anything a run looks at -- designer's SVG
+     # rasterising and reviewer's screenshots both draw tofu (□) without a CJK
+     # font, and this image ships none (`fc-list :lang=ja` is empty). Installed
+     # here rather than fetched per-run because fontconfig needs a system dir and
+     # per-run fetches land in /tmp, which does not survive a run. yuma-seno/palm#182.
+     - "sudo apt-get install -y fonts-noto-cjk"
++  setup_commands:
++    - "npm ci"
+   # Rebuilds of the environment one piece of work may ask for. The refusal goes
+   # to the agent, which carries on -- unlike the counters under `chain`.
+   max_reloads: 3
 diff --git a/.github/atomaton/delegates/delegate/tools.yaml b/.github/atomaton/delegates/delegate/tools.yaml
 index ad297341f..2dfa6003b 100644
 --- a/.github/atomaton/delegates/delegate/tools.yaml
