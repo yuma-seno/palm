@@ -1,7 +1,7 @@
 {
   "schemaVersion": 2,
   "repo": "yuma-seno/palm",
-  "generatedAt": "2027-01-01T05:35:04.913Z",
+  "generatedAt": "2027-01-01T05:39:11.216Z",
   "fullReadAt": "2027-01-01T05:09:06.261Z",
   "runNumber": "784",
   "truncated": [],
@@ -1035,14 +1035,14 @@
       "labels": [
         "atomaton/in-progress"
       ],
-      "updatedAt": "2027-01-01T05:34:44Z",
+      "updatedAt": "2027-01-01T05:38:45Z",
       "author": {
         "login": "github-actions",
         "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
       },
       "commenters": [],
       "lastHumanComment": null,
-      "agent": "engineer",
+      "agent": "reviewer",
       "issues": []
     },
     {
