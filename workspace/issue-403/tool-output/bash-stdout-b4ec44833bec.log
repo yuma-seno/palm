@@ -1,0 +1,279 @@
+On branch atomaton/update-v0.45.56
+Your branch is up to date with 'origin/atomaton/update-v0.45.56'.
+
+nothing to commit, working tree clean
+f38f105 Take Atomaton v0.45.56 onto this tree
+.github/atomaton:
+README.md
+agent-definitions
+config.yaml
+delegates
+models.yaml
+prompt-template.md
+rulesets
+skills
+
+.github/atomaton/agent-definitions:
+architect.md
+atomaton.md
+auditor.md
+designer.md
+engineer.md
+reviewer.md
+
+.github/atomaton/delegates:
+delegate
+delegate_large
+delegate_readonly
+delegate_readonly_large
+delegates.yaml
+
+.github/atomaton/delegates/delegate:
+agent.md
+tools.yaml
+
+.github/atomaton/delegates/delegate_large:
+agent.md
+tools.yaml
+
+.github/atomaton/delegates/delegate_readonly:
+agent.md
+tools.yaml
+
+.github/atomaton/delegates/delegate_readonly_large:
+agent.md
+tools.yaml
+
+.github/atomaton/rulesets:
+main.json
+
+.github/atomaton/skills:
+delivery
+design
+docs
+engineering
+research
+security
+writing
+
+.github/atomaton/skills/delivery:
+pipeline-setup
+
+.github/atomaton/skills/delivery/pipeline-setup:
+SKILL.md
+
+.github/atomaton/skills/design:
+diagram
+explainer-video
+screenshot
+vector-design
+visual-design
+
+.github/atomaton/skills/design/diagram:
+LICENSE.txt
+SKILL.md
+scripts
+
+.github/atomaton/skills/design/diagram/scripts:
+render.mjs
+spec.schema.md
+
+.github/atomaton/skills/design/explainer-video:
+LICENSE.txt
+NOTICE.md
+SKILL.md
+scripts
+template.html
+
+.github/atomaton/skills/design/explainer-video/scripts:
+check.mjs
+deps.mjs
+doctor.mjs
+make-video.mjs
+preview-plan.mjs
+
+.github/atomaton/skills/design/screenshot:
+SKILL.md
+scripts
+templates
+
+.github/atomaton/skills/design/screenshot/scripts:
+shot.mjs
+
+.github/atomaton/skills/design/screenshot/templates:
+comparison-table.html
+steps.html
+summary-card.html
+
+.github/atomaton/skills/design/vector-design:
+SKILL.md
+
+.github/atomaton/skills/design/visual-design:
+SKILL.md
+
+.github/atomaton/skills/docs:
+customer-doc
+
+.github/atomaton/skills/docs/customer-doc:
+SKILL.md
+assets
+scripts
+
+.github/atomaton/skills/docs/customer-doc/assets:
+templates
+
+.github/atomaton/skills/docs/customer-doc/assets/templates:
+book.fods
+deck.fodp
+report.fodt
+
+.github/atomaton/skills/docs/customer-doc/scripts:
+customer-doc.mjs
+deps.mjs
+
+.github/atomaton/skills/engineering:
+environment
+invariant-shape
+object-design
+project-bootstrap
+secrets-in-a-check
+testing
+
+.github/atomaton/skills/engineering/environment:
+SKILL.md
+
+.github/atomaton/skills/engineering/invariant-shape:
+SKILL.md
+
+.github/atomaton/skills/engineering/object-design:
+SKILL.md
+
+.github/atomaton/skills/engineering/project-bootstrap:
+SKILL.md
+
+.github/atomaton/skills/engineering/secrets-in-a-check:
+SKILL.md
+
+.github/atomaton/skills/engineering/testing:
+SKILL.md
+
+.github/atomaton/skills/research:
+reference-repos
+web-search
+
+.github/atomaton/skills/research/reference-repos:
+SKILL.md
+
+.github/atomaton/skills/research/web-search:
+SKILL.md
+
+.github/atomaton/skills/security:
+agent-prompt-surface
+gh-actions-surface
+on-demand-audit
+
+.github/atomaton/skills/security/agent-prompt-surface:
+SKILL.md
+
+.github/atomaton/skills/security/gh-actions-surface:
+SKILL.md
+
+.github/atomaton/skills/security/on-demand-audit:
+SKILL.md
+
+.github/atomaton/skills/writing:
+japanese
+
+.github/atomaton/skills/writing/japanese:
+SKILL.md
+      until(client, (m) => m.state?.showdown?.revealed === true, marks[index]),
+    ),
+  )
+}
+
+test(
+  'every hand writes one row per player dealt in with an account',
+  async () => {
+    const seats = ['Alice', 'Bob', 'Carol', 'Dave']
+    const accounts = []
+    for (const name of seats) accounts.push(await register(name))
+    const userIds = accounts.map((account) => account.body.user.id)
+
+    // The room's creator deals at it and takes no seat: the four seats are the
+    // four accounts, and every hand begins when the dealer deals it.
+    const host = await register('Host')
+    const code = await newRoom(host.body.token, { smallBlind: 10, bigBlind: 20, seats: 4 })
+    const dealer = await open<DealerWire>(host.body.token, code, 'dealer')
+    expect((await until(dealer, () => true)).type).toBe('dealer_state')
+
+    const table: Client[] = []
+    for (const [seatNumber, account] of accounts.entries()) {
+      table.push(await seat(account.body.token, code, seatNumber))
+    }
+
+    // The first hand: nobody folds, so all four are still in at the showdown.
+    await dealt(table, dealer)
+    await playHand(table, dealer, code)
+
+    // The next hand waits for the dealer, who deals it once this one is over.
+    await dealt(table, dealer)
+    // The second hand: the first player to act folds.
+    const folder = table.findIndex((client) => latest(client)?.isTurn === true)
+    expect(folder).toBeGreaterThanOrEqual(0)
+    await take(table, folder, { action: 'fold' })
+    await playHand(table, dealer, code)
+
+    const rows = await handRows(code)
+    expect(rows).toHaveLength(8)
+    for (const row of rows) {
+      expect(row.blinds).toBe('10/20')
+      expect(userIds).toContain(row.user_id)
+      expect(row.played_at).toBeGreaterThan(0)
+    }
+
+    const first = rows.filter((row) => row.hand_no === 1)
+    expect(first.map((row) => row.user_id)).toEqual(userIds)
+    // The button of the first hand is the lowest seat, and four-handed the seat
+    // before it is the cut-off.
+    expect(first.map((row) => row.position)).toEqual(['btn', 'sb', 'bb', 'co'])
+    // Everyone who put in chips beyond a blind called; the big blind only checked.
+    expect(first.map((row) => row.vpip)).toEqual([1, 1, 0, 1])
+    expect(first.map((row) => row.pfr)).toEqual([0, 0, 0, 0])
+    expect(first.map((row) => row.steal_attempt)).toEqual([0, 0, 0, 0])
+    expect(first.every((row) => row.saw_flop === 1)).toBe(true)
+    expect(first.every((row) => row.went_showdown === 1)).toBe(true)
+    expect(first.filter((row) => row.won_hand === 1).length).toBeGreaterThanOrEqual(1)
+    expect(first.reduce((sum, row) => sum + row.chips_won, 0)).toBe(0)
+    expect(first.every((row) => row.folded_on === null)).toBe(true)
+    // Everyone called and checked to the end, so the hand dealt all five cards.
+    expect(first.every((row) => row.last_street === 'river')).toBe(true)
+    expect(JSON.parse(first[2].actions)).toMatchObject({
+      preflop: { check: 1, call: 0, bet: 0, allin: 0 },
+    })
+
+    const second = rows.filter((row) => row.hand_no === 2)
+    expect(second.map((row) => row.user_id)).toEqual(userIds)
+    const folded = second.filter((row) => row.folded_on !== null)
+    expect(folded).toHaveLength(1)
+    expect(folded[0]).toMatchObject({
+      folded_on: 'preflop',
+      saw_flop: 0,
+      went_showdown: 0,
+      won_hand: 0,
+    })
+    const stayed = second.filter((row) => row.folded_on === null)
+    expect(stayed).toHaveLength(3)
+    expect(stayed.every((row) => row.saw_flop === 1 && row.went_showdown === 1)).toBe(true)
+    expect(second.reduce((sum, row) => sum + row.chips_won, 0)).toBe(0)
+  },
+  60_000,
+)
+
+test(
+  'a hand played only by guests writes no row',
+  async () => {
+    // The room is made by an account, but nobody with one sits down: both seats
+    // belong to guests, and a guest's hand is nobody's statistics.
+    const host = await register('Host')
+    const code = await newRoom(host.body.token, { smallBlind: 10, bigBlind: 20, seats: 4 })
+    const dealer = await open<DealerWire>(host.body.token, code, 'dealer')

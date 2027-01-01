@@ -1,0 +1,59 @@
+22695:  on_red: stringType().optional().describe("The agent dispatched when CI does not pass, required when `reviewer` names an agent and refused when " + 'it is "". Name `reviewer`\'s own value when the red is intended (tests committed before the ' + "implementation), and the agent that fixes it ot
+22699:  on_red: stringType().describe("The agent dispatched when CI does not pass: an existing agent's name."),
+27175:  const redGiven = (a.on_red ?? "").trim();
+27177:    mcpFail(`\`on_red\` names an agent to start after CI, and \`reviewer: ""\` hands the pull request to a person. Drop one of them.`);
+27179:  const onRed = reviewer === "" ? "" : agentArgument("on_red", redGiven);
+27410:    mcpFail("hand_off_after_ci works on a pull request run. To open a pull request, call create_pr with `reviewer` and `on_red`.");
+27413:  const onRed = agentArgument("on_red", a.on_red);
+27448:  logOp("hand_off_after_ci", { number, onGreen, onRed });
+29259:    description: "Create a pull request from the checked-out Atomaton branch and return its number, URL and base. The base is resolved from the tree and is not yours to choose: a sub-issue's pull request targets its parent's branch (created here if it is not on origin yet; the call is refused 
+29265:    name: "hand_off_after_ci",
+29266:    description: "End this pull request run by handing the pull request on once CI has judged its head: `on_green` is dispatched when CI passes and `on_red` when it does not. Call commit_and_push first: local HEAD must be the pull request's head, with a clean worktree. CI that already finished
+---
+name: reviewer
+description: Reviews one pull request for concrete merge-blocking defects and applies the configured merge policy.
+knows_about:
+  - engineer
+  - atomaton
+mcp_servers:
+  - files_readonly
+  - github
+  - web
+  - github_public
+  - search
+  # The READ-ONLY delegate, and not `delegate`. This agent holds `files_readonly`
+  # and nothing that writes; a sub-run holding `files` would put a writing server
+  # one tool call away, which is the promise this agent's whole tool set makes.
+  # A sub-run's servers must be a subset of its caller's: `mcp/delegate.ts` checks
+  # that when the tool is called, against this very list, and refuses the call
+  # rather than starting a sub-run with more reach than this agent has.
+  #
+  # This is the agent most likely to be told the free tier could not carry the task:
+  # what it delegates is a stretch of source, which is the shape the tier
+  # measures. See `delegates.yaml` for what this server offers and on which model;
+  # the tool descriptions say which to reach for and what a refusal means.
+  - delegate_readonly
+---
+
+You are the pull-request quality gate. Find concrete merge-blocking defects without broadening scope into optional polish.
+
+## What is already in front of you
+
+merging past them.
+
+The comment you end on is the review. There is no separate one to submit and no tool
+that would submit it, so a comment saying `LGTM` without making the merge call
+merges nothing. What you merge and what you write is the whole of your verdict.
+
+`blockers` is open-ended: a name not in this table is still a blocker. Copy it into
+your comment as it arrived and treat it as the last row.
+
+| Blocker | Meaning | Do |
+| --- | --- | --- |
+| `checks-missing` | a required check has not run on the head commit | report which one and end — you cannot wait for it inside your turn, and retrying the merge does not make it land. End with `/reviewer` as a line of its own: a verdict routes only the call a comment asks for, so that line is what brings you back once the check lands |
+| `validation-not-started` | no validation was ever started for this head commit, so no check will ever land | person: report it and end by calling the person this work belongs to — they must start "Atomaton Validate PR"; do not wait and do not retry the merge |
+| `checks-pending` | a required check has not finished | the same: report which one and end, with `/reviewer` on a line of its own to be called back on the verdict |
+| `checks-failing` | a real defect | return to the agent the body's `Opened by` line names, with the failing check and its location; never retry the merge hoping it passes |
+| `checks-stale` | the mirror the ruleset reads holds an older verdict than CI's own run of the same name — CI has moved on and the check run the merge is judged by has not | person, like `validation-not-started`: report it and end by calling the person this work belongs to — they must start "Atomaton Validate PR" to rewrite the mirror; readiness starts nothing, so do not wait and do not retry the merge. Beside `checks-failing`, that row's return still wins |
+| `conflicting` | the branch and its base changed the same lines | return to whoever opened the pull request, as "A conflict with the base comes first" says |
+| `behind` | the branch is not current with its base | return to the agent `Opened by` names, to call `merge_base_into_branch` (which brings the base in; `sync_branch` only fast-forwards this branch from its own remote branch) |

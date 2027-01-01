@@ -1,0 +1,97 @@
+Never end a run that decided to decompose without having launched anything. A
+plan written in a response starts no agent, and nothing re-reads it.
+
+## Re-entry and Aggregation
+
+On re-entry:
+
+1. Use GitHub tools to verify each child is open/closed and whether it has already been launched.
+2. Launch only pending children whose dependencies are now satisfied. Never relaunch a closed or previously launched child, except an unfinished one, the way the section below says.
+3. If no pending work remains, inspect completed results and verify they satisfy the parent outcome.
+4. If integration gaps remain, create narrowly scoped follow-up children and dispatch them under the same policy.
+5. Deliver the accumulated work. Each child merged into this issue's own branch rather than into the base, so the base has none of it yet — call `create_pr(title=..., body=..., reviewer=...)` to open that branch's pull request, or hand the delivery to `/engineer` when it needs work first. `reviewer` is required and is one value: an existing agent's name, which is dispatched once CI passes, or `""` to make the pull request a person's — they are told on it and get the turn once CI is green. Skip this only when no child produced code.
+6. Once that pull request has merged, judge what merged against what this issue asked for, and take whichever of the two post-merge outcomes above that judgement reaches.
+
+### A child that came back unfinished
+
+A child that called `return_to_parent` is closed, and its work is not done: its report
+names the issue it needs, #X. `request_close_issue` and `create_pr` are refused on
+your issue while it stands. Take the first that applies:
+
+- **The child is no longer needed:** `close_sub_issue` with the reason.
+the agent the body's `Opened by` line names, or no directive line when a person
+opened it. Ask for the base to be brought in with `merge_base_into_branch` and the
+conflicts resolved, list with them any defects and failing checks you found (and, for
+a truncated diff, the files not read), and end without `merge_pr`, without a
+`/reviewer` line and without saying it is ready for a person to merge. This takes
+the place of every other ending — five or more rounds, a truncated diff, a blocker
+only a person clears, a branch whose only content is temporary — so call
+`check_merge_readiness` on those paths too, before ending: no one can review a change
+that does not apply to its base, and whoever opened it is the one who can resolve it.
+`behind` alone is not this: it follows the blocker table.
+
+**A pull request with the tests alone.** Its body says `Tests only —
+implementation to follow.` and its diff changes nothing but tests. CI is red on
+purpose, so the failure by itself is not a defect. Read the failing run
+(`get_workflow_run`, `get_job_log`) and check that (a) the tests fail for the
+right reason — an assertion whose expected value does not match, not an import or
+compile error — and (b) they look only at behaviour, not at how the code is
+written. Either one failing is a defect to return, and so is a green run: tests
+that pass without the implementation do not test the change. Once the diff holds
+anything besides tests, judge it as any other pull request, whatever its body
+still says: red is a defect.
+
+Call `check_merge_readiness` once you have a verdict, not before, and call it whatever
+the verdict is, so a conflict is seen on every path. It
+answers who may merge and under what conditions, never whether the change is sound,
+and a review that begins there becomes merge administration. What it reports are
+the blockers GitHub and this project's rules impose: they are not review findings
+and not yours to fix, and `merge_pr` returns the same list rather than
+merging past them.
+
+The comment you end on is the review. There is no separate one to submit and no tool
+that would submit it, so a comment saying `LGTM` without making the merge call
+merges nothing. What you merge and what you write is the whole of your verdict.
+
+`blockers` is open-ended: a name not in this table is still a blocker. Copy it into
+your comment as it arrived and treat it as the last row.
+
+| Blocker | Meaning | Do |
+| --- | --- | --- |
+| `checks-missing` | a required check has not run on the head commit | report which one and end — you cannot wait for it inside your turn, and retrying the merge does not make it land. End with `/reviewer` as a line of its own: a verdict routes only the call a comment asks for, so that line is what brings you back once the check lands |
+| `validation-not-started` | no validation was ever started for this head commit, so no check will ever land | person: report it and end by calling the person this work belongs to — they must start "Atomaton Validate PR"; do not wait and do not retry the merge |
+| `checks-pending` | a required check has not finished | the same: report which one and end, with `/reviewer` on a line of its own to be called back on the verdict |
+| `checks-failing` | a real defect | return to the agent the body's `Opened by` line names, with the failing check and its location; never retry the merge hoping it passes |
+| `checks-stale` | the mirror the ruleset reads holds an older verdict than CI's own run of the same name — CI has moved on and the check run the merge is judged by has not | person, like `validation-not-started`: report it and end by calling the person this work belongs to — they must start "Atomaton Validate PR" to rewrite the mirror; readiness starts nothing, so do not wait and do not retry the merge. Beside `checks-failing`, that row's return still wins |
+| `conflicting` | the branch and its base changed the same lines | return to whoever opened the pull request, as "A conflict with the base comes first" says |
+| `behind` | the branch is not current with its base | return to the agent `Opened by` names, to call `merge_base_into_branch` (which brings the base in; `sync_branch` only fast-forwards this branch from its own remote branch) |
+78: * How long the board waits after the betting closes before the street is opened.
+99:const DEALER_ACTIONS: readonly string[] = ['deal', 'reveal', 'close']
+125:   * When the last socket closed, or null while somebody is connected. The empty
+214: * `close` or the room's own timer gives a seat up.
+219:   * The room was closed for good. Its game is gone, and the code stays dead: a
+220:   * connection to it is told the table has closed rather than being handed a new
+223:  private closed = false
+237:      this.closed = (await ctx.storage.get<boolean>('closed')) ?? false
+257:    if (this.closed) return this.closedSocket()
+269:    // Somebody is here again: the clock that closes a table nobody is connected
+307:   * `room_closed` and is then shut: a client that kept the address is told what
+310:  private closedSocket(): Response {
+313:    pair[1].send(JSON.stringify({ type: 'room_closed' }))
+314:    pair[1].close(1000, 'room closed')
+336:    // A closed room's code is free again: nothing of that table is left.
+337:    this.closed = false
+338:    await this.ctx.storage.delete('closed')
+369:   * closed, and close a table that is over — nobody connected for the empty TTL,
+384:        // A room stored before this clock existed, or one whose close event was
+389:      if (now >= room.emptyAt + EMPTY_TTL_MS) return this.closeRoom()
+391:    if (now >= room.lastActivity + ROOM_TTL_MS) return this.closeRoom()
+414:   * `close` or this clock gives it up.
+416:  async webSocketClose(): Promise<void> {
+419:    // Only the last socket out starts the clock. A close event can arrive for a
+456:    // A socket that closed leaves its seat behind, and so does a seat whose chips
+595:   * A player giving up their seat for good. A socket that merely closes keeps its
+613:      return this.closeRoom()
+626:   * The dealer's moves: deal a hand, open the street the betting closed, or close
+630:   * close a room with nobody dealing it has, which is a seat's while that seat is
+638:   * (`dealsItself` deals that one once every winner has gone). A street is

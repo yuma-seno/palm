@@ -1,0 +1,259 @@
+async function act(client: Client, action: Record<string, unknown>): Promise<WireState> {
+  const mark = client.log.length
+  client.send({ type: 'action', ...action })
+  const answer = await until(client, (message) => message.type !== undefined, mark)
+  if (answer.type === 'error') throw new Error(`${String(action.action)}: ${answer.code}`)
+  return answer.state as WireState
+}
+
+
+/**
+ * Pin the cards a room's hand is played with: the two seats' hands, and the
+ * board as the deck deals it (popped from the end, as the engine's own tests
+ * read it). The room deals at random, so a test that needs a known winner has to
+ * put the cards there itself.
+ */
+async function forceHand(
+  code: string,
+  holes: string[],
+  deck: string,
+): Promise<void> {
+  await runInDurableObject(env.ROOM.getByName(code), (instance) => {
+    const room = (instance as unknown as { room: { game: Game } }).room
+    room.game.players.forEach((player, seat) => {
+      player.hole = parseCards(holes[seat])
+    })
+    room.game.deck = parseCards(deck)
+  })
+}
+
+/** Long enough for the close of a socket to be seen by the object. */
+const settled = () => new Promise((resolve) => setTimeout(resolve, 50))
+
+test('a seat holding chips belongs to the player in it, not to whoever asks next', async () => {
+  const alice = await register('Alice')
+  const bob = await register('Bob')
+  await roomAt('seats')
+
+  const owner = await open(alice.body.token, 'seats')
+  expect((await until(owner, () => true)).state?.seat).toBeNull()
+  owner.send({ type: 'join', seat: 3 })
+  expect((await until(owner, (m) => m.state?.seat === 3)).state).toMatchObject({ holeCards: [] })
+
+  // A closed socket leaves the seat behind. That must not hand the cards in it
+  // to the next person who asks for the same seat.
+  owner.socket.close()
+  await settled()
+
+  const intruder = await open(bob.body.token, 'seats')
+  await until(intruder, (m) => m.type === 'state')
+  intruder.send({ type: 'join', seat: 3 })
+  expect(await until(intruder, (m) => m.type !== 'state')).toEqual({
+import { env, runInDurableObject } from 'cloudflare:test'
+import { expect, test, vi } from 'vitest'
+import { guest, register } from './account'
+import {
+  newRoom,
+  open,
+  until,
+  type Client,
+  type DealerWire,
+  type WireState,
+} from './table'
+
+/** One row of `hand_players`, as D1 hands it back. */
+interface HandRow {
+  room_id: string
+  hand_no: number
+  played_at: number
+  user_id: string
+  seat: number
+  position: string
+  vpip: number
+  pfr: number
+  three_bet: number
+  steal_attempt: number
+  saw_flop: number
+  folded_on: string | null
+  last_street: string
+  went_showdown: number
+  won_showdown: number
+  won_hand: number
+  chips_won: number
+  actions: string
+  blinds: string
+}
+
+/** Everything D1 holds about one room's hands, in the order they were played. */
+async function handRows(room: string): Promise<HandRow[]> {
+  const { results } = await env.DB.prepare(
+    'SELECT * FROM hand_players WHERE room_id = ? ORDER BY hand_no, seat',
+  )
+    .bind(room)
+    .all<HandRow>()
+  return results
+}
+
+/** The snapshot a client was sent most recently. */
+function latest(client: Client): WireState | undefined {
+  for (let index = client.log.length - 1; index >= 0; index -= 1) {
+    const message = client.log[index]
+    if (message.type === 'state') return message.state
+  }
+  return undefined
+}
+
+/** Send one action, and wait until every socket has been sent what it did. */
+async function take(
+  table: Client[],
+  actor: number,
+  action: Record<string, unknown>,
+): Promise<void> {
+  const marks = table.map((client) => client.log.length)
+  table[actor].send({ type: 'action', ...action })
+  const answer = await until(table[actor], () => true, marks[actor])
+  if (answer.type === 'error') throw new Error(`${String(action.action)}: ${answer.code}`)
+  await Promise.all(
+    table.map((client, index) =>
+      index === actor
+        ? undefined
+        : until(client, (message) => message.type === 'state', marks[index]),
+    ),
+  )
+}
+
+/** Open a socket and take the seat: the two messages a player sits down with. */
+async function seat(token: string, room: string, seatNumber: number): Promise<Client> {
+  const client = await open(token, room)
+  await until(client, (message) => message.type === 'state')
+  client.send({ type: 'join', seat: seatNumber })
+  await until(client, (message) => message.state?.seat === seatNumber)
+  return client
+}
+
+/** Wait for the room to deal the next hand to every player at the table. */
+async function dealt(table: Client[], dealer: Client<DealerWire>): Promise<void> {
+  const marks = table.map((client) => client.log.length)
+  // The room deals itself once the seats are filled, so the hand may already be
+  // on the felt: a deal sent then is refused as wrong_phase and says nothing.
+  const already = table.some((client) => latest(client)?.phase === 'preflop')
+  if (already) {
+    await Promise.all(
+      table.map((client, index) =>
+        until(client, (message) => message.state?.phase === 'preflop', marks[index]),
+      ),
+    )
+    return
+  }
+  const dealerMark = dealer.log.length
+  dealer.send({ type: 'dealer', action: 'deal' })
+  const answer = await until(
+    dealer,
+    (message) => message.type === 'error' || message.type === 'dealer_state',
+    dealerMark,
+  )
+  if (answer.type === 'error') {
+    // The room's own deal landed between the check and this one: the hand is
+    // going out anyway, so the answer to wait for is the players'.
+    await Promise.all(
+      table.map((client, index) =>
+        until(client, (message) => message.state?.phase === 'preflop', marks[index]),
+      ),
+    )
+    return
+  }
+  await Promise.all(
+    table.map((client, index) =>
+      until(client, (message) => message.state?.phase === 'preflop', marks[index]),
+    ),
+  )
+}
+
+/**
+ * The hand in front of the table as the room has it, or undefined while nothing
+ * is dealt.
+ */
+function phaseOf(table: Client[]): string | undefined {
+  return latest(table[0])?.phase
+}
+
+/**
+ * Play the hand out: whoever is to act calls what is owed, or checks. The room
+ * opens a closed street of its own two seconds after the betting, so an opening
+ * is only sent by hand when the room's own one has not landed yet — the reveal
+ * that arrives second is refused and changes nothing, which is what lets the
+ * hand go on rather than hang on a move the room has already made.
+ */
+async function playHand(
+  table: Client[],
+  dealer: Client<DealerWire>,
+  code: string,
+): Promise<void> {
+  // The hand is over when a seat that played it says the result is up: a seat
+  // that sat the hand out — stepped away — is sent the room's wait instead, so
+  // the first socket is not one to ask (issue #260).
+  const settled = () => table.some((client) => latest(client)?.phase === 'showdown')
+  for (let step = 0; step < 200; step += 1) {
+    if (settled()) return readHand(table, code)
+    const actor = table.findIndex((client) => latest(client)?.isTurn === true)
+    if (actor === -1) {
+      // Nobody is to act and the hand has not settled: the betting closed, and
+      // the next street is opened — by the room on its own two-second wait, or
+      // by hand here, which the room refuses when it got there first.
+      const marks = table.map((client) => client.log.length)
+      dealer.send({ type: 'dealer', action: 'reveal' })
+      await new Promise((resolve) => setTimeout(resolve, 100))
+      if (table.every((client, index) => client.log.length === marks[index])) {
+        // Nothing came back: the street is waiting for the room's own clock, so
+        // wait for the state it sends rather than ask again.
+        await until(table[0], (m) => m.state !== undefined, marks[0])
+      }
+      await Promise.all(
+        table.map((client, index) =>
+          until(client, (message) => message.state !== undefined, marks[index]),
+        ),
+      )
+      continue
+    }
+    const state = latest(table[actor]) as WireState
+    await take(table, actor, state.callAmount > 0 ? { action: 'call' } : { action: 'check' })
+  }
+  throw new Error('the hand never settled')
+}
+
+
+/**
+ * Read the hand the table just settled: every seat still in turns its hand up,
+ * and the room reads the result three seconds after the last one. The next hand
+ * is not dealt until it has — the deal is refused, and a test that pressed it
+ * would wait for a preflop that never comes.
+ */
+async function readHand(table: Client[], code: string): Promise<void> {
+  // The seats the hand was dealt to are the ones it is read on: a seat that sat
+  // the hand out — stepped away — is sent the room's wait, which carries no hand
+  // at all (issue #291), so it is not a socket to wait on.
+  const reading = table.filter((client) => latest(client)?.phase === 'showdown')
+  const marks = reading.map((client) => client.log.length)
+  // The button comes a second after the action ended; a press before it is
+  // refused. The hand is over, so this is the only wait the test spends on it.
+  await new Promise((resolve) => setTimeout(resolve, 1_100))
+  for (const client of reading) client.send({ type: 'showdown', action: 'open' })
+  await until(reading[0], (m) => m.state?.showdown?.resultAt != null, marks[0])
+  vi.useFakeTimers({ toFake: ['Date'] })
+  try {
+    vi.setSystemTime(Date.now() + 3_500)
+    await runInDurableObject(env.ROOM.getByName(code), (room) => room.alarm())
+  } finally {
+    vi.useRealTimers()
+  }
+  await Promise.all(
+217:  deck: Card[]
+280:    deck: [],
+444:  next.deck = []
+758:  next.deck = shuffle(createDeck(), random)
+796:      if (player !== null && player.inHand) player.hole.push(next.deck.pop() as Card)
+896: * and the dealer's if its `reveal` comes first. The cards come off the deck here
+1592: * in the deck until the room opens them (`awaitingReveal`), so the street lands
+1652:  for (let i = 0; i < dealt; i += 1) game.community.push(game.deck.pop() as Card)
+1660:  // A settled hand has no street left in the deck: the room opens whatever
+1668:    while (game.community.length < 5) game.community.push(game.deck.pop() as Card)
