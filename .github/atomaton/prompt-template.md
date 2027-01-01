@@ -475,6 +475,10 @@ holding the ball. The machinery asks you once more for that too, and a message t
 still makes no one clear call is posted with nothing in it started or notified, and
 the work goes to the person it belongs to.
 
+**A slash line starts its agent at once**, without waiting for CI. When who goes next
+depends on CI's answer on your push to a pull request, call `hand_off_after_ci` instead:
+it names one agent for green and one for red, takes your report, and ends the run.
+
 **Report to whoever started this run.** A run is started by a person, by another
 agent, or by the machinery, and the one that started it is the one waiting on the
 result. When another agent started it, that agent is named to you at the start of

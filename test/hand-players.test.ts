@@ -1,5 +1,7 @@
 import { env, runInDurableObject } from 'cloudflare:test'
 import { expect, test, vi } from 'vitest'
+import { parseCards } from '../game/testing'
+import type { Game } from '../game/engine'
 import { guest, register } from './account'
 import {
   newRoom,
@@ -78,6 +80,21 @@ async function seat(token: string, room: string, seatNumber: number): Promise<Cl
   client.send({ type: 'join', seat: seatNumber })
   await until(client, (message) => message.state?.seat === seatNumber)
   return client
+}
+
+/**
+ * Pin the cards of the hand on the felt: each seat's two, and the five the
+ * board is popped from. The room deals at random, and a hand every seat ties
+ * has no winner at all.
+ */
+async function forceHand(code: string, holes: string[], deck: string): Promise<void> {
+  await runInDurableObject(env.ROOM.getByName(code), (instance) => {
+    const room = (instance as unknown as { room: { game: Game } }).room
+    room.game.players.forEach((player, index) => {
+      player.hole = parseCards(holes[index])
+    })
+    room.game.deck = parseCards(deck)
+  })
 }
 
 /** Wait for the room to deal the next hand to every player at the table. */
@@ -224,6 +241,7 @@ test(
 
     // The first hand: nobody folds, so all four are still in at the showdown.
     await dealt(table, dealer)
+    await forceHand(code, ['As Ah', '7c 2d', '8c 3d', '9c 4s'], '2h 5d 9h Jc Kd')
     await playHand(table, dealer, code)
 
     // The next hand waits for the dealer, who deals it once this one is over.
@@ -253,7 +271,7 @@ test(
     expect(first.map((row) => row.steal_attempt)).toEqual([0, 0, 0, 0])
     expect(first.every((row) => row.saw_flop === 1)).toBe(true)
     expect(first.every((row) => row.went_showdown === 1)).toBe(true)
-    expect(first.filter((row) => row.won_hand === 1).length).toBeGreaterThanOrEqual(1)
+    expect(first.map((row) => row.won_hand)).toEqual([1, 0, 0, 0])
     expect(first.reduce((sum, row) => sum + row.chips_won, 0)).toBe(0)
     expect(first.every((row) => row.folded_on === null)).toBe(true)
     // Everyone called and checked to the end, so the hand dealt all five cards.
