@@ -1,9 +1,8 @@
 {
   "schemaVersion": 2,
   "repo": "yuma-seno/palm",
-  "generatedAt": "2027-01-01T12:39:23.222Z",
+  "generatedAt": "2027-01-01T12:42:04.258Z",
   "fullReadAt": "2027-01-01T12:11:21.139Z",
-  "runNumber": "786",
   "truncated": [],
   "issues": [
     {
@@ -1041,7 +1040,10 @@
         "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
       },
       "commenters": [],
-      "lastHumanComment": null,
+      "lastHumanComment": {
+        "login": "yuma-seno",
+        "at": "2027-01-01T12:41:24Z"
+      },
       "agent": "reviewer",
       "issues": []
     },
