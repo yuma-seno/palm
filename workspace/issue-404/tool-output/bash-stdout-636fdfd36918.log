@@ -1,0 +1,178 @@
+your comment as it arrived and treat it as the last row.
+
+| Blocker | Meaning | Do |
+| --- | --- | --- |
+| `checks-missing` | a required check has not run on the head commit | report which one and end — you cannot wait for it inside your turn, and retrying the merge does not make it land. End with `hand_off_after_ci(on_green="reviewer", on_red=<the agent `Opened by` names>, report=...)`, which brings you back once the checks conclude; a `/reviewer` line would start you again at once |
+| `validation-not-started` | no validation was ever started for this head commit, so no check will ever land | person: report it and end by calling the person this work belongs to — they must start "Atomaton Validate PR"; do not wait and do not retry the merge |
+| `checks-pending` | a required check has not finished | the same: report which one and end with that `hand_off_after_ci` call, to be called back on the verdict |
+| `checks-failing` | a real defect | return to the agent the body's `Opened by` line names, with the failing check and its location; never retry the merge hoping it passes |
+| `checks-stale` | the mirror the ruleset reads holds an older verdict than CI's own run of the same name — CI has moved on and the check run the merge is judged by has not | person, like `validation-not-started`: report it and end by calling the person this work belongs to — they must start "Atomaton Validate PR" to rewrite the mirror; readiness starts nothing, so do not wait and do not retry the merge. Beside `checks-failing`, that row's return still wins |
+| `conflicting` | the branch and its base changed the same lines | return to whoever opened the pull request, as "A conflict with the base comes first" says |
+| `behind` | the branch is not current with its base | return to the agent `Opened by` names, to call `merge_base_into_branch` (which brings the base in; `sync_branch` only fast-forwards this branch from its own remote branch) |
+| `blocked` | protection refuses for a reason no required check explains | report it and end; do not loop the engineer |
+| `not-open`, `mergeability-unknown` | nothing to fix | report and end |
+| `merge-policy`, `human-authored`, `governance-change` | the merge is a person's, by policy, by authorship, or because it changes how agents themselves run | say it is ready for them to merge; do not retry |
+| `draft` | it is marked as a draft, which no agent tool can undo | person: report it and end by calling the person this work belongs to — they press "Ready for review" once it should be merged; do not retry the merge |
+| `merge-gate` | a condition this project declared in `merge.gates` applies | relay the project's own reason, say it is ready for a person to merge, and never edit `merge.gates` to get past it |
+  # under /tmp, which `shell` and `files` both reach but GitHub cannot, so this
+  # line is what makes the work shippable at all.
+  #
+  # It is also the only path out: GitHub's own upload endpoint does not accept the
+  # token a run holds -- uploads.github.com answers 404 to every POST from it, while
+  # the same token reads and writes the repository -- so nothing is ever attached to
+  # a thread, and a picture reaches a person by being published. The credential that
+  # spends is the one `actions/checkout` left in the checkout's own `.git/config`.
+  - attachments
+  - github
+  # `reload_environment` -- the same server the engineer has, with
+---
+name: environment
+description: Load when something you need is not installed, an install fails, or the work tree is broken — where a missing dependency or tool belongs, and how to get it without spending the run.
+---
+
+# When something you need is not there
+
+Three questions, in this order. Getting the first one right is most of it.
+
+## 1. Is it a library your project declares?
+
+A package your code imports, named in `package.json`, `Cargo.toml`,
+`requirements.txt`, `go.mod`, `pyproject.toml`.
+
+**Edit the manifest and install it.** You can write the work tree, and the install
+goes there too. This is ordinary work, part of the change, and it gets committed
+and reviewed with the rest.
+
+```
+bun add zod          # or cargo add / pip install -r / go get
+```
+
+If the install command itself fails for lack of permission, it is not a library
+question — go to 2.
+
+## 2. Is it a system package, or a globally installed tool?
+
+`apt-get install`, `npm install -g`, anything that writes outside the repository.
+
+**You cannot install it.** You have no `sudo`, `/usr/local` is not writable, and
+that is deliberate: an install done during a run does not exist on the next one, so
+it would work once and then look like a flake.
+
+It belongs in the environment's declaration, and the same goes for anything else
+the environment lacks: a tool, a device or emulator, a skill, an agent, a prompt.
+The thing to fix is not only CI — prompts, agent definitions and skills under
+`.github/atomaton/` are environment too. Never stand in for the missing piece with
+a weaker check; fix the environment.
+
+**File an environment issue.** `create_root_issue` is for the tools and the environment only; a defect in the code of the tree you work in goes in your report on your own issue or pull request, with the turn left to a person, not into a parentless issue. Call `create_root_issue` for the gap with `defect: {source: "environment", kind: "missing"}`. Say what
+is missing, what it is needed for, and where it belongs. When your issue cannot go on without
+it, `commit_and_push` anything worth keeping first; what comes next **ends your run**.
+
+- **Your issue is a root issue:** pass `waiting_issue` (the number of the issue you are working
+  on, and no other) on that call, or call `wait_for_issue` if the gap is already filed. Your
+  issue waits as it would for a child. When the environment issue is closed, the machinery
+  comments on the waiting issue and starts an agent on it again. If it was not completed, the
+  comment says so: decide whether to go on without the fix or change the plan.
+- **Your issue is a sub-issue:** do not wait, because the fix never reaches your branch that
+  way. File without `waiting_issue`, then call `return_to_parent` with the environment issue as
+  `needs`.
+
+When your issue can go on without it, report and stop.
+
+Why an issue rather than a fix on your own branch: a sub-issue's branch merges into
+its parent's, so a change there reaches the default branch only when the whole tree
+delivers — and `environment.setup_commands` is read from the default branch. A fix
+made on your branch is not in the environment you, your siblings or CI will get.
+The environment issue's deliverable is a change under `.github/atomaton/**`, a
+governed path: a person merges it.
+
+```yaml
+environment:
+  setup_commands:
+    - sudo apt-get install -y libpq-dev
+    - bun install --frozen-lockfile
+```
+
+`setup_commands` run on every job. Something heavy (an Android SDK, an emulator
+image) goes under `environment.extras` instead: a named set of `commands` and
+`cache`, installed only by the checks that list the name in `extras` and the
+agents whose definition lists it in `extras`.
+
+Do not reload hoping it will appear: the setup commands come from the default
+branch, so a line you added to your branch is not in them yet. You would get the
+same environment back and spend a run finding out.
+
+## 3. Is the environment broken, or does it need what you just declared?
+
+You added a dependency to a manifest and want it installed by the project's own
+command. Or you deleted `node_modules` and want it back. Or an install left
+something half-done.
+
+**`reload_environment`.** It re-runs `environment.setup_commands` as a
+privileged step against your current work tree, then starts a new run.
+
+The split is what makes it safe and what makes it useful: **the commands come from
+the default branch, the data from your work tree.** So your edited manifest gets
+installed by a command you did not write and cannot change.
+
+Two things to know before you call it:
+
+- **Your session ends immediately.** Commit what is worth keeping first. Leave
+  notes in `/tmp/atomaton-workspace`, which survives into the next run.
+- **There is a limit**, because each reload starts a new run and resets the
+  run's time budget. The tool tells you where you stand. When it refuses, report
+  what you found — that is the useful thing left.
+
+## What not to do
+
+**Do not install things ad hoc and carry on.** It works for the rest of your run
+and for nobody afterwards, including CI. The check job runs
+`environment.setup_commands` and nothing else, so a passing test in your shell and
+a failing one in CI is exactly what that produces — and the failure comes back to
+an agent that cannot reproduce it.
+
+**Do not edit the setup commands to work around a failing install.** If
+`bun install --frozen-lockfile` fails because the lockfile is stale, the answer is
+the lockfile, not `--no-frozen-lockfile`.
+
+**Do not guess whether something is installed.** Ask:
+
+```
+command -v pg_config
+bun pm ls | grep zod
+```
+
+`$HOME` cannot be listed, so look things up by name rather than by browsing.
+reviewed path is what the refusal exists to prevent, and the file you can write
+already does the job.
+
+## The environment
+
+What the project needs *installed* is separate from what verifies it:
+
+```yaml
+environment:
+  setup_commands:
+    - bun install --frozen-lockfile
+```
+
+Write it here once and every job runs it: the agent's own shell, the checks, and
+the deployment. That is the point of the separate block. Putting `bun install` at
+the front of a check's entry instead looks equivalent and is not — the agent's
+shell then has the dependencies and CI installs them again, or the reverse, and the
+two environments drift. A test that passes for the agent and fails in CI comes back
+to an engineer as a defect that does not reproduce.
+
+**A pull request that adds a dependency needs nothing extra.** The setup step runs
+in the pull request's own tree, from the default branch's `setup_commands`, before
+that pull request's checks — so a new dependency in the manifest is installed there
+and the same pull request proves it. Do not add an install command to a check to
+make this work.
+
+System packages belong here too, and only here. An agent cannot install one during
+a run.
+
+## Verification
+
+`checks` is one list, or `checks.your_workflow` instead — never both. Fill in the
+list and the shipped workflow runs your commands:

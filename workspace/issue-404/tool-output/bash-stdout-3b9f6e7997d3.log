@@ -1,0 +1,109 @@
+    }
+  }
+};
+
+// src/entrypoints/machinery/run-environment-setup.ts
+var ref = defineScript(import.meta.url);
+var RUNNER_ONLY = /^(GITHUB_(ENV|PATH|OUTPUT|STATE|STEP_SUMMARY)$|ACTIONS_)/;
+function systemStage() {
+  const names = JSON.parse(process.env.ATOMATON_EXTRAS || "[]");
+  let extras;
+  try {
+    extras = selectExtras(getExtras().extras, names);
+  } catch (error) {
+    console.error(`::error::${error.message}`);
+    process.exit(1);
+  }
+  return {
+    commands: [...loadConfig().environment?.system_commands ?? [], ...extras.flatMap((extra) => extra.commands)],
+    cwd: machineryRoot(),
+    argv: (command) => ["bash", "-c", command],
+    env: process.env
+  };
+}
+function projectStage() {
+  const commands = loadConfig().environment?.setup_commands ?? [];
+  const user = process.env.ATOMATON_UNTRUSTED_USER ?? "";
+  if (user === "" || commands.length === 0)
+    return { commands, argv: (command) => ["bash", "-c", command], env: process.env };
+  const dirs = [process.cwd(), process.env.RUNNER_TEMP ?? "", ...(process.env.PATH ?? "").split(":")];
+  const origins = dirs.filter((dir) => dir.startsWith("/") && existsSync2(dir) && statSync2(dir).isDirectory()).map((path) => ({ path, kind: "dir" }));
+  grantTraversal(origins, [user], sudoTraversalEffects);
+  const env = Object.fromEntries(Object.entries(process.env).filter(([name]) => !RUNNER_ONLY.test(name)));
+  const toolCache = process.env.ATOMATON_TOOL_CACHE;
+  if (toolCache)
+    Object.assign(env, Object.fromEntries(cacheEnvEntries(toolCache)));
+  const wrapper = fileURLToPath2(new URL("../tools/run_as_untrusted.sh", import.meta.url));
+  console.log(`setup_commands run as ${user}, without sudo`);
+  return { commands, argv: (command) => ["bash", wrapper, "bash", "-c", command], env };
+}
+function main() {
+  const { values } = parseArgs({ args: Bun.argv.slice(2), options: { stage: { type: "string" } } });
+  if (values.stage !== "system" && values.stage !== "project") {
+    console.error("usage: run-environment-setup.ts --stage system|project");
+    process.exit(2);
+  }
+  const project = values.stage === "project";
+  const { commands, cwd, argv, env } = project ? projectStage() : systemStage();
+  if (commands.length === 0) {
+    console.log(`No ${project ? "environment.setup_commands" : "environment.system_commands or extras"} configured; skipping.`);
+    return;
+  }
+  for (const cmd of commands) {
+    console.log(`Running environment setup command: ${cmd}`);
+    const result = Bun.spawnSync({ cmd: argv(cmd), cwd, env, stdout: "inherit", stderr: "inherit" });
+    if (result.exitCode !== 0) {
+      console.error(`environment setup command failed (exit ${result.exitCode}): ${cmd}`);
+      if (project && process.env.ATOMATON_UNTRUSTED_USER) {
+        console.error("::error::`environment.setup_commands` run without sudo and cannot write $HOME, $GITHUB_ENV or $GITHUB_PATH. " + "Move a line that needs one of those to `environment.system_commands`, which is read from the default branch.");
+      }
+      process.exit(result.exitCode ?? 1);
+    }
+  }
+}
+if (import.meta.main)
+  main();
+export {
+  ref
+};
+742-        if: steps.environment-extras.outputs.cache-key != ''
+743-      - name: Run configured system setup
+744-        shell: bash
+745-        env:
+746-          ATOMATON_EXTRAS: ${{ steps.environment-extras.outputs.names }}
+747-        run: |
+748:          bun --config=/dev/null --no-env-file run "${ATOMATON_MACHINERY_ROOT:?the machinery checkout step has not run}/.github/atomaton-runtime/scripts/run-environment-setup.ts" --stage "system"
+749-      - name: Save the environment extras' cache
+750-        with:
+751-          path: ${{ steps.environment-extras.outputs.cache-paths }}
+752-          key: ${{ steps.environment-extras.outputs.cache-key }}
+753-        uses: actions/cache/save@v4
+754-        if: (steps.environment-extras.outputs.cache-key != '') && (steps.environment-extras-cache.outputs.cache-hit != 'true')
+--
+841-          echo "atomaton-tools ALL=(atomaton-untrusted) NOPASSWD: ALL" > "$SUDOERS_TMP"
+842-          sudo visudo -cf "$SUDOERS_TMP"
+843-          sudo install -m 0440 -o root -g root "$SUDOERS_TMP" /etc/sudoers.d/atomaton-untrusted
+844-          rm -f "$SUDOERS_TMP"
+845-
+846-          # Traversal to the temp directory and the programs the tool users run is granted by
+847:          # the steps that need it (run-environment-setup.ts, grant-tool-traversal.ts), from the
+848-          # paths actually used rather than from a guess about where the runner lives. The way
+849-          # to the workspace cannot wait for them and is opened at the end of this one.
+850-
+851-          # Full access inside the tree, and as a default so later files inherit it. `X`
+852-          # rather than `x`: execute on directories, not on every file.
+853-          #
+--
+1031-        shell: bash
+1032-        env:
+1033-          ATOMATON_UNTRUSTED_USER: atomaton-untrusted
+1034-          ATOMATON_UNTRUSTED_BUN_CACHE: ${{ runner.temp }}/atomaton-shell-cache/bun
+1035-          ATOMATON_TOOL_CACHE: ${{ runner.temp }}/atomaton-tool-cache
+1036-        run: |
+1037:          bun --config=/dev/null --no-env-file run "${ATOMATON_MACHINERY_ROOT:?the machinery checkout step has not run}/.github/atomaton-runtime/scripts/run-environment-setup.ts" --stage "project"
+1038-      - name: Resolve which repository secrets may reach this run
+1039-        id: secret-names
+1040-        shell: bash
+1041-        run: |
+1042-          DECLARED="${ATOMATON_MACHINERY_ROOT:?the machinery checkout step has not run}/.github/atomaton/config.yaml"
+1043-          TRUSTED_CONFIG="$RUNNER_TEMP/atomaton-declared-secrets.yaml"

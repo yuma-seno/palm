@@ -1,0 +1,89 @@
+    console.error(`::error::${error.message}`);
+    process.exit(1);
+  }
+  return {
+    commands: [...loadConfig().environment?.system_commands ?? [], ...extras.flatMap((extra) => extra.commands)],
+    cwd: machineryRoot(),
+    argv: (command) => ["bash", "-c", command],
+    env: process.env
+  };
+}
+function projectStage() {
+  const commands = loadConfig().environment?.setup_commands ?? [];
+  const user = process.env.ATOMATON_UNTRUSTED_USER ?? "";
+  if (user === "" || commands.length === 0)
+    return { commands, argv: (command) => ["bash", "-c", command], env: process.env };
+  const dirs = [process.cwd(), process.env.RUNNER_TEMP ?? "", ...(process.env.PATH ?? "").split(":")];
+  const origins = dirs.filter((dir) => dir.startsWith("/") && existsSync2(dir) && statSync2(dir).isDirectory()).map((path) => ({ path, kind: "dir" }));
+  grantTraversal(origins, [user], sudoTraversalEffects);
+  const env = Object.fromEntries(Object.entries(process.env).filter(([name]) => !RUNNER_ONLY.test(name)));
+  const toolCache = process.env.ATOMATON_TOOL_CACHE;
+  if (toolCache)
+    Object.assign(env, Object.fromEntries(cacheEnvEntries(toolCache)));
+  const wrapper = fileURLToPath2(new URL("../tools/run_as_untrusted.sh", import.meta.url));
+  console.log(`setup_commands run as ${user}, without sudo`);
+  return { commands, argv: (command) => ["bash", wrapper, "bash", "-c", command], env };
+}
+function main() {
+  const { values } = parseArgs({ args: Bun.argv.slice(2), options: { stage: { type: "string" } } });
+  if (values.stage !== "system" && values.stage !== "project") {
+    console.error("usage: run-environment-setup.ts --stage system|project");
+    process.exit(2);
+  }
+  const project = values.stage === "project";
+  const { commands, cwd, argv, env } = project ? projectStage() : systemStage();
+  if (commands.length === 0) {
+    console.log(`No ${project ? "environment.setup_commands" : "environment.system_commands or extras"} configured; skipping.`);
+    return;
+  }
+  for (const cmd of commands) {
+    console.log(`Running environment setup command: ${cmd}`);
+    const result = Bun.spawnSync({ cmd: argv(cmd), cwd, env, stdout: "inherit", stderr: "inherit" });
+    if (result.exitCode !== 0) {
+      console.error(`environment setup command failed (exit ${result.exitCode}): ${cmd}`);
+      if (project && process.env.ATOMATON_UNTRUSTED_USER) {
+        console.error("::error::`environment.setup_commands` run without sudo and cannot write $HOME, $GITHUB_ENV or $GITHUB_PATH. " + "Move a line that needs one of those to `environment.system_commands`, which is read from the default branch.");
+      }
+      process.exit(result.exitCode ?? 1);
+    }
+  }
+}
+if (import.meta.main)
+  main();
+export {
+  ref
+};
+.github/workflows/atomaton-check.yml:292:          bun --config=/dev/null --no-env-file run "${ATOMATON_MACHINERY_ROOT:?the machinery checkout step has not run}/.github/atomaton-runtime/scripts/run-environment-setup.ts" --stage "system"
+.github/workflows/atomaton-check.yml:296:          bun --config=/dev/null --no-env-file run "${ATOMATON_MACHINERY_ROOT:?the machinery checkout step has not run}/.github/atomaton-runtime/scripts/run-environment-setup.ts" --stage "project"
+.github/workflows/atomaton-check.yml:421:          bun --config=/dev/null --no-env-file run "./.github/atomaton-runtime/scripts/run-environment-setup.ts" --stage "system"
+.github/workflows/atomaton-check.yml:431:          bun --config=/dev/null --no-env-file run "./.github/atomaton-runtime/scripts/run-environment-setup.ts" --stage "project"
+.github/workflows/atomaton-check.yml:609:          bun --config=/dev/null --no-env-file run "${ATOMATON_MACHINERY_ROOT:?the machinery checkout step has not run}/.github/atomaton-runtime/scripts/run-environment-setup.ts" --stage "system"
+.github/workflows/atomaton-check.yml:613:          bun --config=/dev/null --no-env-file run "${ATOMATON_MACHINERY_ROOT:?the machinery checkout step has not run}/.github/atomaton-runtime/scripts/run-environment-setup.ts" --stage "project"
+.github/workflows/atomaton-check.yml:740:          bun --config=/dev/null --no-env-file run "./.github/atomaton-runtime/scripts/run-environment-setup.ts" --stage "system"
+.github/workflows/atomaton-check.yml:750:          bun --config=/dev/null --no-env-file run "./.github/atomaton-runtime/scripts/run-environment-setup.ts" --stage "project"
+.github/workflows/atomaton-check.yml:928:          bun --config=/dev/null --no-env-file run "${ATOMATON_MACHINERY_ROOT:?the machinery checkout step has not run}/.github/atomaton-runtime/scripts/run-environment-setup.ts" --stage "system"
+.github/workflows/atomaton-check.yml:932:          bun --config=/dev/null --no-env-file run "${ATOMATON_MACHINERY_ROOT:?the machinery checkout step has not run}/.github/atomaton-runtime/scripts/run-environment-setup.ts" --stage "project"
+.github/workflows/atomaton-check.yml:1059:          bun --config=/dev/null --no-env-file run "./.github/atomaton-runtime/scripts/run-environment-setup.ts" --stage "system"
+.github/workflows/atomaton-check.yml:1069:          bun --config=/dev/null --no-env-file run "./.github/atomaton-runtime/scripts/run-environment-setup.ts" --stage "project"
+.github/workflows/atomaton-check.yml:1247:          bun --config=/dev/null --no-env-file run "${ATOMATON_MACHINERY_ROOT:?the machinery checkout step has not run}/.github/atomaton-runtime/scripts/run-environment-setup.ts" --stage "system"
+.github/workflows/atomaton-check.yml:1251:          bun --config=/dev/null --no-env-file run "${ATOMATON_MACHINERY_ROOT:?the machinery checkout step has not run}/.github/atomaton-runtime/scripts/run-environment-setup.ts" --stage "project"
+.github/workflows/atomaton-check.yml:1378:          bun --config=/dev/null --no-env-file run "./.github/atomaton-runtime/scripts/run-environment-setup.ts" --stage "system"
+.github/workflows/atomaton-check.yml:1388:          bun --config=/dev/null --no-env-file run "./.github/atomaton-runtime/scripts/run-environment-setup.ts" --stage "project"
+.github/workflows/atomaton-check.yml:1566:          bun --config=/dev/null --no-env-file run "${ATOMATON_MACHINERY_ROOT:?the machinery checkout step has not run}/.github/atomaton-runtime/scripts/run-environment-setup.ts" --stage "system"
+.github/workflows/atomaton-check.yml:1570:          bun --config=/dev/null --no-env-file run "${ATOMATON_MACHINERY_ROOT:?the machinery checkout step has not run}/.github/atomaton-runtime/scripts/run-environment-setup.ts" --stage "project"
+.github/workflows/atomaton-check.yml:1697:          bun --config=/dev/null --no-env-file run "./.github/atomaton-runtime/scripts/run-environment-setup.ts" --stage "system"
+.github/workflows/atomaton-check.yml:1707:          bun --config=/dev/null --no-env-file run "./.github/atomaton-runtime/scripts/run-environment-setup.ts" --stage "project"
+.github/workflows/atomaton-check.yml:1867:          bun --config=/dev/null --no-env-file run "${ATOMATON_MACHINERY_ROOT:?the machinery checkout step has not run}/.github/atomaton-runtime/scripts/run-environment-setup.ts" --stage "system"
+.github/workflows/atomaton-check.yml:1871:          bun --config=/dev/null --no-env-file run "${ATOMATON_MACHINERY_ROOT:?the machinery checkout step has not run}/.github/atomaton-runtime/scripts/run-environment-setup.ts" --stage "project"
+.github/workflows/atomaton-deploy.yml:265:          bun --config=/dev/null --no-env-file run "./.github/atomaton-runtime/scripts/run-environment-setup.ts" --stage "system"
+.github/workflows/atomaton-deploy.yml:275:          bun --config=/dev/null --no-env-file run "./.github/atomaton-runtime/scripts/run-environment-setup.ts" --stage "project"
+.github/workflows/atomaton-deploy.yml:428:          bun --config=/dev/null --no-env-file run "./.github/atomaton-runtime/scripts/run-environment-setup.ts" --stage "system"
+.github/workflows/atomaton-deploy.yml:438:          bun --config=/dev/null --no-env-file run "./.github/atomaton-runtime/scripts/run-environment-setup.ts" --stage "project"
+.github/workflows/atomaton-deploy.yml:591:          bun --config=/dev/null --no-env-file run "./.github/atomaton-runtime/scripts/run-environment-setup.ts" --stage "system"
+.github/workflows/atomaton-deploy.yml:601:          bun --config=/dev/null --no-env-file run "./.github/atomaton-runtime/scripts/run-environment-setup.ts" --stage "project"
+.github/workflows/atomaton-deploy.yml:754:          bun --config=/dev/null --no-env-file run "./.github/atomaton-runtime/scripts/run-environment-setup.ts" --stage "system"
+.github/workflows/atomaton-deploy.yml:764:          bun --config=/dev/null --no-env-file run "./.github/atomaton-runtime/scripts/run-environment-setup.ts" --stage "project"
+.github/workflows/atomaton-deploy.yml:917:          bun --config=/dev/null --no-env-file run "./.github/atomaton-runtime/scripts/run-environment-setup.ts" --stage "system"
+.github/workflows/atomaton-deploy.yml:927:          bun --config=/dev/null --no-env-file run "./.github/atomaton-runtime/scripts/run-environment-setup.ts" --stage "project"
+.github/workflows/atomaton-runner.yml:748:          bun --config=/dev/null --no-env-file run "${ATOMATON_MACHINERY_ROOT:?the machinery checkout step has not run}/.github/atomaton-runtime/scripts/run-environment-setup.ts" --stage "system"
+.github/workflows/atomaton-runner.yml:1037:          bun --config=/dev/null --no-env-file run "${ATOMATON_MACHINERY_ROOT:?the machinery checkout step has not run}/.github/atomaton-runtime/scripts/run-environment-setup.ts" --stage "project"

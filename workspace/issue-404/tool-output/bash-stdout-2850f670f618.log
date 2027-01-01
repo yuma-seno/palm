@@ -1,0 +1,168 @@
+89bcfbe 2027-01-01 Take Atomaton v0.46.0 onto this tree
+and a review that begins there becomes merge administration. What it reports are
+the blockers GitHub and this project's rules impose: they are not review findings
+and not yours to fix, and `merge_pr` returns the same list rather than
+merging past them.
+
+The comment you end on is the review. There is no separate one to submit and no tool
+that would submit it, so a comment saying `LGTM` without making the merge call
+merges nothing. What you merge and what you write is the whole of your verdict.
+
+`blockers` is open-ended: a name not in this table is still a blocker. Copy it into
+your comment as it arrived and treat it as the last row.
+
+| Blocker | Meaning | Do |
+| --- | --- | --- |
+| `checks-missing` | a required check has not run on the head commit | report which one and end — you cannot wait for it inside your turn, and retrying the merge does not make it land. End with `hand_off_after_ci(on_green="reviewer", on_red=<the agent `Opened by` names>, report=...)`, which brings you back once the checks conclude; a `/reviewer` line would start you again at once |
+| `validation-not-started` | no validation was ever started for this head commit, so no check will ever land | person: report it and end by calling the person this work belongs to — they must start "Atomaton Validate PR"; do not wait and do not retry the merge |
+| `checks-pending` | a required check has not finished | the same: report which one and end with that `hand_off_after_ci` call, to be called back on the verdict |
+| `checks-failing` | a real defect | return to the agent the body's `Opened by` line names, with the failing check and its location; never retry the merge hoping it passes |
+| `checks-stale` | the mirror the ruleset reads holds an older verdict than CI's own run of the same name — CI has moved on and the check run the merge is judged by has not | person, like `validation-not-started`: report it and end by calling the person this work belongs to — they must start "Atomaton Validate PR" to rewrite the mirror; readiness starts nothing, so do not wait and do not retry the merge. Beside `checks-failing`, that row's return still wins |
+| `conflicting` | the branch and its base changed the same lines | return to whoever opened the pull request, as "A conflict with the base comes first" says |
+| `behind` | the branch is not current with its base | return to the agent `Opened by` names, to call `merge_base_into_branch` (which brings the base in; `sync_branch` only fast-forwards this branch from its own remote branch) |
+| `blocked` | protection refuses for a reason no required check explains | report it and end; do not loop the engineer |
+| `not-open`, `mergeability-unknown` | nothing to fix | report and end |
+| `merge-policy`, `human-authored`, `governance-change` | the merge is a person's, by policy, by authorship, or because it changes how agents themselves run | say it is ready for them to merge; do not retry |
+| `draft` | it is marked as a draft, which no agent tool can undo | person: report it and end by calling the person this work belongs to — they press "Ready for review" once it should be merged; do not retry the merge |
+| `merge-gate` | a condition this project declared in `merge.gates` applies | relay the project's own reason, say it is ready for a person to merge, and never edit `merge.gates` to get past it |
+| `gate-config-invalid` | a declared gate could not be read, so it cannot say yes | report the problem verbatim; the agent `Opened by` names may fix the declaration, but a person merges that fix |
+
+Do not reject for style preference, speculative risk, or unrelated architecture. The exception: in newly written code, a violation of the `object-design` skill and an excessive test as the `testing` skill defines it (one that fails under a behaviour-preserving refactoring) are merge-blocking findings. Do not accept while a known correctness, security, contract, generated-output, or regression-coverage defect remains.
+dispatch-pr-validation.ts
+plan-environment-extras.ts
+release-verify-entry.ts
+report-validation-failure.ts
+run-environment-setup.ts
+signal-validation.ts
+validate-deliverable.ts
+validate-pull-request.ts
+verify-followed-definitions.ts
+verify-update-overwrite.ts
+.github/workflows/atomaton-runner.yml:229:        continue-on-error: true
+.github/workflows/atomaton-runner.yml:246:        continue-on-error: true
+.github/workflows/atomaton-runner.yml:312:        continue-on-error: true
+.github/workflows/atomaton-runner.yml:388:        continue-on-error: true
+.github/workflows/atomaton-runner.yml:639:          # Unconditional, and here rather than in a project's `environment.system_commands`:
+.github/workflows/atomaton-runner.yml:688:          # A project whose `environment.setup_commands` install a conflicting version of one
+.github/workflows/atomaton-runner.yml:748:          bun --config=/dev/null --no-env-file run "${ATOMATON_MACHINERY_ROOT:?the machinery checkout step has not run}/.github/atomaton-runtime/scripts/run-environment-setup.ts" --stage "system"
+.github/workflows/atomaton-runner.yml:764:        continue-on-error: true
+.github/workflows/atomaton-runner.yml:778:        continue-on-error: true
+.github/workflows/atomaton-runner.yml:786:        continue-on-error: true
+.github/workflows/atomaton-runner.yml:792:        continue-on-error: true
+.github/workflows/atomaton-runner.yml:799:        continue-on-error: true
+.github/workflows/atomaton-runner.yml:847:          # the steps that need it (run-environment-setup.ts, grant-tool-traversal.ts), from the
+.github/workflows/atomaton-runner.yml:1037:          bun --config=/dev/null --no-env-file run "${ATOMATON_MACHINERY_ROOT:?the machinery checkout step has not run}/.github/atomaton-runtime/scripts/run-environment-setup.ts" --stage "project"
+.github/workflows/atomaton-runner.yml:1121:        continue-on-error: true
+.github/workflows/atomaton-runner.yml:1265:        continue-on-error: true
+.github/workflows/atomaton-runner.yml:1426:        continue-on-error: true
+.github/workflows/atomaton-runner.yml:1694:        continue-on-error: true
+.github/workflows/atomaton-runner.yml:1701:        continue-on-error: true
+.github/workflows/atomaton-check.yml:72:        continue-on-error: true
+.github/workflows/atomaton-check.yml:89:        continue-on-error: true
+.github/workflows/atomaton-check.yml:166:        continue-on-error: true
+.github/workflows/atomaton-check.yml:173:        continue-on-error: true
+.github/workflows/atomaton-check.yml:240:        continue-on-error: true
+.github/workflows/atomaton-check.yml:257:        continue-on-error: true
+.github/workflows/atomaton-check.yml:264:        continue-on-error: true
+.github/workflows/atomaton-check.yml:292:          bun --config=/dev/null --no-env-file run "${ATOMATON_MACHINERY_ROOT:?the machinery checkout step has not run}/.github/atomaton-runtime/scripts/run-environment-setup.ts" --stage "system"
+.github/workflows/atomaton-check.yml:296:          bun --config=/dev/null --no-env-file run "${ATOMATON_MACHINERY_ROOT:?the machinery checkout step has not run}/.github/atomaton-runtime/scripts/run-environment-setup.ts" --stage "project"
+.github/workflows/atomaton-check.yml:315:        continue-on-error: true
+.github/workflows/atomaton-check.yml:322:        continue-on-error: true
+.github/workflows/atomaton-check.yml:378:        continue-on-error: true
+.github/workflows/atomaton-check.yml:395:        continue-on-error: true
+.github/workflows/atomaton-check.yml:421:          bun --config=/dev/null --no-env-file run "./.github/atomaton-runtime/scripts/run-environment-setup.ts" --stage "system"
+.github/workflows/atomaton-check.yml:431:          bun --config=/dev/null --no-env-file run "./.github/atomaton-runtime/scripts/run-environment-setup.ts" --stage "project"
+.github/workflows/atomaton-check.yml:481:        continue-on-error: true
+.github/workflows/atomaton-check.yml:488:        continue-on-error: true
+.github/workflows/atomaton-check.yml:557:        continue-on-error: true
+.github/workflows/atomaton-check.yml:574:        continue-on-error: true
+.github/workflows/atomaton-check.yml:581:        continue-on-error: true
+.github/workflows/atomaton-check.yml:609:          bun --config=/dev/null --no-env-file run "${ATOMATON_MACHINERY_ROOT:?the machinery checkout step has not run}/.github/atomaton-runtime/scripts/run-environment-setup.ts" --stage "system"
+.github/workflows/atomaton-check.yml:613:          bun --config=/dev/null --no-env-file run "${ATOMATON_MACHINERY_ROOT:?the machinery checkout step has not run}/.github/atomaton-runtime/scripts/run-environment-setup.ts" --stage "project"
+.github/workflows/atomaton-check.yml:632:        continue-on-error: true
+.github/workflows/atomaton-check.yml:639:        continue-on-error: true
+.github/workflows/atomaton-check.yml:697:        continue-on-error: true
+.github/workflows/atomaton-check.yml:714:        continue-on-error: true
+.github/workflows/atomaton-check.yml:740:          bun --config=/dev/null --no-env-file run "./.github/atomaton-runtime/scripts/run-environment-setup.ts" --stage "system"
+.github/workflows/atomaton-check.yml:750:          bun --config=/dev/null --no-env-file run "./.github/atomaton-runtime/scripts/run-environment-setup.ts" --stage "project"
+.github/workflows/atomaton-check.yml:800:        continue-on-error: true
+.github/workflows/atomaton-check.yml:807:        continue-on-error: true
+.github/workflows/atomaton-check.yml:876:        continue-on-error: true
+.github/workflows/atomaton-check.yml:893:        continue-on-error: true
+.github/workflows/atomaton-check.yml:900:        continue-on-error: true
+.github/workflows/atomaton-check.yml:928:          bun --config=/dev/null --no-env-file run "${ATOMATON_MACHINERY_ROOT:?the machinery checkout step has not run}/.github/atomaton-runtime/scripts/run-environment-setup.ts" --stage "system"
+.github/workflows/atomaton-check.yml:932:          bun --config=/dev/null --no-env-file run "${ATOMATON_MACHINERY_ROOT:?the machinery checkout step has not run}/.github/atomaton-runtime/scripts/run-environment-setup.ts" --stage "project"
+.github/workflows/atomaton-check.yml:951:        continue-on-error: true
+.github/workflows/atomaton-check.yml:958:        continue-on-error: true
+.github/workflows/atomaton-check.yml:1016:        continue-on-error: true
+.github/workflows/atomaton-check.yml:1033:        continue-on-error: true
+.github/workflows/atomaton-check.yml:1059:          bun --config=/dev/null --no-env-file run "./.github/atomaton-runtime/scripts/run-environment-setup.ts" --stage "system"
+.github/workflows/atomaton-check.yml:1069:          bun --config=/dev/null --no-env-file run "./.github/atomaton-runtime/scripts/run-environment-setup.ts" --stage "project"
+.github/workflows/atomaton-check.yml:1119:        continue-on-error: true
+.github/workflows/atomaton-check.yml:1126:        continue-on-error: true
+.github/workflows/atomaton-check.yml:1195:        continue-on-error: true
+.github/workflows/atomaton-check.yml:1212:        continue-on-error: true
+.github/workflows/atomaton-check.yml:1219:        continue-on-error: true
+.github/workflows/atomaton-check.yml:1247:          bun --config=/dev/null --no-env-file run "${ATOMATON_MACHINERY_ROOT:?the machinery checkout step has not run}/.github/atomaton-runtime/scripts/run-environment-setup.ts" --stage "system"
+.github/workflows/atomaton-check.yml:1251:          bun --config=/dev/null --no-env-file run "${ATOMATON_MACHINERY_ROOT:?the machinery checkout step has not run}/.github/atomaton-runtime/scripts/run-environment-setup.ts" --stage "project"
+.github/workflows/atomaton-check.yml:1270:        continue-on-error: true
+.github/workflows/atomaton-check.yml:1277:        continue-on-error: true
+.github/workflows/atomaton-check.yml:1335:        continue-on-error: true
+.github/workflows/atomaton-check.yml:1352:        continue-on-error: true
+.github/workflows/atomaton-check.yml:1378:          bun --config=/dev/null --no-env-file run "./.github/atomaton-runtime/scripts/run-environment-setup.ts" --stage "system"
+.github/workflows/atomaton-check.yml:1388:          bun --config=/dev/null --no-env-file run "./.github/atomaton-runtime/scripts/run-environment-setup.ts" --stage "project"
+.github/workflows/atomaton-check.yml:1438:        continue-on-error: true
+.github/workflows/atomaton-check.yml:1445:        continue-on-error: true
+.github/workflows/atomaton-check.yml:1514:        continue-on-error: true
+.github/workflows/atomaton-check.yml:1531:        continue-on-error: true
+.github/workflows/atomaton-check.yml:1538:        continue-on-error: true
+.github/workflows/atomaton-check.yml:1566:          bun --config=/dev/null --no-env-file run "${ATOMATON_MACHINERY_ROOT:?the machinery checkout step has not run}/.github/atomaton-runtime/scripts/run-environment-setup.ts" --stage "system"
+.github/workflows/atomaton-check.yml:1570:          bun --config=/dev/null --no-env-file run "${ATOMATON_MACHINERY_ROOT:?the machinery checkout step has not run}/.github/atomaton-runtime/scripts/run-environment-setup.ts" --stage "project"
+.github/workflows/atomaton-check.yml:1589:        continue-on-error: true
+.github/workflows/atomaton-check.yml:1596:        continue-on-error: true
+.github/workflows/atomaton-check.yml:1654:        continue-on-error: true
+.github/workflows/atomaton-check.yml:1671:        continue-on-error: true
+.github/workflows/atomaton-check.yml:1697:          bun --config=/dev/null --no-env-file run "./.github/atomaton-runtime/scripts/run-environment-setup.ts" --stage "system"
+.github/workflows/atomaton-check.yml:1707:          bun --config=/dev/null --no-env-file run "./.github/atomaton-runtime/scripts/run-environment-setup.ts" --stage "project"
+.github/workflows/atomaton-check.yml:1757:        continue-on-error: true
+.github/workflows/atomaton-check.yml:1764:        continue-on-error: true
+.github/workflows/atomaton-check.yml:1824:        continue-on-error: true
+.github/workflows/atomaton-check.yml:1841:        continue-on-error: true
+.github/workflows/atomaton-check.yml:1867:          bun --config=/dev/null --no-env-file run "${ATOMATON_MACHINERY_ROOT:?the machinery checkout step has not run}/.github/atomaton-runtime/scripts/run-environment-setup.ts" --stage "system"
+.github/workflows/atomaton-check.yml:1871:          bun --config=/dev/null --no-env-file run "${ATOMATON_MACHINERY_ROOT:?the machinery checkout step has not run}/.github/atomaton-runtime/scripts/run-environment-setup.ts" --stage "project"
+.github/workflows/atomaton-check.yml:1887:        continue-on-error: true
+.github/workflows/atomaton-check.yml:1999:        continue-on-error: true
+.github/workflows/atomaton-check.yml:2006:        continue-on-error: true
+.github/workflows/atomaton-check.yml:2067:        continue-on-error: true
+.github/workflows/atomaton-check.yml:2084:        continue-on-error: true
+.github/workflows/atomaton-check.yml:2140:        continue-on-error: true
+.github/workflows/atomaton-check.yml:2147:        continue-on-error: true
+.github/workflows/atomaton-check.yml:2200:        continue-on-error: true
+.github/workflows/atomaton-check.yml:2217:        continue-on-error: true
+.github/workflows/atomaton-check.yml:2232:        continue-on-error: true
+.github/workflows/atomaton-check.yml:2239:        continue-on-error: true
+.github/workflows/atomaton-check.yml:2289:        continue-on-error: true
+.github/workflows/atomaton-check.yml:2306:        continue-on-error: true
+.github/workflows/atomaton-check.yml:2320:        continue-on-error: true
+.github/workflows/atomaton-check.yml:2327:        continue-on-error: true
+.github/workflows/atomaton-validate-pr.yml:94:        continue-on-error: true
+.github/workflows/atomaton-validate-pr.yml:111:        continue-on-error: true
+.github/workflows/atomaton-validate-pr.yml:168:        continue-on-error: true
+.github/workflows/atomaton-validate-pr.yml:175:        continue-on-error: true
+.github/workflows/atomaton-validate-pr.yml:234:        continue-on-error: true
+.github/workflows/atomaton-validate-pr.yml:251:        continue-on-error: true
+.github/workflows/atomaton-validate-pr.yml:272:        continue-on-error: true
+.github/workflows/atomaton-validate-pr.yml:348:        continue-on-error: true
+.github/workflows/atomaton-validate-pr.yml:364:        continue-on-error: true
+.github/workflows/atomaton-validate-pr.yml:371:        continue-on-error: true
+.github/workflows/atomaton-validate-pr.yml:434:        continue-on-error: true
+.github/workflows/atomaton-validate-pr.yml:451:        continue-on-error: true
+.github/workflows/atomaton-validate-pr.yml:472:        continue-on-error: true
+.github/workflows/atomaton-validate-pr.yml:548:        continue-on-error: true
+.github/workflows/atomaton-validate-pr.yml:590:          bun --config=/dev/null --no-env-file run "./.github/atomaton-runtime/scripts/validate-deliverable.ts" --root "pr-head" --report "${RUNNER_TEMP}/atomaton-deliverable-problems.txt" \
+.github/workflows/atomaton-validate-pr.yml:661:        continue-on-error: true
+.github/workflows/atomaton-validate-pr.yml:670:        continue-on-error: true
+.github/workflows/atomaton-validate-pr.yml:725:        continue-on-error: true
+.github/workflows/atomaton-validate-pr.yml:742:        continue-on-error: true
+.github/workflows/atomaton-validate-pr.yml:758:        continue-on-error: true
+.github/workflows/atomaton-validate-pr.yml:767:        continue-on-error: true
