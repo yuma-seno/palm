@@ -1,8 +1,8 @@
 {
   "schemaVersion": 2,
   "repo": "yuma-seno/palm",
-  "generatedAt": "2027-01-02T17:06:12.170Z",
-  "fullReadAt": "2027-01-02T17:06:12.170Z",
+  "generatedAt": "2027-01-02T18:08:31.844Z",
+  "fullReadAt": "2027-01-02T18:08:31.844Z",
   "truncated": [],
   "issues": [
     {
@@ -255,94 +255,6 @@
           ]
         }
       ]
-    },
-    {
-      "number": 350,
-      "title": "Atomaton 動作確認（v0.45.10 入れ替え後）",
-      "url": "https://github.com/yuma-seno/palm/issues/350",
-      "state": "done",
-      "subtreeState": "done",
-      "labels": [],
-      "author": {
-        "login": "yuma-seno",
-        "avatarUrl": "https://avatars.githubusercontent.com/u/118330057?u=21aaa84b2d2c2c5de74ac83557d30c7a94fff204&v=4"
-      },
-      "commenters": [
-        {
-          "login": "github-actions",
-          "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
-        }
-      ],
-      "lastHumanComment": null,
-      "agent": "atomaton",
-      "parent": null,
-      "children": [],
-      "progress": {
-        "done": 0,
-        "total": 0
-      },
-      "updatedAt": "2026-12-19T18:04:20Z",
-      "prs": [
-        {
-          "number": 351,
-          "title": "README.md にリポジトリ名 palm を追記（動作確認 #350）",
-          "url": "https://github.com/yuma-seno/palm/pull/351",
-          "state": "CLOSED",
-          "turnState": "done",
-          "draft": false,
-          "checks": "SUCCESS",
-          "labels": [],
-          "updatedAt": "2026-12-19T18:04:03Z",
-          "author": {
-            "login": "github-actions",
-            "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
-          },
-          "commenters": [
-            {
-              "login": "yuma-seno",
-              "avatarUrl": "https://avatars.githubusercontent.com/u/118330057?u=21aaa84b2d2c2c5de74ac83557d30c7a94fff204&v=4"
-            }
-          ],
-          "lastHumanComment": {
-            "login": "yuma-seno",
-            "at": "2026-12-19T18:03:42Z"
-          },
-          "issues": [
-            350
-          ]
-        }
-      ]
-    },
-    {
-      "number": 349,
-      "title": "Atomaton 動作確認（全リポ入れ替え後）",
-      "url": "https://github.com/yuma-seno/palm/issues/349",
-      "state": "done",
-      "subtreeState": "done",
-      "labels": [],
-      "author": {
-        "login": "yuma-seno",
-        "avatarUrl": "https://avatars.githubusercontent.com/u/118330057?u=21aaa84b2d2c2c5de74ac83557d30c7a94fff204&v=4"
-      },
-      "commenters": [
-        {
-          "login": "github-actions",
-          "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
-        }
-      ],
-      "lastHumanComment": {
-        "login": "yuma-seno",
-        "at": "2026-12-19T17:54:18Z"
-      },
-      "agent": "atomaton",
-      "parent": null,
-      "children": [],
-      "progress": {
-        "done": 0,
-        "total": 0
-      },
-      "updatedAt": "2026-12-19T17:54:42Z",
-      "prs": []
     },
     {
       "number": 4,
