@@ -1,0 +1,478 @@
+diff --git a/src/adapters/github/pull-request.test.ts b/src/adapters/github/pull-request.test.ts
+index a4f3dd022e..72ff54b0f5 100644
+--- a/src/adapters/github/pull-request.test.ts
++++ b/src/adapters/github/pull-request.test.ts
+@@ -222,4 +222,55 @@ describe("reading a pull request by number", () => {
+     // The rest of the diff still arrives, which is the whole point of not failing here.
+     expect(text).toContain("+new");
+   }, 30_000);
++
++  test("the per-file fallback reports omitted patch and unreadable entry counts with summed line counts", () => {
++    const { value } = run<{
++      diff: {
++        known: boolean;
++        omitted?: { omittedPatches: number; unreadableEntries: number };
++        lineCounts?: { insertions: number; deletions: number };
++      };
++    }>(
++      `const diff = reads.readPullRequestDiff("o/r", 7);
++       process.stdout.write(JSON.stringify({ diff }));`,
++      [
++        REFUSED_FOR_SIZE,
++        {
++          match: ["api", "repos/o/r/pulls/7/files"],
++          stdout: [
++            JSON.stringify({ filename: "src/large.ts", additions: 120, deletions: 30 }),
++            JSON.stringify({ filename: "src/a.ts", patch: "@@ -1 +1 @@\n-old\n+new", additions: 1, deletions: 1 }),
++            "[not json",
++          ].join("\n"),
++        },
++      ],
++    );
++    expect(value.diff.omitted).toEqual({ omittedPatches: 1, unreadableEntries: 1 });
++    expect(value.diff.lineCounts).toEqual({ insertions: 121, deletions: 31 });
++  }, 30_000);
++
++  test("the per-file fallback omits line counts when any parsed entry lacks numeric counts", () => {
++    const { value } = run<{
++      diff: {
++        known: boolean;
++        omitted?: { omittedPatches: number; unreadableEntries: number };
++        lineCounts?: { insertions: number; deletions: number };
++      };
++    }>(
++      `const diff = reads.readPullRequestDiff("o/r", 7);
++       process.stdout.write(JSON.stringify({ diff }));`,
++      [
++        REFUSED_FOR_SIZE,
++        {
++          match: ["api", "repos/o/r/pulls/7/files"],
++          stdout: [
++            JSON.stringify({ filename: "src/large.ts", additions: 120, deletions: 30 }),
++            JSON.stringify({ filename: "src/a.ts", patch: "@@ -1 +1 @@\n-old\n+new" }),
++          ].join("\n"),
++        },
++      ],
++    );
++    expect(value.diff.omitted).toEqual({ omittedPatches: 1, unreadableEntries: 0 });
++    expect(value.diff.lineCounts).toBeUndefined();
++  }, 30_000);
+ });
+diff --git a/src/adapters/github/pull-request.ts b/src/adapters/github/pull-request.ts
+index af80b42e85..85a2c715fd 100644
+--- a/src/adapters/github/pull-request.ts
++++ b/src/adapters/github/pull-request.ts
+@@ -75,9 +75,26 @@ export type PullRequestRead<T> =
+   | { readonly known: true; readonly value: T }
+   | { readonly known: false; readonly why: string };
+ 
++/** Counts of entries whose diff GitHub did not supply in the per-file fallback. */
++export interface PullRequestDiffOmissions {
++  readonly omittedPatches: number;
++  readonly unreadableEntries: number;
++}
++
++/** Line counts reported by `pulls/<n>/files`, including files whose patch was omitted. */
++export interface PullRequestDiffLineCounts {
++  readonly insertions: number;
++  readonly deletions: number;
++}
++
+ /** The pull request's diff, or why it could not be read. */
+ export type PullRequestDiffRead =
+-  | { readonly known: true; readonly diff: string }
++  | {
++      readonly known: true;
++      readonly diff: string;
++      readonly omitted?: PullRequestDiffOmissions;
++      readonly lineCounts?: PullRequestDiffLineCounts;
++    }
+   | { readonly known: false; readonly why: string };
+ 
+ function viewArgs(repo: string, number: number, fields: PullRequestFields): string[] {
+@@ -166,6 +183,8 @@ interface ChangedFile {
+   previous_filename?: string;
+   /** Absent for a binary, and for a file too large for GitHub to render. */
+   patch?: string;
++  additions?: number;
++  deletions?: number;
+ }
+ 
+ /** Said in place of a patch GitHub did not send, so the file is named and not dropped. */
+@@ -178,6 +197,12 @@ const UNREADABLE_ENTRY =
+   "[diff not shown: an entry of the file list could not be read, so at least one " +
+   "file is missing from this diff]";
+ 
++interface AssembledDiff {
++  readonly diff: string;
++  readonly omitted?: PullRequestDiffOmissions;
++  readonly lineCounts?: PullRequestDiffLineCounts;
++}
++
+ /**
+  * GitHub's per-file patches, joined back into the one `diff --git` text the callers
+  * above were promised.
+@@ -188,24 +213,57 @@ const UNREADABLE_ENTRY =
+  *
+  * A file with no `patch` is named and then said to be absent rather than left out: a
+  * diff that does not mention the file reads as "not touched", which is the failure
+- * `capText`'s truncation marker exists to prevent, one level down.
++ * `capText`'s truncation marker exists to prevent, one level down. Missing patches and
++ * unreadable entries are counted alongside the text so callers do not have to re-parse
++ * the placeholders to know the diff is incomplete.
+  */
+-function diffFromFiles(stdout: string): string {
++function diffFromFiles(stdout: string): AssembledDiff {
+   const sections: string[] = [];
++  let omittedPatches = 0;
++  let unreadableEntries = 0;
++  let parsedCount = 0;
++  let allParsedHaveCounts = true;
++  let insertions = 0;
++  let deletions = 0;
+   for (const line of stdout.split("\n")) {
+     if (!line.trim()) continue;
+     let file: ChangedFile;
+     try {
+       file = JSON.parse(line) as ChangedFile;
+     } catch {
++      unreadableEntries += 1;
+       sections.push(UNREADABLE_ENTRY);
+       continue;
+     }
++    parsedCount += 1;
++    if (
++      typeof file.additions === "number" &&
++      Number.isFinite(file.additions) &&
++      typeof file.deletions === "number" &&
++      Number.isFinite(file.deletions)
++    ) {
++      insertions += file.additions;
++      deletions += file.deletions;
++    } else {
++      allParsedHaveCounts = false;
++    }
+     // `a/` is the old path, so a rename reads the way every other diff reads it.
+     const header = `diff --git a/${file.previous_filename ?? file.filename} b/${file.filename}`;
+-    sections.push(`${header}\n${file.patch ?? NO_PATCH}`);
++    if (file.patch == null) {
++      omittedPatches += 1;
++      sections.push(`${header}\n${NO_PATCH}`);
++    } else {
++      sections.push(`${header}\n${file.patch}`);
++    }
+   }
+-  return sections.join("\n");
++  const omitted =
++    omittedPatches > 0 || unreadableEntries > 0 ? { omittedPatches, unreadableEntries } : undefined;
++  const lineCounts = parsedCount > 0 && allParsedHaveCounts ? { insertions, deletions } : undefined;
++  return {
++    diff: sections.join("\n"),
++    ...(omitted ? { omitted } : {}),
++    ...(lineCounts ? { lineCounts } : {}),
++  };
+ }
+ 
+ /**
+@@ -217,9 +275,13 @@ function diffFromFiles(stdout: string): string {
+  *
+  * Past 20,000 lines GitHub renders no diff at all and refuses the request with HTTP 406,
+  * so there is nothing here for `capText` to truncate: the marker its callers rely on is
+- * reached only if some text comes back. The per-file endpoint is not under that ceiling,
+- * so that one refusal — and only that one — is answered from it, each entry's `patch`
+- * rejoined into the whole diff. Every other failure stays the refusal it was.
++ * reached only if some text comes back. That one refusal — and only that one — falls back
++ * to the per-file endpoint to recover the file list and the patches GitHub does send.
++ * However, `pulls/<n>/files` also omits `patch` once the PR's cumulative patch size hits
++ * roughly 20,000 lines (as well as for binaries and oversized single files), so
++ * `diffFromFiles` reports omitted patches and unreadable entries beside the text so
++ * callers treat the result as truncated rather than complete. Every other failure stays
++ * the refusal it was.
+  */
+ export function readPullRequestDiff(repo: string, number: number): PullRequestDiffRead {
+   const what = `gh api repos/${repo}/pulls/${number} (diff)`;
+@@ -248,7 +310,7 @@ export function readPullRequestDiff(repo: string, number: number): PullRequestDi
+     ".[] | @json",
+   );
+   if (files.code !== 0) return { known: false, why: whyNot(filesWhat, files) };
+-  return { known: true, diff: diffFromFiles(files.stdout) };
++  return { known: true, ...diffFromFiles(files.stdout) };
+ }
+ 
+ /** `readPullRequest`, as a view a write may be decided from. */
+diff --git a/src/content/agent-definitions/reviewer.md b/src/content/agent-definitions/reviewer.md
+index 42f2b9ac35..b8faa87b6b 100644
+--- a/src/content/agent-definitions/reviewer.md
++++ b/src/content/agent-definitions/reviewer.md
+@@ -35,9 +35,11 @@ you have not seen. Its comments, and any earlier rounds on it, are there too. Ca
+ request — not to fetch what you already have.
+ 
+ What `get_pr_diff` answers with is a saved path and a summary — the number of files,
+-insertions and deletions, and `truncated` with the count of characters not in the
+-file — not the diff. Read the part you want from that path with `read` and a line
+-range, and `grep -n '^diff --git' <path>` to see where each file's section starts.
++insertions and deletions, and `truncated` with `dropped` (characters cut at the file
++size limit) plus, when the per-file fallback lacked patches or had unparseable entries,
++`omitted_patches` and `unreadable_entries` — not the diff. Read the part you want from
++that path with `read` and a line range, and `grep -n '^diff --git' <path>` to see where
++each file's section starts.
+ 
+ So your reads are not for the diff. They are for everything the diff does not
+ contain, which is where the defects a diff cannot show you live: the callers of
+@@ -73,13 +75,18 @@ down is what the summary has to keep.
+ Then state coverage in the comment, near its top: which files you read in full. This is
+ required on every review; for a small diff one line ("read all N files") is enough.
+ 
+-One case leaves part of a diff unread: `get_pr_diff` answers `truncated`, because the
+-saved file has a size limit of its own. Then name the files you could not read, the one
+-the cut falls in included. Where their names are past the cut too, name the last file
+-you reached and how many of `files_changed` are missing. Do not conclude that the pull
+-request has no merge-blocking defects, do not call `merge_pr`, and end by calling the
+-person this work belongs to. That holds when you found defects as well: list them in
+-the same comment and write no directive line.
++One case leaves part of a diff unread: `get_pr_diff` answers `truncated`, either because
++the saved file hit its size limit (`dropped > 0`) or because the `pulls/<n>/files`
++fallback omitted patches (`omitted_patches > 0`) or had entries that could not be parsed
++(`unreadable_entries > 0`). Then name the files you could not read, the one the cut falls
++in included. Where names are past the cut, name the last file you reached and how many of
++`files_changed` are missing. Where patches were omitted, locate the `[diff not shown:`
++placeholders right after each `diff --git` header in the saved file (a diff itself can
++contain that literal string inside a hunk), list the affected files, and report
++`unreadable_entries` when present because those entries' names are unknown. Do not
++conclude that the pull request has no merge-blocking defects, do not call `merge_pr`, and
++end by calling the person this work belongs to. That holds when you found defects as well:
++list them in the same comment and write no directive line.
+ 
+ An unverified "this is unused" is a blocker, not a saving. The author sees the
+ surface they were working on; a consumer in another file is exactly what they
+@@ -181,7 +188,7 @@ The three outcomes every role shares are in `Ending a run` above, and they apply
+ | `check_merge_readiness` reports `conflicting` | the return in "A conflict with the base comes first" below, in place of every other row |
+ | The pull request holds the tests alone, and they pass the review below | begin the response with the directive line naming the agent the body's `Opened by` line names, with "implement"; do not merge |
+ | The review found merge-blocking defects | begin the response with the directive line naming the agent the body's `Opened by` line names (below), then list only the defects you have evidence for: for each, the failing behaviour, where it is, and the correction required |
+-| `get_pr_diff` answered `truncated` | no `merge_pr` and no directive line: report the defects found and the files not read, and end by calling the person this work belongs to (see "Read all of the diff in this run") |
++| `get_pr_diff` answered `truncated` (size limit, omitted patches, or unreadable entries) | no `merge_pr` and no directive line: report the defects found, the files not read, and any `omitted_patches` / `unreadable_entries` counts, and end by calling the person this work belongs to (see "Read all of the diff in this run") |
+ | No defects, and `check_merge_readiness(pull_number=...)` reports ready, or reports nothing beyond `behind`, `checks-pending` and `mergeability-unknown` | `merge_pr(report=...)` |
+ | No defects, but it reports other blockers | act by kind, using the table below, then end |
+ 
+diff --git a/src/entrypoints/tools/mcp/github.ts b/src/entrypoints/tools/mcp/github.ts
+index 2d15574ca6..b0ae013d32 100644
+--- a/src/entrypoints/tools/mcp/github.ts
++++ b/src/entrypoints/tools/mcp/github.ts
+@@ -205,7 +205,7 @@ const { tools: TOOLS, dispatch: rawDispatch } = buildMcpTools([
+     handler: getIssueFamily,
+   }),
+   defineMcpTool({ name: "get_pr", description: "Read PR metadata (state, base/head; read-only).", schema: PR_CONTEXT_NUMBER_ARG_SCHEMA, handler: getPr }),
+-  defineMcpTool({ name: "get_pr_diff", description: "Save PR unified diff to a file (overwrites previous; read-only). Returns `{saved_to, files_changed, insertions, deletions, truncated, dropped}`.", schema: PR_CONTEXT_NUMBER_ARG_SCHEMA, handler: getPrDiff }),
++  defineMcpTool({ name: "get_pr_diff", description: "Save PR unified diff to a file (overwrites previous; read-only). Returns `{saved_to, files_changed, insertions, deletions, truncated, dropped, omitted_patches?, unreadable_entries?}`; `truncated` covers file budget cuts and missing/unreadable file-list entries.", schema: PR_CONTEXT_NUMBER_ARG_SCHEMA, handler: getPrDiff }),
+   defineMcpTool({ name: "list_prs", description: "List PR summaries (read-only): `{state, limit, returned, total, pull_requests}`.", schema: LIST_PRS_SCHEMA, handler: listPrs }),
+   defineMcpTool({ name: "search_remote_code", description: "Search committed repo code via GitHub (read-only; excludes uncommitted).", schema: SEARCH_CODE_SCHEMA, handler: searchCode }),
+   defineMcpTool({ name: "get_branch", description: "Read remote branch metadata (read-only): `{branch, exists, sha?, protected?}`.", schema: GET_BRANCH_SCHEMA, handler: getBranch }),
+diff --git a/src/entrypoints/tools/mcp/lib/github/pr-diff.test.ts b/src/entrypoints/tools/mcp/lib/github/pr-diff.test.ts
+index fa9e1131a7..37e6980623 100644
+--- a/src/entrypoints/tools/mcp/lib/github/pr-diff.test.ts
++++ b/src/entrypoints/tools/mcp/lib/github/pr-diff.test.ts
+@@ -109,4 +109,72 @@ describe("saving a diff", () => {
+       expect(saved.insertions).toBe(200_000);
+     });
+   }, 30_000);
++
++  test("omitted patches and unreadable entries mark a diff that fits as truncated", () => {
++    withSaved(771934, (path) => {
++      const saved = savePrDiff("owner/repo", 771934, TWO_FILES, {
++        omitted: { omittedPatches: 2, unreadableEntries: 1 },
++      });
++      expect(saved).toEqual({
++        saved_to: path,
++        files_changed: 2,
++        insertions: 2,
++        deletions: 2,
++        truncated: true,
++        dropped: 0,
++        omitted_patches: 2,
++        unreadable_entries: 1,
++      });
++    });
++  }, 20_000);
++
++  test("only omitted patches sets omitted_patches and leaves out unreadable_entries", () => {
++    withSaved(771935, (path) => {
++      const saved = savePrDiff("owner/repo", 771935, TWO_FILES, {
++        omitted: { omittedPatches: 1, unreadableEntries: 0 },
++      });
++      expect(saved).toEqual({
++        saved_to: path,
++        files_changed: 2,
++        insertions: 2,
++        deletions: 2,
++        truncated: true,
++        dropped: 0,
++        omitted_patches: 1,
++      });
++    });
++  }, 20_000);
++
++  test("only unreadable entries sets unreadable_entries and leaves out omitted_patches", () => {
++    withSaved(771936, (path) => {
++      const saved = savePrDiff("owner/repo", 771936, TWO_FILES, {
++        omitted: { omittedPatches: 0, unreadableEntries: 3 },
++      });
++      expect(saved).toEqual({
++        saved_to: path,
++        files_changed: 2,
++        insertions: 2,
++        deletions: 2,
++        truncated: true,
++        dropped: 0,
++        unreadable_entries: 3,
++      });
++    });
++  }, 20_000);
++
++  test("line counts override parsed insertions and deletions while keeping files_changed", () => {
++    withSaved(771937, (path) => {
++      const saved = savePrDiff("owner/repo", 771937, TWO_FILES, {
++        lineCounts: { insertions: 121, deletions: 31 },
++      });
++      expect(saved).toEqual({
++        saved_to: path,
++        files_changed: 2,
++        insertions: 121,
++        deletions: 31,
++        truncated: false,
++        dropped: 0,
++      });
++    });
++  }, 20_000);
+ });
+diff --git a/src/entrypoints/tools/mcp/lib/github/pr-diff.ts b/src/entrypoints/tools/mcp/lib/github/pr-diff.ts
+index 4832c96b7c..542fb4e3a2 100644
+--- a/src/entrypoints/tools/mcp/lib/github/pr-diff.ts
++++ b/src/entrypoints/tools/mcp/lib/github/pr-diff.ts
+@@ -24,6 +24,7 @@
+  * and one path is the whole of what a caller has to remember.
+  */
+ import { mkdirSync, writeFileSync } from "node:fs";
++import type { PullRequestDiffLineCounts, PullRequestDiffOmissions } from "../../../../../adapters/github/pull-request.ts";
+ import { WORKSPACE_PATH } from "../../../../../domain/work/workspace.ts";
+ import { capText } from "../../../../../shared/tool-output.ts";
+ 
+@@ -48,6 +49,12 @@ export interface PrDiffSummary {
+   deletions: number;
+ }
+ 
++/** Optional metadata from the per-file fallback when GitHub refused the whole diff. */
++export interface SavePrDiffOptions {
++  readonly omitted?: PullRequestDiffOmissions;
++  readonly lineCounts?: PullRequestDiffLineCounts;
++}
++
+ /** What one call to `get_pr_diff` answered, and what it left on disk. */
+ export interface SavedPrDiff extends PrDiffSummary {
+   saved_to: string;
+@@ -55,6 +62,10 @@ export interface SavedPrDiff extends PrDiffSummary {
+   truncated: boolean;
+   /** Characters of the diff that are not in the file. */
+   dropped: number;
++  /** Present when GitHub omitted `patch` for one or more entries in `pulls/<n>/files`. */
++  omitted_patches?: number;
++  /** Present when one or more entries in `pulls/<n>/files` could not be parsed. */
++  unreadable_entries?: number;
+ }
+ 
+ /**
+@@ -92,7 +103,12 @@ export function prDiffSummary(diff: string): PrDiffSummary {
+  * being told the result is a path is the failure this file exists to end. The error
+  * names the path and the reason, which is what a caller can act on.
+  */
+-export function savePrDiff(repo: string, number: number, diff: string): SavedPrDiff {
++export function savePrDiff(
++  repo: string,
++  number: number,
++  diff: string,
++  options?: SavePrDiffOptions,
++): SavedPrDiff {
+   const saved_to = `${PR_DIFF_DIR}/${repo.split("/").join("-")}-pr-${number}.diff`;
+   const kept = capText(diff, PR_DIFF_FILE_BUDGET, "head");
+   try {
+@@ -101,10 +117,17 @@ export function savePrDiff(repo: string, number: number, diff: string): SavedPrD
+   } catch (error) {
+     throw new Error(`the diff could not be saved to ${saved_to}: ${(error as Error).message}`);
+   }
++  const summary = prDiffSummary(diff);
++  const omittedPatches = options?.omitted?.omittedPatches ?? 0;
++  const unreadableEntries = options?.omitted?.unreadableEntries ?? 0;
+   return {
+     saved_to,
+-    ...prDiffSummary(diff),
+-    truncated: kept.dropped > 0,
++    files_changed: summary.files_changed,
++    insertions: options?.lineCounts?.insertions ?? summary.insertions,
++    deletions: options?.lineCounts?.deletions ?? summary.deletions,
++    truncated: kept.dropped > 0 || omittedPatches > 0 || unreadableEntries > 0,
+     dropped: kept.dropped,
++    ...(omittedPatches > 0 ? { omitted_patches: omittedPatches } : {}),
++    ...(unreadableEntries > 0 ? { unreadable_entries: unreadableEntries } : {}),
+   };
+ }
+diff --git a/src/entrypoints/tools/mcp/lib/github/pr-read.ts b/src/entrypoints/tools/mcp/lib/github/pr-read.ts
+index cb2304c30a..56060eba9e 100644
+--- a/src/entrypoints/tools/mcp/lib/github/pr-read.ts
++++ b/src/entrypoints/tools/mcp/lib/github/pr-read.ts
+@@ -41,7 +41,9 @@ export function getPrDiff(a: z.infer<typeof PR_CONTEXT_NUMBER_ARG_SCHEMA>): stri
+   // every later turn of the session, and the caller reads a few files of a diff rather
+   // than all of it. `pr-diff.ts` says where the file goes, why there, and why nothing
+   // falls back to the text when the write fails.
+-  return JSON.stringify(savePrDiff(REPO, number, read.diff));
++  return JSON.stringify(
++    savePrDiff(REPO, number, read.diff, { omitted: read.omitted, lineCounts: read.lineCounts }),
++  );
+ }
+ 
+ /**
+diff --git a/src/entrypoints/tools/mcp/mcp.test.ts b/src/entrypoints/tools/mcp/mcp.test.ts
+index 8b6bc169c6..b6e8f5882e 100644
+--- a/src/entrypoints/tools/mcp/mcp.test.ts
++++ b/src/entrypoints/tools/mcp/mcp.test.ts
+@@ -615,6 +615,42 @@ describe("mcp/github.ts", () => {
+       // And a read that did not happen leaves no file behind it.
+       expect(existsSync(SAVED)).toBe(false);
+     }, 30_000);
++
++    test("omitted patches and unreadable entries in the fallback mark the result truncated with their line counts", async () => {
++      try {
++        const response = await callDiff(
++          [
++            {
++              match: ["api", "pulls/771923", "Accept: application/vnd.github.v3.diff"],
++              code: 1,
++              stdout: "gh: Sorry, the diff exceeded the maximum number of lines (20000) (HTTP 406)",
++            },
++            {
++              match: ["api", "pulls/771923/files"],
++              stdout: [
++                JSON.stringify({ filename: "src/large.ts", additions: 10, deletions: 4 }),
++                JSON.stringify({ filename: "src/a.ts", patch: "@@ -1 +1 @@\n-old\n+new", additions: 1, deletions: 1 }),
++                "[not json",
++              ].join("\n"),
++            },
++          ],
++          906,
++        );
++        expect(response.result.isError, response.result.content?.[0]?.text).toBeFalsy();
++        expect(JSON.parse(response.result.content[0].text)).toEqual({
++          saved_to: SAVED,
++          files_changed: 2,
++          insertions: 11,
++          deletions: 5,
++          truncated: true,
++          dropped: 0,
++          omitted_patches: 1,
++          unreadable_entries: 1,
++        });
++      } finally {
++        rmSync(SAVED, { force: true });
++      }
++    }, 30_000);
+   });
+ 
+   test("sync_branch fast-forwards a clean branch from origin", async () => {
