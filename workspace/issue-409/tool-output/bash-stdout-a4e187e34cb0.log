@@ -1,0 +1,78 @@
+6245-      problems.push(...validateAgentDefinition(atoma, join7(definitionDir, `${name}.md`), toolsFile, `${name}.md`));
+6246-    }
+6247-  }
+6248-  return problems;
+6249-}
+6250-function writeReports(opts) {
+6251-  if (opts.report)
+6252-    writeFileSync3(opts.report, opts.problems.map((problem) => `${problem}
+6253-`).join(""));
+6254-  if (opts.cannotCheck)
+6255-    writeFileSync3(opts.cannotCheck, opts.reason === undefined ? "" : `${opts.reason}
+6256-`);
+6257-}
+6258-function main() {
+6259:  const { values } = parseArgs({
+6260-    args: Bun.argv.slice(2),
+6261-    options: {
+6262-      root: { type: "string" },
+6263-      atoma: { type: "string" },
+6264-      report: { type: "string" },
+6265-      "cannot-check": { type: "string" }
+6266-    }
+6267-  });
+6268-  const root = values.root?.trim() || ".";
+6269-  const atoma = values.atoma?.trim() || "atoma";
+6270-  let problems;
+6271-  try {
+6272-    problems = collect(root, atoma);
+6273-  } catch (error) {
+6274-    if (!(error instanceof CannotCheck))
+---
+.github/atomaton-runtime/tools/mcp/atomaton.ts:name: "launch_sub_agent"
+.github/atomaton-runtime/tools/mcp/atomaton.ts:name: "reload_environment"
+.github/atomaton-runtime/tools/mcp/attachments.ts:name: "fetch_attachment"
+.github/atomaton-runtime/tools/mcp/attachments.ts:name: "publish_draft"
+.github/atomaton-runtime/tools/mcp/files.ts:name: "edit"
+.github/atomaton-runtime/tools/mcp/files.ts:name: "glob"
+.github/atomaton-runtime/tools/mcp/files.ts:name: "grep"
+.github/atomaton-runtime/tools/mcp/files.ts:name: "list"
+.github/atomaton-runtime/tools/mcp/files.ts:name: "read"
+.github/atomaton-runtime/tools/mcp/files.ts:name: "write"
+.github/atomaton-runtime/tools/mcp/github-public.ts:name: "read_public_thread"
+.github/atomaton-runtime/tools/mcp/github-public.ts:name: "search_public_issues"
+.github/atomaton-runtime/tools/mcp/github.ts:name: "check_merge_readiness"
+.github/atomaton-runtime/tools/mcp/github.ts:name: "close_sub_issue"
+.github/atomaton-runtime/tools/mcp/github.ts:name: "commit_and_push"
+.github/atomaton-runtime/tools/mcp/github.ts:name: "create_pr"
+.github/atomaton-runtime/tools/mcp/github.ts:name: "create_root_issue"
+.github/atomaton-runtime/tools/mcp/github.ts:name: "create_sub_issue"
+.github/atomaton-runtime/tools/mcp/github.ts:name: "edit_sub_issue_body"
+.github/atomaton-runtime/tools/mcp/github.ts:name: "get_branch"
+.github/atomaton-runtime/tools/mcp/github.ts:name: "get_check_runs"
+.github/atomaton-runtime/tools/mcp/github.ts:name: "get_issue"
+.github/atomaton-runtime/tools/mcp/github.ts:name: "get_issue_comments"
+.github/atomaton-runtime/tools/mcp/github.ts:name: "get_issue_family"
+.github/atomaton-runtime/tools/mcp/github.ts:name: "get_job_log"
+.github/atomaton-runtime/tools/mcp/github.ts:name: "get_pr"
+.github/atomaton-runtime/tools/mcp/github.ts:name: "get_pr_diff"
+.github/atomaton-runtime/tools/mcp/github.ts:name: "get_pr_reviews"
+.github/atomaton-runtime/tools/mcp/github.ts:name: "get_workflow_run"
+.github/atomaton-runtime/tools/mcp/github.ts:name: "hand_off_after_ci"
+.github/atomaton-runtime/tools/mcp/github.ts:name: "list_issues"
+.github/atomaton-runtime/tools/mcp/github.ts:name: "list_pr_review_comments"
+.github/atomaton-runtime/tools/mcp/github.ts:name: "list_prs"
+.github/atomaton-runtime/tools/mcp/github.ts:name: "list_workflow_runs"
+.github/atomaton-runtime/tools/mcp/github.ts:name: "merge_base_into_branch"
+.github/atomaton-runtime/tools/mcp/github.ts:name: "merge_pr"
+.github/atomaton-runtime/tools/mcp/github.ts:name: "open_base_edit_pr"
+.github/atomaton-runtime/tools/mcp/github.ts:name: "request_close_issue"
+.github/atomaton-runtime/tools/mcp/github.ts:name: "return_to_parent"
+.github/atomaton-runtime/tools/mcp/github.ts:name: "search_remote_code"
+.github/atomaton-runtime/tools/mcp/github.ts:name: "sync_branch"
+.github/atomaton-runtime/tools/mcp/github.ts:name: "update_pr"
+.github/atomaton-runtime/tools/mcp/github.ts:name: "wait_for_issue"
+.github/atomaton-runtime/tools/mcp/search.ts:name: "search_code"
+.github/atomaton-runtime/tools/mcp/search.ts:name: "search_issues"
+.github/atomaton-runtime/tools/mcp/shell.ts:name: "bash"
+.github/atomaton-runtime/tools/mcp/web.ts:name: "fetch"
